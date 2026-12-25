@@ -502,7 +502,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 
 | Marco | Entrega | Pronto quando |
 |---|---|---|
-| **M0 Base** | Pastas, `Main`, ações de entrada, executor de testes, cápsula andando com câmera, exportação | O `.exe` abre em um PC sem Godot; anda com teclado e controle; o teste automático roda e falha quando deve |
+| **M0 Base** | Pastas, `Main`, ações de entrada, executor de testes, cápsula andando com as duas câmeras trocáveis por tecla, exportação | O `.exe` abre em um PC sem Godot; anda com teclado e controle; o teste automático roda e falha quando deve |
 | **M1 Golpe** | Combo, mira, esquiva, buffer, 8 bonecos parados, números de dano | Cada golpe fere cada alvo uma vez; 40 alvos em volta são todos atingidos; parede bloqueia; invencibilidade cobre só os ticks 1 a 14 |
 | **M2 Bando** | Ossada, diretor, bando de 7, impacto, morte, Giro, vida do jogador, poção, morte leve | 12 ativos a 60 FPS; nenhuma vaga presa em 100 mortes durante ataque; bando cai em 8 a 15 s; 3 de 5 pessoas querem outro bando |
 | **M3 Prova de arte** | Knight, 1 esqueleto, 4 clipes, 1 espada, em paralelo ao M4 | Golpe, corrida, dano e morte tocam nos tempos definidos, sem retarget; se falhar, decidir a troca aqui |
@@ -533,7 +533,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 Enquanto não houver resposta, vale a recomendação.
 
 1. **Tema e tom:** fantasia low poly bem-humorada, "O Rei Migalha". Alternativa: fantasia séria, com os mesmos sistemas. Responder antes do M8.
-2. **Câmera:** terceira pessoa alta e livre. Alternativa: vista de cima fixa, mais simples de ler, mas muda mira e mapa. Responder **antes do M0**.
+2. **Câmera:** o usuário escolheu testar as duas (terceira pessoa alta e livre, e vista de cima fixa). O M0 entrega ambas, trocáveis por tecla; a dupla decide jogando, **antes do M1**. A seção 4 descreve a terceira pessoa; se a vista de cima vencer, revisar mira e mapa.
 3. **Baixar os assets da seção 13:** todos gratuitos. Autorizar antes do M3.
 4. **Instalar os modelos de exportação do Godot 4.8:** gratuito. Autorizar no M0.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
