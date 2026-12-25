@@ -31,13 +31,26 @@ func _run() -> void:
 	await _shot("relax_front", Vector3(-1.1, 1.5, 4.4), 90)
 	await _shot("relax_back", Vector3(1.6, 1.9, -4.2), 5)
 	await _shot("relax_side", Vector3(4.4, 1.6, 0.6), 5)
-	Input.action_press(&"move_back")
-	await _shot("relax_run", Vector3(1.8, 1.9, -4.6), 40)
-	Input.action_release(&"move_back")
+	await _steps("relax")
 	_press()
 	for i: int in 4:
 		await _shot("draw_%d" % i, Vector3(-1.1, 1.5, 4.4), 5)
+	await _steps("combat")
 	quit()
+
+
+## Walking and running to the camera, two moments of each.
+func _steps(stance: String) -> void:
+	_player.global_position = Vector3(0, 0.05, -7)
+	for walks: bool in [true, false]:
+		if walks:
+			Input.action_press(&"walk")
+		Input.action_press(&"move_back")
+		for i: int in 2:
+			await _shot("%s_%s_%d" % [stance, "walk" if walks else "run", i], Vector3(-1.1, 1.5, 4.4), 30 if i == 0 else (24 if walks else 11))
+		Input.action_release(&"move_back")
+		Input.action_release(&"walk")
+	await _shot(stance + "_after", Vector3(-1.1, 1.5, 4.4), 40)
 
 
 func _press() -> void:

@@ -187,7 +187,7 @@ def lowest(leg):
     return min(ankle + y * math.sin(c) - LEG[3] * math.cos(c) for y in (-0.09, 0.14, 0.24))
 
 
-def gait(length, steps, lean, twist, cape, armed=True):
+def gait(length, steps, lean, twist, cape, armed=True, open_arm=-12):
     """Walk or run from the poses of one step; the other step is the mirror image.
     steps: (time 0-1, front leg, other leg, arm on the front leg's side, other arm, height above the ground).
     The hips go up and down so that the foot on the ground stays on the ground."""
@@ -204,7 +204,11 @@ def gait(length, steps, lean, twist, cape, armed=True):
                 pose["leg_" + name], pose["shin_" + name], pose["foot_" + name] = [(a, 0, 0) for a in leg]
             for name, (arm, fore) in ((front, arm_a), (other, arm_b)):
                 if name == "l" or not armed:
-                    pose.update({"arm_" + name: (arm, -12 if name == "l" else 12, 0), "fore_" + name: (fore, 0, 0)})
+                    pose.update({"arm_" + name: (arm, open_arm if name == "l" else -open_arm, 0), "fore_" + name: (fore, 0, 0)})
+                elif open_arm > 0:
+                    # the sword goes at the side, away from the body, as in the combat stance
+                    swing = (arm + 14) * 0.3
+                    pose.update({"arm_r": (16 + swing, 14, -42), "fore_r": (44 + swing * 0.5, 0, 0), "hand_r": (-24 - swing, 0, 0)})
                 else:
                     # the sword arm swings less and the hand keeps the blade forward
                     arm, fore = -14 + (arm + 14) * 0.5, 25 + fore * 0.4
@@ -269,22 +273,22 @@ def hero():
     arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
 
     # drawn by the owner of the game: sword arm open to the side with the blade up and out, the other arm loose
-    guard = {"arm_r": (26, 22, -44), "fore_r": (52, 0, 0), "hand_r": (-18, 0, 0), "arm_l": (4, 12, 0), "fore_l": (22, 0, 0)}
+    guard = {"arm_r": (26, 22, -44), "fore_r": (52, 0, 0), "hand_r": (-18, 0, 0), "arm_l": (2, 17, 0), "fore_l": (27, 0, 0)}
     # the sword on the back and both arms down
-    loose = {"arm_r": (-2, -3, 0), "fore_r": (13, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-2, 3, 0), "fore_l": (13, 0, 0)}
+    loose = {"arm_r": (-4, -12, 0), "fore_r": (25, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-4, 12, 0), "fore_l": (25, 0, 0)}
     legs = {"leg_r": (-14, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (16, 0, 0), "shin_l": (-14, 0, 0)}
     clip(arm, "idle", {
         0: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        45: {"spine": (-3, 0, 0, 0, 0, -0.012), "head": (3, 0, 0), "arm_r": (23, 24, -44), "arm_l": (2, 14, 0)},
+        45: {"spine": (-3, 0, 0, 0, 0, -0.012), "head": (3, 0, 0), "arm_r": (23, 24, -44), "arm_l": (0, 19, 0)},
         90: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)}})
     clip(arm, "relax", {
         0: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-3, -5, 0), "arm_l": (-3, 5, 0)},
+        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-5, -14, 0), "arm_l": (-5, 14, 0)},
         120: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)}})
-    clip(arm, "run", gait(30, RUN, 24, 24, -20))
-    clip(arm, "walk", gait(48, WALK, 3, 9, -9))
-    clip(arm, "run_relax", gait(30, RUN, 24, 24, -20, False))
-    clip(arm, "walk_relax", gait(48, WALK, 3, 9, -9, False))
+    clip(arm, "run", gait(30, RUN, 24, 24, -20, open_arm=16))
+    clip(arm, "walk", gait(48, WALK, 3, 9, -9, open_arm=14))
+    clip(arm, "run_relax", gait(30, RUN, 24, 24, -20, False, 16))
+    clip(arm, "walk_relax", gait(48, WALK, 3, 9, -9, False, 14))
     # the right hand goes over the left shoulder, where the grip is
     reach = {"spine": (2, 0, 18), "head": (8, 0, 22), "arm_r": (110, 0, 88), "fore_r": (28, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-10, -16, 0), "fore_l": (24, 0, 0)}
     raised = {"spine": (2, 0, 6), "head": (2, 0, 4), "arm_r": (140, 6, 24), "fore_r": (40, 0, 0), "hand_r": (0, 0, 0)}
@@ -293,18 +297,18 @@ def hero():
     clip(arm, "sheathe", {0: {**guard, **flat}, 9: raised, 15: reach, 26: {**loose, **flat}})
     # Each blow: load on the back leg, the hips open first, the blade comes last, then the weight falls on the front leg.
     # The end of the chain window (tick 19 or 30) is the first pose of the next blow.
-    left_side = {"hips": (0, 0, 14), "spine": (-12, 0, 44), "head": (6, 0, -46), "arm_r": (66, 0, 74), "fore_r": (48, 0, 0), "hand_r": (-62, 0, 20), "arm_l": (-28, -30, 0), "fore_l": (55, 0, 0),
+    left_side = {"hips": (0, 0, 14), "spine": (-12, 0, 44), "head": (6, 0, -46), "arm_r": (66, 0, 74), "fore_r": (48, 0, 0), "hand_r": (-62, 0, 20), "arm_l": (-28, 30, 0), "fore_l": (55, 0, 0),
                  "leg_r": (-22, 0, 0), "shin_r": (-26, 0, 0), "foot_r": (14, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-34, 0, 0), "foot_l": (4, 0, 0)}
-    right_side = {"hips": (0, 0, -16), "spine": (-6, 0, -46), "head": (4, 0, 48), "arm_r": (84, 6, -66), "fore_r": (46, 0, 0), "hand_r": (-52, 0, -16), "arm_l": (48, -14, 10), "fore_l": (62, 0, 0),
+    right_side = {"hips": (0, 0, -16), "spine": (-6, 0, -46), "head": (4, 0, 48), "arm_r": (84, 6, -66), "fore_r": (46, 0, 0), "hand_r": (-52, 0, -16), "arm_l": (48, 14, 10), "fore_l": (62, 0, 0),
                   "leg_r": (28, 0, 0), "shin_r": (-32, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-24, 0, 0), "shin_l": (-24, 0, 0), "foot_l": (14, 0, 0)}
     rest = {**guard, "root": (0, 0, 0), "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), **{p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}}
     # right to left
     flow(arm, "attack_1", {
         0: {**guard, "spine": (-2, 0, -10), "hips": (0, 0, -4), "head": (0, 0, 8), "leg_r": (-8, 0, 0), "shin_r": (-12, 0, 0), "foot_r": (6, 0, 0), "leg_l": (12, 0, 0), "shin_l": (-14, 0, 0), "foot_l": (2, 0, 0)},
-        4: {"root": (0, 0, 0, 0, -0.05, 0), "hips": (0, 0, -24), "spine": (4, -6, -50), "head": (0, 0, 60), "arm_r": (74, 10, -72), "fore_r": (58, 0, 0), "hand_r": (-34, 0, -30), "arm_l": (62, -8, 26), "fore_l": (50, 0, 0),
+        4: {"root": (0, 0, 0, 0, -0.05, 0), "hips": (0, 0, -24), "spine": (4, -6, -50), "head": (0, 0, 60), "arm_r": (74, 10, -72), "fore_r": (58, 0, 0), "hand_r": (-34, 0, -30), "arm_l": (62, 8, 26), "fore_l": (50, 0, 0),
             "leg_r": (-14, 0, 0), "shin_r": (-44, 0, 0), "foot_r": (22, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-30, 0, 0), "foot_l": (6, 0, 0)},
-        7: {"hips": (0, 0, 2), "spine": (-8, 0, -22), "head": (2, 0, 24), "arm_r": (84, 0, -48), "fore_r": (22, 0, 0), "hand_r": (-80, 0, -22), "arm_l": (20, -26, 0)},
-        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, 24), "spine": (-20, 6, 40), "head": (10, 0, -44), "arm_r": (86, 0, 46), "fore_r": (4, 0, 0), "hand_r": (-84, 0, 8), "arm_l": (-46, -38, 0), "fore_l": (30, 0, 0),
+        7: {"hips": (0, 0, 2), "spine": (-8, 0, -22), "head": (2, 0, 24), "arm_r": (84, 0, -48), "fore_r": (22, 0, 0), "hand_r": (-80, 0, -22), "arm_l": (20, 26, 0)},
+        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, 24), "spine": (-20, 6, 40), "head": (10, 0, -44), "arm_r": (86, 0, 46), "fore_r": (4, 0, 0), "hand_r": (-84, 0, 8), "arm_l": (-46, 38, 0), "fore_l": (30, 0, 0),
              "leg_r": (-38, 0, 0), "shin_r": (-18, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (44, 0, 0), "shin_l": (-46, 0, 0), "foot_l": (4, 0, 0)},
         13: {"hips": (0, 0, 22), "spine": (-19, 4, 58), "head": (10, 0, -58), "arm_r": (78, 0, 82), "fore_r": (26, 0, 0), "hand_r": (-70, 0, 40)},
         19: {**left_side, "root": (0, 0, 0, 0, 0.03, 0)},
@@ -312,10 +316,10 @@ def hero():
     # left to right, with the back of the hand
     flow(arm, "attack_2", {
         0: {**left_side, "root": (0, 0, 0, 0, 0.03, 0)},
-        4: {"root": (0, 0, 0, 0, -0.03, 0), "hips": (0, 0, 28), "spine": (-4, 6, 62), "head": (0, 0, -66), "arm_r": (82, 0, 88), "fore_r": (72, 0, 0), "hand_r": (-58, 0, 34), "arm_l": (-14, -20, 0), "fore_l": (70, 0, 0),
+        4: {"root": (0, 0, 0, 0, -0.03, 0), "hips": (0, 0, 28), "spine": (-4, 6, 62), "head": (0, 0, -66), "arm_r": (82, 0, 88), "fore_r": (72, 0, 0), "hand_r": (-58, 0, 34), "arm_l": (-14, 20, 0), "fore_l": (70, 0, 0),
             "leg_l": (-4, 0, 0), "shin_l": (-50, 0, 0), "foot_l": (18, 0, 0), "leg_r": (22, 0, 0), "shin_r": (-34, 0, 0), "foot_r": (8, 0, 0)},
         7: {"hips": (0, 0, -4), "spine": (-10, 0, 26), "head": (4, 0, -26), "arm_r": (88, 0, 50), "fore_r": (30, 0, 0), "hand_r": (-86, 0, 24)},
-        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, -24), "spine": (-18, -6, -36), "head": (10, 0, 42), "arm_r": (88, 0, -52), "fore_r": (2, 0, 0), "hand_r": (-88, 0, -10), "arm_l": (58, -30, 0), "fore_l": (30, 0, 0),
+        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, -24), "spine": (-18, -6, -36), "head": (10, 0, 42), "arm_r": (88, 0, -52), "fore_r": (2, 0, 0), "hand_r": (-88, 0, -10), "arm_l": (58, 30, 0), "fore_l": (30, 0, 0),
              "leg_l": (-38, 0, 0), "shin_l": (-18, 0, 0), "foot_l": (-10, 0, 0), "leg_r": (44, 0, 0), "shin_r": (-46, 0, 0), "foot_r": (4, 0, 0)},
         13: {"hips": (0, 0, -24), "spine": (-14, -4, -58), "head": (8, 0, 60), "arm_r": (90, 8, -86), "fore_r": (16, 0, 0), "hand_r": (-76, 0, -42)},
         19: right_side,
@@ -327,12 +331,12 @@ def hero():
             "leg_r": (-10, 0, 0), "shin_r": (-46, 0, 0), "foot_r": (22, 0, 0), "leg_l": (34, 0, 0), "shin_l": (-44, 0, 0), "foot_l": (6, 0, 0)},
         10: {"root": (0, 0, 0, 0, 0.02, 0), "hips": (0, 0, -22), "spine": (22, -4, -36), "head": (-8, 0, 44), "arm_r": (158, 6, -26), "fore_r": (52, 0, 0), "hand_r": (0, 0, -8), "arm_l": (146, 0, -20),
              "leg_r": (-22, 0, 0), "shin_r": (-10, 0, 0), "foot_r": (-26, 0, 0), "leg_l": (66, 0, 0), "shin_l": (-78, 0, 0), "foot_l": (10, 0, 0)},
-        13: {"root": (0, 0, 0, 0, 0.14, 0), "hips": (0, 0, 14), "spine": (-26, 0, 14), "head": (16, 0, -16), "arm_r": (86, 0, 14), "fore_r": (6, 0, 0), "hand_r": (-62, 0, 0), "arm_l": (60, -20, 0), "fore_l": (30, 0, 0),
+        13: {"root": (0, 0, 0, 0, 0.14, 0), "hips": (0, 0, 14), "spine": (-26, 0, 14), "head": (16, 0, -16), "arm_r": (86, 0, 14), "fore_r": (6, 0, 0), "hand_r": (-62, 0, 0), "arm_l": (60, 20, 0), "fore_l": (30, 0, 0),
              "leg_r": (-48, 0, 0), "shin_r": (-16, 0, 0), "foot_r": (-16, 0, 0), "leg_l": (58, 0, 0), "shin_l": (-60, 0, 0), "foot_l": (4, 0, 0)},
-        16: {"root": (0, 0, 0, 0, 0.18, 0), "hips": (0, 0, 28), "spine": (-44, 4, 44), "head": (32, 0, -46), "arm_r": (62, 0, 58), "fore_r": (6, 0, 0), "hand_r": (-34, 0, 24), "arm_l": (-40, -40, 0), "fore_l": (24, 0, 0),
+        16: {"root": (0, 0, 0, 0, 0.18, 0), "hips": (0, 0, 28), "spine": (-44, 4, 44), "head": (32, 0, -46), "arm_r": (62, 0, 58), "fore_r": (6, 0, 0), "hand_r": (-34, 0, 24), "arm_l": (-40, 40, 0), "fore_l": (24, 0, 0),
              "leg_r": (-54, 0, 0), "shin_r": (-20, 0, 0), "foot_r": (-18, 0, 0), "leg_l": (68, 0, 0), "shin_l": (-74, 0, 0), "foot_l": (8, 0, 0)},
-        21: {"spine": (-40, 4, 52), "head": (30, 0, -54), "arm_r": (52, 0, 70), "fore_r": (18, 0, 0), "hand_r": (-26, 0, 34), "arm_l": (-48, -44, 0), "leg_l": (64, 0, 0), "shin_l": (-70, 0, 0)},
-        29: {"root": (0, 0, 0, 0, 0.08, 0), "hips": (0, 0, 8), "spine": (-14, 0, 18), "head": (8, 0, -20), "arm_r": (40, 8, 22), "fore_r": (44, 0, 0), "hand_r": (-30, 0, 8), "arm_l": (0, -18, 0), "fore_l": (40, 0, 0),
+        21: {"spine": (-40, 4, 52), "head": (30, 0, -54), "arm_r": (52, 0, 70), "fore_r": (18, 0, 0), "hand_r": (-26, 0, 34), "arm_l": (-48, 44, 0), "leg_l": (64, 0, 0), "shin_l": (-70, 0, 0)},
+        29: {"root": (0, 0, 0, 0, 0.08, 0), "hips": (0, 0, 8), "spine": (-14, 0, 18), "head": (8, 0, -20), "arm_r": (40, 8, 22), "fore_r": (44, 0, 0), "hand_r": (-30, 0, 8), "arm_l": (0, 18, 0), "fore_l": (40, 0, 0),
              "leg_r": (-26, 0, 0), "shin_r": (-24, 0, 0), "foot_r": (10, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-32, 0, 0), "foot_l": (2, 0, 0)},
         36: rest})
     # coil, two whole turns with the blade far from the body, brake
@@ -340,9 +344,9 @@ def hero():
     flow(arm, "spin", {
         0: {**guard, "root": (0, 0, 0)},
         5: {"root": (0, 0, -34), "hips": (0, 0, -10), "spine": (-8, 0, -40), "head": (4, 0, 50), "arm_r": (74, 0, -74), "fore_r": (40, 0, 0), "hand_r": (-52, 0, -30), "arm_l": (70, 0, 50), "fore_l": (40, 0, 0), **crouch},
-        9: {"root": (0, 0, 150), "hips": (0, 0, 4), "spine": (-16, 8, 6), "head": (8, 0, 10), "arm_r": (84, 0, -58), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -20), "arm_l": (84, -50, 0), "fore_l": (10, 0, 0)},
-        15: {"root": (0, 0, 560), "spine": (-16, 8, 14), "head": (8, 0, 0), "arm_r": (86, 0, -54), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -14), "arm_l": (84, -56, 0), "fore_l": (10, 0, 0), **crouch},
-        20: {"root": (0, 0, 712), "hips": (0, 0, 10), "spine": (-24, 0, 40), "head": (14, 0, -40), "arm_r": (70, 0, 40), "fore_r": (14, 0, 0), "hand_r": (-60, 0, 20), "arm_l": (-20, -40, 0), "fore_l": (30, 0, 0)},
+        9: {"root": (0, 0, 150), "hips": (0, 0, 4), "spine": (-16, 8, 6), "head": (8, 0, 10), "arm_r": (84, 0, -58), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -20), "arm_l": (84, 50, 0), "fore_l": (10, 0, 0)},
+        15: {"root": (0, 0, 560), "spine": (-16, 8, 14), "head": (8, 0, 0), "arm_r": (86, 0, -54), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -14), "arm_l": (84, 56, 0), "fore_l": (10, 0, 0), **crouch},
+        20: {"root": (0, 0, 712), "hips": (0, 0, 10), "spine": (-24, 0, 40), "head": (14, 0, -40), "arm_r": (70, 0, 40), "fore_r": (14, 0, 0), "hand_r": (-60, 0, 20), "arm_l": (-20, 40, 0), "fore_l": (30, 0, 0)},
         26: {**rest, "root": (0, 0, 720)}})
     # forward roll around the body's middle
     keys = {}
