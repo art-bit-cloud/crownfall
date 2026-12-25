@@ -3,14 +3,13 @@ extends TestCase
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
 	&"attack", &"spin", &"dash", &"dodge", &"potion", &"interact", &"equip",
-	&"choose_upgrade", &"inventory", &"pause", &"camera_toggle",
+	&"choose_upgrade", &"inventory", &"pause", &"lock",
 ]
 
 
 func _open_main() -> Main:
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
-	(main.get_node("CameraRig") as CameraRig).mode = CameraRig.Mode.THIRD_PERSON
 	(main.get_node("World/Arena") as Arena).spawns_waves = false
 	tree.root.add_child(main)
 	await wait_ticks(20)
@@ -84,34 +83,72 @@ func test_controller_moves_and_faces_direction() -> void:
 	await _close(main)
 
 
-func test_right_stick_turns_only_the_free_camera() -> void:
+func test_right_stick_turns_the_camera() -> void:
 	var main: Main = await _open_main()
 	_stick(JOY_AXIS_RIGHT_X, 1.0)
 	await wait_ticks(20)
-	var free_yaw: float = main.camera_rig.get_view_yaw()
-	check(free_yaw < -0.1, "third person turns")
-	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	await wait_ticks(20)
 	_stick(JOY_AXIS_RIGHT_X, 0.0)
-	check_near(main.camera_rig.get_view_yaw(), 0.0, 0.0001, "top view stays fixed")
-	main.camera_rig.set_mode(CameraRig.Mode.THIRD_PERSON)
-	check_near(main.camera_rig.get_view_yaw(), free_yaw, 0.0001, "free angle is kept")
+	check(main.camera_rig.get_view_yaw() < -0.1, "the stick turns the view")
 	await _close(main)
 
 
-func test_camera_toggle_by_key_and_controller() -> void:
-	var main: Main = await _open_main()
-	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
-	var low: float = camera.global_position.y
-	_key(KEY_C, true)
-	_key(KEY_C, false)
-	await wait_ticks(5)
-	check(main.camera_rig.mode == CameraRig.Mode.TOP_DOWN, "C switches to the top view")
-	check(camera.global_position.y > low + 3.0, "top view is higher")
+func _dummy(main: Main, where: Vector3, scene: PackedScene = Arena.THIEF) -> Enemy:
+	var enemy: Enemy = main.arena.spawn_enemy(where, scene)
+	enemy.set_physics_process(false)
+	return enemy
+
+
+func _tap_lock() -> void:
 	_button(JOY_BUTTON_RIGHT_STICK, true)
+	await wait_ticks(1)
 	_button(JOY_BUTTON_RIGHT_STICK, false)
-	await wait_ticks(5)
-	check(main.camera_rig.mode == CameraRig.Mode.THIRD_PERSON, "R3 switches back")
+	await wait_ticks(1)
+
+
+func test_lock_takes_the_nearest_turns_the_camera_and_lets_go() -> void:
+	var main: Main = await _open_main()
+	var near: Enemy = _dummy(main, Vector3(3.5, 0.05, -3.5))
+	var far: Enemy = _dummy(main, Vector3(-4.0, 0.05, -9.0))
+	await _tap_lock()
+	check(main.player.locked == near, "R3 locks the nearest")
+	await wait_ticks(60)
+	check_near(main.camera_rig.get_view_yaw(), -PI / 4.0, 0.12, "the camera turns to the target")
+	check(main.player.get_facing().dot(Vector3(1, 0, -1).normalized()) > 0.97, "the hero faces the target")
+	_stick(JOY_AXIS_RIGHT_X, -1.0)
+	await wait_ticks(4)
+	_stick(JOY_AXIS_RIGHT_X, 0.0)
+	check(main.player.locked == far, "a flick to the left changes the target")
+	far.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 1.0))
+	await wait_ticks(2)
+	check(main.player.locked == near, "passes on when the target falls")
+	await _tap_lock()
+	check(not main.player.has_lock(), "R3 again lets go")
+	_key(KEY_C, true)
+	await wait_ticks(1)
+	_key(KEY_C, false)
+	await wait_ticks(1)
+	check(main.player.has_lock(), "C locks too")
+	near.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 1.0))
+	await wait_ticks(2)
+	check(not main.player.has_lock(), "nobody left, no lock")
+	await _close(main)
+
+
+func test_lock_prefers_the_strong_one() -> void:
+	var main: Main = await _open_main()
+	_dummy(main, Vector3(1.0, 0.05, -3.0))
+	var elite: Enemy = _dummy(main, Vector3(-2.0, 0.05, -7.0), Arena.OVERSEER)
+	await _tap_lock()
+	check(main.player.locked == elite, "the elite comes before the nearest")
+	await _close(main)
+
+
+func test_lock_ignores_who_is_behind_a_wall() -> void:
+	var main: Main = await _open_main()
+	main.player.global_position = Vector3(-5.6, 0.05, -7.0)
+	_dummy(main, Vector3(-8.4, 0.05, -7.0))
+	await _tap_lock()
+	check(not main.player.has_lock(), "the pillar hides the enemy")
 	await _close(main)
 
 
@@ -136,7 +173,7 @@ func test_camera_does_not_cross_walls() -> void:
 	var main: Main = await _open_main()
 	main.player.global_position = Vector3(0.0, 0.05, -15.5)
 	main.player.reset_physics_interpolation()
-	main.camera_rig._free_yaw = PI
+	main.camera_rig._yaw = PI
 	await wait_ticks(10)
 	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
 	check(camera.global_position.z > -16.5, "camera stays inside the wall")
@@ -183,7 +220,7 @@ func test_losing_focus_pauses() -> void:
 	await _close(main)
 
 
-func test_mouse_turns_the_free_camera() -> void:
+func test_mouse_turns_the_camera() -> void:
 	var main: Main = await _open_main()
 	var event: InputEventMouseMotion = InputEventMouseMotion.new()
 	event.screen_relative = Vector2(100.0, 50.0)
@@ -198,30 +235,5 @@ func test_mouse_turns_the_free_camera() -> void:
 	await _close(main)
 
 
-func test_camera_switch_is_immediate() -> void:
-	var main: Main = await _open_main()
-	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
-	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	check_near(camera.position.z, main.camera_rig.top_distance, 0.001, "top distance in the same frame")
-	main.camera_rig.set_mode(CameraRig.Mode.THIRD_PERSON)
-	check_near(camera.position.z, 7.0, 0.01, "free distance in the same frame")
-	await _close(main)
-
-
 func test_text_is_portuguese() -> void:
 	check(TranslationServer.translate(&"CONTINUE") == &"Continuar", "pt_BR text is loaded")
-
-
-func test_mouse_aims_from_above() -> void:
-	var main: Main = await _open_main()
-	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	await wait_ticks(5)
-	for wanted: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-		var event: InputEventMouseMotion = InputEventMouseMotion.new()
-		event.position = main.get_viewport().get_final_transform() * main.camera.unproject_position(main.player.global_position + wanted * 3.0)
-		event.global_position = event.position
-		Input.parse_input_event(event)
-		Input.flush_buffered_events()
-		await wait_ticks(3)
-		check(main.player.aim_direction.dot(wanted) > 0.99, "mouse toward %s, aimed %s" % [wanted, main.player.aim_direction])
-	await _close(main)

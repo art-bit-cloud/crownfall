@@ -1,11 +1,13 @@
 keys,pt_BR
-HINT_KEYS,"WASD: correr (Shift: andar)  |  Mouse: mirar
+HINT_KEYS,"WASD: correr (Shift: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
 X: guardar ou sacar a espada
-Tab: inventário  |  C: trocar a câmera"
+Tab: inventário
+C ou botão do meio: travar a mira"
 HINT_PAD,"Analógico: andar  |  X (segure): atacar
 L3: guardar ou sacar a espada
-View: inventário  |  R3: trocar a câmera"
+View: inventário
+R3: travar a mira"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT,Sair do jogo

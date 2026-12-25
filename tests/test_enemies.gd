@@ -40,7 +40,7 @@ func test_ember_hits_from_afar_and_a_dodge_lets_it_pass() -> void:
 		await wait_ticks(1)
 		if not took.is_empty():
 			break
-	check(took.size() == 1 and took[0] == 45, "one ember of 45")
+	check(took.size() == 1 and took[0] == 90, "one ember of 90")
 	check(ember.global_position.distance_to(_arena.player.global_position) > 5.0, "stayed away")
 	took.clear()
 	var dodged: bool = false
@@ -97,13 +97,13 @@ func test_king_changes_once_calls_help_and_pays() -> void:
 	check(_arena.alive_enemies() == 0, "the helpers fall with it")
 	check(Session.boss_wins == 1 and _arena.director.used() == 0, "victory counted")
 	var items: int = 0
-	var legendary: int = 0
+	var epics: int = 0
 	for node: Node in _arena.find_children("*", "", true, false):
 		if node is Pickup and (node as Pickup).item != null:
 			items += 1
-			legendary += int((node as Pickup).item.rarity == Rarity.LEGENDARY)
+			epics += int((node as Pickup).item.rarity >= Rarity.EPIC)
 			check((node as Pickup).item.rarity >= Rarity.RARE, "rare or better")
-	check(items == 3 and legendary >= 1, "three items, one legendary, got %d and %d" % [items, legendary])
+	check(items == 3 and epics >= 1, "three items, one epic, got %d and %d" % [items, epics])
 	await _close()
 
 

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scenes/components/hurtbox.gd" id="3"]
 [ext_resource type="Script" path="res://scenes/components/character_visual.gd" id="4"]
 [ext_resource type="PackedScene" path="res://assets/models/hero.glb" id="5"]
+[ext_resource type="Shader" path="res://scenes/components/lock_marker.gdshader" id="6"]
 
 [sub_resource type="CapsuleShape3D" id="Shape"]
 radius = 0.4
@@ -20,6 +21,13 @@ inner_radius = 0.64
 outer_radius = 0.7
 rings = 32
 ring_segments = 4
+
+[sub_resource type="ShaderMaterial" id="MarkerMat"]
+render_priority = 20
+shader = ExtResource("6")
+
+[sub_resource type="QuadMesh" id="Marker"]
+material = SubResource("MarkerMat")
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
@@ -64,3 +72,10 @@ top_level = true
 visible = false
 cast_shadow = 0
 mesh = SubResource("Ring")
+
+[node name="LockMarker" type="MeshInstance3D" parent="."]
+top_level = true
+visible = false
+cast_shadow = 0
+extra_cull_margin = 4.0
+mesh = SubResource("Marker")

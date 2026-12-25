@@ -109,11 +109,14 @@ func _play() -> void:
 				_seen[id] = tick
 				var attack: Resource = enemy.get("_attack")
 				if randf() < _dodge_chance and distance < maxf(3.5, float(attack.get("radius")) + 1.0):
-					_dodge_at = tick + maxi(REACTION_TICKS, int(attack.get("startup_ticks")) - 14) + randi() % 8
+					_dodge_at = tick + maxi(REACTION_TICKS, int(attack.get("startup_ticks")) - 12) + randi() % 8
 					_dodge_from = enemy.position
 		else:
 			_seen.erase(id)
 	_release()
+	# keeps the aim locked, as a player would, so the camera follows the fight
+	if not bool(_player.call("has_lock")) and tick % 6 == 0:
+		_press(&"lock")
 	if not is_instance_valid(_target) or not _target.is_in_group(&"enemies") or tick >= _next_target:
 		_target = nearest
 		_next_target = tick + RETARGET_TICKS
@@ -132,8 +135,6 @@ func _play() -> void:
 	var health: Node = _player.get("health")
 	if int(health.get("health")) < int(health.get("max_health")) * 0.4 and tick % 4 == 2:
 		_press(&"potion")
-	# aims with the mouse, as a player would
-	_main.set("_mouse", root.get_camera_3d().unproject_position(nearest.global_position))
 	if way.length() > 1.8 or tick == _dodge_at:
 		way = way.rotated(Vector3.UP, -float(_main.get("camera_rig").call("get_view_yaw")))
 		var push: Vector2 = Vector2(way.x, way.z).normalized()

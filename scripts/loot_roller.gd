@@ -4,7 +4,7 @@ extends RefCounted
 
 const MAX_DRY_KILLS: int = 8
 const MAX_DRY_ITEMS: int = 5
-const LEGENDARY_POINTS: int = 250
+const LEGENDARY_POINTS: int = 700
 const FIRST_GIFT_KILL: int = 3
 const FIRST_GIFT_POWER: int = 115
 
@@ -14,6 +14,7 @@ var kills: int = 0
 var dry_kills: int = 0
 var dry_items: int = 0
 var legendary_points: int = 0
+var owes_epic: bool = false
 
 
 func _init(p_catalog: ItemCatalog) -> void:
@@ -34,6 +35,11 @@ func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstan
 	return roll_item(level, inventory)
 
 
+## The first victory over the boss always gives an epic.
+func count_first_boss() -> void:
+	owes_epic = true
+
+
 ## Elite and boss: a fixed number of items.
 func roll_sure(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInstance]:
 	legendary_points += table.legendary_points
@@ -48,12 +54,15 @@ func roll_item(level: int, inventory: Inventory, lowest_rarity: int = Rarity.COM
 	var slot: int = inventory.weakest_slot() if rng.randf() < 0.5 else rng.randi_range(0, 2)
 	var rarity: int = maxi(rng.rand_weighted(PackedFloat32Array(Rarity.WEIGHTS)), lowest_rarity)
 	var quality: float = rng.randf_range(0.95, 1.05)
+	if owes_epic:
+		owes_epic = false
+		rarity = maxi(rarity, Rarity.EPIC)
 	if legendary_points >= LEGENDARY_POINTS:
 		legendary_points = 0
 		rarity = Rarity.LEGENDARY
 	if dry_items >= MAX_DRY_ITEMS:
 		slot = inventory.weakest_slot()
-		while rarity < Rarity.EPIC and Formulas.item_power(level, rarity, quality) <= inventory.equipped_power(slot):
+		while rarity < Rarity.RARE and Formulas.item_power(level, rarity, quality) <= inventory.equipped_power(slot):
 			rarity += 1
 	var options: Array[ItemData] = catalog.options(slot, rarity == Rarity.LEGENDARY)
 	var item: ItemInstance = ItemInstance.new(options[rng.randi() % options.size()], rarity,

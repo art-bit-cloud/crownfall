@@ -4,7 +4,8 @@ extends SceneTree
 ##
 ## Same assumptions as the GDD: better items are equipped at once, no crits, abilities or deaths, and
 ## fights take 0.5 s per blow with 2 enemies hit by each one, 60% of the time striking.
-## Not included yet: chests, boss, elites, gold upgrades and cards (M5 to M7).
+## Every loop has three elites and ends with the boss, which only count for their items.
+## Not included yet: chests, gold upgrades and cards (M5 to M7).
 
 const LOOPS: int = 5
 const KILLS: Array[int] = [59, 56]
@@ -18,9 +19,11 @@ func _initialize() -> void:
 	var players: int = int(options[0]) if options.size() > 0 else 4000
 	var catalog: ItemCatalog = load("res://data/item_catalog.tres")
 	var table: DropTable = load("res://data/loot/common.tres")
+	var elite: DropTable = load("res://data/loot/elite.tres")
+	var boss: DropTable = load("res://data/loot/boss.tres")
 	var stats: Array[Dictionary] = []
 	for loop: int in LOOPS:
-		stats.append({"items": 0, "better": 0, "wait": [] as Array[float], "level": 0, "minutes": 0.0, "blows": 0.0, "legendary": 0})
+		stats.append({"items": 0, "better": 0, "wait": [] as Array[float], "level": 0, "minutes": 0.0, "blows": 0.0, "epic": 0, "legendary": 0})
 	var longest_dry: int = 0
 	for player: int in players:
 		var inventory: Inventory = Inventory.new()
@@ -58,8 +61,15 @@ func _initialize() -> void:
 						level += 1
 					else:
 						drops.append(roller.roll_item(Formulas.item_level(level, danger), inventory))
+				if kill in [kills / 3, kills / 2, kills * 4 / 5]:
+					drops.append_array(roller.roll_sure(elite, Formulas.item_level(level, danger), inventory))
+				if kill == kills - 1:
+					if loop == 0:
+						roller.count_first_boss()
+					drops.append_array(roller.roll_sure(boss, Formulas.item_level(level, danger), inventory))
 				for drop: ItemInstance in drops:
 					stats[loop]["items"] += 1
+					stats[loop]["epic"] += 1 if drop.rarity == Rarity.EPIC else 0
 					stats[loop]["legendary"] += 1 if drop.rarity == Rarity.LEGENDARY else 0
 					if inventory.gain(drop) > 0:
 						stats[loop]["better"] += 1
@@ -70,11 +80,11 @@ func _initialize() -> void:
 			(stats[loop]["wait"] as Array[float]).append(maxf(worst, wait))
 			stats[loop]["level"] += level
 	print("%d players. Longest run of kills without an item: %d" % [players, longest_dry])
-	print("loop | items | better | legendary | longest wait, median / worst 10%% (s) | blows | level | fight (min)")
+	print("loop | items | better |  epic | legendary | longest wait, median / worst 10%% (s) | blows | level | fight (min)")
 	for loop: int in LOOPS:
 		var waits: Array[float] = stats[loop]["wait"]
 		waits.sort()
-		print("%4d | %5.1f | %6.1f | %9.2f | %5.0f / %5.0f | %5.1f | %5.1f | %5.1f" % [loop + 1, float(stats[loop]["items"]) / players,
-				float(stats[loop]["better"]) / players, float(stats[loop]["legendary"]) / players, waits[players / 2], waits[players * 9 / 10],
+		print("%4d | %5.1f | %6.1f | %5.2f | %9.2f | %5.0f / %5.0f | %5.1f | %5.1f | %5.1f" % [loop + 1, float(stats[loop]["items"]) / players,
+				float(stats[loop]["better"]) / players, float(stats[loop]["epic"]) / players, float(stats[loop]["legendary"]) / players, waits[players / 2], waits[players * 9 / 10],
 				stats[loop]["blows"] / players, float(stats[loop]["level"]) / players, stats[loop]["minutes"] / players])
 	quit()

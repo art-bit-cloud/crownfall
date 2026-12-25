@@ -52,7 +52,6 @@ func test_each_swing_hits_each_target_once() -> void:
 	for x: float in [-0.9, 0.0, 0.9]:
 		front.append(_count_hits(_dummy(Vector3(x, 0.0, -1.6))))
 	var behind: Array[int] = _count_hits(_dummy(Vector3(0.0, 0.0, 2.0)))
-	_arena.player.aim_direction = Vector3.FORWARD
 	await wait_ticks(2)
 	await _press(&"attack")
 	await wait_ticks(50)
@@ -100,7 +99,6 @@ func test_walls_block_the_blow() -> void:
 func test_combo_takes_76_ticks_with_impact() -> void:
 	await _open()
 	var enemy: Enemy = _dummy(Vector3(0.0, 0.0, -1.5))
-	_arena.player.aim_direction = Vector3.FORWARD
 	var ticks: Array[int] = []
 	enemy.hurtbox.hit_taken.connect(func(_hit: Hit) -> void: ticks.append(Engine.get_physics_frames()))
 	Input.action_press(&"attack")
@@ -130,8 +128,8 @@ func test_dodge_distance_and_safe_ticks() -> void:
 			safe += 1
 		if began and player.state != Player.State.DODGE:
 			break
-	check(safe == 14, "14 safe ticks, got %d" % safe)
-	check_near(player.global_position.x - start.x, 4.5, 0.3, "dodge distance")
+	check(safe == Player.DODGE_SAFE_TICKS, "18 safe ticks, got %d" % safe)
+	check_near(player.global_position.x - start.x, Player.DODGE_DISTANCE, 0.35, "dodge distance")
 	await _close()
 
 
@@ -143,9 +141,9 @@ func test_dodge_cancels_an_attack_and_buffer_waits() -> void:
 	await _press(&"dodge")
 	await wait_ticks(2)
 	check(_arena.player.state == Player.State.DODGE, "dodge cancels")
-	await wait_ticks(9)
+	await wait_ticks(16)
 	await _press(&"attack")
-	await wait_ticks(10)
+	await wait_ticks(9)
 	check(_arena.player.state == Player.State.ATTACK, "attack pressed during the dodge comes out")
 	await _close()
 
@@ -183,14 +181,28 @@ func test_enemy_warns_then_hits_and_can_be_interrupted() -> void:
 		if not took.is_empty():
 			break
 	check(warned >= 36, "at least 36 ticks of warning, got %d" % warned)
-	check(took.size() == 1 and took[0] == 40, "one blow of 40")
-	for i: int in 300:
+	check(took.size() == 1 and took[0] == 95, "one blow of 95")
+	for i: int in 400:
 		await wait_ticks(1)
-		if enemy.state == Enemy.State.ATTACK:
+		if enemy.state == Enemy.State.ATTACK and enemy._state_ticks < 5:
 			break
 	check(_arena.director.used() == 1, "slot in use while attacking")
 	enemy.hurtbox.take(Hit.new(1, Vector3.FORWARD, 1.0))
 	check(enemy.state == Enemy.State.HURT and _arena.director.used() == 0, "interrupted and slot returned")
+	await _close()
+
+
+func test_a_blow_near_the_end_of_the_warning_does_not_stop_the_enemy() -> void:
+	await _open()
+	var enemy: Enemy = _arena.spawn_enemy(Vector3(0.0, 0.05, -1.4))
+	for i: int in 200:
+		await wait_ticks(1)
+		if enemy.state == Enemy.State.ATTACK and enemy._state_ticks > enemy._attack.startup_ticks * Enemy.COMMITTED + 1:
+			break
+	enemy.hurtbox.take(Hit.new(1, Vector3.FORWARD, 1.0))
+	check(enemy.state == Enemy.State.ATTACK, "a common blow is too late")
+	enemy.hurtbox.take(Hit.new(1, Vector3.FORWARD, 1.0, false, false, true))
+	check(enemy.state == Enemy.State.HURT, "an ability still interrupts")
 	await _close()
 
 

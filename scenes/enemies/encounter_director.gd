@@ -2,8 +2,8 @@ class_name EncounterDirector
 extends Node
 ## Limits how many enemies attack together. A slot always comes back: on finish, interruption or death.
 
-const CAPACITY: int = 3
-const TICKS_BETWEEN_STARTS: int = 15
+const CAPACITY: int = 4
+const TICKS_BETWEEN_STARTS: int = 12
 
 ## Enemies outside this camera never start an attack. Null skips the check.
 var camera: Camera3D

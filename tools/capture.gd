@@ -24,8 +24,9 @@ func _run() -> void:
 	for i: int in 900:
 		await physics_frame
 		_unpause()
-		if i % 3 == 0:
-			_aim(player)
+		if i % 60 == 5 and not player.call("has_lock"):
+			_action(&"lock", true)
+			_action(&"lock", false)
 		if i == 60:
 			_action(&"attack", true)
 		if i in [75, 84, 96, 110, 150]:
@@ -49,12 +50,11 @@ func _run() -> void:
 	await _ticks(10)
 	await _save("6_inventory")
 	_main.get("inventory_screen").call("set_open", false)
-	_main.get("camera_rig").call("set_mode", 0)
 	player.get("visual").rotation.y = 2.6
 	await _ticks(20)
 	await _save("7_third_person")
 	player.global_position = Vector3(0, 0.05, 2)
-	_main.get("camera_rig").set("_free_pitch", deg_to_rad(-16.0))
+	_main.get("camera_rig").set("_pitch", deg_to_rad(-16.0))
 	_main.get("hud").hide()
 	for enemy: Node in get_nodes_in_group(&"enemies"):
 		enemy.queue_free()
@@ -82,17 +82,6 @@ func _run() -> void:
 	await _save("9_duel")
 	print("level %s gold %s kills %s" % [session.get("level"), session.get("gold"), session.get("roller").get("kills")])
 	quit()
-
-
-func _aim(player: Node3D) -> void:
-	var best: Node3D = null
-	for enemy: Node in get_nodes_in_group(&"enemies"):
-		if best == null or (enemy as Node3D).position.distance_to(player.position) < best.position.distance_to(player.position):
-			best = enemy
-	if best != null:
-		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
-		mouse.position = root.get_final_transform() * root.get_camera_3d().unproject_position(best.global_position)
-		Input.parse_input_event(mouse)
 
 
 func _action(action: StringName, pressed: bool) -> void:

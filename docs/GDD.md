@@ -66,6 +66,8 @@ Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco
 | Investida (libera no nível 2) | Q | RB |
 | Esquivar | Espaço | B |
 | Poção | R | LB |
+| Travar a mira | C ou botão do meio | R3 |
+| Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
 | Interagir | E | A |
 | Equipar o item do cartão | F | Direcional para cima |
@@ -74,7 +76,7 @@ Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
-Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, mana, vigor ou trava de alvo.
+Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, mana, ou vigor.
 
 ### Ações do jogador (em ticks)
 
@@ -88,7 +90,7 @@ Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, 
 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
-- **Esquiva:** 18 ticks, 4,5 m, invencível nos ticks 1 a 14, recarga de 45 ticks contada do início. Cancela tudo e atravessa inimigos comuns.
+- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início. Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -99,12 +101,19 @@ Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, 
 
 ### Mira assistida
 
-0. **Vista de cima com mouse:** a direção é a do cursor no chão. Em terceira pessoa e no controle, é a do movimento.
+0. A direção é a do movimento, no teclado e no controle. Com a mira travada, o golpe vai no alvo travado se ele estiver a até 4,5 m; sem direção, vai para o lado dele.
 1. Com direção apertada: inimigos a até 4,5 m e 60° dessa direção. Sem direção: o mais próximo, dando preferência aos que estão na tela.
 2. Descartar quem está atrás de parede.
 3. Menor nota vence: `0.7 * angulo/60 + 0.3 * distancia/4.5`, com 0,15 de vantagem para o alvo atual. Sem direção, só a distância conta.
 4. Girar e avançar até 2 m, parando a 1,5 m do alvo. Sem alvo, avançar 0,4 m.
 5. Anel no chão sob o alvo. Pode ser desligada nas opções.
+
+### Trava de mira (pedido do usuário em 25/12/2026)
+
+- Apertar trava e apertar de novo solta. Escolhe entre quem está na tela, a até 16 m e sem parede no meio: primeiro o forte (chefe ou Capataz) a até 14 m; sem forte por perto, o mais próximo.
+- A câmera gira sozinha para manter o alvo à frente e o herói parado olha para ele. O jogador ainda inclina a câmera.
+- Alvo que cai passa a trava para o próximo. Solta sozinha a mais de 21 m ou depois de 90 ticks com parede no meio.
+- Marca branca no peito do alvo, sempre do mesmo tamanho na tela.
 
 ### Acerto
 
@@ -116,7 +125,8 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 - Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
-- **Vista de cima (padrão provisório):** ângulo fixo de -55°, 10,5 m de distância, sem girar e sem colisão. Tecla C ou apertar o analógico direito troca as câmeras. Campo de visão de 60° nas duas. **A escolha da câmera continua aberta**: as duas ficam no jogo até o usuário decidir.
+- Aproxima na hora quando há parede e volta a 4 m/s. Campo de visão de 60°.
+- **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
 
 ## 5. Progressão
 
@@ -198,10 +208,10 @@ O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0
 
 | Raridade | Multiplicador | Peso | Sinal no chão |
 |---|---:|---:|---|
-| Comum | 1,00 | 62 | Branco, círculo, som curto |
-| Raro | 1,12 | 28 | Azul, losango, feixe baixo, 2 notas |
-| Épico | 1,25 | 9 | Roxo, estrela, feixe alto, acorde |
-| Lendário | 1,40 | 1 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+| Comum | 1,00 | 76 | Branco, círculo, som curto |
+| Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
+| Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
+| Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
 
 ### Variações da arma
 
@@ -238,9 +248,9 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 
 1. Oito inimigos seguidos: no oitavo sem item, cai um.
 2. Metade dos itens vai para o espaço mais fraco.
-3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Épico.
-4. Com 250 pontos, o próximo item é lendário e o contador zera.
-5. A primeira vitória sobre o chefe garante um lendário.
+3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Raro.
+4. Com 700 pontos, o próximo item é lendário e o contador zera.
+5. A primeira vitória sobre o chefe garante um épico (era lendário).
 6. O terceiro inimigo da trilha solta uma espada melhor (Poder 115).
 
 ### Coleta e inventário
@@ -345,25 +355,25 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 300 / 4,0 m/s |
-| Pancada | Alcance 1,8 m, começa a até 2,0 m do jogador; aviso 36, ativo 7, recuperação 48 ticks; dano 40 |
-| Reação | Interrompida por todo golpe; arremessada na morte |
+| Vida / velocidade | 460 / 4,0 m/s |
+| Pancada | Alcance 1,8 m, começa a até 2,0 m do jogador; aviso 36, ativo 7, recuperação 40 ticks; dano 95 |
+| Reação | Interrompida por golpe comum só nos primeiros 40% do aviso; depois, só por habilidade; arremessada na morte |
 
 ### Lança-Brasa (comum, à distância)
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 200 / 3,0 m/s |
-| Brasa | 3 a 12 m; aviso 48, recuperação 90 ticks; 9 m/s; dano 45 |
-| Reação | Interrompida por todo golpe; **não foge** |
+| Vida / velocidade | 300 / 3,0 m/s |
+| Brasa | 3 a 12 m; aviso 48, recuperação 90 ticks; 9 m/s; dano 90 |
+| Reação | Como a Ossada; **não foge** |
 
 ### Capataz (elite; Ossada com modificador)
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 1.500 / 4,0 m/s; escala 1,35, contorno dourado, barra de vida |
-| Pancada | Como a da Ossada, com alcance de 2,4 m (1,8 x 1,35), dano 60 |
-| Salto | 2 a 5 m, marca no chão de 1,5 m; aviso 54, ativo 9, recuperação 72 ticks; dano 110, derruba |
+| Vida / velocidade | 2.200 / 4,0 m/s; escala 1,35, contorno dourado, barra de vida |
+| Pancada | Como a da Ossada, com alcance de 2,4 m (1,8 x 1,35), dano 140 |
+| Salto | 2 a 5 m, marca no chão de 1,5 m; aviso 54, ativo 9, recuperação 72 ticks; dano 210, derruba |
 | Reação | Só pisca com golpe comum; habilidade interrompe |
 
 ### Chefe: Rei Migalha
@@ -375,9 +385,9 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 
 | Ataque | Fase | Área | Aviso / ativo / recuperação | Dano |
 |---|---|---|---|---:|
-| Varredura | 1 | Arco frontal de 3,5 m | 48 / 9 / 72 | 130 |
-| Investida | 1 | Faixa de 8 x 3 m | 60 / 30 / 96 | 170 |
-| Pancada | 2 | Círculo de 5 m | 78 / 12 / 120 | 220 |
+| Varredura | 1 | Arco frontal de 3,5 m | 48 / 9 / 72 | 150 |
+| Investida | 1 | Faixa de 8 x 3 m | 60 / 30 / 96 | 195 |
+| Pancada | 2 | Círculo de 5 m | 78 / 12 / 120 | 250 |
 
 - **Fase 1:** um ataque por vez, 60 ticks de intervalo; o mesmo ataque não sai três vezes seguidas.
 - **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 5 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
@@ -391,7 +401,7 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 ### IA e grupos
 
 - Estados: `IDLE, CHASE, WAIT, ATTACK, HURT, RETURN, DEAD`. Chefe soma `INTRO` e `PHASE_CHANGE`.
-- `EncounterDirector`: capacidade 3; golpe comum custa 1, pesado custa 2; 15 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
+- `EncounterDirector`: capacidade 4; golpe comum custa 1, pesado custa 2; 12 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
 - Percepção só por distância; quando um percebe, o bando todo vem.
 - O bando nasce em três grupos, em lados diferentes, e cada inimigo tem um lugar no círculo em volta do jogador. Vindo todo junto, um golpe pegava o bando inteiro.
 - Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
@@ -468,8 +478,8 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 **Medido em 25/12/2026, sem gente jogando:**
 
-- `tests/sim_fight.gd`: um robô com mira boa derruba o bando em 6 s (mediana de 96 bandos; o mais lento, 11 s) e quase não se fere (pior caso, 16% da vida). A meta de 8 a 15 s é para pessoas: **falta medir com gente**. Se ficar fácil, mexer primeiro no dano ou no aviso da Ossada, uma variável por vez.
-- `tests/sim_loot.gd`, 4.000 jogadores, só inimigos comuns (sem cofres, chefe, elites, reforço e cartas): 11,5 itens e 9,7 melhorias na volta 1; 10,5 e 7,8 na volta 2; 12,5 e 5,9 na volta 5. Nunca mais de 8 mortes sem item.
+- `tests/sim_fight.gd`, robô que esquiva de metade dos avisos, 42 bandos sem o chefe. Antes: perdia em média 9% da vida por bando (pior 41%), bando em 7,8 s. Depois: 38% (pior 109%), bando em 9,3 s. Rei Migalha: 62 a 77 s; o robô que esquiva de 3 em cada 4 avisos vence em 3 de 6 lutas sem cair. **Falta medir com gente.**
+- `tests/sim_loot.gd`, 4.000 jogadores, comuns, 3 Capatazes e o chefe por volta. Antes: 1,3 a 2,1 épicos por volta e 1,15 lendário já na volta 1. Depois: 1,3 épico na volta 1 (um é o prêmio da primeira vitória), 0,3 nas seguintes e 0,05 lendário por volta. Continuam 16 a 18 itens e 8 a 13 melhorias por volta; maior espera por melhoria de 11 a 19 s de luta (mediana).
 - `RPG.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: mediana 1,4 ms, p95 2,0 ms por quadro, 424 draw calls e 1,5 milhão de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
 
 ## 13. Arte, som e assets a baixar
@@ -567,7 +577,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 Enquanto não houver resposta, vale a recomendação.
 
 1. **Tema e tom:** o visual já é fantasia sombria (seção 13). Falta decidir se a história e o nome "O Rei Migalha" continuam bem-humorados. Responder antes do M8.
-2. **Câmera:** o usuário escolheu testar as duas (terceira pessoa alta e livre, e vista de cima fixa). O M0 entrega ambas, trocáveis por tecla; a escolha continua aberta. Enquanto isso, a vista de cima é o padrão provisório. A seção 4 descreve a terceira pessoa; se a vista de cima vencer, revisar mira e mapa.
+2. **Câmera:** decidido em 25/12/2026: só a terceira pessoa.
 3. **Baixar músicas e efeitos da seção 13:** todos gratuitos. Os modelos não são mais necessários.
 4. **Modelos de exportação do Godot 4.8:** instalados neste PC em 25/12/2026.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.

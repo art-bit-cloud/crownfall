@@ -10,10 +10,15 @@ enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD }
 
 const BUFFER_TICKS: int = 10
 const COMBO_MEMORY_TICKS: int = 24
-const DODGE_TICKS: int = 18
-const DODGE_SAFE_TICKS: int = 14
-const DODGE_COOLDOWN: int = 45
-const DODGE_DISTANCE: float = 4.5
+const DODGE_TICKS: int = 28
+const DODGE_SAFE_TICKS: int = 18
+const DODGE_COOLDOWN: int = 54
+const DODGE_DISTANCE: float = 4.8
+## The roll leaves fast and ends at the pace of the run. 1 would be a constant speed.
+const DODGE_PUSH: float = 1.42
+## From this tick the hero is on his feet: an attack may come out.
+const DODGE_CHAIN: int = 23
+const DODGE_LAND: int = 19
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 const POTION_COOLDOWN: int = 1200
@@ -45,9 +50,10 @@ const RUN_CLIP_SPEED: float = 8.0
 @export var acceleration: float = 80.0
 @export var turn_speed: float = 22.0
 
-## Main sets both every tick. aim_direction is zero unless the mouse points somewhere.
+## Main sets it every tick.
 var view_yaw: float = 0.0
-var aim_direction: Vector3 = Vector3.ZERO
+## Enemy that holds the camera and the blows. Ask has_lock() before using it.
+var locked: Enemy
 var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
@@ -76,11 +82,16 @@ var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
 var _target: Enemy
+## Stays true when the target falls, so that the lock passes on.
+var _is_locking: bool = false
+var _hidden_ticks: int = 0
+var _stick_rested: bool = false
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var visual: CharacterVisual = $Visual
 @onready var _ring: MeshInstance3D = $TargetRing
+@onready var _marker: MeshInstance3D = $LockMarker
 
 
 func _ready() -> void:
@@ -100,6 +111,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_ticks += 1
 	_count_down()
+	_update_lock()
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	var direction: Vector3 = ViewMath.ground_direction(input, view_yaw)
 	if state != State.DEAD and state != State.KNOCKDOWN:
@@ -110,10 +122,14 @@ func _physics_process(delta: float) -> void:
 				direction = direction.limit_length(WALK_FACTOR)
 			_move(direction, 1.0, delta)
 			_play_steps(direction.length())
+			if direction.is_zero_approx() and has_lock():
+				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
 		State.ATTACK:
 			_attack_tick(direction, delta)
 		State.DODGE:
-			velocity = _direction * (DODGE_DISTANCE * 60.0 / DODGE_TICKS)
+			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
+			if _state_ticks == DODGE_LAND:
+				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
 				velocity = _direction * speed
 				_change_state(State.MOVE)
@@ -134,6 +150,10 @@ func get_facing() -> Vector3:
 	return -visual.global_basis.z
 
 
+func has_lock() -> bool:
+	return is_instance_valid(locked) and locked.is_alive()
+
+
 func get_dodge_cooldown() -> int:
 	return _dodge_cooldown
 
@@ -152,6 +172,7 @@ func respawn(where: Vector3) -> void:
 	_state_ticks = 0
 	_buffered = &""
 	_target = null
+	_lock(null)
 	potion_ticks = 0
 	spin_ticks = 0
 	velocity = Vector3.ZERO
@@ -172,6 +193,7 @@ func _change_state(new_state: State) -> void:
 			_dodge_cooldown = DODGE_COOLDOWN
 			visual.play(&"dodge", DODGE_TICKS, 0.03)
 			effects.play(&"dodge")
+			effects.dust(global_position, -_direction, 10)
 		State.ATTACK:
 			_state_ticks = 1
 			_arm_now()
@@ -231,6 +253,8 @@ func _read_buffer() -> void:
 	if _buffered == &"" and Input.is_action_pressed(&"attack"):
 		_buffered = &"attack"
 		_buffer_ticks = 2
+	if Input.is_action_just_pressed(&"lock"):
+		_toggle_lock()
 	if Input.is_action_just_pressed(&"potion"):
 		_drink()
 	if Input.is_action_just_pressed(&"stance") and state == State.MOVE and _stance_ticks == 0:
@@ -238,12 +262,16 @@ func _read_buffer() -> void:
 
 
 func _use_buffer(direction: Vector3) -> void:
-	var can_act: bool = state == State.MOVE or (state == State.ATTACK and _can_chain())
+	var can_act: bool = state == State.MOVE or (state == State.ATTACK and _can_chain()) \
+			or (state == State.DODGE and _state_ticks > DODGE_CHAIN)
 	match _buffered:
 		&"dodge":
 			if state == State.DODGE or _dodge_cooldown > 0:
 				return
-			_direction = direction.normalized() if not direction.is_zero_approx() else get_facing()
+			if not direction.is_zero_approx():
+				_direction = direction.normalized()
+			else:
+				_direction = -_way_to(locked) if has_lock() else get_facing()
 			_face(_direction)
 			_change_state(State.DODGE)
 		&"spin":
@@ -290,7 +318,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		target_distance = offset.length()
 		_direction = offset / target_distance if target_distance > 0.01 else get_facing()
 	else:
-		var wanted: Vector3 = aim_direction if not aim_direction.is_zero_approx() else direction
+		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
 	_lunge_speed = 0.0 if attack == SPIN else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
 	_face(_direction)
@@ -341,8 +369,107 @@ func _strike() -> void:
 		landed_hit.emit(any_critical or _attack.hit_stop > 2)
 
 
+## Meters done by the roll at the end of a tick.
+func _dodge_path(tick: int) -> float:
+	var share: float = float(tick) / DODGE_TICKS
+	return DODGE_DISTANCE * share * (DODGE_PUSH + (1.0 - DODGE_PUSH) * share)
+
+
+func _way_to(enemy: Enemy) -> Vector3:
+	var way: Vector3 = enemy.global_position - global_position
+	way.y = 0.0
+	return way.normalized() if way.length() > 0.05 else get_facing()
+
+
+func _toggle_lock() -> void:
+	if has_lock():
+		_lock(null)
+		effects.play(&"lock_off")
+	elif not is_dead():
+		_lock_someone()
+		if locked != null:
+			effects.play(&"lock_on")
+
+
+func _lock(enemy: Enemy) -> void:
+	locked = enemy
+	_is_locking = enemy != null
+	_hidden_ticks = 0
+
+
+## Who is on the screen comes first. Among them, the strong one that is near, or the nearest.
+func _lock_someone() -> void:
+	var enemies: Array[Enemy] = _lockable(true)
+	if enemies.is_empty():
+		enemies = _lockable(false)
+	var strong: Array[bool] = []
+	for enemy: Enemy in enemies:
+		strong.append(enemy.data.stagger != EnemyData.Stagger.ALWAYS)
+	var best: int = TargetLock.pick(_offsets(enemies), strong)
+	_lock(enemies[best] if best >= 0 else null)
+	_stick_rested = false
+
+
+func _lockable(on_screen: bool) -> Array[Enemy]:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var enemies: Array[Enemy] = []
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if on_screen and camera != null and not camera.is_position_in_frustum(enemy.global_position + Vector3.UP):
+			continue
+		if HitQuery.is_clear(space, global_position, enemy.global_position):
+			enemies.append(enemy)
+	return enemies
+
+
+func _offsets(enemies: Array[Enemy]) -> Array[Vector3]:
+	var offsets: Array[Vector3] = []
+	for enemy: Enemy in enemies:
+		offsets.append(enemy.global_position - global_position)
+	return offsets
+
+
+## Passes to the next enemy when the target falls and lets go of who is far or hidden.
+func _update_lock() -> void:
+	if not _is_locking:
+		return
+	if is_dead():
+		_lock(null)
+	elif not has_lock():
+		_lock_someone()
+	else:
+		var is_seen: bool = HitQuery.is_clear(get_world_3d().direct_space_state, global_position, locked.global_position)
+		_hidden_ticks = 0 if is_seen else _hidden_ticks + 1
+		if _hidden_ticks > TargetLock.HIDDEN_TICKS or locked.global_position.distance_to(global_position) > TargetLock.LOSE_RANGE:
+			_lock(null)
+		else:
+			_switch_lock()
+
+
+## A flick of the right stick, or the mouse wheel, changes the target.
+func _switch_lock() -> void:
+	var push: float = Input.get_axis(&"look_left", &"look_right")
+	var side: int = int(Input.is_action_just_pressed(&"lock_right")) - int(Input.is_action_just_pressed(&"lock_left"))
+	if absf(push) < 0.3:
+		_stick_rested = true
+	elif absf(push) > 0.7 and _stick_rested:
+		_stick_rested = false
+		side = signi(roundi(push))
+	if side == 0:
+		return
+	var enemies: Array[Enemy] = _lockable(false)
+	if not enemies.has(locked):
+		enemies.append(locked)
+	var next: int = TargetLock.beside(_offsets(enemies), enemies.find(locked), side)
+	if next >= 0:
+		_lock(enemies[next])
+		effects.play(&"lock_on")
+
+
 func _find_target(direction: Vector3) -> Enemy:
-	var wanted: Vector3 = aim_direction if not aim_direction.is_zero_approx() else direction
+	if has_lock() and locked.global_position.distance_to(global_position) <= AimAssist.RANGE:
+		return locked
+	var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var enemies: Array[Enemy] = []
 	var offsets: Array[Vector3] = []
@@ -369,10 +496,13 @@ func _find_target(direction: Vector3) -> Enemy:
 func _update_ring(direction: Vector3) -> void:
 	if Engine.get_physics_frames() % 4 == 0 and state == State.MOVE:
 		_target = _find_target(direction)
-	var has_target: bool = is_instance_valid(_target) and _target.is_alive() and state != State.DEAD
+	var has_target: bool = is_instance_valid(_target) and _target.is_alive() and state != State.DEAD and _target != locked
 	_ring.visible = has_target
 	if has_target:
 		_ring.global_position = _target.global_position + Vector3.UP * 0.04
+	_marker.visible = has_lock() and state != State.DEAD
+	if _marker.visible:
+		_marker.global_position = locked.global_position + Vector3.UP * locked.data.height * 0.62
 
 
 ## A light push on the stick, or the walk key, walks. The steps follow the speed on the ground.

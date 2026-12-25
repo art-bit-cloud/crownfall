@@ -6,6 +6,7 @@ import math
 import os
 import sys
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models")
@@ -266,6 +267,48 @@ def rolled(bend, roll):
     return tuple(math.degrees(a) for a in turn.to_euler())
 
 
+def roll(arm, body, guard):
+    """Dodge: dive with the hands ahead, go over the right shoulder, come up on the left knee and leave running."""
+    bent = {"spine": (-46, 0, 0), "head": (-38, 0, 0), "leg_r": (104, 0, 0), "leg_l": (92, 0, 0), "shin_r": (-122, 0, 0), "shin_l": (-128, 0, 0), "foot_r": (-18, 0, 0), "foot_l": (-22, 0, 0),
+            "arm_r": (52, -14, 20), "fore_r": (62, 0, 0), "hand_r": (-30, 0, 0), "grip_r": (0, 0, 0), "arm_l": (62, 10, -26), "fore_l": (84, 0, 0)}
+    keys = {
+        0: {**guard, "root": (0, 0, 0), "spine": (-10, 0, 0), "head": (0, 0, 0), "leg_r": (20, 0, 0), "shin_r": (-34, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-10, 0, 0), "shin_l": (-22, 0, 0), "foot_l": (10, 0, 0)},
+        3: {"root": (-34, 0, 0), "spine": (-34, 0, -10), "head": (12, 0, 6), "arm_r": (78, -10, 16), "fore_r": (26, 0, 0), "hand_r": (-40, 0, 0), "arm_l": (104, 6, -14), "fore_l": (22, 0, 0),
+            "leg_r": (62, 0, 0), "shin_r": (-84, 0, 0), "foot_r": (10, 0, 0), "leg_l": (-6, 0, 0), "shin_l": (-34, 0, 0), "foot_l": (-20, 0, 0)},
+        7: {"root": (-98, 10, -6), "spine": (-44, 0, -12), "head": (-40, 0, 8), "arm_r": (84, -16, 26), "fore_r": (54, 0, 0), "arm_l": (96, 8, -26), "fore_l": (64, 0, 0),
+            "leg_r": (74, 0, 0), "shin_r": (-88, 0, 0), "leg_l": (34, 0, 0), "shin_l": (-52, 0, 0), "foot_l": (-26, 0, 0), "foot_r": (-18, 0, 0)},
+        12: {**bent, "root": (-196, 14, -8)},
+        17: {**bent, "root": (-286, 6, -4), "head": (-20, 0, 0), "leg_r": (98, 0, 0), "shin_r": (-104, 0, 0)},
+        21: {"root": (-338, 0, 0), "spine": (-34, 0, 10), "head": (14, 0, -6), "arm_r": (30, -16, 10), "fore_r": (40, 0, 0), "hand_r": (-20, 0, 0), "arm_l": (24, 18, -8), "fore_l": (50, 0, 0),
+             "leg_r": (84, 0, 0), "shin_r": (-92, 0, 0), "foot_r": (4, 0, 0), "leg_l": (22, 0, 0), "shin_l": (-104, 0, 0), "foot_l": (-10, 0, 0)},
+        25: {"root": (-356, 0, 0), "spine": (-24, 0, 6), "head": (12, 0, -4), "arm_r": (6, -15, 8), "fore_r": (26, 0, 0), "arm_l": (10, 14, -8), "fore_l": (34, 0, 0),
+             "leg_r": (46, 0, 0), "shin_r": (-54, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-16, 0, 0), "shin_l": (-46, 0, 0), "foot_l": (-6, 0, 0)},
+        28: {**guard, "root": (-360, 0, 0), "spine": (-14, 0, 0), "head": (6, 0, 0), "leg_r": (22, 0, 0), "shin_r": (-30, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-22, 0, 0), "shin_l": (-24, 0, 0), "foot_l": (2, 0, 0)}}
+    flow(arm, "dodge", keys, planted=False, weight=0.5)
+    # the lowest point of the body touches the ground in every frame and the middle of the body stays on the path of the code
+    scene, bone = bpy.context.scene, arm.pose.bones["root"]
+    turn = arm.data.bones["root"].matrix_local.to_3x3()
+    moves = []
+    for frame in range(29):
+        scene.frame_set(frame)
+        found = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = found.to_mesh()
+        at = np.empty(len(mesh.vertices) * 3, np.float32)
+        mesh.vertices.foreach_get("co", at)
+        found.to_mesh_clear()
+        at = at.reshape(-1, 3)
+        ease = min(1.0, frame / 5.0, (28 - frame) / 5.0)
+        moves.append(Vector((0, -float((np.quantile(at[:, 1], 0.02) + np.quantile(at[:, 1], 0.98)) / 2) * ease, -float(np.quantile(at[:, 2], 0.0005)))))
+    print("INFO roll moves", [tuple(round(v, 2) for v in m) for m in moves])
+    for frame, move in enumerate(moves):
+        scene.frame_set(frame)
+        bone.location = bone.location + turn.inverted() @ move
+        bone.keyframe_insert("location", frame=frame)
+    for pose in arm.pose.bones:
+        pose.rotation_quaternion = (1, 0, 0, 0)
+        pose.location = (0, 0, 0)
+
+
 def hero():
     reset()
     kit = forge()
@@ -361,19 +404,7 @@ def hero():
         15: {"root": (0, 0, 560), "spine": (-16, 8, 14), "head": (8, 0, 0), "arm_r": (86, 0, -54), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -14), "grip_r": (0, 0, 0), "arm_l": (84, 56, 0), "fore_l": (10, 0, 0), **crouch},
         20: {"root": (0, 0, 712), "hips": (0, 0, 10), "spine": (-24, 0, 40), "head": (14, 0, -40), "arm_r": (70, 0, 40), "fore_r": (14, 0, 0), "hand_r": (-60, 0, 20), "grip_r": (0, 0, 0), "arm_l": (-20, 40, 0), "fore_l": (30, 0, 0)},
         26: {**rest, "root": (0, 0, 720)}})
-    # forward roll around the body's middle
-    keys = {}
-    tuck = {"spine": (-40, 0, 0), "head": (-30, 0, 0), "leg_r": (95, 0, 0), "leg_l": (95, 0, 0), "shin_r": (-110, 0, 0), "shin_l": (-110, 0, 0), "arm_r": (60, 0, 0), "arm_l": (60, 0, 0), "fore_l": (80, 0, 0), "fore_r": (60, 0, 0)}
-    for i in range(7):
-        a = math.radians(-60 * i)
-        c = 0.85
-        # keeps the center of the body on its path while the root turns
-        y, z = c * math.sin(a), c - c * math.cos(a)
-        keys[round(1 + 14 * i / 6)] = {"root": (-60 * i, 0, 0, 0, y, z - (0.12 if 0 < i < 6 else 0)), **(tuck if 0 < i < 6 else {})}
-    keys[0] = {**guard, "root": (0, 0, 0)}
-    keys[15].update({**{b: (0, 0, 0) for b in tuck}, **guard, "leg_r": (20, 0, 0), "shin_r": (-30, 0, 0)})
-    keys[18] = {"leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "root": (-360, 0, 0)}
-    clip(arm, "dodge", keys)
+    roll(arm, body, guard)
     clip(arm, "hurt", {
         0: {**guard},
         6: {"root": (35, 0, 0, 0, -0.1, 0.1), "spine": (25, 0, 10), "head": (20, 0, 0), "arm_r": (70, 30, 0), "arm_l": (70, -30, 0), "leg_r": (40, 0, 0), "leg_l": (30, 0, 0)},

@@ -83,10 +83,9 @@ func roll_drops(table: DropTable) -> Array[ItemInstance]:
 	return items
 
 
-## The first victory over the boss always gives a legendary.
 func count_boss_win() -> void:
 	if boss_wins == 0:
-		roller.legendary_points = LootRoller.LEGENDARY_POINTS
+		roller.count_first_boss()
 	boss_wins += 1
 
 

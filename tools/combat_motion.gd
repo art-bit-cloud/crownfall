@@ -99,19 +99,11 @@ func _ticks(amount: int) -> void:
 			if not _fight:
 				enemy.queue_free()
 		if _fight:
-			_aim()
+			if not _player.call("has_lock") and i % 30 == 0:
+				Input.action_press(&"lock")
+			else:
+				Input.action_release(&"lock")
 			continue
 		var at: Vector3 = _player.global_position
 		_camera.global_position = at + _offset
 		_camera.look_at(at + Vector3(0, 1.0, 0))
-
-
-func _aim() -> void:
-	var best: Node3D = null
-	for enemy: Node in get_nodes_in_group(&"enemies"):
-		if best == null or (enemy as Node3D).position.distance_to(_player.position) < best.position.distance_to(_player.position):
-			best = enemy
-	if best != null:
-		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
-		mouse.position = root.get_final_transform() * root.get_camera_3d().unproject_position(best.global_position)
-		Input.parse_input_event(mouse)

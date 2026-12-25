@@ -16,6 +16,9 @@ const SEPARATION: float = 1.2
 ## Share of the warning in which a leap is still on the ground.
 const CROUCH: float = 0.45
 
+## Share of the warning after which a common blow no longer stops the attack: leave or use an ability.
+const COMMITTED: float = 0.4
+
 @export var data: EnemyData
 
 var state: State = State.SPAWN
@@ -338,9 +341,16 @@ func _on_hit_taken(hit: Hit) -> void:
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical)
 	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
 		return
+	if _is_committed() and not hit.skill:
+		return
 	_face(-hit.direction, TAU)
 	_change_state(State.HURT)
 	velocity = hit.direction * hit.knockback
+
+
+func _is_committed() -> bool:
+	return state == State.ATTACK and _state_ticks > _attack.startup_ticks * COMMITTED \
+			and _state_ticks <= _attack.startup_ticks + _attack.active_ticks
 
 
 ## Falls without a blow, when the boss dies.

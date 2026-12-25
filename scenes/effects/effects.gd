@@ -16,6 +16,8 @@ const SOUNDS: Dictionary[StringName, AudioStream] = {
 	&"enemy_death": preload("res://assets/audio/enemy_death.wav"),
 	&"player_hurt": preload("res://assets/audio/player_hurt.wav"),
 	&"dodge": preload("res://assets/audio/dodge.wav"),
+	&"lock_on": preload("res://assets/audio/lock_on.wav"),
+	&"lock_off": preload("res://assets/audio/lock_off.wav"),
 	&"potion": preload("res://assets/audio/potion.wav"),
 	&"coin": preload("res://assets/audio/coin.wav"),
 	&"level_up": preload("res://assets/audio/level_up.wav"),
@@ -31,6 +33,9 @@ var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _last_played: Dictionary[StringName, int] = {}
 var _spark: BoxMesh = BoxMesh.new()
+var _puff: QuadMesh = QuadMesh.new()
+var _puff_growth: Curve = Curve.new()
+var _puff_fade: Gradient = Gradient.new()
 
 
 func _ready() -> void:
@@ -39,6 +44,7 @@ func _ready() -> void:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
+	_make_puff()
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -176,6 +182,59 @@ func quake(where: Vector3, radius: float) -> void:
 	for i: int in 10:
 		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 10.0)
 		_burst(Vector3(where.x, 0.15, where.z) + out * radius * 0.5, out, 7, Color(0.62, 0.58, 0.55), radius * 2.2, 25.0)
+
+
+## Soft puffs kicked up by the feet and by the shoulder in the roll.
+func dust(where: Vector3, direction: Vector3, amount: int) -> void:
+	var puffs: CPUParticles3D = CPUParticles3D.new()
+	puffs.mesh = _puff
+	puffs.amount = amount
+	puffs.one_shot = true
+	puffs.explosiveness = 0.9
+	puffs.lifetime = 0.6
+	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	puffs.emission_sphere_radius = 0.25
+	puffs.direction = direction + Vector3.UP * 0.25
+	puffs.spread = 40.0
+	puffs.gravity = Vector3.UP * 0.4
+	puffs.initial_velocity_min = 0.6
+	puffs.initial_velocity_max = 2.2
+	puffs.damping_min = 2.0
+	puffs.damping_max = 3.0
+	puffs.angle_max = 360.0
+	puffs.scale_amount_min = 0.6
+	puffs.scale_amount_max = 1.3
+	puffs.scale_amount_curve = _puff_growth
+	puffs.color_ramp = _puff_fade
+	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	puffs.position = where + Vector3.UP * 0.15
+	add_child(puffs)
+	puffs.emitting = true
+	puffs.finished.connect(puffs.queue_free)
+
+
+func _make_puff() -> void:
+	var soft: GradientTexture2D = GradientTexture2D.new()
+	soft.width = 64
+	soft.height = 64
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color.WHITE)
+	soft.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = soft
+	_puff.size = Vector2(0.7, 0.7)
+	_puff.material = material
+	_puff_growth.add_point(Vector2(0.0, 0.35))
+	_puff_growth.add_point(Vector2(1.0, 1.0))
+	_puff_fade.set_color(0, Color(0.20, 0.19, 0.20, 0.42))
+	_puff_fade.set_color(1, Color(0.16, 0.16, 0.18, 0.0))
 
 
 func hit_burst(where: Vector3, direction: Vector3, critical: bool) -> void:

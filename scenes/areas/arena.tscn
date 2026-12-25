@@ -99,8 +99,8 @@ size = Vector3(35, 2.5, 1)
 is_drawn = false
 
 [node name="WallSouth" parent="NavigationRegion3D" instance=ExtResource("2")]
-position = Vector3(0, 0.5, 17)
-size = Vector3(35, 1, 1)
+position = Vector3(0, 1.25, 17)
+size = Vector3(35, 2.5, 1)
 is_drawn = false
 
 [node name="WallWest" parent="NavigationRegion3D" instance=ExtResource("2")]
@@ -178,7 +178,7 @@ scale = Vector3(1.12, 1, 1)
 [node name="South0" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-14.875, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West0" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, -14.875)
@@ -193,7 +193,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South1" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-10.625, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West1" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, -10.625)
@@ -208,7 +208,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South2" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-6.375, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West2" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, -6.375)
@@ -223,7 +223,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South3" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-2.125, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West3" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, -2.125)
@@ -238,7 +238,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South4" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(2.125, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West4" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, 2.125)
@@ -253,7 +253,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South5" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(6.375, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West5" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, 6.375)
@@ -268,7 +268,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South6" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(10.625, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West6" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, 10.625)
@@ -283,7 +283,7 @@ scale = Vector3(1.15, 1, 1)
 [node name="South7" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(14.875, 0, 17.1)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.15, 0.38, 1)
+scale = Vector3(1.15, 1, 1)
 
 [node name="West7" parent="Scenery" instance=ExtResource("8")]
 position = Vector3(-17.1, 0, 14.875)
