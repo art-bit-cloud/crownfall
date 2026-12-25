@@ -38,3 +38,4 @@ assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fire Staff Sound Effec
 assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fireplace Sound loop: https://opengameart.org/content/fireplace-sound-loop","PagDev",CC0 1.0 (conferida na página),2026-12-25
 assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Pain sounds by EmoPreben: https://opengameart.org/content/pain-sounds-by-emopreben","EmoPreben",CC0 1.0 (conferida na página),2026-12-25
 assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Voice Clip Pack - Male Adventurer RPG: https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg","wolfwoot",CC0 1.0 (conferida na página),2026-12-25
+art/vfx/*.png e assets/textures/vfx/*.png,Imagens geradas no ChatGPT pelo dono do jogo e enviadas por ele; preparadas com art/vfx.py,Dono do jogo (ChatGPT),Uso comercial pelos termos da OpenAI A CONFIRMAR antes de publicar,2026-12-25

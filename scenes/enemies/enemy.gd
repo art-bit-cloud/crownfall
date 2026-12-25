@@ -68,6 +68,7 @@ func _ready() -> void:
 	visual.position.y = -data.height
 	visual.play(&"idle")
 	effects.play_at(&"enemy_spawn", global_position)
+	effects.arrival(global_position, data.height * 0.45)
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
 	if data.is_elite:
@@ -341,9 +342,9 @@ func _face(direction: Vector3, max_step: float) -> void:
 
 func _on_hit_taken(hit: Hit) -> void:
 	_last_hit = hit
-	visual.flash(Color(1.0, 1.0, 1.0, 0.85))
+	visual.flash(Color(1.0, 1.0, 1.0, 0.4))
 	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
-	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical)
+	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:
 		effects.play_at(data.sound_hurt, global_position)
 	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):

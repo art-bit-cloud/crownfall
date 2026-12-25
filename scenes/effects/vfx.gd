@@ -1,0 +1,258 @@
+class_name Vfx
+extends Node3D
+## Pictures that move and vanish: sword trails, impacts, rings, cracks, magic circles, fire and smoke.
+## White and cyan belong to the player, red-orange to danger. Nothing here covers a ground warning.
+
+const SLASH_SHADER: Shader = preload("res://scenes/effects/slash.gdshader")
+const SLASH: Texture2D = preload("res://assets/textures/vfx/slash.png")
+const STAR: Texture2D = preload("res://assets/textures/vfx/star.png")
+const SPARKS: Texture2D = preload("res://assets/textures/vfx/sparks.png")
+const FLAME: Texture2D = preload("res://assets/textures/vfx/flame.png")
+const SMOKE: Texture2D = preload("res://assets/textures/vfx/smoke.png")
+const RING: Texture2D = preload("res://assets/textures/vfx/ring.png")
+const CRACK: Texture2D = preload("res://assets/textures/vfx/crack.png")
+const CIRCLE: Texture2D = preload("res://assets/textures/vfx/circle.png")
+
+const ICE: Color = Color(0.62, 0.88, 1.0)
+const STEEL: Color = Color(1.0, 0.93, 0.80)
+const FIRE: Color = Color(1.0, 0.36, 0.08)
+const SPIRIT: Color = Color(0.35, 0.95, 0.80)
+const GOLD: Color = Color(1.0, 0.80, 0.35)
+## The mesh of a trail is a little wider than the reach, for the wisps.
+const MARGIN: float = 1.08
+const CRACK_SECONDS: float = 2.6
+
+static var _flame_mesh: QuadMesh
+static var _smoke_mesh: QuadMesh
+
+
+## The trail has the reach and the angle of the blow. Two blades make a full turn.
+func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool) -> void:
+	var turns: bool = arc_deg >= 300.0
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = SLASH_SHADER
+	material.set_shader_parameter(&"trail", SLASH)
+	material.set_shader_parameter(&"margin", MARGIN)
+	material.set_shader_parameter(&"blades", 2.0 if turns else 1.0)
+	material.set_shader_parameter(&"power", (1.5 if turns else 2.8) if heavy else 2.2)
+	material.set_shader_parameter(&"inner", 0.62 if turns else 0.42)
+	var arc: MeshInstance3D = fan(radius * MARGIN, arc_deg, material)
+	add_child(arc)
+	arc.global_position = where + Vector3.UP * 1.0
+	arc.rotation.y = ViewMath.facing_yaw(direction)
+	if left_to_right:
+		arc.scale.x = -1.0
+	# The plane of the cut leans, so that two blows never draw the same line.
+	if not turns:
+		arc.rotate_object_local(Vector3.BACK, 0.0 if heavy else (0.22 if left_to_right else -0.22))
+	var seconds: float = 0.36 if turns else (0.32 if heavy else 0.26)
+	var tween: Tween = arc.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.05, 1.0, seconds)
+	if turns:
+		tween.parallel().tween_property(arc, ^"rotation:y", arc.rotation.y + PI * 1.5, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		ring(where, radius, ICE, 0.34, 1.3)
+	tween.tween_callback(arc.queue_free)
+
+
+## The star shows the blow, the sparks where it went.
+func hit(where: Vector3, critical: bool, armored: bool) -> void:
+	var color: Color = STEEL if armored else ICE
+	var size: float = 2.6 if critical else 1.5
+	_billboard(STAR, where, size, 0.13 if critical else 0.10, color, 3.2 if critical else 2.0, 0.55)
+	_billboard(SPARKS, where, size * 1.25, 0.24, STEEL, 3.0, 0.35)
+
+
+## Opens along the ground, from the middle to the edge.
+func ring(where: Vector3, radius: float, color: Color, seconds: float, power: float) -> void:
+	# In the picture the line is at 86% of the half size.
+	var mark: MeshInstance3D = _flat(RING, where + Vector3.UP * 0.12, radius * 2.0 / 0.86, color, power, true)
+	mark.rotation.y = randf() * TAU
+	mark.scale = Vector3.ONE * 0.25
+	var tween: Tween = mark.create_tween()
+	tween.tween_property(mark, ^"scale", Vector3.ONE, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(mark.material_override, ^"albedo_color:a", 0.0, seconds * 0.6).set_delay(seconds * 0.4)
+	tween.tween_callback(mark.queue_free)
+
+
+## A dark crack that stays a little. It follows the slope of the ground.
+func crack(where: Vector3, radius: float) -> void:
+	var mark: Decal = Decal.new()
+	mark.texture_albedo = CRACK
+	mark.modulate = Color(0.02, 0.015, 0.015)
+	mark.size = Vector3(radius * 2.6, 1.0, radius * 2.6)
+	mark.upper_fade = 0.02
+	mark.lower_fade = 0.02
+	add_child(mark)
+	mark.global_position = Vector3(where.x, where.y, where.z)
+	mark.rotation.y = randf() * TAU
+	var tween: Tween = mark.create_tween()
+	tween.tween_interval(CRACK_SECONDS - 0.8)
+	tween.tween_property(mark, ^"albedo_mix", 0.0, 0.8)
+	tween.tween_callback(mark.queue_free)
+
+
+## Runes on the ground: who arrives, who calls and who grows stronger.
+func circle(where: Vector3, radius: float, color: Color, seconds: float) -> void:
+	var mark: MeshInstance3D = _flat(CIRCLE, where + Vector3.UP * 0.07, radius * 2.0 / 0.78, color, 1.5, true)
+	var material: StandardMaterial3D = mark.material_override
+	material.albedo_color.a = 0.0
+	mark.scale = Vector3.ONE * 0.6
+	var tween: Tween = mark.create_tween()
+	tween.tween_property(material, ^"albedo_color:a", 0.85, seconds * 0.2)
+	tween.parallel().tween_property(mark, ^"scale", Vector3.ONE, seconds * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.parallel().tween_property(mark, ^"rotation:y", 1.4, seconds)
+	tween.parallel().tween_property(material, ^"albedo_color:a", 0.0, seconds * 0.35).set_delay(seconds * 0.65)
+	tween.tween_callback(mark.queue_free)
+
+
+## Flames that jump and a smoke that stays.
+func blast(where: Vector3) -> void:
+	_billboard(STAR, where, 2.6, 0.14, FIRE, 2.4, 0.5)
+	_once(flames(16, 0.5, 1.3, 2.2), where)
+	_once(smoke(9, 1.2, 1.7, Color(0.10, 0.09, 0.09, 0.8)), where)
+
+
+func dust(where: Vector3, direction: Vector3, amount: int, size: float = 0.7) -> void:
+	var puffs: CPUParticles3D = smoke(amount, 0.7, size, Color(0.24, 0.225, 0.22, 0.5))
+	puffs.direction = direction + Vector3.UP * 0.25
+	puffs.initial_velocity_min = 0.6
+	puffs.initial_velocity_max = 2.4 * size / 0.7
+	_once(puffs, where + Vector3.UP * 0.15)
+
+
+static func flames(amount: int, seconds: float, size: float, speed: float) -> CPUParticles3D:
+	if _flame_mesh == null:
+		_flame_mesh = _particle_mesh(FLAME, true)
+	var fire: CPUParticles3D = _particles(_flame_mesh, amount, seconds, size)
+	fire.gravity = Vector3.UP * 2.5
+	fire.initial_velocity_max = speed
+	fire.angle_min = -35.0
+	fire.angle_max = 35.0
+	fire.color_ramp = _fade(Color(2.4, 0.85, 0.22, 0.9), Color(1.4, 0.16, 0.02, 0.0))
+	return fire
+
+
+static func smoke(amount: int, seconds: float, size: float, color: Color) -> CPUParticles3D:
+	if _smoke_mesh == null:
+		_smoke_mesh = _particle_mesh(SMOKE, false)
+	var puffs: CPUParticles3D = _particles(_smoke_mesh, amount, seconds, size)
+	puffs.gravity = Vector3.UP * 0.5
+	puffs.initial_velocity_max = 1.0
+	puffs.damping_min = 1.5
+	puffs.damping_max = 3.0
+	puffs.angle_max = 360.0
+	puffs.color_ramp = _fade(color, Color(color, 0.0))
+	var growth: Curve = Curve.new()
+	growth.add_point(Vector2(0.0, 0.4))
+	growth.add_point(Vector2(1.0, 1.0))
+	puffs.scale_amount_curve = growth
+	return puffs
+
+
+## Fan on the ground plane, centered on -Z.
+static func fan(radius: float, arc_deg: float, material: Material) -> MeshInstance3D:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps: int = maxi(ceili(arc_deg / 8.0), 4)
+	var half: float = deg_to_rad(arc_deg) * 0.5
+	for i: int in steps:
+		var corners: Array[Vector2] = [Vector2(i, 0), Vector2(i, 1), Vector2(i + 1, 1), Vector2(i, 0), Vector2(i + 1, 1), Vector2(i + 1, 0)]
+		for corner: Vector2 in corners:
+			var around: float = corner.x / steps
+			var angle: float = lerpf(-half, half, around)
+			tool.set_uv(Vector2(around, corner.y))
+			tool.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, angle) * radius * corner.y)
+	var arc: MeshInstance3D = MeshInstance3D.new()
+	arc.mesh = tool.commit()
+	arc.material_override = material
+	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return arc
+
+
+func _once(particles: CPUParticles3D, where: Vector3) -> void:
+	particles.one_shot = true
+	particles.explosiveness = 0.9
+	particles.position = where
+	add_child(particles)
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+## Turned to the camera, with a random roll. Grows a little and goes.
+func _billboard(picture: Texture2D, where: Vector3, size: float, seconds: float, color: Color, power: float, start: float) -> void:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	var sprite: MeshInstance3D = MeshInstance3D.new()
+	sprite.mesh = quad
+	var material: StandardMaterial3D = _picture(picture, true)
+	material.albedo_color = Color(color.r * power, color.g * power, color.b * power, 1.0)
+	# In front of the body that was hit.
+	material.no_depth_test = true
+	sprite.material_override = material
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sprite)
+	sprite.global_position = where
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null:
+		sprite.global_basis = camera.global_basis.rotated(camera.global_basis.z, randf() * TAU)
+	var turned: Basis = sprite.basis
+	var tween: Tween = sprite.create_tween()
+	tween.tween_method(func(value: float) -> void: sprite.basis = turned.scaled(Vector3.ONE * value), start, 1.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(material, ^"albedo_color:a", 0.0, seconds * 0.6).set_delay(seconds * 0.4)
+	tween.tween_callback(sprite.queue_free)
+
+
+func _flat(picture: Texture2D, where: Vector3, size: float, color: Color, power: float, adds: bool) -> MeshInstance3D:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2.ONE * size
+	var mark: MeshInstance3D = MeshInstance3D.new()
+	mark.mesh = plane
+	var material: StandardMaterial3D = _picture(picture, adds)
+	material.albedo_color = Color(color.r * power, color.g * power, color.b * power, 1.0)
+	mark.material_override = material
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mark)
+	mark.global_position = where
+	return mark
+
+
+static func _picture(picture: Texture2D, adds: bool) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if adds else BaseMaterial3D.BLEND_MODE_MIX
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.disable_fog = adds
+	material.albedo_texture = picture
+	return material
+
+
+static func _particle_mesh(picture: Texture2D, adds: bool) -> QuadMesh:
+	var material: StandardMaterial3D = _picture(picture, adds)
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	var quad: QuadMesh = QuadMesh.new()
+	quad.material = material
+	return quad
+
+
+static func _particles(mesh: Mesh, amount: int, seconds: float, size: float) -> CPUParticles3D:
+	var particles: CPUParticles3D = CPUParticles3D.new()
+	particles.mesh = mesh
+	particles.amount = amount
+	particles.lifetime = seconds
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.2 * size
+	particles.spread = 60.0
+	particles.direction = Vector3.UP
+	particles.scale_amount_min = size * 0.6
+	particles.scale_amount_max = size * 1.2
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return particles
+
+
+static func _fade(from: Color, to: Color) -> Gradient:
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, from)
+	ramp.set_color(1, to)
+	return ramp

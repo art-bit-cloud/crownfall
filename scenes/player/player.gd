@@ -342,7 +342,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
 		effects.play(sound)
 	if _state_ticks == _startup + 1:
-		effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, _attack == COMBO[1])
+		effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, _attack == COMBO[1], _attack.hit_stop > 2)
 	if _state_ticks > _startup and _state_ticks <= _startup + _active:
 		_strike()
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
