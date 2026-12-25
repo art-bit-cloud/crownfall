@@ -15,3 +15,6 @@ is_ranged = true
 height = 2.05
 attacks = Array[ExtResource("2")]([ExtResource("4")])
 drops = ExtResource("3")
+sound_windup = &"ember_charge"
+sound_swing = &"ember_throw"
+sound_death = &"ember_death"

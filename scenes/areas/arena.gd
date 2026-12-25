@@ -18,6 +18,8 @@ const MAX_ACTIVE: int = 12
 const WAVES_PER_DANGER: int = 8
 const FIRST_WAIT_TICKS: int = 90
 const NEXT_WAIT_TICKS: int = 150
+## After the boss there is time for the fall, the loot and the victory song.
+const BOSS_WAIT_TICKS: int = 540
 const RESPAWN_TICKS: int = 150
 const GROUPS: int = 3
 const GROUP_RADIUS: float = 2.2
@@ -48,6 +50,9 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	Session.bonus_item_earned.connect(_on_bonus_item_earned)
 	_region.bake_navigation_mesh(false)
+	for piece: Node in $Scenery.get_children():
+		if piece.name.begins_with("Brazier"):
+			Sounds.add_loop(piece as Node3D, &"fire_loop", 1.2, 12.0)
 
 
 func set_camera(camera: Camera3D) -> void:
@@ -191,7 +196,9 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		_reward(enemy, where, table)
 	if _is_fighting and alive_enemies() == 0 and not player.is_dead():
 		_is_fighting = false
-		_wait_ticks = NEXT_WAIT_TICKS
+		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
+		if not is_boss_wave(wave):
+			effects.play(&"wave_clear")
 		wave_cleared.emit(wave)
 		wave += 1
 		_attract_all.call_deferred()

@@ -18,3 +18,14 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 @export var is_elite: bool = false
 @export var height: float = 1.9
 @export var drops: DropTable
+@export_group("Sounds")
+@export var sound_windup: StringName = &"skeleton_windup"
+@export var sound_swing: StringName = &"enemy_swing"
+@export var sound_slam: StringName = &"brute_slam"
+@export var sound_hurt: StringName = &"skeleton_hurt"
+@export var sound_death: StringName = &"enemy_death"
+## Only who is heavy makes noise when it walks.
+@export var sound_step: StringName = &""
+@export var step_pitch: float = 1.0
+## The sword rings on metal.
+@export var is_armored: bool = false

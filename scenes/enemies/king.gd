@@ -23,6 +23,7 @@ func _ready() -> void:
 	super()
 	health.changed.connect(_on_health_changed)
 	visual.play(&"roar", ROAR_TICKS)
+	effects.play(&"king_roar")
 
 
 func _approach(delta: float) -> void:
@@ -74,7 +75,7 @@ func _on_health_changed(now: int, maximum: int) -> void:
 	hurtbox.invulnerable = true
 	_change_state(State.ROAR)
 	visual.play(&"roar", ROAR_TICKS)
-	effects.play(&"wave")
+	effects.play(&"king_enrage")
 	effects.quake(global_position, 3.0)
 	called_help.emit()
 

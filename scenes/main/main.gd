@@ -8,6 +8,7 @@ extends Node3D
 @onready var hud: Hud = $GUI/Hud
 @onready var inventory_screen: InventoryScreen = $GUI/InventoryScreen
 @onready var pause_menu: PauseMenu = $GUI/PauseMenu
+@onready var music: Music = $Music
 
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
 	arena.effects.shook.connect(camera_rig.shake)
 	hud.setup(player, arena)
+	music.follow(arena)
+	get_viewport().gui_focus_changed.connect(func(_control: Control) -> void: arena.effects.play(&"ui_move"))
 	if Bench.is_wanted():
 		var bench: Bench = Bench.new()
 		bench.arena = arena

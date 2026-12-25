@@ -7,9 +7,12 @@ class ErrorCounter extends Logger:
 	var errors: int = 0
 	var _mutex: Mutex = Mutex.new()
 
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+	func _log_error(function: String, _file: String, _line: int, _code: String, _rationale: String,
 			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
 		if error_type == ERROR_TYPE_WARNING:
+			return
+		# Noise of the renderer that draws nothing, when a short effect is freed. The real one does not log it.
+		if function == "material_get_instance_shader_parameters":
 			return
 		_mutex.lock()
 		errors += 1

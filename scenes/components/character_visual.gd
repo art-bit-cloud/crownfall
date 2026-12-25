@@ -4,12 +4,16 @@ extends Node3D
 ## The rules never wait for an animation.
 
 const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
+## Share of the loop where the left foot lands. The right one lands half a loop later.
+const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
 const HAND: String = "grip_r"
 ## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
 const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
 const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
+
+signal stepped(is_running: bool)
 
 var _animation: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -22,6 +26,8 @@ var _frozen: bool = false
 var _weapon_rarity: int = 0
 var _is_sheathed: bool = false
 var _cape: CapeCloth
+var _step_clip: StringName = &""
+var _step_half: int = 0
 
 
 func _ready() -> void:
@@ -46,10 +52,25 @@ func _physics_process(_delta: float) -> void:
 	if frozen != _frozen and _animation != null:
 		_frozen = frozen
 		_animation.active = not frozen
+	if _animation != null:
+		_count_steps()
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
 			_set_overlay(_outline)
+
+
+func _count_steps() -> void:
+	var clip: StringName = _animation.current_animation
+	if not STEPS.has(clip):
+		_step_clip = &""
+		return
+	var share: float = _animation.current_animation_position / _animation.current_animation_length
+	var half: int = int(fposmod(share - STEPS[clip], 1.0) * 2.0)
+	if clip == _step_clip and half != _step_half:
+		stepped.emit(String(clip).begins_with("run"))
+	_step_clip = clip
+	_step_half = half
 
 
 func has_clip(clip: StringName) -> bool:

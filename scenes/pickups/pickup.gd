@@ -78,9 +78,10 @@ func collect() -> void:
 			effects.play(&"coin")
 			Session.add_gold(amount)
 		Kind.ORB:
-			effects.play(&"potion")
+			effects.play(&"item_pickup")
 			player.heal(ORB_HEAL)
 		Kind.ITEM:
+			effects.play(&"item_pickup")
 			effects.coin_burst(player.global_position + Vector3.UP, Rarity.COLORS[item.rarity], 20)
 			Session.collect(item)
 

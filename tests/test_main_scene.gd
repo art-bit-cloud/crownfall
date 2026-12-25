@@ -237,3 +237,26 @@ func test_mouse_turns_the_camera() -> void:
 
 func test_text_is_portuguese() -> void:
 	check(TranslationServer.translate(&"CONTINUE") == &"Continuar", "pt_BR text is loaded")
+
+
+func test_songs_follow_the_fight() -> void:
+	var main: Main = await _open_main()
+	check(main.music.song == &"music_camp", "calm before the fight")
+	main.arena.wave_started.emit(1)
+	check(main.music.song == &"music_battle", "a pack brings the battle song")
+	main.arena.wave_cleared.emit(1)
+	check(main.music.song == &"music_battle", "the song goes on between two packs")
+	main.arena.wave_started.emit(8)
+	check(main.music.song == &"music_boss", "the boss has its own song")
+	main.arena.player_fell.emit()
+	check(main.music.song == &"music_defeat", "falling has its own song")
+	await _close(main)
+
+
+func test_every_sound_the_game_asks_for_exists() -> void:
+	for path: String in ["thief", "ember", "overseer", "king"]:
+		var data: EnemyData = load("res://data/enemies/%s.tres" % path)
+		for sound: StringName in [data.sound_windup, data.sound_swing, data.sound_slam, data.sound_hurt, data.sound_death, data.sound_step]:
+			check(sound == &"" or SoundBank.EFFECTS.has(sound), "%s asks for %s" % [path, sound])
+	for sound: StringName in Rarity.SOUNDS:
+		check(SoundBank.EFFECTS.has(sound), "%s exists" % sound)

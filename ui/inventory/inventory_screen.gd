@@ -30,6 +30,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_open(open: bool) -> void:
 	get_tree().paused = open
 	visible = open
+	effects.play(&"inventory_open" if open else &"inventory_close")
 	toggled.emit()
 	if open:
 		_refresh()

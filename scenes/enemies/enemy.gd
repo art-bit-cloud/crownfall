@@ -67,6 +67,9 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	visual.position.y = -data.height
 	visual.play(&"idle")
+	effects.play_at(&"enemy_spawn", global_position)
+	if data.sound_step != &"":
+		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
 	if data.is_elite:
 		visual.outline(Color(1.0, 0.78, 0.25))
 		var bar: EnemyBar = EnemyBar.new()
@@ -139,6 +142,7 @@ func _change_state(new_state: State) -> void:
 			_cooldowns[_attack] = _attack.cooldown_ticks
 			visual.play(_attack.animation, _attack.total_ticks())
 			_warning = _warn()
+			effects.play_at(data.sound_windup, global_position)
 		State.HURT:
 			visual.position.y = 0.0
 			visual.play(&"hurt", HURT_TICKS, 0.02)
@@ -276,12 +280,13 @@ func _attack_tick(delta: float) -> void:
 	if _state_ticks <= attack.startup_ticks * attack.aim_share:
 		var offset: Vector3 = player.global_position - global_position
 		_face(Vector3(offset.x, 0.0, offset.z).normalized(), 5.0 * delta)
+	if _state_ticks == attack.startup_ticks + 1 - Sounds.lead_ticks(data.sound_swing):
+		effects.play_at(data.sound_swing, global_position)
 	if _state_ticks == attack.startup_ticks + 1:
-		effects.play(&"enemy_swing")
 		if attack.shape == AttackData.Shape.SHOT:
 			_throw(attack)
 		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0:
-			effects.quake(global_position, attack.radius)
+			effects.quake(global_position, attack.radius, data.sound_slam)
 	if _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
 		if attack.shape != AttackData.Shape.SHOT:
 			_strike(attack)
@@ -339,10 +344,13 @@ func _on_hit_taken(hit: Hit) -> void:
 	visual.flash(Color(1.0, 1.0, 1.0, 0.85))
 	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical)
+	if hit.critical and data.is_armored:
+		effects.play_at(data.sound_hurt, global_position)
 	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
 		return
 	if _is_committed() and not hit.skill:
 		return
+	effects.play_at(data.sound_hurt, global_position)
 	_face(-hit.direction, TAU)
 	_change_state(State.HURT)
 	velocity = hit.direction * hit.knockback
@@ -372,7 +380,7 @@ func _on_died() -> void:
 	var push: float = 5.0 + _last_hit.knockback * 0.7
 	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
 	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
-	effects.play(&"enemy_death")
+	effects.play_at(data.sound_death, global_position)
 	died.emit(self)
 
 

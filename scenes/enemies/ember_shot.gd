@@ -24,6 +24,7 @@ func setup(player: Player, effects: Effects, direction: Vector3, attack: AttackD
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	add_child(Effects.coal(0.2))
+	Sounds.add_loop(self, &"ember_fly_loop", 0.0, 16.0)
 	reset_physics_interpolation()
 
 
@@ -40,7 +41,9 @@ func _physics_process(delta: float) -> void:
 	global_position += step
 	var offset: Vector3 = _player.global_position - global_position
 	offset.y = 0.0
-	if offset.length() < _attack.radius + BODY_RADIUS and _player.hurtbox.take(Hit.new(_damage, _direction, _attack.knockback)):
+	var hit: Hit = Hit.new(_damage, _direction, _attack.knockback)
+	hit.burns = true
+	if offset.length() < _attack.radius + BODY_RADIUS and _player.hurtbox.take(hit):
 		_burst()
 
 

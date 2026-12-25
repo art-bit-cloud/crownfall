@@ -95,6 +95,9 @@ var _stick_rested: bool = false
 
 
 func _ready() -> void:
+	health.changed.connect(func(now: int, maximum: int) -> void:
+		if effects != null:
+			effects.set_heartbeat(now > 0 and now * 4 < maximum))
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
@@ -201,6 +204,7 @@ func _change_state(new_state: State) -> void:
 			visual.play(&"hurt", KNOCKDOWN_TICKS, 0.03)
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
+			effects.play(&"player_death")
 
 
 ## The hand moves first and the sword changes place when it gets there.
@@ -208,7 +212,7 @@ func _toggle_stance() -> void:
 	is_armed = not is_armed
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
-	effects.play(&"equip")
+	effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
 
 
 ## An attack never waits for the sword.
@@ -334,9 +338,11 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+	var sound: StringName = &"spin" if _attack == SPIN else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
+	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
+		effects.play(sound)
 	if _state_ticks == _startup + 1:
 		effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, _attack == COMBO[1])
-		effects.play(&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
 	if _state_ticks > _startup and _state_ticks <= _startup + _active:
 		_strike()
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
@@ -350,6 +356,7 @@ func _strike() -> void:
 			_attack.radius * _reach, _attack.arc_deg, HitQuery.ENEMY_HURTBOX_MASK)
 	var any_critical: bool = false
 	var any_hit: bool = false
+	var any_metal: bool = false
 	for target: Hurtbox in found:
 		if _already_hit.has(target):
 			continue
@@ -361,11 +368,15 @@ func _strike() -> void:
 		push = push.normalized() if push.length() > 0.05 else _direction
 		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical, _attack == SPIN)):
 			any_hit = true
+			var struck: Enemy = target.owner as Enemy
+			any_metal = any_metal or (struck != null and struck.data.is_armored)
 			any_critical = any_critical or critical
 	if any_hit and not _stopped_time:
 		_stopped_time = true
 		HitStop.request(4 if any_critical else _attack.hit_stop)
-		effects.play(&"hit_heavy" if any_critical or _attack.hit_stop > 2 else &"hit")
+		effects.play(&"hit_armor" if any_metal else &"hit")
+		if any_critical or _attack.hit_stop > 2:
+			effects.play(&"hit_heavy")
 		landed_hit.emit(any_critical or _attack.hit_stop > 2)
 
 
@@ -530,6 +541,7 @@ func _face(direction: Vector3) -> void:
 
 func _drink() -> void:
 	if potion_ticks > 0 or is_dead() or health.health >= health.max_health:
+		effects.play(&"ui_denied")
 		return
 	potion_ticks = POTION_COOLDOWN
 	heal(POTION_HEAL)
@@ -546,7 +558,7 @@ func _on_hit_taken(hit: Hit) -> void:
 	_hurt_safe = HURT_SAFE_TICKS
 	hurtbox.invulnerable = true
 	visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
-	effects.play(&"player_hurt")
+	effects.play(&"player_hurt", 6.0 if hit.burns else 0.0)
 	was_hit.emit(hit.heavy)
 	if hit.heavy:
 		_change_state(State.KNOCKDOWN)

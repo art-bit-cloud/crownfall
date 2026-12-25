@@ -1,5 +1,40 @@
 arquivo,origem,autor,licenca,data
 assets/models/*.glb,Feito para este projeto com art/make_models.py (Blender); hero.glb, skeleton.glb, ember.glb, overseer.glb, king.glb, as espadas, armor, amulet, wall, gate, castle, pillar, statue e brazier usam corpos de art/tripo,Projeto,Própria,2026-12-25
-assets/audio/*.wav,Sintetizado para este projeto com tools/make_sounds.gd,Projeto,Própria,2026-12-25
+assets/audio/music/*.ogg,"Composição original para este projeto; orquestra de VSCO 2 CE (github.com/sgossner/VSCO-2-CE), percussão de VCSL (github.com/sgossner/VCSL) e coro de MuseScore_General_Full",Projeto; Versilian Studios; S. Christian Collins e outros,"Própria, com gravações CC0 1.0 e banco MIT (só o áudio final vai no jogo)",2026-12-25
+assets/audio/ambience/*.ogg,"Montagem original para este projeto, com partes de VCSL (github.com/sgossner/VCSL)",Projeto; Versilian Studios,"Própria, com gravações CC0 1.0",2026-12-25
 assets/textures/*.png,Gerado para este projeto com art/forge.py (Blender),Projeto,Própria,2026-12-25
 art/tripo/*.glb,Gerado com o Tripo Studio pela conta do dono do jogo,Tripo AI,Uso comercial no plano Starter A CONFIRMAR antes de publicar,2026-12-25
+assets/audio/sfx/*.wav,"Montagem original para este projeto, com partes de RPG Audio e Impact Sounds (kenney.nl), VSCO 2 CE, VCSL e dos pacotes do OpenGameArt listados abaixo",Projeto; Kenney; Versilian Studios,"Própria, com gravações CC0 1.0",2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"100 CC0 metal and wood SFX: https://opengameart.org/content/100-cc0-metal-and-wood-sfx","rubberduck",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"75 CC0 breaking / falling / hit sfx: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx","rubberduck",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"80 CC0 creature SFX: https://opengameart.org/content/80-cc0-creature-sfx","rubberduck",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"80 CC0 creture SFX #2: https://opengameart.org/content/80-cc0-creture-sfx-2","rubberduck",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"80 CC0 RPG SFX: https://opengameart.org/content/80-cc0-rpg-sfx","rubberduck",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Chunky Explosion: https://opengameart.org/content/chunky-explosion","Joth",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fantasy Weapons and Apparel SFX Library: https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library","Vehicle",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fantozzi's Footsteps (Grass/Sand & Stone): https://opengameart.org/content/fantozzis-footsteps-grasssand-stone","qubodup",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fire Crackling: https://opengameart.org/content/fire-crackling","AntumDeluge",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fireball: https://opengameart.org/content/fireball-1","diligentcircle",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Footsteps Leather, Cloth, Armor: https://opengameart.org/content/footsteps-leather-cloth-armor","HaelDB",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Impact: https://opengameart.org/content/impact","qubodup",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Monster or beast sounds: https://opengameart.org/content/monster-or-beast-sounds","pauliuw",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Punch: https://opengameart.org/content/punch","qubodup",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"37 hits/punches: https://opengameart.org/content/37-hitspunches","qubodup",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Battle Sound Effects: https://opengameart.org/content/battle-sound-effects","Ogrebane",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Dull explosion: https://opengameart.org/content/dull-explosion","qubodup",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"RPG Sound Pack: https://opengameart.org/content/rpg-sound-pack","artisticdude",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Deep Bone Crack/Break SFX: https://opengameart.org/content/deep-bone-crackbreak-sfx","Zane Little Music",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fleshy Bone Break/Snap SFX: https://opengameart.org/content/fleshy-bone-breaksnap-sfx","Zane Little Music",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Medieval sound effects - Weapon impacts: https://opengameart.org/content/medieval-sound-effects-weapon-impacts","MedicineStorm",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Metal footsteps on concrete: https://opengameart.org/content/metal-footsteps-on-concrete","Thimras",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"orc voice: https://opengameart.org/content/orc-voice","Tim Rockk",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"10 Impact/Shield Blocks: https://opengameart.org/content/10-impactshield-blocks","StarNinjas",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"16 Monster Growls: https://opengameart.org/content/16-monster-growls","StarNinjas",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"20 Sword Sound Effects (Attacks and Clashes): https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes","StarNinjas",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Bear Growls: https://opengameart.org/content/bear-growls","AntumDeluge",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Bones rattle: https://opengameart.org/content/bones-rattle","congusbongus",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"CC0 Deep Monster Roar: https://opengameart.org/content/cc0-deep-monster-roar","trazzz123",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fire Staff Sound Effects: https://opengameart.org/content/fire-staff-sound-effects","LEGIT Audio",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Fireplace Sound loop: https://opengameart.org/content/fireplace-sound-loop","PagDev",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Pain sounds by EmoPreben: https://opengameart.org/content/pain-sounds-by-emopreben","EmoPreben",CC0 1.0 (conferida na página),2026-12-25
+assets/audio/sfx/*.wav e ambience/fire_loop.ogg (partes),"Voice Clip Pack - Male Adventurer RPG: https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg","wolfwoot",CC0 1.0 (conferida na página),2026-12-25

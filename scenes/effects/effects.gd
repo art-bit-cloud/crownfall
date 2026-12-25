@@ -6,32 +6,8 @@ signal shook(strength: float)
 
 const SLASH_SHADER: Shader = preload("res://scenes/effects/slash.gdshader")
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
-const VOICES: int = 16
-const SOUNDS: Dictionary[StringName, AudioStream] = {
-	&"swing": preload("res://assets/audio/swing.wav"),
-	&"swing_heavy": preload("res://assets/audio/swing_heavy.wav"),
-	&"hit": preload("res://assets/audio/hit.wav"),
-	&"hit_heavy": preload("res://assets/audio/hit_heavy.wav"),
-	&"enemy_swing": preload("res://assets/audio/enemy_swing.wav"),
-	&"enemy_death": preload("res://assets/audio/enemy_death.wav"),
-	&"player_hurt": preload("res://assets/audio/player_hurt.wav"),
-	&"dodge": preload("res://assets/audio/dodge.wav"),
-	&"lock_on": preload("res://assets/audio/lock_on.wav"),
-	&"lock_off": preload("res://assets/audio/lock_off.wav"),
-	&"potion": preload("res://assets/audio/potion.wav"),
-	&"coin": preload("res://assets/audio/coin.wav"),
-	&"level_up": preload("res://assets/audio/level_up.wav"),
-	&"equip": preload("res://assets/audio/equip.wav"),
-	&"wave": preload("res://assets/audio/wave.wav"),
-	&"drop_common": preload("res://assets/audio/drop_common.wav"),
-	&"drop_rare": preload("res://assets/audio/drop_rare.wav"),
-	&"drop_epic": preload("res://assets/audio/drop_epic.wav"),
-	&"drop_legendary": preload("res://assets/audio/drop_legendary.wav"),
-}
 
-var _voices: Array[AudioStreamPlayer] = []
-var _next_voice: int = 0
-var _last_played: Dictionary[StringName, int] = {}
+var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
 var _puff: QuadMesh = QuadMesh.new()
 var _puff_growth: Curve = Curve.new()
@@ -40,10 +16,7 @@ var _puff_fade: Gradient = Gradient.new()
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for i: int in VOICES:
-		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
-		add_child(voice)
-		_voices.append(voice)
+	add_child(_sounds)
 	_make_puff()
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
@@ -52,17 +25,16 @@ func _ready() -> void:
 	_spark.material = material
 
 
-func play(sound: StringName) -> void:
-	# The same sound twice in 30 ms only gets louder, not better.
-	var now: int = Time.get_ticks_msec()
-	if now - _last_played.get(sound, -1000) < 30:
-		return
-	_last_played[sound] = now
-	var voice: AudioStreamPlayer = _voices[_next_voice]
-	_next_voice = (_next_voice + 1) % VOICES
-	voice.stream = SOUNDS[sound]
-	voice.pitch_scale = 1.0 if String(sound).begins_with("drop_") else randf_range(0.92, 1.08)
-	voice.play()
+func play(sound: StringName, softer_db: float = 0.0) -> void:
+	_sounds.play(sound, softer_db)
+
+
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
+	_sounds.play_at(sound, where, pitch, from)
+
+
+func set_heartbeat(on: bool) -> void:
+	_sounds.set_heartbeat(on)
 
 
 func damage_number(where: Vector3, amount: int, critical: bool) -> void:
@@ -172,12 +144,15 @@ static func coal(radius: float) -> Node3D:
 
 
 func coal_burst(where: Vector3) -> void:
+	# The recording grows before the blast: starts near it.
+	play_at(&"ember_burst", where, 1.0, 0.12)
 	_burst(where, Vector3.UP, 22, Color(1.0, 0.45, 0.12), 5.0, 90.0)
 
 
 ## Dust and a shake where something heavy hits the floor.
-func quake(where: Vector3, radius: float) -> void:
-	play(&"hit_heavy")
+func quake(where: Vector3, radius: float, sound: StringName = &"") -> void:
+	if sound != &"":
+		play_at(sound, where)
 	shook.emit(0.12 + radius * 0.06)
 	for i: int in 10:
 		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 10.0)
