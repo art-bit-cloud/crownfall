@@ -1,0 +1,549 @@
+# GDD: RPG de Ação (nome provisório "O Rei Migalha")
+
+Fonte única de verdade do projeto. Se um estudo em `docs/estudos/` disser outra coisa, vale este arquivo.
+
+**Como ler os números:** todos são **ponto de partida para teste**. Nada foi jogado ainda. As marcas são:
+
+- **[Fato]**: tem fonte no fim.
+- **[Conta]**: calculado ou simulado nesta revisão, sobre premissas declaradas.
+- Sem marca: decisão de projeto.
+
+---
+
+## 1. Conceito
+
+Você corre atrás de um rei avarento morto-vivo e seus esqueletos ladrões, quebra bandos inteiros a golpes de espada e pega tudo o que eles roubaram. Cada volta pela área dura poucos minutos, enche a tela de itens e deixa você visivelmente mais forte para a próxima.
+
+**Três regras que decidem qualquer dúvida:**
+
+1. Se o jogador precisa parar para pensar, simplifique ou corte.
+2. Se passou um minuto sem recompensa visível, há um problema.
+3. Morrer custa tempo, nunca itens, ouro ou nível.
+
+## 2. Ciclo de jogo
+
+```text
+Segundos: mirar no bando -> segurar ataque -> inimigos voam -> ouro e itens saltam
+Minutos:  item melhor -> seta verde -> F -> dano maior -> próxima clareira
+Volta:    3 clareiras -> chefe -> chuva de loot -> Perigo +1 -> nova volta
+```
+
+**Duração [Conta]:** a primeira volta fica perto de 6 min (com aprendizado e mortes, mais) e as seguintes, perto de 4 min. Os 10 a 15 minutos da primeira entrega são, portanto, **2 a 3 voltas na mesma área**, não uma passada longa.
+
+## 3. Decisões do juiz
+
+Onde os estudos discordavam ou não fechavam:
+
+| Problema encontrado | Decisão |
+|---|---|
+| **Vida dos inimigos não fechava com o ritmo dos golpes.** Pelos tempos do estudo 01 saem cerca de 4 golpes por segundo. O chefe do 02 (34 golpes) cairia em uns 8 s e o do 04 (1.800 de vida, golpe de 20) em uns 18 s de ataque contínuo, não em 90 a 120 s [Conta] | Golpes um pouco mais lentos e toda a vida recalculada (seções 4 e 9) |
+| **O lendário do estudo 03 matava o farm.** Ele acompanhava o nível do jogador e nada o superava. Na simulação, com os 3 lendários as melhorias caem para 0 ou 1 por volta [Conta] | O item lendário envelhece como os outros; o **poder** dele fica com o jogador para sempre (seção 6) |
+| Quantidade por volta: 60 (03), 72 (02), cerca de 48 (04) ou 36 inimigos (05) | 59 na primeira volta e 56 nas seguintes, mais o chefe; o mapa do 05 fica, com bandos maiores |
+| Três fórmulas de poder incompatíveis (02, 03 e 07) | Uma fórmula, um número: Poder |
+| Defesa (02) além de Vida e Ataque | Defesa cortada; armadura dá Vida |
+| Forte, elite, inimigo dourado e capataz eram quatro nomes para a mesma ideia | Um só: **Capataz** |
+| Cofres, selos, baús de clareira e tarefas | Um só: **cofre**. Tarefas em rodízio ficam para depois |
+| Força 2, Perigo 2 e "depois" para dificuldade | **Perigo** entra na primeira entrega: é só uma fórmula, e sem ele o farm acaba na segunda volta |
+| Laranja era raridade (03) e também sinal de perigo (08) | Vermelho-alaranjado é só perigo; lendário é dourado |
+| Segundos (04) contra ticks (01) | Ticks de 1/60 s em todos os dados |
+| Recriar a cena (07) contra reiniciar nó a nó (05) | Nova volta recria a cena; morte reinicia só a clareira não concluída |
+| `Missoes` e `Dispositivo` como autoloads extras | Só 2 autoloads: `Session` e `Settings` |
+| Código em inglês (07) contra português (02, 06, 09) | Código e arquivos em inglês; texto do jogador em português |
+| Vigor, trava de mira, postura e perda ao morrer | Não existem neste jogo |
+
+## 4. Combate
+
+Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco.
+
+### Controles
+
+| Ação | Teclado e mouse | Controle |
+|---|---|---|
+| Mover / câmera | WASD / mouse | Analógicos |
+| Atacar (segurar repete) | Botão esquerdo | X |
+| Giro | Botão direito | RT |
+| Investida (libera no nível 2) | Q | RB |
+| Esquivar | Espaço | B |
+| Poção | R | LB |
+| Interagir | E | A |
+| Equipar o item do cartão | F | Direcional para cima |
+| Escolher melhoria | T | Direcional para baixo |
+| Inventário / pausa | Tab / Esc | View / Menu |
+
+Sem pulo, corrida, bloqueio, mana, vigor ou trava de alvo.
+
+### Ações do jogador (em ticks)
+
+| Ação | Início | Ativo | Recuperação | Próximo golpe após | Dano | Forma |
+|---|---:|---:|---:|---:|---:|---|
+| Golpe 1 | 8 | 3 | 14 | 8 | 1,0x | Arco 120°, 2,5 m |
+| Golpe 2 | 8 | 3 | 14 | 8 | 1,0x | Arco 120°, 2,5 m |
+| Golpe 3 | 12 | 4 | 20 | 14 | 1,6x | Arco 180°, 3,0 m, empurra |
+| Giro | 8 | 4 | 14 | - | 2,0x | Círculo de 3,5 m, recarga 4 s |
+| Investida | 6 | 12 | 10 | - | 2,5x | Corredor 6 x 2 m, recarga 7 s |
+
+**[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
+
+- **Esquiva:** 18 ticks, 4,5 m, invencível nos ticks 1 a 14, recarga de 45 ticks contada do início. Cancela tudo e atravessa inimigos comuns.
+- **Buffer:** uma vaga, 10 ticks, o último comando vence.
+- **Movimento:** 6 m/s, giro quase imediato.
+- **Crítico:** 10% de base, dano x2, teto de 50%.
+- **Pausa de impacto:** 2 ticks nos golpes 1 e 2; 4 no golpe 3, nas habilidades e no crítico. Uma vez por ataque, com contador próprio.
+- **Câmera lenta:** só na morte do chefe (0,5 s). É o único uso de `Engine.time_scale`.
+- **Dano recebido:** o jogador fica invencível por 20 ticks. Só golpe pesado derruba.
+- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento.
+
+### Mira assistida
+
+1. Com direção apertada: inimigos a até 4,5 m e 60° dessa direção. Sem direção: o mais próximo, dando preferência aos que estão na tela.
+2. Descartar quem está atrás de parede.
+3. Menor nota vence: `0.7 * angulo/60 + 0.3 * distancia/4.5`, com 0,15 de vantagem para o alvo atual. Sem direção, só a distância conta.
+4. Girar e avançar até 2 m, parando a 1,5 m do alvo. Sem alvo, avançar 0,4 m.
+5. Anel no chão sob o alvo. Pode ser desligada nas opções.
+
+### Acerto
+
+Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e parede. O dano nunca depende da malha da espada nem da animação.
+
+**[Fato]** `intersect_shape` devolve no máximo 32 resultados se nada for dito [1], e `collide_with_areas` vem desligado (conferido no Godot 4.8 instalado). Portanto: `max_results = 64`, `collide_with_areas = true`, `collide_with_bodies = false`.
+
+### Câmera
+
+- `SpringArm3D` de 7 m (9 m no chefe), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
+- Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
+
+## 5. Progressão
+
+**Dois atributos:** Ataque e Vida. **Nível 1 a 10**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+
+```gdscript
+class_name Formulas
+extends RefCounted
+
+const RARITY_MULT: Array[float] = [1.0, 1.12, 1.25, 1.4]
+
+static func item_level(hero_level: int, danger: int) -> int:
+	return hero_level + 2 * (danger - 1)
+
+static func item_power(level: int, rarity: int, quality: float) -> int:
+	return roundi(100.0 * pow(1.10, level - 1) * RARITY_MULT[rarity] * quality)
+
+static func attack(level: int, weapon: int, amulet: int, forge: int, bonus := 0.0) -> float:
+	return (5.0 * (level - 1) + (weapon + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus)
+
+static func max_health(level: int, armor: int, amulet: int, forge: int, bonus := 0.0) -> int:
+	return roundi((400.0 + 40.0 * (level - 1) + (armor + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+
+static func danger_health(danger: int) -> float:
+	return 1.0 if danger <= 1 else 2.2 * pow(1.22, danger - 2)
+
+static func danger_damage(danger: int) -> float:
+	return 1.0 if danger <= 1 else 1.5 * pow(1.17, danger - 2)
+
+static func xp_to_next(level: int) -> int:
+	return 40 + 30 * (level - 1) if level < 10 else 250
+
+static func forge_cost(forge: int) -> int:
+	return floori(100.0 * pow(1.3, forge))
+```
+
+Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
+
+- `dano causado = Ataque x golpe x lâmina x crítico`. Inimigo não tem defesa.
+- `dano recebido = golpe x clareira x Perigo x modo Tranquilo`.
+- Bônus percentuais do mesmo atributo somam entre si.
+
+| Nível | XP acumulada | Item comum | Raro | Épico | Lendário |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 100 | 112 | 125 | 140 |
+| 3 | 110 | 121 | 136 | 151 | 169 |
+| 5 | 340 | 146 | 164 | 183 | 205 |
+| 8 | 910 | 195 | 218 | 244 | 273 |
+| 10 | 1.440 | 236 | 264 | 295 | 330 |
+
+(Valores no Perigo 1, com qualidade 1,0.)
+
+**XP:** comum 10, Capataz 30, chefe 250. A primeira volta dá 940: nível 7 antes do chefe, **8 depois dele** e 10 durante a segunda volta. Do 10 em diante, cada 250 XP solta um item. Capangas chamados pelo chefe não dão XP nem item, para não virarem farm.
+
+### Melhorias: 1 de 3 cartas
+
+Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sempre restam ao menos três. Um aviso aparece e o jogador abre quando quiser; a tela pausa. Nenhuma carta é ruim, então não há como errar.
+
+| Carta | Efeito |
+|---|---|
+| Mão Pesada | +15% de Ataque |
+| Casca Grossa | +20% de Vida |
+| Golpe de Sorte | +10 pontos na chance de crítico |
+| Sede | Matar cura 2% da vida |
+| Estouro | Inimigos mortos explodem: 50% do Ataque em 2,5 m, sem reação em cadeia |
+| Pé Leve | +10% de velocidade de movimento |
+
+## 6. Itens, loot e ouro
+
+### Regra central
+
+Cada item mostra **um número: Poder**. Maior é melhor, sempre.
+
+- **Arma:** Poder vira Ataque.
+- **Armadura:** Poder vira Vida.
+- **Amuleto:** metade em cada.
+
+O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0,95 a 1,05.
+
+| Raridade | Multiplicador | Peso | Sinal no chão |
+|---|---:|---:|---|
+| Comum | 1,00 | 62 | Branco, círculo, som curto |
+| Raro | 1,12 | 28 | Azul, losango, feixe baixo, 2 notas |
+| Épico | 1,25 | 9 | Roxo, estrela, feixe alto, acorde |
+| Lendário | 1,40 | 1 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+
+### Variações da arma
+
+Mesmo tipo (espada), três lâminas. O dano por golpe compensa a velocidade, para o Poder nunca mentir. A diferença é só sensação.
+
+| Lâmina | Velocidade | Alcance | Dano por golpe |
+|---|---:|---:|---:|
+| Equilibrada | 1,00 | 1,00 | 1,00 |
+| Leve | 1,20 | 0,95 | 0,83 |
+| Larga | 0,85 | 1,20 | 1,18 |
+
+Vale só para o combo; Giro e Investida ignoram a lâmina.
+
+### Poderes lendários (permanentes)
+
+Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item seja trocado depois. O próximo lendário traz primeiro um poder que falta. Repetido dá uma estrela: +20% no efeito, até 5. O item em si segue a regra do Poder.
+
+| Espaço | Poder |
+|---|---|
+| Arma | Todo 4º golpe explode em área: 100% do Ataque em 3 m |
+| Armadura | Ao ser atingido, solta uma onda que empurra e causa 50% do Ataque em 3 m; recarga de 8 s |
+| Amuleto | Pegar orbe de vida acelera o ataque em 20% por 4 s |
+
+### De onde cai
+
+| Origem | Item | Ouro | Orbe (cura 15%) | Pontos de lendário |
+|---|---|---:|---:|---:|
+| Comum | 12% | 5 | 10% | 1 |
+| Capataz | 1 garantido | 15 | 30% | 4 |
+| Cofre (3) e baú secreto (1) | 1, Raro ou melhor | 40 | - | 5 |
+| Chefe | 3, Raro ou melhor | 150 | - | 25 |
+
+**Garantias contra azar (salvas no arquivo):**
+
+1. Oito inimigos seguidos: no oitavo sem item, cai um.
+2. Metade dos itens vai para o espaço mais fraco.
+3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Épico.
+4. Com 250 pontos, o próximo item é lendário e o contador zera.
+5. A primeira vitória sobre o chefe garante um lendário.
+6. O terceiro inimigo da trilha solta uma espada melhor (Poder 115).
+
+### Coleta e inventário
+
+- Ouro e orbes voam até o jogador a 4 m. Itens saltam, ficam 0,6 s no chão (lendário, 1,2 s) e também voam.
+- **Melhor:** cartão lateral por 6 s com seta verde "▲ +18 Poder". Uma tecla equipa. Ignorado, vai ao inventário.
+- **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
+- Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
+- Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- Opção "equipar sozinho", desligada por padrão.
+
+### Ouro: um único uso
+
+Na fogueira, um botão: **"Reforçar equipamento"**. Dá +3% no Poder efetivo dos três espaços, continua valendo ao trocar de item e não tem limite. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285...
+
+### Morte
+
+Volta em até 3 s ao último ponto seguro, com vida e poção cheias. Itens no chão são coletados antes. Clareira concluída continua concluída; a não concluída recomeça. O chefe recomeça com vida cheia e o retorno é na porta dele.
+
+## 7. Perigo: o motor do farm
+
+Vencer o chefe libera o Perigo seguinte. O totem oferece "Nova volta (Perigo N+1)", já selecionado, e "Repetir Perigo N".
+
+| Perigo | Vida inimiga | Dano inimigo | Nível do item no nível 10 | Item comum |
+|---:|---:|---:|---:|---:|
+| 1 | 1,00 | 1,00 | 10 | 236 |
+| 2 | 2,20 | 1,50 | 12 | 285 |
+| 3 | 2,68 | 1,76 | 14 | 345 |
+| 4 | 3,27 | 2,05 | 16 | 418 |
+| 5 | 3,99 | 2,40 | 18 | 505 |
+
+A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo 5. Se alguém ficar preso, **Tranquilo** (opções) reduz o dano recebido em 40% sem mexer no loot.
+
+### Simulação do ciclo [Conta]
+
+4.000 jogadores simulados no Godot com as regras acima. Premissas: melhoria equipada na hora, carta de Ataque primeiro, 2 inimigos atingidos por golpe, 60% do tempo batendo, 1,8x o Ataque por segundo no chefe, sem crítico, habilidades, poderes lendários nem mortes. Os tempos de luta são **estimados**.
+
+| Volta (Perigo) | Itens | Melhorias | Maior espera por melhoria (mediana / pior 10%) | Golpes no comum | Chefe | Duração |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 (1) | 21 | 17 | 92 / 97 s | 3, depois 2 | 62 s | 6,2 min |
+| 2 (2) | 21 | 11 | 109 / 117 s | 2 | 78 s | 4,4 min |
+| 3 (3) | 24 | 8 | 110 / 127 s | 2 | 70 s | 4,2 min |
+| 5 (5) | 24 | 7 | 114 / 134 s | 1 a 2 | 69 s | 4,1 min |
+| 8 (8) | 24 | 8 | 114 / 136 s | 1 a 2 | 66 s | 4,0 min |
+
+**Leitura:** o farm segue rendendo sem secar, e a maior espera é a luta do chefe, que termina em chuva de loot. O ouro paga cerca de 4 reforços na primeira volta e 1 a 2 por volta depois. Falta medir os tempos reais. Refazer a simulação em `tests/sim_loot.gd` no marco M4.
+
+## 8. Mapa da área
+
+Área fixa em anel, a céu aberto: bosque com cemitério e ruínas do reino. Nada é sorteado no cenário. 1 unidade = 1 m; norte é -Z.
+
+```text
+                     NORTE (-Z)
+  [TORRE]    [L3 PÁTIO REAL]==[C3]==[L2 CEMITÉRIO]
+                    |                    |
+                  [C4]                  [C2]
+                portão P                 |
+ [K TRONO]=[J]=[A ACAMPAMENTO]==[C1]==[L1 BOSQUE][S1]
+       portão B      |
+                 [T TRILHA] início
+```
+
+| Bloco | Centro (X, Z) | Tamanho | Piso Y | Conteúdo |
+|---|---|---|---|---|
+| T Trilha | (0, 27) | 12 x 30 | 0 | Início em (0, 38); 3 comuns, só na primeira volta |
+| A Acampamento | (0, 0) | 24 x 24 | 0 | Seguro: fogueira e Dona Quitéria |
+| C1 | (18, 0) | 12 x 8 | 0 | Vazio |
+| L1 Bosque | (38, 0) | 28 x 28 | 0 | Onda de 7 comuns; onda de 6 + Capataz |
+| C2 | (38, -22) | 8 x 16 | 0 a 3 | 4 comuns + Capataz |
+| L2 Cemitério | (38, -44) | 32 x 28 | 3 | 7 comuns; 7 + Capataz |
+| C3 Ponte | (15, -44) | 14 x 8 | 3 | 4 comuns + Capataz; vista da torre |
+| L3 Pátio Real | (-6, -44) | 28 x 28 | 3 | 8 comuns; 8 + Capataz |
+| C4 | (0, -21) | 8 x 18 | 3 a 0 | Portão P em (0, -13) |
+| J Entrada | (-17, 0) | 10 x 8 | 0 | Portão B em (-13, 0) |
+| K Trono | (-40, 0) | 36 x 36 | 0 | Chefe; centro sem obstáculos |
+| Torre | (-50, -26) | 10 x 10 | topo em 35 | Marco visual, não acessível |
+| S1 Gruta | (55, 8) | 6 x 6 | 0 | Baú atrás de barricada quebrável |
+
+**Total:** 54 comuns e 5 Capatazes na primeira volta (51 e 5 nas seguintes), mais o chefe. **[Conta]** Os blocos se encaixam, o anel tem cerca de 170 m e as rampas ficam em 9,5° e 10,6°.
+
+**Regras:**
+
+- Vida e dano dos inimigos por trecho: T e L1 x1,0 / x1,0; C2 e L2 x1,4 / x1,2; C3 e L3 x1,8 / x1,4.
+- A segunda onda entra quando restam 2 da primeira. Teto de **12 ativos**.
+- Concluir L1, L2 ou L3 abre a saída, solta o cofre e acende um selo no portão B. O terceiro selo abre P e B.
+- C2 e C3 também são encontros com saída fechada, mas sem cofre nem selo.
+- Inimigos só voltam em nova volta, pelo totem ou pela fogueira. Nunca por tempo.
+- Inimigo comum: 1 em cada 3 é Lança-Brasa, nunca mais de 3 por onda. A trilha só tem Ossadas.
+- Três composições prontas por clareira, sem repetir a anterior.
+- Após 6 s com até 2 inimigos vivos, uma seta aponta para eles.
+- Corredor de luta com pelo menos 8 m; clareira com 20 x 20 m livres; sem queda e sem pulo.
+
+**Tutorial jogando:** mover, bater em barricada, 1 inimigo, 2 inimigos, espada melhor com o cartão. O primeiro Capataz ensina a esquiva. Avisos de até 4 palavras, sem pausar.
+
+## 9. Fichas
+
+### Arma inicial: Espada do Cobrador
+
+Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seção 4.
+
+### Ossada Ladra (comum, corpo a corpo)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 300 / 4,0 m/s |
+| Pancada | Alcance 1,8 m; aviso 36, ativo 7, recuperação 48 ticks; dano 40 |
+| Reação | Interrompida por todo golpe; arremessada na morte |
+
+### Lança-Brasa (comum, à distância)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 200 / 3,0 m/s |
+| Brasa | 3 a 12 m; aviso 48, recuperação 90 ticks; 9 m/s; dano 45 |
+| Reação | Interrompida por todo golpe; **não foge** |
+
+### Capataz (elite; Ossada com modificador)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 1.500 / 4,0 m/s; escala 1,35, contorno dourado, barra de vida |
+| Pancada | Como a da Ossada, dano 60 |
+| Salto | 2 a 5 m, marca no chão de 1,5 m; aviso 54, ativo 9, recuperação 72 ticks; dano 110, derruba |
+| Reação | Só pisca com golpe comum; habilidade interrompe |
+
+### Chefe: Rei Migalha
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 45.000 / 3,0 m/s; nunca interrompido |
+| Meta | 60 a 80 s; vencível na primeira ou segunda tentativa |
+
+| Ataque | Fase | Área | Aviso / ativo / recuperação | Dano |
+|---|---|---|---|---:|
+| Varredura | 1 | Arco frontal de 3,5 m | 48 / 9 / 72 | 130 |
+| Investida | 1 | Faixa de 8 x 3 m | 60 / 30 / 96 | 170 |
+| Pancada | 2 | Círculo de 5 m | 78 / 12 / 120 | 220 |
+
+- **Fase 1:** um ataque por vez, 60 ticks de intervalo; o mesmo ataque não sai três vezes seguidas.
+- **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 5 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
+- **Fase 2:** soma a Pancada, intervalo de 42 ticks. Os avisos não encurtam.
+- **Morte:** câmera lenta curta, chuva de loot, capangas caem junto.
+
+A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
+
+### IA e grupos
+
+- Estados: `IDLE, CHASE, WAIT, ATTACK, HURT, RETURN, DEAD`. Chefe soma `INTRO` e `PHASE_CHANGE`.
+- `EncounterDirector`: capacidade 3; golpe comum custa 1, pesado custa 2; 15 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
+- Percepção só por distância; quando um percebe, o bando todo vem.
+- Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
+- Malha de navegação estática; novo caminho a cada 15 ticks no máximo, escalonado; inimigos se repelem por código simples, sem avoidance.
+
+## 10. História e texto
+
+- O Rei Migalha morreu e não largou o tesouro; manda esqueletos roubarem a vila. O herói é o **Cobrador**. O rei sempre se remonta, o que explica repetir.
+- Objetivo na tela, uma linha: "Quebre os 3 cofres", "Derrote o Rei Migalha", "Cobre de novo".
+- Dona Quitéria, no acampamento, fala em balões de até 60 caracteres. Opcional, nunca trava o controle.
+- Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
+- Textos por chave em CSV desde o começo.
+
+## 11. Interface e acessibilidade
+
+- **HUD fixo:** vida, poção e habilidades embaixo à esquerda; XP embaixo ao centro; ouro e objetivo em cima à direita; cartão de item à direita; vida do chefe em cima; números de dano no mundo.
+- **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
+- **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.
+- **Primeira entrega:** remapear botões, sensibilidade e inversão, escala de texto, volumes, tremor e clarões de 0 a 100%, nada piscando mais de 3 vezes por segundo, mira assistida e Tranquilo.
+
+## 12. Arquitetura
+
+```text
+assets/    pacotes de terceiros + LICENCAS.csv
+data/      items/ loot/ enemies/ attacks/ encounters/ item_catalog.tres
+scenes/    main/ player/ enemies/ areas/ components/ pickups/   (cena + script juntos)
+scripts/   formulas.gd loot_roller.gd inventory.gd save_store.gd  (sem cena)
+ui/        hud/ inventory/ menus/
+tests/     run.gd test_*.gd sim_loot.gd
+```
+
+```text
+Main
+├─ World -> Area01 (Player, Encounters, Drops)
+├─ HitStop
+└─ GUI (CanvasLayer)
+```
+
+- **Autoloads:** `Session` (progresso, volta atual, save) e `Settings` (opções, controles, último aparelho usado).
+- **Composição:** `HealthComponent`, `Hurtbox`, `LootDropper`. Chamada desce, sinal sobe. `died` sai uma única vez.
+- **Estados por `enum`** com uma única função de troca.
+- **`.tres` é somente leitura no jogo.** O sorteio vive em `ItemInstance`.
+
+| Recurso | Campos |
+|---|---|
+| `ItemData` | `id`, `display_name`, `slot`, `blade`, `icon`, `scene`, `legendary_power` |
+| `ItemInstance` (não é `.tres`) | `data`, `rarity`, `power` |
+| `AttackData` (jogador e inimigos) | `animation`, `startup_ticks`, `active_ticks`, `recovery_ticks`, `chain_from`, `move_from`, `damage`, `shape`, `radius`, `arc_deg`, `knockback`, `hit_stop`, `cooldown_ticks`, `cost`, `min_range`, `max_range`, `min_phase` |
+| `EnemyData` | `max_health`, `speed`, `aggro_range`, `preferred_range`, `xp`, `gold`, `attacks`, `drop_table` |
+| `DropTable` | `item_chance`, `item_count`, `min_rarity`, `orb_chance`, `legendary_points` |
+| `EncounterData` | ondas (tipo e quantidade), `health_mult`, `damage_mult` |
+
+No jogador, `damage` multiplica o Ataque; no inimigo, é o dano direto.
+
+São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma por espaço.
+
+**Save** em JSON: `version`, nível, XP, cartas, ouro, reforço, itens, equipados, poderes e estrelas, contadores de azar, maior Perigo, Perigo atual, clareiras concluídas, baús abertos e chefe derrotado na volta.
+
+- Gravar em `.tmp`, validar, mover o principal válido para `.bak`, trocar. **[Fato]** `rename` sobrescreve o destino [3].
+- Versão futura nunca é sobrescrita; arquivo corrompido é renomeado, não apagado.
+- Salvar 2 s após mudança, no máximo a cada 10 s no farm, e na hora em cofre, chefe, nível, equipar e sair.
+- Prêmio e marca de "já entregue" vão na mesma gravação. Item ainda no chão entra no inventário antes de salvar.
+- Ao reabrir: acampamento, com as clareiras concluídas mantidas.
+
+**Testes:** `godot --headless --path . --import` e depois `-s res://tests/run.gd`. Falhar também se a saída tiver `SCRIPT ERROR`.
+
+**Orçamento:** 60 FPS em 1080p, 12 inimigos ativos, até 30 itens no chão, 1.000 draw calls, 500 mil triângulos. Medir no `.exe`.
+
+## 13. Arte, som e assets a baixar
+
+Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
+
+**Nada foi baixado.** Usar só a versão gratuita. Cada pacote entra em `assets/LICENCAS.csv` antes de ir ao projeto.
+
+| Uso | Pacote | Licença | Conferência em 25/12/2026 |
+|---|---|---|---|
+| Jogador (Knight) | [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) | CC0 | Página lida |
+| Inimigos e chefe | [KayKit Skeletons](https://kaylousberg.itch.io/kaykit-skeletons) | CC0 | Página lida; 4 esqueletos grátis |
+| Animações | [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) | CC0 | Página lida; inclui golpes, magia e esquiva |
+| Espadas | [KayKit Fantasy Weapons Bits](https://kaylousberg.itch.io/fantasy-weapons-bits) | CC0 | Página lida |
+| Ruínas e baús | [KayKit Dungeon Remastered](https://kaylousberg.itch.io/kaykit-dungeon-remastered) | CC0 | Página lida |
+| Bosque | [KayKit Forest](https://kaylousberg.itch.io/kaykit-forest) | CC0 | Página lida |
+| Cemitério | [Kenney Graveyard Kit](https://kenney-assets.itch.io/graveyard-kit) | CC0 | Página lida; formato dos modelos não informado |
+| Música | [Rune Halls](https://sheetwise.itch.io/rune-halls-bgm-loops) | CC0 | Página lida; feita por código escrito com ajuda de IA |
+| Efeitos | [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 | **Só pela busca**; a página recusou a leitura |
+| Impactos | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 | **Só por terceiros**; confirmar antes de baixar |
+| Reserva de animação | [Quaternius Universal Animation Library](https://quaternius.itch.io/universal-animation-library) | CC0 | Pelo estudo 08; só se faltar clipe |
+
+O chefe é um esqueleto ampliado, com coroa, material próprio e arma grande: o golem da KayKit é pago. Sons de loot raro podem precisar ser feitos à parte.
+
+## 14. Fora do jogo
+
+**Fora da primeira entrega, pode voltar:**
+
+- tarefas em rodízio e criatura do tesouro que foge
+- mais afixos de Capataz e inimigo com escudo
+- segunda área e segundo chefe
+- segundo tipo de arma e armadura visível
+- mais cartas, vários saves, tradução e lightmap
+
+**Cortado de vez:**
+
+- multiplayer, mundo aberto, crafting e dublagem
+- vigor, mana, postura, trava de mira, bloqueio e aparo
+- pontos de atributo, árvore, classes, resistências, atributos secundários, conjuntos, encaixes e durabilidade
+- perda ao morrer
+- mapa sorteado, minimapa e quebra-cabeça
+- diálogo com escolhas
+- compra com dinheiro real, espera artificial, tarefa ou prêmio diário
+- telemetria pela internet
+
+**Se atrasar, cortar nesta ordem:** S1, composições alternativas, cartas (viram bônus automático), Investida, balões da Quitéria. **Nunca cortar:** cartão de item, sinal de loot, Perigo, save, remapeamento e playtest.
+
+## 15. Marcos
+
+Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe` jogável.
+
+| Marco | Entrega | Pronto quando |
+|---|---|---|
+| **M0 Base** | Pastas, `Main`, ações de entrada, executor de testes, cápsula andando com câmera, exportação | O `.exe` abre em um PC sem Godot; anda com teclado e controle; o teste automático roda e falha quando deve |
+| **M1 Golpe** | Combo, mira, esquiva, buffer, 8 bonecos parados, números de dano | Cada golpe fere cada alvo uma vez; 40 alvos em volta são todos atingidos; parede bloqueia; invencibilidade cobre só os ticks 1 a 14 |
+| **M2 Bando** | Ossada, diretor, bando de 7, impacto, morte, Giro, vida do jogador, poção, morte leve | 12 ativos a 60 FPS; nenhuma vaga presa em 100 mortes durante ataque; bando cai em 8 a 15 s; 3 de 5 pessoas querem outro bando |
+| **M3 Prova de arte** | Knight, 1 esqueleto, 4 clipes, 1 espada, em paralelo ao M4 | Golpe, corrida, dano e morte tocam nos tempos definidos, sem retarget; se falhar, decidir a troca aqui |
+| **M4 Loot (portão principal)** | Poder, raridades, feixes, coleta, cartão, inventário, nível, XP, garantias, simulação, bandos infinitos em sala cinza | Em 2 s, 4 de 5 pessoas dizem se o item é melhor; 3 de 5 repetem por vontade própria; tabela de XP e garantias passam nos testes |
+| **M5 Progresso salvo** | Save, ouro e reforço, cartas, Investida | Fechar à força perde no máximo 10 s; arquivo corrompido recupera o backup; nenhum prêmio duplica ou some |
+| **M6 Área cinza** | Mapa em blocos, encontros, portões, cofres, Lança-Brasa, Capataz, nova volta | 10 voltas seguidas sem inimigo preso, portão travado ou cofre duplicado |
+| **M7 Chefe e Perigo** | Rei Migalha, lendários, Perigo, resumo da volta | Luta em 60 a 80 s; 4 de 5 vencem em até 2 tentativas; volta 2 em 3 a 6 min; Perigo muda vida, dano e loot conforme a tabela |
+| **M8 Arte e som** | Modelos, cenário, luz, efeitos, áudio, falas | 60 FPS em 1080p no PC de referência em L3 e no chefe; todos os assets em `LICENCAS.csv` |
+| **M9 Entrega** | Opções, remapeamento, Tranquilo, ajustes | 5 pessoas jogam de 10 a 15 min sem ajuda nem travamento; a maioria começa a volta 2 sozinha |
+
+**Regra do M4:** se repetir a sala cinza por loot não tiver graça, ajustar ritmo e impacto antes de construir área ou arte.
+
+**Pendência do M0:** **[Fato]** exportar exige os modelos de exportação [4], e a pasta deles neste PC está vazia. Instalar pelo editor em *Editor > Manage Export Templates*.
+
+## 16. Riscos
+
+| Risco | Como saber | Resposta |
+|---|---|---|
+| Segurar o botão ficar monótono | M2: a pessoa para de se mover | Mais impacto e recargas menores antes de novos sistemas |
+| Repetir a mesma área cansar | M7: ninguém passa da volta 3 | Mais composições, depois a criatura do tesouro |
+| Tempos reais fugirem da simulação | M4: comparar com `sim_loot.gd` | Ajustar vida e queda, uma variável por vez |
+| Avisos sumirem no meio dos efeitos | M8: golpe tomado sem ser visto | Limitar efeitos; aviso inimigo sempre por cima |
+| Clipes não baterem com os tempos | M3 | Acelerar o clipe; os ticks mandam |
+| Escopo crescer | Algo fora deste arquivo | Entra um, sai outro de custo igual |
+
+## 17. Decisões que dependem do usuário
+
+Enquanto não houver resposta, vale a recomendação.
+
+1. **Tema e tom:** fantasia low poly bem-humorada, "O Rei Migalha". Alternativa: fantasia séria, com os mesmos sistemas. Responder antes do M8.
+2. **Câmera:** terceira pessoa alta e livre. Alternativa: vista de cima fixa, mais simples de ler, mas muda mira e mapa. Responder **antes do M0**.
+3. **Baixar os assets da seção 13:** todos gratuitos. Autorizar antes do M3.
+4. **Instalar os modelos de exportação do Godot 4.8:** gratuito. Autorizar no M0.
+5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
+6. **Nome do jogo:** pode esperar, mas a pasta de save precisa de um nome fixo antes do M5.
+
+## Fontes
+
+Consultadas em 25/12/2026, documentação da versão 4.8. Licenças: links da seção 13. As referências de design estão em cada estudo; várias são wikis, fóruns ou resumos de busca e aqui serviram só de inspiração.
+
+1. https://docs.godotengine.org/en/4.8/classes/class_physicsdirectspacestate3d.html
+2. https://docs.godotengine.org/en/4.8/tutorials/physics/interpolation/advanced_physics_interpolation.html
+3. https://docs.godotengine.org/en/4.8/classes/class_diraccess.html
+4. https://docs.godotengine.org/en/4.8/tutorials/export/exporting_projects.html
