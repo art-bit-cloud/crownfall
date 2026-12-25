@@ -45,6 +45,11 @@ const WALK_LIMIT: float = 0.55
 ## Ground speed (m/s) that the feet have in each clip.
 const WALK_CLIP_SPEED: float = 1.6
 const RUN_CLIP_SPEED: float = 6.0
+## Only the picture of the end of a run. Any command interrupts it.
+const STOP_TICKS: int = 22
+## The body leans into a turn: radians for each radian per second, and the limit.
+const LEAN: float = 0.022
+const LEAN_LIMIT: float = 0.14
 
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
@@ -81,6 +86,9 @@ var _already_hit: Array[Hurtbox] = []
 var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
+var _was_running: bool = false
+var _stop_ticks: int = 0
+var _last_yaw: float = 0.0
 var _target: Enemy
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
@@ -146,6 +154,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	_lean(delta)
 	_update_ring(direction)
 
 
@@ -187,6 +196,8 @@ func respawn(where: Vector3) -> void:
 
 
 func _change_state(new_state: State) -> void:
+	_was_running = false
+	_stop_ticks = 0
 	state = new_state
 	_state_ticks = 0
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
@@ -518,13 +529,31 @@ func _update_ring(direction: Vector3) -> void:
 
 ## A light push on the stick, or the walk key, walks. The steps follow the speed on the ground.
 func _play_steps(push: float) -> void:
+	_stop_ticks = maxi(_stop_ticks - 1, 0)
 	if is_zero_approx(push):
-		if _stance_ticks == 0:
-			visual.play(_clip(&"idle"), 0, 0.15)
+		if _stance_ticks > 0:
+			return
+		if _was_running:
+			_stop_ticks = STOP_TICKS
+			visual.play(&"stop" if is_armed else &"stop_relax", STOP_TICKS, 0.07)
+		elif _stop_ticks == 0:
+			visual.play(_clip(&"idle"), 0, 0.18)
+		_was_running = false
 	elif push <= WALK_LIMIT:
 		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
 	else:
 		visual.play(_clip(&"run"), 0, 0.12, push * speed / RUN_CLIP_SPEED)
+	_was_running = push > WALK_LIMIT
+	if push > 0.0:
+		_stop_ticks = 0
+
+
+func _lean(delta: float) -> void:
+	var turning: float = angle_difference(_last_yaw, visual.rotation.y) / delta
+	_last_yaw = visual.rotation.y
+	var share: float = clampf(Vector2(velocity.x, velocity.z).length() / speed, 0.0, 1.0) if state == State.MOVE else 0.0
+	var wanted: float = clampf(turning * LEAN * share, -LEAN_LIMIT, LEAN_LIMIT)
+	visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:

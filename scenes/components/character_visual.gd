@@ -6,6 +6,8 @@ extends Node3D
 const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
 ## Share of the loop where the left foot lands. The right one lands half a loop later.
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
+## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
+const START_STEP: float = 0.62
 const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
 const HAND: String = "grip_r"
@@ -84,10 +86,23 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
-			_animation.play(clip, blend)
+			_play_loop(clip, blend)
 		return
 	_animation.stop(true)
 	_animation.play(clip, blend, _animation.get_animation(clip).length * 60.0 / ticks)
+
+
+## Walking and running go on from the same step. From another clip, the back leg starts.
+func _play_loop(clip: StringName, blend: float) -> void:
+	var before: StringName = _animation.current_animation
+	var share: float = -1.0
+	if STEPS.has(clip):
+		share = STEPS[clip] + START_STEP
+		if STEPS.has(before):
+			share = STEPS[clip] - STEPS[before] + _animation.current_animation_position / _animation.current_animation_length
+	_animation.play(clip, blend)
+	if share >= 0.0 or STEPS.has(before):
+		_animation.seek(fposmod(share, 1.0) * _animation.current_animation_length)
 
 
 func flash(color: Color, ticks: int = 5) -> void:

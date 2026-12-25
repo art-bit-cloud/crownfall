@@ -1,6 +1,6 @@
 extends SceneTree
 ## Films the hero doing the same moves from the same angles, to compare animations before and after a change.
-## godot_console --path . --windowed --resolution 960x1080 --write-movie out.avi --fixed-fps 60 -s res://tools/film_moves.gd -- "ANTES"
+## godot_console --path . --windowed --resolution 960x1080 --write-movie out.avi --fixed-fps 60 -s res://tools/film_moves.gd -- "ANTES" [blows]
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
 const VIEW: Vector2i = Vector2i(960, 540)
@@ -95,6 +95,15 @@ func _run() -> void:
 		_stance()
 		await _go(40)
 	print("FILM_START ", _tick)
+	if OS.get_cmdline_user_args().has("blows"):
+		await _blows()
+	else:
+		await _moves()
+	print("FILM_END ", _tick)
+	quit()
+
+
+func _moves() -> void:
 	await _go(210)
 	await _go(130, 90.0, 0.35)
 	await _go(110, 90.0, 1.0)
@@ -104,5 +113,52 @@ func _run() -> void:
 	await _go(130, -90.0, 0.35)
 	await _go(110, -90.0, 1.0)
 	await _go(80, -90.0)
-	print("FILM_END ", _tick)
-	quit()
+
+
+func _tap(action: StringName) -> void:
+	for is_pressed: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = is_pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		if is_pressed:
+			await _go(1)
+
+
+func _state(id: int) -> void:
+	print("FILM_STATE ", id, " ", _tick)
+	_hero.call("_change_state", id)
+
+
+## Three blows, spin, blow out of a run, roll out of a run and from standing, a hit taken and the fall.
+func _blows() -> void:
+	_stance()
+	await _go(60)
+	for blow: int in 3:
+		print("FILM_BLOW ", _tick)
+		await _tap(&"attack")
+		await _go(19 if blow < 2 else 60)
+	print("FILM_SPIN ", _tick)
+	await _tap(&"spin")
+	await _go(70)
+	await _go(45, 90.0, 1.0)
+	print("FILM_RUN_BLOW ", _tick)
+	await _tap(&"attack")
+	await _go(50, 90.0, 1.0)
+	print("FILM_ROLL ", _tick)
+	await _tap(&"dodge")
+	await _go(60, 90.0, 1.0)
+	await _go(50, 90.0)
+	await _go(30, -90.0, 1.0)
+	await _go(50, -90.0)
+	await _tap(&"dodge")
+	await _go(70, -90.0)
+	_stance()
+	await _go(60, -90.0)
+	_stance()
+	await _go(60, -90.0)
+	_state(3)
+	await _go(90, -90.0)
+	_state(4)
+	await _go(80, -90.0)
