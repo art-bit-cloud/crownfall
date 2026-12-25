@@ -11,6 +11,7 @@ func _init() -> void:
 	_add(&"move_forward", [_key(KEY_W), _axis(JOY_AXIS_LEFT_Y, -1.0)])
 	_add(&"move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)])
 	_add(&"walk", [_key(KEY_SHIFT)])
+	_add(&"stance", [_key(KEY_X), _pad(JOY_BUTTON_LEFT_STICK)])
 	_add(&"look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_add(&"look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_add(&"look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])

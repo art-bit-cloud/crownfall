@@ -13,6 +13,7 @@ const AIR: float = 1.9
 const RISE: float = 1.2
 ## How far under the shoulders each row stays, as a share of its length.
 const HANG: float = 0.3
+const BLADE_RADIUS: float = 0.09
 const TELEPORT: float = 2.0
 ## From bone, to bone, radius. Keeps the cloth out of the body.
 const BODY: Array[Array] = [[&"hips", &"head", 0.215], [&"leg_r", &"shin_r", 0.15], [&"leg_l", &"shin_l", 0.15], [&"shin_r", &"foot_r", 0.17], [&"shin_l", &"foot_l", 0.17]]
@@ -25,6 +26,9 @@ var _links: Array[PackedInt32Array] = []
 var _lengths: PackedFloat32Array = PackedFloat32Array()
 var _body: Array[PackedInt32Array] = []
 var _spine: int = -1
+## The sword on the back, in model space. Both ends together mean that there is none.
+var _blade_from: Vector3 = Vector3.ZERO
+var _blade_to: Vector3 = Vector3.ZERO
 var _left: float = 0.0
 var _time: float = 0.0
 
@@ -53,6 +57,11 @@ func _ready() -> void:
 		_body.append(PackedInt32Array([skeleton.find_bone(part[0]), skeleton.find_bone(part[1])]))
 
 
+func set_blade(from: Vector3, to: Vector3) -> void:
+	_blade_from = from
+	_blade_to = to
+
+
 func _link(a: int, b: int) -> void:
 	_links.append(PackedInt32Array([a, b]))
 	_lengths.append(_rest[a].distance_to(_rest[b]))
@@ -77,20 +86,27 @@ func _process_modification_with_delta(delta: float) -> void:
 	for part: PackedInt32Array in _body:
 		from.append(world * skeleton.get_bone_global_pose(part[0]).origin)
 		to.append(world * skeleton.get_bone_global_pose(part[1]).origin)
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	for part: Array in BODY:
+		radii.append(part[2])
+	if not _blade_from.is_equal_approx(_blade_to):
+		from.append(shoulders * _blade_from)
+		to.append(shoulders * _blade_to)
+		radii.append(BLADE_RADIUS)
 	var starts: PackedVector3Array = _points.duplicate()
 	for step: int in steps:
 		var share: float = float(step + 1) / steps
 		for column: int in COLUMNS:
 			var top: int = column * ROWS
 			_points[top] = starts[top].lerp(shoulders * _rest[top], share)
-		_step(from, to, world.origin.y + 0.03)
+		_step(from, to, radii, world.origin.y + 0.03)
 	# between two steps the first row still follows the body
 	for column: int in COLUMNS:
 		_points[column * ROWS] = shoulders * _rest[column * ROWS]
 	_apply(skeleton, world.affine_inverse())
 
 
-func _step(from: PackedVector3Array, to: PackedVector3Array, floor_height: float) -> void:
+func _step(from: PackedVector3Array, to: PackedVector3Array, radii: PackedFloat32Array, floor_height: float) -> void:
 	_time += STEP
 	var before: PackedVector3Array = _points.duplicate()
 	for i: int in _points.size():
@@ -124,7 +140,7 @@ func _step(from: PackedVector3Array, to: PackedVector3Array, floor_height: float
 			if i % ROWS == 0:
 				continue
 			for part: int in from.size():
-				var radius: float = BODY[part][2]
+				var radius: float = radii[part]
 				var near: Vector3 = Geometry3D.get_closest_point_to_segment(_points[i], from[part], to[part])
 				var out: Vector3 = _points[i] - near
 				if out.length_squared() < radius * radius:

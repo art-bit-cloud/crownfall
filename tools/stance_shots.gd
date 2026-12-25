@@ -1,0 +1,58 @@
+extends SceneTree
+## Saves pictures of the combat stance, the relaxed one and the way between them to build/captures.
+## Usage: godot --path . --windowed --resolution 1600x900 -s res://tools/stance_shots.gd
+
+var _main: Node
+var _player: Node3D
+var _camera: Camera3D
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	create_timer(60.0).timeout.connect(quit)
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	(_main.get_node("World/Arena") as Node).set("spawns_waves", false)
+	root.add_child(_main)
+	_player = _main.get("player")
+	(_main.get("hud") as CanvasItem).hide()
+	_player.global_position = Vector3(0, 0.05, -5)
+	(_player.get("visual") as Node3D).rotation.y = PI
+	_camera = Camera3D.new()
+	_camera.fov = 34.0
+	root.add_child(_camera)
+	await _shot("combat_front", Vector3(-1.1, 1.5, 4.4), 60)
+	await _shot("combat_back", Vector3(1.6, 1.9, -4.2), 5)
+	_press()
+	for i: int in 5:
+		await _shot("sheathe_%d" % i, Vector3(-1.1, 1.5, 4.4), 5)
+	await _shot("relax_front", Vector3(-1.1, 1.5, 4.4), 90)
+	await _shot("relax_back", Vector3(1.6, 1.9, -4.2), 5)
+	await _shot("relax_side", Vector3(4.4, 1.6, 0.6), 5)
+	Input.action_press(&"move_back")
+	await _shot("relax_run", Vector3(1.8, 1.9, -4.6), 40)
+	Input.action_release(&"move_back")
+	_press()
+	for i: int in 4:
+		await _shot("draw_%d" % i, Vector3(-1.1, 1.5, 4.4), 5)
+	quit()
+
+
+func _press() -> void:
+	Input.action_press(&"stance")
+	await physics_frame
+	await physics_frame
+	Input.action_release(&"stance")
+
+
+func _shot(file: String, from: Vector3, ticks: int) -> void:
+	for i: int in ticks:
+		await physics_frame
+		if paused:
+			_main.get("pause_menu").call("set_paused", false)
+		_camera.make_current()
+		_camera.look_at_from_position(_player.global_position + from, _player.global_position + Vector3(0, 1.1, 0))
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://build/captures/s_%s.png" % file)

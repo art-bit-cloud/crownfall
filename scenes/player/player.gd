@@ -20,6 +20,11 @@ const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
+## Drawing and sheathing the sword, and the tick when it changes place.
+const DRAW_TICKS: int = 22
+const DRAW_GRAB: int = 9
+const SHEATHE_TICKS: int = 26
+const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
 const COMBO: Array[AttackData] = [
@@ -48,7 +53,10 @@ var camera: Camera3D
 var state: State = State.MOVE
 var potion_ticks: int = 0
 var spin_ticks: int = 0
+## Combat stance: sword in the hand. Off, it stays on the back until the player attacks.
+var is_armed: bool = true
 
+var _stance_ticks: int = 0
 var _state_ticks: int = 0
 var _buffered: StringName = &""
 var _buffer_ticks: int = 0
@@ -82,7 +90,8 @@ func _ready() -> void:
 	Session.stats_changed.connect(_on_stats_changed)
 	Session.leveled_up.connect(_on_leveled_up)
 	_on_stats_changed()
-	visual.play(&"idle")
+	visual.sheathe(not is_armed)
+	visual.play(_clip(&"idle"))
 
 
 func _physics_process(delta: float) -> void:
@@ -149,7 +158,7 @@ func respawn(where: Vector3) -> void:
 	global_position = where
 	reset_physics_interpolation()
 	health.setup(Session.get_max_health())
-	visual.play(&"idle")
+	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
 
 
@@ -165,13 +174,39 @@ func _change_state(new_state: State) -> void:
 			effects.play(&"dodge")
 		State.ATTACK:
 			_state_ticks = 1
+			_arm_now()
 		State.KNOCKDOWN:
 			visual.play(&"hurt", KNOCKDOWN_TICKS, 0.03)
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
 
 
+## The hand moves first and the sword changes place when it gets there.
+func _toggle_stance() -> void:
+	is_armed = not is_armed
+	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
+	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
+	effects.play(&"equip")
+
+
+## An attack never waits for the sword.
+func _arm_now() -> void:
+	is_armed = true
+	_stance_ticks = 0
+	visual.sheathe(false)
+
+
+func _clip(clip: StringName) -> StringName:
+	if is_armed:
+		return clip
+	return {&"idle": &"relax", &"walk": &"walk_relax", &"run": &"run_relax"}[clip]
+
+
 func _count_down() -> void:
+	if _stance_ticks > 0:
+		_stance_ticks -= 1
+		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
+			visual.sheathe(not is_armed)
 	potion_ticks = maxi(potion_ticks - 1, 0)
 	spin_ticks = maxi(spin_ticks - 1, 0)
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
@@ -198,6 +233,8 @@ func _read_buffer() -> void:
 		_buffer_ticks = 2
 	if Input.is_action_just_pressed(&"potion"):
 		_drink()
+	if Input.is_action_just_pressed(&"stance") and state == State.MOVE and _stance_ticks == 0:
+		_toggle_stance()
 
 
 func _use_buffer(direction: Vector3) -> void:
@@ -341,11 +378,12 @@ func _update_ring(direction: Vector3) -> void:
 ## A light push on the stick, or the walk key, walks. The steps follow the speed on the ground.
 func _play_steps(push: float) -> void:
 	if is_zero_approx(push):
-		visual.play(&"idle", 0, 0.15)
+		if _stance_ticks == 0:
+			visual.play(_clip(&"idle"), 0, 0.15)
 	elif push <= WALK_LIMIT:
-		visual.play(&"walk", 0, 0.15, push * speed / WALK_CLIP_SPEED)
+		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
 	else:
-		visual.play(&"run", 0, 0.12, push * speed / RUN_CLIP_SPEED)
+		visual.play(_clip(&"run"), 0, 0.12, push * speed / RUN_CLIP_SPEED)
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:

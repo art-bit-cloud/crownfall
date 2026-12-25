@@ -17,7 +17,7 @@ func _open() -> Arena:
 
 func _close() -> void:
 	tree.physics_frame.disconnect(HitStop.advance)
-	for action: StringName in [&"attack", &"spin", &"dodge", &"potion", &"move_right"]:
+	for action: StringName in [&"attack", &"spin", &"dodge", &"potion", &"stance", &"move_right"]:
 		Input.action_release(action)
 	HitStop.clear()
 	_arena.queue_free()
@@ -275,4 +275,28 @@ func test_walk_key_walks() -> void:
 	await wait_ticks(20)
 	check_near(_arena.player.velocity.length(), _arena.player.speed * Player.WALK_FACTOR, 0.1, "walks")
 	Input.action_release(&"walk")
+	await _close()
+
+
+func test_stance_key_puts_the_sword_away_and_an_attack_draws_it() -> void:
+	await _open()
+	var player: Player = _arena.player
+	var holder: BoneAttachment3D = player.visual._weapon as BoneAttachment3D
+	check(player.is_armed and holder.bone_name == "hand_r", "starts with the sword in the hand")
+	await _press(&"stance")
+	await wait_ticks(1)
+	check(not player.is_armed, "relaxed")
+	await wait_ticks(Player.SHEATHE_TICKS + 1)
+	check(holder.bone_name == "spine", "sword on the back")
+	Session.stats_changed.emit()
+	check((player.visual._weapon as BoneAttachment3D).bone_name == "spine", "another sword also goes to the back")
+	await _press(&"stance")
+	await wait_ticks(Player.DRAW_TICKS + 2)
+	check(player.is_armed and (player.visual._weapon as BoneAttachment3D).bone_name == "hand_r", "drawn again")
+	await _press(&"stance")
+	await wait_ticks(Player.SHEATHE_TICKS + 2)
+	await _press(&"attack")
+	await wait_ticks(1)
+	check(player.state == Player.State.ATTACK and player.is_armed, "the attack comes at once")
+	check((player.visual._weapon as BoneAttachment3D).bone_name == "hand_r", "with the sword in the hand")
 	await _close()

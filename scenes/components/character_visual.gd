@@ -4,7 +4,10 @@ extends Node3D
 ## The rules never wait for an animation.
 
 const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
-const LOOPS: Array[StringName] = [&"idle", &"run", &"walk"]
+const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
+## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
+const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
+const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
 
 var _animation: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -15,6 +18,8 @@ var _outline: ShaderMaterial
 var _weapon: Node3D
 var _frozen: bool = false
 var _weapon_rarity: int = 0
+var _is_sheathed: bool = false
+var _cape: CapeCloth
 
 
 func _ready() -> void:
@@ -26,7 +31,8 @@ func _ready() -> void:
 	for node: Node in find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
 	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
-		_skeleton.add_child(CapeCloth.new())
+		_cape = CapeCloth.new()
+		_skeleton.add_child(_cape)
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -91,16 +97,32 @@ func hold(weapon_scene: PackedScene, rarity: int = 0) -> void:
 		_weapon = null
 	if _skeleton == null or weapon_scene == null:
 		return
-	var bone: int = _skeleton.find_bone("hand_r")
-	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	attachment.bone_name = "hand_r"
-	_skeleton.add_child(attachment)
-	var weapon: Node3D = weapon_scene.instantiate()
-	weapon.transform = Transform3D(_skeleton.get_bone_global_rest(bone).basis.inverse(), Vector3.ZERO)
-	attachment.add_child(weapon)
-	RarityGlow.paint(weapon, rarity)
-	_weapon = attachment
+	_weapon = attach("hand_r", weapon_scene.instantiate() as Node3D)
+	RarityGlow.paint(_weapon, rarity)
+	_place_weapon()
 	_weapon_rarity = rarity
+
+
+## The weapon goes to the back or returns to the hand.
+func sheathe(is_sheathed: bool) -> void:
+	_is_sheathed = is_sheathed
+	_place_weapon()
+
+
+func _place_weapon() -> void:
+	if _cape != null:
+		_cape.set_blade(BACK_GRIP, BACK_GRIP + BACK_BLADE.normalized() * 1.2 if _is_sheathed else BACK_GRIP)
+	if _weapon == null:
+		return
+	var holder: BoneAttachment3D = _weapon as BoneAttachment3D
+	holder.bone_name = "spine" if _is_sheathed else "hand_r"
+	var rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone(holder.bone_name))
+	var weapon: Node3D = holder.get_child(0) as Node3D
+	if _is_sheathed:
+		var up: Vector3 = -BACK_BLADE.normalized()
+		weapon.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.BACK, up.cross(Vector3.BACK), up), BACK_GRIP)
+	else:
+		weapon.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
 
 
 ## Better armor adds pieces to the model: Rare, Epic and Legendary meshes. Without armor, -1.

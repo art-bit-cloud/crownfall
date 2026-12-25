@@ -187,7 +187,7 @@ def lowest(leg):
     return min(ankle + y * math.sin(c) - LEG[3] * math.cos(c) for y in (-0.09, 0.14, 0.24))
 
 
-def gait(length, steps, lean, twist, cape):
+def gait(length, steps, lean, twist, cape, armed=True):
     """Walk or run from the poses of one step; the other step is the mirror image.
     steps: (time 0-1, front leg, other leg, arm on the front leg's side, other arm, height above the ground).
     The hips go up and down so that the foot on the ground stays on the ground."""
@@ -203,8 +203,8 @@ def gait(length, steps, lean, twist, cape):
             for name, leg in ((front, leg_a), (other, leg_b)):
                 pose["leg_" + name], pose["shin_" + name], pose["foot_" + name] = [(a, 0, 0) for a in leg]
             for name, (arm, fore) in ((front, arm_a), (other, arm_b)):
-                if name == "l":
-                    pose.update({"arm_l": (arm, -12, 0), "fore_l": (fore, 0, 0)})
+                if name == "l" or not armed:
+                    pose.update({"arm_" + name: (arm, -12 if name == "l" else 12, 0), "fore_" + name: (fore, 0, 0)})
                 else:
                     # the sword arm swings less and the hand keeps the blade forward
                     arm, fore = -14 + (arm + 14) * 0.5, 25 + fore * 0.4
@@ -268,14 +268,29 @@ def hero():
     LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
     arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
 
-    guard = {"arm_r": (28, 14, 0), "fore_r": (52, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (8, -12, 0), "fore_l": (35, 0, 0)}
+    # drawn by the owner of the game: sword arm open to the side with the blade up and out, the other arm loose
+    guard = {"arm_r": (26, 22, -44), "fore_r": (52, 0, 0), "hand_r": (-18, 0, 0), "arm_l": (4, 12, 0), "fore_l": (22, 0, 0)}
+    # the sword on the back and both arms down
+    loose = {"arm_r": (-2, -3, 0), "fore_r": (13, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-2, 3, 0), "fore_l": (13, 0, 0)}
     legs = {"leg_r": (-14, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (16, 0, 0), "shin_l": (-14, 0, 0)}
     clip(arm, "idle", {
         0: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        45: {"spine": (-3, 0, 0, 0, 0, -0.012), "head": (3, 0, 0), "arm_r": (25, 16, 0), "arm_l": (5, -14, 0)},
+        45: {"spine": (-3, 0, 0, 0, 0, -0.012), "head": (3, 0, 0), "arm_r": (23, 24, -44), "arm_l": (2, 14, 0)},
         90: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)}})
+    clip(arm, "relax", {
+        0: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)},
+        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-3, -5, 0), "arm_l": (-3, 5, 0)},
+        120: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)}})
     clip(arm, "run", gait(30, RUN, 24, 24, -20))
     clip(arm, "walk", gait(48, WALK, 3, 9, -9))
+    clip(arm, "run_relax", gait(30, RUN, 24, 24, -20, False))
+    clip(arm, "walk_relax", gait(48, WALK, 3, 9, -9, False))
+    # the right hand goes over the left shoulder, where the grip is
+    reach = {"spine": (2, 0, 18), "head": (8, 0, 22), "arm_r": (110, 0, 88), "fore_r": (28, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-10, -16, 0), "fore_l": (24, 0, 0)}
+    raised = {"spine": (2, 0, 6), "head": (2, 0, 4), "arm_r": (140, 6, 24), "fore_r": (40, 0, 0), "hand_r": (0, 0, 0)}
+    flat = {"spine": (0, 0, 0), "head": (0, 0, 0)}
+    clip(arm, "draw", {0: {**loose, **flat}, 8: reach, 13: raised, 22: {**guard, **flat}})
+    clip(arm, "sheathe", {0: {**guard, **flat}, 9: raised, 15: reach, 26: {**loose, **flat}})
     # Each blow: load on the back leg, the hips open first, the blade comes last, then the weight falls on the front leg.
     # The end of the chain window (tick 19 or 30) is the first pose of the next blow.
     left_side = {"hips": (0, 0, 14), "spine": (-12, 0, 44), "head": (6, 0, -46), "arm_r": (66, 0, 74), "fore_r": (48, 0, 0), "hand_r": (-62, 0, 20), "arm_l": (-28, -30, 0), "fore_l": (55, 0, 0),

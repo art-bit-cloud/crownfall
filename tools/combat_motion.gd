@@ -1,5 +1,5 @@
 extends SceneTree
-## The hero runs, turns, attacks, spins and dodges, to be recorded as a movie. With "-- fight" the pack takes part.
+## The hero runs, turns, attacks, spins and dodges, to be recorded as a movie. With "-- fight" the pack takes part, with "-- stance" the hero puts the sword away and draws it.
 ## Usage: godot --path . --windowed --resolution 1280x720 --fixed-fps 60 --write-movie build/combat.avi -s res://tools/combat_motion.gd
 
 # Untyped on purpose: autoloads do not exist yet when this script compiles.
@@ -35,6 +35,10 @@ func _run() -> void:
 	_main.add_child(_camera)
 	_camera.make_current()
 	await _ticks(40)
+	if OS.get_cmdline_user_args().has("stance"):
+		await _show_stances()
+		quit()
+		return
 	await _hold(&"move_right", 75)
 	await _ticks(35)
 	await _hold(&"attack", 150)
@@ -48,6 +52,26 @@ func _run() -> void:
 	Input.action_release(&"move_left")
 	await _ticks(30)
 	quit()
+
+
+func _show_stances() -> void:
+	_offset = Vector3(1.2, 1.5, 4.6)
+	(_player.get("visual") as Node3D).rotation.y = PI
+	await _ticks(70)
+	await _tap(&"stance")
+	await _ticks(130)
+	Input.action_press(&"walk")
+	await _hold(&"move_right", 110)
+	Input.action_release(&"walk")
+	await _hold(&"move_right", 60)
+	await _hold(&"move_back", 12)
+	await _ticks(50)
+	await _tap(&"stance")
+	await _ticks(100)
+	await _tap(&"stance")
+	await _ticks(80)
+	await _hold(&"attack", 100)
+	await _ticks(70)
 
 
 func _hold(action: StringName, amount: int) -> void:
