@@ -586,10 +586,117 @@ def gear(name):
     export(name)
 
 
+# Pieces of the map made from a generated body. The front of every source looks to +X.
+# name: (turn, (width, depth, height), faces, texture, light, color left in the paint). A depth of None keeps the proportion of the source.
+CARVED = {
+    "wall": (-90, (4.3, None, 3.1), 14000, 1024, 0.75, 0.3),
+    "gate": (90, (8.6, None, 7.9), 40000, 2048, 1.1, 0.85),
+    "castle": (90, (58, None, 52), 60000, 2048, 0.5, 0.15),
+    "pillar": (0, (1.75, 1.75, 3.2), 16000, 1024, 1.6, 0.9),
+    "statue": (90, (None, None, 4.6), 24000, 1024, 1.4, 0.6),
+    "brazier": (0, (None, None, 1.35), 12000, 1024, 1.5, 0.9),
+}
+
+
+def mute(tools, ob, color):
+    """Takes color out of the paint. 1 keeps it, 0 leaves grey."""
+    for node in ob.active_material.node_tree.nodes:
+        if node.type == "TEX_IMAGE" and node.image and "olor" in node.image.name:
+            p = tools["read"](node.image)
+            grey = p[:, :, :3].mean(2, keepdims=True)
+            p[:, :, :3] = grey + (p[:, :, :3] - grey) * color
+            node.image.pixels.foreach_set(p.ravel())
+            node.image.update()
+            node.image.pack()
+
+
+def carved(name):
+    turn, size, faces, texture, bright, color = CARVED[name]
+    reset()
+    tools = forge()
+    ob = tools["load"](name + "_v1", turn, size[2], faces, texture, bright)
+    points = tools["coords"](ob)
+    low, high = points.min(0), points.max(0)
+    fit = [wanted / (high[i] - low[i]) if wanted else 1.0 for i, wanted in enumerate(size)]
+    if size[1] is None:
+        fit[1] = fit[0]
+    ob.data.transform(Matrix.Diagonal((*fit, 1)) @ Matrix.Translation((0, -(low[1] + high[1]) / 2, 0)))
+    ob.name = name
+    mute(tools, ob, color)
+    if name == "brazier":
+        fire = tools["Part"]("fire")
+        for k in range(9):
+            a, r = math.tau * k / 9, 0.0 if k == 0 else 0.26
+            tools["flame"](fire, (math.cos(a) * r, math.sin(a) * r, 1.18), 0.80 if k == 0 else 0.34 + 0.05 * (k * 5 % 4), 0.16 if k == 0 else 0.09, k)
+        fire.build()
+    export(name)
+
+
+# Items made from a generated body. The gem takes the color of the rarity, so its material is called "glow".
+# Swords: (length, where the pommel starts, blade up in the source, gem along the sword, gem size, light, color left in the paint)
+BLADES = {
+    "sword_balanced": (1.43, -0.19, True, 0.238, (0.080, 0.024, 0.020), 1.7, 0.75),
+    "sword_light": (1.39, -0.19, True, 0.244, (0.062, 0.022, 0.022), 1.7, 0.35),
+    "sword_broad": (1.57, -0.23, True, 0.306, (0.088, 0.026, 0.026), 1.7, 0.7),
+    "sword_legendary": (1.63, -0.21, False, 0.055, (0.060, 0.026, 0.026), 1.6, 0.9),
+}
+# Others: (height, gem height from 0 to 1, gem size, light)
+WORN = {"armor": (0.74, 0.667, (0.042, 0.020, 0.042), 2.0), "amulet": (0.69, 0.324, (0.042, 0.024, 0.064), 1.5)}
+
+
+def jewel(at, size):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=at)
+    gem = bpy.context.object
+    gem.scale = size
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    gem.data.materials.append(bpy.data.materials.new("glow"))
+
+
+def blade(name):
+    length, start, is_up, gem, size, bright, color = BLADES[name]
+    reset()
+    tools = forge()
+    ob = tools["load"](name + "_v1", 0, length, 14000, 1024, bright)
+    mute(tools, ob, color)
+    points = tools["coords"](ob)
+    middle = (points[:, 0].min() + points[:, 0].max()) / 2
+    # the blade goes from +Z to +Y, which the hand holds
+    if is_up:
+        ob.data.transform(Matrix.Translation((0, start, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Translation((-middle, 0, 0)))
+    else:
+        ob.data.transform(Matrix.Translation((0, start + length, 0)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Translation((-middle, 0, 0)))
+    points = tools["coords"](ob)
+    near = abs(points[:, 1] - (start + gem * length)) < 0.02
+    jewel((0, start + gem * length, (points[near, 2].min() + points[near, 2].max()) / 2), size)
+    ob.name = name
+    export(name)
+
+
+def worn(name):
+    height, gem, size, bright = WORN[name]
+    reset()
+    tools = forge()
+    ob = tools["load"](name + "_v1", 90, height, 16000, 1024, bright)
+    points = tools["coords"](ob)
+    ob.data.transform(Matrix.Translation((0, -(points[:, 1].min() + points[:, 1].max()) / 2, -height / 2)))
+    points = tools["coords"](ob)
+    up = (gem - 0.5) * height
+    near = (abs(points[:, 0]) < size[0]) & (abs(points[:, 2] - up) < size[2])
+    jewel((0, points[near, 1].max() - size[1] * 0.3, up), size)
+    ob.name = name
+    export(name)
+
+
 BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
+for item in BLADES:
+    BUILDS[item] = lambda item=item: blade(item)
+for item in WORN:
+    BUILDS[item] = lambda item=item: worn(item)
+for item in CARVED:
+    BUILDS[item] = lambda item=item: carved(item)
 
 if __name__ == "__main__":
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(BUILDS)
