@@ -24,6 +24,8 @@ func _ready() -> void:
 				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for node: Node in find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
+	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
+		_skeleton.add_child(CapeCloth.new())
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

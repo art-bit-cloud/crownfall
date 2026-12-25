@@ -40,7 +40,7 @@ BONES = [
 REST = {"cape": (-5, 0, 0), "cape_low": (-4, 0, 0)}
 
 
-def rig(*meshes, joints=None):
+def rig(*meshes, joints=None, cape=None):
     data = bpy.data.armatures.new("Rig")
     arm = bpy.data.objects.new("Rig", data)
     bpy.context.collection.objects.link(arm)
@@ -48,7 +48,8 @@ def rig(*meshes, joints=None):
     bpy.ops.object.mode_set(mode="EDIT")
     joints = joints or {}
     extra = [("tabard", "hips", None)] if "tabard" in joints else []
-    for name, parent, head in BONES + extra:
+    bones = [b for b in BONES if not (cape and b[0].startswith("cape"))] + extra + [(name, "spine", at) for name, at in (cape or {}).items()]
+    for name, parent, head in bones:
         head = joints.get(name, head)
         bone = data.edit_bones.new(name)
         bone.head = head
@@ -76,6 +77,8 @@ def clip(arm, name, keys):
     last = {}
     for frame in sorted(keys):
         for bone, value in keys[frame].items():
+            if bone not in current:
+                continue
             current[bone] = tuple(value) + (0,) * (6 - len(value))
         if "tabard" in current:
             # the cloth in front rests on the leg that is ahead
@@ -97,6 +100,51 @@ def clip(arm, name, keys):
     for bone in arm.pose.bones:
         bone.rotation_quaternion = (1, 0, 0, 0)
         bone.location = (0, 0, 0)
+
+
+# parts far from the ground arrive later: the hips pull the trunk, the trunk pulls the arm, the arm pulls the blade
+LAG = {"hips": 0.0, "root": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "arm_l": 1.6, "fore_l": 2.2}
+
+
+def flow(arm, name, keys, planted=True, weight=1.0):
+    """Like clip, but one smooth curve crosses all the keys, each part has its own delay and the feet stay on the ground."""
+    frames = sorted(keys)
+    length = frames[-1]
+    names = {b for k in keys.values() for b in k}
+    tracks = {}
+    for bone in names:
+        points = [(f, tuple(keys[f][bone]) + (0,) * (6 - len(keys[f][bone]))) for f in frames if bone in keys[f]]
+        if points[0][0] > 0:
+            points.insert(0, (0, points[0][1]))
+        if points[-1][0] < length:
+            points.append((length, points[-1][1]))
+        tracks[bone] = points
+
+    def at(points, t):
+        t = min(max(t, 0.0), length)
+        i = next((k for k in range(len(points) - 1) if t <= points[k + 1][0]), len(points) - 2)
+        (t0, a), (t1, b) = points[i], points[i + 1]
+        before, after = points[max(i - 1, 0)], points[min(i + 2, len(points) - 1)]
+        s = (t - t0) / max(t1 - t0, 1e-6)
+        out = []
+        for k in range(6):
+            m0 = (b[k] - before[1][k]) / max(t1 - before[0], 1e-6) * (t1 - t0) if i > 0 else 0.0
+            m1 = (after[1][k] - a[k]) / max(after[0] - t0, 1e-6) * (t1 - t0) if i + 2 < len(points) else 0.0
+            out.append((2 * s**3 - 3 * s**2 + 1) * a[k] + (s**3 - 2 * s**2 + s) * m0 + (3 * s**2 - 2 * s**3) * b[k] + (s**3 - s**2) * m1)
+        return tuple(out)
+    dense = {}
+    for frame in range(length + 1):
+        # the delay fades at both ends, so that the clips still meet
+        fade = min(1.0, frame / 4.0, (length - frame) / 4.0) * weight
+        pose = {bone: at(points, frame - LAG.get(bone, 0.0) * fade) for bone, points in tracks.items()}
+        if planted:
+            zero = (0,) * 6
+            angles = [[pose.get(part + side, zero)[0] for part in ("leg_", "shin_", "foot_")] for side in ("r", "l")]
+            hips = list(pose.get("hips", zero))
+            hips[5] -= min(lowest(a) for a in angles)
+            pose["hips"] = tuple(hips)
+        dense[frame] = pose
+    clip(arm, name, dense)
 
 
 def turning(keys, start, end, degrees, base=None):
@@ -213,10 +261,8 @@ def hero():
     sheet = cloth.build(keep=0.5)
     move = Vector((0, -0.075, 0.06))
     sheet.data.transform(Matrix.Translation(move))
-    for bone in ("cape", "cape_low"):
-        joints[bone] = Vector(next(b[2] for b in BONES if b[0] == bone)) + move
     LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
-    arm = rig(body, sheet, joints=joints)
+    arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
 
     guard = {"arm_r": (28, 14, 0), "fore_r": (52, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (8, -12, 0), "fore_l": (35, 0, 0)}
     legs = {"leg_r": (-14, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (16, 0, 0), "shin_l": (-14, 0, 0)}
@@ -226,38 +272,59 @@ def hero():
         90: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)}})
     clip(arm, "run", gait(30, RUN, 24, 24, -20))
     clip(arm, "walk", gait(48, WALK, 3, 9, -9))
+    # Each blow: load on the back leg, the hips open first, the blade comes last, then the weight falls on the front leg.
+    # The end of the chain window (tick 19 or 30) is the first pose of the next blow.
+    left_side = {"hips": (0, 0, 14), "spine": (-12, 0, 44), "head": (6, 0, -46), "arm_r": (66, 0, 74), "fore_r": (48, 0, 0), "hand_r": (-62, 0, 20), "arm_l": (-28, -30, 0), "fore_l": (55, 0, 0),
+                 "leg_r": (-22, 0, 0), "shin_r": (-26, 0, 0), "foot_r": (14, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-34, 0, 0), "foot_l": (4, 0, 0)}
+    right_side = {"hips": (0, 0, -16), "spine": (-6, 0, -46), "head": (4, 0, 48), "arm_r": (84, 6, -66), "fore_r": (46, 0, 0), "hand_r": (-52, 0, -16), "arm_l": (48, -14, 10), "fore_l": (62, 0, 0),
+                  "leg_r": (28, 0, 0), "shin_r": (-32, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-24, 0, 0), "shin_l": (-24, 0, 0), "foot_l": (14, 0, 0)}
+    rest = {**guard, "root": (0, 0, 0), "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), **{p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}}
     # right to left
-    clip(arm, "attack_1", {
-        0: {**guard},
-        5: {"spine": (0, 0, -42), "hips": (0, 0, -14), "head": (0, 0, 34), "arm_r": (78, 0, -62), "fore_r": (20, 0, 0), "hand_r": (-70, 0, 0), **legs},
-        8: {"spine": (-6, 0, -20), "arm_r": (84, 0, -40), "fore_r": (5, 0, 0)},
-        11: {"cape": (-26, 0, -18), "cape_low": (-20, 0, -10), "spine": (-10, 0, 46), "hips": (0, 0, 14), "head": (0, 0, -34), "arm_r": (84, 0, 52), "fore_r": (8, 0, 0), "arm_l": (-35, -25, 0)},
-        16: {"spine": (-8, 0, 54), "arm_r": (74, 0, 66), "fore_r": (25, 0, 0)},
-        25: {**guard, **REST, "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "leg_l": (0, 0, 0), "shin_l": (0, 0, 0)}})
-    # left to right
-    clip(arm, "attack_2", {
-        0: {"spine": (-6, 0, 40), "head": (0, 0, -30), "arm_r": (74, 0, 62), "fore_r": (35, 0, 0), "hand_r": (-60, 0, 0), "arm_l": (-20, -20, 0), "leg_r": (16, 0, 0), "shin_r": (-14, 0, 0), "leg_l": (-14, 0, 0)},
-        7: {"spine": (-6, 0, 50), "arm_r": (80, 0, 70), "fore_r": (30, 0, 0), "hand_r": (-70, 0, 0)},
-        11: {"cape": (-26, 0, 18), "cape_low": (-20, 0, 10), "spine": (-10, 0, -44), "hips": (0, 0, -14), "head": (0, 0, 34), "arm_r": (84, 0, -58), "fore_r": (4, 0, 0), "arm_l": (30, -35, 0)},
-        16: {"spine": (-6, 0, -52), "arm_r": (74, 0, -72)},
-        25: {**guard, **REST, "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "leg_l": (0, 0, 0), "shin_l": (0, 0, 0)}})
-    # big wind-up, wide finish
-    clip(arm, "attack_3", {
-        0: {"spine": (0, 0, -30), "arm_r": (80, 0, -60), "hand_r": (-60, 0, 0), "fore_r": (20, 0, 0)},
-        9: {"root": (0, 0, 0, 0, 0, 0.12), "spine": (12, 0, -66), "hips": (0, 0, -24), "head": (0, 0, 60), "arm_r": (112, 0, -62), "fore_r": (25, 0, 0), "hand_r": (-55, 0, 0), "arm_l": (70, -10, -30), "leg_r": (-26, 0, 0), "shin_r": (-30, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-34, 0, 0)},
-        12: {"root": (0, 0, 0, 0, 0, 0.05), "spine": (-6, 0, -30), "arm_r": (90, 0, -50), "hand_r": (-75, 0, 0), "fore_r": (4, 0, 0)},
-        16: {"cape": (-45, 0, -20), "cape_low": (-30, 0, -10), "root": (0, 0, 0, 0, 0, -0.06), "spine": (-22, 0, 62), "hips": (0, 0, 26), "head": (10, 0, -50), "arm_r": (78, 0, 66), "arm_l": (-50, -30, 0), "leg_r": (30, 0, 0), "shin_r": (-34, 0, 0), "leg_l": (-26, 0, 0), "shin_l": (-20, 0, 0)},
-        24: {"spine": (-18, 0, 70), "arm_r": (66, 0, 76)},
-        36: {**guard, **REST, "root": (0, 0, 0), "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "leg_l": (0, 0, 0), "shin_l": (0, 0, 0)}})
-    keys = {
-        0: {**guard},
-        6: {"spine": (-8, 0, -30), "arm_r": (80, 0, -70), "fore_r": (0, 0, 0), "hand_r": (-80, 0, 0), "arm_l": (80, 0, 70), "fore_l": (0, 0, 0), "leg_r": (-20, 0, 0), "shin_r": (-30, 0, 0), "leg_l": (20, 0, 0), "shin_l": (-30, 0, 0)},
-        18: {"spine": (-8, 0, 20), "cape": (-60, 0, 0), "cape_low": (-20, 0, 0)},
-        26: {**guard, **REST, "spine": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "leg_l": (0, 0, 0), "shin_l": (0, 0, 0)}}
-    turning(keys, 5, 19, 720)
-    keys[0]["root"] = (0, 0, 0)
-    keys[26]["root"] = (0, 0, 720)
-    clip(arm, "spin", keys)
+    flow(arm, "attack_1", {
+        0: {**guard, "spine": (-2, 0, -10), "hips": (0, 0, -4), "head": (0, 0, 8), "leg_r": (-8, 0, 0), "shin_r": (-12, 0, 0), "foot_r": (6, 0, 0), "leg_l": (12, 0, 0), "shin_l": (-14, 0, 0), "foot_l": (2, 0, 0)},
+        4: {"root": (0, 0, 0, 0, -0.05, 0), "hips": (0, 0, -24), "spine": (4, -6, -50), "head": (0, 0, 60), "arm_r": (74, 10, -72), "fore_r": (58, 0, 0), "hand_r": (-34, 0, -30), "arm_l": (62, -8, 26), "fore_l": (50, 0, 0),
+            "leg_r": (-14, 0, 0), "shin_r": (-44, 0, 0), "foot_r": (22, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-30, 0, 0), "foot_l": (6, 0, 0)},
+        7: {"hips": (0, 0, 2), "spine": (-8, 0, -22), "head": (2, 0, 24), "arm_r": (84, 0, -48), "fore_r": (22, 0, 0), "hand_r": (-80, 0, -22), "arm_l": (20, -26, 0)},
+        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, 24), "spine": (-20, 6, 40), "head": (10, 0, -44), "arm_r": (86, 0, 46), "fore_r": (4, 0, 0), "hand_r": (-84, 0, 8), "arm_l": (-46, -38, 0), "fore_l": (30, 0, 0),
+             "leg_r": (-38, 0, 0), "shin_r": (-18, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (44, 0, 0), "shin_l": (-46, 0, 0), "foot_l": (4, 0, 0)},
+        13: {"hips": (0, 0, 22), "spine": (-19, 4, 58), "head": (10, 0, -58), "arm_r": (78, 0, 82), "fore_r": (26, 0, 0), "hand_r": (-70, 0, 40)},
+        19: {**left_side, "root": (0, 0, 0, 0, 0.03, 0)},
+        25: rest})
+    # left to right, with the back of the hand
+    flow(arm, "attack_2", {
+        0: {**left_side, "root": (0, 0, 0, 0, 0.03, 0)},
+        4: {"root": (0, 0, 0, 0, -0.03, 0), "hips": (0, 0, 28), "spine": (-4, 6, 62), "head": (0, 0, -66), "arm_r": (82, 0, 88), "fore_r": (72, 0, 0), "hand_r": (-58, 0, 34), "arm_l": (-14, -20, 0), "fore_l": (70, 0, 0),
+            "leg_l": (-4, 0, 0), "shin_l": (-50, 0, 0), "foot_l": (18, 0, 0), "leg_r": (22, 0, 0), "shin_r": (-34, 0, 0), "foot_r": (8, 0, 0)},
+        7: {"hips": (0, 0, -4), "spine": (-10, 0, 26), "head": (4, 0, -26), "arm_r": (88, 0, 50), "fore_r": (30, 0, 0), "hand_r": (-86, 0, 24)},
+        10: {"root": (0, 0, 0, 0, 0.07, 0), "hips": (0, 0, -24), "spine": (-18, -6, -36), "head": (10, 0, 42), "arm_r": (88, 0, -52), "fore_r": (2, 0, 0), "hand_r": (-88, 0, -10), "arm_l": (58, -30, 0), "fore_l": (30, 0, 0),
+             "leg_l": (-38, 0, 0), "shin_l": (-18, 0, 0), "foot_l": (-10, 0, 0), "leg_r": (44, 0, 0), "shin_r": (-46, 0, 0), "foot_r": (4, 0, 0)},
+        13: {"hips": (0, 0, -24), "spine": (-14, -4, -58), "head": (8, 0, 60), "arm_r": (90, 8, -86), "fore_r": (16, 0, 0), "hand_r": (-76, 0, -42)},
+        19: right_side,
+        25: rest})
+    # both hands high, a step forward and the whole body falls with the blade
+    flow(arm, "attack_3", {
+        0: right_side,
+        6: {"root": (0, 0, 0, 0, -0.08, 0), "hips": (0, 0, -34), "spine": (20, -8, -52), "head": (-8, 0, 66), "arm_r": (148, 12, -34), "fore_r": (64, 0, 0), "hand_r": (-4, 0, -14), "arm_l": (138, 4, -28), "fore_l": (62, 0, 0),
+            "leg_r": (-10, 0, 0), "shin_r": (-46, 0, 0), "foot_r": (22, 0, 0), "leg_l": (34, 0, 0), "shin_l": (-44, 0, 0), "foot_l": (6, 0, 0)},
+        10: {"root": (0, 0, 0, 0, 0.02, 0), "hips": (0, 0, -22), "spine": (22, -4, -36), "head": (-8, 0, 44), "arm_r": (158, 6, -26), "fore_r": (52, 0, 0), "hand_r": (0, 0, -8), "arm_l": (146, 0, -20),
+             "leg_r": (-22, 0, 0), "shin_r": (-10, 0, 0), "foot_r": (-26, 0, 0), "leg_l": (66, 0, 0), "shin_l": (-78, 0, 0), "foot_l": (10, 0, 0)},
+        13: {"root": (0, 0, 0, 0, 0.14, 0), "hips": (0, 0, 14), "spine": (-26, 0, 14), "head": (16, 0, -16), "arm_r": (86, 0, 14), "fore_r": (6, 0, 0), "hand_r": (-62, 0, 0), "arm_l": (60, -20, 0), "fore_l": (30, 0, 0),
+             "leg_r": (-48, 0, 0), "shin_r": (-16, 0, 0), "foot_r": (-16, 0, 0), "leg_l": (58, 0, 0), "shin_l": (-60, 0, 0), "foot_l": (4, 0, 0)},
+        16: {"root": (0, 0, 0, 0, 0.18, 0), "hips": (0, 0, 28), "spine": (-44, 4, 44), "head": (32, 0, -46), "arm_r": (62, 0, 58), "fore_r": (6, 0, 0), "hand_r": (-34, 0, 24), "arm_l": (-40, -40, 0), "fore_l": (24, 0, 0),
+             "leg_r": (-54, 0, 0), "shin_r": (-20, 0, 0), "foot_r": (-18, 0, 0), "leg_l": (68, 0, 0), "shin_l": (-74, 0, 0), "foot_l": (8, 0, 0)},
+        21: {"spine": (-40, 4, 52), "head": (30, 0, -54), "arm_r": (52, 0, 70), "fore_r": (18, 0, 0), "hand_r": (-26, 0, 34), "arm_l": (-48, -44, 0), "leg_l": (64, 0, 0), "shin_l": (-70, 0, 0)},
+        29: {"root": (0, 0, 0, 0, 0.08, 0), "hips": (0, 0, 8), "spine": (-14, 0, 18), "head": (8, 0, -20), "arm_r": (40, 8, 22), "fore_r": (44, 0, 0), "hand_r": (-30, 0, 8), "arm_l": (0, -18, 0), "fore_l": (40, 0, 0),
+             "leg_r": (-26, 0, 0), "shin_r": (-24, 0, 0), "foot_r": (10, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-32, 0, 0), "foot_l": (2, 0, 0)},
+        36: rest})
+    # coil, two whole turns with the blade far from the body, brake
+    crouch = {"leg_r": (-24, 0, 0), "shin_r": (-34, 0, 0), "foot_r": (14, 0, 0), "leg_l": (34, 0, 0), "shin_l": (-48, 0, 0), "foot_l": (10, 0, 0)}
+    flow(arm, "spin", {
+        0: {**guard, "root": (0, 0, 0)},
+        5: {"root": (0, 0, -34), "hips": (0, 0, -10), "spine": (-8, 0, -40), "head": (4, 0, 50), "arm_r": (74, 0, -74), "fore_r": (40, 0, 0), "hand_r": (-52, 0, -30), "arm_l": (70, 0, 50), "fore_l": (40, 0, 0), **crouch},
+        9: {"root": (0, 0, 150), "hips": (0, 0, 4), "spine": (-16, 8, 6), "head": (8, 0, 10), "arm_r": (84, 0, -58), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -20), "arm_l": (84, -50, 0), "fore_l": (10, 0, 0)},
+        15: {"root": (0, 0, 560), "spine": (-16, 8, 14), "head": (8, 0, 0), "arm_r": (86, 0, -54), "fore_r": (2, 0, 0), "hand_r": (-84, 0, -14), "arm_l": (84, -56, 0), "fore_l": (10, 0, 0), **crouch},
+        20: {"root": (0, 0, 712), "hips": (0, 0, 10), "spine": (-24, 0, 40), "head": (14, 0, -40), "arm_r": (70, 0, 40), "fore_r": (14, 0, 0), "hand_r": (-60, 0, 20), "arm_l": (-20, -40, 0), "fore_l": (30, 0, 0)},
+        26: {**rest, "root": (0, 0, 720)}})
     # forward roll around the body's middle
     keys = {}
     tuck = {"spine": (-40, 0, 0), "head": (-30, 0, 0), "leg_r": (95, 0, 0), "leg_l": (95, 0, 0), "shin_r": (-110, 0, 0), "shin_l": (-110, 0, 0), "arm_r": (60, 0, 0), "arm_l": (60, 0, 0), "fore_l": (80, 0, 0), "fore_r": (60, 0, 0)}

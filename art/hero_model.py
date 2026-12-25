@@ -260,6 +260,36 @@ def helmet(p):
     p.horn([(0, 0.148, 1.755), (0, 0.120, 1.868), (0, 0.030, 1.968), (0, -0.090, 1.978), (0, -0.205, 1.920)], [0.003, 0.009, 0.010, 0.008, 0.001], "gold", head, 8, 0.8)
 
 
+CAPE_COLUMNS, CAPE_ROWS = 5, 7
+
+
+def cape_half(v):
+    return 0.205 + 0.30 * max(v, 0.0) ** 0.9
+
+
+def cape_bones():
+    """{name: place} of the grid of bones that the game moves as cloth."""
+    places = {}
+    for c in range(CAPE_COLUMNS):
+        for r in range(CAPE_ROWS):
+            u, v = c / (CAPE_COLUMNS - 1) * 2 - 1, r / (CAPE_ROWS - 1)
+            places["cape_%d_%d" % (c, r)] = V_((u * cape_half(v), -0.155 - 0.17 * v - 0.055 * (1 - u * u), 1.500 - 1.32 * v))
+    return places
+
+
+def cape_weight(q):
+    v = min(max((1.500 - q[2]) / 1.32, 0.0), 1.0)
+    u = min(max(q[0] / cape_half(v), -1.0), 1.0)
+    column = (u + 1) / 2 * (CAPE_COLUMNS - 1)
+    row = min(max(v * (CAPE_ROWS - 1) - 0.5, 0.0), CAPE_ROWS - 2.001)
+    out = {}
+    for c, a in ((int(column), 1 - column % 1), (int(column) + 1, column % 1)):
+        for r, b in ((int(row), 1 - row % 1), (int(row) + 1, row % 1)):
+            if a * b > 0.001:
+                out["cape_%d_%d" % (c, min(r, CAPE_ROWS - 2))] = out.get("cape_%d_%d" % (c, min(r, CAPE_ROWS - 2)), 0) + a * b
+    return out
+
+
 def cape(p):
     rng = random.Random(8)
     tears = [rng.uniform(-0.09, 0.05) for _ in range(40)]
@@ -272,14 +302,12 @@ def cape(p):
     def f(u, v):
         # only the lower part is torn, so the folds and the emblem stay straight
         v = v + (hem(min(max(u, -1.0), 1.0)) - 1.0) * smooth(0.62, 1.0, v)
-        half = 0.205 + 0.30 * max(v, 0.0) ** 0.9
+        half = cape_half(v)
         calm = 0.25 + 0.75 * smooth(0.45, 0.75, abs(u)) if v < 0.75 else lerp(0.25 + 0.75 * smooth(0.45, 0.75, abs(u)), 1.0, (v - 0.75) / 0.25)
         fold = (0.030 * math.sin(u * 13.0 + 0.6) * (0.15 + v) + 0.012 * math.sin(u * 27 + 1.5) * v) * calm
         return (u * half, -0.155 - 0.17 * v - 0.055 * (1 - u * u) + fold, 1.500 - 1.32 * v + 0.06 * abs(u) * v)
 
-    def weight(q):
-        w = 1 - smooth(0.76, 1.08, q[2])
-        return {"cape": 1 - w, "cape_low": w}
+    weight = cape_weight
     sheet = Surface(f, out=(0, 0, 0.9))
     p.plate(sheet, "cape", weight, 112, 30, 0.006, "gold", 0.005, (0, 0, 1, 1), 0.0)
     # emblem on the back: a horned blade
