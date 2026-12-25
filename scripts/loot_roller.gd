@@ -34,9 +34,19 @@ func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstan
 	return roll_item(level, inventory)
 
 
-func roll_item(level: int, inventory: Inventory) -> ItemInstance:
+## Elite and boss: a fixed number of items.
+func roll_sure(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInstance]:
+	legendary_points += table.legendary_points
+	dry_kills = 0
+	var items: Array[ItemInstance] = []
+	for i: int in table.sure_items:
+		items.append(roll_item(level, inventory, table.lowest_rarity))
+	return items
+
+
+func roll_item(level: int, inventory: Inventory, lowest_rarity: int = Rarity.COMMON) -> ItemInstance:
 	var slot: int = inventory.weakest_slot() if rng.randf() < 0.5 else rng.randi_range(0, 2)
-	var rarity: int = rng.rand_weighted(PackedFloat32Array(Rarity.WEIGHTS))
+	var rarity: int = maxi(rng.rand_weighted(PackedFloat32Array(Rarity.WEIGHTS)), lowest_rarity)
 	var quality: float = rng.randf_range(0.95, 1.05)
 	if legendary_points >= LEGENDARY_POINTS:
 		legendary_points = 0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/ember_throw.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+max_health = 200
+speed = 3.0
+preferred_range = 8.0
+xp = 10
+is_ranged = true
+height = 2.05
+attacks = Array[ExtResource("2")]([ExtResource("4")])
+drops = ExtResource("3")

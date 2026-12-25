@@ -16,6 +16,7 @@ var xp: int
 var gold: int
 var forge: int
 var danger: int
+var boss_wins: int
 var inventory: Inventory
 var roller: LootRoller
 
@@ -30,6 +31,7 @@ func reset() -> void:
 	gold = 0
 	forge = 0
 	danger = 1
+	boss_wins = 0
 	inventory = Inventory.new()
 	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
 	roller = LootRoller.new(CATALOG)
@@ -68,6 +70,21 @@ func add_gold(amount: int) -> void:
 
 func roll_kill(table: DropTable) -> ItemInstance:
 	return roller.roll_kill(table, Formulas.item_level(level, danger), inventory)
+
+
+## Everything that one enemy drops.
+func roll_drops(table: DropTable) -> Array[ItemInstance]:
+	if table.sure_items > 0:
+		return roller.roll_sure(table, Formulas.item_level(level, danger), inventory)
+	var item: ItemInstance = roll_kill(table)
+	return [item] if item != null else []
+
+
+## The first victory over the boss always gives a legendary.
+func count_boss_win() -> void:
+	if boss_wins == 0:
+		roller.legendary_points = LootRoller.LEGENDARY_POINTS
+	boss_wins += 1
 
 
 func roll_bonus_item() -> ItemInstance:

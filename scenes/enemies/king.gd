@@ -1,0 +1,106 @@
+class_name King
+extends Enemy
+## Rei Migalha: one attack at a time, never interrupted. At half of the health it roars and calls help.
+
+signal called_help
+
+const FIRST_REST_TICKS: int = 70
+const REST_TICKS: int = 60
+const ANGRY_REST_TICKS: int = 42
+const ROAR_TICKS: int = 90
+const TURN_SPEED: float = 3.0
+const FALL_TICKS: int = 60
+const GONE_TICKS: int = 260
+const SLOW_SECONDS: float = 0.5
+
+var is_angry: bool = false
+
+var _rest_ticks: int = FIRST_REST_TICKS
+var _recent: Array[AttackData] = []
+
+
+func _ready() -> void:
+	super()
+	health.changed.connect(_on_health_changed)
+	visual.play(&"roar", ROAR_TICKS)
+
+
+func _approach(delta: float) -> void:
+	var offset: Vector3 = player.global_position - global_position
+	offset.y = 0.0
+	var distance: float = offset.length()
+	if player.is_dead():
+		_brake(delta, 20.0)
+		visual.play(&"idle")
+		return
+	var toward: Vector3 = offset / distance if distance > 0.01 else get_facing()
+	_face(toward, TURN_SPEED * delta)
+	_rest_ticks -= 1
+	if _rest_ticks <= 0 and get_facing().angle_to(toward) < 0.6:
+		var next: AttackData = _pick(distance)
+		if next != null:
+			_attack = next
+			_recent = [next] if _recent.is_empty() else [_recent[-1], next]
+			_rest_ticks = ANGRY_REST_TICKS if is_angry else REST_TICKS
+			director.claim(self, next.cost)
+			_change_state(State.ATTACK)
+			return
+	if distance > data.preferred_range:
+		visual.play(&"walk")
+		_walk_to(player.global_position, data.speed, delta)
+	else:
+		visual.play(&"idle", 0, 0.2)
+		_brake(delta, 24.0)
+
+
+## Any attack that fits, but never the same one three times in a row.
+func _pick(distance: float) -> AttackData:
+	var fitting: Array[AttackData] = []
+	for attack: AttackData in data.attacks:
+		var repeats: bool = _recent.size() == 2 and _recent[0] == attack and _recent[1] == attack
+		if distance <= attack.max_range and (is_angry or not attack.when_angry) and not repeats:
+			fitting.append(attack)
+	if fitting.is_empty() or not _can_see_player():
+		return null
+	return fitting[randi() % fitting.size()]
+
+
+func _on_health_changed(now: int, maximum: int) -> void:
+	if is_angry or now <= 0 or now * 2 > maximum:
+		return
+	is_angry = true
+	hurtbox.invulnerable = true
+	_change_state(State.ROAR)
+	visual.play(&"roar", ROAR_TICKS)
+	effects.play(&"wave")
+	effects.quake(global_position, 3.0)
+	called_help.emit()
+
+
+func _roar_tick(delta: float) -> void:
+	super(delta)
+	if _state_ticks >= ROAR_TICKS:
+		hurtbox.invulnerable = false
+		_rest_ticks = ANGRY_REST_TICKS
+		_change_state(State.CHASE)
+
+
+func _on_died() -> void:
+	super()
+	velocity = Vector3.ZERO
+	visual.play(&"death", FALL_TICKS, 0.1)
+	Engine.time_scale = 0.35
+	get_tree().create_timer(SLOW_SECONDS, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+
+
+## Too heavy to be thrown: falls on its back, stays for a while and sinks.
+func _dead_tick(_delta: float) -> void:
+	var fall: float = clampf(float(_state_ticks - FALL_TICKS * 0.4) / (FALL_TICKS * 0.6), 0.0, 1.0)
+	visual.rotation.x = 1.45 * fall * fall
+	visual.position.y = 0.45 * fall
+	if _state_ticks == FALL_TICKS:
+		effects.quake(global_position - get_facing() * 1.5, 3.0)
+	if _state_ticks > GONE_TICKS - 60:
+		visual.position.y = 0.45 - 1.6 * float(_state_ticks - GONE_TICKS + 60) / 60.0
+	if _state_ticks >= GONE_TICKS:
+		queue_free()

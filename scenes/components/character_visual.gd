@@ -11,6 +11,7 @@ var _skeleton: Skeleton3D
 var _meshes: Array[MeshInstance3D] = []
 var _flash: StandardMaterial3D = StandardMaterial3D.new()
 var _flash_ticks: int = 0
+var _outline: StandardMaterial3D
 var _weapon: Node3D
 var _frozen: bool = false
 var _weapon_rarity: int = 0
@@ -40,7 +41,7 @@ func _physics_process(_delta: float) -> void:
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
-			_set_overlay(null)
+			_set_overlay(_outline)
 
 
 func has_clip(clip: StringName) -> bool:
@@ -64,6 +65,26 @@ func flash(color: Color, ticks: int = 5) -> void:
 	_flash.albedo_color = color
 	_flash_ticks = ticks
 	_set_overlay(_flash)
+
+
+## A colored line around the body. The flash of a blow hides it for a moment.
+func outline(color: Color, width: float = 0.018) -> void:
+	_outline = StandardMaterial3D.new()
+	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_outline.albedo_color = color
+	_outline.cull_mode = BaseMaterial3D.CULL_FRONT
+	_outline.grow = true
+	_outline.grow_amount = width
+	_set_overlay(_outline)
+
+
+## Puts something in a bone. Freeing the result takes it away.
+func attach(bone: String, thing: Node3D) -> Node3D:
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	attachment.bone_name = bone
+	_skeleton.add_child(attachment)
+	attachment.add_child(thing)
+	return attachment
 
 
 ## The weapon scene points to -Z with the grip at the origin, in model space.

@@ -294,7 +294,7 @@ func _strike() -> void:
 		var push: Vector3 = target.global_position - global_position
 		push.y = 0.0
 		push = push.normalized() if push.length() > 0.05 else _direction
-		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical)):
+		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical, _attack == SPIN)):
 			any_hit = true
 			any_critical = any_critical or critical
 	if any_hit and not _stopped_time:

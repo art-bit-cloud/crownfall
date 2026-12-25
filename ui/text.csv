@@ -47,3 +47,7 @@ ITEM_AMULET,Amuleto da Sorte
 ITEM_SWORD_LEGENDARY,Cobrança Final
 ITEM_ARMOR_LEGENDARY,Casaco do Juro Alto
 ITEM_AMULET_LEGENDARY,Moeda do Rei
+BOSS_NAME,Rei Migalha
+BOSS_HELP,"Ladras! Ninguém toca no meu ouro!"
+BOSS_CLEARED,O Rei Migalha caiu!
+OBJECTIVE_BOSS,Derrote o Rei Migalha

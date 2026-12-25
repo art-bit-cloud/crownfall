@@ -543,6 +543,12 @@ def king():
         45: {"spine": (-12, 0, 3, 0, 0, -0.03), "head": (9, 4, -6), "arm_r": (20, 10, 0), "arm_l": (24, -10, 0)},
         90: {**guard}})
     clip(arm, "walk", walk_cycle(60, 24, 10, 0.06, 14, {"arm_r": (18, 8, 0), "fore_r": (50, 0, 0), "arm_l": (20, -8, 0), "fore_l": (40, 0, 0)}))
+    flow(arm, "roar", {
+        0: rest,
+        22: {"root": (0, 0, 0, 0, -0.08, 0), "spine": (-34, 0, 0), "head": (26, 0, 0), "arm_r": (50, -4, 10), "fore_r": (84, 0, 0), "arm_l": (50, 4, -10), "fore_l": (84, 0, 0), **stance},
+        36: {"spine": (26, 0, 0), "head": (24, 0, 0), "arm_r": (26, 62, 0), "fore_r": (34, 0, 0), "hand_r": (10, 0, 0), "arm_l": (26, -62, 0), "fore_l": (34, 0, 0), **stance},
+        66: {"spine": (30, 0, 4), "head": (28, 0, -6), "arm_r": (30, 68, 0), "arm_l": (30, -68, 0)},
+        90: rest})
     # Varredura 48 / 9 / 72: the blade waits far to the right, then crosses the whole front
     flow(arm, "sweep", {
         0: rest,

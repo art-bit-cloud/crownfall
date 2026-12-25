@@ -14,12 +14,14 @@ var _mouse: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	HitStop.clear()
+	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
 	arena.set_camera(camera)
 	camera_rig.follow(player)
 	camera_rig.mode_changed.connect(func(_mode: CameraRig.Mode) -> void: _update_mouse())
 	player.landed_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.12 if heavy else 0.04))
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
+	arena.effects.shook.connect(camera_rig.shake)
 	hud.setup(player, arena)
 	if Bench.is_wanted():
 		var bench: Bench = Bench.new()

@@ -2,6 +2,9 @@ class_name AttackData
 extends Resource
 ## Timing in ticks of 1/60 s. For the player, damage multiplies Attack; for enemies it is the damage.
 
+## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws.
+enum Shape { ARC, LEAP, LANE, SHOT }
+
 @export var animation: StringName
 @export var startup_ticks: int = 8
 @export var active_ticks: int = 3
@@ -19,6 +22,16 @@ extends Resource
 ## Distance at which an enemy starts the attack.
 @export var max_range: float = 1.5
 @export var heavy: bool = false
+@export var shape: Shape = Shape.ARC
+## An enemy closer than this does not start the attack.
+@export var min_range: float = 0.0
+## Length of the lane, or how far the shot flies.
+@export var reach: float = 0.0
+@export var shot_speed: float = 9.0
+## Share of the warning in which the enemy still turns to the player.
+@export_range(0.0, 1.0) var aim_share: float = 0.5
+## Only after half of the health is gone.
+@export var when_angry: bool = false
 
 
 func total_ticks() -> int:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DropTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/drop_table.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_chance = 1.0
+orb_chance = 0.0
+legendary_points = 25
+gold = 150
+sure_items = 3
+lowest_rarity = 1

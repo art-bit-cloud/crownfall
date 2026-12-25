@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/elite.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/overseer_swing.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/overseer_jump.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+max_health = 1500
+speed = 4.0
+preferred_range = 3.8
+xp = 30
+stagger = 1
+is_elite = true
+height = 2.45
+attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
+drops = ExtResource("3")

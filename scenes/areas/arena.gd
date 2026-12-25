@@ -1,12 +1,18 @@
 class_name Arena
 extends Node3D
-## Test room of M2 to M4: endless packs that get stronger and drop better items.
+## Test room: endless packs that get stronger and drop better items. The last of each eight is the boss.
 
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal player_fell
+signal boss_came(king: King)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
+const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
+const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
+const KING: PackedScene = preload("res://scenes/enemies/king.tscn")
+const MINIONS: int = 5
+const MAX_EMBERS: int = 3
 const PACK_SIZE: int = 7
 const MAX_ACTIVE: int = 12
 const WAVES_PER_DANGER: int = 8
@@ -81,11 +87,34 @@ static func wave_danger(number: int) -> int:
 	return 1 + (number - 1) / WAVES_PER_DANGER
 
 
-func spawn_enemy(where: Vector3) -> Enemy:
+static func is_boss_wave(number: int) -> bool:
+	return number % WAVES_PER_DANGER == 0
+
+
+## The first pack only has Ossadas. Then one in three throws embers, and every other pack has an elite.
+static func pack(number: int) -> Array[PackedScene]:
+	if is_boss_wave(number):
+		return [KING]
+	var size: int = mini(PACK_SIZE + (number - 1) / WAVES_PER_DANGER, 10)
+	var scenes: Array[PackedScene] = []
+	if number % WAVES_PER_DANGER in [3, 5, 7]:
+		scenes.append(OVERSEER)
+	for i: int in mini(size / 3, MAX_EMBERS) if number > 1 else 0:
+		scenes.append(EMBER)
+	while scenes.size() < size:
+		scenes.append(THIEF)
+	return scenes
+
+
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
 	if alive_enemies() >= MAX_ACTIVE:
 		return null
-	var enemy: Enemy = THIEF.instantiate()
-	enemy.setup(player, director, effects, wave_health(wave), wave_damage(wave))
+	var enemy: Enemy = scene.instantiate()
+	# The boss only follows the Danger, not the stretch of the map.
+	var is_boss: bool = scene == KING
+	enemy.setup(player, director, effects,
+			Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave),
+			Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
 	_enemies.add_child(enemy)
@@ -114,13 +143,32 @@ func _start_wave() -> void:
 		if _spot(side).distance_to(player.global_position) >= SAFE_RADIUS:
 			break
 		side += TAU / 12.0
-	var size: int = mini(PACK_SIZE + (wave - 1) / WAVES_PER_DANGER, 10)
+	var scenes: Array[PackedScene] = pack(wave)
+	if is_boss_wave(wave):
+		_spawn_king(_free_place(_spot(side)))
+		return
+	var size: int = scenes.size()
 	for i: int in size:
 		var group: Vector3 = _spot(side + TAU / GROUPS * (i % GROUPS))
 		var around: Vector3 = Vector3(GROUP_RADIUS, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)
-		var enemy: Enemy = spawn_enemy(_free_place(group + around))
+		var enemy: Enemy = spawn_enemy(_free_place(group + around), scenes[i])
 		if enemy != null:
 			enemy.seat = TAU * i / size
+
+
+func _spawn_king(where: Vector3) -> void:
+	var king: King = spawn_enemy(where, KING) as King
+	king.called_help.connect(_spawn_minions.bind(king))
+	boss_came.emit(king)
+
+
+func _spawn_minions(king: King) -> void:
+	for i: int in MINIONS:
+		var around: Vector3 = Vector3(4.0, 0.0, 0.0).rotated(Vector3.UP, TAU * i / MINIONS)
+		var minion: Enemy = spawn_enemy(_free_place(king.global_position + around))
+		if minion != null:
+			minion.is_minion = true
+			minion.seat = TAU * i / MINIONS
 
 
 func _spot(angle: float) -> Vector3:
@@ -137,19 +185,35 @@ func _free_place(wanted: Vector3) -> Vector3:
 func _on_enemy_died(enemy: Enemy) -> void:
 	var where: Vector3 = enemy.global_position
 	var table: DropTable = enemy.data.drops
-	drop(Pickup.Kind.GOLD, where, table.gold)
 	if randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
-	var item: ItemInstance = Session.roll_kill(table)
-	if item != null:
-		drop(Pickup.Kind.ITEM, where, 0, item)
-	Session.add_xp(enemy.data.xp)
+	if not enemy.is_minion:
+		_reward(enemy, where, table)
 	if _is_fighting and alive_enemies() == 0 and not player.is_dead():
 		_is_fighting = false
 		_wait_ticks = NEXT_WAIT_TICKS
 		wave_cleared.emit(wave)
 		wave += 1
 		_attract_all.call_deferred()
+
+
+func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	var is_boss: bool = enemy is King
+	if is_boss:
+		Session.count_boss_win()
+		for minion: Node in get_tree().get_nodes_in_group(&"enemies"):
+			(minion as Enemy).perish()
+	var piles: int = 10 if is_boss else 1
+	for i: int in piles:
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), table.gold / piles)
+	var items: Array[ItemInstance] = Session.roll_drops(table)
+	for i: int in items.size():
+		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
+	Session.add_xp(enemy.data.xp)
+
+
+func _around(index: int, count: int, distance: float) -> Vector3:
+	return Vector3(distance, 0.0, 0.0).rotated(Vector3.UP, TAU * index / count) if count > 1 else Vector3.ZERO
 
 
 func _on_bonus_item_earned() -> void:
@@ -172,6 +236,8 @@ func _restart_wave() -> void:
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()
+	for shot: Node in get_tree().get_nodes_in_group(&"shots"):
+		shot.queue_free()
 	player.respawn(_start)
 	for pickup: Node in _pickups.get_children():
 		(pickup as Pickup).collect()

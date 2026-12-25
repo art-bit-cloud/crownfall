@@ -25,6 +25,13 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="Boss"]
+bg_color = Color(0.56, 0.27, 0.78, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Hud" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -183,6 +190,31 @@ offset_right = 600.0
 offset_bottom = 250.0
 horizontal_alignment = 1
 
+
+[node name="BossBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -420.0
+offset_top = 76.0
+offset_right = 420.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Back")
+theme_override_styles/fill = SubResource("Boss")
+show_percentage = false
+
+[node name="BossName" type="Label" parent="BossBar"]
+theme_override_font_sizes/font_size = 32
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.75)
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+anchor_right = 1.0
+offset_top = -50.0
+offset_bottom = -4.0
+horizontal_alignment = 1
+text = "BOSS_NAME"
 
 [node name="Notice" type="Label" parent="."]
 unique_name_in_owner = true

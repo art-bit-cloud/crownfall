@@ -5,6 +5,7 @@ var _player: Player
 var _arena: Arena
 var _notice_time: float = 0.0
 var _message_time: float = 0.0
+var _king: King
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_text: Label = %HealthText
@@ -18,6 +19,7 @@ var _message_time: float = 0.0
 @onready var _hint: Label = %Hint
 @onready var _message: Label = %Message
 @onready var _notice: Label = %Notice
+@onready var _boss_bar: ProgressBar = %BossBar
 @onready var _card: ItemCard = %ItemCard
 
 
@@ -26,8 +28,9 @@ func setup(player: Player, arena: Arena) -> void:
 	_arena = arena
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
-	arena.wave_started.connect(func(wave: int) -> void: _say(tr(&"WAVE") % wave))
-	arena.wave_cleared.connect(func(_wave: int) -> void: _say(tr(&"WAVE_CLEARED")))
+	arena.wave_started.connect(_on_wave_started)
+	arena.boss_came.connect(_on_boss_came)
+	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
 	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
 	Session.xp_changed.connect(_show_xp)
 	Session.gold_changed.connect(_show_gold)
@@ -46,7 +49,8 @@ func _process(delta: float) -> void:
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
 	_spin.set_cooldown(_player.spin_ticks, Player.SPIN.cooldown_ticks)
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = tr(&"OBJECTIVE") % [_arena.wave, _arena.alive_enemies()]
+	_objective.text = tr(&"OBJECTIVE_BOSS") if Arena.is_boss_wave(_arena.wave) else tr(&"OBJECTIVE") % [_arena.wave, _arena.alive_enemies()]
+	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
 	_message_time -= delta
@@ -67,6 +71,24 @@ func _show_health(health: int, max_health: int) -> void:
 	_health_bar.max_value = max_health
 	_health_bar.value = health
 	_health_text.text = "%d / %d" % [health, max_health]
+
+
+func _on_wave_started(wave: int) -> void:
+	if not Arena.is_boss_wave(wave):
+		_say(tr(&"WAVE") % wave)
+
+
+func _on_boss_came(king: King) -> void:
+	_king = king
+	king.health.changed.connect(_show_boss_health)
+	king.called_help.connect(func() -> void: _say(tr(&"BOSS_HELP"), 2.4))
+	_show_boss_health(king.health.health, king.health.max_health)
+	_say(tr(&"BOSS_NAME"), 2.8)
+
+
+func _show_boss_health(health: int, max_health: int) -> void:
+	_boss_bar.max_value = max_health
+	_boss_bar.value = health
 
 
 func _show_xp() -> void:

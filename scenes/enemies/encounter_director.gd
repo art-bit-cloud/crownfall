@@ -27,6 +27,11 @@ func request(enemy: Enemy, cost: int) -> bool:
 	return true
 
 
+## The boss never waits for a turn, but it takes the place of others.
+func claim(enemy: Enemy, cost: int) -> void:
+	_holders[enemy] = cost
+
+
 func release(enemy: Enemy) -> void:
 	_holders.erase(enemy)
 

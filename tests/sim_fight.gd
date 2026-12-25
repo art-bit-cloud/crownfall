@@ -107,8 +107,9 @@ func _play() -> void:
 		if int(enemy.get("state")) == 3:
 			if not _seen.has(id):
 				_seen[id] = tick
-				if randf() < _dodge_chance and distance < 3.5:
-					_dodge_at = tick + REACTION_TICKS + randi() % 8
+				var attack: Resource = enemy.get("_attack")
+				if randf() < _dodge_chance and distance < maxf(3.5, float(attack.get("radius")) + 1.0):
+					_dodge_at = tick + maxi(REACTION_TICKS, int(attack.get("startup_ticks")) - 14) + randi() % 8
 					_dodge_from = enemy.position
 		else:
 			_seen.erase(id)

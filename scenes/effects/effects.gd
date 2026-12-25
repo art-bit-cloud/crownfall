@@ -2,6 +2,8 @@ class_name Effects
 extends Node3D
 ## Impact feedback: sounds, damage numbers, slashes, sparks and ground warnings.
 
+signal shook(strength: float)
+
 const SLASH_SHADER: Shader = preload("res://scenes/effects/slash.gdshader")
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 const VOICES: int = 16
@@ -87,11 +89,93 @@ func ground_warning(enemy: Enemy, radius: float, arc_deg: float, ticks: int) -> 
 	var arc: MeshInstance3D = _arc(radius, arc_deg, material)
 	enemy.visual.add_child(arc)
 	arc.position.y = 0.05
-	var tween: Tween = arc.create_tween()
-	tween.tween_method(_set_progress.bind(material), 0.0, 1.0, ticks / 60.0)
-	tween.tween_interval(0.12)
-	tween.tween_callback(arc.hide)
+	_fill(arc, material, ticks)
 	return arc
+
+
+## A circle that stays where it was put.
+func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = WARNING_SHADER
+	var circle: MeshInstance3D = _arc(radius, 360.0, material)
+	circle.position = Vector3(where.x, 0.06, where.z)
+	add_child(circle)
+	_fill(circle, material, ticks)
+	return circle
+
+
+## A lane in front of the enemy.
+func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node3D:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = WARNING_SHADER
+	material.set_shader_parameter(&"is_lane", true)
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(width, length)
+	var lane: MeshInstance3D = MeshInstance3D.new()
+	lane.mesh = plane
+	lane.material_override = material
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lane.position = Vector3(0.0, 0.05, -length * 0.5)
+	enemy.visual.add_child(lane)
+	_fill(lane, material, ticks)
+	return lane
+
+
+## The coal grows in the hand until the throw.
+func hand_coal(visual: CharacterVisual, ticks: int) -> Node3D:
+	var ember: Node3D = coal(0.2)
+	ember.scale = Vector3.ONE * 0.1
+	ember.create_tween().tween_property(ember, "scale", Vector3.ONE, ticks / 60.0)
+	return visual.attach("hand_r", ember)
+
+
+static func coal(radius: float) -> Node3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(2.4, 0.75, 0.16)
+	var ball: SphereMesh = SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 12
+	ball.rings = 6
+	ball.material = material
+	var ember: MeshInstance3D = MeshInstance3D.new()
+	ember.mesh = ball
+	ember.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fire: CPUParticles3D = CPUParticles3D.new()
+	var spark: SphereMesh = SphereMesh.new()
+	spark.radius = radius * 0.7
+	spark.height = radius * 1.4
+	spark.radial_segments = 6
+	spark.rings = 3
+	spark.material = material
+	fire.mesh = spark
+	fire.amount = 18
+	fire.lifetime = 0.35
+	fire.local_coords = false
+	fire.spread = 180.0
+	fire.gravity = Vector3.UP * 1.5
+	fire.initial_velocity_max = 0.5
+	var shrink: Curve = Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	fire.scale_amount_curve = shrink
+	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ember.add_child(fire)
+	return ember
+
+
+func coal_burst(where: Vector3) -> void:
+	_burst(where, Vector3.UP, 22, Color(1.0, 0.45, 0.12), 5.0, 90.0)
+
+
+## Dust and a shake where something heavy hits the floor.
+func quake(where: Vector3, radius: float) -> void:
+	play(&"hit_heavy")
+	shook.emit(0.12 + radius * 0.06)
+	for i: int in 10:
+		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 10.0)
+		_burst(Vector3(where.x, 0.15, where.z) + out * radius * 0.5, out, 7, Color(0.62, 0.58, 0.55), radius * 2.2, 25.0)
 
 
 func hit_burst(where: Vector3, direction: Vector3, critical: bool) -> void:
@@ -106,6 +190,13 @@ func level_up(player: Node3D) -> void:
 	play(&"level_up")
 	_burst(player.global_position + Vector3.UP * 0.3, Vector3.UP, 60, Color(1.0, 0.86, 0.35), 8.0, 50.0)
 	_number(player.global_position + Vector3.UP * 2.6, tr(&"LEVEL_UP"), Color(1.0, 0.86, 0.35), 84)
+
+
+func _fill(mark: MeshInstance3D, material: ShaderMaterial, ticks: int) -> void:
+	var tween: Tween = mark.create_tween()
+	tween.tween_method(_set_progress.bind(material), 0.0, 1.0, ticks / 60.0)
+	tween.tween_interval(0.12)
+	tween.tween_callback(mark.hide)
 
 
 func _set_progress(value: float, material: ShaderMaterial) -> void:

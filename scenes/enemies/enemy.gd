@@ -1,10 +1,10 @@
 class_name Enemy
 extends CharacterBody3D
-## Ossada Ladra: surrounds the player, waits for a slot, warns and strikes.
+## Surrounds the player, waits for a slot, warns and strikes. The data says how each kind fights.
 
 signal died(enemy: Enemy)
 
-enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD }
+enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR }
 
 const SPAWN_TICKS: int = 36
 const HURT_TICKS: int = 20
@@ -13,7 +13,8 @@ const SLOT_TICKS: int = 150
 const REQUEST_RANGE: float = 5.5
 const PATH_TICKS: int = 15
 const SEPARATION: float = 1.2
-const WARNING_COLOR: Color = Color(1.0, 0.3, 0.08)
+## Share of the warning in which a leap is still on the ground.
+const CROUCH: float = 0.45
 
 @export var data: EnemyData
 
@@ -25,7 +26,12 @@ var health_mult: float = 1.0
 var damage_mult: float = 1.0
 ## Side of the player where this enemy waits, in radians. The pack shares the circle.
 var seat: float = randf() * TAU
+## Called by the boss: gives only orbs.
+var is_minion: bool = false
 
+var _attack: AttackData
+var _cooldowns: Dictionary[AttackData, int] = {}
+var _landing: Vector3 = Vector3.ZERO
 var _state_ticks: int = 0
 var _slot_ticks: int = 0
 var _path_offset: int = randi() % PATH_TICKS
@@ -52,11 +58,18 @@ func setup(p_player: Player, p_director: EncounterDirector, p_effects: Effects, 
 
 
 func _ready() -> void:
+	_attack = data.attacks[0]
 	health.setup(roundi(data.max_health * health_mult))
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	health.died.connect(_on_died)
-	visual.position.y = -1.9
+	visual.position.y = -data.height
 	visual.play(&"idle")
+	if data.is_elite:
+		visual.outline(Color(1.0, 0.78, 0.25))
+		var bar: EnemyBar = EnemyBar.new()
+		bar.position.y = data.height + 0.35
+		add_child(bar)
+		bar.follow(health)
 
 
 func _exit_tree() -> void:
@@ -68,9 +81,11 @@ func _physics_process(delta: float) -> void:
 	if HitStop.is_active():
 		return
 	_state_ticks += 1
+	for attack: AttackData in _cooldowns:
+		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
 	match state:
 		State.SPAWN:
-			visual.position.y = lerpf(-1.9, 0.0, minf(float(_state_ticks) / SPAWN_TICKS, 1.0))
+			visual.position.y = lerpf(-data.height, 0.0, minf(float(_state_ticks) / SPAWN_TICKS, 1.0))
 			if _state_ticks >= SPAWN_TICKS:
 				_change_state(State.CHASE)
 		State.CHASE, State.WAIT:
@@ -81,8 +96,10 @@ func _physics_process(delta: float) -> void:
 			_brake(delta, 28.0)
 			if _state_ticks >= HURT_TICKS:
 				_change_state(State.CHASE)
+		State.ROAR:
+			_roar_tick(delta)
 		State.DEAD:
-			_fly(delta)
+			_dead_tick(delta)
 			return
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -116,13 +133,50 @@ func _change_state(new_state: State) -> void:
 		State.ATTACK:
 			_attack_landed = false
 			velocity = Vector3.ZERO
-			visual.play(data.attack.animation, data.attack.total_ticks())
-			_warning = effects.ground_warning(self, data.attack.radius, data.attack.arc_deg, data.attack.startup_ticks)
+			_cooldowns[_attack] = _attack.cooldown_ticks
+			visual.play(_attack.animation, _attack.total_ticks())
+			_warning = _warn()
 		State.HURT:
 			visual.position.y = 0.0
 			visual.play(&"hurt", HURT_TICKS, 0.02)
 		State.DEAD:
 			visual.play(&"death", 30, 0.02)
+
+
+## Shows where the blow will land.
+func _warn() -> Node3D:
+	match _attack.shape:
+		AttackData.Shape.LEAP:
+			_landing = player.global_position
+			return effects.spot_warning(_landing, _attack.radius, _attack.startup_ticks)
+		AttackData.Shape.LANE:
+			return effects.lane_warning(self, _attack.reach, _attack.radius * 2.0, _attack.startup_ticks)
+		AttackData.Shape.SHOT:
+			return effects.hand_coal(visual, _attack.startup_ticks)
+	return effects.ground_warning(self, _attack.radius, _attack.arc_deg, _attack.startup_ticks)
+
+
+## The first attack that fits the distance, or null.
+func _choose(distance: float) -> AttackData:
+	for attack: AttackData in data.attacks:
+		if distance >= attack.min_range and distance <= attack.max_range and _cooldowns.get(attack, 0) == 0:
+			return attack
+	return null
+
+
+func _longest_range() -> float:
+	var longest: float = REQUEST_RANGE
+	for attack: AttackData in data.attacks:
+		longest = maxf(longest, attack.max_range)
+	return longest
+
+
+func _can_see_player() -> bool:
+	return HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
+
+
+func _roar_tick(delta: float) -> void:
+	_brake(delta, 40.0)
 
 
 func _give_slot_back() -> void:
@@ -144,11 +198,12 @@ func _approach(delta: float) -> void:
 		_slot_ticks -= 1
 		if _slot_ticks == 0:
 			director.release(self)
-	elif distance < REQUEST_RANGE and director.request(self, data.attack.cost):
+	elif distance < _longest_range() and (not data.is_ranged or _choose(distance) != null) and director.request(self, data.attacks[0].cost):
 		_slot_ticks = SLOT_TICKS
 	if _slot_ticks > 0:
-		if distance <= data.attack.max_range and director.is_on_screen(self) \
-				and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position):
+		var next: AttackData = _choose(distance)
+		if next != null and director.is_on_screen(self) and _can_see_player():
+			_attack = next
 			_face(toward, TAU)
 			_change_state(State.ATTACK)
 			return
@@ -158,6 +213,14 @@ func _approach(delta: float) -> void:
 	var is_waiting: bool = distance < data.preferred_range + 1.2
 	if is_waiting != (state == State.WAIT):
 		_change_state(State.WAIT if is_waiting else State.CHASE)
+	# Whoever shoots does not run away: with the player near, it stays and faces him.
+	if data.is_ranged and distance < data.preferred_range - 1.2 and _can_see_player():
+		_brake(delta, 24.0)
+		visual.play(&"idle")
+		_face(toward, 8.0 * delta)
+		return
+	if data.is_ranged:
+		visual.play(&"walk")
 	# Goes around the player to its own side, then keeps circling slowly, so nobody stands still.
 	seat += _strafe * 0.3 * delta
 	var now: float = atan2(-toward.z, -toward.x)
@@ -205,19 +268,48 @@ func _separation() -> Vector3:
 
 
 func _attack_tick(delta: float) -> void:
-	var attack: AttackData = data.attack
-	_brake(delta, 40.0)
-	if _state_ticks <= attack.startup_ticks / 2:
+	var attack: AttackData = _attack
+	_move_in_attack(attack, delta)
+	if _state_ticks <= attack.startup_ticks * attack.aim_share:
 		var offset: Vector3 = player.global_position - global_position
 		_face(Vector3(offset.x, 0.0, offset.z).normalized(), 5.0 * delta)
 	if _state_ticks == attack.startup_ticks + 1:
 		effects.play(&"enemy_swing")
+		if attack.shape == AttackData.Shape.SHOT:
+			_throw(attack)
+		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0:
+			effects.quake(global_position, attack.radius)
 	if _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
-		_strike(attack)
+		if attack.shape != AttackData.Shape.SHOT:
+			_strike(attack)
 	elif _state_ticks == attack.startup_ticks + attack.active_ticks + 1:
 		_give_slot_back()
 	if _state_ticks >= attack.total_ticks():
 		_change_state(State.CHASE)
+
+
+func _move_in_attack(attack: AttackData, delta: float) -> void:
+	var crouch: int = roundi(attack.startup_ticks * CROUCH)
+	if attack.shape == AttackData.Shape.LEAP and _state_ticks > crouch and _state_ticks <= attack.startup_ticks:
+		var way: Vector3 = (_landing - global_position) * 60.0 / (attack.startup_ticks - _state_ticks + 1)
+		velocity = Vector3(way.x, velocity.y, way.z)
+	elif attack.shape == AttackData.Shape.LANE and _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
+		var run: Vector3 = get_facing() * attack.reach * 60.0 / attack.active_ticks
+		velocity = Vector3(run.x, velocity.y, run.z)
+	else:
+		_brake(delta, 60.0)
+
+
+func _throw(attack: AttackData) -> void:
+	if _warning != null:
+		_warning.queue_free()
+		_warning = null
+	var from: Vector3 = global_position + get_facing() * 0.6 + Vector3.UP * 1.3
+	var shot: EmberShot = EmberShot.new()
+	# It goes where the enemy looks, so a dodge at the end of the warning works.
+	shot.setup(player, effects, get_facing(), attack, roundi(attack.damage * damage_mult))
+	shot.position = from
+	effects.add_child(shot)
 
 
 func _strike(attack: AttackData) -> void:
@@ -242,11 +334,24 @@ func _face(direction: Vector3, max_step: float) -> void:
 func _on_hit_taken(hit: Hit) -> void:
 	_last_hit = hit
 	visual.flash(Color(1.0, 1.0, 1.0, 0.85))
-	effects.damage_number(global_position + Vector3.UP * 2.0, hit.damage, hit.critical)
+	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical)
+	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
+		return
 	_face(-hit.direction, TAU)
 	_change_state(State.HURT)
 	velocity = hit.direction * hit.knockback
+
+
+## Falls without a blow, when the boss dies.
+func perish() -> void:
+	if is_alive():
+		_last_hit = Hit.new(0, -get_facing(), 2.0)
+		health.damage(health.max_health)
+
+
+func _dead_tick(delta: float) -> void:
+	_fly(delta)
 
 
 func _on_died() -> void:
