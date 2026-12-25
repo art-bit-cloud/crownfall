@@ -359,7 +359,7 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Campo | Valor |
 |---|---|
 | Vida / velocidade | 1.500 / 4,0 m/s; escala 1,35, contorno dourado, barra de vida |
-| Pancada | Como a da Ossada, dano 60 |
+| Pancada | Como a da Ossada, com alcance de 2,4 m (1,8 x 1,35), dano 60 |
 | Salto | 2 a 5 m, marca no chão de 1,5 m; aviso 54, ativo 9, recuperação 72 ticks; dano 110, derruba |
 | Reação | Só pisca com golpe comum; habilidade interrompe |
 
@@ -367,7 +367,7 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 45.000 / 3,0 m/s; nunca interrompido |
+| Vida / velocidade | 40.000 / 3,0 m/s; nunca interrompido (eram 45.000; com um jogador simulado que esquiva de 70% dos avisos, a luta fica entre 59 e 83 s, mediana de 70 s) |
 | Meta | 60 a 80 s; vencível na primeira ou segunda tentativa |
 
 | Ataque | Fase | Área | Aviso / ativo / recuperação | Dano |
@@ -382,6 +382,8 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 - **Morte:** câmera lenta curta, chuva de loot, capangas caem junto.
 
 A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
+
+**Na arena de teste:** o primeiro bando só tem Ossadas; do segundo em diante, 1 em cada 3 é Lança-Brasa (no máximo 3). Há um Capataz nos bandos 3, 5 e 7 de cada Perigo, e o oitavo é o Rei Migalha.
 
 ### IA e grupos
 

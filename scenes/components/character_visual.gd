@@ -11,7 +11,7 @@ var _skeleton: Skeleton3D
 var _meshes: Array[MeshInstance3D] = []
 var _flash: StandardMaterial3D = StandardMaterial3D.new()
 var _flash_ticks: int = 0
-var _outline: StandardMaterial3D
+var _outline: ShaderMaterial
 var _weapon: Node3D
 var _frozen: bool = false
 var _weapon_rarity: int = 0
@@ -67,14 +67,11 @@ func flash(color: Color, ticks: int = 5) -> void:
 	_set_overlay(_flash)
 
 
-## A colored line around the body. The flash of a blow hides it for a moment.
-func outline(color: Color, width: float = 0.018) -> void:
-	_outline = StandardMaterial3D.new()
-	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_outline.albedo_color = color
-	_outline.cull_mode = BaseMaterial3D.CULL_FRONT
-	_outline.grow = true
-	_outline.grow_amount = width
+## Light of one color on the edges of the body. The flash of a blow hides it for a moment.
+func outline(color: Color) -> void:
+	_outline = ShaderMaterial.new()
+	_outline.shader = preload("res://scenes/components/outline.gdshader")
+	_outline.set_shader_parameter(&"color", color)
 	_set_overlay(_outline)
 
 

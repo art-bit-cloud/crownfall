@@ -77,7 +77,10 @@ func roll_drops(table: DropTable) -> Array[ItemInstance]:
 	if table.sure_items > 0:
 		return roller.roll_sure(table, Formulas.item_level(level, danger), inventory)
 	var item: ItemInstance = roll_kill(table)
-	return [item] if item != null else []
+	var items: Array[ItemInstance] = []
+	if item != null:
+		items.append(item)
+	return items
 
 
 ## The first victory over the boss always gives a legendary.

@@ -40,7 +40,9 @@ func _approach(delta: float) -> void:
 		var next: AttackData = _pick(distance)
 		if next != null:
 			_attack = next
-			_recent = [next] if _recent.is_empty() else [_recent[-1], next]
+			_recent.append(next)
+			if _recent.size() > 2:
+				_recent.pop_front()
 			_rest_ticks = ANGRY_REST_TICKS if is_angry else REST_TICKS
 			director.claim(self, next.cost)
 			_change_state(State.ATTACK)
