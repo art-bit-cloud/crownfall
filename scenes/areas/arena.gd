@@ -62,6 +62,25 @@ func _prepare() -> void:
 			Sounds.add_loop(piece as Node3D, &"fire_loop", 1.2, 12.0)
 
 
+## Comes back to the match at the beginning of a pack.
+func start_at(number: int) -> void:
+	wave = maxi(number, 1)
+	spawns_waves = true
+	_is_fighting = false
+	_wait_ticks = FIRST_WAIT_TICKS
+	player.respawn(_start)
+
+
+func first_view() -> Vector3:
+	return Vector3.FORWARD
+
+
+## What is on the ground goes to the player, so that leaving loses nothing.
+func collect_all() -> void:
+	for pickup: Node in _pickups.get_children():
+		(pickup as Pickup).collect()
+
+
 func set_camera(camera: Camera3D) -> void:
 	director.camera = camera
 	player.camera = camera
@@ -276,7 +295,6 @@ func _restart_wave() -> void:
 	for shot: Node in get_tree().get_nodes_in_group(&"shots"):
 		shot.queue_free()
 	player.respawn(_start)
-	for pickup: Node in _pickups.get_children():
-		(pickup as Pickup).collect()
+	collect_all()
 	_is_fighting = false
 	_wait_ticks = FIRST_WAIT_TICKS

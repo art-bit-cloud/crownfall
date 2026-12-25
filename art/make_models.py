@@ -2,6 +2,7 @@
 Usage: blender --background --factory-startup --python art/make_models.py [-- hero sword_light ...]
 Characters face +Y in Blender, which becomes -Z in Godot. Clips run at 60 FPS, so 1 frame = 1 tick.
 """
+import json
 import math
 import os
 import sys
@@ -54,7 +55,7 @@ def rig(*meshes, joints=None, cape=None):
     extra = [("tabard", "hips", None)] if "tabard" in joints else []
     # the weapon turns inside the fist, so that the wrist stays straight
     extra += [("grip_r", "hand_r", None)] if "grip_r" in joints else []
-    bones = [b for b in BONES if not (cape and b[0].startswith("cape"))] + extra + [(name, "spine", at) for name, at in (cape or {}).items()]
+    bones = [b for b in BONES if not (cape is not None and b[0].startswith("cape"))] + extra + [(name, "spine", at) for name, at in (cape or {}).items()]
     for name, parent, head in bones:
         head = joints.get(name, head)
         bone = data.edit_bones.new(name)
@@ -320,6 +321,8 @@ def hero():
     kit["close_elbows"](body, HERO_JOINTS)
     joints = kit["stand"](body, HERO_JOINTS, {"half": 0.108, "front": 0.062, "back": -0.165, "top": 1.02, "low": 0.33}, arm_down=(0.14, 0.0, -1), fore_down=(0.14, 0.05, -1), hinge=True, fingers=(88, 84), thumb=(35, 65))
     joints["grip_r"] = joints["hand_r"] + Vector((-0.030, 0, -0.044))
+    with open(HERO_BONES, "w", encoding="utf8") as file:
+        json.dump({name: [round(v, 5) for v in at] for name, at in joints.items()}, file, indent=1)
     kit["light"](body, [((0, 0.10), (0.05, 0.3), (1.68, 1.82)), ((0, 0.06), (0.05, 0.3), (1.36, 1.48))])
     cloth = kit["Part"]("Cape")
     kit["cape"](cloth)
@@ -343,8 +346,48 @@ def hero():
     motion.blows(arm, guard, loose)
     roll(arm, body, guard)
     arm.animation_data.action = None
+    kit["cut_pieces"](body)
     export("hero", True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero.blend"))
+
+
+# --- sets of armor, worn on the skeleton of the hero ---
+
+HERO_BONES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_bones.json")
+
+
+def ramp(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# Joints read from each generated body, right side, in meters. "pad": the shoulder plate, which turns in one piece.
+SETS = {
+    "lava": {
+        "source": ("lava_v1", 90, 2.13, 70000, 2048, 1.15),
+        "joints": {"shoulder": (0.245, -0.095, 1.50), "elbow": (0.515, -0.05, 1.415), "wrist": (0.76, 0.08, 1.41), "hand": (0.845, 0.155, 1.40),
+                   "neck": (0.14, -0.03, 1.60), "spine": (0, -0.01, 1.16), "hip": (0.13, 0.02, 1.00), "knee": (0.19, 0.02, 0.53), "ankle": (0.237, -0.063, 0.137),
+                   "cuff": (-0.065, 0.005), "fin": (0.095, 0.115), "knee_band": (0.035, 0.08)},
+        "tabard": {"half": 0.115, "back_half": 0.085, "back_free": 0.62, "front": 0.11, "back": -0.10, "top": 1.04, "low": 0.40},
+        "pad": lambda x, y, z: np.where(x > 0.47, ramp(1.525, 1.54, z), ramp(1.44, 1.51, z)) * ramp(0.17, 0.23, x) * (1 - ramp(0.64, 0.68, x)),
+        "embers": 2.5,
+    },
+}
+
+
+def armor_set(name):
+    data = SETS[name]
+    reset()
+    kit = forge()
+    body = kit["load"](*data["source"])
+    with open(HERO_BONES, encoding="utf8") as file:
+        joints = {bone: Vector(at) for bone, at in json.load(file).items()}
+    kit["fit_set"](body, data["joints"], joints, data.get("tabard"), data.get("pad"), **data.get("fit", {}))
+    if "embers" in data:
+        kit["add_embers"](body, data["embers"])
+    rig(*kit["cut_pieces"](body), joints=joints, cape={})
+    export("set_" + name, True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "set_%s.blend" % name))
 
 
 THIEF_JOINTS = {"shoulder": (0.24, -0.08, 1.39), "elbow": (0.445, -0.05, 1.275), "wrist": (0.69, 0.06, 1.205), "hand": (0.76, 0.11, 1.165),
@@ -687,6 +730,8 @@ BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overse
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
+for item in SETS:
+    BUILDS["set_" + item] = lambda item=item: armor_set(item)
 for item in BLADES:
     BUILDS[item] = lambda item=item: blade(item)
 for item in WORN:

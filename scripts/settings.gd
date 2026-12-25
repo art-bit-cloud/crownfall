@@ -4,6 +4,8 @@ extends Node
 signal device_changed
 
 var using_controller: bool = false
+## Menus change at once, without fades.
+var reduced_motion: bool = false
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func prompt(action: StringName) -> String:
 			return "RT"
 		if not using_controller and event is InputEventKey:
 			var code: Key = (event as InputEventKey).physical_keycode
-			return tr(&"KEY_SPACE") if code == KEY_SPACE else OS.get_keycode_string(code)
+			return tr(&"KEY_SPACE") if code == KEY_SPACE else ("Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code))
 		if not using_controller and event is InputEventMouseButton:
 			return tr(&"MOUSE_LEFT" if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else &"MOUSE_RIGHT")
 	return "?"

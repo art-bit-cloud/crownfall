@@ -17,6 +17,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_fight = OS.get_cmdline_user_args().has("fight")
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	_main.get("hud").hide()
 	_player = _main.get("player")
@@ -94,7 +95,7 @@ func _ticks(amount: int) -> void:
 		await physics_frame
 		# the game pauses by itself when the window loses the focus
 		if paused:
-			_main.get("pause_menu").call("set_paused", false)
+			_main.get("screens").call("close_all")
 		for enemy: Node in get_nodes_in_group(&"enemies"):
 			if not _fight:
 				enemy.queue_free()

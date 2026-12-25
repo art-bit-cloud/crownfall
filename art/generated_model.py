@@ -2,6 +2,7 @@
 The weights come from the shape of a standing person, so the clips in make_models.py work without changes."""
 import math
 import os
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -99,7 +100,11 @@ def weigh(p, joints, tabard=None):
     axis = (j["elbow"] - j["shoulder"]) / upper_length
     off = mirrored - j["shoulder"] - np.outer(upper, axis)
     plate = smooth(0.06, 0.12, off[:, 2]) * (1 - smooth(upper_length * 0.8, upper_length * 1.1, upper))
-    fore = smooth(-0.04, 0.04, lower) * smooth(upper_length * 0.5, upper_length * 0.8, upper)
+    fore = smooth(*j.get("cuff", (-0.04, 0.04)), lower) * smooth(upper_length * 0.5, upper_length * 0.8, upper)
+    if "fin" in j:
+        # what stands far from the sleeve next to the elbow is the bracer, which is stiff
+        far = np.linalg.norm(mirrored - j["shoulder"] - np.outer(upper, axis), axis=1)
+        fore = np.maximum(fore, smooth(j["fin"][0], j["fin"][1], far) * (upper > upper_length * 0.72))
     hand = smooth(lower_length - 0.03, lower_length + 0.03, lower) * fore
     shoulder_plate = 0.45 * plate * arm
     arm_only = arm - shoulder_plate
@@ -112,7 +117,7 @@ def weigh(p, joints, tabard=None):
     cloth = np.zeros(n)
     if tabard:
         cloth = ((side < tabard["half"]) & (y > tabard["front"]) & (z < tabard["top"]) & (z > tabard["low"])) * 1.0
-        back = ((side < tabard.get("back_half", tabard["half"])) & (y < tabard["back"]) & (z < tabard["top"])  & (z > tabard["low"])) * 1.0
+        back = ((side < np.where(z > tabard.get("back_free", 9), tabard["half"], tabard.get("back_half", tabard["half"]))) & (y < tabard["back"]) & (z < tabard["top"])  & (z > tabard["low"])) * 1.0
         trunk = np.where(cloth + back > 0, 0, trunk)
         legs = np.where(cloth + back > 0, 0, legs)
         hang = smooth(tabard["top"], tabard["top"] - 0.12, z) if False else np.clip((tabard["top"] - z) / 0.12, 0, 1)
@@ -123,7 +128,8 @@ def weigh(p, joints, tabard=None):
     w["spine"] = trunk * up
     w["head"] = head
     right = smooth(-0.04, 0.04, x)
-    shin = 1 - smooth(j["knee"][2] - 0.05, j["knee"][2] + 0.05, z)
+    bend = j.get("knee_band", (-0.05, 0.05))
+    shin = 1 - smooth(j["knee"][2] + bend[0], j["knee"][2] + bend[1], z)
     foot = 1 - smooth(j["ankle"][2] - 0.03, j["ankle"][2] + 0.03, z)
     for name, part, arm_part in (("r", right, x > 0), ("l", 1 - right, x <= 0)):
         w["leg_" + name] = legs * part * (1 - shin)
@@ -163,7 +169,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         moves["fore_" + s] = (turn, m["elbow"], elbow)
         moves["hand_" + s] = (turn, m["wrist"], wrist)
         palm = wrist + turn @ (m["hand"] - m["wrist"])
-        placed.update({"arm_" + s: m["shoulder"], "fore_" + s: elbow, "hand_" + s: palm})
+        placed.update({"arm_" + s: m["shoulder"], "fore_" + s: elbow, "wrist_" + s: wrist, "hand_" + s: palm})
         turn, knee = chain("leg", m["hip"], m["knee"], t((0.02, 0.0, -1)), m["hip"])
         moves["leg_" + s] = (turn, m["hip"], m["hip"])
         turn, ankle = chain("shin", m["knee"], m["ankle"], t((0.01, -0.05, -1)), knee)
@@ -256,3 +262,141 @@ def light(ob, boxes):
             face.material_index = 1
             count += 1
     print("GLOW FACES", count)
+
+
+# --- sets of armor: other bodies that wear the skeleton and the clips of the hero ---
+
+PIECES = {"Helm": ("head",), "Chest": ("spine", "arm_r", "arm_l"), "Arms": ("fore_r", "hand_r", "fore_l", "hand_l"),
+          "Belt": ("hips", "tabard"), "Legs": ("leg_r", "shin_r", "foot_r", "leg_l", "shin_l", "foot_l")}
+
+
+def fit_set(ob, joints, onto, tabard=None, pad=None, pad_turn=30, fingers=(70, 60), hand_turn=(0, 0, 0), toes=8):
+    """Puts the body on the joints of the hero, so that every set shares one skeleton.
+    joints: where they are in the generated body, right side. onto: the joints of the hero, as stand() returned them.
+    pad: function(side, y, z) with the share of the shoulder plate, which turns as one stiff piece."""
+    p = coords(ob)
+    w = weigh(p, joints, tabard)
+    j = {k: Vector(v) for k, v in joints.items() if len(v) == 3}
+    o = {k: Vector(v) for k, v in onto.items()}
+    pads = {}
+    if pad:
+        share = np.clip(pad(np.abs(p[:, 0]), p[:, 1], p[:, 2]), 0, 1)
+        for s, there in (("r", p[:, 0] > 0), ("l", p[:, 0] <= 0)):
+            pads["pad_" + s] = share * there
+        for name in w:
+            w[name] = np.asarray(w[name]) * (1 - share)
+    out = np.zeros_like(p)
+
+    def put(name, turn, old, new, stretch=1.0, axis=None):
+        weight = pads[name] if name in pads else np.asarray(w[name])
+        q = p - np.array(old)
+        if axis is not None:
+            axis = np.array(axis.normalized())
+            q = q + np.outer(q @ axis, axis) * (stretch - 1)
+        out[:] += (q @ np.array(turn.to_matrix()).T + np.array(new)) * weight[:, None]
+
+    still = Quaternion()
+    middle = Vector((0, j["hip"].y, j["hip"].z))
+    for name, old, new in (("hips", middle, o["hips"]), ("spine", j["spine"], o["spine"]), ("head", Vector((0, j["neck"].y, j["neck"].z)), o["head"])):
+        put(name, still, old, new)
+    if "tabard" in w:
+        put("tabard", still, middle, o["hips"])
+    for s, sign in (("r", 1), ("l", -1)):
+        m = {k: Vector((v.x * sign, v.y, v.z)) for k, v in j.items()}
+        old, new = m["elbow"] - m["shoulder"], o["fore_" + s] - o["arm_" + s]
+        above = old.rotation_difference(new)
+        put("arm_" + s, above, m["shoulder"], o["arm_" + s], new.length / old.length, old)
+        old, new = m["wrist"] - m["elbow"], o["wrist_" + s] - o["fore_" + s]
+        turn = (above @ old).rotation_difference(new) @ above
+        put("fore_" + s, turn, m["elbow"], o["fore_" + s], new.length / old.length, old)
+        x, y, z = (math.radians(v) for v in hand_turn)
+        hand = Matrix.Rotation(z * sign, 3, "Z") @ Matrix.Rotation(y * sign, 3, "Y") @ Matrix.Rotation(x, 3, "X")
+        turn = hand.to_quaternion() @ (above @ (m["hand"] - m["wrist"])).rotation_difference(o["hand_" + s] - o["wrist_" + s]) @ above
+        put("hand_" + s, turn, m["hand"], o["hand_" + s])
+        if pads:
+            put("pad_" + s, Quaternion((0, 1, 0), math.radians(pad_turn * sign)), m["shoulder"], o["arm_" + s])
+        old, new = m["knee"] - m["hip"], o["shin_" + s] - o["leg_" + s]
+        put("leg_" + s, old.rotation_difference(new), m["hip"], o["leg_" + s], new.length / old.length, old)
+        old, new = m["ankle"] - m["knee"], o["foot_" + s] - o["shin_" + s]
+        put("shin_" + s, old.rotation_difference(new), m["knee"], o["shin_" + s], new.length / old.length, old)
+        mine = np.asarray(w["foot_" + s]) > 0.9
+        up = o["foot_" + s].z - (m["ankle"].z - p[mine, 2].min())
+        put("foot_" + s, Quaternion((0, 0, 1), math.radians(toes * sign)), m["ankle"], o["foot_" + s] - Vector((0, 0, up)))
+        # the fingers close around the grip, which points forward
+        for step, degrees in enumerate(fingers):
+            palm = np.array(o["hand_" + s])
+            center = palm + np.array((0.0 if step == 0 else -0.05 * sign, 0, -0.035 if step == 0 else -0.05))
+            reach = (p - np.array(m["hand"])) @ np.array((m["hand"] - m["wrist"]).normalized())
+            bend = smooth(0.015 + 0.05 * step, 0.045 + 0.05 * step, reach) * (np.asarray(w["hand_" + s]) > 0.5)
+            r = np.array(Matrix.Rotation(math.radians(degrees * sign), 3, "Y"))
+            out[:] = out * (1 - bend[:, None]) + ((out - center) @ r.T + center) * bend[:, None]
+    for name, share in pads.items():
+        w["arm_" + name[-1]] = w["arm_" + name[-1]] + share * 0.35
+        w["spine"] = w["spine"] + share * 0.65
+    ob.data.vertices.foreach_set("co", out.ravel())
+    ob.data.update()
+    for name, weight in w.items():
+        group = ob.vertex_groups.new(name=name)
+        weight = np.asarray(weight)
+        for i in np.nonzero(weight > 0.01)[0]:
+            group.add([int(i)], float(weight[i]), "REPLACE")
+
+
+def cut_pieces(ob, prefix=""):
+    """Cuts the body by the bones into five meshes that can be exchanged with the ones of another set.
+    Next to a cut both sides keep the faces, so that two different sets meet without a hole."""
+    names = {g.index: g.name for g in ob.vertex_groups}
+    owner = {bone: piece for piece, bones in PIECES.items() for bone in bones}
+    share = {piece: np.zeros(len(ob.data.vertices)) for piece in PIECES}
+    for v in ob.data.vertices:
+        for g in v.groups:
+            share[owner[names[g.group]]][v.index] += g.weight
+    # the light at a cut has to be the one of the whole body, or the cut shows
+    normals = np.empty(len(ob.data.loops) * 3, np.float32)
+    ob.data.corner_normals.foreach_get("vector", normals)
+    ob.data.attributes.new("whole", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", normals)
+    result = []
+    for piece in PIECES:
+        part = ob.copy()
+        part.data = ob.data.copy()
+        part.name = part.data.name = prefix + piece
+        bpy.context.collection.objects.link(part)
+        mesh = bmesh.new()
+        mesh.from_mesh(part.data)
+        mesh.verts.ensure_lookup_table()
+        away = [f for f in mesh.faces if max(share[piece][v.index] for v in f.verts) < 0.12]
+        bmesh.ops.delete(mesh, geom=away, context="FACES")
+        mesh.to_mesh(part.data)
+        mesh.free()
+        normals = np.empty(len(part.data.loops) * 3, np.float32)
+        part.data.attributes["whole"].data.foreach_get("vector", normals)
+        part.data.normals_split_custom_set(normals.reshape(-1, 3))
+        part.data.attributes.remove(part.data.attributes["whole"])
+        result.append(part)
+    bpy.data.objects.remove(ob)
+    return result
+
+
+def add_embers(ob, strength=2.5, size=1024):
+    """The orange of the paint becomes light of its own: cracks, eyes and gem."""
+    tree = ob.material_slots[0].material.node_tree
+    source = next(n for n in tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name)
+    p = read(source.image)
+    while p.shape[0] > size:
+        p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+    r, g, b = p[:, :, 0], p[:, :, 1], p[:, :, 2]
+    hot = smooth(0.45, 0.8, r) * smooth(0.45, 0.65, (r - b) / np.maximum(r, 0.01)) * smooth(0.18, 0.4, g / np.maximum(r, 0.01))
+    # the deep red is stone that is still warm: weaker, and pushed to orange
+    warm = 0.55 * smooth(0.30, 0.62, r) * smooth(0.62, 0.85, (r - np.maximum(g, b)) / np.maximum(r, 0.01)) * (1 - hot)
+    light = p.copy()
+    light[:, :, :3] = light[:, :, :3] * hot[:, :, None] + np.stack([r, r * 0.30, r * 0.02], 2) * warm[:, :, None]
+    light[:, :, 3] = 1
+    image = bpy.data.images.new(ob.name + "_emission", p.shape[1], p.shape[0])
+    image.pixels.foreach_set(light.astype(np.float32).ravel())
+    image.pack()
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tree.links.new(node.outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = strength
+    print("EMBER", float((hot > 0.3).mean()))

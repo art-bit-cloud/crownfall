@@ -8,3 +8,5 @@ export_credentials.cfg
 art/polyhaven/
 __pycache__/
 art/map/out/
+modelos_chatgpt/*
+!modelos_chatgpt/.gdignore

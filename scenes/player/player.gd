@@ -32,6 +32,7 @@ const SHEATHE_TICKS: int = 26
 const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
+const COMMANDS: Array[StringName] = [&"attack", &"spin", &"dodge", &"potion", &"lock", &"stance"]
 const COMBO: Array[AttackData] = [
 	preload("res://data/attacks/attack_1.tres"),
 	preload("res://data/attacks/attack_2.tres"),
@@ -66,6 +67,8 @@ var potion_ticks: int = 0
 var spin_ticks: int = 0
 ## Combat stance: sword in the hand. Off, it stays on the back until the player attacks.
 var is_armed: bool = true
+## Off in the menus: the hero only breathes.
+var has_controls: bool = true
 
 var _stance_ticks: int = 0
 var _state_ticks: int = 0
@@ -94,6 +97,8 @@ var _target: Enemy
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
 var _stick_rested: bool = false
+## After a menu, the button that closed it must be released before it counts here.
+var _is_hushed: bool = false
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -123,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	_state_ticks += 1
 	_count_down()
 	_update_lock()
-	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") if has_controls else Vector2.ZERO
 	var direction: Vector3 = ViewMath.ground_direction(input, view_yaw)
 	if state != State.DEAD and state != State.KNOCKDOWN:
 		_use_buffer(direction)
@@ -160,6 +165,18 @@ func _physics_process(delta: float) -> void:
 
 func get_facing() -> Vector3:
 	return -visual.global_basis.z
+
+
+func hush() -> void:
+	_is_hushed = true
+
+
+## Changes the stance at once, without the gesture.
+func set_armed(armed: bool) -> void:
+	is_armed = armed
+	_stance_ticks = 0
+	visual.sheathe(not armed)
+	visual.play(_clip(&"idle"))
 
 
 func has_lock() -> bool:
@@ -260,6 +277,13 @@ func _count_down() -> void:
 ## One slot, last command wins. Holding attack repeats it.
 ## A command that is far from ready does not take the slot, so mashing it never stops the attack.
 func _read_buffer() -> void:
+	if not has_controls:
+		return
+	if _is_hushed:
+		for action: StringName in COMMANDS:
+			if Input.is_action_pressed(action):
+				return
+		_is_hushed = false
 	for action: StringName in [&"attack", &"spin", &"dodge"]:
 		var wait: int = spin_ticks if action == &"spin" else (_dodge_cooldown if action == &"dodge" else 0)
 		if Input.is_action_just_pressed(action) and wait <= BUFFER_TICKS:

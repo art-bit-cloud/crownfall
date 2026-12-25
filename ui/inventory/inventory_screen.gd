@@ -1,8 +1,6 @@
 class_name InventoryScreen
-extends Control
+extends GameScreen
 ## Three slots, the bag and one button that solves everything.
-
-signal toggled
 
 var effects: Effects
 
@@ -17,25 +15,16 @@ var effects: Effects
 
 func _ready() -> void:
 	_best_button.pressed.connect(_on_best_pressed)
-	_close_button.pressed.connect(set_open.bind(false))
+	_close_button.pressed.connect(go_back)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if get_tree().paused != visible:
-		return
-	if event.is_action_pressed(&"inventory") or (visible and event.is_action_pressed(&"ui_cancel")):
-		set_open(not visible)
-		get_viewport().set_input_as_handled()
+func opened() -> void:
+	effects.play(&"inventory_open")
+	_refresh()
 
 
-func set_open(open: bool) -> void:
-	get_tree().paused = open
-	visible = open
-	effects.play(&"inventory_open" if open else &"inventory_close")
-	toggled.emit()
-	if open:
-		_refresh()
-		_best_button.grab_focus()
+func first_focus() -> Control:
+	return _best_button
 
 
 func _refresh() -> void:

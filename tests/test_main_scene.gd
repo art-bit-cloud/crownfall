@@ -18,6 +18,7 @@ func _open_main() -> Main:
 	room.name = "Arena"
 	main.get_node("World").add_child(room)
 	room.spawns_waves = false
+	main.starts_in_menu = false
 	tree.root.add_child(main)
 	await wait_ticks(20)
 	return main
@@ -208,7 +209,7 @@ func test_pause_stops_and_resumes() -> void:
 func test_controller_uses_the_pause_menu() -> void:
 	var main: Main = await _open_main()
 	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B]:
-		main.pause_menu.set_paused(true)
+		main.screens.open(main.pause_menu)
 		await tree.process_frame
 		_button(button, true)
 		await tree.process_frame
@@ -267,3 +268,26 @@ func test_every_sound_the_game_asks_for_exists() -> void:
 			check(sound == &"" or SoundBank.EFFECTS.has(sound), "%s asks for %s" % [path, sound])
 	for sound: StringName in Rarity.SOUNDS:
 		check(SoundBank.EFFECTS.has(sound), "%s exists" % sound)
+
+
+func test_a_set_of_armor_covers_the_body_and_comes_off() -> void:
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	await wait_ticks(2)
+	var visual: CharacterVisual = player.visual
+	check(visual.has_pieces(), "the body of the hero is not cut in pieces")
+	for path: String in CharacterVisual.SETS.values():
+		visual.dress(path)
+		var worn: Array[Node] = visual.find_children("Set*", "MeshInstance3D", true, false)
+		check(worn.size() == CharacterVisual.PIECES.size(), "%s has %d pieces" % [path, worn.size()])
+		for node: Node in worn:
+			var skin: Skin = (node as MeshInstance3D).skin
+			for bind: int in skin.get_bind_count():
+				check((node.get_parent() as Skeleton3D).find_bone(skin.get_bind_name(bind)) >= 0, "%s asks for the bone %s" % [path, skin.get_bind_name(bind)])
+	visual.dress("")
+	await wait_ticks(2)
+	check(visual.find_children("Set*", "MeshInstance3D", true, false).is_empty(), "the set stayed on the body")
+	var helm: MeshInstance3D = visual.find_children("Helm", "MeshInstance3D", true, false)[0]
+	check(helm.visible, "the own helm did not come back")
+	player.queue_free()
+	await tree.process_frame

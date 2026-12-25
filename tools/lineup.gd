@@ -17,6 +17,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var file: String = OS.get_cmdline_user_args()[0]
 	var main: Node = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	main.set("starts_in_menu", false)
 	root.add_child(main)
 	main.get("hud").hide()
 	var player: Node3D = main.get("player")

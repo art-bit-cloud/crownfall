@@ -14,6 +14,7 @@ func _run() -> void:
 	var kind: String = OS.get_cmdline_user_args()[0]
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	(_main.get_node("World/Arena") as Node).set("spawns_waves", false)
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	var arena: Node = _main.get("arena")
 	var player: Node3D = _main.get("player")
@@ -28,7 +29,7 @@ func _run() -> void:
 	for tick: int in 1500:
 		await physics_frame
 		if paused:
-			_main.get("pause_menu").call("set_paused", false)
+			_main.get("screens").call("close_all")
 		if not is_instance_valid(enemy):
 			break
 		Input.action_release(&"attack")

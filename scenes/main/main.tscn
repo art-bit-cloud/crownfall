@@ -4,7 +4,10 @@
 [ext_resource type="Script" path="res://scenes/main/camera_rig.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/areas/kingdom.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://ui/menus/pause_menu.tscn" id="5"]
+[ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="5"]
+[ext_resource type="Script" path="res://ui/screens/screen_stack.gd" id="8"]
+[ext_resource type="Script" path="res://ui/screens/main_menu.gd" id="9"]
+[ext_resource type="Script" path="res://ui/screens/confirm_screen.gd" id="10"]
 [ext_resource type="PackedScene" path="res://ui/inventory/inventory_screen.tscn" id="6"]
 [ext_resource type="Script" path="res://scripts/music.gd" id="7"]
 
@@ -29,8 +32,31 @@ fov = 60.0
 
 [node name="Hud" parent="GUI" instance=ExtResource("4")]
 
-[node name="InventoryScreen" parent="GUI" instance=ExtResource("6")]
+[node name="Screens" type="Control" parent="GUI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("8")
+
+[node name="MainMenu" type="Control" parent="GUI/Screens"]
+visible = false
+script = ExtResource("9")
+
+[node name="InventoryScreen" parent="GUI/Screens" instance=ExtResource("6")]
 visible = false
 
-[node name="PauseMenu" parent="GUI" instance=ExtResource("5")]
+[node name="PauseMenu" type="Control" parent="GUI/Screens"]
 visible = false
+script = ExtResource("5")
+
+[node name="ConfirmScreen" type="Control" parent="GUI/Screens"]
+visible = false
+script = ExtResource("10")
+
+[node name="Curtain" type="ColorRect" parent="GUI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.01, 0.015, 0.022, 1)

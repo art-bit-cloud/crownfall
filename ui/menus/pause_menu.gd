@@ -1,37 +1,46 @@
 class_name PauseMenu
-extends Control
+extends GameScreen
+## The fight stops behind it. Every other screen of a match opens from here.
 
-signal toggled
+signal resumed
+signal menu_wanted
 
-@onready var _continue_button: Button = %ContinueButton
-@onready var _quit_button: Button = %QuitButton
+var confirm: ConfirmScreen
+var inventory: GameScreen
+var arena: Arena
+
+var _where: Label = make_label("", &"CapLabel")
+var _continue: MenuOption
 
 
 func _ready() -> void:
-	_continue_button.pressed.connect(set_paused.bind(false))
-	_quit_button.pressed.connect(func() -> void: get_tree().quit())
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade: ColorRect = ColorRect.new()
+	shade.color = Color(0.02, 0.03, 0.045, 0.35)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	add_child(_shade_left())
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	box.offset_left = 102
+	box.offset_right = 714
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(box)
+	_where.uppercase = true
+	_continue = make_option(&"CONTINUE", resumed.emit)
+	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
+			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
+			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
+		box.add_child(node)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Another screen may own the pause.
-	if get_tree().paused != visible:
-		return
-	if event.is_action_pressed(&"pause"):
-		set_paused(not visible)
-		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed(&"ui_cancel"):
-		set_paused(false)
-		get_viewport().set_input_as_handled()
+func opened() -> void:
+	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level]
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not get_tree().paused:
-		set_paused(true)
+func first_focus() -> Control:
+	return _continue
 
 
-func set_paused(paused: bool) -> void:
-	get_tree().paused = paused
-	visible = paused
-	toggled.emit()
-	if paused:
-		_continue_button.grab_focus()
+func _ask_to_leave() -> void:
+	stack.open(confirm.ask(&"LEAVE_TITLE", tr(&"LEAVE_BODY"), &"QUIT_TO_MENU", menu_wanted.emit))

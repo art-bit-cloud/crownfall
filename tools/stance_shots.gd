@@ -15,6 +15,7 @@ func _run() -> void:
 	create_timer(60.0).timeout.connect(quit)
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	(_main.get_node("World/Arena") as Node).set("spawns_waves", false)
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	_player = _main.get("player")
 	(_main.get("hud") as CanvasItem).hide()
@@ -71,7 +72,7 @@ func _shot(file: String, from: Vector3, ticks: int, aim: Vector3 = Vector3(0, 1.
 	for i: int in ticks:
 		await physics_frame
 		if paused:
-			_main.get("pause_menu").call("set_paused", false)
+			_main.get("screens").call("close_all")
 		_camera.make_current()
 		_camera.look_at_from_position(_player.global_position + from, _player.global_position + aim)
 	await RenderingServer.frame_post_draw

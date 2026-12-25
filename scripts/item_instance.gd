@@ -18,6 +18,20 @@ func _init(p_data: ItemData, p_rarity: int, p_power: int, p_look: int = 0) -> vo
 	look = p_look
 
 
+func to_data() -> Dictionary:
+	return {"id": String(data.id), "rarity": rarity, "power": power, "look": look}
+
+
+## Null when the save asks for something that does not exist.
+static func from_data(saved: Variant, catalog: ItemCatalog) -> ItemInstance:
+	if not saved is Dictionary:
+		return null
+	var kind: ItemData = catalog.find(StringName(str((saved as Dictionary).get("id", ""))))
+	if kind == null:
+		return null
+	return ItemInstance.new(kind, clampi(int(saved.get("rarity", 0)), 0, Rarity.LEGENDARY), maxi(int(saved.get("power", 1)), 1), clampi(int(saved.get("look", 0)), 0, LOOKS - 1))
+
+
 func name_key() -> StringName:
 	return "ITEM_%s_%s_%d" % [ItemData.SLOT_KEYS[data.slot], Rarity.KEYS[rarity], look + 1]
 

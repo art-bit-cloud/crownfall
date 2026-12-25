@@ -37,6 +37,7 @@ func _run() -> void:
 		_session.call("reset")
 		_session.get("roller").get("rng").seed = run + 1
 		_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+		_main.set("starts_in_menu", false)
 		root.add_child(_main)
 		_arena = _main.get("arena")
 		_player = _main.get("player")
@@ -73,7 +74,7 @@ func _fight() -> void:
 		var potion_ready: bool = int(_player.get("potion_ticks")) == 0
 		await physics_frame
 		if paused:
-			_main.get("pause_menu").call("set_paused", false)
+			_main.get("screens").call("close_all")
 		ticks += 1
 		var now: int = health.get("health")
 		lost += maxi(before - now, 0)

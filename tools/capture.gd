@@ -14,6 +14,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	FileAccess.open("res://build/.gdignore", FileAccess.WRITE)
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	var arena: Node = _main.get("arena")
 	var player: Node3D = _main.get("player")
@@ -46,10 +47,10 @@ func _run() -> void:
 	await _save("4_loot")
 	await _ticks(80)
 	await _save("5_card")
-	_main.get("inventory_screen").call("set_open", true)
+	_main.get("screens").call("open", _main.get("inventory_screen"))
 	await _ticks(10)
 	await _save("6_inventory")
-	_main.get("inventory_screen").call("set_open", false)
+	_main.get("screens").call("close_all")
 	player.get("visual").rotation.y = 2.6
 	await _ticks(20)
 	await _save("7_third_person")
@@ -93,7 +94,7 @@ func _action(action: StringName, pressed: bool) -> void:
 
 func _unpause() -> void:
 	if paused:
-		_main.get("pause_menu").call("set_paused", false)
+		_main.get("screens").call("close_all")
 
 
 func _ticks(amount: int) -> void:

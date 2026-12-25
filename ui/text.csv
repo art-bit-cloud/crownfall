@@ -10,7 +10,24 @@ View: inventário
 R3: travar a mira"
 PAUSED,Pausado
 CONTINUE,Continuar
-QUIT,Sair do jogo
+QUIT_SHORT,Sair
+NEW_GAME,Novo jogo
+CANCEL,Cancelar
+HINT_SELECT,Selecionar
+HINT_BACK,Voltar
+CLASS_WARRIOR,Guerreiro
+WORLD_KINGDOM,Reino das Cinzas
+MENU_WHERE,"%s  |  Perigo %d"
+MENU_NO_SAVE,Nenhuma partida salva
+PAUSE_WHERE,"Bando %d   /   Nível %d"
+QUIT_TO_MENU,Sair para o menu
+QUIT_TITLE,Sair do jogo?
+QUIT_BODY_MENU,O seu progresso já está salvo.
+LEAVE_TITLE,Voltar ao menu principal?
+LEAVE_BODY,"O nível, o ouro e os itens ficam salvos. O bando atual recomeça quando você continuar."
+NEW_GAME_TITLE,Começar de novo?
+NEW_GAME_BODY,"A partida salva será substituída. O nível, o ouro e os itens dela serão perdidos."
+NEW_GAME_YES,Apagar e começar
 CLOSE,Fechar
 SKILL_DODGE,Esquiva
 SKILL_SPIN,Giro

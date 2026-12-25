@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	_main.get("hud").hide()
 	var player: Node3D = _main.get("player")

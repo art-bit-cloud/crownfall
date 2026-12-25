@@ -3,7 +3,9 @@ extends Node3D
 ## Plays clips stretched to the ticks of the rules, flashes and holds the weapon.
 ## The rules never wait for an animation.
 
-const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
+## Whole sets on the skeleton of the hero (art/make_models.py, armor_set). A set covers the pieces with the same names.
+const SETS: Dictionary[int, String] = {Rarity.LEGENDARY: "res://assets/models/set_lava.glb"}
+const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 ## Share of the loop where the left foot lands. The right one lands half a loop later.
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
@@ -28,6 +30,8 @@ var _frozen: bool = false
 var _weapon_rarity: int = 0
 var _is_sheathed: bool = false
 var _cape: CapeCloth
+var _set: Array[MeshInstance3D] = []
+var _set_path: String = ""
 var _step_clip: StringName = &""
 var _step_half: int = 0
 
@@ -163,14 +167,47 @@ func _place_weapon() -> void:
 		weapon.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
 
 
-## Better armor adds pieces to the model: Rare, Epic and Legendary meshes. Without armor, -1.
+## The armor changes the body: some rarities have a set of their own. Without armor, -1.
 func wear(rarity: int) -> void:
-	for mesh: MeshInstance3D in _meshes:
-		if ARMOR_PIECES.has(mesh.name):
-			mesh.visible = rarity >= ARMOR_PIECES[mesh.name]
+	dress(SETS.get(rarity, "") as String if has_pieces() else "")
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
 	if _weapon != null:
 		RarityGlow.paint(_weapon, _weapon_rarity)
+
+
+func has_pieces() -> bool:
+	return _skeleton != null and _skeleton.has_node(NodePath(PIECES[0]))
+
+
+## Puts on the pieces of a set, all of them or only some. An empty path returns to the own armor of the body.
+func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
+	if path == _set_path and pieces.size() == _set.size():
+		return
+	for mesh: MeshInstance3D in _set:
+		_meshes.erase(mesh)
+		mesh.queue_free()
+	_set.clear()
+	_set_path = path
+	if path != "":
+		var source: Node = (load(path) as PackedScene).instantiate()
+		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
+			if not pieces.has(node.name):
+				continue
+			var mesh: MeshInstance3D = node as MeshInstance3D
+			mesh.name = "Set" + mesh.name
+			mesh.owner = null
+			mesh.get_parent().remove_child(mesh)
+			_skeleton.add_child(mesh)
+			mesh.skeleton = ^".."
+			_set.append(mesh)
+			_meshes.append(mesh)
+		source.free()
+	for mesh: MeshInstance3D in _meshes:
+		if PIECES.has(mesh.name):
+			mesh.visible = path == "" or not pieces.has(mesh.name)
+		elif mesh.name == &"Cape":
+			mesh.visible = path == ""
+	_set_overlay(_outline)
 
 
 func _set_overlay(material: Material) -> void:

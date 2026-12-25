@@ -21,6 +21,19 @@ func _init(p_catalog: ItemCatalog) -> void:
 	catalog = p_catalog
 
 
+## The luck owed to the player also goes to the save: closing the game does not reset it.
+func to_data() -> Dictionary:
+	return {"kills": kills, "dry_kills": dry_kills, "dry_items": dry_items, "points": legendary_points, "owes_epic": owes_epic}
+
+
+func from_data(saved: Dictionary) -> void:
+	kills = maxi(int(saved.get("kills", 0)), 0)
+	dry_kills = clampi(int(saved.get("dry_kills", 0)), 0, MAX_DRY_KILLS)
+	dry_items = clampi(int(saved.get("dry_items", 0)), 0, MAX_DRY_ITEMS)
+	legendary_points = clampi(int(saved.get("points", 0)), 0, LEGENDARY_POINTS)
+	owes_epic = bool(saved.get("owes_epic", false))
+
+
 ## Returns the item dropped by a kill, or null.
 func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstance:
 	kills += 1

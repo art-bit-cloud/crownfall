@@ -93,6 +93,24 @@ func _prepare() -> void:
 	_refresh_ways(true)
 
 
+func start_at(number: int) -> void:
+	super(number)
+	# The trail only has enemies in the first lap.
+	if wave > 1:
+		if stage() == 1:
+			wave += 1
+		_start = STAGES[stage() - 1]["back"]
+		player.respawn(_start)
+	_chest_lap = Session.chest_lap
+	_refresh_ways(true)
+
+
+## The way from where the player comes back to where the pack waits.
+func first_view() -> Vector3:
+	var goal: Vector2 = (STAGES[stage() - 1]["spawn"] as Rect2).get_center()
+	return Vector3(goal.x - player.global_position.x, 0.0, goal.y - player.global_position.z).normalized()
+
+
 func _in_world(group: StringName) -> Array[Node]:
 	return get_tree().get_nodes_in_group(group).filter(func(node: Node) -> bool: return _world.is_ancestor_of(node))
 
@@ -296,6 +314,9 @@ func _move_door(door: Dictionary, is_open: bool, at_once: bool) -> void:
 
 func _keep_player_inside() -> void:
 	var here: Vector3 = player.global_position
+	# In the first moments the map of ways is still empty and answers the origin to everything.
+	if not NavigationServer3D.map_get_closest_point_owner(get_world_3d().navigation_map, here).is_valid():
+		return
 	var way: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, here)
 	if player.is_dead() or (_flat(way).distance_to(_flat(here)) < LOST_DISTANCE and here.y > way.y - 3.0):
 		return
@@ -309,6 +330,7 @@ func _open_chest() -> void:
 	if _chest_lap == lap or _flat(player.global_position).distance_to(_flat(CHEST)) > CHEST_REACH:
 		return
 	_chest_lap = lap
+	Session.chest_lap = lap
 	effects.play_at(&"inventory_open", CHEST)
 	for i: int in CHEST_COINS:
 		drop(Pickup.Kind.GOLD, CHEST, CHEST_GOLD * lap)

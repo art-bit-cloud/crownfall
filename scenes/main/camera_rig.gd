@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if target == null:
+	if target == null or not target.has_controls:
 		return
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	_look(stick * stick_speed * delta)
@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and target != null and target.has_controls:
 		_look((event as InputEventMouseMotion).screen_relative * mouse_sensitivity)
 
 
@@ -65,6 +65,13 @@ func follow(player: Player) -> void:
 
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
+
+
+func look_to(direction: Vector3) -> void:
+	_yaw = ViewMath.facing_yaw(direction)
+	_pitch = deg_to_rad(start_pitch)
+	_place()
+	_camera.position.z = _free_distance()
 
 
 func get_view_yaw() -> float:

@@ -79,6 +79,7 @@ func _run() -> void:
 	seed(5)
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	_main.get_node("World/Arena").set("spawns_waves", false)
+	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	(_main.get_node("GUI") as CanvasLayer).visible = false
 	_side = _view(0)
