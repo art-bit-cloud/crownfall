@@ -136,7 +136,7 @@ def weigh(p, joints, tabard=None):
     return w
 
 
-def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8, hinge=False):
+def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8, hinge=False, thumb=None):
     """Lowers the arms and straightens the legs, writes the vertex groups and returns the new joints.
     hinge: the forearm follows the turn of the arm and then only straightens, so that the elbow is not twisted."""
     p = coords(ob)
@@ -178,6 +178,16 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         else:
             moved = p
         out += moved * np.asarray(weight)[:, None]
+    thumbs = {}
+    # thumb: (back, across) in degrees. It leaves the front of the hand and lies over the grip.
+    # Only the sword hand: the other one is shaped differently and its cuff would be caught.
+    for s, sign in (("r", 1),) if thumb else ():
+        q = out - np.array(placed["hand_" + s])
+        share = smooth(0.040, 0.058, q[:, 1]) * (1 - smooth(0.015, 0.035, q[:, 2])) * (q[:, 2] > -0.052) * (np.asarray(w["hand_" + s]) > 0.5)
+        thumbs[s] = share
+        r = np.array(Matrix.Rotation(math.radians(thumb[1] * sign), 3, "Y") @ Matrix.Rotation(-math.radians(thumb[0]), 3, "X"))
+        pivot = np.array((0.0, 0.05, 0.02))
+        out = out * (1 - share[:, None]) + ((q - pivot) @ r.T + pivot + np.array(placed["hand_" + s])) * share[:, None]
     # fingers close around the grip, which points forward
     for s, sign in (("r", 1), ("l", -1)):
         for step, degrees in enumerate(fingers):
@@ -186,6 +196,8 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
             reach = (p - np.array(j["hand"]) * (sign, 1, 1)) @ (np.array(j["hand"] - j["wrist"]) * (sign, 1, 1))
             reach = reach / (j["hand"] - j["wrist"]).length
             bend = smooth(0.015 + 0.05 * step, 0.045 + 0.05 * step, reach) * (np.asarray(w["hand_" + s]) > 0.5)
+            if s in thumbs:
+                bend = bend * (1 - thumbs[s])
             r = np.array(Matrix.Rotation(math.radians(degrees * sign), 3, "Y"))
             out = out * (1 - bend[:, None]) + ((out - center) @ r.T + center) * bend[:, None]
     ground = out[:, 2].min()
@@ -200,6 +212,28 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
     placed.update({"hips": j["hip"] * 1.0, "spine": j["spine"], "head": Vector((0, j["neck"].y, j["neck"].z)), "tabard": Vector((0, 0.08, joints["hip"][2]))})
     placed["hips"].x = 0
     return {k: Vector((v.x, v.y, v.z - ground)) for k, v in placed.items()}
+
+
+def close_elbows(ob, joints, cuff=0.86, sleeve=1.14):
+    """Before the pose: the mouth of the bracer gets narrower and the sleeve above it thicker, so that one goes into the other
+    without a step at the elbow."""
+    p = coords(ob)
+    j = {k: np.array(v, float) for k, v in joints.items()}
+    for sign in (1, -1):
+        m = p * np.array((sign, 1, 1))
+        inside = (m[:, 0] > j["elbow"][0] - 0.12) & (m[:, 2] > j["elbow"][2] - 0.16) & (m[:, 2] < j["elbow"][2] + 0.17)
+        for start, end, scale, low, high in ((j["elbow"], j["wrist"], cuff, -0.035, 0.11), (j["elbow"], j["shoulder"], sleeve, 0.0, 0.10)):
+            axis = (end - start) / np.linalg.norm(end - start)
+            along = (m - start) @ axis
+            center = start + np.outer(along, axis)
+            top = (low + high) / 2 if scale > 1 else low + 0.03
+            share = smooth(low - 0.01, top, along) * (1 - smooth(top, high, along)) * inside
+            far = np.linalg.norm(m - center, axis=1)
+            share *= far < (0.075 if scale > 1 else 0.2)
+            m = center + (m - center) * (1 + (scale - 1) * share)[:, None]
+        p = np.where((p[:, 0] * sign > 0)[:, None], m * np.array((sign, 1, 1)), p)
+    ob.data.vertices.foreach_set("co", p.ravel())
+    ob.data.update()
 
 
 def light(ob, boxes):

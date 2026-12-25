@@ -5,6 +5,8 @@ extends Node3D
 
 const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
 const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
+## Inside the right fist: the weapon can turn there without bending the wrist.
+const HAND: String = "grip_r"
 ## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
 const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
 const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
@@ -97,7 +99,7 @@ func hold(weapon_scene: PackedScene, rarity: int = 0) -> void:
 		_weapon = null
 	if _skeleton == null or weapon_scene == null:
 		return
-	_weapon = attach("hand_r", weapon_scene.instantiate() as Node3D)
+	_weapon = attach(HAND, weapon_scene.instantiate() as Node3D)
 	RarityGlow.paint(_weapon, rarity)
 	_place_weapon()
 	_weapon_rarity = rarity
@@ -115,7 +117,7 @@ func _place_weapon() -> void:
 	if _weapon == null:
 		return
 	var holder: BoneAttachment3D = _weapon as BoneAttachment3D
-	holder.bone_name = "spine" if _is_sheathed else "hand_r"
+	holder.bone_name = "spine" if _is_sheathed else HAND
 	var rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone(holder.bone_name))
 	var weapon: Node3D = holder.get_child(0) as Node3D
 	if _is_sheathed:

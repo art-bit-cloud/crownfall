@@ -26,6 +26,10 @@ func _run() -> void:
 	await _shot("combat_front", Vector3(-1.1, 1.5, 4.4), 60)
 	# the angle of the photo of reference
 	await _shot("combat_photo", Vector3(-0.35, 1.0, 5.0), 5)
+	_camera.fov = 13.0
+	await _shot("combat_hand", Vector3(-0.35, 1.0, 5.0), 2, Vector3(-0.35, 1.2, 0))
+	await _shot("combat_hand_out", Vector3(-4.6, 1.2, 1.6), 2, Vector3(-0.3, 1.2, 0))
+	_camera.fov = 34.0
 	await _shot("combat_side", Vector3(4.4, 1.6, 0.6), 5)
 	await _shot("combat_back", Vector3(1.6, 1.9, -4.2), 5)
 	_press()
@@ -63,12 +67,12 @@ func _press() -> void:
 	Input.action_release(&"stance")
 
 
-func _shot(file: String, from: Vector3, ticks: int) -> void:
+func _shot(file: String, from: Vector3, ticks: int, aim: Vector3 = Vector3(0, 1.1, 0)) -> void:
 	for i: int in ticks:
 		await physics_frame
 		if paused:
 			_main.get("pause_menu").call("set_paused", false)
 		_camera.make_current()
-		_camera.look_at_from_position(_player.global_position + from, _player.global_position + Vector3(0, 1.1, 0))
+		_camera.look_at_from_position(_player.global_position + from, _player.global_position + aim)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://build/captures/s_%s.png" % file)

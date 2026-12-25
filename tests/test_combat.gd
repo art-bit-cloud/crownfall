@@ -282,7 +282,7 @@ func test_stance_key_puts_the_sword_away_and_an_attack_draws_it() -> void:
 	await _open()
 	var player: Player = _arena.player
 	var holder: BoneAttachment3D = player.visual._weapon as BoneAttachment3D
-	check(player.is_armed and holder.bone_name == "hand_r", "starts with the sword in the hand")
+	check(player.is_armed and holder.bone_name == CharacterVisual.HAND, "starts with the sword in the hand")
 	await _press(&"stance")
 	await wait_ticks(1)
 	check(not player.is_armed, "relaxed")
@@ -292,11 +292,11 @@ func test_stance_key_puts_the_sword_away_and_an_attack_draws_it() -> void:
 	check((player.visual._weapon as BoneAttachment3D).bone_name == "spine", "another sword also goes to the back")
 	await _press(&"stance")
 	await wait_ticks(Player.DRAW_TICKS + 2)
-	check(player.is_armed and (player.visual._weapon as BoneAttachment3D).bone_name == "hand_r", "drawn again")
+	check(player.is_armed and (player.visual._weapon as BoneAttachment3D).bone_name == CharacterVisual.HAND, "drawn again")
 	await _press(&"stance")
 	await wait_ticks(Player.SHEATHE_TICKS + 2)
 	await _press(&"attack")
 	await wait_ticks(1)
 	check(player.state == Player.State.ATTACK and player.is_armed, "the attack comes at once")
-	check((player.visual._weapon as BoneAttachment3D).bone_name == "hand_r", "with the sword in the hand")
+	check((player.visual._weapon as BoneAttachment3D).bone_name == CharacterVisual.HAND, "with the sword in the hand")
 	await _close()
