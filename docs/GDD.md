@@ -2,7 +2,7 @@
 
 Fonte única de verdade do projeto. Se um estudo em `docs/estudos/` disser outra coisa, vale este arquivo.
 
-**Como ler os números:** todos são **ponto de partida para teste**. Nada foi jogado ainda. As marcas são:
+**Como ler os números:** todos são **ponto de partida para teste**. Nenhuma pessoa testou os números ainda; o que foi medido por robô está na seção 12. As marcas são:
 
 - **[Fato]**: tem fonte no fim.
 - **[Conta]**: calculado ou simulado nesta revisão, sobre premissas declaradas.
@@ -60,6 +60,7 @@ Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
 | Mover / câmera | WASD / mouse | Analógicos |
+| Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | X |
 | Giro | Botão direito | RT |
 | Investida (libera no nível 2) | Q | RB |
@@ -70,7 +71,7 @@ Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
-Sem pulo, corrida, bloqueio, mana, vigor ou trava de alvo.
+Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, mana, vigor ou trava de alvo.
 
 ### Ações do jogador (em ticks)
 
@@ -85,8 +86,8 @@ Sem pulo, corrida, bloqueio, mana, vigor ou trava de alvo.
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
 - **Esquiva:** 18 ticks, 4,5 m, invencível nos ticks 1 a 14, recarga de 45 ticks contada do início. Cancela tudo e atravessa inimigos comuns.
-- **Buffer:** uma vaga, 10 ticks, o último comando vence.
-- **Movimento:** 6 m/s, giro quase imediato.
+- **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
+- **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
 - **Pausa de impacto:** 2 ticks nos golpes 1 e 2; 4 no golpe 3, nas habilidades e no crítico. Uma vez por ataque, com contador próprio.
 - **Câmera lenta:** só na morte do chefe (0,5 s). É o único uso de `Engine.time_scale`.
@@ -95,6 +96,7 @@ Sem pulo, corrida, bloqueio, mana, vigor ou trava de alvo.
 
 ### Mira assistida
 
+0. **Vista de cima com mouse:** a direção é a do cursor no chão. Em terceira pessoa e no controle, é a do movimento.
 1. Com direção apertada: inimigos a até 4,5 m e 60° dessa direção. Sem direção: o mais próximo, dando preferência aos que estão na tela.
 2. Descartar quem está atrás de parede.
 3. Menor nota vence: `0.7 * angulo/60 + 0.3 * distancia/4.5`, com 0,15 de vantagem para o alvo atual. Sem direção, só a distância conta.
@@ -111,7 +113,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 - Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
-- **Vista de cima (teste do M0):** ângulo fixo de -55°, 14 m de distância, sem girar e sem colisão. Tecla C ou apertar o analógico direito troca as câmeras. Campo de visão de 60° nas duas.
+- **Vista de cima (padrão provisório):** ângulo fixo de -55°, 10,5 m de distância, sem girar e sem colisão. Tecla C ou apertar o analógico direito troca as câmeras. Campo de visão de 60° nas duas. **A escolha da câmera continua aberta**: as duas ficam no jogo até o usuário decidir.
 
 ## 5. Progressão
 
@@ -341,7 +343,7 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Campo | Valor |
 |---|---|
 | Vida / velocidade | 300 / 4,0 m/s |
-| Pancada | Alcance 1,8 m; aviso 36, ativo 7, recuperação 48 ticks; dano 40 |
+| Pancada | Alcance 1,8 m, começa a até 2,0 m do jogador; aviso 36, ativo 7, recuperação 48 ticks; dano 40 |
 | Reação | Interrompida por todo golpe; arremessada na morte |
 
 ### Lança-Brasa (comum, à distância)
@@ -386,6 +388,7 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Estados: `IDLE, CHASE, WAIT, ATTACK, HURT, RETURN, DEAD`. Chefe soma `INTRO` e `PHASE_CHANGE`.
 - `EncounterDirector`: capacidade 3; golpe comum custa 1, pesado custa 2; 15 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
 - Percepção só por distância; quando um percebe, o bando todo vem.
+- O bando nasce em três grupos, em lados diferentes, e cada inimigo tem um lugar no círculo em volta do jogador. Vindo todo junto, um golpe pegava o bando inteiro.
 - Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
 - Malha de navegação estática; novo caminho a cada 15 ticks no máximo, escalonado; inimigos se repelem por código simples, sem avoidance.
 
@@ -452,7 +455,27 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 **Orçamento:** 60 FPS em 1080p, 12 inimigos ativos, até 30 itens no chão, 1.000 draw calls, 500 mil triângulos. Medir no `.exe`.
 
+### Sala de teste do M2 ao M4
+
+- Bandos sem fim. A cada 8 bandos, o Perigo sobe 1 e o bando ganha 1 inimigo: de 7 até 10.
+- Dentro dos 8, vida x1 / x1,4 / x1,8 e dano x1 / x1,2 / x1,4, como os trechos do mapa.
+- Item da mochila que deixa de ser melhor depois de uma troca vira ouro na hora.
+
+**Medido em 25/12/2026, sem gente jogando:**
+
+- `tests/sim_fight.gd`: um robô com mira boa derruba o bando em 6 s (mediana de 96 bandos; o mais lento, 11 s) e quase não se fere (pior caso, 16% da vida). A meta de 8 a 15 s é para pessoas: **falta medir com gente**. Se ficar fácil, mexer primeiro no dano ou no aviso da Ossada, uma variável por vez.
+- `tests/sim_loot.gd`, 4.000 jogadores, só inimigos comuns (sem cofres, chefe, elites, reforço e cartas): 11,5 itens e 9,7 melhorias na volta 1; 10,5 e 7,8 na volta 2; 12,5 e 5,9 na volta 5. Nunca mais de 8 mortes sem item.
+- `RPG.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: mediana 1,4 ms, p95 2,0 ms por quadro, 424 draw calls e 1,5 milhão de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
+
 ## 13. Arte, som e assets a baixar
+
+**Direção de arte (pedido do usuário em 25/12/2026):** fantasia sombria e séria. Armaduras negras gravadas, frisos dourados, chifres, veios de luz e capa vermelha, na linha das imagens que ele enviou, sem copiar nomes, personagens ou arte de outros jogos. Isto troca o low poly bem-humorado.
+
+- **Modelos próprios**, feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. Música e efeitos sonoros continuam valendo.
+- **Armadura visível:** o herói ganha peças conforme a raridade da armadura equipada (comum, raro, épico, lendário), e o brilho segue a cor da raridade.
+- **Andar e correr** recriados quadro a quadro a partir dos dois vídeos do usuário. O osso do pé existe para o calcanhar tocar primeiro e a ponta empurrar.
+- **Cenário:** portão, castelo ao longe, estátuas, pilares, muros com estandartes, árvores secas, escombros e velas. O símbolo do chão é de latão e não brilha.
+- **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
 
 Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
 
@@ -481,7 +504,7 @@ O chefe é um esqueleto ampliado, com coroa, material próprio e arma grande: o 
 - tarefas em rodízio e criatura do tesouro que foge
 - mais afixos de Capataz e inimigo com escudo
 - segunda área e segundo chefe
-- segundo tipo de arma e armadura visível
+- segundo tipo de arma
 - mais cartas, vários saves, tradução e lightmap
 
 **Cortado de vez:**
@@ -518,6 +541,8 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 
 **M0:** implementado em 25/12/2026. Falta a dupla testar o `.exe` com um controle de verdade, abrir em um PC sem Godot e escolher a câmera.
 
+**M1 a M4:** implementados em 25/12/2026 e cobertos por testes automáticos. O M3 virou arte própria no Blender em vez do Knight da KayKit. **Falta testar com gente:** se a pessoa quer outro bando, se entende o cartão em 2 s, se repete por vontade própria e quanto tempo leva para derrubar um bando. Provisório: um só tipo de inimigo, sons sintetizados e interface simples.
+
 **Exportação:** **[Fato]** exige os modelos de exportação [4]. Em cada PC, rodar uma vez `tools/install_export_templates.ps1`; depois, `tools/build.ps1` testa e gera `build/RPG.exe`.
 
 ## 16. Riscos
@@ -535,9 +560,9 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 
 Enquanto não houver resposta, vale a recomendação.
 
-1. **Tema e tom:** fantasia low poly bem-humorada, "O Rei Migalha". Alternativa: fantasia séria, com os mesmos sistemas. Responder antes do M8.
-2. **Câmera:** o usuário escolheu testar as duas (terceira pessoa alta e livre, e vista de cima fixa). O M0 entrega ambas, trocáveis por tecla; a dupla decide jogando, **antes do M1**. A seção 4 descreve a terceira pessoa; se a vista de cima vencer, revisar mira e mapa.
-3. **Baixar os assets da seção 13:** todos gratuitos. Autorizar antes do M3.
+1. **Tema e tom:** o visual já é fantasia sombria (seção 13). Falta decidir se a história e o nome "O Rei Migalha" continuam bem-humorados. Responder antes do M8.
+2. **Câmera:** o usuário escolheu testar as duas (terceira pessoa alta e livre, e vista de cima fixa). O M0 entrega ambas, trocáveis por tecla; a escolha continua aberta. Enquanto isso, a vista de cima é o padrão provisório. A seção 4 descreve a terceira pessoa; se a vista de cima vencer, revisar mira e mapa.
+3. **Baixar músicas e efeitos da seção 13:** todos gratuitos. Os modelos não são mais necessários.
 4. **Modelos de exportação do Godot 4.8:** instalados neste PC em 25/12/2026.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
 6. **Nome do jogo:** pode esperar, mas a pasta de save precisa de um nome fixo antes do M5.

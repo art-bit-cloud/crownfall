@@ -168,6 +168,11 @@ RUN = [
 ]
 
 
+# share of the triangles kept: the budget is 500 thousand on screen
+FEWER = {"hero": 0.40, "skeleton": 0.22, "armor": 0.25, "gate": 0.35, "wall": 0.22, "pillar": 0.5, "statue": 0.12, "rubble": 0.3,
+         "candles": 0.3, "tree": 0.35, "brazier": 0.5}
+
+
 # --- characters -------------------------------------------------------------
 
 def forge():
@@ -185,7 +190,7 @@ def hero():
     reset()
     kit = forge()
     base = kit["make_base"]()
-    parts = [base.build()] + [kit["make_" + name]().build([base]) for name in ("rare", "epic", "legendary")]
+    parts = [base.build(keep=FEWER["hero"])] + [kit["make_" + name]().build([base]) for name in ("rare", "epic", "legendary")]
     arm = rig(*parts)
 
     guard = {"arm_r": (28, 14, 0), "fore_r": (52, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (8, -12, 0), "fore_l": (35, 0, 0)}
@@ -258,7 +263,7 @@ def hero():
 
 def skeleton():
     reset()
-    arm = rig(forge()["make_skeleton"]().build())
+    arm = rig(forge()["make_skeleton"]().build(keep=FEWER["skeleton"]))
 
     guard = {"arm_r": (25, 18, 0), "fore_r": (60, 0, 0), "arm_l": (45, -14, 0), "fore_l": (55, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0)}
     clip(arm, "idle", {
@@ -288,10 +293,6 @@ def skeleton():
 
 
 # --- items: grip at the origin, blade toward +Y, edge up (Z) ----------------
-
-# share of the triangles kept in models that repeat or stay far
-FEWER = {"statue": 0.18, "rubble": 0.5}
-
 
 def gear(name):
     reset()

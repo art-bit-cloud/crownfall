@@ -480,11 +480,6 @@ class Part:
         mesh.color_attributes.active_color = layer
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
-        if keep < 1.0:
-            obj.modifiers.new("Fewer", "DECIMATE").ratio = keep
-            bpy.context.view_layer.objects.active = obj
-            bpy.ops.object.modifier_apply(modifier="Fewer")
-            return obj
         groups = {}
         for i, w in enumerate(self.weights):
             for bone, x in w.items():
@@ -494,6 +489,10 @@ class Part:
             group = obj.vertex_groups.new(name=bone)
             for x, ids in table.items():
                 group.add(ids, x, "REPLACE")
+        if keep < 1.0:
+            obj.modifiers.new("Fewer", "DECIMATE").ratio = keep
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.modifier_apply(modifier="Fewer")
         return obj
 
     def _occlusion(self, mesh, occluders, rays=14, reach=0.16):
