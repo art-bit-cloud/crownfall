@@ -21,6 +21,10 @@ func _ready() -> void:
 	player.landed_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.12 if heavy else 0.04))
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
 	hud.setup(player, arena)
+	if Bench.is_wanted():
+		var bench: Bench = Bench.new()
+		bench.arena = arena
+		add_child(bench)
 	inventory_screen.effects = arena.effects
 	pause_menu.toggled.connect(_update_mouse)
 	inventory_screen.toggled.connect(_update_mouse)

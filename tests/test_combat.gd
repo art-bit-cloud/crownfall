@@ -250,3 +250,29 @@ func test_aim_assist() -> void:
 	check_near(AimAssist.lunge_distance(4.5), 2.0, 0.001, "lunge limit")
 	check_near(AimAssist.lunge_distance(2.0), 0.5, 0.001, "stops at 1.5 m")
 	check_near(AimAssist.lunge_distance(-1.0), 0.4, 0.001, "no target")
+
+
+func test_mashing_a_cooling_spin_does_not_stop_the_attack() -> void:
+	await _open()
+	_dummy(Vector3(0, 0.05, -1.5))
+	_arena.player.spin_ticks = 200
+	Input.action_press(&"attack")
+	await wait_ticks(2)
+	for i: int in 12:
+		await _press(&"spin")
+		await wait_ticks(4)
+	check(_arena.player.spin_ticks > 0, "spin stays on cooldown")
+	check(_arena.player.state == Player.State.ATTACK and _arena.player._combo_index != 1, "the combo goes on")
+	await _close()
+
+
+func test_walk_key_walks() -> void:
+	await _open()
+	Input.action_press(&"move_right")
+	await wait_ticks(20)
+	check_near(_arena.player.velocity.length(), _arena.player.speed, 0.1, "runs")
+	Input.action_press(&"walk")
+	await wait_ticks(20)
+	check_near(_arena.player.velocity.length(), _arena.player.speed * Player.WALK_FACTOR, 0.1, "walks")
+	Input.action_release(&"walk")
+	await _close()

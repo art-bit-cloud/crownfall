@@ -186,9 +186,11 @@ func _count_down() -> void:
 
 
 ## One slot, last command wins. Holding attack repeats it.
+## A command that is far from ready does not take the slot, so mashing it never stops the attack.
 func _read_buffer() -> void:
 	for action: StringName in [&"attack", &"spin", &"dodge"]:
-		if Input.is_action_just_pressed(action):
+		var wait: int = spin_ticks if action == &"spin" else (_dodge_cooldown if action == &"dodge" else 0)
+		if Input.is_action_just_pressed(action) and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = BUFFER_TICKS + 1
 	if _buffered == &"" and Input.is_action_pressed(&"attack"):

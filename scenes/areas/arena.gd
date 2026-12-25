@@ -13,6 +13,8 @@ const WAVES_PER_DANGER: int = 8
 const FIRST_WAIT_TICKS: int = 90
 const NEXT_WAIT_TICKS: int = 150
 const RESPAWN_TICKS: int = 150
+const GROUPS: int = 3
+const GROUP_RADIUS: float = 2.2
 const SAFE_RADIUS: float = 7.0
 const HALF_SIZE: float = 15.0
 
@@ -106,7 +108,7 @@ func _start_wave() -> void:
 	Session.danger = wave_danger(wave)
 	effects.play(&"wave")
 	wave_started.emit(wave)
-	# The pack comes from one side, away from the player.
+	# The pack comes from three sides, so that somebody is always behind the player.
 	var side: float = randf() * TAU
 	for attempt: int in 12:
 		if _spot(side).distance_to(player.global_position) >= SAFE_RADIUS:
@@ -114,9 +116,11 @@ func _start_wave() -> void:
 		side += TAU / 12.0
 	var size: int = mini(PACK_SIZE + (wave - 1) / WAVES_PER_DANGER, 10)
 	for i: int in size:
-		var ring: float = 0.0 if i == 0 else (1.5 if i < 5 else 2.9)
-		var around: Vector3 = Vector3(ring, 0.0, 0.0).rotated(Vector3.UP, i * 1.6)
-		spawn_enemy(_free_place(_spot(side) + around))
+		var group: Vector3 = _spot(side + TAU / GROUPS * (i % GROUPS))
+		var around: Vector3 = Vector3(GROUP_RADIUS, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)
+		var enemy: Enemy = spawn_enemy(_free_place(group + around))
+		if enemy != null:
+			enemy.seat = TAU * i / size
 
 
 func _spot(angle: float) -> Vector3:

@@ -23,6 +23,8 @@ var director: EncounterDirector
 var effects: Effects
 var health_mult: float = 1.0
 var damage_mult: float = 1.0
+## Side of the player where this enemy waits, in radians. The pack shares the circle.
+var seat: float = randf() * TAU
 
 var _state_ticks: int = 0
 var _slot_ticks: int = 0
@@ -156,9 +158,11 @@ func _approach(delta: float) -> void:
 	var is_waiting: bool = distance < data.preferred_range + 1.2
 	if is_waiting != (state == State.WAIT):
 		_change_state(State.WAIT if is_waiting else State.CHASE)
-	# Circles around the player, so nobody stands still.
-	var side: Vector3 = (-toward).rotated(Vector3.UP, 0.45 * _strafe)
-	_walk_to(player.global_position + side * data.preferred_range, data.speed * (0.5 if is_waiting else 1.0), delta)
+	# Goes around the player to its own side, then keeps circling slowly, so nobody stands still.
+	seat += _strafe * 0.3 * delta
+	var now: float = atan2(-toward.z, -toward.x)
+	var next: float = now + clampf(angle_difference(now, seat), -0.8, 0.8)
+	_walk_to(player.global_position + Vector3(cos(next), 0.0, sin(next)) * data.preferred_range, data.speed * (0.7 if is_waiting else 1.0), delta)
 	_face(toward, 8.0 * delta)
 	if is_waiting and is_on_wall():
 		_strafe = -_strafe

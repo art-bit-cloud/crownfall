@@ -29,7 +29,7 @@ MATERIALS = {
     "stone_dark": ((0.115, 0.11, 0.12), 0.0, 0.85, "stone", 1.1, 1.0),
     "bark": ((0.075, 0.062, 0.055), 0.0, 0.9, "stone", 0.5, 1.5),
     "iron": ((0.10, 0.10, 0.11), 1.0, 0.45, "metal", 0.35, 1.0),
-    "flame": ((1.0, 0.45, 0.10), 0.0, 0.4, None, 1.0, 0.0),
+    "flame": ((1.0, 0.68, 0.30), 0.0, 0.4, None, 1.0, 0.0),
     "life": ((0.15, 0.85, 0.30), 0.0, 0.4, None, 1.0, 0.0),
     "void": ((0.004, 0.004, 0.006), 0.0, 0.9, None, 1.0, 0.0),
     "glow": ((0.55, 0.75, 1.0), 0.0, 0.4, None, 1.0, 0.0),
@@ -130,7 +130,7 @@ def material(name):
     node.inputs["Roughness"].default_value = rough
     mat.diffuse_color = (*color, 1)
     if name in ("glow", "soul", "flame", "life"):
-        node.inputs["Emission Color"].default_value = {"glow": (0.1, 0.35, 1.0, 1), "soul": (0.05, 0.60, 1.0, 1), "flame": (1.0, 0.27, 0.03, 1), "life": (0.05, 0.9, 0.2, 1)}[name]
+        node.inputs["Emission Color"].default_value = {"glow": (0.1, 0.35, 1.0, 1), "soul": (0.05, 0.60, 1.0, 1), "flame": (1.0, 0.55, 0.16, 1), "life": (0.05, 0.9, 0.2, 1)}[name]
         node.inputs["Emission Strength"].default_value = 3.0
     if texture is None:
         return mat
