@@ -1,0 +1,7 @@
+.godot/
+.import/
+/build/
+/android/
+*.tmp
+*.blend1
+export_credentials.cfg
