@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## Surrounds the player, waits for a slot, warns and strikes. The data says how each kind fights.
 
 signal died(enemy: Enemy)
+signal spoke(voice: String, line: StringName)
 
 enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR }
 
@@ -69,6 +70,7 @@ func _ready() -> void:
 	visual.play(&"idle")
 	effects.play_at(&"enemy_spawn", global_position)
 	effects.arrival(global_position, data.height * 0.45)
+	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
 	if data.is_elite:
@@ -111,6 +113,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+
+
+func speak(moment: String) -> void:
+	if data.voice != "":
+		spoke.emit(data.voice, Speech.pick(data.voice, moment))
 
 
 func is_alive() -> bool:
@@ -385,6 +392,7 @@ func _on_died() -> void:
 	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
 	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	effects.play_at(data.sound_death, global_position)
+	speak("DEATH")
 	died.emit(self)
 
 

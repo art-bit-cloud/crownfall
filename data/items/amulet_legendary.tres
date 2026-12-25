@@ -6,7 +6,6 @@
 [resource]
 script = ExtResource("1")
 id = &"amulet_legendary"
-display_name = &"ITEM_AMULET_LEGENDARY"
 slot = 2
 blade = 0
 legendary = true

@@ -6,6 +6,7 @@ signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal player_fell
 signal boss_came(king: King)
+signal enemy_spoke(voice: String, line: StringName)
 signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
@@ -136,6 +137,7 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
 			Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
 	_enemies.add_child(enemy)
 	return enemy
 

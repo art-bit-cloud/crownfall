@@ -6,7 +6,6 @@
 [resource]
 script = ExtResource("1")
 id = &"sword_broad"
-display_name = &"ITEM_SWORD_BROAD"
 slot = 0
 blade = 2
 legendary = false

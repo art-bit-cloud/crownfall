@@ -10,6 +10,7 @@ var effects: Effects
 @onready var _equipped: HBoxContainer = %Equipped
 @onready var _bag_title: Label = %BagTitle
 @onready var _bag: GridContainer = %Bag
+@onready var _story: Label = %Story
 @onready var _best_button: Button = %BestButton
 @onready var _close_button: Button = %CloseButton
 
@@ -52,6 +53,7 @@ func _refresh() -> void:
 		cell.pressed.connect(_on_item_pressed.bind(item))
 		_bag.add_child(cell)
 	_best_button.disabled = bag.is_empty()
+	_tell(Session.inventory.equipped[ItemData.Slot.WEAPON])
 
 
 func _cell(item: ItemInstance, note: String, cell_size: Vector2) -> Button:
@@ -61,8 +63,11 @@ func _cell(item: ItemInstance, note: String, cell_size: Vector2) -> Button:
 	if item == null:
 		cell.text = "%s\n%s" % [note, tr(&"EMPTY")]
 		return cell
-	cell.text = "%s\n%s\n%s" % [note, tr(item.data.display_name), tr(&"POWER") % item.power]
+	cell.text = "%s\n%s\n%s" % [note, tr(item.name_key()), tr(&"POWER") % item.power]
 	cell.add_theme_color_override(&"font_color", Rarity.COLORS[item.rarity])
+	cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cell.focus_entered.connect(_tell.bind(item))
+	cell.mouse_entered.connect(_tell.bind(item))
 	var icon: RarityIcon = RarityIcon.new()
 	icon.rarity = item.rarity
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,6 +75,10 @@ func _cell(item: ItemInstance, note: String, cell_size: Vector2) -> Button:
 	icon.size = Vector2(30, 30)
 	cell.add_child(icon)
 	return cell
+
+
+func _tell(item: ItemInstance) -> void:
+	_story.text = "%s: %s" % [tr(item.name_key()), tr(item.story_key())]
 
 
 func _on_item_pressed(item: ItemInstance) -> void:

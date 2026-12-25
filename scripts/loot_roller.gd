@@ -66,6 +66,6 @@ func roll_item(level: int, inventory: Inventory, lowest_rarity: int = Rarity.COM
 			rarity += 1
 	var options: Array[ItemData] = catalog.options(slot, rarity == Rarity.LEGENDARY)
 	var item: ItemInstance = ItemInstance.new(options[rng.randi() % options.size()], rarity,
-			Formulas.item_power(level, rarity, quality))
+			Formulas.item_power(level, rarity, quality), rng.randi() % ItemInstance.LOOKS)
 	dry_items = 0 if inventory.gain(item) > 0 else dry_items + 1
 	return item

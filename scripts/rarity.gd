@@ -6,6 +6,7 @@ enum { COMMON, RARE, EPIC, LEGENDARY }
 
 const WEIGHTS: Array[float] = [76.0, 21.7, 2.0, 0.3]
 const NAMES: Array[StringName] = [&"RARITY_COMMON", &"RARITY_RARE", &"RARITY_EPIC", &"RARITY_LEGENDARY"]
+const KEYS: Array[String] = ["COMMON", "RARE", "EPIC", "LEGENDARY"]
 const SOUNDS: Array[StringName] = [&"drop_common", &"drop_rare", &"drop_epic", &"drop_legendary"]
 const COLORS: Array[Color] = [
 	Color(0.93, 0.93, 0.9), Color(0.25, 0.58, 1.0), Color(0.72, 0.32, 1.0), Color(1.0, 0.8, 0.16),

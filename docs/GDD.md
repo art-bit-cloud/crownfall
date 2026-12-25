@@ -469,7 +469,7 @@ Main
 
 | Recurso | Campos |
 |---|---|
-| `ItemData` | `id`, `display_name`, `slot`, `blade`, `icon`, `scene`, `legendary_power` |
+| `ItemData` | `id`, `slot`, `blade`, `icon`, `scene`, `legendary_power` (o nome vem do sorteio, ver Textos) |
 | `ItemInstance` (não é `.tres`) | `data`, `rarity`, `power` |
 | `AttackData` (jogador e inimigos) | `animation`, `startup_ticks`, `active_ticks`, `recovery_ticks`, `chain_from`, `move_from`, `damage`, `shape`, `radius`, `arc_deg`, `knockback`, `hit_stop`, `cooldown_ticks`, `cost`, `min_range`, `max_range`, `min_phase` |
 | `EnemyData` | `max_health`, `speed`, `aggro_range`, `preferred_range`, `xp`, `gold`, `attacks`, `drop_table` |
@@ -518,6 +518,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Ações do herói (etapa 2, 25/12/2026):** o mesmo arquivo faz os três golpes, o giro, o dano forte, a morte e a freada no fim da corrida. A lâmina continua cruzando a frente nos mesmos ticks e alcance, dano e tempos não mudaram. Andar e correr trocam sem perder o passo, e o corpo inclina nas curvas. A freada é só imagem: qualquer comando a interrompe. Faltam os inimigos (etapa 3).
 - **Cenário:** portão, castelo ao longe, estátuas, pilares, muros com estandartes, árvores secas, escombros e velas. O símbolo do chão é de latão e não brilha.
 - **Som** (pedidos do usuário em 25/12/2026: trilha épica medieval, efeitos pesados, dano no estilo MMORPG e bola de fogo). `tools/import_sounds.js` copia o pacote e escreve `scripts/sound_bank.gd`; `scripts/sounds.gd` toca os efeitos, os dos inimigos vindos do lugar deles; `scripts/music.gd` troca as músicas: calma, bandos (continua por 9 s depois do bando), chefe, vitória e derrota. Canais: Music > MusicDuck, SFX > LootHero e Ambience, UI, com limitador no fim. O lendário baixa a música em 12 dB. Depois do chefe há 9 s antes do próximo bando.
+- **Textos (25/12/2026):** nomes e descrições dos 60 itens e as 32 falas são do usuário (`art/text/textos_rpg.csv`) e ficam em `ui/text.csv`. Cada item sorteia um dos 5 nomes do seu tipo e raridade; atributos e chances não mudam. O tipo de lâmina (Leve, Pesada) aparece ao lado da raridade. As falas aparecem só na tela, sem voz: o Capataz fala ao surgir e ao morrer; o Rei fala também com metade da vida, ao vencer e, com 7 s de silêncio entre elas, em provocações e golpes fortes. A mesma fala nunca sai duas vezes seguidas.
 - **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, e círculo de runas quando um inimigo surge (verde-água) ou o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
 - **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
 

@@ -135,3 +135,27 @@ func test_session_levels_and_collects() -> void:
 	Session.equip_best()
 	check(Session.get_max_health() == 400 + 360 + 130, "armor becomes health")
 	Session.reset()
+
+
+func test_every_item_has_its_own_name_and_story() -> void:
+	var seen: Dictionary[String, bool] = {}
+	for slot: int in 3:
+		for rarity: int in 4:
+			for look: int in ItemInstance.LOOKS:
+				var item: ItemInstance = ItemInstance.new(CATALOG.options(slot, rarity == Rarity.LEGENDARY)[0], rarity, 100, look)
+				for key: StringName in [item.name_key(), item.story_key()]:
+					var text: String = TranslationServer.translate(key)
+					check(text != String(key), "%s is written" % key)
+					seen[text] = true
+	check(seen.size() == 120, "60 names and 60 stories, got %d" % seen.size())
+
+
+func test_every_line_is_written_and_does_not_repeat() -> void:
+	var moments: Dictionary[String, Array] = {"KING": ["ENTRANCE", "TAUNT", "STRONG", "HALF", "VICTORY", "DEATH"], "OVERSEER": ["ENTRANCE", "DEATH"]}
+	for voice: String in moments:
+		for moment: String in moments[voice]:
+			var last: StringName = &""
+			for i: int in 40:
+				var line: StringName = Speech.pick(voice, moment)
+				check(line != last and TranslationServer.translate(line) != line, "%s after %s" % [line, last])
+				last = line

@@ -11,11 +11,15 @@ const ROAR_TICKS: int = 90
 const TURN_SPEED: float = 3.0
 const FALL_TICKS: int = 60
 const GONE_TICKS: int = 260
+## Silence after any line, before a taunt or the shout of a strong blow.
+const QUIET_TICKS: int = 420
 const SLOW_SECONDS: float = 0.5
 
 var is_angry: bool = false
 
 var _rest_ticks: int = FIRST_REST_TICKS
+var _quiet_ticks: int = QUIET_TICKS
+var _has_won: bool = false
 var _recent: Array[AttackData] = []
 
 
@@ -26,11 +30,24 @@ func _ready() -> void:
 	effects.play(&"king_roar")
 
 
+func speak(moment: String) -> void:
+	super(moment)
+	_quiet_ticks = QUIET_TICKS
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	_quiet_ticks = maxi(_quiet_ticks - 1, 0)
+
+
 func _approach(delta: float) -> void:
 	var offset: Vector3 = player.global_position - global_position
 	offset.y = 0.0
 	var distance: float = offset.length()
 	if player.is_dead():
+		if not _has_won:
+			_has_won = true
+			speak("VICTORY")
 		_brake(delta, 20.0)
 		visual.play(&"idle")
 		return
@@ -47,7 +64,11 @@ func _approach(delta: float) -> void:
 			_rest_ticks = ANGRY_REST_TICKS if is_angry else REST_TICKS
 			director.claim(self, next.cost)
 			_change_state(State.ATTACK)
+			if next.heavy and _quiet_ticks == 0:
+				speak("STRONG")
 			return
+	if _quiet_ticks == 0 and _rest_ticks > ANGRY_REST_TICKS / 2:
+		speak("TAUNT")
 	if distance > data.preferred_range:
 		visual.play(&"walk")
 		_walk_to(player.global_position, data.speed, delta)
@@ -75,6 +96,7 @@ func _on_health_changed(now: int, maximum: int) -> void:
 	hurtbox.invulnerable = true
 	_change_state(State.ROAR)
 	visual.play(&"roar", ROAR_TICKS)
+	speak("HALF")
 	effects.play(&"king_enrage")
 	effects.quake(global_position, 3.0)
 	called_help.emit()

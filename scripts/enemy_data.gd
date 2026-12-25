@@ -18,6 +18,8 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 @export var is_elite: bool = false
 @export var height: float = 1.9
 @export var drops: DropTable
+## Who speaks on the screen, KING or OVERSEER. Empty is silent.
+@export var voice: String = ""
 @export_group("Sounds")
 @export var sound_windup: StringName = &"skeleton_windup"
 @export var sound_swing: StringName = &"enemy_swing"

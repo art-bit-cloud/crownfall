@@ -1,11 +1,15 @@
 class_name Hud
 extends Control
 
+const SPEECH_SECONDS: float = 3.6
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
+
 var _player: Player
 var _arena: Arena
 var _notice_time: float = 0.0
 var _message_time: float = 0.0
 var _king: King
+var _speech_time: float = 0.0
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_text: Label = %HealthText
@@ -18,6 +22,7 @@ var _king: King
 @onready var _objective: Label = %Objective
 @onready var _hint: Label = %Hint
 @onready var _message: Label = %Message
+@onready var _speech: RichTextLabel = %Speech
 @onready var _notice: Label = %Notice
 @onready var _boss_bar: ProgressBar = %BossBar
 @onready var _card: ItemCard = %ItemCard
@@ -30,6 +35,7 @@ func setup(player: Player, arena: Arena) -> void:
 	_show_health(player.health.health, player.health.max_health)
 	arena.wave_started.connect(_on_wave_started)
 	arena.boss_came.connect(_on_boss_came)
+	arena.enemy_spoke.connect(_on_enemy_spoke)
 	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
 	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
 	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
@@ -54,6 +60,8 @@ func _process(delta: float) -> void:
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
+	_speech_time -= delta
+	_speech.modulate.a = clampf(_speech_time * 2.0, 0.0, 1.0)
 	_message_time -= delta
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
 
@@ -82,9 +90,13 @@ func _on_wave_started(wave: int) -> void:
 func _on_boss_came(king: King) -> void:
 	_king = king
 	king.health.changed.connect(_show_boss_health)
-	king.called_help.connect(func() -> void: _say(tr(&"BOSS_HELP"), 2.4))
 	_show_boss_health(king.health.health, king.health.max_health)
 	_say(tr(&"BOSS_NAME"), 2.8)
+
+
+func _on_enemy_spoke(voice: String, line: StringName) -> void:
+	_speech.text = "[center][color=#ffd966]%s:[/color] %s[/center]" % [tr(VOICES[voice]), tr(line)]
+	_speech_time = SPEECH_SECONDS
 
 
 func _show_boss_health(health: int, max_health: int) -> void:

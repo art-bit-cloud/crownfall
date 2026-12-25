@@ -43,16 +43,7 @@ RARITY_COMMON,Comum
 RARITY_RARE,Raro
 RARITY_EPIC,Épico
 RARITY_LEGENDARY,Lendário
-ITEM_SWORD_BALANCED,Espada do Cobrador
-ITEM_SWORD_LIGHT,Lâmina Leve
-ITEM_SWORD_BROAD,Espadão
-ITEM_ARMOR,Colete Reforçado
-ITEM_AMULET,Amuleto da Sorte
-ITEM_SWORD_LEGENDARY,Cobrança Final
-ITEM_ARMOR_LEGENDARY,Casaco do Juro Alto
-ITEM_AMULET_LEGENDARY,Moeda do Rei
 BOSS_NAME,Rei Migalha
-BOSS_HELP,"Ladras! Ninguém toca no meu ouro!"
 BOSS_CLEARED,O Rei Migalha caiu!
 OBJECTIVE_BOSS,Derrote o Rei Migalha
 OBJECTIVE_GO,Siga para: %s
@@ -66,3 +57,158 @@ PLACE_COURT,Pátio Real
 PLACE_STAIRS,Escadaria
 PLACE_THRONE,Sala do Trono
 GATES_OPEN,Os portões se abriram!
+OVERSEER_NAME,Capataz
+BLADE_LIGHT,Leve
+BLADE_BROAD,Pesada
+ITEM_WEAPON_COMMON_1,Ferro da Ronda
+ITEM_WEAPON_COMMON_1_STORY,O cabo de couro escureceu com o suor dos vigias da muralha.
+ITEM_WEAPON_COMMON_2,Talha-Sebo
+ITEM_WEAPON_COMMON_2_STORY,Os açougueiros levaram suas lâminas quando o portão cedeu.
+ITEM_WEAPON_COMMON_3,Espada do Vau
+ITEM_WEAPON_COMMON_3_STORY,Há areia do rio sob a guarda de latão.
+ITEM_WEAPON_COMMON_4,Lâmina de Recruta
+ITEM_WEAPON_COMMON_4_STORY,A ponta ainda traz a tinta dos alvos de treino.
+ITEM_WEAPON_COMMON_5,Sabre do Celeiro
+ITEM_WEAPON_COMMON_5_STORY,O ferreiro aproveitou o aço de uma velha foice.
+ITEM_WEAPON_RARE_1,Agulha de Sal
+ITEM_WEAPON_RARE_1_STORY,A guarda de prata tem a forma das ondas que engoliram o cais.
+ITEM_WEAPON_RARE_2,Dente de Varda
+ITEM_WEAPON_RARE_2_STORY,A capitã gravou na lâmina o nome do navio que perdeu.
+ITEM_WEAPON_RARE_3,Espinho do Paço
+ITEM_WEAPON_RARE_3_STORY,Os duelistas da corte escondiam a ponta sob uma rosa de seda.
+ITEM_WEAPON_RARE_4,Fio do Carrilhão
+ITEM_WEAPON_RARE_4_STORY,Fundiram o bronze dos sinos para moldar a guarda.
+ITEM_WEAPON_RARE_5,Corte de Vidrália
+ITEM_WEAPON_RARE_5_STORY,Veios de vidro azul cruzam o aço como rios no gelo.
+ITEM_WEAPON_EPIC_1,Luto das Pontes
+ITEM_WEAPON_EPIC_1_STORY,"Na retirada, a rainha cortou as cordas com as próprias mãos."
+ITEM_WEAPON_EPIC_2,Língua do Patíbulo
+ITEM_WEAPON_EPIC_2_STORY,O algoz que a empunhava morreu por poupar um nome da lista real.
+ITEM_WEAPON_EPIC_3,Desonra de Miraval
+ITEM_WEAPON_EPIC_3_STORY,O campeão entregou esta espada aos famintos à vista de toda a corte.
+ITEM_WEAPON_EPIC_4,Véspera da Queda
+ITEM_WEAPON_EPIC_4_STORY,A lâmina repousava à mesa do rei quando os portões ruíram.
+ITEM_WEAPON_EPIC_5,Rosa do Cadafalso
+ITEM_WEAPON_EPIC_5_STORY,Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
+ITEM_WEAPON_LEGENDARY_1,Testamento da Fome
+ITEM_WEAPON_LEGENDARY_1_STORY,"Com este fio, o povo partiu o pão guardado no cofre dos reis."
+ITEM_WEAPON_LEGENDARY_2,Aurora sem Coroa
+ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a soberana fincou a espada no trono vazio."
+ITEM_WEAPON_LEGENDARY_3,A Viúva dos Estandartes
+ITEM_WEAPON_LEGENDARY_3_STORY,Os reis vencidos bordaram a bainha com fios de seus próprios mantos.
+ITEM_WEAPON_LEGENDARY_4,Fio do Último Edito
+ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que aboliu a coroa foi gravado nesta lâmina.
+ITEM_WEAPON_LEGENDARY_5,Juramento de Cinzamar
+ITEM_WEAPON_LEGENDARY_5_STORY,"Sobre este aço, os senhores do mar juraram sepultar o próprio reino."
+ITEM_ARMOR_COMMON_1,Gibão de Estopa
+ITEM_ARMOR_COMMON_1_STORY,Camadas de pano grosso cobrem as costuras abertas.
+ITEM_ARMOR_COMMON_2,Cota do Pedágio
+ITEM_ARMOR_COMMON_2_STORY,Os elos de ferro ainda cheiram a óleo de lamparina.
+ITEM_ARMOR_COMMON_3,Peitoral de Rebites
+ITEM_ARMOR_COMMON_3_STORY,"Sob a chapa, um retalho de lã amortece o atrito."
+ITEM_ARMOR_COMMON_4,Couro do Carvoeiro
+ITEM_ARMOR_COMMON_4_STORY,A fuligem das fornalhas entranhou nas dobras do couro.
+ITEM_ARMOR_COMMON_5,Couraça da Guarda
+ITEM_ARMOR_COMMON_5_STORY,O emblema do quartel foi raspado às pressas.
+ITEM_ARMOR_RARE_1,Escamas do Estuário
+ITEM_ARMOR_RARE_1_STORY,As placas de aço azulado imitam os peixes do delta.
+ITEM_ARMOR_RARE_2,Cota de Urze
+ITEM_ARMOR_RARE_2_STORY,Fios de cobre desenham ramos espinhosos sobre os ombros.
+ITEM_ARMOR_RARE_3,Gibão dos Corvos
+ITEM_ARMOR_RARE_3_STORY,Batedores do passo vestiam este couro tingido com casca de nogueira.
+ITEM_ARMOR_RARE_4,Peitoral da Vindima
+ITEM_ARMOR_RARE_4_STORY,A guilda dos vinhedos pagou em vinho pelos cachos de prata no peito.
+ITEM_ARMOR_RARE_5,Arnés de Ferrabruma
+ITEM_ARMOR_RARE_5_STORY,O armeiro marcou cada fivela com a silhueta do farol.
+ITEM_ARMOR_EPIC_1,Muralha de Veludo
+ITEM_ARMOR_EPIC_1_STORY,"Sob o aço da regente, o veludo vinho ainda guarda cortes de punhal."
+ITEM_ARMOR_EPIC_2,Luto do Porta-Estandarte
+ITEM_ARMOR_EPIC_2_STORY,A bandeira da cidade vencida serviu de forro à couraça.
+ITEM_ARMOR_EPIC_3,Cota dos Deserdados
+ITEM_ARMOR_EPIC_3_STORY,Cada exilado cedeu um elo de sua corrente para a forja.
+ITEM_ARMOR_EPIC_4,Vigília do Ossário
+ITEM_ARMOR_EPIC_4_STORY,Os guardas das criptas selaram os elmos antes de descer.
+ITEM_ARMOR_EPIC_5,Casca do Cerco
+ITEM_ARMOR_EPIC_5_STORY,Cravos do portão caído prendem as placas do comandante rebelde.
+ITEM_ARMOR_LEGENDARY_1,Manto da Cidade Morta
+ITEM_ARMOR_LEGENDARY_1_STORY,O último defensor de Ardel vestiu o brasão de cada casa extinta.
+ITEM_ARMOR_LEGENDARY_2,Pele do Trono
+ITEM_ARMOR_LEGENDARY_2_STORY,"Da cadeira de ferro do tirano, os libertos forjaram esta couraça."
+ITEM_ARMOR_LEGENDARY_3,Catedral de Aço
+ITEM_ARMOR_LEGENDARY_3_STORY,Os sinos da capital viraram placas para o peito da santa guerreira.
+ITEM_ARMOR_LEGENDARY_4,Sudário do Sol Poente
+ITEM_ARMOR_LEGENDARY_4_STORY,"Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste."
+ITEM_ARMOR_LEGENDARY_5,O Peso da Sucessão
+ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com a coroa fundida ao peito.
+ITEM_AMULET_COMMON_1,Botão de Osso
+ITEM_AMULET_COMMON_1_STORY,Um cordão de linho passa pelos furos gastos do botão.
+ITEM_AMULET_COMMON_2,Seixo da Barca
+ITEM_AMULET_COMMON_2_STORY,Os barqueiros escolhem pedras lisas na maré baixa.
+ITEM_AMULET_COMMON_3,Medalha de Estanho
+ITEM_AMULET_COMMON_3_STORY,O rosto do rei mal se distingue sob os riscos do metal.
+ITEM_AMULET_COMMON_4,Nó do Peregrino
+ITEM_AMULET_COMMON_4_STORY,Um viajante amarrou lã vermelha ao galho seco de uma oliveira.
+ITEM_AMULET_COMMON_5,Guizo sem Badalo
+ITEM_AMULET_COMMON_5_STORY,O pastor o tirou da coleira de seu cão.
+ITEM_AMULET_RARE_1,Lágrima de Breu
+ITEM_AMULET_RARE_1_STORY,Uma abelha dourada jaz presa no âmbar escuro.
+ITEM_AMULET_RARE_2,Prata do Contrabando
+ITEM_AMULET_RARE_2_STORY,O fundo falso guarda um mapa do esgoto sob o palácio.
+ITEM_AMULET_RARE_3,Flor de Ardósia
+ITEM_AMULET_RARE_3_STORY,Os mineiros de Varda talhavam estas pétalas para suas noivas.
+ITEM_AMULET_RARE_4,Olho do Faroleiro
+ITEM_AMULET_RARE_4_STORY,O vidro verde veio da lanterna que caiu no estreito.
+ITEM_AMULET_RARE_5,Selo do Despenseiro
+ITEM_AMULET_RARE_5_STORY,A espiga em relevo marcava os sacos de trigo destinados à corte.
+ITEM_AMULET_EPIC_1,Rosário dos Amotinados
+ITEM_AMULET_EPIC_1_STORY,Contas de ferro feitas com os pregos da cela do capitão.
+ITEM_AMULET_EPIC_2,Voto de Sal Negro
+ITEM_AMULET_EPIC_2_STORY,Os almirantes de Cinzamar beijaram esta pedra antes de afundar a frota.
+ITEM_AMULET_EPIC_3,Chave do Banquete
+ITEM_AMULET_EPIC_3_STORY,O cozinheiro real a usou para abrir os celeiros à multidão.
+ITEM_AMULET_EPIC_4,Coração de Varda
+ITEM_AMULET_EPIC_4_STORY,"A cidade pagou seu resgate em ouro, mas escondeu esta joia no poço."
+ITEM_AMULET_EPIC_5,Pacto dos Sem-Nome
+ITEM_AMULET_EPIC_5_STORY,Os rebeldes deixaram suas digitais na cera em vez de assinaturas.
+ITEM_AMULET_LEGENDARY_1,A Migalha de Ouro
+ITEM_AMULET_LEGENDARY_1_STORY,"No auge da fome, o rei mandou dourar o resto de pão de seu prato."
+ITEM_AMULET_LEGENDARY_2,Relíquia da Mesa Vazia
+ITEM_AMULET_LEGENDARY_2_STORY,"Do banquete que encerrou a dinastia, restou apenas este caco de louça."
+ITEM_AMULET_LEGENDARY_3,Sol debaixo da Terra
+ITEM_AMULET_LEGENDARY_3_STORY,A joia da coroação foi sepultada com os mineiros que a extraíram.
+ITEM_AMULET_LEGENDARY_4,Cinzas de uma Coroa
+ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó do trono que o povo queimou.
+ITEM_AMULET_LEGENDARY_5,O Silêncio dos Herdeiros
+ITEM_AMULET_LEGENDARY_5_STORY,"Dentro do medalhão, o retrato da família real tem os rostos raspados."
+SAY_KING_ENTRANCE_1,Quem abriu as portas do meu túmulo?
+SAY_KING_ENTRANCE_2,De joelhos. O rei ainda ocupa o trono.
+SAY_KING_ENTRANCE_3,A corte se levanta quando eu entro. Até os mortos.
+SAY_KING_ENTRANCE_4,Veio pelo pão? Chegou tarde.
+SAY_KING_TAUNT_1,Até meu carrasco tinha mãos mais firmes.
+SAY_KING_TAUNT_2,Meu povo me chamou de Migalha. Onde está meu povo?
+SAY_KING_TAUNT_3,Quer a coroa? Suba os degraus de joelhos.
+SAY_KING_TAUNT_4,Ouço seus dentes baterem daqui.
+SAY_KING_STRONG_1,Pelo peso da coroa!
+SAY_KING_STRONG_2,Cabeça no cepo!
+SAY_KING_STRONG_3,Que se cumpra a sentença!
+SAY_KING_STRONG_4,Abaixe a cabeça. Eu insisto!
+SAY_KING_HALF_1,Cuspi um dente... Ainda tenho a coroa.
+SAY_KING_HALF_2,Guardas! Onde estão meus guardas?
+SAY_KING_HALF_3,Esse osso já estava partido.
+SAY_KING_HALF_4,Eu sobrevivi ao enterro. Vou sobreviver a você.
+SAY_KING_VICTORY_1,"Enfim, uma reverência à altura."
+SAY_KING_VICTORY_2,Deixem o corpo junto aos outros pretendentes.
+SAY_KING_VICTORY_3,O trono continua meu.
+SAY_KING_VICTORY_4,Nem uma migalha pra você.
+SAY_KING_DEATH_1,Segurem a coroa... Não deixem cair.
+SAY_KING_DEATH_2,Por que ninguém se levanta?
+SAY_KING_DEATH_3,Meu trono... Era só uma cadeira.
+SAY_KING_DEATH_4,Mãe... Ainda tem pão?
+SAY_OVERSEER_ENTRANCE_1,Larguem as pás. Temos visita.
+SAY_OVERSEER_ENTRANCE_2,Aqui até os mortos batem ponto.
+SAY_OVERSEER_ENTRANCE_3,Fechem o portão. Esse fica comigo.
+SAY_OVERSEER_ENTRANCE_4,Vai cavar por vontade própria ou quer ajuda?
+SAY_OVERSEER_DEATH_1,Quem vai tocar o sino agora?
+SAY_OVERSEER_DEATH_2,A chave... está no meu cinto.
+SAY_OVERSEER_DEATH_3,Ainda falta... fechar a cova.
+SAY_OVERSEER_DEATH_4,Acabou meu turno.

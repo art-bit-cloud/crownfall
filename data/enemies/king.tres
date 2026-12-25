@@ -25,3 +25,4 @@ sound_death = &"king_death"
 sound_step = &"brute_step"
 step_pitch = 0.85
 is_armored = true
+voice = "KING"
