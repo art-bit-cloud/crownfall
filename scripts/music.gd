@@ -16,6 +16,8 @@ var _current: int = 0
 var _ambience: AudioStreamPlayer
 var _calm: Timer
 var _fades: Array[Tween] = [null, null]
+var _place_sound: StringName = &""
+var _change: Tween
 
 
 func _ready() -> void:
@@ -43,6 +45,7 @@ func follow(arena: Arena) -> void:
 	arena.wave_started.connect(func(wave: int) -> void: play(&"music_boss" if Arena.is_boss_wave(wave) else &"music_battle"))
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.player_fell.connect(play.bind(&"music_defeat", 0.4))
+	arena.place_changed.connect(func(_place: StringName, ambience: StringName) -> void: set_ambience(ambience))
 	set_ambience(&"amb_court")
 	play(&"music_camp")
 
@@ -63,10 +66,20 @@ func play(next: StringName, fade: float = FADE_SECONDS) -> void:
 
 
 func set_ambience(next: StringName) -> void:
+	if _place_sound == next:
+		return
+	_place_sound = next
 	var entry: Array = SoundBank.SONGS[next]
-	_ambience.stream = Sounds.looped(entry)
-	_ambience.volume_db = entry[1]
-	_ambience.play()
+	if _change != null:
+		_change.kill()
+	_change = create_tween()
+	if _ambience.playing:
+		_change.tween_property(_ambience, ^"volume_db", SILENCE_DB, 1.0)
+	_change.tween_callback(func() -> void:
+		_ambience.stream = Sounds.looped(entry)
+		_ambience.volume_db = SILENCE_DB
+		_ambience.play())
+	_change.tween_property(_ambience, ^"volume_db", entry[1], 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
 
 
 func _on_wave_cleared(wave: int) -> void:

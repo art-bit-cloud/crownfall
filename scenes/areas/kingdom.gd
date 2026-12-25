@@ -1,0 +1,344 @@
+class_name Kingdom
+extends Arena
+## The ring of the kingdom. Each pack waits in its own place and closes the ways out while it lives.
+## Trail, camp, forest (twice), climb, cemetery, bridge, court, back to the camp and then the throne.
+
+## Rects on X and Z. The first that holds the player is his place.
+const PLACES: Array[Dictionary] = [
+	{"name": &"PLACE_THRONE", "rect": Rect2(-62, -22, 41, 44), "mood": &"throne", "sound": &"amb_court", "step": &"footstep_stone"},
+	{"name": &"PLACE_COURT", "rect": Rect2(-24, -62, 32, 32), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone"},
+	{"name": &"PLACE_BRIDGE", "rect": Rect2(8, -52, 14, 16), "mood": &"bridge", "sound": &"amb_court", "step": &"footstep_stone"},
+	{"name": &"PLACE_CEMETERY", "rect": Rect2(22, -62, 36, 31.5), "mood": &"cemetery", "sound": &"amb_cemetery", "step": &"footstep_dirt"},
+	{"name": &"PLACE_CLIMB", "rect": Rect2(28, -30.5, 22, 17), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt"},
+	{"name": &"PLACE_FOREST", "rect": Rect2(24, -13.5, 40, 30), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt"},
+	{"name": &"PLACE_STAIRS", "rect": Rect2(-6, -30, 12, 16.5), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone"},
+	{"name": &"PLACE_CAMP", "rect": Rect2(-21, -13.5, 45, 27), "mood": &"camp", "sound": &"amb_forest", "step": &"footstep_dirt"},
+	{"name": &"PLACE_TRAIL", "rect": Rect2(-12, 13.5, 24, 40), "mood": &"trail", "sound": &"amb_forest", "step": &"footstep_dirt"},
+]
+## Each wave of a lap: its place, where it wakes up, where its enemies come from and where the player returns after a fall.
+const STAGES: Array[Dictionary] = [
+	{"place": &"PLACE_TRAIL", "wakes": Rect2(-9, 12, 18, 21), "spawn": Rect2(-4.5, 14, 9, 15), "back": Vector3(0.5, 0.1, 39)},
+	{"place": &"PLACE_FOREST", "wakes": Rect2(27, -13, 26, 27), "spawn": Rect2(27, -11, 23, 21), "back": Vector3(19, 0.1, 0)},
+	{"place": &"PLACE_FOREST", "wakes": Rect2(24, -13, 34, 29), "spawn": Rect2(27, -11, 23, 21), "back": Vector3(19, 0.1, 0)},
+	{"place": &"PLACE_CLIMB", "wakes": Rect2(32, -29, 12, 13), "spawn": Rect2(34, -29.5, 8, 13), "back": Vector3(38, 0.1, -9)},
+	{"place": &"PLACE_CEMETERY", "wakes": Rect2(24.5, -58, 29.5, 23.5), "spawn": Rect2(27, -53, 22, 18), "back": Vector3(38, 2.6, -28)},
+	{"place": &"PLACE_BRIDGE", "wakes": Rect2(9, -48, 11.5, 8), "spawn": Rect2(9, -47, 12, 6), "back": Vector3(25.5, 3.1, -44)},
+	{"place": &"PLACE_COURT", "wakes": Rect2(-20, -58, 25, 25.5), "spawn": Rect2(-16, -51, 20, 17), "back": Vector3(12, 3.1, -44)},
+	{"place": &"PLACE_THRONE", "wakes": Rect2(-58, -18, 32, 36), "spawn": Rect2(-48, -3, 6, 6), "back": Vector3(-17.5, 0.1, 0)},
+]
+## Curtains of mist: position, turn, width, the wave that opens each one and the waves that close it.
+const CURTAINS: Array[Dictionary] = [
+	{"at": Vector3(0, 0, 13.4), "turn": 0.0, "width": 13.0, "after": 1, "locks": [1]},
+	{"at": Vector3(15.5, 0, 0), "turn": 90.0, "width": 12.0, "after": 1, "locks": [2, 3]},
+	{"at": Vector3(38, 0, -14.2), "turn": 0.0, "width": 13.0, "after": 3, "locks": [2, 3, 4]},
+	{"at": Vector3(38, 3, -31.6), "turn": 0.0, "width": 12.0, "after": 4, "locks": [4, 5]},
+	{"at": Vector3(22.6, 3, -44), "turn": 90.0, "width": 9.5, "after": 5, "locks": [5, 6]},
+	{"at": Vector3(7.4, 3, -44), "turn": 90.0, "width": 9.5, "after": 6, "locks": [6, 7]},
+	{"at": Vector3(0, 3, -30.4), "turn": 0.0, "width": 9.0, "after": 7, "locks": [7]},
+	{"at": Vector3(-22.6, 0, 0), "turn": 90.0, "width": 9.5, "after": 0, "locks": [8]},
+]
+const MOODS: Dictionary[StringName, Dictionary] = {
+	&"trail": {"fog": Color(0.051, 0.069, 0.087), "ambient": Color(0.46, 0.52, 0.60), "power": 0.62, "mist": 0.020, "moon": 1.35},
+	&"camp": {"fog": Color(0.075, 0.069, 0.069), "ambient": Color(0.54, 0.51, 0.52), "power": 0.66, "mist": 0.012, "moon": 1.35},
+	&"forest": {"fog": Color(0.039, 0.075, 0.072), "ambient": Color(0.42, 0.56, 0.54), "power": 0.62, "mist": 0.022, "moon": 1.3},
+	&"cemetery": {"fog": Color(0.060, 0.057, 0.099), "ambient": Color(0.50, 0.48, 0.66), "power": 0.66, "mist": 0.026, "moon": 1.4},
+	&"bridge": {"fog": Color(0.066, 0.078, 0.108), "ambient": Color(0.49, 0.53, 0.63), "power": 0.64, "mist": 0.016, "moon": 1.6},
+	&"court": {"fog": Color(0.069, 0.072, 0.084), "ambient": Color(0.53, 0.54, 0.60), "power": 0.62, "mist": 0.012, "moon": 1.6},
+	&"throne": {"fog": Color(0.057, 0.039, 0.045), "ambient": Color(0.52, 0.46, 0.51), "power": 0.56, "mist": 0.014, "moon": 1.25},
+}
+const MIST: Material = preload("res://assets/map/materials/mist.tres")
+const DOOR_DEPTH: float = 6.4
+const MIN_DISTANCE: float = 6.0
+const MIN_GAP: float = 1.9
+const PLACE_TICKS: int = 10
+## Farther than this from any way, the hero is out of the map.
+const LOST_DISTANCE: float = 1.7
+## Hidden behind the rocks of the forest. It pays once in each lap.
+const CHEST: Vector3 = Vector3(57.4, 0.4, 8.7)
+const CHEST_REACH: float = 2.6
+const CHEST_COINS: int = 6
+const CHEST_GOLD: int = 5
+
+var place: StringName = &""
+
+var _curtains: Array[Dictionary] = []
+var _doors: Array[Dictionary] = []
+var _flames: Array[OmniLight3D] = []
+var _flame_power: PackedFloat32Array = []
+var _mood: Tween
+var _time: float = 0.0
+var _chest_lap: int = -1
+
+@onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _moon: DirectionalLight3D = $Moon
+@onready var _world: Node3D = $World
+
+
+func _prepare() -> void:
+	for data: Dictionary in CURTAINS:
+		_curtains.append(_make_curtain(data))
+	for title: String in ["StairsDoor", "BossDoor"]:
+		_doors.append(_make_door(_world.get_node(title) as Node3D))
+	for light: Node in _in_world(&"flicker"):
+		_flames.append(light as OmniLight3D)
+		_flame_power.append((light as OmniLight3D).light_energy)
+	for fire: Node in _in_world(&"fires"):
+		Sounds.add_loop(fire as Node3D, &"fire_loop", 1.2, 11.0)
+	var bonfire: CPUParticles3D = Vfx.flames(26, 0.9, 1.5, 1.4)
+	bonfire.position = Vector3(0.0, 0.25, 0.0)
+	bonfire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bonfire.emission_sphere_radius = 0.35
+	add_child(bonfire)
+	player.visual.stepped.connect(_on_player_stepped)
+	_refresh_ways(true)
+
+
+func _in_world(group: StringName) -> Array[Node]:
+	return get_tree().get_nodes_in_group(group).filter(func(node: Node) -> bool: return _world.is_ancestor_of(node))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for i: int in _flames.size():
+		var beat: float = sin(_time * 7.0 + i * 1.7) * 0.06 + sin(_time * 13.0 + i * 3.1) * 0.05 + sin(_time * 23.0 + i) * 0.03
+		_flames[i].light_energy = _flame_power[i] * (1.0 + beat)
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	# The trail only has enemies in the first lap.
+	if spawns_waves and wave > 1 and stage() == 1:
+		wave += 1
+	if Engine.get_physics_frames() % PLACE_TICKS == 0:
+		_find_place()
+		_refresh_ways()
+		_bring_back_lost()
+		_open_chest()
+		_keep_player_inside()
+
+
+## Number of the wave inside the lap, from 1 to 8.
+func stage() -> int:
+	return (wave - 1) % WAVES_PER_DANGER + 1
+
+
+func objective() -> String:
+	var data: Dictionary = STAGES[stage() - 1]
+	if alive_enemies() > 0:
+		return super()
+	return tr(&"OBJECTIVE_GO") % tr(data["place"])
+
+
+func _can_start() -> bool:
+	return (STAGES[stage() - 1]["wakes"] as Rect2).has_point(_flat(player.global_position))
+
+
+func _start_wave() -> void:
+	_start = STAGES[stage() - 1]["back"]
+	super()
+	_refresh_ways()
+
+
+## Spread over the place, away from the player and from each other, always on ground that has a way to him.
+func _places(count: int) -> PackedVector3Array:
+	var area: Rect2 = STAGES[stage() - 1]["spawn"]
+	var map: RID = get_world_3d().navigation_map
+	var places: PackedVector3Array = []
+	var gap: float = MIN_GAP
+	var far: float = MIN_DISTANCE
+	for attempt: int in 600:
+		if places.size() == count:
+			break
+		if attempt % 100 == 99:
+			gap *= 0.7
+			far *= 0.85
+		var wanted: Vector3 = Vector3(randf_range(area.position.x, area.end.x), player.global_position.y, randf_range(area.position.y, area.end.y))
+		var spot: Vector3 = NavigationServer3D.map_get_closest_point(map, wanted)
+		if _flat(spot).distance_to(_flat(wanted)) > 0.3 or spot.distance_to(player.global_position) < far or _is_cut_off(spot):
+			continue
+		var is_free: bool = true
+		for other: Vector3 in places:
+			is_free = is_free and other.distance_to(spot) >= gap
+		if is_free:
+			places.append(_ground_below(spot) + Vector3.UP * 0.05)
+	while places.size() < count:
+		places.append(_free_place(Vector3(area.get_center().x, player.global_position.y, area.get_center().y)))
+	return places
+
+
+## The king calls his guards around the hall.
+func _spot(angle: float) -> Vector3:
+	return Vector3(-40.0, 0.05, 0.0) + Vector3(10.0, 0.0, 0.0).rotated(Vector3.UP, angle)
+
+
+func _free_place(wanted: Vector3) -> Vector3:
+	return _ground_below(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, wanted)) + Vector3.UP * 0.05
+
+
+func _find_place() -> void:
+	var here: Vector2 = _flat(player.global_position)
+	for data: Dictionary in PLACES:
+		if (data["rect"] as Rect2).has_point(here):
+			if place != data["name"]:
+				var is_first: bool = place == &""
+				place = data["name"]
+				_change_mood(MOODS[data["mood"]], 0.0 if is_first else 2.5)
+				place_changed.emit(place, data["sound"])
+			return
+
+
+func _change_mood(mood: Dictionary, seconds: float) -> void:
+	if _mood != null:
+		_mood.kill()
+	if seconds == 0.0:
+		_environment.fog_light_color = mood["fog"]
+		_environment.ambient_light_color = mood["ambient"]
+		_environment.ambient_light_energy = mood["power"]
+		_environment.volumetric_fog_density = mood["mist"]
+		_moon.light_energy = mood["moon"]
+		return
+	_mood = create_tween().set_parallel()
+	_mood.tween_property(_environment, ^"fog_light_color", mood["fog"], seconds)
+	_mood.tween_property(_environment, ^"ambient_light_color", mood["ambient"], seconds)
+	_mood.tween_property(_environment, ^"ambient_light_energy", mood["power"], seconds)
+	_mood.tween_property(_environment, ^"volumetric_fog_density", mood["mist"], seconds)
+	_mood.tween_property(_moon, ^"light_energy", mood["moon"], seconds)
+
+
+func _on_player_stepped(is_running: bool) -> void:
+	for data: Dictionary in PLACES:
+		if data["name"] == place:
+			effects.play_at(data["step"], player.global_position, 1.0 if is_running else 0.92)
+
+
+func _make_curtain(data: Dictionary) -> Dictionary:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_mask = 0
+	body.position = data["at"]
+	body.rotation_degrees.y = data["turn"]
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(data["width"], 8.0, 0.5)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	body.add_child(shape)
+	var quad: PlaneMesh = PlaneMesh.new()
+	quad.size = Vector2(data["width"], 4.2)
+	quad.orientation = PlaneMesh.FACE_Z
+	var sheets: Array[ShaderMaterial] = []
+	for i: int in 2:
+		var sheet: MeshInstance3D = MeshInstance3D.new()
+		sheet.mesh = quad
+		sheet.position = Vector3(0.0, 1.9, 0.35 - 0.7 * i)
+		sheet.material_override = MIST.duplicate()
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(sheet)
+		(sheet.material_override as ShaderMaterial).set_shader_parameter(&"strength", 1.0)
+		sheets.append(sheet.material_override)
+	add_child(body)
+	return {"body": body, "shape": shape, "sheets": sheets, "after": data["after"], "locks": data["locks"], "closed": true}
+
+
+func _make_door(door: Node3D) -> Dictionary:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1 | CameraRig.CAMERA_LAYER
+	body.collision_mask = 0
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(4.6, 8.0, 0.7)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+	body.global_transform = Transform3D(door.global_basis.orthonormalized(), door.global_position + door.global_basis.orthonormalized() * Vector3(0.0, 4.0, 1.35))
+	return {"door": door, "shape": shape, "height": door.position.y, "closed": true}
+
+
+## Opens and closes the ways according to the wave.
+func _refresh_ways(at_once: bool = false) -> void:
+	var now: int = stage()
+	for curtain: Dictionary in _curtains:
+		var is_closed: bool = spawns_waves and (now <= int(curtain["after"]) or (_is_fighting and (curtain["locks"] as Array).has(now)))
+		if at_once or is_closed != curtain["closed"]:
+			_set_curtain(curtain, is_closed, 0.0 if at_once else 0.7)
+	var here: StringName = place
+	var is_open: bool = now == WAVES_PER_DANGER or not spawns_waves
+	for door: Dictionary in _doors:
+		# It never closes with the player on the other side.
+		if door["closed"] == is_open and (is_open or at_once or (here == &"PLACE_CAMP" and _flat(player.global_position).length() < 9.0) or here == &"PLACE_FOREST"):
+			_move_door(door, is_open, at_once)
+
+
+func _set_curtain(curtain: Dictionary, is_closed: bool, seconds: float) -> void:
+	curtain["closed"] = is_closed
+	(curtain["shape"] as CollisionShape3D).set_deferred(&"disabled", not is_closed)
+	var body: Node3D = curtain["body"]
+	body.show()
+	if seconds == 0.0:
+		body.visible = is_closed
+	var tween: Tween = body.create_tween()
+	for sheet: ShaderMaterial in curtain["sheets"]:
+		tween.parallel().tween_property(sheet, ^"shader_parameter/strength", 1.0 if is_closed else 0.0, maxf(seconds, 0.01))
+	if not is_closed:
+		tween.tween_callback(body.hide)
+
+
+func _move_door(door: Dictionary, is_open: bool, at_once: bool) -> void:
+	door["closed"] = not is_open
+	(door["shape"] as CollisionShape3D).set_deferred(&"disabled", is_open)
+	var leaf: Node3D = door["door"]
+	var height: float = float(door["height"]) - (DOOR_DEPTH if is_open else 0.0)
+	if at_once:
+		leaf.position.y = height
+		return
+	if is_open:
+		effects.play_at(&"gate_open", leaf.global_position)
+	leaf.create_tween().tween_property(leaf, ^"position:y", height, 2.4 if is_open else 1.2).set_trans(Tween.TRANS_SINE)
+
+
+func _keep_player_inside() -> void:
+	var here: Vector3 = player.global_position
+	var way: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, here)
+	if player.is_dead() or (_flat(way).distance_to(_flat(here)) < LOST_DISTANCE and here.y > way.y - 3.0):
+		return
+	player.velocity = Vector3.ZERO
+	player.global_position = _free_place(here)
+	player.reset_physics_interpolation()
+
+
+func _open_chest() -> void:
+	var lap: int = wave_danger(wave)
+	if _chest_lap == lap or _flat(player.global_position).distance_to(_flat(CHEST)) > CHEST_REACH:
+		return
+	_chest_lap = lap
+	effects.play_at(&"inventory_open", CHEST)
+	for i: int in CHEST_COINS:
+		drop(Pickup.Kind.GOLD, CHEST, CHEST_GOLD * lap)
+
+
+## True when a curtain of this fight stands between the place and the player.
+func _is_cut_off(where: Vector3) -> bool:
+	for i: int in CURTAINS.size():
+		if not (CURTAINS[i]["locks"] as Array).has(stage()):
+			continue
+		var body: Node3D = _curtains[i]["body"]
+		var a: Vector3 = body.to_local(where)
+		var b: Vector3 = body.to_local(player.global_position)
+		if a.z * b.z < 0.0 and absf(lerpf(a.x, b.x, a.z / (a.z - b.z))) < float(CURTAINS[i]["width"]) * 0.5 + 1.0:
+			return true
+	return false
+
+
+## Nobody stays out of reach: who falls or leaves the place comes back to it.
+func _bring_back_lost() -> void:
+	if not _is_fighting:
+		return
+	var area: Rect2 = (STAGES[stage() - 1]["wakes"] as Rect2).grow(12.0)
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy.is_alive() and (enemy.global_position.y < player.global_position.y - 6.0 or not area.has_point(_flat(enemy.global_position)) or _is_cut_off(enemy.global_position)):
+			enemy.global_position = _places(1)[0]
+			enemy.velocity = Vector3.ZERO
+			enemy.reset_physics_interpolation()
+
+
+static func _flat(where: Vector3) -> Vector2:
+	return Vector2(where.x, where.z)

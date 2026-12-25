@@ -55,3 +55,14 @@ BOSS_NAME,Rei Migalha
 BOSS_HELP,"Ladras! Ninguém toca no meu ouro!"
 BOSS_CLEARED,O Rei Migalha caiu!
 OBJECTIVE_BOSS,Derrote o Rei Migalha
+OBJECTIVE_GO,Siga para: %s
+PLACE_TRAIL,Trilha
+PLACE_CAMP,Acampamento
+PLACE_FOREST,Bosque
+PLACE_CLIMB,Subida
+PLACE_CEMETERY,Cemitério
+PLACE_BRIDGE,Ponte
+PLACE_COURT,Pátio Real
+PLACE_STAIRS,Escadaria
+PLACE_THRONE,Sala do Trono
+GATES_OPEN,Os portões se abriram!

@@ -5,6 +5,8 @@ extends Node
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
+## The open court is the place that shows the most.
+const PLACE: Vector3 = Vector3(-4.0, 3.05, -44.0)
 
 var arena: Arena
 
@@ -19,8 +21,10 @@ static func is_wanted() -> bool:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	arena.spawns_waves = false
+	arena.player.global_position = PLACE
+	arena.player.reset_physics_interpolation()
 	for i: int in 10:
-		var where: Vector3 = Vector3(cos(i * 0.628), 0.0, sin(i * 0.628)) * 6.0
+		var where: Vector3 = Vector3(cos(i * 0.628), 0.0, sin(i * 0.628)) * 6.0 + PLACE
 		arena.drop(Pickup.Kind.ITEM, where, 0, ItemInstance.new(Session.CATALOG.find(&"armor"), 1 + i % 3, 1))
 
 
@@ -28,7 +32,7 @@ func _process(delta: float) -> void:
 	get_tree().paused = false
 	arena.player.health.heal(1000)
 	while arena.alive_enemies() < Arena.MAX_ACTIVE:
-		arena.spawn_enemy(Vector3(randf_range(-6.0, 6.0), 0.05, randf_range(-6.0, 6.0)))
+		arena.spawn_enemy(PLACE + Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(-6.0, 6.0)))
 	if _frame % 240 == 0:
 		Input.action_press(&"spin")
 	elif _frame % 240 == 5:

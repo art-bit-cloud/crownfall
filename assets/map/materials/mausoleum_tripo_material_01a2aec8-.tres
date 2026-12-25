@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_tx6cy"]
+[ext_resource type="Texture2D" path="res://assets/models/map/mausoleum_Color_01a2aec8-da8b-7330-ab21-6cff9014f1af.jpg" id="2_3qgio"]
+[ext_resource type="Texture2D" path="res://assets/models/map/mausoleum_NormalGL_01a2aec8-da8b-7330-ab21-6cff9014f1af.jpg" id="3_jt7y0"]
+[ext_resource type="Texture2D" path="res://assets/models/map/mausoleum_ORM_01a2aec8-da8b-7330-ab21-6cff9014f1af.jpg" id="4_j31xq"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_tx6cy")
+shader_parameter/color_map = ExtResource("2_3qgio")
+shader_parameter/normal_map = ExtResource("3_jt7y0")
+shader_parameter/orm_map = ExtResource("4_j31xq")
+shader_parameter/saturation = 0.7
+shader_parameter/tint = null
+shader_parameter/moss = 0.25
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = false

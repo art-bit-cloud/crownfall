@@ -4,7 +4,8 @@ extends Node3D
 ## Runs in _process and follows the interpolated player, so it stays smooth above 60 Hz.
 ## Casts its own shape because SpringArm3D only updates the distance on physics ticks.
 
-const WORLD_LAYER: int = 1
+## Only the ground and the big things push the camera. It passes over low ones and over the border of the map.
+const CAMERA_LAYER: int = 64
 const PIVOT_HEIGHT: float = 1.3
 const CAMERA_RADIUS: float = 0.25
 ## Meters per second to move away again after a wall. Coming near is immediate.
@@ -34,7 +35,7 @@ func _ready() -> void:
 	var shape: SphereShape3D = SphereShape3D.new()
 	shape.radius = CAMERA_RADIUS
 	_query.shape = shape
-	_query.collision_mask = WORLD_LAYER
+	_query.collision_mask = CAMERA_LAYER
 
 
 func _process(delta: float) -> void:

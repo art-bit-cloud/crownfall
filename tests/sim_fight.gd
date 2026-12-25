@@ -57,6 +57,7 @@ func _run() -> void:
 func _fight() -> void:
 	var wave: int = _arena.get("wave")
 	while _enemies().is_empty():
+		_go_to_the_pack()
 		await physics_frame
 	var health: Node = _player.get("health")
 	var ticks: int = 0
@@ -66,6 +67,8 @@ func _fight() -> void:
 	var before: int = health.get("health")
 	var was_dead: bool = false
 	while int(_arena.get("wave")) == wave and ticks < 60 * 180:
+		if _enemies().is_empty() and not bool(_player.call("is_dead")):
+			_go_to_the_pack()
 		_play()
 		var potion_ready: bool = int(_player.get("potion_ticks")) == 0
 		await physics_frame
@@ -158,3 +161,13 @@ func _release() -> void:
 
 func _enemies() -> Array[Node]:
 	return get_nodes_in_group(&"enemies")
+
+
+## The hero only fights here: he goes straight to where the pack wakes up.
+func _go_to_the_pack() -> void:
+	if not _arena.has_method("stage"):
+		return
+	var middle: Vector2 = (_arena.get("STAGES")[_arena.call("stage") - 1]["wakes"] as Rect2).get_center()
+	var ground: Vector3 = NavigationServer3D.map_get_closest_point(_player.get_world_3d().navigation_map, Vector3(middle.x, 1.5, middle.y))
+	if _player.global_position.distance_to(ground) > 3.0:
+		_player.global_position = ground + Vector3.UP * 0.1

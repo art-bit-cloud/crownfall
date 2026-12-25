@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/abyss.gdshader" id="1_gwq3n"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gwq3n")
+shader_parameter/color = null
+shader_parameter/thickness = null
+shader_parameter/speed = null

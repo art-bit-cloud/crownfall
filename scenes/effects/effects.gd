@@ -59,6 +59,7 @@ func ground_warning(enemy: Enemy, radius: float, arc_deg: float, ticks: int) -> 
 	var arc: MeshInstance3D = Vfx.fan(radius, arc_deg, material)
 	enemy.visual.add_child(arc)
 	arc.position.y = 0.05
+	_lay(arc, enemy)
 	_fill(arc, material, ticks)
 	return arc
 
@@ -68,8 +69,9 @@ func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = WARNING_SHADER
 	var circle: MeshInstance3D = Vfx.fan(radius, 360.0, material)
-	circle.position = Vector3(where.x, 0.06, where.z)
+	circle.position = where + Vector3.UP * 0.06
 	add_child(circle)
+	circle.quaternion = _slope(where)
 	_fill(circle, material, ticks)
 	return circle
 
@@ -85,10 +87,23 @@ func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node
 	lane.mesh = plane
 	lane.material_override = material
 	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lane.position = Vector3(0.0, 0.05, -length * 0.5)
 	enemy.visual.add_child(lane)
+	_lay(lane, enemy)
+	lane.position = lane.basis * Vector3(0.0, 0.0, -length * 0.5) + Vector3.UP * 0.05
 	_fill(lane, material, ticks)
 	return lane
+
+
+## The marks follow the ramps.
+func _lay(mark: Node3D, enemy: Enemy) -> void:
+	var yaw: Quaternion = Quaternion(Vector3.UP, enemy.visual.global_rotation.y)
+	mark.quaternion = yaw.inverse() * _slope(enemy.global_position) * yaw
+
+
+func _slope(where: Vector3) -> Quaternion:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.5, where + Vector3.DOWN, HitQuery.WORLD_MASK)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return Quaternion(Vector3.UP, hit["normal"]) if not hit.is_empty() else Quaternion.IDENTITY
 
 
 ## The coal grows in the hand until the throw.

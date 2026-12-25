@@ -32,6 +32,7 @@ func setup(player: Player, arena: Arena) -> void:
 	arena.boss_came.connect(_on_boss_came)
 	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
 	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
+	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
 	Session.xp_changed.connect(_show_xp)
 	Session.gold_changed.connect(_show_gold)
 	Session.item_found.connect(_on_item_found)
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
 	_spin.set_cooldown(_player.spin_ticks, Player.SPIN.cooldown_ticks)
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = tr(&"OBJECTIVE_BOSS") if Arena.is_boss_wave(_arena.wave) else tr(&"OBJECTIVE") % [_arena.wave, _arena.alive_enemies()]
+	_objective.text = _arena.objective()
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)

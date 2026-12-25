@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/areas/block.gd" id="1"]
 
 [node name="Block" type="StaticBody3D"]
+collision_layer = 65
 collision_mask = 0
 script = ExtResource("1")
 

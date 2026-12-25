@@ -1,11 +1,12 @@
 class_name Arena
 extends Node3D
-## Test room: endless packs that get stronger and drop better items. The last of each eight is the boss.
+## The room of the tests, and the rules that the kingdom shares: endless packs that get stronger and drop better items. The last of each eight is the boss.
 
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal player_fell
 signal boss_came(king: King)
+signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
@@ -40,7 +41,6 @@ var _start: Vector3
 @onready var effects: Effects = $Effects
 @onready var _enemies: Node3D = $Enemies
 @onready var _pickups: Node3D = $Pickups
-@onready var _region: NavigationRegion3D = $NavigationRegion3D
 
 
 func _ready() -> void:
@@ -49,7 +49,13 @@ func _ready() -> void:
 	player.effects = effects
 	player.died.connect(_on_player_died)
 	Session.bonus_item_earned.connect(_on_bonus_item_earned)
-	_region.bake_navigation_mesh(false)
+	_prepare()
+
+
+## What only this place needs.
+func _prepare() -> void:
+	var region: NavigationRegion3D = $NavigationRegion3D
+	region.bake_navigation_mesh(false)
 	for piece: Node in $Scenery.get_children():
 		if piece.name.begins_with("Brazier"):
 			Sounds.add_loop(piece as Node3D, &"fire_loop", 1.2, 12.0)
@@ -69,8 +75,16 @@ func _physics_process(_delta: float) -> void:
 	if not spawns_waves or _is_fighting:
 		return
 	_wait_ticks -= 1
-	if _wait_ticks <= 0:
+	if _wait_ticks <= 0 and _can_start():
 		_start_wave()
+
+
+func _can_start() -> bool:
+	return true
+
+
+func objective() -> String:
+	return tr(&"OBJECTIVE_BOSS") if is_boss_wave(wave) else tr(&"OBJECTIVE") % [wave, alive_enemies()]
 
 
 func alive_enemies() -> int:
@@ -133,7 +147,8 @@ func drop(kind: Pickup.Kind, where: Vector3, amount: int = 0, item: ItemInstance
 	pickup.item = item
 	pickup.player = player
 	pickup.effects = effects
-	pickup.position = Vector3(where.x, 0.8, where.z)
+	pickup.ground = where.y
+	pickup.position = where + Vector3.UP * 0.8
 	_pickups.add_child(pickup)
 
 
@@ -142,23 +157,29 @@ func _start_wave() -> void:
 	Session.danger = wave_danger(wave)
 	effects.play(&"wave")
 	wave_started.emit(wave)
-	# The pack comes from three sides, so that somebody is always behind the player.
+	var scenes: Array[PackedScene] = pack(wave)
+	var places: PackedVector3Array = _places(scenes.size())
+	if is_boss_wave(wave):
+		_spawn_king(places[0])
+		return
+	for i: int in scenes.size():
+		var enemy: Enemy = spawn_enemy(places[i], scenes[i])
+		if enemy != null:
+			enemy.seat = TAU * i / scenes.size()
+
+
+## Where each one comes from: three sides, so that somebody is always behind the player.
+func _places(count: int) -> PackedVector3Array:
 	var side: float = randf() * TAU
 	for attempt: int in 12:
 		if _spot(side).distance_to(player.global_position) >= SAFE_RADIUS:
 			break
 		side += TAU / 12.0
-	var scenes: Array[PackedScene] = pack(wave)
-	if is_boss_wave(wave):
-		_spawn_king(_free_place(_spot(side)))
-		return
-	var size: int = scenes.size()
-	for i: int in size:
+	var places: PackedVector3Array = []
+	for i: int in count:
 		var group: Vector3 = _spot(side + TAU / GROUPS * (i % GROUPS))
-		var around: Vector3 = Vector3(GROUP_RADIUS, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)
-		var enemy: Enemy = spawn_enemy(_free_place(group + around), scenes[i])
-		if enemy != null:
-			enemy.seat = TAU * i / size
+		places.append(_free_place(group + Vector3(GROUP_RADIUS if count > 1 else 0.0, 0.0, 0.0).rotated(Vector3.UP, i * 2.4)))
+	return places
 
 
 func _spawn_king(where: Vector3) -> void:
@@ -188,7 +209,7 @@ func _free_place(wanted: Vector3) -> Vector3:
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
-	var where: Vector3 = enemy.global_position
+	var where: Vector3 = _ground_below(enemy.global_position)
 	var table: DropTable = enemy.data.drops
 	if randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
@@ -217,6 +238,13 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 	for i: int in items.size():
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
+
+
+## A pack may die in the air.
+func _ground_below(where: Vector3) -> Vector3:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP, where + Vector3.DOWN * 8.0, HitQuery.WORLD_MASK)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit["position"] if not hit.is_empty() else where
 
 
 func _around(index: int, count: int, distance: float) -> Vector3:

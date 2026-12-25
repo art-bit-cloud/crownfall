@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/leaf.gdshader" id="1_4fliw"]
+[ext_resource type="Texture2D" path="res://assets/models/map/fern_02_fern_02_diff_1k.png" id="2_j3rb7"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4fliw")
+shader_parameter/color_map = ExtResource("2_j3rb7")
+shader_parameter/cut = null
+shader_parameter/saturation = 0.5
+shader_parameter/tint = Vector3(0.72, 0.8, 0.86)
+shader_parameter/wind = 0.1
+shader_parameter/hangs = null
+shader_parameter/glow_through = null

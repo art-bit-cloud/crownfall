@@ -32,7 +32,7 @@ static func find(space: PhysicsDirectSpaceState3D, origin: Vector3, facing: Vect
 ## True when no wall stands between two points on the ground.
 static func is_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
 	var start: Vector3 = Vector3(from.x, from.y + CHEST_HEIGHT, from.z)
-	var end: Vector3 = Vector3(to.x, start.y, to.z)
+	var end: Vector3 = Vector3(to.x, to.y + CHEST_HEIGHT, to.z)
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(start, end, WORLD_MASK)).is_empty()
 
 

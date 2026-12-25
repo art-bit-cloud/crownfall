@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_7ooev"]
+[ext_resource type="Texture2D" path="res://assets/models/map/graves_Color_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="2_cnqxq"]
+[ext_resource type="Texture2D" path="res://assets/models/map/graves_NormalGL_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="3_65ewx"]
+[ext_resource type="Texture2D" path="res://assets/models/map/graves_ORM_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="4_8ipj6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_7ooev")
+shader_parameter/color_map = ExtResource("2_cnqxq")
+shader_parameter/normal_map = ExtResource("3_65ewx")
+shader_parameter/orm_map = ExtResource("4_8ipj6")
+shader_parameter/saturation = 0.6
+shader_parameter/tint = null
+shader_parameter/moss = 0.15
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = true

@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_6i6ap"]
+[ext_resource type="Texture2D" path="res://assets/models/candles_metal_color.png" id="2_kj41v"]
+[ext_resource type="Texture2D" path="res://assets/models/candles_metal_normal.png" id="3_l4y8o"]
+[ext_resource type="Texture2D" path="res://assets/models/candles_metal_rough.png" id="4_g34cb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_6i6ap")
+shader_parameter/color_map = ExtResource("2_kj41v")
+shader_parameter/normal_map = ExtResource("3_l4y8o")
+shader_parameter/orm_map = ExtResource("4_g34cb")
+shader_parameter/saturation = 0.9
+shader_parameter/tint = null
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = true

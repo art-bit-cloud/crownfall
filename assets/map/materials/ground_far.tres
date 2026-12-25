@@ -1,0 +1,33 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/ground.gdshader" id="1_q0ptg"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_a.png" id="2_djkin"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="3_7p70j"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_a.png" id="4_tiyt4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_b.png" id="5_8n0bp"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/ground_masks.png" id="6_yst6s"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="7_a05bf"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="8_gy1ao"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_a.png" id="9_dja70"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_b.png" id="10_hfr47"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cobblestone_floor_07_a.png" id="11_p3vwr"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cobblestone_floor_07_b.png" id="12_qpsi6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q0ptg")
+shader_parameter/masks = ExtResource("6_yst6s")
+shader_parameter/leaves_a = ExtResource("4_tiyt4")
+shader_parameter/leaves_b = ExtResource("5_8n0bp")
+shader_parameter/mud_a = ExtResource("7_a05bf")
+shader_parameter/mud_b = ExtResource("8_gy1ao")
+shader_parameter/dirt_a = ExtResource("2_djkin")
+shader_parameter/dirt_b = ExtResource("3_7p70j")
+shader_parameter/path_a = ExtResource("9_dja70")
+shader_parameter/path_b = ExtResource("10_hfr47")
+shader_parameter/slab_a = ExtResource("11_p3vwr")
+shader_parameter/slab_b = ExtResource("12_qpsi6")
+shader_parameter/area = null
+shader_parameter/is_far = true
+shader_parameter/saturation = null
+shader_parameter/tint = null

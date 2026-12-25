@@ -316,7 +316,10 @@ func _throw(attack: AttackData) -> void:
 	var from: Vector3 = global_position + get_facing() * 0.6 + Vector3.UP * 1.3
 	var shot: EmberShot = EmberShot.new()
 	# It goes where the enemy looks, so a dodge at the end of the warning works.
-	shot.setup(player, effects, get_facing(), attack, roundi(attack.damage * damage_mult))
+	var way: Vector3 = get_facing()
+	var far: Vector3 = player.global_position - global_position
+	way.y = far.y / maxf(Vector2(far.x, far.z).length(), 2.0)
+	shot.setup(player, effects, way, attack, roundi(attack.damage * damage_mult))
 	shot.position = from
 	effects.add_child(shot)
 

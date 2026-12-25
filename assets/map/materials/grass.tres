@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/grass.gdshader" id="1_6lhsr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_6lhsr")
+shader_parameter/root_color = null
+shader_parameter/tip_color = null
+shader_parameter/dry_color = null

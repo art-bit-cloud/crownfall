@@ -16,6 +16,8 @@ var amount: int = 0
 var item: ItemInstance
 var player: Player
 var effects: Effects
+## Height of the ground where it falls.
+var ground: float = 0.0
 
 var _velocity: Vector3
 var _ticks: int = 0
@@ -51,8 +53,8 @@ func _physics_process(delta: float) -> void:
 	if _landed_ticks == 0:
 		_velocity += Vector3.DOWN * 22.0 * delta
 		position += _velocity * delta
-		if position.y <= 0.35:
-			position.y = 0.35
+		if position.y <= ground + 0.35:
+			position.y = ground + 0.35
 			_landed_ticks = 1
 		return
 	_landed_ticks += 1

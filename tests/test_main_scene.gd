@@ -10,7 +10,14 @@ const ACTIONS: Array[StringName] = [
 func _open_main() -> Main:
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
-	(main.get_node("World/Arena") as Arena).spawns_waves = false
+	# The controls and the camera are tested in the small room, whose places are known.
+	var kingdom: Node = main.get_node("World/Arena")
+	var room: Arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	kingdom.get_parent().remove_child(kingdom)
+	kingdom.free()
+	room.name = "Arena"
+	main.get_node("World").add_child(room)
+	room.spawns_waves = false
 	tree.root.add_child(main)
 	await wait_ticks(20)
 	return main

@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_qgwbw"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_Color_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="2_q67cj"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_NormalGL_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="3_ip6ub"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_ORM_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="4_fyq1c"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qgwbw")
+shader_parameter/color_map = ExtResource("2_q67cj")
+shader_parameter/normal_map = ExtResource("3_ip6ub")
+shader_parameter/orm_map = ExtResource("4_fyq1c")
+shader_parameter/saturation = 0.5
+shader_parameter/tint = null
+shader_parameter/moss = 0.2
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = true

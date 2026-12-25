@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_lnjiy"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_lantern_01_wooden_lantern_01_diff_1k.jpg" id="2_8hgwg"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_lantern_01_wooden_lantern_01_nor_gl_1k.jpg" id="3_1qjh2"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_lantern_01_wooden_lantern_01_arm_1k.jpg" id="4_lob8t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lnjiy")
+shader_parameter/color_map = ExtResource("2_8hgwg")
+shader_parameter/normal_map = ExtResource("3_1qjh2")
+shader_parameter/orm_map = ExtResource("4_lob8t")
+shader_parameter/saturation = 0.42
+shader_parameter/tint = null
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 1.0
+shader_parameter/opens = true

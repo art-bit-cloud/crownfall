@@ -331,6 +331,28 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 
 **Total:** 54 comuns e 5 Capatazes na primeira volta (51 e 5 nas seguintes), mais o chefe. **[Conta]** Os blocos se encaixam, o anel tem cerca de 170 m e as rampas ficam em 9,5° e 10,6°.
 
+**Como está no jogo (25/12/2026, `scenes/areas/kingdom.tscn`):** pedido do usuário por um mapa maior e mais detalhado. O anel acima está inteiro, com o abismo no meio, o castelo ao fundo e o céu que o usuário enviou. Até M5 a M7 trazerem cofres, selos e duas ondas por clareira, cada volta tem 8 bandos:
+
+| Bando | Lugar | Capataz |
+|---|---|---|
+| 1 | Trilha (só na primeira volta) | não |
+| 2 e 3 | Bosque | no 3 |
+| 4 | Subida (C2) | não |
+| 5 | Cemitério | sim |
+| 6 | Ponte (C3) | não |
+| 7 | Pátio Real | sim |
+| 8 | Sala do Trono | Rei Migalha |
+
+- O bando acorda quando o herói entra no lugar, e uma névoa fria fecha as passagens até ele cair. A mesma névoa segura o caminho adiante enquanto falta um bando.
+- Vencer o Pátio abre os dois portões do acampamento. Eles voltam a fechar quando o herói recomeça a volta.
+- Quem cai volta para a entrada do lugar e enfrenta o mesmo bando.
+- O baú da gruta dá ouro uma vez por volta (30 x Perigo). A barricada fica para depois.
+- Inimigo que fica atrás da névoa ou longe demais volta para a luta; o herói também, se sair do mapa.
+- Cada lugar tem sua luz, névoa, som de fundo e som de passo.
+- A câmera só é empurrada por muros, portões, pilares e pelo relevo. As peças soltas se abrem em pontinhos quando ficam na frente dela.
+- Ordem para refazer: `art/map/make_ground.py`, `nature.py`, `pieces.py`, `place.py` (Blender) e `tools/build_map.gd`.
+- `tests/test_kingdom.gd` percorre três voltas sozinho e confere caminhos, portões e quedas.
+
 **Regras:**
 
 - Vida e dano dos inimigos por trecho: T e L1 x1,0 / x1,0; C2 e L2 x1,4 / x1,2; C3 e L3 x1,8 / x1,4.
@@ -472,6 +494,8 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 ### Sala de teste do M2 ao M4
 
+Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da seção 8, com os mesmos bandos e os mesmos números.
+
 - Bandos sem fim. A cada 8 bandos, o Perigo sobe 1 e o bando ganha 1 inimigo: de 7 até 10.
 - Dentro dos 8, vida x1 / x1,4 / x1,8 e dano x1 / x1,2 / x1,4, como os trechos do mapa.
 - Item da mochila que deixa de ser melhor depois de uma troca vira ouro na hora.
@@ -480,7 +504,7 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 - `tests/sim_fight.gd`, robô que esquiva de metade dos avisos, 42 bandos sem o chefe. Antes: perdia em média 9% da vida por bando (pior 41%), bando em 7,8 s. Depois: 38% (pior 109%), bando em 9,3 s. Rei Migalha: 62 a 77 s; o robô que esquiva de 3 em cada 4 avisos vence em 3 de 6 lutas sem cair. **Falta medir com gente.**
 - `tests/sim_loot.gd`, 4.000 jogadores, comuns, 3 Capatazes e o chefe por volta. Antes: 1,3 a 2,1 épicos por volta e 1,15 lendário já na volta 1. Depois: 1,3 épico na volta 1 (um é o prêmio da primeira vitória), 0,3 nas seguintes e 0,05 lendário por volta. Continuam 16 a 18 itens e 8 a 13 melhorias por volta; maior espera por melhoria de 11 a 19 s de luta (mediana).
-- `RPG.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: mediana 1,4 ms, p95 2,0 ms por quadro, 424 draw calls e 1,5 milhão de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
+- `RPG.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: na arena, mediana 1,4 ms e p95 2,0 ms; no Pátio Real do mapa novo, mediana 2,2 ms, p95 2,5 ms, 434 draw calls e 2,2 milhões de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
 
 ## 13. Arte, som e assets a baixar
 
@@ -495,7 +519,7 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 - **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, e círculo de runas quando um inimigo surge (verde-água) ou o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
 - **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
 
-Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
+Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Névoa volumétrica leve no mapa (custa pouco na placa medida; desligar nas opções em PCs fracos). Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
 
 **Nada foi baixado.** Usar só a versão gratuita. Cada pacote entra em `assets/LICENCAS.csv` antes de ir ao projeto.
 

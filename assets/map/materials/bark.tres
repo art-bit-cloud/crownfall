@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/stone.gdshader" id="1_1e0v6"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_a.png" id="2_yr6p4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_b.png" id="3_gwt0s"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_1e0v6")
+shader_parameter/map_a = ExtResource("2_yr6p4")
+shader_parameter/map_b = ExtResource("3_gwt0s")
+shader_parameter/scale = null
+shader_parameter/saturation = 0.35
+shader_parameter/tint = Vector3(0.52, 0.56, 0.62)
+shader_parameter/moss = 0.35
+shader_parameter/uses_uv = true

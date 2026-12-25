@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/leaf.gdshader" id="1_knjm6"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/banner.png" id="2_g1caa"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_knjm6")
+shader_parameter/color_map = ExtResource("2_g1caa")
+shader_parameter/cut = null
+shader_parameter/saturation = 1.0
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/wind = 0.16
+shader_parameter/hangs = true
+shader_parameter/glow_through = 0.2

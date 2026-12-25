@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_fkib1"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_diff_1k.jpg" id="2_ay3ky"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_nor_gl_1k.jpg" id="3_en3ft"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_arm_1k.jpg" id="4_1pf0o"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_fkib1")
+shader_parameter/color_map = ExtResource("2_ay3ky")
+shader_parameter/normal_map = ExtResource("3_en3ft")
+shader_parameter/orm_map = ExtResource("4_1pf0o")
+shader_parameter/saturation = 0.42
+shader_parameter/tint = null
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = true

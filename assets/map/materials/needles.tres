@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/leaf.gdshader" id="1_5i2d2"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/needles.png" id="2_u8kwf"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5i2d2")
+shader_parameter/color_map = ExtResource("2_u8kwf")
+shader_parameter/cut = null
+shader_parameter/saturation = 0.8
+shader_parameter/tint = Vector3(1, 1.1, 1.12)
+shader_parameter/wind = 0.05
+shader_parameter/hangs = null
+shader_parameter/glow_through = null

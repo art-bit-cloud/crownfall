@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_ija2x"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_color.png" id="2_sjdot"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_normal.png" id="3_npk2c"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_rough.png" id="4_71kyk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ija2x")
+shader_parameter/color_map = ExtResource("2_sjdot")
+shader_parameter/normal_map = ExtResource("3_npk2c")
+shader_parameter/orm_map = ExtResource("4_71kyk")
+shader_parameter/saturation = 0.5
+shader_parameter/tint = null
+shader_parameter/moss = 0.2
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = 0.0
+shader_parameter/opens = true

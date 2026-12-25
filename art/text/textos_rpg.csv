@@ -1,0 +1,95 @@
+tipo;raridade;nome;descricao
+espada;comum;Ferro da Ronda;O cabo de couro escureceu com o suor dos vigias da muralha.
+espada;comum;Talha-Sebo;Os açougueiros levaram suas lâminas quando o portão cedeu.
+espada;comum;Espada do Vau;Há areia do rio sob a guarda de latão.
+espada;comum;Lâmina de Recruta;A ponta ainda traz a tinta dos alvos de treino.
+espada;comum;Sabre do Celeiro;O ferreiro aproveitou o aço de uma velha foice.
+espada;raro;Agulha de Sal;A guarda de prata tem a forma das ondas que engoliram o cais.
+espada;raro;Dente de Varda;A capitã gravou na lâmina o nome do navio que perdeu.
+espada;raro;Espinho do Paço;Os duelistas da corte escondiam a ponta sob uma rosa de seda.
+espada;raro;Fio do Carrilhão;Fundiram o bronze dos sinos para moldar a guarda.
+espada;raro;Corte de Vidrália;Veios de vidro azul cruzam o aço como rios no gelo.
+espada;épico;Luto das Pontes;Na retirada, a rainha cortou as cordas com as próprias mãos.
+espada;épico;Língua do Patíbulo;O algoz que a empunhava morreu por poupar um nome da lista real.
+espada;épico;Desonra de Miraval;O campeão entregou esta espada aos famintos à vista de toda a corte.
+espada;épico;Véspera da Queda;A lâmina repousava à mesa do rei quando os portões ruíram.
+espada;épico;Rosa do Cadafalso;Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
+espada;lendário;Testamento da Fome;Com este fio, o povo partiu o pão guardado no cofre dos reis.
+espada;lendário;Aurora sem Coroa;Na manhã do exílio, a soberana fincou a espada no trono vazio.
+espada;lendário;A Viúva dos Estandartes;Os reis vencidos bordaram a bainha com fios de seus próprios mantos.
+espada;lendário;Fio do Último Edito;O decreto que aboliu a coroa foi gravado nesta lâmina.
+espada;lendário;Juramento de Cinzamar;Sobre este aço, os senhores do mar juraram sepultar o próprio reino.
+armadura;comum;Gibão de Estopa;Camadas de pano grosso cobrem as costuras abertas.
+armadura;comum;Cota do Pedágio;Os elos de ferro ainda cheiram a óleo de lamparina.
+armadura;comum;Peitoral de Rebites;Sob a chapa, um retalho de lã amortece o atrito.
+armadura;comum;Couro do Carvoeiro;A fuligem das fornalhas entranhou nas dobras do couro.
+armadura;comum;Couraça da Guarda;O emblema do quartel foi raspado às pressas.
+armadura;raro;Escamas do Estuário;As placas de aço azulado imitam os peixes do delta.
+armadura;raro;Cota de Urze;Fios de cobre desenham ramos espinhosos sobre os ombros.
+armadura;raro;Gibão dos Corvos;Batedores do passo vestiam este couro tingido com casca de nogueira.
+armadura;raro;Peitoral da Vindima;A guilda dos vinhedos pagou em vinho pelos cachos de prata no peito.
+armadura;raro;Arnés de Ferrabruma;O armeiro marcou cada fivela com a silhueta do farol.
+armadura;épico;Muralha de Veludo;Sob o aço da regente, o veludo vinho ainda guarda cortes de punhal.
+armadura;épico;Luto do Porta-Estandarte;A bandeira da cidade vencida serviu de forro à couraça.
+armadura;épico;Cota dos Deserdados;Cada exilado cedeu um elo de sua corrente para a forja.
+armadura;épico;Vigília do Ossário;Os guardas das criptas selaram os elmos antes de descer.
+armadura;épico;Casca do Cerco;Cravos do portão caído prendem as placas do comandante rebelde.
+armadura;lendário;Manto da Cidade Morta;O último defensor de Ardel vestiu o brasão de cada casa extinta.
+armadura;lendário;Pele do Trono;Da cadeira de ferro do tirano, os libertos forjaram esta couraça.
+armadura;lendário;Catedral de Aço;Os sinos da capital viraram placas para o peito da santa guerreira.
+armadura;lendário;Sudário do Sol Poente;Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste.
+armadura;lendário;O Peso da Sucessão;A herdeira cruzou o campo de cinzas com a coroa fundida ao peito.
+amuleto;comum;Botão de Osso;Um cordão de linho passa pelos furos gastos do botão.
+amuleto;comum;Seixo da Barca;Os barqueiros escolhem pedras lisas na maré baixa.
+amuleto;comum;Medalha de Estanho;O rosto do rei mal se distingue sob os riscos do metal.
+amuleto;comum;Nó do Peregrino;Um viajante amarrou lã vermelha ao galho seco de uma oliveira.
+amuleto;comum;Guizo sem Badalo;O pastor o tirou da coleira de seu cão.
+amuleto;raro;Lágrima de Breu;Uma abelha dourada jaz presa no âmbar escuro.
+amuleto;raro;Prata do Contrabando;O fundo falso guarda um mapa do esgoto sob o palácio.
+amuleto;raro;Flor de Ardósia;Os mineiros de Varda talhavam estas pétalas para suas noivas.
+amuleto;raro;Olho do Faroleiro;O vidro verde veio da lanterna que caiu no estreito.
+amuleto;raro;Selo do Despenseiro;A espiga em relevo marcava os sacos de trigo destinados à corte.
+amuleto;épico;Rosário dos Amotinados;Contas de ferro feitas com os pregos da cela do capitão.
+amuleto;épico;Voto de Sal Negro;Os almirantes de Cinzamar beijaram esta pedra antes de afundar a frota.
+amuleto;épico;Chave do Banquete;O cozinheiro real a usou para abrir os celeiros à multidão.
+amuleto;épico;Coração de Varda;A cidade pagou seu resgate em ouro, mas escondeu esta joia no poço.
+amuleto;épico;Pacto dos Sem-Nome;Os rebeldes deixaram suas digitais na cera em vez de assinaturas.
+amuleto;lendário;A Migalha de Ouro;No auge da fome, o rei mandou dourar o resto de pão de seu prato.
+amuleto;lendário;Relíquia da Mesa Vazia;Do banquete que encerrou a dinastia, restou apenas este caco de louça.
+amuleto;lendário;Sol debaixo da Terra;A joia da coroação foi sepultada com os mineiros que a extraíram.
+amuleto;lendário;Cinzas de uma Coroa;A urna de cristal guarda o pó do trono que o povo queimou.
+amuleto;lendário;O Silêncio dos Herdeiros;Dentro do medalhão, o retrato da família real tem os rostos raspados.
+
+personagem;momento;fala
+Rei Migalha;entrada;Quem abriu as portas do meu túmulo?
+Rei Migalha;entrada;De joelhos. O rei ainda ocupa o trono.
+Rei Migalha;entrada;A corte se levanta quando eu entro. Até os mortos.
+Rei Migalha;entrada;Veio pelo pão? Chegou tarde.
+Rei Migalha;provocação;Até meu carrasco tinha mãos mais firmes.
+Rei Migalha;provocação;Meu povo me chamou de Migalha. Onde está meu povo?
+Rei Migalha;provocação;Quer a coroa? Suba os degraus de joelhos.
+Rei Migalha;provocação;Ouço seus dentes baterem daqui.
+Rei Migalha;ataque forte;Pelo peso da coroa!
+Rei Migalha;ataque forte;Cabeça no cepo!
+Rei Migalha;ataque forte;Que se cumpra a sentença!
+Rei Migalha;ataque forte;Abaixe a cabeça. Eu insisto!
+Rei Migalha;metade da vida;Cuspi um dente... Ainda tenho a coroa.
+Rei Migalha;metade da vida;Guardas! Onde estão meus guardas?
+Rei Migalha;metade da vida;Esse osso já estava partido.
+Rei Migalha;metade da vida;Eu sobrevivi ao enterro. Vou sobreviver a você.
+Rei Migalha;vitória dele;Enfim, uma reverência à altura.
+Rei Migalha;vitória dele;Deixem o corpo junto aos outros pretendentes.
+Rei Migalha;vitória dele;O trono continua meu.
+Rei Migalha;vitória dele;Nem uma migalha pra você.
+Rei Migalha;morte;Segurem a coroa... Não deixem cair.
+Rei Migalha;morte;Por que ninguém se levanta?
+Rei Migalha;morte;Meu trono... Era só uma cadeira.
+Rei Migalha;morte;Mãe... Ainda tem pão?
+Capataz;entrada;Larguem as pás. Temos visita.
+Capataz;entrada;Aqui até os mortos batem ponto.
+Capataz;entrada;Fechem o portão. Esse fica comigo.
+Capataz;entrada;Vai cavar por vontade própria ou quer ajuda?
+Capataz;morte;Quem vai tocar o sino agora?
+Capataz;morte;A chave... está no meu cinto.
+Capataz;morte;Ainda falta... fechar a cova.
+Capataz;morte;Acabou meu turno.
