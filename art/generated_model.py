@@ -75,6 +75,10 @@ def coords(ob):
     return data.reshape(-1, 3)
 
 
+def scaled(joints, k):
+    return {name: tuple(v * k for v in at) for name, at in joints.items()}
+
+
 def weigh(p, joints, tabard=None):
     """{bone: weight per vertex} in the generated pose. joints: right side, mirrored for the left one."""
     x, y, z = p.T
@@ -83,8 +87,8 @@ def weigh(p, joints, tabard=None):
     n = len(p)
     w = {}
     # arms
-    edge = j["shoulder"][0] - 0.04 + np.clip((j["shoulder"][2] - z) * 0.25, 0, 0.06)
-    arm = smooth(edge - 0.03, edge + 0.07, side) * (z > j["hand"][2] - 0.22)
+    edge = j["shoulder"][0] - 0.04 + np.clip((j["shoulder"][2] - z) * 0.25, 0, 0.06) + np.clip(j["hip"][2] - z, 0, 0.2)
+    arm = smooth(edge - 0.03, edge + 0.07, side) * (z > j.get("reach", j["hand"] - 0.22)[2])
     mirrored = np.stack([side, y, z], 1)
 
     def along(a, b):
@@ -101,14 +105,14 @@ def weigh(p, joints, tabard=None):
     arm_only = arm - shoulder_plate
     # trunk
     trunk = 1 - arm_only
-    head = smooth(j["neck"][2] - 0.02, j["neck"][2] + 0.03, z) * ((side < j["neck"][0]) | (z > j["neck"][2] + 0.16)) * trunk
+    head = smooth(j["neck"][2] - 0.02, j["neck"][2] + 0.03, z) * ((side < j["neck"][0]) | (z > j.get("horns", j["neck"] + 0.16)[2])) * (y > j.get("nape", (0, -9, 0))[1]) * trunk
     trunk = trunk - head
     legs = (1 - smooth(j["hip"][2] - 0.14, j["hip"][2] + 0.04, z)) * trunk
     trunk = trunk - legs
     cloth = np.zeros(n)
     if tabard:
         cloth = ((side < tabard["half"]) & (y > tabard["front"]) & (z < tabard["top"]) & (z > tabard["low"])) * 1.0
-        back = ((side < tabard["half"]) & (y < tabard["back"]) & (z < tabard["top"])  & (z > tabard["low"])) * 1.0
+        back = ((side < tabard.get("back_half", tabard["half"])) & (y < tabard["back"]) & (z < tabard["top"])  & (z > tabard["low"])) * 1.0
         trunk = np.where(cloth + back > 0, 0, trunk)
         legs = np.where(cloth + back > 0, 0, legs)
         hang = smooth(tabard["top"], tabard["top"] - 0.12, z) if False else np.clip((tabard["top"] - z) / 0.12, 0, 1)

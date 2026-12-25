@@ -175,6 +175,10 @@ def walk_cycle(length, swing, lean, bob, arms, carry=None):
 LEG = [0.94, 0.44, 0.41, 0.09]
 
 
+def legs_of(joints):
+    LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
+
+
 def lowest(leg):
     """Height of the lowest point of a foot, from the angles of thigh, shin and foot."""
     thigh, shin, foot = leg
@@ -398,6 +402,182 @@ def skeleton():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skeleton.blend"))
 
 
+# measured on the generated models at 1.95 m
+EMBER_JOINTS = {"shoulder": (0.23, -0.09, 1.34), "elbow": (0.45, -0.04, 1.29), "wrist": (0.67, 0.05, 1.19), "hand": (0.75, 0.13, 1.14),
+                "neck": (0.13, -0.05, 1.50), "spine": (0, -0.06, 1.07), "hip": (0.13, -0.03, 0.85), "knee": (0.28, 0.04, 0.55), "ankle": (0.39, -0.07, 0.12)}
+OVERSEER_JOINTS = {"shoulder": (0.38, -0.09, 1.40), "elbow": (0.53, -0.09, 1.24), "wrist": (0.75, 0.01, 0.95), "hand": (0.80, 0.07, 0.80),
+                   "neck": (0.13, 0.0, 1.50), "horns": (0, 0, 1.71), "reach": (0, 0, 0.40), "spine": (0, -0.05, 1.08), "hip": (0.20, -0.03, 0.85), "knee": (0.30, 0.08, 0.50), "ankle": (0.36, -0.05, 0.13)}
+
+
+def eyes(gear, places, up, size):
+    for x, y, z in places:
+        for s in (1, -1):
+            gear.loft([(x * s, y, z + up + size, 0.002, 0.002), (x * s, y + 0.002, z + up, size, size * 0.8), (x * s, y, z + up - size, 0.002, 0.002)], "soul", "head", 8)
+
+
+def falls(arm, guard):
+    """The clips that every undead shares."""
+    clip(arm, "hurt", {
+        0: {"root": (10, 0, 0), "spine": (34, 0, 14), "head": (30, 0, -20), "arm_r": (60, 45, 0), "arm_l": (60, -45, 0), "fore_r": (20, 0, 0), "fore_l": (20, 0, 0), "leg_r": (24, 0, 0), "shin_r": (-30, 0, 0)},
+        6: {"root": (14, 0, 0), "spine": (38, 0, 18), "head": (36, 0, -24)},
+        20: {**guard, "root": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0)}})
+    clip(arm, "death", {
+        0: {"spine": (34, 0, 14), "head": (30, 0, -20), "arm_r": (80, 50, 0), "arm_l": (80, -50, 0)},
+        12: {"spine": (48, 0, 0), "head": (50, 0, 30), "arm_r": (150, 60, 0), "arm_l": (140, -60, 0), "leg_r": (50, 0, 0), "leg_l": (-30, 0, 0), "shin_r": (-60, 0, 0), "shin_l": (-60, 0, 0)},
+        30: {"spine": (20, 0, 0), "head": (10, 0, 60), "arm_r": (110, 70, 0), "arm_l": (110, -70, 0), "leg_r": (20, 0, 0), "leg_l": (10, 0, 0)}})
+
+
+def finish(arm, name):
+    arm.animation_data.action = None
+    export(name, True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".blend"))
+
+
+def ember():
+    """Lança-Brasa: throws a burning coal."""
+    reset()
+    kit = forge()
+    k = 2.05 / 1.95
+    body = kit["load"]("ember_v1", 90, 2.05, 17000, 1024, 2.0)
+    body.name = body.data.name = "Ember"
+    measured = kit["scaled"](EMBER_JOINTS, k)
+    joints = kit["stand"](body, measured, {"half": 0.18, "front": 0.045, "back": -0.13, "top": 1.03, "low": 0.14}, fingers=(20, 15), arm_down=(0.24, 0.0, -1), fore_down=(0.14, 0.06, -1), toes=10)
+    gear = kit["Part"]("Gear")
+    eyes(gear, [(0.037 * k, 0.082 * k, 1.664 * k)], joints["head"].z - measured["neck"][2], 0.014)
+    legs_of(joints)
+    arm = rig(body, gear.build(), joints=joints)
+    guard = {"arm_r": (38, 24, 0), "fore_r": (85, 0, 0), "hand_r": (20, 0, 0), "arm_l": (30, -20, 0), "fore_l": (70, 0, 0), "spine": (-10, 0, 0), "head": (6, 0, 0)}
+    clip(arm, "idle", {
+        0: {**guard},
+        35: {"spine": (-14, 0, 5, 0, 0, -0.012), "head": (10, 5, -8), "arm_r": (46, 28, 0), "arm_l": (36, -24, 0)},
+        70: {**guard}})
+    clip(arm, "walk", walk_cycle(42, 28, 12, 0.03, 18, {"arm_r": (46, 24, 0), "fore_r": (88, 0, 0), "arm_l": (40, -22, 0), "fore_l": (70, 0, 0)}))
+    # lifts the coal behind the head, holds it as the warning, throws it over the shoulder
+    legs = {"leg_r": (-22, 0, 0), "shin_r": (-26, 0, 0), "foot_r": (12, 0, 0), "leg_l": (26, 0, 0), "shin_l": (-22, 0, 0), "foot_l": (0, 0, 0)}
+    flat = {p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}
+    flow(arm, "attack", {
+        0: {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0)},
+        18: {"root": (0, 0, 0, 0, -0.06, 0), "hips": (0, 0, -22), "spine": (14, -6, -34), "head": (-4, 0, 48), "arm_r": (150, 34, -20), "fore_r": (80, 0, 0), "hand_r": (-20, 0, 0), "arm_l": (92, -10, 10), "fore_l": (18, 0, 0), **legs},
+        32: {"root": (0, 0, 0, 0, -0.08, 0), "hips": (0, 0, -26), "spine": (20, -8, -40), "head": (-6, 0, 58), "arm_r": (162, 36, -24), "fore_r": (92, 0, 0), "hand_r": (-26, 0, 0), "arm_l": (98, -8, 14), "fore_l": (12, 0, 0), **legs},
+        38: {"root": (0, 0, 0, 0, 0.10, 0), "hips": (0, 0, 20), "spine": (-26, 4, 26), "head": (14, 0, -30), "arm_r": (100, 6, 14), "fore_r": (6, 0, 0), "hand_r": (30, 0, 0), "arm_l": (-24, -34, 0), "fore_l": (40, 0, 0),
+             "leg_r": (-34, 0, 0), "shin_r": (-16, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (38, 0, 0), "shin_l": (-42, 0, 0), "foot_l": (4, 0, 0)},
+        46: {"spine": (-34, 4, 38), "arm_r": (44, 0, 34), "fore_r": (18, 0, 0)},
+        80: {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0)}})
+    falls(arm, guard)
+    finish(arm, "ember")
+
+
+def overseer():
+    """Capataz: the big one, with a slow blow and a jump."""
+    reset()
+    kit = forge()
+    k = 2.45 / 1.95
+    body = kit["load"]("overseer_v1", 90, 2.45, 34000, 2048, 1.6)
+    body.name = body.data.name = "Overseer"
+    measured = kit["scaled"](OVERSEER_JOINTS, k)
+    joints = kit["stand"](body, measured, {"half": 0.16, "front": 0.13, "back": -9.0, "top": 1.13, "low": 0.28}, fingers=(40, 35), arm_down=(0.42, 0.0, -1), fore_down=(0.22, 0.12, -1), toes=6)
+    gear = kit["Part"]("Gear")
+    kit["cleaver"](gear)
+    gear.verts = [tuple((Vector(v) - Vector((0.310, 0.0, 0.868))) * 1.75 + joints["hand_r"]) for v in gear.verts]
+    eyes(gear, [(0.058 * k, 0.225 * k, 1.664 * k)], joints["head"].z - measured["neck"][2], 0.016)
+    legs_of(joints)
+    arm = rig(body, gear.build(keep=0.6), joints=joints)
+    guard = {"arm_r": (18, 6, 0), "fore_r": (52, 0, 0), "arm_l": (22, -6, 0), "fore_l": (48, 0, 0), "spine": (-12, 0, 0), "head": (8, 0, 0)}
+    flat = {p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}
+    rest = {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0), "hand_r": (0, 0, 0)}
+    clip(arm, "idle", {
+        0: {**guard},
+        40: {"spine": (-17, 0, 3, 0, 0, -0.02), "head": (13, 3, -4), "arm_r": (22, 10, 0), "arm_l": (27, -10, 0)},
+        80: {**guard}})
+    clip(arm, "walk", walk_cycle(48, 28, 12, 0.05, 16, {"arm_r": (20, 8, 0), "fore_r": (55, 0, 0), "arm_l": (24, -8, 0), "fore_l": (45, 0, 0)}))
+    low = {"leg_r": (30, 0, 0), "shin_r": (-62, 0, 0), "foot_r": (30, 0, 0), "leg_l": (42, 0, 0), "shin_l": (-70, 0, 0), "foot_l": (26, 0, 0)}
+    flow(arm, "attack", {
+        0: rest,
+        18: {"root": (0, 0, 0, 0, -0.08, 0), "hips": (0, 0, -20), "spine": (14, 0, -36), "head": (-4, 0, 44), "arm_r": (120, 24, -30), "fore_r": (60, 0, 0), "hand_r": (0, 0, 0), "arm_l": (60, -10, 10),
+             "leg_r": (-18, 0, 0), "shin_r": (-30, 0, 0), "foot_r": (14, 0, 0), "leg_l": (28, 0, 0), "shin_l": (-28, 0, 0), "foot_l": (2, 0, 0)},
+        36: {"hips": (0, 0, -24), "spine": (18, 0, -42), "head": (-6, 0, 52), "arm_r": (134, 26, -34), "fore_r": (66, 0, 0)},
+        42: {"root": (0, 0, 0, 0, 0.14, 0), "hips": (0, 0, 24), "spine": (-34, 0, 34), "head": (22, 0, -40), "arm_r": (62, 0, 34), "fore_r": (6, 0, 0), "hand_r": (-46, 0, 12), "arm_l": (-24, -20, 0),
+             "leg_r": (-36, 0, 0), "shin_r": (-18, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (46, 0, 0), "shin_l": (-50, 0, 0), "foot_l": (4, 0, 0)},
+        58: {"spine": (-36, 0, 42), "head": (24, 0, -46), "arm_r": (50, 0, 44)},
+        92: rest})
+    # crouches, leaps and lands with the cleaver; the game moves the body forward
+    clip(arm, "jump", {
+        0: rest,
+        24: {"root": (0, 0, 0, 0, -0.05, -0.30), "spine": (-34, 0, 0), "head": (26, 0, 0), "arm_r": (-30, 14, 0), "fore_r": (40, 0, 0), "arm_l": (-34, -14, 0), **low},
+        32: {"root": (0, 0, 0, 0, 0, 0.55), "spine": (16, 0, 0), "head": (-4, 0, 0), "arm_r": (150, 10, -16), "fore_r": (50, 0, 0), "arm_l": (130, -10, 16), "leg_r": (-10, 0, 0), "shin_r": (-40, 0, 0), "foot_r": (-30, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-60, 0, 0), "foot_l": (-20, 0, 0)},
+        44: {"root": (0, 0, 0, 0, 0, 1.05), "spine": (22, 0, 0), "arm_r": (170, 10, -16), "fore_r": (62, 0, 0), "arm_l": (150, -10, 16), "leg_r": (44, 0, 0), "shin_r": (-80, 0, 0), "leg_l": (56, 0, 0), "shin_l": (-90, 0, 0)},
+        56: {"root": (0, 0, 0, 0, 0.06, -0.30), "spine": (-48, 0, 0), "head": (36, 0, 0), "arm_r": (52, 0, -8), "fore_r": (6, 0, 0), "hand_r": (-30, 0, 0), "arm_l": (50, 0, 8), "fore_l": (10, 0, 0), **low},
+        74: {"root": (0, 0, 0, 0, 0.06, -0.26), "spine": (-44, 0, 0)},
+        100: rest})
+    falls(arm, guard)
+    finish(arm, "overseer")
+
+
+KING_JOINTS = {"shoulder": (0.39, -0.06, 1.42), "elbow": (0.56, -0.04, 1.27), "wrist": (0.78, 0.08, 1.03), "hand": (0.85, 0.14, 0.92), "reach": (0, 0, 0.50),
+               "neck": (0.15, 0.02, 1.50), "horns": (0, 0, 9), "nape": (0, -0.07, 0), "spine": (0, 0, 1.08), "hip": (0.22, 0.0, 0.82), "knee": (0.34, 0.10, 0.49), "ankle": (0.38, -0.08, 0.13)}
+
+
+def king():
+    """Rei Migalha, the boss. The three attacks follow the times of the GDD."""
+    reset()
+    kit = forge()
+    k = 3.2 / 1.95
+    body = kit["load"]("king_v1", 90, 3.2, 70000, 2048, 1.4)
+    body.name = body.data.name = "King"
+    measured = kit["scaled"](KING_JOINTS, k)
+    joints = kit["stand"](body, measured, {"half": 0.135 * k, "front": 0.13 * k, "back": -0.14 * k, "back_half": 0.3 * k, "top": 0.93 * k, "low": 0.14 * k},
+                          fingers=(35, 30), arm_down=(0.42, 0.0, -1), fore_down=(0.24, 0.12, -1), toes=6)
+    gear = kit["make_sword_legendary"]()
+    gear.verts = [tuple(Vector(v) * 2.3 + joints["hand_r"]) for v in gear.verts]
+    gear.mats = ["soul" if m == "glow" else m for m in gear.mats]
+    eyes(gear, [(0.047 * k, 0.215 * k, 1.688 * k)], joints["head"].z - measured["neck"][2], 0.022)
+    legs_of(joints)
+    arm = rig(body, gear.build(), joints=joints)
+    guard = {"arm_r": (16, 6, 0), "fore_r": (44, 0, 0), "arm_l": (18, -6, 0), "fore_l": (40, 0, 0), "spine": (-8, 0, 0), "head": (4, 0, 0)}
+    flat = {p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}
+    rest = {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0), "hand_r": (0, 0, 0)}
+    stance = {"leg_r": (-20, 0, 0), "shin_r": (-28, 0, 0), "foot_r": (14, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-32, 0, 0), "foot_l": (2, 0, 0)}
+    lunge = {"leg_r": (-38, 0, 0), "shin_r": (-18, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (48, 0, 0), "shin_l": (-52, 0, 0), "foot_l": (4, 0, 0)}
+    clip(arm, "idle", {
+        0: {**guard},
+        45: {"spine": (-12, 0, 3, 0, 0, -0.03), "head": (9, 4, -6), "arm_r": (20, 10, 0), "arm_l": (24, -10, 0)},
+        90: {**guard}})
+    clip(arm, "walk", walk_cycle(60, 24, 10, 0.06, 14, {"arm_r": (18, 8, 0), "fore_r": (50, 0, 0), "arm_l": (20, -8, 0), "fore_l": (40, 0, 0)}))
+    # Varredura 48 / 9 / 72: the blade waits far to the right, then crosses the whole front
+    flow(arm, "sweep", {
+        0: rest,
+        28: {"root": (0, 0, 0, 0, -0.10, 0), "hips": (0, 0, -24), "spine": (2, 0, -44), "head": (0, 0, 54), "arm_r": (82, 10, -72), "fore_r": (40, 0, 0), "hand_r": (-50, 0, -24), "arm_l": (56, -8, 20), **stance},
+        47: {"hips": (0, 0, -30), "spine": (4, 0, -52), "head": (0, 0, 64), "arm_r": (84, 12, -80), "fore_r": (44, 0, 0), "hand_r": (-48, 0, -30)},
+        57: {"root": (0, 0, 0, 0, 0.20, 0), "hips": (0, 0, 28), "spine": (-24, 0, 52), "head": (14, 0, -58), "arm_r": (80, 0, 66), "fore_r": (6, 0, 0), "hand_r": (-80, 0, 20), "arm_l": (-34, -30, 0), **lunge},
+        78: {"hips": (0, 0, 28), "spine": (-26, 0, 60), "head": (16, 0, -62), "arm_r": (70, 0, 78), "fore_r": (16, 0, 0)},
+        129: rest})
+    # Investida 60 / 30 / 96: crouches behind the blade, runs with the point ahead; the game moves the body
+    run = lambda s: {"leg_r": (46 * s, 0, 0), "shin_r": (-30 - 26 * s, 0, 0), "foot_r": (0, 0, 0), "leg_l": (-46 * s, 0, 0), "shin_l": (-30 + 26 * s, 0, 0), "foot_l": (0, 0, 0)}
+    point = {"spine": (-46, 0, -14), "head": (38, 0, 14), "arm_r": (104, 0, 4), "fore_r": (22, 0, 0), "hand_r": (-76, 0, 0), "arm_l": (-46, -24, 0), "fore_l": (40, 0, 0), "hips": (0, 0, -10)}
+    flow(arm, "charge", {
+        0: rest,
+        34: {"root": (0, 0, 0, 0, -0.25, 0), "hips": (0, 0, -26), "spine": (-22, 0, -34), "head": (20, 0, 52), "arm_r": (30, 14, -30), "fore_r": (104, 0, 0), "hand_r": (-60, 0, 0), "arm_l": (84, -6, 0), "fore_l": (20, 0, 0),
+             "leg_r": (-14, 0, 0), "shin_r": (-54, 0, 0), "foot_r": (28, 0, 0), "leg_l": (46, 0, 0), "shin_l": (-66, 0, 0), "foot_l": (16, 0, 0)},
+        58: {"root": (0, 0, 0, 0, -0.32, 0), "spine": (-28, 0, -40), "head": (24, 0, 60), "arm_r": (24, 14, -36), "fore_r": (112, 0, 0)},
+        66: {"root": (0, 0, 0), **point, **run(-1)},
+        74: {**point, **run(1)},
+        82: {**point, **run(-1)},
+        90: {**point, **run(1)},
+        112: {"root": (0, 0, 0, 0, 0.10, 0), "spine": (-40, 0, 6), "head": (30, 0, -6), "arm_r": (56, 0, 10), "fore_r": (20, 0, 0), "hand_r": (-50, 0, 0), "arm_l": (20, -10, 0), **lunge},
+        186: rest})
+    # Pancada 78 / 12 / 120: both hands over the crown, then the whole weight on the floor
+    kneel = {"leg_r": (4, 0, 0), "shin_r": (-84, 0, 0), "foot_r": (40, 0, 0), "leg_l": (70, 0, 0), "shin_l": (-84, 0, 0), "foot_l": (14, 0, 0)}
+    flow(arm, "slam", {
+        0: rest,
+        44: {"root": (0, 0, 0, 0, -0.12, 0), "spine": (20, 0, -8), "head": (-10, 0, 8), "arm_r": (158, 6, -18), "fore_r": (44, 0, 0), "hand_r": (10, 0, 0), "arm_l": (150, -6, 18), "fore_l": (46, 0, 0), **stance},
+        77: {"root": (0, 0, 0, 0, -0.18, 0), "spine": (27, 0, -8), "head": (-14, 0, 8), "arm_r": (170, 6, -18), "fore_r": (54, 0, 0), "hand_r": (16, 0, 0), "arm_l": (162, -6, 18), "fore_l": (56, 0, 0)},
+        87: {"root": (0, 0, 0, 0, 0.24, 0), "spine": (-54, 0, 0), "head": (42, 0, 0), "arm_r": (62, 0, -10), "fore_r": (8, 0, 0), "hand_r": (-22, 0, 0), "arm_l": (58, 0, 10), "fore_l": (14, 0, 0), **kneel},
+        130: {"root": (0, 0, 0, 0, 0.24, 0), "spine": (-50, 0, 0), "head": (36, 0, 0), "arm_r": (58, 0, -10), "arm_l": (52, 0, 10), **kneel},
+        210: rest})
+    falls(arm, guard)
+    finish(arm, "king")
+
+
 # --- items: grip at the origin, blade toward +Y, edge up (Z) ----------------
 
 def gear(name):
@@ -406,7 +586,7 @@ def gear(name):
     export(name)
 
 
-BUILDS = {"hero": hero, "skeleton": skeleton}
+BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
