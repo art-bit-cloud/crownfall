@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="1"]
+
+[sub_resource type="LabelSettings" id="Title"]
+font_size = 32
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.75)
+
+[sub_resource type="LabelSettings" id="Hint"]
+font_size = 28
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.75)
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Box" type="VBoxContainer" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+mouse_filter = 2
+
+[node name="CameraLabel" type="Label" parent="Box"]
+unique_name_in_owner = true
+label_settings = SubResource("Title")
+
+[node name="ToggleHint" type="Label" parent="Box"]
+text = "HINT_TOGGLE"
+label_settings = SubResource("Hint")
+
+[node name="MoveHint" type="Label" parent="Box"]
+text = "HINT_MOVE"
+label_settings = SubResource("Hint")
+
+[node name="LookHint" type="Label" parent="Box"]
+unique_name_in_owner = true
+text = "HINT_LOOK"
+label_settings = SubResource("Hint")
+
+[node name="PauseHint" type="Label" parent="Box"]
+text = "HINT_PAUSE"
+label_settings = SubResource("Hint")

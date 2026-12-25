@@ -1,0 +1,10 @@
+keys,pt_BR
+CAMERA_THIRD_PERSON,Câmera 1: terceira pessoa
+CAMERA_TOP_DOWN,Câmera 2: vista de cima
+HINT_MOVE,WASD ou analógico esquerdo: andar
+HINT_LOOK,Mouse ou analógico direito: girar a câmera
+HINT_TOGGLE,C ou apertar o analógico direito: trocar a câmera
+HINT_PAUSE,Esc ou Menu: pausar
+PAUSED,Pausado
+CONTINUE,Continuar
+QUIT,Sair do jogo

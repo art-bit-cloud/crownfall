@@ -109,8 +109,9 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ### Câmera
 
-- `SpringArm3D` de 7 m (9 m no chefe), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
+- Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
+- **Vista de cima (teste do M0):** ângulo fixo de -55°, 14 m de distância, sem girar e sem colisão. Tecla C ou apertar o analógico direito troca as câmeras. Campo de visão de 60° nas duas.
 
 ## 5. Progressão
 
@@ -515,7 +516,9 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 
 **Regra do M4:** se repetir a sala cinza por loot não tiver graça, ajustar ritmo e impacto antes de construir área ou arte.
 
-**Pendência do M0:** **[Fato]** exportar exige os modelos de exportação [4], e a pasta deles neste PC está vazia. Instalar pelo editor em *Editor > Manage Export Templates*.
+**M0:** implementado em 25/12/2026. Falta a dupla testar o `.exe` com um controle de verdade, abrir em um PC sem Godot e escolher a câmera.
+
+**Exportação:** **[Fato]** exige os modelos de exportação [4]. Em cada PC, rodar uma vez `tools/install_export_templates.ps1`; depois, `tools/build.ps1` testa e gera `build/RPG.exe`.
 
 ## 16. Riscos
 
@@ -535,7 +538,7 @@ Enquanto não houver resposta, vale a recomendação.
 1. **Tema e tom:** fantasia low poly bem-humorada, "O Rei Migalha". Alternativa: fantasia séria, com os mesmos sistemas. Responder antes do M8.
 2. **Câmera:** o usuário escolheu testar as duas (terceira pessoa alta e livre, e vista de cima fixa). O M0 entrega ambas, trocáveis por tecla; a dupla decide jogando, **antes do M1**. A seção 4 descreve a terceira pessoa; se a vista de cima vencer, revisar mira e mapa.
 3. **Baixar os assets da seção 13:** todos gratuitos. Autorizar antes do M3.
-4. **Instalar os modelos de exportação do Godot 4.8:** gratuito. Autorizar no M0.
+4. **Modelos de exportação do Godot 4.8:** instalados neste PC em 25/12/2026.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
 6. **Nome do jogo:** pode esperar, mas a pasta de save precisa de um nome fixo antes do M5.
 
