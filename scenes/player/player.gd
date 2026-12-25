@@ -181,10 +181,10 @@ func _read_buffer() -> void:
 	for action: StringName in [&"attack", &"spin", &"dodge"]:
 		if Input.is_action_just_pressed(action):
 			_buffered = action
-			_buffer_ticks = BUFFER_TICKS
+			_buffer_ticks = BUFFER_TICKS + 1
 	if _buffered == &"" and Input.is_action_pressed(&"attack"):
 		_buffered = &"attack"
-		_buffer_ticks = 1
+		_buffer_ticks = 2
 	if Input.is_action_just_pressed(&"potion"):
 		_drink()
 
@@ -371,7 +371,10 @@ func _on_died() -> void:
 
 func _on_stats_changed() -> void:
 	health.set_max(Session.get_max_health())
-	visual.hold(Session.inventory.equipped[ItemData.Slot.WEAPON].data.scene)
+	var weapon: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
+	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
+	visual.hold(weapon.data.scene, weapon.rarity)
+	visual.wear(armor.rarity if armor != null else -1)
 
 
 func _on_leveled_up(_level: int) -> void:

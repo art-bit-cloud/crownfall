@@ -3,6 +3,7 @@ extends Node3D
 ## Plays clips stretched to the ticks of the rules, flashes and holds the weapon.
 ## The rules never wait for an animation.
 
+const ARMOR_PIECES: Dictionary[StringName, int] = {&"Rare": Rarity.RARE, &"Epic": Rarity.EPIC, &"Legendary": Rarity.LEGENDARY}
 const LOOPS: Array[StringName] = [&"idle", &"run", &"walk"]
 
 var _animation: AnimationPlayer
@@ -12,6 +13,7 @@ var _flash: StandardMaterial3D = StandardMaterial3D.new()
 var _flash_ticks: int = 0
 var _weapon: Node3D
 var _frozen: bool = false
+var _weapon_rarity: int = 0
 
 
 func _ready() -> void:
@@ -62,7 +64,7 @@ func flash(color: Color, ticks: int = 5) -> void:
 
 
 ## The weapon scene points to -Z with the grip at the origin, in model space.
-func hold(weapon_scene: PackedScene) -> void:
+func hold(weapon_scene: PackedScene, rarity: int = 0) -> void:
 	if _weapon != null:
 		_weapon.queue_free()
 		_weapon = null
@@ -75,7 +77,19 @@ func hold(weapon_scene: PackedScene) -> void:
 	var weapon: Node3D = weapon_scene.instantiate()
 	weapon.transform = Transform3D(_skeleton.get_bone_global_rest(bone).basis.inverse(), Vector3.ZERO)
 	attachment.add_child(weapon)
+	RarityGlow.paint(weapon, rarity)
 	_weapon = attachment
+	_weapon_rarity = rarity
+
+
+## Better armor adds pieces to the model: Rare, Epic and Legendary meshes. Without armor, -1.
+func wear(rarity: int) -> void:
+	for mesh: MeshInstance3D in _meshes:
+		if ARMOR_PIECES.has(mesh.name):
+			mesh.visible = rarity >= ARMOR_PIECES[mesh.name]
+	RarityGlow.paint(_skeleton, maxi(rarity, 0))
+	if _weapon != null:
+		RarityGlow.paint(_weapon, _weapon_rarity)
 
 
 func _set_overlay(material: Material) -> void:

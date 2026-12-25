@@ -17,7 +17,8 @@ func _run() -> void:
 	root.add_child(_main)
 	var arena: Node = _main.get("arena")
 	var player: Node3D = _main.get("player")
-	player.get("health").call("setup", 5000)
+	root.get_node("Session").get("inventory").equipped[1] = (load("res://scripts/item_instance.gd") as GDScript).new((load("res://data/item_catalog.tres") as Resource).get("items")[3], 1, 9000)
+	root.get_node("Session").emit_signal("stats_changed")
 	await _ticks(150)
 	await _save("1_wave")
 	for i: int in 900:
@@ -63,7 +64,7 @@ func _aim(player: Node3D) -> void:
 			best = enemy
 	if best != null:
 		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
-		mouse.position = root.get_camera_3d().unproject_position(best.global_position)
+		mouse.position = root.get_final_transform() * root.get_camera_3d().unproject_position(best.global_position)
 		Input.parse_input_event(mouse)
 
 

@@ -35,6 +35,7 @@ func _ready() -> void:
 		Kind.ITEM:
 			_model = item.data.scene.instantiate()
 			_model.scale = Vector3.ONE * 1.25
+			RarityGlow.paint(_model, item.rarity)
 			_add_signal()
 			effects.play(Rarity.SOUNDS[item.rarity])
 	add_child(_model)

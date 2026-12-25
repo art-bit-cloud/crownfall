@@ -3,14 +3,17 @@
 [ext_resource type="Script" path="res://scenes/areas/arena.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/areas/block.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3"]
-[ext_resource type="Shader" path="res://scenes/areas/grid.gdshader" id="4"]
+[ext_resource type="Shader" path="res://scenes/areas/stone_floor.gdshader" id="4"]
 [ext_resource type="Script" path="res://scenes/enemies/encounter_director.gd" id="5"]
 [ext_resource type="Script" path="res://scenes/effects/effects.gd" id="6"]
+[ext_resource type="PackedScene" path="res://assets/models/pillar.glb" id="7"]
+[ext_resource type="PackedScene" path="res://assets/models/wall.glb" id="8"]
+[ext_resource type="PackedScene" path="res://assets/models/brazier.glb" id="9"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.3, 0.4, 0.55, 1)
-sky_horizon_color = Color(0.62, 0.64, 0.66, 1)
-ground_horizon_color = Color(0.5, 0.5, 0.5, 1)
+sky_top_color = Color(0.06, 0.08, 0.14, 1)
+sky_horizon_color = Color(0.2, 0.23, 0.32, 1)
+ground_horizon_color = Color(0.1, 0.1, 0.13, 1)
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -18,20 +21,18 @@ sky_material = SubResource("SkyMat")
 [sub_resource type="Environment" id="Env"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 3
-ambient_light_energy = 0.7
+ambient_light_source = 2
+ambient_light_color = Color(0.52, 0.6, 0.85, 1)
+ambient_light_energy = 0.55
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.4
+glow_intensity = 0.6
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.1
 
 [sub_resource type="ShaderMaterial" id="Floor"]
 shader = ExtResource("4")
-shader_parameter/base_color = Color(0.3, 0.31, 0.32, 1)
-shader_parameter/line_color = Color(0.22, 0.23, 0.25, 1)
-
-[sub_resource type="StandardMaterial3D" id="Wall"]
-albedo_color = Color(0.4, 0.4, 0.42, 1)
-roughness = 0.95
 
 [sub_resource type="NavigationMesh" id="Nav"]
 geometry_parsed_geometry_type = 1
@@ -50,8 +51,8 @@ environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-55, -35, 0)
-light_color = Color(1, 0.95, 0.86, 1)
-light_energy = 1.1
+light_color = Color(0.88, 0.91, 1, 1)
+light_energy = 1.25
 shadow_enabled = true
 directional_shadow_max_distance = 45.0
 
@@ -66,42 +67,280 @@ material = SubResource("Floor")
 [node name="WallNorth" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(0, 1.25, -17)
 size = Vector3(35, 2.5, 1)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="WallSouth" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(0, 0.5, 17)
 size = Vector3(35, 1, 1)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="WallWest" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(-17, 1.25, 0)
 size = Vector3(1, 2.5, 35)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="WallEast" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(17, 1.25, 0)
 size = Vector3(1, 2.5, 35)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="Pillar1" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(-7, 1.25, -7)
 size = Vector3(1.6, 2.5, 1.6)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="Pillar2" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(7, 1.25, -7)
 size = Vector3(1.6, 2.5, 1.6)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="Pillar3" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(-7, 1.25, 7)
 size = Vector3(1.6, 2.5, 1.6)
-material = SubResource("Wall")
+is_drawn = false
 
 [node name="Pillar4" parent="NavigationRegion3D" instance=ExtResource("2")]
 position = Vector3(7, 1.25, 7)
 size = Vector3(1.6, 2.5, 1.6)
-material = SubResource("Wall")
+is_drawn = false
+
+[node name="Scenery" type="Node3D" parent="."]
+
+[node name="Pillar1" parent="Scenery" instance=ExtResource("7")]
+position = Vector3(-7, 0, -7)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="Pillar2" parent="Scenery" instance=ExtResource("7")]
+position = Vector3(7, 0, -7)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Pillar3" parent="Scenery" instance=ExtResource("7")]
+position = Vector3(-7, 0, 7)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Pillar4" parent="Scenery" instance=ExtResource("7")]
+position = Vector3(7, 0, 7)
+rotation_degrees = Vector3(0, 270, 0)
+
+[node name="North0" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-15.3, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South0" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-15.3, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West0" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, -15.3)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East0" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, -15.3)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North1" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-11.9, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South1" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-11.9, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West1" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, -11.9)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East1" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, -11.9)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North2" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-8.5, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South2" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-8.5, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West2" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, -8.5)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East2" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, -8.5)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North3" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-5.1, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South3" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-5.1, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West3" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, -5.1)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East3" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, -5.1)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North4" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-1.7, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South4" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-1.7, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West4" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, -1.7)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East4" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, -1.7)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North5" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(1.7, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South5" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(1.7, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West5" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, 1.7)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East5" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, 1.7)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North6" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(5.1, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South6" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(5.1, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West6" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, 5.1)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East6" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, 5.1)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North7" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(8.5, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South7" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(8.5, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West7" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, 8.5)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East7" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, 8.5)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North8" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(11.9, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South8" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(11.9, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West8" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, 11.9)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East8" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, 11.9)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="North9" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(15.3, 0, -17)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="South9" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(15.3, 0, 17)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 0.38, 1)
+
+[node name="West9" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(-17, 0, 15.3)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="East9" parent="Scenery" instance=ExtResource("8")]
+position = Vector3(17, 0, 15.3)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Brazier1" parent="Scenery" instance=ExtResource("9")]
+position = Vector3(-14.6, 0, -14.6)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="Light1" type="OmniLight3D" parent="Scenery"]
+position = Vector3(-14.6, 2.2, -14.6)
+light_color = Color(0.4, 0.62, 1, 1)
+light_energy = 3.5
+omni_range = 9.0
+
+[node name="Brazier2" parent="Scenery" instance=ExtResource("9")]
+position = Vector3(14.6, 0, -14.6)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="Light2" type="OmniLight3D" parent="Scenery"]
+position = Vector3(14.6, 2.2, -14.6)
+light_color = Color(0.4, 0.62, 1, 1)
+light_energy = 3.5
+omni_range = 9.0
+
+[node name="Brazier3" parent="Scenery" instance=ExtResource("9")]
+position = Vector3(-14.6, 0, 14.6)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="Light3" type="OmniLight3D" parent="Scenery"]
+position = Vector3(-14.6, 2.2, 14.6)
+light_color = Color(0.4, 0.62, 1, 1)
+light_energy = 3.5
+omni_range = 9.0
+
+[node name="Brazier4" parent="Scenery" instance=ExtResource("9")]
+position = Vector3(14.6, 0, 14.6)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="Light4" type="OmniLight3D" parent="Scenery"]
+position = Vector3(14.6, 2.2, 14.6)
+light_color = Color(0.4, 0.62, 1, 1)
+light_energy = 3.5
+omni_range = 9.0
+
+[node name="Brazier5" parent="Scenery" instance=ExtResource("9")]
+position = Vector3(0, 0, -15.6)
+rotation_degrees = Vector3(0, 80, 0)
+
+[node name="Light5" type="OmniLight3D" parent="Scenery"]
+position = Vector3(0, 2.2, -15.6)
+light_color = Color(0.4, 0.62, 1, 1)
+light_energy = 3.5
+omni_range = 9.0
 
 [node name="Effects" type="Node3D" parent="."]
 script = ExtResource("6")

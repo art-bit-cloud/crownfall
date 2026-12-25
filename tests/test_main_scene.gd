@@ -210,3 +210,18 @@ func test_camera_switch_is_immediate() -> void:
 
 func test_text_is_portuguese() -> void:
 	check(TranslationServer.translate(&"CONTINUE") == &"Continuar", "pt_BR text is loaded")
+
+
+func test_mouse_aims_from_above() -> void:
+	var main: Main = await _open_main()
+	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
+	await wait_ticks(5)
+	for wanted: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var event: InputEventMouseMotion = InputEventMouseMotion.new()
+		event.position = main.get_viewport().get_final_transform() * main.camera.unproject_position(main.player.global_position + wanted * 3.0)
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await wait_ticks(3)
+		check(main.player.aim_direction.dot(wanted) > 0.99, "mouse toward %s, aimed %s" % [wanted, main.player.aim_direction])
+	await _close(main)

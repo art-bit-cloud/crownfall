@@ -37,20 +37,20 @@ func _run() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 32.0
 	stage.add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 1.7, -9.0), Vector3(0.0, 1.0, 0.0))
-	_character(stage, "hero", Vector3(2.7, 0, 0), 0.35, &"idle", 0.0, "sword_balanced")
-	_character(stage, "hero", Vector3(1.2, 0, 0.3), 2.6, &"attack_1", 0.13, "sword_legendary")
-	_character(stage, "skeleton", Vector3(-0.4, 0, 0), 0.2, &"idle", 0.0, "")
-	_character(stage, "skeleton", Vector3(-1.9, 0, 0.2), -0.5, &"attack", 0.5, "")
-	var x: float = 2.6
-	for item: String in ["sword_light", "sword_balanced", "sword_broad", "sword_legendary"]:
-		var sword: Node3D = _model(stage, item, Vector3(x, 0.15, -2.2))
-		sword.rotation_degrees = Vector3(12, 100, 0)
-		x -= 0.95
-	_model(stage, "armor", Vector3(-1.35, 0.25, -2.2))
-	_model(stage, "amulet", Vector3(-1.95, 0.28, -2.2))
-	_model(stage, "coin", Vector3(-2.4, 0.16, -2.2))
-	_model(stage, "orb", Vector3(-2.75, 0.16, -2.2))
+	camera.look_at_from_position(Vector3(0.0, 1.9, -9.0), Vector3(0.0, 1.0, 0.0))
+	var swords: Array[String] = ["sword_balanced", "sword_light", "sword_broad", "sword_legendary"]
+	for rarity: int in 4:
+		_character(stage, "hero", Vector3(3.3 - 1.75 * rarity, 0, 0), 0.25, &"idle", 0.0, swords[rarity], rarity)
+	_character(stage, "skeleton", Vector3(-3.6, 0, 0.1), -0.35, &"idle", 0.0, "", 0)
+	var x: float = 3.1
+	for rarity: int in 4:
+		var sword: Node3D = _model(stage, swords[rarity], Vector3(x, 0.25, -2.3), rarity)
+		sword.rotation_degrees = Vector3(0, 90, 0)
+		x -= 1.3
+	_model(stage, "armor", Vector3(-1.75, 0.27, -2.3), 1)
+	_model(stage, "amulet", Vector3(-2.4, 0.36, -2.3), 2)
+	_model(stage, "coin", Vector3(-2.8, 0.16, -2.3))
+	_model(stage, "orb", Vector3(-3.1, 0.16, -2.3))
 	for i: int in 30:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -58,14 +58,15 @@ func _run() -> void:
 	quit()
 
 
-func _model(stage: Node3D, file: String, where: Vector3) -> Node3D:
+func _model(stage: Node3D, file: String, where: Vector3, rarity: int = 0) -> Node3D:
 	var model: Node3D = (load("res://assets/models/%s.glb" % file) as PackedScene).instantiate()
 	stage.add_child(model)
 	model.position = where
+	(load("res://scripts/rarity_glow.gd") as GDScript).call("paint", model, rarity)
 	return model
 
 
-func _character(stage: Node3D, file: String, where: Vector3, yaw: float, clip: StringName, time: float, weapon: String) -> void:
+func _character(stage: Node3D, file: String, where: Vector3, yaw: float, clip: StringName, time: float, weapon: String, rarity: int) -> void:
 	var visual: Node3D = Node3D.new()
 	visual.set_script(load("res://scenes/components/character_visual.gd"))
 	visual.add_child((load("res://assets/models/%s.glb" % file) as PackedScene).instantiate())
@@ -73,7 +74,8 @@ func _character(stage: Node3D, file: String, where: Vector3, yaw: float, clip: S
 	visual.position = where
 	visual.rotation.y = yaw
 	if weapon != "":
-		visual.call("hold", load("res://assets/models/%s.glb" % weapon))
+		visual.call("hold", load("res://assets/models/%s.glb" % weapon), rarity)
+		visual.call("wear", rarity)
 	var player: AnimationPlayer = visual.find_children("*", "AnimationPlayer", true, false)[0]
 	player.play(clip)
 	player.seek(time, true)
