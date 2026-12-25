@@ -14,8 +14,8 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def load(name, turn, height, faces, texture=2048):
-    """Facing +Y, feet on the ground, centered."""
+def load(name, turn, height, faces, texture=2048, bright=1.0):
+    """Facing +Y, feet on the ground, centered. bright: the arena is dark, so the paint may need more light."""
     bpy.ops.import_scene.gltf(filepath=os.path.join(SOURCES, name + ".glb"))
     ob = next(o for o in bpy.context.selected_objects if o.type == "MESH")
     world = Matrix.Rotation(math.radians(turn), 4, "Z") @ ob.matrix_world
@@ -35,11 +35,38 @@ def load(name, turn, height, faces, texture=2048):
         less.ratio = faces / count
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier="Less")
-    for slot in ob.material_slots:
-        for node in slot.material.node_tree.nodes:
-            if node.type == "TEX_IMAGE" and node.image and node.image.size[0] > texture:
-                node.image.scale(texture, texture)
+    nodes = [n for slot in ob.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+    paint = {n.image.name: read(n.image) for n in nodes}
+    empty = next(p for name, p in paint.items() if "olor" in name)[:, :, :3].sum(2) < 0.004
+    for node in nodes:
+        image, p = node.image, paint[node.image.name]
+        p = fill(p, empty)
+        while p.shape[0] > texture:
+            p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+        if "olor" in image.name:
+            p[:, :, :3] = 1 - (1 - np.clip(p[:, :, :3], 0, 1)) ** bright
+        image.scale(p.shape[1], p.shape[0])
+        image.pixels.foreach_set(p.astype(np.float32).ravel())
+        image.update()
+        image.pack()
     return ob
+
+
+def read(image):
+    p = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(p)
+    return p.reshape(image.size[1], image.size[0], 4)
+
+
+def fill(p, empty):
+    """Spreads the paint over the empty parts of the texture, or black dots show at the seams."""
+    if p.shape[0] < 8 or not empty.any():
+        return p
+    full = (~empty)[:, :, None].astype(np.float32)
+    add = lambda a: a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]
+    weight = add(full)
+    small = fill(add(p * full) / np.maximum(weight, 1), weight[:, :, 0] == 0)
+    return np.where(empty[:, :, None], np.repeat(np.repeat(small, 2, 0), 2, 1), p)
 
 
 def coords(ob):
@@ -105,7 +132,7 @@ def weigh(p, joints, tabard=None):
     return w
 
 
-def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1)):
+def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8):
     """Lowers the arms and straightens the legs, writes the vertex groups and returns the new joints."""
     p = coords(ob)
     w = weigh(p, joints, tabard)
@@ -133,7 +160,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         moves["leg_" + s] = (turn, m["hip"], m["hip"])
         turn, ankle = chain("shin", m["knee"], m["ankle"], t((0.01, -0.05, -1)), knee)
         moves["shin_" + s] = (turn, m["knee"], knee)
-        moves["foot_" + s] = (Quaternion((0, 0, 1), math.radians(8 * sign)), m["ankle"], ankle)
+        moves["foot_" + s] = (Quaternion((0, 0, 1), math.radians(toes * sign)), m["ankle"], ankle)
         placed.update({"leg_" + s: m["hip"], "shin_" + s: knee, "foot_" + s: ankle})
     for name, weight in w.items():
         if name in moves:

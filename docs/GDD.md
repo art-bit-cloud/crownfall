@@ -471,7 +471,8 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 **Direção de arte (pedido do usuário em 25/12/2026):** fantasia sombria e séria. Armaduras negras gravadas, frisos dourados, chifres, veios de luz e capa vermelha, na linha das imagens que ele enviou, sem copiar nomes, personagens ou arte de outros jogos. Isto troca o low poly bem-humorado.
 
-- **Modelos próprios**, feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. Música e efeitos sonoros continuam valendo.
+- **Personagens gerados no Tripo AI** (decisão do dono do jogo em 25/12/2026): o corpo do herói e o da Ossada Ladra vêm de `art/tripo/`; `art/generated_model.py` ajusta pesos, pose e textura para o nosso esqueleto e as nossas animações. A raridade da armadura aparece na cor dos olhos e da gema. **Confirmar o uso comercial do plano antes de publicar.**
+- **Modelos próprios** (o resto), feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. Música e efeitos sonoros continuam valendo.
 - **Armadura visível:** o herói ganha peças conforme a raridade da armadura equipada (comum, raro, épico, lendário), e o brilho segue a cor da raridade.
 - **Andar e correr** recriados quadro a quadro a partir dos dois vídeos do usuário. O osso do pé existe para o calcanhar tocar primeiro e a ponta empurrar.
 - **Cenário:** portão, castelo ao longe, estátuas, pilares, muros com estandartes, árvores secas, escombros e velas. O símbolo do chão é de latão e não brilha.

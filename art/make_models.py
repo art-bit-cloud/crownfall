@@ -204,7 +204,7 @@ HERO_JOINTS = {"shoulder": (0.24, -0.08, 1.50), "elbow": (0.45, -0.05, 1.40), "w
 def hero():
     reset()
     kit = forge()
-    body = kit["load"]("hero_v1", 90, 2.02, 70000)
+    body = kit["load"]("hero_v1", 90, 2.02, 70000, 2048, 1.35)
     body.name = body.data.name = "Base"
     joints = kit["stand"](body, HERO_JOINTS, {"half": 0.108, "front": 0.062, "back": -0.165, "top": 1.02, "low": 0.33})
     kit["light"](body, [((0, 0.10), (0.05, 0.3), (1.68, 1.82)), ((0, 0.06), (0.05, 0.3), (1.36, 1.48))])
@@ -286,9 +286,23 @@ def hero():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero.blend"))
 
 
+THIEF_JOINTS = {"shoulder": (0.24, -0.08, 1.39), "elbow": (0.445, -0.05, 1.275), "wrist": (0.69, 0.06, 1.205), "hand": (0.76, 0.11, 1.165),
+                "neck": (0.14, -0.06, 1.49), "spine": (0, -0.09, 1.10), "hip": (0.15, -0.05, 0.86), "knee": (0.30, 0.03, 0.55), "ankle": (0.385, -0.11, 0.14)}
+
+
 def skeleton():
     reset()
-    arm = rig(forge()["make_skeleton"]().build(keep=FEWER["skeleton"]))
+    kit = forge()
+    body = kit["load"]("skeleton_v1", 90, 1.85, 17000, 1024, 1.7)
+    body.name = body.data.name = "Skeleton"
+    joints = kit["stand"](body, THIEF_JOINTS, {"half": 0.12, "front": 0.045, "back": -0.12, "top": 0.93, "low": 0.40}, fingers=(45, 35), toes=24)
+    gear = kit["Part"]("Gear")
+    kit["cleaver"](gear)
+    gear.verts = [tuple(Vector(v) + joints["hand_r"] - Vector((0.310, 0.0, 0.868))) for v in gear.verts]
+    up = joints["head"].z - THIEF_JOINTS["neck"][2]
+    for s in (1, -1):
+        gear.loft([(0.043 * s, 0.093, 1.672 + up, 0.002, 0.002), (0.043 * s, 0.095, 1.660 + up, 0.013, 0.010), (0.043 * s, 0.093, 1.648 + up, 0.002, 0.002)], "soul", "head", 8)
+    arm = rig(body, gear.build(keep=0.5), joints=joints)
 
     guard = {"arm_r": (25, 18, 0), "fore_r": (60, 0, 0), "arm_l": (45, -14, 0), "fore_l": (55, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0)}
     clip(arm, "idle", {

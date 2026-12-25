@@ -61,6 +61,25 @@ func _run() -> void:
 	player.get("visual").rotation.y = 0.5
 	await _ticks(30)
 	await _save("8_gate")
+	# hero against three skeletons, seen from near
+	for i: int in 3:
+		var foe: Node3D = (load("res://assets/models/skeleton.glb") as PackedScene).instantiate()
+		arena.add_child(foe)
+		foe.global_position = player.global_position + [Vector3(1.0, 0, -1.7), Vector3(-0.7, 0, -2.4), Vector3(2.4, 0, -2.6)][i]
+		foe.look_at(player.global_position)
+		var clips: AnimationPlayer = foe.find_children("*", "AnimationPlayer", true, false)[0]
+		clips.play(["attack", "walk", "idle"][i])
+		clips.seek([0.5, 0.2, 0.1][i], true)
+		clips.pause()
+	player.get("visual").rotation.y = -0.45
+	var camera: Camera3D = Camera3D.new()
+	arena.add_child(camera)
+	camera.fov = 38.0
+	camera.global_position = player.global_position + Vector3(-3.6, 1.7, 2.0)
+	camera.look_at(player.global_position + Vector3(0.45, 1.0, -0.8))
+	camera.make_current()
+	await _ticks(3)
+	await _save("9_duel")
 	print("level %s gold %s kills %s" % [session.get("level"), session.get("gold"), session.get("roller").get("kills")])
 	quit()
 
