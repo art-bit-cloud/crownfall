@@ -9,6 +9,9 @@ import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion
+
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models")
 os.makedirs(OUT, exist_ok=True)
 
@@ -333,24 +336,11 @@ def hero():
     legs = {"leg_r": (14, -10, -10), "shin_r": (-8, 0, 0), "foot_r": (-6, 10, 0), "leg_l": (-6, 10, 10), "shin_l": (-7, 0, 0), "foot_l": (13, -10, 0)}
     # the sword on the back and both arms down
     loose = {"arm_r": (-5, -12, 8), "fore_r": (18, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0), **left_arm}
-    flow(arm, "idle", {
-        0: {**guard, **legs, "spine": (0, 0, 4), "head": (0, 0, -10)},
-        45: {"spine": (-2, 0, 4, 0, 0, -0.008), "head": (2, 0, -10), "arm_r": (-1, -17, 8), "arm_l": (-6, 14, -8)},
-        90: {**guard, **legs, "spine": (0, 0, 4), "head": (0, 0, -10)}})
-    clip(arm, "relax", {
-        0: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-6, -14, 8), "arm_l": (-6, 14, -8)},
-        120: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)}})
-    clip(arm, "run", gait(30, RUN, 24, 24, -20, open_arm=10))
-    clip(arm, "walk", gait(48, WALK, 3, 9, -9, open_arm=9))
-    clip(arm, "run_relax", gait(30, RUN, 24, 24, -20, False, 10))
-    clip(arm, "walk_relax", gait(48, WALK, 3, 9, -9, False, 9))
     # the right hand goes over the left shoulder, where the grip is
     reach = {"spine": (2, 0, 18), "head": (8, 0, 22), "arm_r": (110, 0, 88), "fore_r": (28, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0), "arm_l": (-10, -16, 0), "fore_l": (24, 0, 0)}
     raised = {"spine": (2, 0, 6), "head": (2, 0, 4), "arm_r": (140, 6, 24), "fore_r": (40, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0)}
     flat = {"spine": (0, 0, 0), "head": (0, 0, 0)}
-    clip(arm, "draw", {0: {**loose, **flat}, 8: reach, 13: raised, 22: {**guard, **flat}})
-    clip(arm, "sheathe", {0: {**guard, **flat}, 9: raised, 15: reach, 26: {**loose, **flat}})
+    motion.hero(arm, guard, loose, {0: {**loose, **flat}, 8: reach, 13: raised, 22: {**guard, **flat}}, {0: {**guard, **flat}, 9: raised, 15: reach, 26: {**loose, **flat}})
     # Each blow: load on the back leg, the hips open first, the blade comes last, then the weight falls on the front leg.
     # The end of the chain window (tick 19 or 30) is the first pose of the next blow.
     left_side = {"hips": (0, 0, 14), "spine": (-12, 0, 44), "head": (6, 0, -46), "arm_r": (66, 0, 74), "fore_r": (48, 0, 0), "hand_r": (-62, 0, 20), "grip_r": (0, 0, 0), "arm_l": (-28, 30, 0), "fore_l": (55, 0, 0),

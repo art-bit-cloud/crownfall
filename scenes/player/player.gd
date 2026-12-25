@@ -43,8 +43,8 @@ const SPIN: AttackData = preload("res://data/attacks/spin.tres")
 const WALK_FACTOR: float = 0.35
 const WALK_LIMIT: float = 0.55
 ## Ground speed (m/s) that the feet have in each clip.
-const WALK_CLIP_SPEED: float = 1.8
-const RUN_CLIP_SPEED: float = 8.0
+const WALK_CLIP_SPEED: float = 1.6
+const RUN_CLIP_SPEED: float = 6.0
 
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
