@@ -60,8 +60,9 @@ func _show_stances() -> void:
 	await _ticks(70)
 	await _tap(&"stance")
 	await _ticks(130)
-	Input.action_press(&"walk")
-	await _hold(&"move_right", 110)
+	for i: int in 110:
+		Input.action_press(&"walk")
+		await _hold(&"move_right", 1)
 	Input.action_release(&"walk")
 	await _hold(&"move_right", 60)
 	await _hold(&"move_back", 12)

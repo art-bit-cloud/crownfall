@@ -136,8 +136,9 @@ def weigh(p, joints, tabard=None):
     return w
 
 
-def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8):
-    """Lowers the arms and straightens the legs, writes the vertex groups and returns the new joints."""
+def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8, hinge=False):
+    """Lowers the arms and straightens the legs, writes the vertex groups and returns the new joints.
+    hinge: the forearm follows the turn of the arm and then only straightens, so that the elbow is not twisted."""
     p = coords(ob)
     w = weigh(p, joints, tabard)
     j = {k: Vector(v) for k, v in joints.items()}
@@ -156,6 +157,9 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         turn, elbow = chain("arm", m["shoulder"], m["elbow"], t(arm_down), m["shoulder"])
         moves["arm_" + s] = (turn, m["shoulder"], m["shoulder"])
         turn, wrist = chain("fore", m["elbow"], m["wrist"], t(fore_down), elbow)
+        if hinge:
+            above = moves["arm_" + s][0]
+            turn = (above @ (m["wrist"] - m["elbow"])).rotation_difference(Vector(t(fore_down))) @ above
         moves["fore_" + s] = (turn, m["elbow"], elbow)
         moves["hand_" + s] = (turn, m["wrist"], wrist)
         palm = wrist + turn @ (m["hand"] - m["wrist"])
