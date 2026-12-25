@@ -18,14 +18,16 @@ const CAMERA_RADIUS: float = 0.25
 @export var mouse_sensitivity: float = 0.003
 @export var stick_speed: float = 3.0
 @export_group("Top down")
-@export var top_distance: float = 14.0
+@export var top_distance: float = 12.0
 @export_range(-89.0, -30.0) var top_pitch: float = -55.0
 
-var mode: Mode = Mode.THIRD_PERSON
+## The fixed view is provisional until the camera is chosen.
+@export var mode: Mode = Mode.TOP_DOWN
 var target: Player
 
 var _free_yaw: float = 0.0
 var _free_pitch: float = 0.0
+var _shake: float = 0.0
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 @onready var _camera: Camera3D = $Camera3D
@@ -48,6 +50,9 @@ func _process(delta: float) -> void:
 		var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 		_look(stick * stick_speed * delta)
 	_apply()
+	_shake = move_toward(_shake, 0.0, delta * 1.6)
+	_camera.h_offset = randf_range(-_shake, _shake)
+	_camera.v_offset = randf_range(-_shake, _shake)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -60,6 +65,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func follow(player: Player) -> void:
 	target = player
 	_apply()
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
 
 
 func set_mode(new_mode: Mode) -> void:

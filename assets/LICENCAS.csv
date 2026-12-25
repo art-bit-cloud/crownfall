@@ -1,0 +1,3 @@
+arquivo,origem,autor,licenca,data
+assets/models/*.glb,Feito para este projeto com art/make_models.py (Blender),Projeto,Própria,2026-12-25
+assets/audio/*.wav,Sintetizado para este projeto com tools/make_sounds.gd,Projeto,Própria,2026-12-25

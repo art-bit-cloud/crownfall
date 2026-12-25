@@ -8,7 +8,10 @@ const ACTIONS: Array[StringName] = [
 
 
 func _open_main() -> Main:
+	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	(main.get_node("CameraRig") as CameraRig).mode = CameraRig.Mode.THIRD_PERSON
+	(main.get_node("World/Arena") as Arena).spawns_waves = false
 	tree.root.add_child(main)
 	await wait_ticks(20)
 	return main
@@ -104,7 +107,7 @@ func test_camera_toggle_by_key_and_controller() -> void:
 	_key(KEY_C, false)
 	await wait_ticks(5)
 	check(main.camera_rig.mode == CameraRig.Mode.TOP_DOWN, "C switches to the top view")
-	check(camera.global_position.y > low + 4.0, "top view is higher")
+	check(camera.global_position.y > low + 3.0, "top view is higher")
 	_button(JOY_BUTTON_RIGHT_STICK, true)
 	_button(JOY_BUTTON_RIGHT_STICK, false)
 	await wait_ticks(5)
@@ -112,28 +115,31 @@ func test_camera_toggle_by_key_and_controller() -> void:
 	await _close(main)
 
 
-func test_walls_and_dummies_block() -> void:
+func test_walls_and_enemies_block() -> void:
 	var main: Main = await _open_main()
-	main.player.global_position = Vector3(0.0, 0.05, 28.0)
+	main.player.global_position = Vector3(0.0, 0.05, 14.5)
 	_key(KEY_S, true)
 	await wait_ticks(60)
 	_key(KEY_S, false)
-	check(main.player.global_position.z < 29.2, "wall stops the player")
-	main.player.global_position = Vector3(-1.5, 0.05, -7.5)
+	check(main.player.global_position.z < 16.2, "wall stops the player")
+	main.player.global_position = Vector3(0.0, 0.05, 0.0)
+	var enemy: Enemy = main.arena.spawn_enemy(Vector3(0.0, 0.05, -2.0))
+	enemy.set_physics_process(false)
 	_key(KEY_W, true)
 	await wait_ticks(20)
 	_key(KEY_W, false)
-	check(main.player.global_position.z > -9.3, "dummy stops the player")
+	check(main.player.global_position.z > -1.3, "enemy stops the player")
 	await _close(main)
 
 
 func test_camera_does_not_cross_walls() -> void:
 	var main: Main = await _open_main()
-	main.player.global_position = Vector3(0.0, 0.05, 28.5)
+	main.player.global_position = Vector3(0.0, 0.05, -15.5)
 	main.player.reset_physics_interpolation()
+	main.camera_rig._free_yaw = PI
 	await wait_ticks(10)
 	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
-	check(camera.global_position.z < 29.5, "camera stays inside the wall")
+	check(camera.global_position.z > -16.5, "camera stays inside the wall")
 	await _close(main)
 
 
@@ -196,7 +202,7 @@ func test_camera_switch_is_immediate() -> void:
 	var main: Main = await _open_main()
 	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
 	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	check_near(camera.position.z, 14.0, 0.001, "top distance in the same frame")
+	check_near(camera.position.z, 12.0, 0.001, "top distance in the same frame")
 	main.camera_rig.set_mode(CameraRig.Mode.THIRD_PERSON)
 	check_near(camera.position.z, 7.0, 0.01, "free distance in the same frame")
 	await _close(main)

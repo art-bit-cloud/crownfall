@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://nk7045gifevs"
+
+[deps]
+
+files=["res://assets/LICENCAS.origem.translation", "res://assets/LICENCAS.autor.translation", "res://assets/LICENCAS.licenca.translation", "res://assets/LICENCAS.data.translation"]
+
+source_file="res://assets/LICENCAS.csv"
+dest_files=["res://assets/LICENCAS.origem.translation", "res://assets/LICENCAS.autor.translation", "res://assets/LICENCAS.licenca.translation", "res://assets/LICENCAS.data.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,83 @@
+class_name CharacterVisual
+extends Node3D
+## Plays clips stretched to the ticks of the rules, flashes and holds the weapon.
+## The rules never wait for an animation.
+
+const LOOPS: Array[StringName] = [&"idle", &"run", &"walk"]
+
+var _animation: AnimationPlayer
+var _skeleton: Skeleton3D
+var _meshes: Array[MeshInstance3D] = []
+var _flash: StandardMaterial3D = StandardMaterial3D.new()
+var _flash_ticks: int = 0
+var _weapon: Node3D
+var _frozen: bool = false
+
+
+func _ready() -> void:
+	for node: Node in find_children("*", "AnimationPlayer", true, false):
+		_animation = node as AnimationPlayer
+		for clip: StringName in LOOPS:
+			if _animation.has_animation(clip):
+				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for node: Node in find_children("*", "Skeleton3D", true, false):
+		_skeleton = node as Skeleton3D
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(node as MeshInstance3D)
+	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+
+func _physics_process(_delta: float) -> void:
+	var frozen: bool = HitStop.is_active()
+	if frozen != _frozen and _animation != null:
+		_frozen = frozen
+		_animation.active = not frozen
+	if _flash_ticks > 0:
+		_flash_ticks -= 1
+		if _flash_ticks == 0:
+			_set_overlay(null)
+
+
+func has_clip(clip: StringName) -> bool:
+	return _animation != null and _animation.has_animation(clip)
+
+
+## With ticks above zero the clip is stretched to last exactly that long.
+func play(clip: StringName, ticks: int = 0, blend: float = 0.08) -> void:
+	if not has_clip(clip):
+		return
+	if ticks <= 0:
+		if _animation.current_animation != clip:
+			_animation.play(clip, blend)
+		return
+	_animation.stop(true)
+	_animation.play(clip, blend, _animation.get_animation(clip).length * 60.0 / ticks)
+
+
+func flash(color: Color, ticks: int = 5) -> void:
+	_flash.albedo_color = color
+	_flash_ticks = ticks
+	_set_overlay(_flash)
+
+
+## The weapon scene points to -Z with the grip at the origin, in model space.
+func hold(weapon_scene: PackedScene) -> void:
+	if _weapon != null:
+		_weapon.queue_free()
+		_weapon = null
+	if _skeleton == null or weapon_scene == null:
+		return
+	var bone: int = _skeleton.find_bone("hand_r")
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	attachment.bone_name = "hand_r"
+	_skeleton.add_child(attachment)
+	var weapon: Node3D = weapon_scene.instantiate()
+	weapon.transform = Transform3D(_skeleton.get_bone_global_rest(bone).basis.inverse(), Vector3.ZERO)
+	attachment.add_child(weapon)
+	_weapon = attachment
+
+
+func _set_overlay(material: Material) -> void:
+	for mesh: MeshInstance3D in _meshes:
+		mesh.material_overlay = material

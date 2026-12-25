@@ -1,6 +1,9 @@
 extends SceneTree
-## Saves screenshots of both cameras and the pause menu to build/captures.
+## Saves screenshots of a short scripted fight to build/captures.
 ## Usage: godot --path . --windowed --resolution 1920x1080 -s res://tools/capture.gd
+
+# Untyped on purpose: autoloads do not exist yet when this script compiles.
+var _main: Node
 
 
 func _initialize() -> void:
@@ -10,19 +13,78 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	FileAccess.open("res://build/.gdignore", FileAccess.WRITE)
-	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
-	root.add_child(main)
-	await create_timer(1.0).timeout
-	await _save("third_person")
-	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	await create_timer(0.3).timeout
-	await _save("top_down")
-	main.pause_menu.set_paused(true)
-	await create_timer(0.3).timeout
-	await _save("pause")
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	var arena: Node = _main.get("arena")
+	var player: Node3D = _main.get("player")
+	player.get("health").call("setup", 5000)
+	await _ticks(150)
+	await _save("1_wave")
+	for i: int in 900:
+		await physics_frame
+		_unpause()
+		if i % 3 == 0:
+			_aim(player)
+		if i == 60:
+			_action(&"attack", true)
+		if i in [75, 84, 96, 110, 150]:
+			await _save("2_fight_%d" % i)
+		if i == 200:
+			_action(&"spin", true)
+			_action(&"spin", false)
+		if i == 211:
+			await _save("3_spin")
+	_action(&"attack", false)
+	var session: Node = root.get_node("Session")
+	for rarity: int in 4:
+		var catalog: Resource = load("res://data/item_catalog.tres")
+		var item: RefCounted = (load("res://scripts/item_instance.gd") as GDScript).new(catalog.get("items")[[1, 3, 4, 5][rarity]], rarity, 130 + 30 * rarity)
+		arena.call("drop", 2, player.position + Vector3(rarity * 2.0 - 3.0, 0, -3), 0, item)
+	await _ticks(42)
+	await _save("4_loot")
+	await _ticks(80)
+	await _save("5_card")
+	_main.get("inventory_screen").call("set_open", true)
+	await _ticks(10)
+	await _save("6_inventory")
+	_main.get("inventory_screen").call("set_open", false)
+	_main.get("camera_rig").call("set_mode", 0)
+	player.get("visual").rotation.y = 2.6
+	await _ticks(20)
+	await _save("7_third_person")
+	print("level %s gold %s kills %s" % [session.get("level"), session.get("gold"), session.get("roller").get("kills")])
 	quit()
 
 
-func _save(name: String) -> void:
+func _aim(player: Node3D) -> void:
+	var best: Node3D = null
+	for enemy: Node in get_nodes_in_group(&"enemies"):
+		if best == null or (enemy as Node3D).position.distance_to(player.position) < best.position.distance_to(player.position):
+			best = enemy
+	if best != null:
+		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
+		mouse.position = root.get_camera_3d().unproject_position(best.global_position)
+		Input.parse_input_event(mouse)
+
+
+func _action(action: StringName, pressed: bool) -> void:
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _unpause() -> void:
+	if paused:
+		_main.get("pause_menu").call("set_paused", false)
+
+
+func _ticks(amount: int) -> void:
+	for i: int in amount:
+		_unpause()
+		await physics_frame
+
+
+func _save(file: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://build/captures/%s.png" % name)
+	root.get_texture().get_image().save_png("res://build/captures/%s.png" % file)

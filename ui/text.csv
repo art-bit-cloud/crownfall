@@ -1,10 +1,49 @@
 keys,pt_BR
-CAMERA_THIRD_PERSON,Câmera 1: terceira pessoa
-CAMERA_TOP_DOWN,Câmera 2: vista de cima
-HINT_MOVE,WASD ou analógico esquerdo: andar
-HINT_LOOK,Mouse ou analógico direito: girar a câmera
-HINT_TOGGLE,C ou apertar o analógico direito: trocar a câmera
-HINT_PAUSE,Esc ou Menu: pausar
+HINT_KEYS,"WASD: andar  |  Mouse: mirar
+Botão esquerdo (segure): atacar
+Tab: inventário  |  C: trocar a câmera"
+HINT_PAD,"Analógico: andar  |  X (segure): atacar
+View: inventário  |  R3: trocar a câmera"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT,Sair do jogo
+CLOSE,Fechar
+SKILL_DODGE,Esquiva
+SKILL_SPIN,Giro
+SKILL_POTION,Poção
+KEY_SPACE,Espaço
+MOUSE_LEFT,Esq.
+MOUSE_RIGHT,Dir.
+WAVE,Bando %d
+WAVE_CLEARED,Bando derrotado!
+FELL,Você caiu! Nada foi perdido.
+OBJECTIVE,"Bando %d: faltam %d"
+LEVEL,Nível %d
+LEVEL_UP,NÍVEL!
+GOLD,Ouro: %d
+POWER,Poder %d
+POWER_GAIN,+%d Poder
+EQUIP_HINT,[%s] Equipar
+EQUIPPED,Equipado!
+RECYCLED,"Item fraco virou %d de ouro"
+INVENTORY,Inventário
+STATS,"Nível %d   |   Ataque %d   |   Vida %d"
+BAG,"Itens melhores: %d de %d"
+BAG_EMPTY,Nenhum item melhor agora. Continue batendo!
+EQUIP_BEST,Equipar melhores
+EMPTY,Vazio
+SLOT_WEAPON,Arma
+SLOT_ARMOR,Armadura
+SLOT_AMULET,Amuleto
+RARITY_COMMON,Comum
+RARITY_RARE,Raro
+RARITY_EPIC,Épico
+RARITY_LEGENDARY,Lendário
+ITEM_SWORD_BALANCED,Espada do Cobrador
+ITEM_SWORD_LIGHT,Lâmina Leve
+ITEM_SWORD_BROAD,Espadão
+ITEM_ARMOR,Colete Reforçado
+ITEM_AMULET,Amuleto da Sorte
+ITEM_SWORD_LEGENDARY,Cobrança Final
+ITEM_ARMOR_LEGENDARY,Casaco do Juro Alto
+ITEM_AMULET_LEGENDARY,Moeda do Rei

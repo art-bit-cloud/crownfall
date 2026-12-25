@@ -1,0 +1,52 @@
+class_name LootRoller
+extends RefCounted
+## Rolls drops with the guarantees against bad luck (GDD section 6).
+
+const MAX_DRY_KILLS: int = 8
+const MAX_DRY_ITEMS: int = 5
+const LEGENDARY_POINTS: int = 250
+const FIRST_GIFT_KILL: int = 3
+const FIRST_GIFT_POWER: int = 115
+
+var catalog: ItemCatalog
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var kills: int = 0
+var dry_kills: int = 0
+var dry_items: int = 0
+var legendary_points: int = 0
+
+
+func _init(p_catalog: ItemCatalog) -> void:
+	catalog = p_catalog
+
+
+## Returns the item dropped by a kill, or null.
+func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstance:
+	kills += 1
+	dry_kills += 1
+	legendary_points += table.legendary_points
+	if kills == FIRST_GIFT_KILL:
+		dry_kills = 0
+		return ItemInstance.new(catalog.find(&"sword_balanced"), Rarity.RARE, FIRST_GIFT_POWER)
+	if dry_kills < MAX_DRY_KILLS and rng.randf() >= table.item_chance:
+		return null
+	dry_kills = 0
+	return roll_item(level, inventory)
+
+
+func roll_item(level: int, inventory: Inventory) -> ItemInstance:
+	var slot: int = inventory.weakest_slot() if rng.randf() < 0.5 else rng.randi_range(0, 2)
+	var rarity: int = rng.rand_weighted(PackedFloat32Array(Rarity.WEIGHTS))
+	var quality: float = rng.randf_range(0.95, 1.05)
+	if legendary_points >= LEGENDARY_POINTS:
+		legendary_points = 0
+		rarity = Rarity.LEGENDARY
+	if dry_items >= MAX_DRY_ITEMS:
+		slot = inventory.weakest_slot()
+		while rarity < Rarity.EPIC and Formulas.item_power(level, rarity, quality) <= inventory.equipped_power(slot):
+			rarity += 1
+	var options: Array[ItemData] = catalog.options(slot, rarity == Rarity.LEGENDARY)
+	var item: ItemInstance = ItemInstance.new(options[rng.randi() % options.size()], rarity,
+			Formulas.item_power(level, rarity, quality))
+	dry_items = 0 if inventory.gain(item) > 0 else dry_items + 1
+	return item

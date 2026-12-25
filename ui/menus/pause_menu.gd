@@ -1,6 +1,8 @@
 class_name PauseMenu
 extends Control
 
+signal toggled
+
 @onready var _continue_button: Button = %ContinueButton
 @onready var _quit_button: Button = %QuitButton
 
@@ -11,8 +13,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Another screen may own the pause.
+	if get_tree().paused != visible:
+		return
 	if event.is_action_pressed(&"pause"):
-		set_paused(not get_tree().paused)
+		set_paused(not visible)
 		get_viewport().set_input_as_handled()
 	elif visible and event.is_action_pressed(&"ui_cancel"):
 		set_paused(false)
@@ -27,6 +32,6 @@ func _notification(what: int) -> void:
 func set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	visible = paused
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+	toggled.emit()
 	if paused:
 		_continue_button.grab_focus()

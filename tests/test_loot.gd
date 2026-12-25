@@ -1,0 +1,137 @@
+extends TestCase
+
+const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
+const COMMON: DropTable = preload("res://data/loot/common.tres")
+
+
+func _item(slot: int, power: int, rarity: int = 0) -> ItemInstance:
+	return ItemInstance.new(CATALOG.options(slot, false)[0], rarity, power)
+
+
+func test_tables_match_the_gdd() -> void:
+	var total: int = 0
+	for level: int in range(1, 10):
+		total += Formulas.xp_to_next(level)
+	check(total == 1440, "1440 XP to level 10, got %d" % total)
+	check(Formulas.item_power(10, Rarity.COMMON, 1.0) == 236, "common at level 10")
+	check(Formulas.item_power(5, Rarity.LEGENDARY, 1.0) == 205, "legendary at level 5")
+	check_near(Formulas.danger_health(5), 3.99, 0.01, "danger 5 health")
+	check(Formulas.forge_cost(3) == 219, "fourth forge")
+
+
+## The green arrow never lies: any better item, with any blade, makes the hero stronger.
+func test_better_power_is_always_stronger() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 3
+	var wrong: int = 0
+	for i: int in 2000:
+		var inventory: Inventory = Inventory.new()
+		inventory.equipped = [_item(0, rng.randi_range(90, 500)), _item(1, rng.randi_range(90, 500)), _item(2, rng.randi_range(90, 500))]
+		var before: Array[float] = _strength(inventory)
+		var item: ItemInstance = _item(rng.randi_range(0, 2), rng.randi_range(90, 600))
+		if inventory.gain(item) <= 0:
+			continue
+		inventory.add(item)
+		inventory.equip(item)
+		var after: Array[float] = _strength(inventory)
+		if after[0] < before[0] or after[1] < before[1] or after[0] + after[1] <= before[0] + before[1]:
+			wrong += 1
+	check(wrong == 0, "%d upgrades made the hero weaker" % wrong)
+	for blade: int in 3:
+		check_near(ItemData.BLADE_SPEED[blade] * ItemData.BLADE_DAMAGE[blade], 1.0, 0.005, "blade %d damage per second" % blade)
+
+
+func _strength(inventory: Inventory) -> Array[float]:
+	return [Formulas.attack(5, inventory.equipped_power(0), inventory.equipped_power(2), 0),
+			float(Formulas.max_health(5, inventory.equipped_power(1), inventory.equipped_power(2), 0))]
+
+
+func test_worse_or_equal_becomes_gold() -> void:
+	var inventory: Inventory = Inventory.new()
+	inventory.equipped[0] = _item(0, 100)
+	check(inventory.add(_item(0, 100, Rarity.RARE)) == 12, "equal power gives the gold of its rarity")
+	check(inventory.bag.is_empty(), "nothing useless in the bag")
+	var good: ItemInstance = _item(0, 120)
+	var better: ItemInstance = _item(0, 150)
+	check(inventory.add(good) == 0 and inventory.add(better) == 0, "better ones are kept")
+	check(inventory.equip(better) == 10, "old sword and the now useless 120 give 5 each")
+	check(inventory.bag.is_empty() and inventory.equipped[0] == better, "bag cleaned")
+	check(inventory.equip(better) == 0, "equipping twice gives nothing")
+
+
+func test_full_bag_recycles_the_weakest() -> void:
+	var inventory: Inventory = Inventory.new()
+	for i: int in Inventory.BAG_SIZE:
+		inventory.add(_item(1, 100 + i))
+	check(inventory.add(_item(1, 500, Rarity.EPIC)) == 5, "weakest goes")
+	check(inventory.bag.size() == Inventory.BAG_SIZE and inventory.best_for(1).power == 500, "best stays")
+	inventory.equip_best()
+	check(inventory.equipped_power(1) == 500 and inventory.bag.is_empty(), "one button solves everything")
+
+
+func test_guarantees_against_bad_luck() -> void:
+	var worst_dry: int = 0
+	var worst_items: int = 0
+	var worst_points: int = 0
+	for seed_value: int in 200:
+		var roller: LootRoller = LootRoller.new(CATALOG)
+		roller.rng.seed = seed_value
+		var inventory: Inventory = Inventory.new()
+		inventory.equipped[0] = _item(0, 100)
+		var level: int = 1
+		var xp: int = 0
+		var dry: int = 0
+		var useless: int = 0
+		for kill: int in 300:
+			xp += 10
+			while level < 10 and xp >= Formulas.xp_to_next(level):
+				xp -= Formulas.xp_to_next(level)
+				level += 1
+			var item: ItemInstance = roller.roll_kill(COMMON, level, inventory)
+			dry += 1
+			if kill == LootRoller.FIRST_GIFT_KILL - 1:
+				check(item != null and item.power == 115 and item.data.slot == 0, "third kill gives the first better sword")
+			if item == null:
+				continue
+			worst_dry = maxi(worst_dry, dry)
+			dry = 0
+			if inventory.gain(item) > 0:
+				worst_items = maxi(worst_items, useless)
+				useless = 0
+			else:
+				useless += 1
+			inventory.add(item)
+			inventory.equip_best()
+			worst_points = maxi(worst_points, roller.legendary_points)
+	check(worst_dry <= 8, "item at the latest on kill 8, got %d" % worst_dry)
+	check(worst_points < LootRoller.LEGENDARY_POINTS + LootRoller.MAX_DRY_KILLS, "legendary by points, got %d" % worst_points)
+	print("     longest run of items without an upgrade: %d" % worst_items)
+
+
+func test_rarity_weights() -> void:
+	var roller: LootRoller = LootRoller.new(CATALOG)
+	roller.rng.seed = 11
+	var counts: Array[int] = [0, 0, 0, 0]
+	for i: int in 20000:
+		roller.dry_items = 0
+		counts[roller.roll_item(1, Inventory.new()).rarity] += 1
+	for rarity: int in 4:
+		check_near(counts[rarity] / 200.0, Rarity.WEIGHTS[rarity], 1.0, "weight of rarity %d" % rarity)
+
+
+func test_session_levels_and_collects() -> void:
+	Session.reset()
+	Session.add_xp(110)
+	check(Session.level == 3 and Session.xp == 0, "level 3 at 110 XP")
+	var bonus: Array[int] = [0]
+	var count: Callable = func() -> void: bonus[0] += 1
+	Session.bonus_item_earned.connect(count)
+	Session.add_xp(1330 + 500)
+	Session.bonus_item_earned.disconnect(count)
+	check(Session.level == 10 and bonus[0] == 2, "after level 10, one item per 250 XP")
+	Session.collect(_item(0, 50))
+	check(Session.gold == 5 and Session.inventory.bag.is_empty(), "weak item becomes gold")
+	Session.collect(_item(1, 130))
+	Session.equip_best()
+	check(Session.get_max_health() == 400 + 360 + 130, "armor becomes health")
+	Session.reset()
