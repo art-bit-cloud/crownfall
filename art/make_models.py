@@ -6,7 +6,7 @@ import math
 import os
 import sys
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models")
 os.makedirs(OUT, exist_ok=True)
@@ -40,13 +40,16 @@ BONES = [
 REST = {"cape": (-5, 0, 0), "cape_low": (-4, 0, 0)}
 
 
-def rig(*meshes):
+def rig(*meshes, joints=None):
     data = bpy.data.armatures.new("Rig")
     arm = bpy.data.objects.new("Rig", data)
     bpy.context.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
-    for name, parent, head in BONES:
+    joints = joints or {}
+    extra = [("tabard", "hips", None)] if "tabard" in joints else []
+    for name, parent, head in BONES + extra:
+        head = joints.get(name, head)
         bone = data.edit_bones.new(name)
         bone.head = head
         bone.tail = Vector(head) + Vector((0, 0, 0.12))
@@ -69,11 +72,14 @@ def clip(arm, name, keys):
     action = bpy.data.actions.new(name)
     action.use_fake_user = True
     arm.animation_data.action = action
-    current = {b[0]: (*REST.get(b[0], (0, 0, 0)), 0, 0, 0) for b in BONES}
+    current = {b.name: (*REST.get(b.name, (0, 0, 0)), 0, 0, 0) for b in arm.data.bones}
     last = {}
     for frame in sorted(keys):
         for bone, value in keys[frame].items():
             current[bone] = tuple(value) + (0,) * (6 - len(value))
+        if "tabard" in current:
+            # the cloth in front rests on the leg that is ahead
+            current["tabard"] = (max(0, current["leg_r"][0], current["leg_l"][0]) * 0.8 + 3, 0, 0, 0, 0, 0)
         for bone, value in current.items():
             pose = arm.pose.bones[bone]
             rest = arm.data.bones[bone].matrix_local.to_3x3()
@@ -117,12 +123,16 @@ def walk_cycle(length, swing, lean, bob, arms, carry=None):
     return keys
 
 
+# hip height, thigh, shin and ankle height of the character being built
+LEG = [0.94, 0.44, 0.41, 0.09]
+
+
 def lowest(leg):
     """Height of the lowest point of a foot, from the angles of thigh, shin and foot."""
     thigh, shin, foot = leg
     a, b, c = math.radians(thigh), math.radians(thigh + shin), math.radians(thigh + shin + foot)
-    ankle = 0.94 - 0.44 * math.cos(a) - 0.41 * math.cos(b)
-    return min(ankle + y * math.sin(c) - 0.09 * math.cos(c) for y in (-0.09, 0.14, 0.24))
+    ankle = LEG[0] - LEG[1] * math.cos(a) - LEG[2] * math.cos(b)
+    return min(ankle + y * math.sin(c) - LEG[3] * math.cos(c) for y in (-0.09, 0.14, 0.24))
 
 
 def gait(length, steps, lean, twist, cape):
@@ -179,19 +189,34 @@ def forge():
     """The armor kit and the hero, loaded as one namespace."""
     here = os.path.dirname(os.path.abspath(__file__))
     kit = {"__file__": os.path.join(here, "forge.py"), "__name__": "forge"}
-    for name in ("forge.py", "hero_model.py", "gear_model.py", "skeleton_model.py", "scenery_model.py"):
+    for name in ("forge.py", "hero_model.py", "gear_model.py", "skeleton_model.py", "scenery_model.py", "generated_model.py"):
         with open(os.path.join(here, name), encoding="utf8") as source:
             exec(compile(source.read(), name, "exec"), kit)
     kit["make_textures"]()
     return kit
 
 
+# read from the generated model, right side, in meters
+HERO_JOINTS = {"shoulder": (0.24, -0.08, 1.50), "elbow": (0.45, -0.05, 1.40), "wrist": (0.655, 0.07, 1.275), "hand": (0.71, 0.10, 1.24),
+               "neck": (0.135, -0.03, 1.59), "spine": (0, -0.04, 1.14), "hip": (0.13, -0.06, 1.00), "knee": (0.20, -0.04, 0.54), "ankle": (0.27, -0.11, 0.13)}
+
+
 def hero():
     reset()
     kit = forge()
-    base = kit["make_base"]()
-    parts = [base.build(keep=FEWER["hero"])] + [kit["make_" + name]().build([base]) for name in ("rare", "epic", "legendary")]
-    arm = rig(*parts)
+    body = kit["load"]("hero_v1", 90, 2.02, 70000)
+    body.name = body.data.name = "Base"
+    joints = kit["stand"](body, HERO_JOINTS, {"half": 0.108, "front": 0.062, "back": -0.165, "top": 1.02, "low": 0.33})
+    kit["light"](body, [((0, 0.10), (0.05, 0.3), (1.68, 1.82)), ((0, 0.06), (0.05, 0.3), (1.36, 1.48))])
+    cloth = kit["Part"]("Cape")
+    kit["cape"](cloth)
+    sheet = cloth.build(keep=0.5)
+    move = Vector((0, -0.075, 0.06))
+    sheet.data.transform(Matrix.Translation(move))
+    for bone in ("cape", "cape_low"):
+        joints[bone] = Vector(next(b[2] for b in BONES if b[0] == bone)) + move
+    LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
+    arm = rig(body, sheet, joints=joints)
 
     guard = {"arm_r": (28, 14, 0), "fore_r": (52, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (8, -12, 0), "fore_l": (35, 0, 0)}
     legs = {"leg_r": (-14, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (16, 0, 0), "shin_l": (-14, 0, 0)}
