@@ -29,6 +29,13 @@ const COMBO: Array[AttackData] = [
 ]
 const SPIN: AttackData = preload("res://data/attacks/spin.tres")
 
+## Share of the full speed while the walk key is held, and the push where running starts.
+const WALK_FACTOR: float = 0.35
+const WALK_LIMIT: float = 0.55
+## Ground speed (m/s) that the feet have in each clip.
+const WALK_CLIP_SPEED: float = 1.8
+const RUN_CLIP_SPEED: float = 8.0
+
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
 @export var turn_speed: float = 22.0
@@ -90,8 +97,10 @@ func _physics_process(delta: float) -> void:
 		_use_buffer(direction)
 	match state:
 		State.MOVE:
+			if Input.is_action_pressed(&"walk"):
+				direction = direction.limit_length(WALK_FACTOR)
 			_move(direction, 1.0, delta)
-			visual.play(&"idle" if direction.is_zero_approx() else &"run")
+			_play_steps(direction.length())
 		State.ATTACK:
 			_attack_tick(direction, delta)
 		State.DODGE:
@@ -325,6 +334,16 @@ func _update_ring(direction: Vector3) -> void:
 	_ring.visible = has_target
 	if has_target:
 		_ring.global_position = _target.global_position + Vector3.UP * 0.04
+
+
+## A light push on the stick, or the walk key, walks. The steps follow the speed on the ground.
+func _play_steps(push: float) -> void:
+	if is_zero_approx(push):
+		visual.play(&"idle", 0, 0.15)
+	elif push <= WALK_LIMIT:
+		visual.play(&"walk", 0, 0.15, push * speed / WALK_CLIP_SPEED)
+	else:
+		visual.play(&"run", 0, 0.12, push * speed / RUN_CLIP_SPEED)
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:

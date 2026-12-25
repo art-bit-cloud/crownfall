@@ -18,7 +18,7 @@ const CAMERA_RADIUS: float = 0.25
 @export var mouse_sensitivity: float = 0.003
 @export var stick_speed: float = 3.0
 @export_group("Top down")
-@export var top_distance: float = 12.0
+@export var top_distance: float = 10.5
 @export_range(-89.0, -30.0) var top_pitch: float = -55.0
 
 ## The fixed view is provisional until the camera is chosen.

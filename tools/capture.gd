@@ -53,6 +53,14 @@ func _run() -> void:
 	player.get("visual").rotation.y = 2.6
 	await _ticks(20)
 	await _save("7_third_person")
+	player.global_position = Vector3(0, 0.05, 2)
+	_main.get("camera_rig").set("_free_pitch", deg_to_rad(-16.0))
+	_main.get("hud").hide()
+	for enemy: Node in get_nodes_in_group(&"enemies"):
+		enemy.queue_free()
+	player.get("visual").rotation.y = 0.5
+	await _ticks(30)
+	await _save("8_gate")
 	print("level %s gold %s kills %s" % [session.get("level"), session.get("gold"), session.get("roller").get("kills")])
 	quit()
 

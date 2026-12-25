@@ -7,6 +7,7 @@ enum Kind { GOLD, ORB, ITEM }
 const MAGNET_RANGE: float = 4.0
 const COLLECT_RANGE: float = 0.7
 const ORB_HEAL: float = 0.15
+const BEAM: Shader = preload("res://scenes/pickups/beam.gdshader")
 const COIN: PackedScene = preload("res://assets/models/coin.glb")
 const ORB: PackedScene = preload("res://assets/models/orb.glb")
 
@@ -104,7 +105,7 @@ func _add_signal() -> void:
 		tool.add_vertex(Vector3(points[index].x, 0.0, points[index].y) * 0.75)
 	var mark: MeshInstance3D = MeshInstance3D.new()
 	mark.mesh = tool.commit()
-	mark.material_override = _glow(color, 0.75)
+	mark.material_override = _glow(color, 0.55)
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mark.position.y = -0.3
 	add_child(mark)
@@ -112,13 +113,18 @@ func _add_signal() -> void:
 	if height <= 0.0:
 		return
 	var cylinder: CylinderMesh = CylinderMesh.new()
-	cylinder.top_radius = 0.1 + 0.05 * item.rarity
+	cylinder.top_radius = 0.16 + 0.07 * item.rarity
 	cylinder.bottom_radius = cylinder.top_radius
 	cylinder.height = height
-	cylinder.radial_segments = 10
+	cylinder.radial_segments = 24
+	cylinder.cap_top = false
+	cylinder.cap_bottom = false
 	var beam: MeshInstance3D = MeshInstance3D.new()
 	beam.mesh = cylinder
-	beam.material_override = _glow(color, 0.45)
+	var light: ShaderMaterial = ShaderMaterial.new()
+	light.shader = BEAM
+	light.set_shader_parameter(&"color", color)
+	beam.material_override = light
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.position.y = height * 0.5 - 0.3
 	add_child(beam)

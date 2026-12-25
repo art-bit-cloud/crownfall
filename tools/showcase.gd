@@ -1,5 +1,5 @@
 extends SceneTree
-## Saves a picture of every model to build/captures/showcase.png.
+## Saves pictures of the models to build/captures: showcase.png, showcase_items.png and showcase_close.png.
 ## Usage: godot --path . --windowed --resolution 1920x1080 -s res://tools/showcase.gd
 
 
@@ -12,16 +12,9 @@ func _run() -> void:
 	var stage: Node3D = Node3D.new()
 	root.add_child(stage)
 	var world: WorldEnvironment = WorldEnvironment.new()
-	world.environment = Environment.new()
-	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color(0.13, 0.14, 0.17)
-	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color(0.6, 0.68, 0.85)
-	world.environment.ambient_light_energy = 0.55
-	world.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	world.environment.glow_enabled = true
+	world.environment = load("res://scenes/areas/arena_environment.tres")
 	stage.add_child(world)
-	for setup: Array in [[Vector3(-40, 150, 0), 1.3, true], [Vector3(-20, -30, 0), 0.5, false]]:
+	for setup: Array in [[Vector3(-40, 150, 0), 1.6, true], [Vector3(-25, -40, 0), 1.2, false], [Vector3(-15, 60, 0), 0.5, false]]:
 		var light: DirectionalLight3D = DirectionalLight3D.new()
 		light.rotation_degrees = setup[0]
 		light.light_energy = setup[1]
@@ -37,25 +30,45 @@ func _run() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 32.0
 	stage.add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 1.9, -9.0), Vector3(0.0, 1.0, 0.0))
+	camera.look_at_from_position(Vector3(0.0, 1.5, -7.6), Vector3(0.0, 1.12, 0.0))
 	var swords: Array[String] = ["sword_balanced", "sword_light", "sword_broad", "sword_legendary"]
 	for rarity: int in 4:
 		_character(stage, "hero", Vector3(3.3 - 1.75 * rarity, 0, 0), 0.25, &"idle", 0.0, swords[rarity], rarity)
 	_character(stage, "skeleton", Vector3(-3.6, 0, 0.1), -0.35, &"idle", 0.0, "", 0)
-	var x: float = 3.1
+	var x: float = 2.2
 	for rarity: int in 4:
-		var sword: Node3D = _model(stage, swords[rarity], Vector3(x, 0.25, -2.3), rarity)
-		sword.rotation_degrees = Vector3(0, 90, 0)
-		x -= 1.3
-	_model(stage, "armor", Vector3(-1.75, 0.27, -2.3), 1)
-	_model(stage, "amulet", Vector3(-2.4, 0.36, -2.3), 2)
-	_model(stage, "coin", Vector3(-2.8, 0.16, -2.3))
-	_model(stage, "orb", Vector3(-3.1, 0.16, -2.3))
-	for i: int in 30:
+		var sword: Node3D = _model(stage, swords[rarity], Vector3(x, 11.2, 0.0), rarity)
+		sword.rotation_degrees = Vector3(90, 0, 90)
+		sword.rotation = Vector3(PI / 2.0, PI / 2.0, 0.0)
+		x -= 0.65
+	_model(stage, "armor", Vector3(-0.75, 11.9, 0.0), 1)
+	_model(stage, "amulet", Vector3(-1.5, 11.9, 0.0), 2)
+	_model(stage, "coin", Vector3(-0.8, 11.3, 0.0))
+	_model(stage, "orb", Vector3(-1.4, 11.3, 0.0))
+	await _save("showcase")
+	camera.look_at_from_position(Vector3(0.3, 11.8, -4.2), Vector3(0.3, 11.75, 0.0))
+	await _save("showcase_items")
+	camera.fov = 30.0
+	camera.look_at_from_position(Vector3(-2.9, 1.6, -4.2), Vector3(-2.85, 1.15, 0.0))
+	await _save("showcase_close")
+	# one step cycle of each gait, seen from the side
+	for row: int in 2:
+		for i: int in 8:
+			_character(stage, "hero", Vector3(6.3 - 1.8 * i, 0.0, 69.0 + row * 60.0), PI / 2.0, [&"walk", &"run"][row], [0.8, 0.5][row] * i / 8.0, "sword_balanced", 0)
+	world.environment.volumetric_fog_enabled = false
+	camera.fov = 32.0
+	for row: int in 2:
+		floor_mesh.position.z = 60.0 + row * 60.0
+		camera.look_at_from_position(Vector3(0.0, 1.2, 55.0 + row * 60.0), Vector3(0.0, 1.0, 69.0 + row * 60.0))
+		await _save(["motion_walk", "motion_run"][row])
+	quit()
+
+
+func _save(file: String) -> void:
+	for i: int in 20:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://build/captures/showcase.png")
-	quit()
+	root.get_texture().get_image().save_png("res://build/captures/%s.png" % file)
 
 
 func _model(stage: Node3D, file: String, where: Vector3, rarity: int = 0) -> Node3D:

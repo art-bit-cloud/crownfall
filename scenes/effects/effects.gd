@@ -37,7 +37,7 @@ func _ready() -> void:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
-	_spark.size = Vector3(0.07, 0.07, 0.24)
+	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true

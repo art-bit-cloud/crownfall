@@ -202,7 +202,7 @@ func test_camera_switch_is_immediate() -> void:
 	var main: Main = await _open_main()
 	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
 	main.camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
-	check_near(camera.position.z, 12.0, 0.001, "top distance in the same frame")
+	check_near(camera.position.z, main.camera_rig.top_distance, 0.001, "top distance in the same frame")
 	main.camera_rig.set_mode(CameraRig.Mode.THIRD_PERSON)
 	check_near(camera.position.z, 7.0, 0.01, "free distance in the same frame")
 	await _close(main)

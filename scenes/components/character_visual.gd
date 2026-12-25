@@ -45,10 +45,11 @@ func has_clip(clip: StringName) -> bool:
 	return _animation != null and _animation.has_animation(clip)
 
 
-## With ticks above zero the clip is stretched to last exactly that long.
-func play(clip: StringName, ticks: int = 0, blend: float = 0.08) -> void:
+## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
+func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0) -> void:
 	if not has_clip(clip):
 		return
+	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
 			_animation.play(clip, blend)
