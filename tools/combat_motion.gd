@@ -91,7 +91,9 @@ func _tap(action: StringName) -> void:
 func _ticks(amount: int) -> void:
 	for i: int in amount:
 		await physics_frame
-		paused = false
+		# the game pauses by itself when the window loses the focus
+		if paused:
+			_main.get("pause_menu").call("set_paused", false)
 		for enemy: Node in get_nodes_in_group(&"enemies"):
 			if not _fight:
 				enemy.queue_free()

@@ -206,9 +206,9 @@ def gait(length, steps, lean, twist, cape, armed=True, open_arm=-12):
                 if name == "l" or not armed:
                     pose.update({"arm_" + name: (arm, open_arm if name == "l" else -open_arm, 0), "fore_" + name: (fore, 0, 0)})
                 elif open_arm > 0:
-                    # the sword goes at the side, away from the body, as in the combat stance
-                    swing = (arm + 14) * 0.3
-                    pose.update({"arm_r": (16 + swing, 14, -42), "fore_r": (44 + swing * 0.5, 0, 0), "hand_r": (-24 - swing, 0, 0)})
+                    # the sword hangs at the side with the point low and ahead, clear of the legs
+                    swing = (arm + 14) * 0.35
+                    pose.update({"arm_r": (swing - 2, -16, 0), "fore_r": (20 + abs(swing) * 0.5, 4, 0), "hand_r": (-52 - swing, 0, -14)})
                 else:
                     # the sword arm swings less and the hand keeps the blade forward
                     arm, fore = -14 + (arm + 14) * 0.5, 25 + fore * 0.4
@@ -272,18 +272,20 @@ def hero():
     LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
     arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
 
-    # drawn by the owner of the game: sword arm open to the side with the blade up and out, the other arm loose
-    guard = {"arm_r": (26, 22, -44), "fore_r": (52, 0, 0), "hand_r": (-18, 0, 0), "arm_l": (2, 17, 0), "fore_l": (27, 0, 0)}
+    # from the photo of the owner of the game: the arms fall with their weight, the elbows a little out, the fists
+    # beside the thighs, the blade low across the legs and the right foot in front
+    left_arm = {"arm_l": (-3, 13, 0), "fore_l": (17, -9, 0)}
+    guard = {"arm_r": (3, -20, 0), "fore_r": (20, 12, 0), "hand_r": (-52, 0, 74), **left_arm}
+    legs = {"leg_r": (14, -10, -10), "shin_r": (-8, 0, 0), "foot_r": (-6, 10, 0), "leg_l": (-6, 10, 10), "shin_l": (-7, 0, 0), "foot_l": (13, -10, 0)}
     # the sword on the back and both arms down
-    loose = {"arm_r": (-4, -12, 0), "fore_r": (25, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-4, 12, 0), "fore_l": (25, 0, 0)}
-    legs = {"leg_r": (-14, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (16, 0, 0), "shin_l": (-14, 0, 0)}
-    clip(arm, "idle", {
-        0: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        45: {"spine": (-3, 0, 0, 0, 0, -0.012), "head": (3, 0, 0), "arm_r": (23, 24, -44), "arm_l": (0, 19, 0)},
-        90: {**guard, "spine": (0, 0, 0), "head": (0, 0, 0)}})
+    loose = {"arm_r": (-3, -13, 0), "fore_r": (17, 9, 0), "hand_r": (0, 0, 0), **left_arm}
+    flow(arm, "idle", {
+        0: {**guard, **legs, "spine": (0, 0, 4), "head": (0, 0, -10)},
+        45: {"spine": (-2, 0, 4, 0, 0, -0.008), "head": (2, 0, -10), "arm_r": (2, -22, 0), "arm_l": (-4, 15, 0)},
+        90: {**guard, **legs, "spine": (0, 0, 4), "head": (0, 0, -10)}})
     clip(arm, "relax", {
         0: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)},
-        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-5, -14, 0), "arm_l": (-5, 14, 0)},
+        60: {"spine": (-2, 0, 0, 0, 0, -0.010), "head": (4, 0, 6), "arm_r": (-4, -15, 0), "arm_l": (-4, 15, 0)},
         120: {**loose, "spine": (0, 0, 0), "head": (0, 0, 0)}})
     clip(arm, "run", gait(30, RUN, 24, 24, -20, open_arm=16))
     clip(arm, "walk", gait(48, WALK, 3, 9, -9, open_arm=14))
@@ -301,7 +303,7 @@ def hero():
                  "leg_r": (-22, 0, 0), "shin_r": (-26, 0, 0), "foot_r": (14, 0, 0), "leg_l": (30, 0, 0), "shin_l": (-34, 0, 0), "foot_l": (4, 0, 0)}
     right_side = {"hips": (0, 0, -16), "spine": (-6, 0, -46), "head": (4, 0, 48), "arm_r": (84, 6, -66), "fore_r": (46, 0, 0), "hand_r": (-52, 0, -16), "arm_l": (48, 14, 10), "fore_l": (62, 0, 0),
                   "leg_r": (28, 0, 0), "shin_r": (-32, 0, 0), "foot_r": (4, 0, 0), "leg_l": (-24, 0, 0), "shin_l": (-24, 0, 0), "foot_l": (14, 0, 0)}
-    rest = {**guard, "root": (0, 0, 0), "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), **{p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}}
+    rest = {**guard, "root": (0, 0, 0), "spine": (0, 0, 0), "hips": (0, 0, 0), "head": (0, 0, 0), **legs}
     # right to left
     flow(arm, "attack_1", {
         0: {**guard, "spine": (-2, 0, -10), "hips": (0, 0, -4), "head": (0, 0, 8), "leg_r": (-8, 0, 0), "shin_r": (-12, 0, 0), "foot_r": (6, 0, 0), "leg_l": (12, 0, 0), "shin_l": (-14, 0, 0), "foot_l": (2, 0, 0)},

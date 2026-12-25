@@ -24,6 +24,9 @@ func _run() -> void:
 	_camera.fov = 34.0
 	root.add_child(_camera)
 	await _shot("combat_front", Vector3(-1.1, 1.5, 4.4), 60)
+	# the angle of the photo of reference
+	await _shot("combat_photo", Vector3(-0.35, 1.0, 5.0), 5)
+	await _shot("combat_side", Vector3(4.4, 1.6, 0.6), 5)
 	await _shot("combat_back", Vector3(1.6, 1.9, -4.2), 5)
 	_press()
 	for i: int in 5:
