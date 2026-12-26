@@ -69,9 +69,7 @@ func embody(scene: PackedScene) -> void:
 	_set_path = ""
 	_weapon = null
 	_held.clear()
-	for trail: BladeTrail in _trails:
-		trail.queue_free()
-	_trails.clear()
+	_drop_trails()
 	_gear_asked = []
 	_covered = []
 	_wings = null
@@ -180,13 +178,18 @@ func stop() -> void:
 	_step_clip = &""
 
 
-func _make_trails(tint: Color) -> void:
+func _drop_trails() -> void:
 	for trail: BladeTrail in _trails:
+		remove_child(trail)
 		trail.queue_free()
 	_trails.clear()
+
+
+func _make_trails(tint: Color) -> void:
+	_drop_trails()
 	for held: Held in _held:
 		var trail: BladeTrail = BladeTrail.new()
-		if trail.follow(held.node, tint, 1.5):
+		if trail.follow(held.node, tint, 1.5 - tint.get_luminance() * 0.8):
 			add_child(trail)
 			_trails.append(trail)
 		else:
@@ -358,9 +361,7 @@ func _drop_weapon() -> void:
 	for held: Held in _held:
 		held.holder.queue_free()
 	_held.clear()
-	for trail: BladeTrail in _trails:
-		trail.queue_free()
-	_trails.clear()
+	_drop_trails()
 	_weapon = null
 	_gear_asked = []
 	_show_covered(true)

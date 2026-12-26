@@ -430,7 +430,7 @@ func _on_died() -> void:
 	if data.is_limp:
 		_ragdoll = Ragdoll.make(visual, data.mass)
 		if _ragdoll != null:
-			_ragdoll.throw(_last_hit.direction * push * 0.75 + Vector3.UP * randf_range(1.6, 2.8), _last_hit.direction)
+			_ragdoll.throw(_last_hit.direction * push * 0.5 + Vector3.UP * randf_range(1.4, 2.4), _last_hit.direction)
 	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
 	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	effects.play_at(data.sound_death, global_position)

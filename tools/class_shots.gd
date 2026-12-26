@@ -13,7 +13,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	create_timer(90.0).timeout.connect(quit)
+	create_timer(150.0).timeout.connect(quit)
 	var index: int = int(OS.get_cmdline_user_args()[0])
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	DirAccess.make_dir_recursive_absolute(FOLDER)
@@ -40,7 +40,7 @@ func _run() -> void:
 	var facing: Vector3 = player.call("get_facing")
 	for side: float in [-0.9, 0.0, 0.9]:
 		var enemy: Node3D = _main.get("arena").call("spawn_enemy", player.global_position + facing * 3.0 + facing.cross(Vector3.UP) * side, load("res://scenes/enemies/thief.tscn"))
-		enemy.get("health").call("setup", 100000)
+		enemy.get("health").call("setup", int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 100000)
 	await _wait(50)
 	# from the side, so that the blow is seen
 	_main.get("camera_rig").call("look_to", facing.rotated(Vector3.UP, 1.1))

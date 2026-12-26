@@ -29,6 +29,8 @@ var _menu_view: Node3D
 
 
 func _ready() -> void:
+	if ClassLab.is_wanted():
+		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
 	HitStop.clear()
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true

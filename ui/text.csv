@@ -443,3 +443,21 @@ QUALITY_0,Baixa
 QUALITY_1,Média
 QUALITY_2,Alta
 QUALITY_3,Ultra
+LAB_TITLE,Sala de testes
+LAB_CLASS,Classe: %s
+LAB_WINGS,Asas: %s
+LAB_NONE,nenhuma
+LAB_MOVES,Movimentos
+LAB_BLOWS,Golpes no boneco
+LAB_BLOW,Golpe %d
+LAB_COMBO,Combo inteiro
+LAB_PICTURES,Efeitos da classe
+LAB_SPEED,Velocidade: %d%%
+LAB_SHOWN,Efeitos: %s
+LAB_ON,ligados
+LAB_OFF,desligados
+LAB_DUMMIES,Repor bonecos
+LAB_LIMP,Derrubar bonecos
+LAB_CROWD,Doze bonecos
+LAB_STANCE,Sacar ou guardar
+LAB_HINT,"Arraste com o botão direito para girar, roda do mouse para aproximar, Esc para sair"

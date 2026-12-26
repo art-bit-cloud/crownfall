@@ -436,7 +436,7 @@ func _show_picture() -> void:
 			where = effects.ground(_spot if _attack.at_target else global_position + _direction * 1.9)
 	effects.card(hero.id, _attack.fx_cast, where, _attack.fx_size, yaw if where.y - global_position.y < 0.5 else 0.0)
 	if _attack.hit_stop > 2:
-		effects.glow(hero.id, where + Vector3.UP * 0.8, 2.2, 0.3)
+		effects.glow(hero.id, where + Vector3.UP * 0.8, 1.0, 0.25)
 	if _attack.at_target and _attack.knockback < 0.0:
 		effects.soul_way(where, self, 1.2)
 
@@ -534,7 +534,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
 		if critical:
 			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter"] else where, 1.9)
-			effects.glow(hero.id, where, 3.0, 0.22)
+			effects.glow(hero.id, where, 1.4, 0.2)
 		if killed and order < 3:
 			effects.card(hero.id, &"death", where, 2.3)
 		HitStop.request(impact.stop_ticks)
