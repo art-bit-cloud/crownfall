@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_mjsrf"]
+[ext_resource type="Texture2D" path="res://assets/models/map/lobby_merchant_Color_01a2b1bb-d239-73a9-ada3-caaa1597c1bb.jpg" id="2_hkem3"]
+[ext_resource type="Texture2D" path="res://assets/models/map/lobby_merchant_NormalGL_01a2b1bb-d239-73a9-ada3-caaa1597c1bb.jpg" id="3_r41ds"]
+[ext_resource type="Texture2D" path="res://assets/models/map/lobby_merchant_ORM_01a2b1bb-d239-73a9-ada3-caaa1597c1bb.jpg" id="4_7iuui"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mjsrf")
+shader_parameter/color_map = ExtResource("2_hkem3")
+shader_parameter/normal_map = ExtResource("3_r41ds")
+shader_parameter/orm_map = ExtResource("4_7iuui")
+shader_parameter/saturation = 1.0
+shader_parameter/tint = Vector3(1.05, 1.05, 1.08)
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.6
+shader_parameter/moss_color = null
+shader_parameter/glow = null
+shader_parameter/opens = true

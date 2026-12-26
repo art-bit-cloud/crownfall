@@ -354,6 +354,7 @@ COLOSSUS_CUTS = [-0.13, 0.215]
 TRIPO_PIECES = {
     "arch": whole(16000, 2, 6.4, 0.1), "mausoleum": whole(20000, 2, 9.0, 0.05), "throne": whole(24000, 0, 7.6, 0.02),
     "graves": graves, "colossus": colossus, "lobby_crown": crown,
+    "lobby_merchant": whole(45000, 0, 5.0), "lobby_forge": whole(45000, 0, 6.0), "lobby_board": whole(30000, 0, 4.0), "lobby_portal": whole(50000, 0, 9.0),
 }
 
 if __name__ == "__main__":

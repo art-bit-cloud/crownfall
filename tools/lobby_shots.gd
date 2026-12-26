@@ -4,7 +4,7 @@ extends SceneTree
 
 ## Where the camera is, and what it looks at.
 const VIEWS: Array[Array] = [
-	[Vector3(1.6, 2.1, 15.5), Vector3(0.0, 2.7, 0.0)], [Vector3(-13.0, 8.0, 13.5), Vector3(0.0, 1.5, 0.0)],
+	[Vector3(1.6, 2.1, 15.5), Vector3(0.0, 2.7, 0.0)], [Vector3(2.6, 2.2, -8.8), Vector3(0.0, 4.2, -21.0)], [Vector3(6.6, 2.4, 6.6), Vector3(12.8, 1.9, 12.0)], [Vector3(-8.4, 2.2, 5.0), Vector3(-16.0, 2.6, 9.4)], [Vector3(-13.0, 8.0, 13.5), Vector3(0.0, 1.5, 0.0)],
 	[Vector3(9.5, 1.5, 4.5), Vector3(-1.0, 3.4, -1.0)], [Vector3(2.0, 24.0, 27.0), Vector3(0.0, 0.0, -2.0)],
 ]
 

@@ -40,6 +40,7 @@ func _run() -> void:
 	_solids.collision_mask = 0
 	_crown()
 	_around()
+	_services()
 	for child: Node in _lobby.find_children("*", "", true, false):
 		child.owner = _lobby
 	var packed: PackedScene = PackedScene.new()
@@ -164,22 +165,70 @@ func _ground() -> void:
 	(_add(CollisionShape3D.new(), "Shape", body) as CollisionShape3D).shape = map
 
 
-func _crown() -> void:
-	var source: Node = (load("res://assets/models/map/lobby_crown.glb") as PackedScene).instantiate()
+## Pieces made for the square, with their own colors.
+func _own_mesh(title: String, tint: Vector3, metal: float) -> ArrayMesh:
+	var source: Node = (load("res://assets/models/map/lobby_%s.glb" % title) as PackedScene).instantiate()
 	var found: MeshInstance3D = source.find_children("*", "MeshInstance3D", true, false)[0]
 	var old: BaseMaterial3D = found.mesh.surface_get_material(0)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = load("res://scenes/areas/shaders/prop.gdshader")
 	for pair: Array in [["color_map", old.albedo_texture], ["normal_map", old.normal_texture], ["orm_map", old.roughness_texture],
-			["saturation", 1.0], ["tint", Vector3(1.25, 1.22, 1.18)], ["metal", 0.75], ["moss", 0.0], ["opens", true]]:
+			["saturation", 1.0], ["tint", tint], ["metal", metal], ["moss", 0.0], ["opens", true]]:
 		material.set_shader_parameter(pair[0], pair[1])
-	ResourceSaver.save(material, OUT + "crown.tres")
-	material.take_over_path(OUT + "crown.tres")
+	ResourceSaver.save(material, OUT + title + ".tres")
+	material.take_over_path(OUT + title + ".tres")
 	var mesh: ArrayMesh = found.mesh.duplicate()
 	mesh.surface_set_material(0, material)
-	ResourceSaver.save(mesh, OUT + "crown.res", ResourceSaver.FLAG_COMPRESS)
-	mesh.take_over_path(OUT + "crown.res")
+	ResourceSaver.save(mesh, OUT + title + ".res", ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(OUT + title + ".res")
 	source.free()
+	return mesh
+
+
+func _place(title: String, around: float, away: float, box: Vector3, turn: float = 0.0) -> MeshInstance3D:
+	var piece: MeshInstance3D = _put("", around, away, turn)
+	piece.mesh = _own_mesh(title, Vector3(1.05, 1.05, 1.08), 0.6)
+	piece.name = title.capitalize()
+	if box != Vector3.ZERO:
+		_box(piece, Vector3.ZERO, box)
+	return piece
+
+
+func _box(piece: Node3D, middle: Vector3, size: Vector3) -> void:
+	var form: BoxShape3D = BoxShape3D.new()
+	form.size = size
+	var shape: CollisionShape3D = _add(CollisionShape3D.new(), String(piece.name), _solids)
+	shape.shape = form
+	shape.transform = piece.transform * Transform3D(Basis.IDENTITY, middle + Vector3.UP * size.y * 0.5)
+
+
+## What the players come here for: the portal ahead, the market, the forge and the board on the sides.
+func _services() -> void:
+	var portal: MeshInstance3D = _place("portal", 0.0, EDGE - 2.0, Vector3.ZERO)
+	for side: float in [-3.6, 3.6]:
+		_box(portal, Vector3(side, 0.0, 0.0), Vector3(2.0, 8.0, 3.6))
+	_box(portal, Vector3(0.0, 0.0, 0.0), Vector3(5.2, 1.2, 2.2))
+	var veil: MeshInstance3D = _add(MeshInstance3D.new(), "Veil", portal)
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = Vector2(6.6, 6.6)
+	var glow: ShaderMaterial = ShaderMaterial.new()
+	glow.shader = load("res://scenes/areas/shaders/portal.gdshader")
+	sheet.material = glow
+	veil.mesh = sheet
+	veil.position = Vector3(0.0, 4.75, 0.0)
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_light(portal.position + Vector3(0.0, 4.6, 2.2), 12.0, 3.0, Color(0.45, 0.62, 1.0))
+	var stall: MeshInstance3D = _place("merchant", 120.0, 18.6, Vector3(5.0, 3.0, 2.2))
+	_light(stall.transform * Vector3(0.0, 2.9, 1.0), 6.0, 2.0)
+	var forge: MeshInstance3D = _place("forge", 240.0, 18.8, Vector3(5.4, 4.0, 3.4))
+	_light(forge.transform * Vector3(0.0, 1.8, 1.9), 9.0, 4.0)
+	forge.add_to_group(&"fires", true)
+	var board: MeshInstance3D = _place("board", 150.0, 17.6, Vector3(4.0, 3.5, 0.7))
+	_light(board.transform * Vector3(0.0, 2.4, 1.6), 6.0, 1.8)
+
+
+func _crown() -> void:
+	var mesh: ArrayMesh = _own_mesh("crown", Vector3(1.25, 1.22, 1.18), 0.75)
 	var crown: MeshInstance3D = _add(MeshInstance3D.new(), "Crown")
 	crown.mesh = mesh
 	crown.position = Vector3(0.0, -0.75, 0.0)
@@ -197,12 +246,12 @@ func _crown() -> void:
 	_light(Vector3(0.0, 5.2, 0.0), 26.0, 3.5)
 
 
-func _light(at: Vector3, reach: float, power: float) -> void:
+func _light(at: Vector3, reach: float, power: float, color: Color = FIRE_LIGHT) -> void:
 	var light: OmniLight3D = OmniLight3D.new()
 	light.position = at
 	light.omni_range = reach
 	light.light_energy = power
-	light.light_color = FIRE_LIGHT
+	light.light_color = color
 	light.omni_attenuation = 1.2
 	light.light_volumetric_fog_energy = 1.6
 	_add(light, "Fire", null)
@@ -212,10 +261,11 @@ func _light(at: Vector3, reach: float, power: float) -> void:
 func _put(piece: String, around: float, away: float, turn: float = 0.0, scale: float = 1.0, sink: float = 0.0, tilt: Vector3 = Vector3.ZERO, solid: float = 0.0) -> MeshInstance3D:
 	var at: Vector2 = Vector2(sin(deg_to_rad(around)), -cos(deg_to_rad(around))) * away
 	var instance: MeshInstance3D = MeshInstance3D.new()
-	instance.mesh = load(MESHES + piece + ".res")
+	if piece != "":
+		instance.mesh = load(MESHES + piece + ".res")
 	instance.position = Vector3(at.x, _height(at) - sink, at.y)
 	instance.basis = (Basis(Vector3.UP, deg_to_rad(-around + turn)) * Basis.from_euler(tilt * PI / 180.0)).scaled(Vector3.ONE * scale)
-	_add(instance, piece, _pieces)
+	_add(instance, piece if piece != "" else "Own", _pieces)
 	if solid > 0.0:
 		var round_form: CylinderShape3D = CylinderShape3D.new()
 		round_form.radius = solid
@@ -229,7 +279,8 @@ func _put(piece: String, around: float, away: float, turn: float = 0.0, scale: f
 func _around() -> void:
 	# Four ways out, each under an arch.
 	for i: int in 4:
-		_put("arch", i * 90.0, EDGE, 0.0, 1.25)
+		if i > 0:
+			_put("arch", i * 90.0, EDGE, 0.0, 1.25)
 		for side: float in [-1.0, 1.0]:
 			_put("statue", i * 90.0 + side * 15.0, EDGE - 1.5, 0.0, 1.15, 0.0, Vector3.ZERO, 0.9)
 			_put("banner", i * 90.0 + side * 24.0, EDGE - 0.35, 0.0, 1.0, -4.0)
@@ -249,11 +300,11 @@ func _around() -> void:
 			_put("rubble", around + 6.0, 13.6, i * 40.0, 0.9)
 		else:
 			_put("pillar", around, 15.0, 0.0, 1.35, 0.0, Vector3.ZERO, 1.0)
-		if i % 3 == 1:
-			var fire: MeshInstance3D = _put("brazier", around + 15.0, 15.0, 0.0, 1.15, 0.0, Vector3.ZERO, 0.8)
-			fire.add_to_group(&"fires", true)
-			(_put("brazier1", around + 15.0, 15.0, 0.0, 1.15) as MeshInstance3D).name = "Coals"
-			_light(fire.position + Vector3.UP * 2.6, 9.0, 2.4)
+	for around: float in [60.0, 210.0, 300.0]:
+		var fire: MeshInstance3D = _put("brazier", around, 15.0, 0.0, 1.15, 0.0, Vector3.ZERO, 0.8)
+		fire.add_to_group(&"fires", true)
+		_put("brazier1", around, 15.0, 0.0, 1.15).name = "Coals"
+		_light(fire.position + Vector3.UP * 2.6, 9.0, 2.4)
 	# What the crown broke when it came down.
 	for i: int in 26:
 		var around: float = _chance.randf() * 360.0
