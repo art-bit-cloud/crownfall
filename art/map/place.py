@@ -363,8 +363,9 @@ def stairway():
 
 def hall():
     # corridor
-    ruin_line((-14.8, 4.6), (-22.2, 4.6), 0, 1.1, 0.0, 21)
-    ruin_line((-22.2, -4.6), (-14.8, -4.6), 0, 1.1, 0.0, 22)
+    # the walls enter the towers of the gate: before, they stopped 1 m short and the forest showed
+    ruin_line((-13.2, 4.6), (-22.3, 4.6), 0, 1.1, 0.0, 21)
+    ruin_line((-22.3, -4.6), (-13.2, -4.6), 0, 1.1, 0.0, 22)
     corners = [(-22, -4.6), (-22, -13.5), (-26.5, -18), (-53.5, -18), (-58, -13.5), (-58, 13.5), (-53.5, 18), (-26.5, 18), (-22, 13.5), (-22, 4.6)]
     for k, (a, b) in enumerate(zip(corners, corners[1:])):
         ruin_line(a, b, 0.0, 1.35, 0.5 if k not in (4,) else 0.0, 40 + k)

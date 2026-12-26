@@ -209,6 +209,109 @@ def parts(o, cuts, names, sizes, target):
     return result
 
 
+def opening(grow=0.0, steps=60):
+    """Points of the pointed arch of the gate, from the left foot to the right one."""
+    half, spring, radius = 1.0 + grow, 2.6, 1.78 + grow
+    middle = half - radius
+    last = math.acos(-middle / radius)
+    right = [(half, 0.0)] + [(middle + math.cos(last * k / steps) * radius, spring + math.sin(last * k / steps) * radius) for k in range(steps + 1)]
+    return [(-x, z) for x, z in right[:-1]] + [(0.0, right[-1][1])] + right[:-1][::-1]
+
+
+def lining():
+    """Dressed stones around the opening. They cover the edge left by the cut of the door."""
+    import bmesh
+    import random
+    dice = random.Random(5)
+    path = opening()
+    run = [0.0]
+    for a, b in zip(path, path[1:]):
+        run.append(run[-1] + math.dist(a, b))
+
+    def at(s):
+        s = min(max(s, 0.0), run[-1])
+        k = next(i for i in range(len(run) - 1) if run[i + 1] >= s)
+        t = (s - run[k]) / max(run[k + 1] - run[k], 1e-6)
+        a, b = path[k], path[k + 1]
+        size = math.dist(a, b)
+        way = ((b[0] - a[0]) / size, (b[1] - a[1]) / size)
+        # out of the opening
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), (-way[1], way[0])
+
+    bm = bmesh.new()
+
+    def stone(first, last, inner, outer, front, back, bevel):
+        corners = []
+        for s in (first, last):
+            (x, z), (ox, oz) = at(s)
+            corners += [bm.verts.new((x + ox * r, y, z + oz * r)) for r in (inner, outer) for y in (front, back)]
+        a, b, c, d, e, f, g, h = corners
+        faces = [bm.faces.new(q) for q in ((a, b, d, c), (e, g, h, f), (a, e, f, b), (c, d, h, g), (a, c, g, e), (b, f, h, d))]
+        if bevel:
+            edges = list({e for q in faces for e in q.edges})
+            bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=2, profile=0.6, affect="EDGES")
+
+    half = run[-1] / 2
+    count = 9
+    for side in (0, 1):
+        for k in range(count):
+            a, b = half * k / count, half * (k + 1) / count
+            if side:
+                a, b = run[-1] - b, run[-1] - a
+            stone(a + 0.006, b - 0.006, dice.uniform(-0.012, 0.012), 0.34 + dice.uniform(-0.02, 0.02), 0.10 + dice.uniform(-0.03, 0.0), 1.27 + dice.uniform(0.0, 0.03), 0.025)
+    # closes the joints
+    for k in range(40):
+        stone(run[-1] * k / 40, run[-1] * (k + 1) / 40, 0.02, 0.30, 0.13, 1.24, 0.0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    data = bpy.data.meshes.new("lining")
+    bm.to_mesh(data)
+    bm.free()
+    data.uv_layers.new(name="UVMap")
+    data.materials.append(bpy.data.materials.new("stone"))
+    ring = bpy.data.objects.new("lining", data)
+    bpy.context.collection.objects.link(ring)
+    return ring
+
+
+def sweep_opening(o):
+    """Takes away what the cut of the door left in the way: crumbs and pieces of plank."""
+    import bmesh
+    path = opening(0.02)
+    top = max(z for _, z in path)
+
+    def is_inside(x, z):
+        if not 0.05 < z < top:
+            return False
+        return abs(x) < max((abs(a[0]) + (abs(b[0]) - abs(a[0])) * (z - a[1]) / max(b[1] - a[1], 1e-6) for a, b in zip(path, path[1:]) if a[1] <= z <= b[1]), default=0.0)
+
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    dead = [q for q in bm.faces if any(is_inside(v.co.x, v.co.z) for v in q.verts) and 0.05 < q.calc_center_median().y < 1.4 and q.calc_center_median().z > 0.12]
+    print("SWEPT", len(dead))
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    # crumbs, seen through the welded copy
+    weld = {}
+    for v in bm.verts:
+        weld.setdefault(tuple(round(c, 3) for c in v.co), []).append(v)
+    twins = {v: g for g in weld.values() for v in g}
+    left = set(bm.faces)
+    while left:
+        group, line = [], [left.pop()]
+        while line:
+            q = line.pop()
+            group.append(q)
+            for v in q.verts:
+                for w in twins[v]:
+                    for other in w.link_faces:
+                        if other in left:
+                            left.discard(other)
+                            line.append(other)
+        if len(group) < 60:
+            bmesh.ops.delete(bm, geom=group, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def gate():
     """The gate of the arena with its door apart, so that it can open. The front turns to -Y."""
     import bmesh
@@ -231,6 +334,9 @@ def gate():
         bm.to_mesh(o.data)
         bm.free()
         o.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
+    sweep_opening(frame)
+    ring = lining()
+    frame = join([frame, ring])
     frame.name, door.name = "frame", "door"
     export("gate", [frame, door], 2048)
 

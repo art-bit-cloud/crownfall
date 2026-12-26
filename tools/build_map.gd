@@ -319,6 +319,10 @@ func _pieces() -> void:
 			if piece == "brazier" or piece == "stone_fire_pit":
 				instance.add_to_group(&"fires", true)
 		if piece == "gate":
+			# The boxes of the towers leave the arch free: the camera also needs the real stone.
+			var frame: Array = _mesh("gate", "frame")[0]
+			var faces: PackedVector3Array = place * ((frame[1] as Transform3D) * (frame[0] as Mesh).get_faces())
+			_mesh_shape(_body("GateStone", CAMERA_LAYER, _world), faces)
 			var door: MeshInstance3D = _instance(_world, _mesh("gate", "door")[0], place, piece)
 			door.name = "BossDoor" if float(entry[2]) < -6.0 else "StairsDoor"
 	var lights: Node3D = _folder("Lights")
