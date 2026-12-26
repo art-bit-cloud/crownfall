@@ -525,7 +525,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
 		var is_metal: bool = struck != null and struck.data.is_armored
-		if not target.take(Hit.new(roundi(amount), push, attack.knockback, false, critical, attack == hero.skill)):
+		var hit: Hit = Hit.new(roundi(amount), push, attack.knockback, false, critical, attack == hero.skill)
+		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()
 		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)

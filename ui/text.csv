@@ -460,6 +460,31 @@ LAB_DUMMIES,Repor bonecos
 LAB_LIMP,Derrubar bonecos
 LAB_CROWD,Doze bonecos
 LAB_STANCE,Sacar ou guardar
+IMPACT_TITLE,Teste de impacto
+IMPACT_KIND,Inimigo: %s
+IMPACT_AMOUNT,Quantidade: %d
+IMPACT_WAY,Direção: %s
+IMPACT_WAY_0,de frente
+IMPACT_WAY_1,da direita
+IMPACT_WAY_2,das costas
+IMPACT_WAY_3,da esquerda
+IMPACT_FORCE,Intensidade: %d%%
+IMPACT_PLACE,Local: %s
+IMPACT_PLACE_head,cabeça
+IMPACT_PLACE_spine,peito
+IMPACT_PLACE_hips,quadril
+IMPACT_PLACE_fore_r,braço direito
+IMPACT_PLACE_fore_l,braço esquerdo
+IMPACT_PLACE_shin_r,perna direita
+IMPACT_PLACE_shin_l,perna esquerda
+IMPACT_BODIES,Ver corpos físicos: %s
+IMPACT_HIT,Acertar
+IMPACT_BREAK,Quebrar a postura
+IMPACT_KILL,Matar
+IMPACT_AGAIN,Repor inimigos
+IMPACT_LOOSE,Avulsos
+IMPACT_BLOWS,Golpes da classe
+IMPACT_STATS,%d FPS   corpos moles: %d   no chão: %d   vivos: %d
 LAB_HINT,"Arraste com o botão direito para girar, roda do mouse para aproximar, Esc para sair"
 SKILL_HARVEST_SHORT,Tempestade
 SKILL_CIRCLE_SHORT,Círculo

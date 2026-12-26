@@ -55,6 +55,23 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 ## Over whoever was hit.
 @export var fx_hit: StringName
 @export var fx_hit_size: float = 0.0
+@export_group("Force")
+## Speed that a common body gets when it goes limp, in metres per second. Negative pulls.
+@export var launch: float = 2.5
+## Upwards. Negative crushes against the floor.
+@export var lift: float = 1.4
+## How much of the way goes to the right of who strikes. Negative is the left.
+@export_range(-2.0, 2.0) var side: float = 0.0
+## Turn around itself, in radians per second.
+@export var twist: float = 0.0
+## Turn over the way of the blow, in radians per second.
+@export var tumble: float = 2.0
+## Taken from the posture of who is hit.
+@export var poise: float = 12.0
+## Part of the body that is struck, from the feet to the top.
+@export_range(0.0, 1.0) var strike_height: float = 0.65
+## Pushes away from the center of the blow.
+@export var is_radial: bool = false
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

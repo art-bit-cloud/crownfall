@@ -21,6 +21,8 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 @export var height: float = 1.9
 ## 1 is a common skeleton. The heavier, the less it is pushed and bent.
 @export var mass: float = 1.0
+## Resistance to blows, posture and how it gets up.
+@export var impact: ImpactProfile = ImpactProfile.new()
 ## Falls limp in place of flying.
 @export var is_limp: bool = true
 @export var drops: DropTable

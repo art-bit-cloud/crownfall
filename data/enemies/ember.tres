@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
 [ext_resource type="Resource" path="res://data/attacks/ember_throw.tres" id="4"]
 
+[ext_resource type="Resource" path="res://data/impact/ember.tres" id="77"]
+
 [resource]
 script = ExtResource("1")
 max_health = 300
@@ -19,3 +21,4 @@ sound_windup = &"ember_charge"
 sound_swing = &"ember_throw"
 sound_death = &"ember_death"
 mass = 0.9
+impact = ExtResource("77")

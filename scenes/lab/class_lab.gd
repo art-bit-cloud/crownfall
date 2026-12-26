@@ -3,7 +3,6 @@ extends Node3D
 ## A hall to look at one class: every movement, blow and picture, slow or fast, from any side.
 ## Usage: Crownfall.exe -- --lab. Nothing is saved.
 
-const DUMMY: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const SPEEDS: Array[float] = [1.0, 0.5, 0.25, 0.1]
 const MOVES: Array[StringName] = [&"idle", &"relax", &"walk", &"walk_relax", &"run", &"run_relax", &"stop", &"draw", &"sheathe", &"dodge", &"hurt", &"death"]
 
@@ -17,6 +16,7 @@ var _show: StringName = &""
 var _fps: Label
 var _list: VBoxContainer
 var _still: EnemyData
+var _kind: PackedScene = preload("res://scenes/enemies/thief.tscn")
 
 @onready var player: Player = $Player
 @onready var effects: Effects = $Effects
@@ -46,8 +46,7 @@ func _ready() -> void:
 	player.has_controls = false
 	effects.shook.connect(func(amount: float) -> void: _eye.h_offset = randf_range(-1.0, 1.0) * amount * Settings.shake)
 	add_child(_make_floor())
-	_still = (load("res://data/enemies/thief.tres") as EnemyData).duplicate() as EnemyData
-	_still.speed = 0.0
+	use_kind(_kind)
 	_build_panel()
 	take(Session.hero)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -63,13 +62,22 @@ func take(hero: HeroClass) -> void:
 		place_dummies(3)
 
 
+## Which enemy stands in the hall. It never walks.
+func use_kind(kind: PackedScene) -> void:
+	_kind = kind
+	var sample: Enemy = kind.instantiate()
+	_still = sample.data.duplicate() as EnemyData
+	_still.speed = 0.0
+	sample.free()
+
+
 func place_dummies(amount: int, life: int = 100000) -> void:
 	player.set(&"_target", null)
 	for old: Node in _dummies.get_children():
 		_dummies.remove_child(old)
 		old.queue_free()
 	for i: int in amount:
-		var dummy: Enemy = DUMMY.instantiate()
+		var dummy: Enemy = _kind.instantiate()
 		dummy.data = _still
 		dummy.setup(player, _director, effects, 1.0, 0.0)
 		var ring: int = i / 4

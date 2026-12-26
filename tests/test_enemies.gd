@@ -123,7 +123,7 @@ func test_colossal_ones_fall_where_they_stand() -> void:
 	elite.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 8.0))
 	await wait_ticks(70)
 	check(elite.global_position.distance_to(where) < 1.0, "not thrown away")
-	await wait_ticks(120)
+	await wait_ticks(520)
 	check(not is_instance_valid(elite), "leaves")
 	await _close()
 

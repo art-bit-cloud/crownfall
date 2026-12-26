@@ -44,6 +44,8 @@ var _wings_asked: Array = []
 var _trails: Array[BladeTrail] = []
 var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
+var _reaction: HitReactionController
+var _is_limp: bool = false
 
 
 ## One part of the equipment in its bone.
@@ -78,6 +80,7 @@ func embody(scene: PackedScene) -> void:
 	_wings_asked = []
 	_cape = null
 	_skeleton = null
+	_reaction = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -102,7 +105,7 @@ func _know_model() -> void:
 
 func _physics_process(_delta: float) -> void:
 	var frozen: bool = HitStop.is_active()
-	if frozen != _frozen and _animation != null:
+	if frozen != _frozen and _animation != null and not _is_limp:
 		_frozen = frozen
 		_animation.active = not frozen
 	if _contact_ticks > 0 and not frozen:
@@ -177,11 +180,82 @@ func meshes() -> Array[MeshInstance3D]:
 	return _meshes
 
 
-func stop() -> void:
+## The clip lets go of the body, which stays in the pose of the moment.
+func go_limp() -> void:
+	_is_limp = true
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
 	_step_clip = &""
+
+
+## The clips take the body again. pose: where it is now, from which it goes to the next clip in some ticks.
+func wake(pose: Dictionary[int, Transform3D], ticks: int) -> void:
+	_is_limp = false
+	_frozen = false
+	_animation.active = true
+	_jolt = Vector3.ZERO
+	_jolt_speed = Vector3.ZERO
+	var model: Node3D = get_node(^"Model") as Node3D
+	model.basis = Basis.IDENTITY.scaled(model.basis.get_scale())
+	var root: int = _skeleton.find_bone(&"root")
+	_skeleton.set_bone_pose_position(root, _skeleton.get_bone_rest(root).origin)
+	_skeleton.set_bone_pose_rotation(root, Quaternion.IDENTITY)
+	reaction().recover(pose, ticks)
+
+
+func is_limp() -> bool:
+	return _is_limp
+
+
+func reaction() -> HitReactionController:
+	if _reaction == null and _skeleton != null:
+		_reaction = HitReactionController.new()
+		_skeleton.add_child(_reaction)
+	return _reaction
+
+
+## The struck part gives in. where and direction in the world.
+func flinch(where: Vector3, direction: Vector3, strength: float) -> void:
+	if _skeleton != null and not _is_limp:
+		reaction().flinch(RagdollController.struck_bone(_skeleton, where), direction, strength)
+
+
+## Clips made for every body with our bones. The height of the hips follows the size of this one.
+func learn(library: PackedScene) -> void:
+	var own: AnimationLibrary = _animation.get_animation_library(&"") if _animation != null else null
+	if own == null or _skeleton == null:
+		return
+	var teacher: Node = library.instantiate()
+	var source: AnimationPlayer = teacher.find_children("*", "AnimationPlayer", true, false)[0]
+	var bones: Skeleton3D = teacher.find_children("*", "Skeleton3D", true, false)[0]
+	var size: float = _skeleton.get_bone_global_rest(_skeleton.find_bone(&"hips")).origin.y / bones.get_bone_global_rest(bones.find_bone(&"hips")).origin.y
+	var path: String = String((_animation.get_node(_animation.root_node) as Node).get_path_to(_skeleton))
+	for clip: StringName in source.get_animation_list():
+		if own.has_animation(clip):
+			continue
+		var copy: Animation = source.get_animation(clip).duplicate(true)
+		for track: int in range(copy.get_track_count() - 1, -1, -1):
+			var bone: String = copy.track_get_path(track).get_concatenated_subnames()
+			var type: Animation.TrackType = copy.track_get_type(track)
+			if _skeleton.find_bone(bone) < 0 or type == Animation.TYPE_SCALE_3D or (type == Animation.TYPE_POSITION_3D and bone != "hips"):
+				copy.remove_track(track)
+				continue
+			copy.track_set_path(track, NodePath(path + ":" + bone))
+			if type == Animation.TYPE_POSITION_3D:
+				for key: int in copy.track_get_key_count(track):
+					copy.track_set_key_value(track, key, (copy.track_get_key_value(track, key) as Vector3) * size)
+		own.add_animation(clip, copy)
+	teacher.free()
+
+
+## Where the hips are in the first moment of a clip, in model space.
+func first_hips(clip: StringName) -> Vector3:
+	var animation: Animation = _animation.get_animation(clip)
+	for track: int in animation.get_track_count():
+		if animation.track_get_type(track) == Animation.TYPE_POSITION_3D and animation.track_get_path(track).get_concatenated_subnames() == "hips":
+			return animation.position_track_interpolate(track, 0.0)
+	return Vector3.ZERO
 
 
 func _drop_trails() -> void:
@@ -264,7 +338,12 @@ func flash(color: Color, ticks: int = 5) -> void:
 
 
 ## Light of one color on the edges of the body. The flash of a blow hides it for a moment.
+## Transparent takes it off.
 func outline(color: Color) -> void:
+	if color.a == 0.0:
+		_outline = null
+		_set_overlay(null)
+		return
 	_outline = ShaderMaterial.new()
 	_outline.shader = preload("res://scenes/components/outline.gdshader")
 	_outline.set_shader_parameter(&"color", color)

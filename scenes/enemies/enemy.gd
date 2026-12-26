@@ -5,12 +5,19 @@ extends CharacterBody3D
 signal died(enemy: Enemy)
 signal spoke(voice: String, line: StringName)
 
-enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR }
+enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR, DOWN, RISE }
+
+const GET_UP: PackedScene = preload("res://assets/models/get_up.glb")
 
 const SPAWN_TICKS: int = 36
 const HURT_TICKS: int = 20
 const DEAD_TICKS: int = 75
 const COLLAPSE_TICKS: int = 84
+## Longest time on the floor, whatever the body does.
+const DOWN_LIMIT: int = 260
+const RISE_TICKS: Dictionary[StringName, int] = {&"get_up_back": 62, &"get_up_front": 56}
+## From the pose of the physics to the clip.
+const BLEND_TICKS: int = 22
 ## Where the chain leaves the player, from the enemy.
 const PULL_END: float = 1.7
 const SLOT_TICKS: int = 150
@@ -49,7 +56,15 @@ var _last_hit: Hit
 var _attack_landed: bool = false
 var _warning: Node3D
 var _spin: Vector3 = Vector3.ZERO
-var _ragdoll: Ragdoll
+var _ragdoll: RagdollController
+var _ragdoll_began: bool = false
+var _corpse_ticks: int = 0
+var _dissolve: DeathDissolve
+var _hurt_ticks: int = HURT_TICKS
+var _still_ticks: int = 0
+var _rise_clip: StringName = &"get_up_back"
+var _body_layer: int = collision_layer
+var _receiver: ImpactReceiver = ImpactReceiver.new()
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -67,6 +82,12 @@ func setup(p_player: Player, p_director: EncounterDirector, p_effects: Effects, 
 
 func _ready() -> void:
 	_attack = data.attacks[0]
+	_body_layer = collision_layer
+	_receiver.name = "ImpactReceiver"
+	_receiver.setup(data.impact, data.mass)
+	add_child(_receiver)
+	if data.impact.can_be_downed:
+		visual.learn(GET_UP)
 	health.setup(roundi(data.max_health * health_mult))
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	health.died.connect(_on_died)
@@ -88,6 +109,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	RagdollManager.remove_corpse(self)
 	if director != null:
 		director.release(self)
 
@@ -109,10 +131,18 @@ func _physics_process(delta: float) -> void:
 			_attack_tick(delta)
 		State.HURT:
 			_brake(delta, 28.0)
-			if _state_ticks >= HURT_TICKS:
+			if _state_ticks >= _hurt_ticks:
 				_change_state(State.CHASE)
 		State.ROAR:
 			_roar_tick(delta)
+		State.DOWN:
+			_down_tick()
+			return
+		State.RISE:
+			_brake(delta, 30.0)
+			if _state_ticks >= RISE_TICKS[_rise_clip]:
+				_receiver.stand()
+				_change_state(State.CHASE)
 		State.DEAD:
 			_dead_tick(delta)
 			return
@@ -137,7 +167,7 @@ func get_facing() -> Vector3:
 func _change_state(new_state: State) -> void:
 	if state == State.DEAD:
 		return
-	if state == State.ATTACK or new_state == State.HURT or new_state == State.DEAD:
+	if state == State.ATTACK or new_state in [State.HURT, State.DOWN, State.DEAD]:
 		_give_slot_back()
 		if _warning != null:
 			_warning.queue_free()
@@ -159,10 +189,14 @@ func _change_state(new_state: State) -> void:
 			effects.play_at(data.sound_windup, global_position)
 		State.HURT:
 			visual.position.y = 0.0
-			visual.play(&"hurt", HURT_TICKS, 0.02)
+			visual.play(&"hurt", _hurt_ticks, 0.02)
 		State.DEAD:
-			if data.is_colossal or not data.is_limp:
-				visual.play(&"death", COLLAPSE_TICKS if data.is_colossal else 30, 0.02)
+			if not data.is_limp or data.impact.limp_from_ticks > 0:
+				visual.play(&"death", _death_ticks(), 0.05)
+
+
+func _death_ticks() -> int:
+	return COLLAPSE_TICKS if data.is_colossal else maxi(30, data.impact.limp_from_ticks + 12)
 
 
 ## Shows where the blow will land.
@@ -380,16 +414,96 @@ func _on_hit_taken(hit: Hit) -> void:
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:
 		effects.play_at(data.sound_hurt, global_position)
-	# Even who does not stop bends with the blow, to the side it came from.
-	visual.jolt(hit.direction, Impact.lean_of(hit.knockback, data.mass, hit.critical))
-	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
+	# Even who does not stop bends with the blow, to the side it came from, and gives in where it was struck.
+	var way: Vector3 = hit.way(global_position)
+	if state == State.DOWN and _ragdoll != null:
+		_ragdoll.push(RagdollController.struck_bone(visual.skeleton(), hit.point(_ragdoll.center() - Vector3.UP * 0.2, 0.5)), Impact.throw_of(hit, global_position, data.mass, data.impact) * 0.6)
+	else:
+		visual.jolt(hit.direction, Impact.lean_of(hit.knockback, data.mass, hit.critical) * 0.7)
+		visual.flinch(hit.point(global_position, data.height), way, clampf((0.35 + hit.poise() * 0.016) * (1.0 - data.impact.impact_resistance) / sqrt(data.mass), 0.12, 1.0))
+	if hit.damage >= health.health or state in [State.SPAWN, State.ROAR]:
 		return
-	if _is_committed() and not hit.skill:
+	var reaction: ImpactReceiver.Reaction = ImpactReceiver.Reaction.BEND
+	if state != State.DOWN and state != State.RISE:
+		reaction = _receiver.take(hit, global_position)
+	if reaction == ImpactReceiver.Reaction.DOWN and knock_down(hit):
 		return
+	if state in [State.DOWN, State.RISE]:
+		return
+	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)
+	if not breaks:
+		if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
+			return
+		if _is_committed() and not hit.skill:
+			return
 	effects.play_at(data.sound_hurt, global_position)
 	_face(-hit.direction, TAU)
+	_hurt_ticks = data.impact.broken_ticks if breaks else HURT_TICKS
 	_change_state(State.HURT)
 	velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
+
+
+## Goes limp and falls, alive. False when there is no place for one more limp body.
+func knock_down(hit: Hit) -> bool:
+	_ragdoll = RagdollController.make(visual, data.mass, true)
+	if _ragdoll == null:
+		return false
+	effects.play_at(data.sound_hurt, global_position)
+	_change_state(State.DOWN)
+	_still_ticks = 0
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	# The body goes with the physics and this node only follows it.
+	var place: Transform3D = visual.global_transform
+	visual.top_level = true
+	visual.global_transform = place
+	_fling(hit)
+	return true
+
+
+func _fling(hit: Hit) -> void:
+	_ragdoll.landed.connect(func(where: Vector3, speed: float) -> void: effects.body_fall(where, speed, data.mass))
+	var speed: Vector3 = Impact.throw_of(hit, global_position, data.mass, data.impact)
+	var struck: StringName = RagdollController.struck_bone(visual.skeleton(), hit.point(global_position, data.height))
+	_ragdoll.throw(speed, Impact.turn_of(hit, global_position, data.mass, data.impact), struck, speed * 0.5)
+
+
+func _down_tick() -> void:
+	var here: Vector3 = effects.ground(_ragdoll.center())
+	global_position = here
+	_still_ticks = _still_ticks + 1 if _ragdoll.is_still else 0
+	if (_still_ticks > data.impact.recovery_ticks or _state_ticks > DOWN_LIMIT) and not player.is_dead():
+		_get_up()
+
+
+## The clip starts where the body lies: same hips, same way of the head.
+func _get_up() -> void:
+	var skeleton: Skeleton3D = visual.skeleton()
+	var hips: Basis = _ragdoll.body(&"hips").global_basis
+	var is_on_back: bool = -hips.z.y > 0.0
+	_rise_clip = &"get_up_back" if is_on_back else &"get_up_front"
+	var head: Vector3 = _ragdoll.body(&"head").global_position - _ragdoll.center()
+	head.y = 0.0
+	var facing: Vector3 = (-head if is_on_back else head).normalized() if head.length() > 0.05 else get_facing()
+	var hips_index: int = skeleton.find_bone(&"hips")
+	var place: Transform3D = skeleton.global_transform
+	var pose: Dictionary[int, Transform3D] = _ragdoll.pose()
+	var center: Vector3 = _ragdoll.center()
+	_ragdoll.rest()
+	_ragdoll = null
+	visual.top_level = false
+	visual.position = Vector3.ZERO
+	visual.rotation = Vector3(0.0, ViewMath.facing_yaw(facing), 0.0)
+	var start: Vector3 = Basis(Vector3.UP, visual.rotation.y) * visual.first_hips(_rise_clip)
+	global_position = effects.ground(center - Vector3(start.x, 0.0, start.z))
+	velocity = Vector3.ZERO
+	var root: Transform3D = skeleton.get_bone_global_pose(skeleton.get_bone_parent(hips_index))
+	visual.wake(pose, BLEND_TICKS)
+	pose[hips_index] = (skeleton.global_transform.affine_inverse() * place * root * pose[hips_index]).orthonormalized()
+	collision_layer = _body_layer
+	reset_physics_interpolation()
+	_change_state(State.RISE)
+	visual.play(_rise_clip, RISE_TICKS[_rise_clip], 0.0)
 
 
 func _is_committed() -> bool:
@@ -405,36 +519,72 @@ func perish() -> void:
 
 
 func _dead_tick(delta: float) -> void:
-	if data.is_colossal:
+	if not _ragdoll_began and data.is_limp and _state_ticks == maxi(data.impact.limp_from_ticks, 2):
+		_fall_limp()
+	if _ragdoll_began:
+		_lie()
+	elif data.impact.limp_from_ticks > 0 and _state_ticks < data.impact.limp_from_ticks:
+		_brake(delta, 6.0)
+		velocity += get_gravity() * delta
+		move_and_slide()
+	elif data.is_colossal:
 		_collapse(delta)
-	elif _ragdoll != null:
-		if _state_ticks >= Ragdoll.TICKS:
-			queue_free()
-		else:
-			_ragdoll.fade(float(_state_ticks - Ragdoll.TICKS + 30) / 30.0)
-	else:
+	elif _state_ticks > 2:
 		_fly(delta)
 
 
+## The clip or the pause of the blow is over: the physics takes the body in the pose it has now.
+func _fall_limp() -> void:
+	_ragdoll = RagdollController.make(visual, data.mass, data.is_elite or data.is_colossal or self is King)
+	if _ragdoll == null:
+		if data.impact.limp_from_ticks == 0:
+			visual.play(&"death", _death_ticks(), 0.05)
+		return
+	visual.outline(Color.TRANSPARENT)
+	_ragdoll_began = true
+	_ragdoll.is_corpse = true
+	_fling(_last_hit)
+	RagdollManager.add_corpse(self)
+
+
+## A dead body stays for a while and goes away in flakes. Nothing else waits for it.
+func _lie() -> void:
+	_corpse_ticks += 1
+	var feel: GameFeel = GameFeel.now()
+	var left: float = (_corpse_ticks / 60.0 - feel.corpse_seconds) / feel.dissolve_seconds
+	if left < 0.0:
+		return
+	if _dissolve == null:
+		_dissolve = DeathDissolve.new(visual)
+	_dissolve.at(left)
+	if left >= 1.0:
+		queue_free()
+
+
+func hurry_away() -> void:
+	_corpse_ticks = maxi(_corpse_ticks, roundi(GameFeel.now().corpse_seconds * 60.0))
+
+
 func _on_died() -> void:
+	var was_down: bool = state == State.DOWN
 	_change_state(State.DEAD)
 	remove_from_group(&"enemies")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)
-	if data.is_colossal:
-		velocity = _last_hit.direction * 1.5
-		effects.play_at(data.sound_death, global_position)
-		died.emit(self)
-		return
-	var push: float = 5.0 + Impact.push_of(absf(_last_hit.knockback), data.mass) * 0.7
-	if data.is_limp:
-		_ragdoll = Ragdoll.make(visual, data.mass)
-		if _ragdoll != null:
-			_ragdoll.throw(_last_hit.direction * push * 0.5 + Vector3.UP * randf_range(1.4, 2.4), _last_hit.direction)
-	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
-	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	effects.play_at(data.sound_death, global_position)
-	speak("DEATH")
+	if (_last_hit.skill or data.is_elite) and get_tree().get_first_node_in_group(&"enemies") == null:
+		effects.slow_time()
+	if was_down and _ragdoll != null:
+		visual.outline(Color.TRANSPARENT)
+		_ragdoll_began = true
+		_ragdoll.is_corpse = true
+		_ragdoll.matters = false
+		RagdollManager.add_corpse(self)
+	var push: float = 5.0 + Impact.push_of(absf(_last_hit.knockback), data.mass) * 0.7
+	velocity = _last_hit.direction * (1.5 if data.impact.limp_from_ticks > 0 else push) + Vector3.UP * (0.0 if data.impact.limp_from_ticks > 0 else randf_range(5.0, 7.0))
+	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
+	if not data.is_colossal:
+		speak("DEATH")
 	died.emit(self)
 
 

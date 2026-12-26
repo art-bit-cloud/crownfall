@@ -90,6 +90,7 @@ func _prepare() -> void:
 	bonfire.emission_sphere_radius = 0.35
 	add_child(bonfire)
 	player.visual.stepped.connect(_on_player_stepped)
+	effects.surface_at = _surface_at
 	_refresh_ways(true)
 
 
@@ -221,6 +222,13 @@ func _change_mood(mood: Dictionary, seconds: float) -> void:
 	_mood.tween_property(_environment, ^"ambient_light_energy", mood["power"], seconds)
 	_mood.tween_property(_environment, ^"volumetric_fog_density", mood["mist"], seconds)
 	_mood.tween_property(_moon, ^"light_energy", mood["moon"], seconds)
+
+
+func _surface_at(where: Vector3) -> StringName:
+	for data: Dictionary in PLACES:
+		if (data["rect"] as Rect2).has_point(_flat(where)):
+			return StringName(String(data["step"]).trim_prefix("footstep_"))
+	return &"dirt"
 
 
 func _on_player_stepped(is_running: bool) -> void:

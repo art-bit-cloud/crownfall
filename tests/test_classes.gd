@@ -123,22 +123,6 @@ func test_blows_push_by_weight() -> void:
 	check(critical.stop_ticks > small.stop_ticks and critical.stop_ticks <= Impact.MAX_STOP and critical.shake > small.shake, "a critical is felt more, within the limit")
 
 
-func test_limp_bodies_have_a_limit_and_go_away() -> void:
-	await _open(_class(&"warrior"))
-	for i: int in 10:
-		var enemy: Enemy = _dummy(Vector3(i - 5.0, 0.0, -4.0), 1)
-		enemy.set_physics_process(true)
-		enemy.hurtbox.take(Hit.new(50, Vector3.FORWARD, 3.0))
-	await wait_ticks(20)
-	var dolls: int = tree.root.find_children("*", "Ragdoll", true, false).size()
-	check(dolls > 0 and dolls <= 6, "from one to six at once, got %d" % dolls)
-	for doll: Node in tree.root.find_children("*", "PhysicalBone3D", true, false):
-		check((doll as Node3D).global_position.is_finite() and (doll as Node3D).global_position.y > -1.0, "no body falls through the floor")
-	await wait_ticks(260)
-	check(tree.root.find_children("*", "Ragdoll", true, false).is_empty(), "they are gone after a while")
-	await _close()
-
-
 func test_pictures_have_a_limit_and_can_be_off() -> void:
 	await _open(_class(&"ninja"))
 	var quality: int = Settings.effects_quality

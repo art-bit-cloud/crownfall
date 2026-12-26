@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
 [ext_resource type="Resource" path="res://data/attacks/thief_swing.tres" id="4"]
 
+[ext_resource type="Resource" path="res://data/impact/thief.tres" id="77"]
+
 [resource]
 script = ExtResource("1")
 max_health = 460
@@ -13,3 +15,4 @@ preferred_range = 3.4
 xp = 10
 attacks = Array[ExtResource("2")]([ExtResource("4")])
 drops = ExtResource("3")
+impact = ExtResource("77")

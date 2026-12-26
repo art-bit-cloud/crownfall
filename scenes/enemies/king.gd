@@ -113,13 +113,18 @@ func _roar_tick(delta: float) -> void:
 func _on_died() -> void:
 	super()
 	velocity = Vector3.ZERO
-	visual.play(&"death", FALL_TICKS, 0.1)
-	Engine.time_scale = 0.35
-	get_tree().create_timer(SLOW_SECONDS, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+	effects.slow_time(0.35, SLOW_SECONDS)
 
 
 ## Too heavy to be thrown: falls on its back, stays for a while and sinks.
-func _dead_tick(_delta: float) -> void:
+func _dead_tick(delta: float) -> void:
+	if _state_ticks < data.impact.limp_from_ticks or _ragdoll_began:
+		super(delta)
+		return
+	if _state_ticks == data.impact.limp_from_ticks:
+		_fall_limp()
+		if _ragdoll_began:
+			return
 	var fall: float = clampf(float(_state_ticks - FALL_TICKS * 0.4) / (FALL_TICKS * 0.6), 0.0, 1.0)
 	visual.rotation.x = 1.45 * fall * fall
 	visual.position.y = 0.45 * fall

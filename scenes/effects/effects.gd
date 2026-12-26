@@ -6,6 +6,10 @@ signal shook(strength: float)
 
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 
+## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
+var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
+
+var _slowed: bool = false
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
 var _vfx: Vfx = Vfx.new()
@@ -56,6 +60,42 @@ func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> vo
 
 func shake(strength: float) -> void:
 	shook.emit(strength)
+
+
+## A body that hits the floor or a wall. size: 1 is a common skeleton.
+func body_fall(where: Vector3, speed: float, size: float) -> void:
+	var strength: float = clampf(speed / 7.0, 0.25, 1.0)
+	play_at(StringName("footstep_%s" % surface_at.call(where)), where, 0.62 / sqrt(size))
+	if strength > 0.55 or size > 1.5:
+		play_at(&"brute_step", where, 1.15 / sqrt(size))
+	if GameFeel.now().has_dust:
+		var floor_place: Vector3 = ground(where)
+		for i: int in 4:
+			_vfx.dust(floor_place, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 4.0 + 0.4), Settings.amount(roundi(1.0 + 3.0 * strength)))
+	if size > 1.5:
+		shake(0.06 * size * strength)
+
+
+## A moment of slow time at the end of a fight. It is counted in real time and never adds up.
+func slow_time(scale: float = GameFeel.now().slow_scale, seconds: float = GameFeel.now().slow_seconds) -> void:
+	if _slowed or seconds <= 0.0:
+		return
+	_slowed = true
+	var before: float = Engine.time_scale
+	Engine.time_scale = before * scale
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(_end_slow_time.bind(before))
+
+
+func _end_slow_time(before: float) -> void:
+	if _slowed:
+		_slowed = false
+		Engine.time_scale = before
+
+
+func _exit_tree() -> void:
+	if _slowed:
+		_slowed = false
+		Engine.time_scale = 1.0
 
 
 ## The floor under a point.

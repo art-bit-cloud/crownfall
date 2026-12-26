@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/attacks/chainer_lash.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/chainer_hook.tres" id="6"]
 
+[ext_resource type="Resource" path="res://data/impact/chainer.tres" id="77"]
+
 [resource]
 script = ExtResource("1")
 max_health = 4200
@@ -25,3 +27,4 @@ sound_step = &"brute_step"
 attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 drops = ExtResource("3")
 mass = 3.2
+impact = ExtResource("77")

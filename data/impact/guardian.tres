@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ImpactProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/impact_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+poise = 260.0
+impact_resistance = 0.5
+can_be_downed = false
+max_impulse = 3.0
+broken_ticks = 70
+limp_from_ticks = 52
+poise_back_per_second = 25.0

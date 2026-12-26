@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/attacks/overseer_swing.tres" id="4"]
 [ext_resource type="Resource" path="res://data/attacks/overseer_jump.tres" id="5"]
 
+[ext_resource type="Resource" path="res://data/impact/overseer.tres" id="77"]
+
 [resource]
 script = ExtResource("1")
 max_health = 2200
@@ -25,3 +27,4 @@ sound_step = &"brute_step"
 is_armored = true
 voice = "OVERSEER"
 mass = 2.6
+impact = ExtResource("77")
