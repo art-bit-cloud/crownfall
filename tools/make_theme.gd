@@ -17,6 +17,8 @@ func _initialize() -> void:
 	var serif: FontVariation = FontVariation.new()
 	serif.base_font = load("res://assets/fonts/gelasio.ttf")
 	serif.variation_opentype = {"wght": 450}
+	# straight figures: 1.272 and not old style
+	serif.opentype_features = {"lnum": 1}
 	_theme.default_font_size = 24
 	_theme.set_color(&"font_color", &"Label", IVORY)
 	_label(&"TitleLabel", 60, IVORY, serif)

@@ -64,6 +64,15 @@ func prompt(action: StringName) -> String:
 	return "?"
 
 
+## Like prompt, without the mouse: the skill slot draws the mouse itself.
+func key_or_button(action: StringName) -> String:
+	if not using_controller:
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				return OS.get_keycode_string((event as InputEventKey).physical_keycode)
+	return prompt(action)
+
+
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_BACK: "View",

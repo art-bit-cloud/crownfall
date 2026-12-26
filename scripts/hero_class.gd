@@ -11,6 +11,7 @@ extends Resource
 @export_file("*.glb") var model_path: String
 @export var combo: Array[AttackData]
 @export var skill: AttackData
+@export var skill_icon: Texture2D
 @export var skill_key: StringName
 ## Share of the speed while the skill lasts. Zero stands still.
 @export var skill_pace: float = 0.0

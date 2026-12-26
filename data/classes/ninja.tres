@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/attacks/ninja_open.tres" id="7"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_twirl.tres" id="8"]
 [ext_resource type="Resource" path="res://data/gear/katana.tres" id="9"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/twirl.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
@@ -18,6 +19,7 @@ about_key = &"CLASS_NINJA_ABOUT"
 model_path = "res://assets/models/ninja.glb"
 combo = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
 skill = ExtResource("8")
+skill_icon = ExtResource("icon")
 skill_key = &"SKILL_TWIRL"
 skill_pace = 0.8
 looks = Array[ExtResource("3")]([ExtResource("9")])

@@ -10,6 +10,7 @@ var inventory: GameScreen
 var arena: Arena
 
 var _where: Label = make_label("", &"CapLabel")
+var _keys: Label = make_label("", &"HudLabel")
 var _continue: MenuOption
 var _quality: MenuOption
 var _shake: MenuOption
@@ -29,6 +30,14 @@ func _ready() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(box)
 	_where.uppercase = true
+	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys.offset_right = -60
+	_keys.offset_bottom = -60
+	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_keys)
+	Settings.device_changed.connect(_write_keys)
 	_quality = make_option(&"OPTION_EFFECTS", _change_quality)
 	_shake = make_option(&"OPTION_SHAKE", _change_shake)
 	_continue = make_option(&"CONTINUE", resumed.emit)
@@ -42,6 +51,11 @@ func _ready() -> void:
 func opened() -> void:
 	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level]
 	_write_options()
+	_write_keys()
+
+
+func _write_keys() -> void:
+	_keys.text = tr(&"HINT_PAD" if Settings.using_controller else &"HINT_KEYS")
 
 
 func _write_options() -> void:

@@ -1,6 +1,7 @@
 class_name Hud
 extends Control
 
+const NAME_SECONDS: float = 2.0
 const SPEECH_SECONDS: float = 3.6
 const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
 
@@ -10,21 +11,23 @@ var _notice_time: float = 0.0
 var _message_time: float = 0.0
 var _king: King
 var _speech_time: float = 0.0
+var _name_time: float = 0.0
 
-@onready var _health_bar: ProgressBar = %HealthBar
+@onready var _health_bar: HudBar = %HealthBar
 @onready var _health_text: Label = %HealthText
 @onready var _potion: CooldownIcon = %Potion
 @onready var _spin: CooldownIcon = %Spin
 @onready var _dodge: CooldownIcon = %Dodge
-@onready var _xp_bar: ProgressBar = %XpBar
+@onready var _xp_bar: HudBar = %XpBar
 @onready var _level: Label = %Level
 @onready var _gold: Label = %Gold
 @onready var _objective: Label = %Objective
-@onready var _hint: Label = %Hint
+@onready var _coin: TextureRect = %Coin
+@onready var _action_name: Label = %ActionName
 @onready var _message: Label = %Message
 @onready var _speech: RichTextLabel = %Speech
 @onready var _notice: Label = %Notice
-@onready var _boss_bar: ProgressBar = %BossBar
+@onready var _boss_bar: HudBar = %BossBar
 @onready var _card: ItemCard = %ItemCard
 
 
@@ -45,11 +48,9 @@ func setup(player: Player, arena: Arena) -> void:
 	Session.item_recycled.connect(_on_item_recycled)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
-	Settings.device_changed.connect(_show_hint)
 	_show_skill()
 	_show_xp()
 	_show_gold()
-	_show_hint()
 
 
 func _process(delta: float) -> void:
@@ -57,6 +58,11 @@ func _process(delta: float) -> void:
 		return
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
 	_spin.set_cooldown(_player.spin_ticks, _player.hero.skill.cooldown_ticks)
+	# The potion keeps the name on the screen. The skill borrows it when used.
+	if _player.spin_ticks > _player.hero.skill.cooldown_ticks - 10:
+		_name_time = NAME_SECONDS
+	_name_time -= delta
+	_action_name.text = tr(Session.hero.skill_key if _name_time > 0.0 else &"POTION_NAME")
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
 	_objective.text = _arena.objective()
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
@@ -69,8 +75,7 @@ func _process(delta: float) -> void:
 
 
 func _show_skill() -> void:
-	_spin.label = Session.hero.skill_key
-	_spin.queue_redraw()
+	_spin.icon = Session.hero.skill_icon
 
 
 func equip_card() -> void:
@@ -84,8 +89,7 @@ func equip_card() -> void:
 
 
 func _show_health(health: int, max_health: int) -> void:
-	_health_bar.max_value = max_health
-	_health_bar.value = health
+	_health_bar.part = float(health) / max_health
 	_health_text.text = "%d / %d" % [health, max_health]
 
 
@@ -107,22 +111,27 @@ func _on_enemy_spoke(voice: String, line: StringName) -> void:
 
 
 func _show_boss_health(health: int, max_health: int) -> void:
-	_boss_bar.max_value = max_health
-	_boss_bar.value = health
+	_boss_bar.part = float(health) / max_health
 
 
 func _show_xp() -> void:
-	_xp_bar.max_value = Formulas.xp_to_next(Session.level)
-	_xp_bar.value = Session.xp
-	_level.text = tr(&"LEVEL") % Session.level
+	_xp_bar.part = float(Session.xp) / Formulas.xp_to_next(Session.level)
+	_level.text = tr(&"LEVEL_SHORT") % Session.level
 
 
 func _show_gold() -> void:
-	_gold.text = tr(&"GOLD") % Session.gold
+	_gold.text = thousands(Session.gold)
+	var wide: float = _gold.get_theme_font(&"font").get_string_size(_gold.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
+	_coin.offset_right = _gold.offset_right - wide - 18.0
+	_coin.offset_left = _coin.offset_right - 34.0
 
 
-func _show_hint() -> void:
-	_hint.text = tr(&"HINT_PAD" if Settings.using_controller else &"HINT_KEYS")
+## 1272 becomes 1.272.
+static func thousands(value: int) -> String:
+	var digits: String = str(value)
+	for at: int in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(at, ".")
+	return digits
 
 
 func _on_item_found(item: ItemInstance, gain: int) -> void:

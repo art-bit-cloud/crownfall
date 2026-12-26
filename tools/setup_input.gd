@@ -17,7 +17,7 @@ func _init() -> void:
 	_add(&"look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
 	_add(&"look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
 	_add(&"attack", [_mouse(MOUSE_BUTTON_LEFT), _pad(JOY_BUTTON_X)])
-	_add(&"spin", [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add(&"spin", [_mouse(MOUSE_BUTTON_RIGHT), _key(KEY_1), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_add(&"dash", [_key(KEY_Q), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add(&"dodge", [_key(KEY_SPACE), _pad(JOY_BUTTON_B)])
 	_add(&"potion", [_key(KEY_R), _pad(JOY_BUTTON_LEFT_SHOULDER)])

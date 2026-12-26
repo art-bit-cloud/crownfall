@@ -35,12 +35,12 @@ MARK_REACH,Alcance
 WORLD_KINGDOM,Reino das Cinzas
 MENU_WHERE,"%s  |  Perigo %d"
 MENU_NO_SAVE,Nenhuma partida salva
-PAUSE_WHERE,"Bando %d   /   Nível %d"
+PAUSE_WHERE,"Onda %d   /   Nível %d"
 QUIT_TO_MENU,Sair para o menu
 QUIT_TITLE,Sair do jogo?
 QUIT_BODY_MENU,O seu progresso já está salvo.
 LEAVE_TITLE,Voltar ao menu principal?
-LEAVE_BODY,"O nível, o ouro e os itens ficam salvos. O bando atual recomeça quando você continuar."
+LEAVE_BODY,"O nível, o ouro e os itens ficam salvos. A onda atual recomeça quando você continuar."
 NEW_GAME_TITLE,Começar de novo?
 NEW_GAME_BODY,"A partida salva será substituída. O nível, o ouro e os itens dela serão perdidos."
 NEW_GAME_YES,Apagar e começar
@@ -52,10 +52,12 @@ SKILL_POTION,Poção
 KEY_SPACE,Espaço
 MOUSE_LEFT,Esq.
 MOUSE_RIGHT,Dir.
-WAVE,Bando %d
-WAVE_CLEARED,Bando derrotado!
+WAVE,Onda %d
+WAVE_CLEARED,Onda vencida!
 FELL,Você caiu! Nada foi perdido.
-OBJECTIVE,"Bando %d: faltam %d"
+OBJECTIVE,Onda %d  ·  %d restantes
+LEVEL_SHORT,Nv. %d
+POTION_NAME,Poção de vida
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d

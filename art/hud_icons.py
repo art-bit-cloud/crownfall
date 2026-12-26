@@ -1,0 +1,157 @@
+"""Icons of the HUD: silver drawings with streaks, made from the models of the game.
+blender -b --factory-startup --python art/hud_icons.py"""
+import math
+import os
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "assets", "ui", "icons")
+SIZE = 640
+
+
+def scene(path, action=None, frame=0, painted=False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path))
+    s = bpy.context.scene
+    arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    if action:
+        arm.animation_data.action = bpy.data.actions[action]
+        arm.animation_data.action_slot = arm.animation_data.action.slots[0]
+        s.frame_set(frame)
+    silver = bpy.data.materials.new("Silver")
+    silver.use_nodes = True
+    shader = next(n for n in silver.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Base Color"].default_value = (0.42, 0.42, 0.44, 1)
+    shader.inputs["Metallic"].default_value = 0.35
+    shader.inputs["Roughness"].default_value = 0.42
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.name.startswith("Ico")]
+    for ob in [] if painted else meshes:
+        for slot in ob.material_slots:
+            # the relief of the paint stays, the colors go
+            slot.material = silver
+    world = bpy.data.worlds.new("World")
+    s.world = world
+    world.use_nodes = True
+    next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (0.05, 0.05, 0.06, 1)
+    for energy, turn in ((5.0, (40, 0, 40)), (2.2, (70, 0, 230)), (1.0, (80, 0, -60))):
+        light = bpy.data.objects.new("Light", bpy.data.lights.new("Light", "SUN"))
+        light.data.energy = energy
+        light.rotation_euler = [math.radians(a) for a in turn]
+        s.collection.objects.link(light)
+    return meshes
+
+
+def shot(meshes, way, up=(0, 0, 1), roll=0.0, zoom=1.12, shift=(0, 0)):
+    s = bpy.context.scene
+    graph = bpy.context.evaluated_depsgraph_get()
+    points = np.concatenate([np.array([(ob.matrix_world @ v.co)[:] for v in ob.evaluated_get(graph).data.vertices]) for ob in meshes])
+    way = Vector(way).normalized()
+    side = way.cross(Vector(up)).normalized()
+    axes = Matrix((side, side.cross(way), -way)).transposed() @ Matrix.Rotation(math.radians(roll), 3, "Z")
+    seen = points @ np.array(axes)
+    low, high = seen.min(0), seen.max(0)
+    camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = max(high[0] - low[0], high[1] - low[1]) * zoom
+    camera.data.clip_end = 1000
+    middle = (low + high) / 2 + np.array((shift[0], shift[1], 0)) * camera.data.ortho_scale
+    middle[2] = high[2] + 10
+    camera.matrix_world = Matrix.Translation(axes @ Vector(middle)) @ axes.to_4x4()
+    s.collection.objects.link(camera)
+    s.camera = camera
+    s.render.resolution_x = s.render.resolution_y = SIZE
+    s.render.film_transparent = True
+    s.view_settings.view_transform = "Standard"
+    s.render.filepath = os.path.join(bpy.app.tempdir, "icon.png")
+    bpy.ops.render.render(write_still=True)
+    return read(s.render.filepath)
+
+
+def read(path):
+    image = bpy.data.images.load(path)
+    p = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(p)
+    return p.reshape(image.size[1], image.size[0], 4)[::-1].copy()
+
+
+def over(below, above):
+    a = above[:, :, 3:] + below[:, :, 3:] * (1 - above[:, :, 3:])
+    color = (above[:, :, :3] * above[:, :, 3:] + below[:, :, :3] * below[:, :, 3:] * (1 - above[:, :, 3:])) / np.maximum(a, 1e-4)
+    return np.concatenate((color, a), 2)
+
+
+def strokes(paths, seed=3):
+    """Brush strokes. paths: (points in shares of the picture, width in the middle, light, strands)."""
+    dice = np.random.default_rng(seed)
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
+    light, cover = np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
+    for points, width, bright, strands in paths:
+        points = np.array(points, np.float32) * SIZE
+        way = np.gradient(points, axis=0)
+        across = np.stack((-way[:, 1], way[:, 0]), 1) / np.maximum(np.linalg.norm(way, axis=1), 1e-4)[:, None]
+        for strand in range(strands):
+            place = (dice.random() - 0.5) * width * SIZE
+            first, last = dice.random() * 0.22, 1 - dice.random() * 0.22
+            thick = (0.35 + dice.random()) * width * SIZE / strands * 2.2
+            tone = bright * (0.55 + 0.6 * dice.random())
+            t = np.linspace(first, last, 420)
+            at = np.stack([np.interp(t, np.linspace(0, 1, len(points)), (points + across * place * np.sin(np.linspace(0.15, math.pi - 0.15, len(points)))[:, None])[:, i]) for i in range(2)], 1)
+            for (u, v), k in zip(at, np.sin(np.linspace(0, math.pi, 420)) ** 0.7):
+                r = max(thick * k, 0.6)
+                x0, x1, y0, y1 = int(max(u - r - 2, 0)), int(min(u + r + 3, SIZE)), int(max(v - r - 2, 0)), int(min(v + r + 3, SIZE))
+                if x0 >= x1 or y0 >= y1:
+                    continue
+                near = np.clip(r - np.hypot(x[y0:y1, x0:x1] - u, y[y0:y1, x0:x1] - v) + 0.5, 0, 1) * min(k * 1.4, 1)
+                light[y0:y1, x0:x1] = light[y0:y1, x0:x1] * (1 - near) + tone * near
+                cover[y0:y1, x0:x1] = np.maximum(cover[y0:y1, x0:x1], near)
+    return np.stack((light, light, light * 1.03, cover), 2)
+
+
+def arc(cx, cy, r, start, end, flat=1.0, tilt=0.0):
+    a = np.radians(np.linspace(start, end, 40))
+    x, y = np.cos(a) * r, np.sin(a) * r * flat
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    return np.stack((cx + x * c - y * s, cy + x * s + y * c), 1)
+
+
+def save(name, p):
+    p = np.clip(p, 0, 1)
+    p = p.reshape(SIZE // 2, 2, SIZE // 2, 2, 4)
+    a = p[..., 3:].mean((1, 3))
+    p = np.concatenate(((p[..., :3] * p[..., 3:]).mean((1, 3)) / np.maximum(a, 1e-4), a), 2)
+    image = bpy.data.images.new(name, SIZE // 2, SIZE // 2, alpha=True)
+    image.pixels.foreach_set(p[::-1].astype(np.float32).ravel())
+    image.filepath_raw = os.path.join(OUT, name + ".png")
+    image.file_format = "PNG"
+    image.save()
+    print("ICON", name)
+
+
+def tone(p, gain=1.15, gamma=0.9):
+    grey = p[:, :, :3].mean(2, keepdims=True)
+    p[:, :, :3] = np.clip(grey * gain, 0, 1) ** gamma * np.array((1.0, 1.0, 1.03))
+    return p
+
+
+# a runner to the right, with the wind behind
+body = tone(shot(scene("assets/models/fighter.glb", "run_relax", 9), (-1, 0.35, -0.05), roll=-8, zoom=1.22, shift=(-0.09, 0.0)))
+wind = strokes([([(0.02, 0.30), (0.25, 0.26), (0.52, 0.27)], 0.035, 0.75, 6), ([(0.0, 0.46), (0.22, 0.43), (0.50, 0.44)], 0.05, 0.6, 7),
+                ([(0.04, 0.62), (0.24, 0.60), (0.46, 0.60)], 0.035, 0.7, 6), ([(0.0, 0.80), (0.20, 0.77), (0.40, 0.79)], 0.03, 0.55, 5)])
+save("run", over(wind, body))
+
+# Abalo: the fist on the cracked ground
+fist = tone(shot(scene("assets/models/gauntlet.glb"), (-0.4, 1, -0.35), zoom=1.5, shift=(0, -0.10)))
+cracks = strokes([([(0.5, 0.80), (0.5 + dx * 0.5, 0.80 + dy * 0.45), (0.5 + dx * 0.62, 0.80 + dy * 0.75), (0.5 + dx, 0.80 + dy)], 0.03, 0.8, 4)
+                  for dx, dy in ((-0.46, -0.10), (-0.36, 0.12), (-0.10, 0.17), (0.20, 0.17), (0.40, 0.09), (0.46, -0.12))]
+                 + [(arc(0.5, 0.74, 0.44, 195, 345, 0.42), 0.03, 0.55, 6)])
+save("quake", over(cracks, fist))
+
+# one coin, for the gold
+save("coin", shot(scene("assets/models/coin.glb", painted=True), (0.25, 1, -0.2), zoom=1.08))
+
+# Redemoinho: two blades around the same center
+save("twirl", strokes([(arc(0.5, 0.5, 0.40, 150, 345, 0.62, -35), 0.12, 0.85, 26), (arc(0.5, 0.5, 0.40, -30, 165, 0.62, -35), 0.12, 0.7, 26),
+                       (arc(0.5, 0.5, 0.22, 170, 330, 0.62, -35), 0.05, 0.6, 9), (arc(0.5, 0.5, 0.22, -10, 150, 0.62, -35), 0.05, 0.6, 9)], 8))
