@@ -729,3 +729,14 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Limites:** 10 corpos com física ao mesmo tempo, os mais próximos da câmera primeiro; os outros usam uma queda animada. No máximo 30 cadáveres, 7 s no chão e 1,3 s para se desfazer.
 - **Sala de testes:** `Crownfall.exe -- --impact`. **Medição:** `Crownfall.exe --disable-vsync --max-fps 0 -- --bench --horde=50`.
 - O projeto usa `AnimationPlayer` com modificadores de esqueleto; não há `AnimationTree`.
+
+## Personalização do Guerreiro (26/12/2026, pedido do dono)
+
+- **Escolhas:** homem ou mulher, 5 cabelos (trança, rabo de cavalo, curto, longo solto, raspado dos lados), 4 opções de máscara (nenhuma, meia máscara de osso, ferro rachado com brasa, lenço escuro) e elmo à mostra ou não. Não há controle de altura nem de proporção: os modelos vêm prontos.
+- **Tela:** aparece no jogo novo, depois da classe, com o herói em pose relaxada; "Mudar aparência", no menu, abre a mesma tela para o jogo salvo. Dá para provar as três armaduras ali, só na imagem.
+- **Elmo e máscara:** com o elmo à mostra, cabelo e máscara somem.
+- **Salvamento:** a escolha vai no campo "body". Um jogo antigo, ou um valor que não existe mais, abre com o homem, a trança e o elmo.
+- **Armaduras:** cada uma tem um arquivo para cada corpo (`set_<conjunto>_<sexo>.glb`). A Lendária usa o conjunto do dragão, a Épica usa o de aço e as outras o da águia.
+- **Cabelo comprido:** a trança e o longo solto caem por cima da gola, com as pontas presas ao tronco. Na gola alta do dragão entra um arquivo mais curto do mesmo cabelo.
+- **Rosto:** do maxilar para cima, tudo segue só o osso da cabeça e tem a forma do modelo de origem; `art/check_face.py` confere.
+- **Como refazer:** `art/bodies.py` (corpos e armaduras), `art/hairs.py` e `art/masks.py`; `art/check_fit.py` e `art/check_hair.py` medem o que atravessa. Só o Guerreiro tem peças separadas; as outras classes ficam para depois.

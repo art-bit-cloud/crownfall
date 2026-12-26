@@ -417,7 +417,8 @@ def eagle_cloth(ob, p, w):
     shell = np.where((way > 112) & (way < 225), 0.122, 0.102) + 0.018 * (z < 0.58)
     arms = sum(np.asarray(w[bone + side]) for bone in ("arm_", "fore_", "hand_") for side in "rl")
     free = ~front & (z < 1.0) & (z > 0.46) & (arms < 0.3) & (way < 225)
-    low = (z < 0.60) & (share < 0.25)
+    # the plate of the knee stands as far from the bone as the cloth does
+    low = ((z < 0.60) | ((z < 0.74) & (way < 112))) & (share < 0.25)
     skirt = free & ~low & (((leg > shell) & (way > 30)) | ((leg > 0.08) & (share > 0.35)))
     # no lonely points on either side
     for _ in range(3):

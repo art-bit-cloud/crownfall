@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the hero in a plain room, one per clip and moment, with the clips as the game plays them.
-## Usage: godot --path . --windowed --resolution 1000x1000 -s res://tools/fit_shots.gd -- <tag> <body> <helm 0|1> <set or -> clip:frame:angle[:size:height] ...
+## Usage: godot --path . --windowed --resolution 1000x1000 -s res://tools/fit_shots.gd -- <tag> <male|female> <helm|hair[+mask]> <rarity, -1 to 3> clip:frame:angle[:size:height] ...
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -30,12 +30,8 @@ func _run() -> void:
 	model.name = "Model"
 	visual.add_child(model)
 	room.add_child(visual)
-	if visual.has_method("take_body"):
-		visual.call("take_body", StringName(words[1]), &"", words[2] == "1")
-	if words[3] != "-":
-		visual.call("dress", "res://assets/models/%s.glb" % words[3])
-	else:
-		visual.call("dress", "")
+	visual.call("take_look", BodyLook.make(StringName(words[1]), StringName(words[2].get_slice("+", 0)), words[2] == "helm", StringName(words[2].get_slice("+", 1)) if "+" in words[2] else &"none"))
+	visual.call("wear", int(words[3]))
 	visual.set_physics_process(false)
 	var player: AnimationPlayer = visual.find_children("*", "AnimationPlayer", true, false)[0]
 	var index: int = 0

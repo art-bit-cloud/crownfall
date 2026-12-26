@@ -210,6 +210,12 @@ func become(p_hero: HeroClass) -> void:
 	_dress()
 
 
+## Shows another body and armor without changing what the hero has.
+func try_look(look: BodyLook, rarity: int) -> void:
+	visual.take_look(look)
+	visual.wear(rarity)
+
+
 func has_lock() -> bool:
 	return is_instance_valid(locked) and locked.is_alive()
 
@@ -869,6 +875,7 @@ func _dress() -> void:
 	else:
 		visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
 	visual.wear_wings(Session.shown_wings(), hero.id, Session.shows_gear_effects)
+	visual.take_look(Session.body_look)
 	visual.wear(armor.rarity if armor != null else -1)
 
 

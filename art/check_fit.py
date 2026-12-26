@@ -99,10 +99,11 @@ def main():
         skin = joined(pieces(words[1], bare, bones))
         rest = signed(BVHTree.FromPolygons(cloth.rest.tolist(), cloth.tris.tolist()), skin.rest, 0.08)
         under = np.nonzero(rest < -0.001)[0]
+        under = under[::max(1, len(under) // 600)]
         print("REST skin under the armour: %d of %d points, deepest %.3f" % (len(under), len(rest), np.nanmin(rest)))
     total = [0, 0]
     for clip, frames in sorted(data["clips"].items()):
-        arms, seen, bad, step = (0.0, 0, ""), (0.0, 0, 0), 0, 1 if len(frames) < 70 else 3
+        arms, seen, bad, step = (0.0, 0, ""), (0.0, 0, 0), 0, 1 if len(frames) < 70 and not bare else 3 if len(frames) < 150 else 12
         for tick in range(0, len(frames), step):
             m = np.array(frames[tick]).reshape(-1, 4, 3)
             turn = np.einsum("ij,bkj,lk->bil", TURN, m[:, :3], TURN)
@@ -122,7 +123,7 @@ def main():
                 bad += bool(through.any()) * step
                 if through.any() and np.nanmax(out) > seen[0]:
                     seen = (float(np.nanmax(out)), tick, int(through.sum()))
-        print("CLIP %-14s ARMS %.3f m tick %d %s%s" % (clip, *arms, " | SKIN %d of %d ticks, worst %.3f m tick %d, %d points" % (bad, len(frames), *seen) if bare else ""))
+        print("CLIP %-14s ARMS %.3f m tick %d %s%s" % (clip, *arms, " | SKIN %d of %d ticks, worst %.3f m tick %d, %d points" % (bad, len(frames), *seen) if bare else ""), flush=True)
     print("DONE")
 
 

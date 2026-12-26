@@ -5,6 +5,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -18,14 +19,14 @@ from generated_model import smooth
 # the bone of the hero is wider than a bare shoulder, and the hand has to reach the same place.
 BODIES = {
     "body_male": {
-        "source": ("base_male_v1", 90, 1.88, 44000, 2048, 1.0), "arm": 0.198, "elbow": 0.266, "skin": True,
+        "source": ("base_male_v1", 90, 1.88, 10 ** 7, 2048, 1.0), "arm": 0.198, "elbow": 0.266, "skin": True, "throat": -0.035,
         "joints": {"shoulder": (0.192, -0.035, 1.52), "elbow": (0.495, -0.035, 1.51), "wrist": (0.705, 0.045, 1.518), "hand": (0.79, 0.075, 1.505),
                    "neck": (0.14, 0.005, 1.60), "spine": (0, 0.0, 1.15), "hip": (0.13, -0.01, 1.00), "knee": (0.165, -0.02, 0.55), "ankle": (0.232, -0.08, 0.135),
                    "reach": (0, 0, 0.8), "gap": ((1.36, 0.27, 0.02), (1.42, 0.24, 0.035), (1.47, 0.20, 0.045), (1.54, 0.185, 0.055), (1.62, 0.18, 0.06))},
         "knuckle": 0.815, "fingers": (45, 45, 25),
     },
     "body_female": {
-        "source": ("base_female_v1", 90, 1.88, 44000, 2048, 1.0), "arm": 0.172, "elbow": 0.252, "skin": True,
+        "source": ("base_female_v1", 90, 1.88, 10 ** 7, 2048, 1.0), "arm": 0.172, "elbow": 0.252, "skin": True, "throat": -0.07,
         "joints": {"shoulder": (0.174, -0.04, 1.52), "elbow": (0.50, -0.052, 1.51), "wrist": (0.73, -0.042, 1.518), "hand": (0.82, -0.03, 1.515),
                    "neck": (0.14, 0.03, 1.60), "spine": (0, 0.02, 1.15), "hip": (0.125, -0.015, 1.00), "knee": (0.16, -0.035, 0.55), "ankle": (0.215, -0.085, 0.135),
                    "reach": (0, 0, 0.8), "gap": ((1.38, 0.25, 0.02), (1.44, 0.215, 0.035), (1.48, 0.178, 0.04), (1.54, 0.165, 0.05), (1.62, 0.16, 0.05))},
@@ -75,12 +76,35 @@ def grip(p, data):
     return q
 
 
+def jaw(p):
+    """The height of the edge of the jaw in the generated pose: low at the chin, high at the ears."""
+    return np.interp(p[:, 1], (0.045, 0.085), (1.655, 1.612))
+
+
+def stiff_head(p, w):
+    """From the jaw up everything follows the head alone, or the chin would stay behind. The neck bends below it."""
+    head = smooth(jaw(p) - 0.055, jaw(p) - 0.003, p[:, 2]) * (1 - smooth(0.11, 0.14, abs(p[:, 0])) * (p[:, 2] < 1.66))
+    others = sum(w[name] for name in w if name != "head")
+    for name in w:
+        if name != "head":
+            w[name] = w[name] * (1 - head) / np.maximum(others, 1e-6)
+    w["head"] = 1 - sum(w[name] for name in w if name != "head")
+
+
 def fit(ob, data, onto):
     """Like generated_model.fit_set, but a joint bends by a share of the angle and not by mixing two places, so a bare shoulder keeps its volume."""
     p = grip(gm.coords(ob), data)
     w = {k: np.asarray(v, float) * np.ones(len(p)) for k, v in gm.weigh(p, data["joints"], data.get("tabard")).items()}
     j = {k: np.array(v, float) for k, v in data["joints"].items() if k != "gap"}
+    # the arms point to the sides, so nothing this low is an arm: the corners of a wide skirt belong to the hips
+    low = p[:, 2] < 1.28
+    for name in w:
+        if name[:-2] in ("arm", "fore", "hand"):
+            w["hips"] = w["hips"] + w[name] * low
+            w[name] = w[name] * ~low
     o = {k: np.array(v, float) for k, v in onto.items()}
+    if data.get("skin"):
+        stiff_head(p, w)
     pad = data["pad"](np.abs(p[:, 0]), p[:, 1], p[:, 2]) if "pad" in data else np.zeros(len(p))
     out = p.copy()
 
@@ -240,7 +264,11 @@ def bell(x, middle, width):
 WAIST = np.array([(0.80, 1.00), (1.00, 0.97), (1.08, 0.92), (1.22, 0.74), (1.32, 0.80), (1.42, 0.84), (1.60, 0.84)])
 
 
-def reshape(ob, p0, pad, man, woman, onto, back=False):
+# heavy sets that still look like a man after that: how much thinner the limbs, the shoulder plates and the waist get on top of it
+SLIMMER = {"set_lava_female": {"limb": 0.86, "pad": 0.84, "waist": 0.88}}
+
+
+def reshape(ob, p0, pad, man, woman, onto, back=False, slimmer={}):
     """Every part of the set changes as much as the body below it does. pad: share of the stiff shoulder plate, which changes only its size.
     back: from the woman to the man."""
     p, w = gm.coords(ob), weights_of(ob)
@@ -249,6 +277,8 @@ def reshape(ob, p0, pad, man, woman, onto, back=False):
     out, done = np.zeros_like(p), np.zeros(len(p))
     q = p.copy()
     q[:, 0] *= np.interp(z, WAIST[:, 0], WAIST[:, 1]) ** way
+    waist = 1 - (1 - slimmer.get("waist", 1.0)) * bell(z, 1.22, 0.13)
+    q[:, 0] *= waist
     y = q[:, 1] - middle
     deep = [np.interp(z, man["trunk"][:, 0], np.clip(woman["trunk"][:, i] / man["trunk"][:, i], 0.80, 1.05)) ** way for i in (2, 3)]
     blend = smooth(-0.05, 0.05, y)
@@ -278,6 +308,7 @@ def reshape(ob, p0, pad, man, woman, onto, back=False):
             local = p - start
             t = local @ along / size
             k = np.interp(t, man[limb][:, 0], np.clip(woman[limb][:, 1] / man[limb][:, 1], 0.80, 0.97)) ** way
+            k = k * (1 - (1 - slimmer.get("limb", 1.0)) * (1 - smooth(0.75, 1.0, t) * (limb in ("fore", "shin"))) * (1 - smooth(0.25, 0.0, t) * (limb == "leg")))
             center = start + np.outer(local @ along, along)
             m = center + (p - center) * k[:, None]
             if limb == "arm":
@@ -290,7 +321,7 @@ def reshape(ob, p0, pad, man, woman, onto, back=False):
         out += p * (w["hand_" + s] * free)[:, None]
         done += w["hand_" + s] * free
         mine = pad * (p0[:, 0] * sign > 0)
-        out += (shoulder + (p - shoulder) * 0.78 ** way + np.array((sign * inward, 0, -0.01 * way))) * mine[:, None]
+        out += (shoulder + (p - shoulder) * 0.78 ** way * slimmer.get("pad", 1.0) + np.array((sign * inward, 0, -0.01 * way))) * mine[:, None]
         done += mine
     out /= np.maximum(done, 1e-6)[:, None]
     ob.data.vertices.foreach_set("co", out.ravel())
@@ -299,6 +330,10 @@ def reshape(ob, p0, pad, man, woman, onto, back=False):
 
 # sets of the other body, worn after the change
 RESHAPED = {"set_lava_female": "lava", "set_eagle_female": "eagle", "set_steel_male": "set_steel_female"}
+
+
+# the sets of the man as they are, cut so that the helm can come off
+SAME = {"set_lava_male": "lava", "set_eagle_male": "eagle"}
 
 
 def reshaped(name):
@@ -319,15 +354,91 @@ def reshaped(name):
     data["pad"] = pad
     ob = mm.suited(mm.forge(), source, onto) if source in mm.SETS else made(source)
     data["pad"] = plate
-    reshape(ob, gm.coords(ob), kept["share"], shapes["body_male"], shapes["body_female"], onto, back=name.endswith("_male"))
+    reshape(ob, gm.coords(ob), kept["share"], shapes["body_male"], shapes["body_female"], onto, back=name.endswith("_male"), slimmer=SLIMMER.get(name, {}))
     ob.name = ob.data.name = name
     return ob
 
 
+def bare_head(pieces, throat):
+    """The head without a helm comes with a neck of its own, which gets thinner on its way into the collar of any set."""
+    helm = next(o for o in pieces if o.name == "Helm")
+    p = gm.coords(helm)
+    head = weights_of(helm)["head"]
+    middle = np.array((0, throat, 0))
+    off = (p - middle) * (1, 1, 0)
+    far = np.linalg.norm(off, axis=1)
+    most = np.interp(p[:, 2], (1.50, 1.57, 1.625), (0.045, 0.056, 0.085))
+    p = middle * (1, 1, 0) + off * (1 - (1 - head) * (1 - np.minimum(1, most / np.maximum(far, 1e-6))))[:, None] + p * (0, 0, 1)
+    # the shoulders of the neck slope down under the collar
+    wide = np.abs(p[:, 0])
+    slope = np.maximum(np.minimum(1, (1 - head) * 3), smooth(1.68, 1.655, p[:, 2])) * np.maximum(wide - 0.066, 0)
+    p[:, 2] -= slope * 1.6
+    p[:, 0] -= np.sign(p[:, 0]) * slope * 0.75
+    helm.data.vertices.foreach_set("co", p.ravel())
+    helm.data.update()
+
+
+def clean_collar(pieces, open_neck=True, strip=False):
+    """The rags of the helm that the chest keeps at the cut would stay under the chin of the bare head. The helm has the same faces."""
+    chest = next(o for o in pieces if o.name == "Chest")
+    head = chest.vertex_groups["head"].index
+    mesh = bmesh.new()
+    mesh.from_mesh(chest.data)
+    layer = mesh.verts.layers.deform.active
+    inner = [f for f in mesh.faces if open_neck and all(v.co.z > 1.56 and math.hypot(v.co.x, v.co.y + 0.055) < 0.10 for v in f.verts)]
+    bmesh.ops.delete(mesh, geom=inner, context="FACES")
+    if strip:
+        # the strap of the helm that stands in front of the throat
+        rag = [f for f in mesh.faces if f.calc_center_median().z > 1.585 and all(abs(v.co.x) < 0.055 and v.co.y > -0.055 for v in f.verts)]
+        bmesh.ops.delete(mesh, geom=rag, context="FACES")
+    away = [f for f in mesh.faces if max(v[layer].get(head, 0) for v in f.verts) > 0.30 and max(abs(v.co.x) for v in f.verts) < 0.16]
+    bmesh.ops.delete(mesh, geom=away, context="FACES")
+    # what is left without a neighbour floats
+    seen, loose = set(), []
+    for face in mesh.faces:
+        if face in seen:
+            continue
+        island, todo = [], [face]
+        seen.add(face)
+        while todo:
+            f = todo.pop()
+            island.append(f)
+            for v in f.verts:
+                for g in v.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        todo.append(g)
+        if len(island) < 600 and min(v.co.z for f in island for v in f.verts) > 1.52 and max(abs(v.co.x) for f in island for v in f.verts) < 0.16:
+            loose += island
+    bmesh.ops.delete(mesh, geom=loose, context="FACES")
+    mesh.to_mesh(chest.data)
+    mesh.free()
+
+
 def build(name):
     mm.reset()
-    ob = reshaped(name) if name in RESHAPED else made(name)
-    mm.rig(*gm.cut_pieces(ob), joints=joints_of_hero(), cape={}, extra=mm.hero_skirt()[1])
+    if name in SAME:
+        ob = mm.suited(mm.forge(), SAME[name], joints_of_hero())
+    else:
+        ob = reshaped(name) if name in RESHAPED else made(name)
+    p = gm.coords(ob)
+    if "lava" in name:
+        # the points of the horns are part of the helm, and stay in the air without it
+        own = [int(i) for i in np.nonzero((p[:, 2] > 1.88) & (abs(p[:, 0]) < 0.30))[0]]
+        for group in ob.vertex_groups:
+            group.remove(own)
+        ob.vertex_groups["head"].add(own, 1.0, "REPLACE")
+    skin = BODIES.get(name, {}).get("skin")
+    pieces = gm.cut_pieces(ob, more={"Helm": ((p[:, 2] > 1.50) & (abs(p[:, 0]) < 0.085)) * 1.0} if skin else {})
+    if skin:
+        bare_head(pieces, BODIES[name]["throat"])
+        # the rest of the body is always under an armour
+        for piece in [o for o in pieces if o.name != "Helm"]:
+            pieces.remove(piece)
+            bpy.data.objects.remove(piece)
+    else:
+        clean_collar(pieces, "eagle" in name, name in ("set_steel_male", "set_lava_male"))
+    mm.rig(*pieces, joints=joints_of_hero(), cape={}, extra=mm.hero_skirt()[1])
     mm.export(name, True)
 
 

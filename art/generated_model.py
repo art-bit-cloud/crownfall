@@ -32,6 +32,15 @@ def load(name, turn, height, faces, texture=2048, bright=1.0):
     ob.data.calc_loop_triangles()
     count = len(ob.data.loop_triangles)
     if count > faces:
+        # the file splits the points at every seam of the paint, and a seam that is not closed opens into a hole when the faces go
+        mesh = bmesh.new()
+        mesh.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-5)
+        mesh.to_mesh(ob.data)
+        mesh.free()
+        if ob.data.has_custom_normals:
+            ob.data.attributes.remove(ob.data.attributes["custom_normal"])
+        ob.data.shade_smooth()
         less = ob.modifiers.new("Less", "DECIMATE")
         less.ratio = faces / count
         bpy.context.view_layer.objects.active = ob
@@ -351,15 +360,18 @@ def fit_set(ob, joints, onto, tabard=None, pad=None, pad_turn=30, fingers=(70, 6
             group.add([int(i)], float(weight[i]), "REPLACE")
 
 
-def cut_pieces(ob, prefix=""):
+def cut_pieces(ob, prefix="", more={}):
     """Cuts the body by the bones into five meshes that can be exchanged with the ones of another set.
-    Next to a cut both sides keep the faces, so that two different sets meet without a hole."""
+    Next to a cut both sides keep the faces, so that two different sets meet without a hole.
+    more: for a piece, the points it takes besides the ones of its bones (one share by point)."""
     names = {g.index: g.name for g in ob.vertex_groups}
     owner = {bone: piece for piece, bones in PIECES.items() for bone in bones}
     share = {piece: np.zeros(len(ob.data.vertices)) for piece in PIECES}
     for v in ob.data.vertices:
         for g in v.groups:
             share[owner.get(names[g.group], "Belt")][v.index] += g.weight
+    for piece, points in more.items():
+        share[piece] = np.maximum(share[piece], points)
     # the light at a cut has to be the one of the whole body, or the cut shows
     normals = np.empty(len(ob.data.loops) * 3, np.float32)
     ob.data.corner_normals.foreach_get("vector", normals)
