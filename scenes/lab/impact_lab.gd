@@ -43,6 +43,9 @@ func take(hero: HeroClass) -> void:
 func again() -> void:
 	use_kind(KINDS[kind])
 	place_dummies(amount)
+	if amount > 12:
+		for i: int in amount:
+			(_dummies.get_child(i) as Node3D).position = Vector3((i % 10 - 4.5) * 1.15, 0.0, -3.0 + (i / 10) * 1.6)
 
 
 ## A blow without the hero: straight on the chosen part of each one that is alive.

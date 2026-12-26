@@ -11,7 +11,6 @@ const GET_UP: PackedScene = preload("res://assets/models/get_up.glb")
 
 const SPAWN_TICKS: int = 36
 const HURT_TICKS: int = 20
-const DEAD_TICKS: int = 75
 const COLLAPSE_TICKS: int = 84
 ## Longest time on the floor, whatever the body does.
 const DOWN_LIMIT: int = 260
@@ -55,7 +54,6 @@ var _strafe: float = 1.0 if randf() < 0.5 else -1.0
 var _last_hit: Hit
 var _attack_landed: bool = false
 var _warning: Node3D
-var _spin: Vector3 = Vector3.ZERO
 var _ragdoll: RagdollController
 var _ragdoll_began: bool = false
 var _corpse_ticks: int = 0
@@ -86,7 +84,7 @@ func _ready() -> void:
 	_receiver.name = "ImpactReceiver"
 	_receiver.setup(data.impact, data.mass)
 	add_child(_receiver)
-	if data.impact.can_be_downed:
+	if data.impact.can_be_downed or data.impact.limp_from_ticks == 0:
 		visual.learn(GET_UP)
 	health.setup(roundi(data.max_health * health_mult))
 	hurtbox.hit_taken.connect(_on_hit_taken)
@@ -519,8 +517,13 @@ func perish() -> void:
 
 
 func _dead_tick(delta: float) -> void:
-	if not _ragdoll_began and data.is_limp and _state_ticks == maxi(data.impact.limp_from_ticks, 2):
-		_fall_limp()
+	var limp_tick: int = maxi(data.impact.limp_from_ticks, 2)
+	if not _ragdoll_began and data.is_limp and _state_ticks == limp_tick:
+		var turn: RagdollManager.Turn = RagdollManager.turn_of(self)
+		if turn == RagdollManager.Turn.WAIT:
+			_state_ticks -= 1
+			return
+		_fall_limp(turn == RagdollManager.Turn.GO)
 	if _ragdoll_began:
 		_lie()
 	elif data.impact.limp_from_ticks > 0 and _state_ticks < data.impact.limp_from_ticks:
@@ -530,15 +533,20 @@ func _dead_tick(delta: float) -> void:
 	elif data.is_colossal:
 		_collapse(delta)
 	elif _state_ticks > 2:
-		_fly(delta)
+		_drop(delta)
 
 
 ## The clip or the pause of the blow is over: the physics takes the body in the pose it has now.
-func _fall_limp() -> void:
-	_ragdoll = RagdollController.make(visual, data.mass, data.is_elite or data.is_colossal or self is King)
+func _fall_limp(has_place: bool = true) -> void:
+	var matters: bool = data.is_elite or data.is_colossal or self is King
+	_ragdoll = RagdollController.make(visual, data.mass, matters) if has_place or matters else null
 	if _ragdoll == null:
 		if data.impact.limp_from_ticks == 0:
-			visual.play(&"death", _death_ticks(), 0.05)
+			var goes_back: bool = _last_hit.way(global_position).dot(get_facing()) < 0.0
+			visual.play(&"fall_back" if goes_back else &"fall_front", randi_range(33, 46), 0.06)
+			visual.rotation.y += randf_range(-0.6, 0.6)
+			velocity = Impact.throw_of(_last_hit, global_position, data.mass, data.impact).limit_length(4.0)
+			RagdollManager.add_corpse(self)
 		return
 	visual.outline(Color.TRANSPARENT)
 	_ragdoll_began = true
@@ -582,7 +590,6 @@ func _on_died() -> void:
 		RagdollManager.add_corpse(self)
 	var push: float = 5.0 + Impact.push_of(absf(_last_hit.knockback), data.mass) * 0.7
 	velocity = _last_hit.direction * (1.5 if data.impact.limp_from_ticks > 0 else push) + Vector3.UP * (0.0 if data.impact.limp_from_ticks > 0 else randf_range(5.0, 7.0))
-	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	if not data.is_colossal:
 		speak("DEATH")
 	died.emit(self)
@@ -601,18 +608,10 @@ func _collapse(delta: float) -> void:
 		queue_free()
 
 
-## Thrown away by the last blow, then sinks and leaves.
-func _fly(delta: float) -> void:
-	velocity += get_gravity() * 1.6 * delta
-	move_and_slide()
+## Without a place among the limp bodies: slides back with the blow while the clip of the death lays it down.
+func _drop(delta: float) -> void:
+	velocity += get_gravity() * delta
 	if is_on_floor():
-		_brake(delta, 30.0)
-		_spin = Vector3.ZERO
-		visual.rotation.x = rotate_toward(visual.rotation.x, 0.0, 14.0 * delta)
-	else:
-		visual.rotation.x = clampf(visual.rotation.x - _spin.x * 0.35 * delta, -1.4, 1.4)
-		visual.rotation.y += _spin.y * delta
-	if _state_ticks > DEAD_TICKS - 20:
-		visual.scale = Vector3.ONE * maxf(float(DEAD_TICKS - _state_ticks) / 20.0, 0.01)
-	if _state_ticks >= DEAD_TICKS:
-		queue_free()
+		_brake(delta, 9.0)
+	move_and_slide()
+	_lie()

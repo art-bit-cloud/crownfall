@@ -249,6 +249,7 @@ func learn(library: PackedScene) -> void:
 	teacher.free()
 
 
+
 ## Where the hips are in the first moment of a clip, in model space.
 func first_hips(clip: StringName) -> Vector3:
 	var animation: Animation = _animation.get_animation(clip)

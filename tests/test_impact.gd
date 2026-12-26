@@ -156,7 +156,7 @@ func test_dying_on_the_floor_keeps_the_same_body() -> void:
 	var doll: RagdollController = enemy._ragdoll
 	enemy.hurtbox.take(_blow(1000000, Vector3.FORWARD))
 	await wait_ticks(5)
-	check(enemy.state == Enemy.State.DEAD and enemy._ragdoll == doll and RagdollManager.count() == 1, "the same body goes on")
+	check(enemy.state == Enemy.State.DEAD and enemy._ragdoll == doll and RagdollManager.count() == 1 and RagdollManager.corpses() == 1, "the same body goes on")
 	await wait_ticks(700)
 	check(not is_instance_valid(enemy), "leaves")
 	await _close()
@@ -201,3 +201,11 @@ func test_slow_time_ends_and_never_adds_up() -> void:
 	check(is_equal_approx(Engine.time_scale, 1.0), "back to normal")
 	await _close()
 	Engine.time_scale = 1.0
+
+
+func test_pauses_stay_in_their_limits() -> void:
+	for file: String in DirAccess.get_files_at("res://data/attacks"):
+		var attack: AttackData = load("res://data/attacks/" + file.trim_suffix(".remap"))
+		for i: int in 4:
+			var ms: float = Impact.of(attack, 1.0, i % 2 == 1, i > 1).stop_ticks / 0.06
+			check(ms == 0.0 or (ms > 20.0 and ms < 40.0) or (ms >= 50.0 and ms <= 90.0), "%s stops for %.0f ms" % [file, ms])

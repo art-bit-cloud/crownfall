@@ -39,6 +39,19 @@ FRONT = {
     34: {"hips": (-34, 0, 8), "spine": (-22, 0, 2), "head": (30, 0, 0), "arm_r": (56, 18, 0), "fore_r": (36, 0, 0), "arm_l": (50, -20, 0), "fore_l": (28, 0, 0), "leg_r": (106, 8, 0), "shin_r": (-100, 0, 0), "foot_r": (28, 0, 0), "leg_l": (30, -8, 0), "shin_l": (-88, 0, 0), "foot_l": (-26, 0, 0)},
     46: {"hips": (-12, 0, 4), "spine": (-28, 0, 0), "head": (22, 0, 0), "arm_r": (28, 20, 0), "fore_r": (46, 0, 0), "arm_l": (34, -18, 0), "fore_l": (40, 0, 0), "leg_r": (46, 4, 0), "shin_r": (-46, 0, 0), "foot_r": (12, 0, 0), "leg_l": (2, -4, 0), "shin_l": (-24, 0, 0), "foot_l": (-4, 0, 0)},
     56: GUARD}
+# falls for the bodies that do not get physics: the feet hold at first, then everything goes
+FALL_BACK = {
+    0: GUARD,
+    6: {"hips": (8, 0, 0), "spine": (16, 0, 4), "head": (18, 0, 0), "arm_r": (52, 26, 0), "fore_r": (40, 0, 0), "arm_l": (60, -26, 0), "fore_l": (36, 0, 0), "leg_r": (6, 2, 0), "shin_r": (-24, 0, 0), "foot_r": (8, 0, 0), "leg_l": (12, -4, 0), "shin_l": (-30, 0, 0), "foot_l": (8, 0, 0)},
+    15: {"hips": (38, 0, 0), "spine": (-6, 0, 4), "head": (-16, 0, 4), "arm_r": (40, 40, 0), "fore_r": (30, 0, 0), "arm_l": (46, -42, 0), "fore_l": (28, 0, 0), "leg_r": (40, 5, 0), "shin_r": (-76, 0, 0), "foot_r": (-2, 0, 0), "leg_l": (48, -8, 0), "shin_l": (-84, 0, 0), "foot_l": (-2, 0, 0)},
+    24: {"hips": (80, 0, 0), "spine": (-12, 0, 0), "head": (-22, 0, 6), "arm_r": (16, 42, 0), "fore_r": (26, 0, 0), "arm_l": (18, -46, 0), "fore_l": (22, 0, 0), "leg_r": (34, 7, 0), "shin_r": (-34, 0, 0), "foot_r": (-16, 0, 0), "leg_l": (40, -9, 0), "shin_l": (-46, 0, 0), "foot_l": (-16, 0, 0)},
+    33: BACK[0], 38: BACK[0]}
+FALL_FRONT = {
+    0: GUARD,
+    6: {"hips": (-10, 0, 0), "spine": (-34, 0, 4), "head": (14, 0, 0), "arm_r": (40, 22, 0), "fore_r": (50, 0, 0), "arm_l": (46, -22, 0), "fore_l": (46, 0, 0), "leg_r": (22, 2, 0), "shin_r": (-36, 0, 0), "foot_r": (10, 0, 0), "leg_l": (14, -4, 0), "shin_l": (-34, 0, 0), "foot_l": (8, 0, 0)},
+    15: {"hips": (-18, 0, 0), "spine": (-26, 0, 4), "head": (18, 0, 8), "arm_r": (48, 28, 0), "fore_r": (44, 0, 0), "arm_l": (52, -30, 0), "fore_l": (40, 0, 0), "leg_r": (30, 5, 0), "shin_r": (-100, 0, 0), "foot_r": (-20, 0, 0), "leg_l": (22, -7, 0), "shin_l": (-94, 0, 0), "foot_l": (-20, 0, 0)},
+    25: {"hips": (-66, 0, 0), "spine": (-4, 0, 0), "head": (24, 0, 20), "arm_r": (50, 40, 0), "fore_r": (46, 0, 0), "arm_l": (46, -44, 0), "fore_l": (44, 0, 0), "leg_r": (8, 6, 0), "shin_r": (-58, 0, 0), "foot_r": (-50, 0, 0), "leg_l": (4, -8, 0), "shin_l": (-52, 0, 0), "foot_l": (-50, 0, 0)},
+    34: FRONT[0], 40: FRONT[0]}
 # parts far from the hips arrive later, in frames
 LATE = {"spine": 0.8, "head": 2.0, "arm_r": 1.2, "arm_l": 1.6, "fore_r": 2.2, "fore_l": 2.6}
 
@@ -71,21 +84,22 @@ def solve(turns, offset):
     return made
 
 
-def build(arm, name, keys, planted):
+def build(arm, name, keys, planted, falls=False):
+    """planted: from this frame on the right foot stays; in a fall, until this frame."""
     last = max(keys)
     tracks = {b: [(f, keys[f][b]) for f in sorted(keys) if b in keys[f]] for b in GUARD}
     frames = []
     for f in range(last + 1):
         fade = min(1.0, f / 6.0, (last - f) / 6.0)
-        turns = {b: Euler([math.radians(a) for a in curve(p, f - LATE.get(b, 0) * fade)]).to_matrix() for b, p in tracks.items()}
+        turns = {b: Euler([math.radians(a) for a in curve(p, f - (LATE.get(b, 0) * fade if not falls else 0))]).to_matrix() for b, p in tracks.items()}
         made = solve(turns, Vector())
         low = min((made[b] @ Vector(p)).z - r for b, p, r in TOUCH)
         frames.append([turns, Vector((0, 0, -low)), made["foot_r"] @ AT["foot_r"]])
     # the foot stays where it stands in the end; before it is planted the hips do not travel
     goal = AT["foot_r"]
-    for f in range(last, -1, -1):
+    for f in range(last, -1, -1) if not falls else range(last + 1):
         turns, offset, foot = frames[f]
-        if f >= planted:
+        if (f <= planted) if falls else (f >= planted):
             offset.x, offset.y = goal.x - foot.x, goal.y - foot.y
         else:
             offset.x, offset.y = frames[planted][1].x, frames[planted][1].y
@@ -104,7 +118,7 @@ def build(arm, name, keys, planted):
             if b == "hips":
                 pose.location = rest.inverted() @ offset
                 pose.keyframe_insert("location", frame=f)
-    slide = max((solve(t, o)["foot_r"] @ AT["foot_r"] - goal).to_2d().length for t, o, _ in frames[planted:])
+    slide = max((solve(t, o)["foot_r"] @ AT["foot_r"] - goal).to_2d().length for t, o, _ in (frames[:planted + 1] if falls else frames[planted:]))
     print("CLIP", name, last, "start", tuple(round(v, 2) for v in frames[0][1]), "foot slides %.3f" % slide)
 
 
@@ -136,6 +150,8 @@ tie.parent = arm
 tie.modifiers.new("Armature", "ARMATURE").object = arm
 build(arm, "get_up_back", BACK, 20)
 build(arm, "get_up_front", FRONT, 22)
+build(arm, "fall_back", FALL_BACK, 14, True)
+build(arm, "fall_front", FALL_FRONT, 10, True)
 bpy.context.scene.frame_end = 62
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "get_up.blend"))
 arm.animation_data.action = None

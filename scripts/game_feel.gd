@@ -17,7 +17,7 @@ extends Resource
 @export var fall_speed: float = 2.4
 @export_group("Limp bodies")
 @export_range(0, 10) var max_ragdolls: int = 10
-@export_range(1, 60) var max_corpses: int = 24
+@export_range(1, 60) var max_corpses: int = 30
 @export_range(1.0, 10.0) var corpse_seconds: float = 7.0
 @export_range(0.2, 3.0) var dissolve_seconds: float = 1.3
 @export_range(0.0, 3.0) var throw_scale: float = 1.0

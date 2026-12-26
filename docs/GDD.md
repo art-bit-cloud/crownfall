@@ -696,3 +696,15 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - Grama marcada por stencil e pintada de verde musgo. Além de 36 m ela encolhe até sumir, em vez de ficar transparente.
 - Capa, brasa, fogo, cristal e runas guardam a cor. Avisos vermelhos, feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
 - Vale no mapa. A sala de testes continua com a luz neutra. `-- --plain` desliga, para comparar; `tools/look_shots.gd` fotografa sete pontos com e sem ele.
+
+## Ragdoll híbrido e impacto (26/12/2026, pedido do dono)
+
+- **Corpo físico:** 13 partes (quadril, tronco, cabeça, braços, antebraços, coxas, pernas e pés), criadas a partir do esqueleto de cada modelo. Joelho e cotovelo são dobradiças; o resto abre em cone com torção limitada. Os GLBs não mudam.
+- **Morte:** conta uma vez, paga XP, ouro e item na hora, libera a onda e não bloqueia ninguém. O corpo sai da pose do golpe, com impulso na parte atingida. Guardião e Acorrentador ajoelham antes de tombar; o Rei tomba em câmera lenta.
+- **Postura:** cada golpe tira `poise` do inimigo (`data/attacks`). Zerou, ele cai (comuns e Capataz) ou para por mais tempo (Guardião, Acorrentador). O Rei não para nem cai. Depois de levantar, fica 2,5 s sem poder cair de novo (Capataz, 5 s).
+- **Levantar:** de costas ou de bruços, conforme o lado em que parou, com 22 ticks de passagem da pose da física para a animação.
+- **Força por classe:** grupo Force de cada ataque (lançar, erguer, lado, torção, tombo, postura, altura, radial).
+- **Peso por inimigo:** `data/impact/*.tres`. **Sensação geral:** `data/game_feel.tres` (pausas de 33 ms e de 50 a 83 ms, tremor, poeira, câmera lenta, limites).
+- **Limites:** 10 corpos com física ao mesmo tempo, os mais próximos da câmera primeiro; os outros usam uma queda animada. No máximo 30 cadáveres, 7 s no chão e 1,3 s para se desfazer.
+- **Sala de testes:** `Crownfall.exe -- --impact`. **Medição:** `Crownfall.exe --disable-vsync --max-fps 0 -- --bench --horde=50`.
+- O projeto usa `AnimationPlayer` com modificadores de esqueleto; não há `AnimationTree`.
