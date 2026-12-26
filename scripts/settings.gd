@@ -1,15 +1,39 @@
 extends Node
-## Autoload. Knows the last device used, for prompts and aiming. Options arrive in M9.
+## Autoload. Knows the last device used, for prompts and aiming, and the options of this computer.
 
 signal device_changed
 
 var using_controller: bool = false
 ## Menus change at once, without fades.
 var reduced_motion: bool = false
+## 0 low, 1 medium, 2 high, 3 ultra: how many pictures, sparks and lights at once.
+var effects_quality: int = 2
+var effects_power: float = 1.0
+## The test hall turns them off to show only the movement.
+var shows_effects: bool = true
+## Share of the shake of the camera. Zero stands still.
+var shake: float = 1.0
+var file: String = "user://options.cfg"
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var saved: ConfigFile = ConfigFile.new()
+	if saved.load(file) == OK:
+		effects_quality = clampi(int(saved.get_value("video", "effects", effects_quality)), 0, 3)
+		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
+
+
+func save() -> void:
+	var saved: ConfigFile = ConfigFile.new()
+	saved.set_value("video", "effects", effects_quality)
+	saved.set_value("video", "shake", shake)
+	saved.save(file)
+
+
+## Share of the sparks and of the dust.
+func amount(full: int) -> int:
+	return maxi(roundi(full * ([0.4, 0.7, 1.0, 1.3] as Array[float])[effects_quality]), 1)
 
 
 func _input(event: InputEvent) -> void:

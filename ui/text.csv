@@ -396,3 +396,50 @@ GEAR_EFFECTS,Efeitos: %s
 YES,sim
 NO,não
 CLASS_NECROMANCER_ABOUT,Um cajado e a energia verde dos mortos. Ataca de longe.
+ITEM_STAFF_COMMON_1,Bengala do Sacristão
+ITEM_STAFF_COMMON_1_STORY,Bateu em muita porta antes de bater em ossos.
+ITEM_STAFF_COMMON_2,Galho da Forca
+ITEM_STAFF_COMMON_2_STORY,A árvore secou no mesmo dia.
+ITEM_STAFF_COMMON_3,Cajado de Vela Fria
+ITEM_STAFF_COMMON_3_STORY,Acende sem fogo e não aquece ninguém.
+ITEM_STAFF_COMMON_4,Vara do Barqueiro
+ITEM_STAFF_COMMON_4_STORY,Ainda cheira ao rio que ninguém atravessa duas vezes.
+ITEM_STAFF_COMMON_5,Apoio do Coveiro
+ITEM_STAFF_COMMON_5_STORY,Ele se apoiava nele para ouvir o chão.
+ITEM_STAFF_RARE_1,Cajado do Último Sino
+ITEM_STAFF_RARE_1_STORY,Toca uma vez para cada nome esquecido.
+ITEM_STAFF_RARE_2,Haste das Sete Covas
+ITEM_STAFF_RARE_2_STORY,Seis estão cheias.
+ITEM_STAFF_RARE_3,Lamento de Osso
+ITEM_STAFF_RARE_3_STORY,De noite ele murmura o nome do dono anterior.
+ITEM_STAFF_RARE_4,Guia dos Perdidos
+ITEM_STAFF_RARE_4_STORY,Quem morreu longe de casa segue esta luz.
+ITEM_STAFF_RARE_5,Raiz do Ossário
+ITEM_STAFF_RARE_5_STORY,"Cresceu para baixo, até encontrar quem escutasse."
+ITEM_STAFF_EPIC_1,Voz do Mausoléu
+ITEM_STAFF_EPIC_1_STORY,As lápides respondem quando ele fala.
+ITEM_STAFF_EPIC_2,Coroa dos Afogados
+ITEM_STAFF_EPIC_2_STORY,A água negra nunca escorreu dele.
+ITEM_STAFF_EPIC_3,Vigília Esmeralda
+ITEM_STAFF_EPIC_3_STORY,O cristal pisca quando alguém mente.
+ITEM_STAFF_EPIC_4,Jura do Embalsamador
+ITEM_STAFF_EPIC_4_STORY,Prometeu guardar todos. Guardou.
+ITEM_STAFF_EPIC_5,Colheita de Almas Mansas
+ITEM_STAFF_EPIC_5_STORY,"Elas vêm sozinhas, sem que ninguém chame."
+ITEM_STAFF_LEGENDARY_1,"Obsidiana, a que Escuta"
+ITEM_STAFF_LEGENDARY_1_STORY,Os mortos falam. Ela decide quem merece resposta.
+ITEM_STAFF_LEGENDARY_2,Noite sem Testemunhas
+ITEM_STAFF_LEGENDARY_2_STORY,Nenhuma estrela aparece onde ela é erguida.
+ITEM_STAFF_LEGENDARY_3,O Fim das Orações
+ITEM_STAFF_LEGENDARY_3_STORY,O último templo se calou e deixou isto no altar.
+ITEM_STAFF_LEGENDARY_4,Cetro do Rei sem Corpo
+ITEM_STAFF_LEGENDARY_4_STORY,"Ele perdeu o reino, a carne e a paciência, nessa ordem."
+ITEM_STAFF_LEGENDARY_5,Aurora dos Enterrados
+ITEM_STAFF_LEGENDARY_5_STORY,"Para eles, o verde é a cor do amanhecer."
+SKILL_CIRCLE,Círculo dos Mortos
+OPTION_EFFECTS,Efeitos: %s
+OPTION_SHAKE,Tremor da câmera: %d%%
+QUALITY_0,Baixa
+QUALITY_1,Média
+QUALITY_2,Alta
+QUALITY_3,Ultra

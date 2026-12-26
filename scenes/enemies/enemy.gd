@@ -49,6 +49,7 @@ var _last_hit: Hit
 var _attack_landed: bool = false
 var _warning: Node3D
 var _spin: Vector3 = Vector3.ZERO
+var _ragdoll: Ragdoll
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -160,7 +161,8 @@ func _change_state(new_state: State) -> void:
 			visual.position.y = 0.0
 			visual.play(&"hurt", HURT_TICKS, 0.02)
 		State.DEAD:
-			visual.play(&"death", COLLAPSE_TICKS if data.is_colossal else 30, 0.02)
+			if data.is_colossal or not data.is_limp:
+				visual.play(&"death", COLLAPSE_TICKS if data.is_colossal else 30, 0.02)
 
 
 ## Shows where the blow will land.
@@ -378,6 +380,8 @@ func _on_hit_taken(hit: Hit) -> void:
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:
 		effects.play_at(data.sound_hurt, global_position)
+	# Even who does not stop bends with the blow, to the side it came from.
+	visual.jolt(hit.direction, Impact.lean_of(hit.knockback, data.mass, hit.critical))
 	if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
 		return
 	if _is_committed() and not hit.skill:
@@ -385,7 +389,7 @@ func _on_hit_taken(hit: Hit) -> void:
 	effects.play_at(data.sound_hurt, global_position)
 	_face(-hit.direction, TAU)
 	_change_state(State.HURT)
-	velocity = hit.direction * hit.knockback
+	velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
 
 
 func _is_committed() -> bool:
@@ -403,6 +407,11 @@ func perish() -> void:
 func _dead_tick(delta: float) -> void:
 	if data.is_colossal:
 		_collapse(delta)
+	elif _ragdoll != null:
+		if _state_ticks >= Ragdoll.TICKS:
+			queue_free()
+		else:
+			_ragdoll.fade(float(_state_ticks - Ragdoll.TICKS + 30) / 30.0)
 	else:
 		_fly(delta)
 
@@ -417,7 +426,11 @@ func _on_died() -> void:
 		effects.play_at(data.sound_death, global_position)
 		died.emit(self)
 		return
-	var push: float = 5.0 + _last_hit.knockback * 0.7
+	var push: float = 5.0 + Impact.push_of(absf(_last_hit.knockback), data.mass) * 0.7
+	if data.is_limp:
+		_ragdoll = Ragdoll.make(visual, data.mass)
+		if _ragdoll != null:
+			_ragdoll.throw(_last_hit.direction * push * 0.75 + Vector3.UP * randf_range(1.6, 2.8), _last_hit.direction)
 	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
 	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	effects.play_at(data.sound_death, global_position)

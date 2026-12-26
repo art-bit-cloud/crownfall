@@ -16,3 +16,6 @@ knockback = 1.5
 hit_stop = 2
 cooldown_ticks = 0
 trail = 1
+fx_cast = &"attack_1"
+fx_place = 2
+fx_size = 1.1

@@ -41,6 +41,13 @@ BODIES = {
                    "hip": (0.12, -0.01, 1.03), "knee": (0.17, 0.01, 0.57), "ankle": (0.205, -0.05, 0.15), "toe": (0.21, 0.15, 0.04)},
         "skirt": ((0, 45, 90, 135, 180, 225, 270, 315), 1.12, 0.76, 0.30, (0.18, 0.14, -0.13), (0.38, 0.19, -0.23)),
     },
+    "necromancer": {
+        "height": 1.96, "faces": 47000, "bright": 1.45, "sole": (-0.05, 0.19), "open": True, "apart": ((1.13, 0.285), (0.905, 1.0)),
+        "joints": {"shoulder": (0.215, 0.02, 1.60), "elbow": (0.285, 0.02, 1.35), "wrist": (0.352, 0.11, 1.125), "knuckle": (0.372, 0.14, 1.035), "tip": (0.338, 0.16, 0.925),
+                   "hips": (0, 0.06, 1.10), "spine": (0, 0.055, 1.22), "head": (0, 0.06, 1.70), "crown": (0, 0.08, 1.96),
+                   "hip": (0.12, 0.07, 1.03), "knee": (0.15, 0.075, 0.62), "ankle": (0.195, 0.03, 0.16), "toe": (0.235, 0.22, 0.04)},
+        "skirt": ((35, 70, 110, 145, 180, 215, 250, 290, 325), 1.08, 0.68, 0.18, (0.21, 0.20, -0.07), (0.38, 0.25, -0.24)),
+    },
 }
 
 
@@ -79,6 +86,61 @@ def fists(ob, knuckle, tip, sides):
         p = q
     ob.data.vertices.foreach_set("co", p.ravel())
     ob.data.update()
+
+
+def stiff(ob, k):
+    """The skull on the right shoulder is one bone: every point of it follows the chest and the arm in the same share."""
+    image = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image
+    size = image.size[0]
+    p = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(p)
+    p = p.reshape(size, size, 4)
+    uv = ob.data.uv_layers.active.data
+    near = set()
+    for face in ob.data.polygons:
+        c = face.center / k
+        if c.x < 0.13 or c.z < 1.40:
+            continue
+        # the bone is pale; its dark holes are inside this box
+        u, v = np.mean([uv[i].uv for i in face.loop_indices], axis=0)
+        pale = p[int(v * size) % size, int(u * size) % size, :3].min() > 0.30
+        if pale or (c.x > 0.20 and c.z > 1.56) or c.z > 1.72 and c.x > 0.2:
+            near.update(face.vertices)
+    for index in near:
+        for g in list(ob.data.vertices[index].groups):
+            ob.vertex_groups[g.group].remove([index])
+        ob.vertex_groups["spine"].add([index], 0.62, "REPLACE")
+        ob.vertex_groups["arm_r"].add([index], 0.38, "REPLACE")
+    print("INFO skull: %d points" % len(near))
+
+
+def ghostly(ob, k):
+    """Eyes, cracks of the face and the crystal of the chest have a green light of their own. The bottles do not."""
+    plain = ob.material_slots[0].material
+    lit = plain.copy()
+    lit.name = "Spirit"
+    ob.data.materials.append(lit)
+    for face in ob.data.polygons:
+        if face.center.z > 1.30 * k and abs(face.center.x) < 0.16 * k:
+            face.material_index = 1
+    tree = lit.node_tree
+    source = next(n for n in tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name)
+    import generated_model
+    p = generated_model.read(source.image)
+    while p.shape[0] > 1024:
+        p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+    r, g, b = p[:, :, 0], p[:, :, 1], p[:, :, 2]
+    hot = motion_smooth(0.20, 0.50, g) * motion_smooth(0.12, 0.30, g - np.maximum(r, b))
+    light = np.ones_like(p)
+    light[:, :, 0], light[:, :, 1], light[:, :, 2] = 0.10 * hot * g, hot * g, 0.42 * hot * g
+    image = bpy.data.images.new("necromancer_emission", p.shape[1], p.shape[0])
+    image.pixels.foreach_set(light.astype(np.float32).ravel())
+    image.pack()
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tree.links.new(node.outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = 2.2
 
 
 def motion_smooth(a, b, x):
@@ -125,7 +187,10 @@ def build(mm, name):
         bones["hair_%d" % i] = (hair[i], hair[i + 1])
         extra.append(("hair_%d" % i, "hair_%d" % (i - 1) if i else "head", hair[i]))
     monsters.heat(body, bones, [(z * k, x * k) for z, x in data.get("apart", ())])
-    fists(body, j["knuckle"], j["tip"], (1, -1))
+    if name == "necromancer":
+        stiff(body, k)
+        ghostly(body, k)
+    fists(body, j["knuckle"], j["tip"], (1,) if data.get("open") else (1, -1))
     arm = mm.rig(body, joints=joints, cape={}, extra=extra)
     leg = (j["hip"] - j["knee"]).length + (j["knee"] - j["ankle"]).length
     motion.HEEL, motion.BALL = data["sole"][0] * k, data["sole"][1] * k
@@ -369,23 +434,31 @@ def ninja(mm):
         11: after_left, 17: rest}, {
         "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (1, -0.195, -0.340, 30, -14, 18, 0), (6, -0.150, 0.640, 6, 0, 6, 0.08), (11, -0.150, 0.640, 10, 0, 8, 0), (17, -0.195, 0.180, 36, 0, 26, 0.05)],
         "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (9, 0.165, 0.240, -30, -26, 12, 0), (11, 0.165, 0.240, -30, -12, 14, 0), (17, 0.200, 0.550, -10, 0, 16, 0.05)]}, advance=(0.4, 5))
-    # Right blade rises back from the left, with a whole turn of the trunk.
+    # The two blades cross ahead, one higher and further than the other.
+    crossed = {"base": (0.0, 0.14, 0.17), "hips": (-10, 0, 4), "spine": (-26, 0, 6), "head": (26, 0, -8), "blade_r": (30, 0.56, 1.10, 58, -12, 56), "blade_l": (-34, 0.42, 0.92, -62, -20, -50)}
     act(mover, "attack_3", {
         0: after_left,
-        3: {"base": (0.0, 0.0, 0.20), "hips": (-4, 0, 14), "spine": (-20, 0, 34), "head": (14, 0, -44), "blade_r": (52, 0.40, 0.88, 120, -22, -70), "blade_l": (40, 0.30, 1.10, 70, 20, -40)},
-        6: {"base": (0.0, 0.08, 0.13), "hips": (-3, 0, -4), "spine": (-8, 0, 4), "head": (6, 0, 0), "blade_r": (4, 0.56, 1.16, 14, 8, -70), "blade_l": (50, 0.34, 1.10, 40, 24, -20)},
-        8: {"base": (-0.02, 0.11, 0.08), "hips": (0, 0, -22), "spine": (2, -4, -32), "head": (-2, 0, 44), "blade_r": (-50, 0.54, 1.52, -76, 38, -80), "blade_l": (62, 0.36, 1.06, 50, 16, 0)},
-        12: {"base": (-0.02, 0.10, 0.09), "hips": (0, 0, -22), "spine": (0, -4, -40), "head": (0, 0, 52), "blade_r": (-72, 0.46, 1.56, -124, 44, -84), "blade_l": (64, 0.36, 1.06, 54, 14, 0)},
-        18: rest}, lunge(right, left, "r", (1, 7, 12, 18)), advance=(0.4, 6))
-    # Both blades high and down in a cross.
+        4: {"base": (0.0, 0.02, 0.09), "hips": (4, 0, -4), "spine": (8, 0, -8), "head": (-6, 0, 10), "blade_r": (-40, 0.34, 1.72, -40, 112, 0), "blade_l": (52, 0.36, 1.50, 60, 80, 0)},
+        7: {"base": (0.0, 0.11, 0.12), "hips": (-5, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0), "blade_r": (-14, 0.58, 1.44, -16, 26, 30), "blade_l": (16, 0.50, 1.24, 18, 12, -30)},
+        10: crossed, 14: crossed, 22: rest}, lunge(right, left, "r", (1, 8, 14, 22)), advance=(0.4, 7))
+    # The chest turns and both hands open to the outside.
+    opened = {"base": (0.0, 0.08, 0.14), "hips": (-3, 0, 20), "spine": (-6, 0, 30), "head": (6, 0, -40), "blade_r": (-60, 0.58, 1.24, -92, 6, -88), "blade_l": (74, 0.56, 1.10, 112, -4, 88)}
     act(mover, "attack_4", {
-        0: {"base": (-0.02, 0.08, 0.10), "hips": (0, 0, -18), "spine": (0, -4, -34), "head": (0, 0, 46), "blade_r": (-70, 0.44, 1.50, -110, 44, -60), "blade_l": (60, 0.36, 1.06, 50, 14, 0)},
-        5: {"base": (0.0, 0.02, 0.06), "hips": (6, 0, 0), "spine": (14, 0, 0), "head": (-10, 0, 0), **pair((-34, 0.26, 1.84, -26, 122, 0))},
-        8: {"base": (0.0, 0.12, 0.10), "hips": (-6, 0, 0), "spine": (-16, 0, 0), "head": (10, 0, 0), **pair((-14, 0.52, 1.42, -14, 26, 24))},
-        11: {"base": (0.0, 0.17, 0.22), "hips": (-14, 0, 0), "spine": (-34, 0, 0), "head": (34, 0, 0), **pair((26, 0.50, 0.98, 46, -24, 50))},
-        17: {"base": (0.0, 0.16, 0.21), "hips": (-13, 0, 0), "spine": (-32, 0, 0), "head": (32, 0, 0), **pair((40, 0.44, 0.94, 78, -20, 60))},
-        26: rest}, lunge(right, left, "r", (2, 10, 18, 26)), advance=(0.4, 8))
-    twirl(mover, rest, right, left, 26, {"blade_r": (-82, 0.56, 1.22, -100, 2, 90), "blade_l": (82, 0.56, 1.16, 60, 2, 90)})
+        0: crossed,
+        5: {"base": (0.0, 0.04, 0.18), "hips": (-6, 0, -18), "spine": (-22, 0, -30), "head": (18, 0, 44), "blade_r": (44, 0.32, 1.22, 104, 6, -80), "blade_l": (-40, 0.36, 1.10, -96, 0, 80)},
+        9: {"base": (0.0, 0.09, 0.14), "hips": (-4, 0, 4), "spine": (-10, 0, 6), "head": (8, 0, -8), "blade_r": (-8, 0.58, 1.24, -4, 4, -88), "blade_l": (18, 0.56, 1.10, 22, -2, 88)},
+        12: opened, 17: opened, 26: rest}, {
+        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (15, 0.150, 0.240, -6, 0, 6, 0), (26, 0.200, 0.150, -10, 0, 16, 0.05)],
+        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (2, -0.195, -0.340, 30, -14, 18, 0), (9, -0.210, 0.060, 34, 0, 20, 0.05), (17, -0.210, 0.060, 36, 0, 20, 0), (26, -0.195, -0.220, 36, 0, 26, 0.03)]})
+    # A diagonal step, two cuts that draw an X and a pause low on the ground.
+    low_cross = {"base": (0.02, 0.18, 0.24), "hips": (-12, 0, -8), "spine": (-30, 0, -16), "head": (32, 0, 22), "blade_r": (66, 0.44, 0.86, 130, -16, 80), "blade_l": (-52, 0.52, 0.84, -112, -16, -80)}
+    act(mover, "spin", {
+        0: rest,
+        6: {"base": (0.04, -0.04, 0.18), "hips": (0, 0, -22), "spine": (-4, 0, -36), "head": (2, 0, 52), "blade_r": (-74, 0.40, 1.56, -128, 48, 50), "blade_l": (46, 0.34, 1.42, 40, 78, 0)},
+        12: {"base": (0.0, 0.10, 0.14), "hips": (-6, 0, 8), "spine": (-16, 3, 8), "head": (10, 0, -10), "blade_r": (-4, 0.60, 1.28, -4, 8, 66), "blade_l": (62, 0.38, 1.54, 84, 56, -30)},
+        14: {"base": (0.01, 0.15, 0.18), "hips": (-9, 0, 16), "spine": (-22, 4, 28), "head": (18, 0, -40), "blade_r": (48, 0.50, 0.98, 86, -14, 80), "blade_l": (54, 0.46, 1.48, 60, 36, -50)},
+        16: {"base": (0.02, 0.17, 0.21), "hips": (-11, 0, 2), "spine": (-26, 0, 4), "head": (26, 0, -4), "blade_r": (60, 0.46, 0.90, 116, -16, 80), "blade_l": (0, 0.60, 1.20, 2, 4, -70)},
+        19: low_cross, 26: low_cross, 34: rest}, lunge(right, left, "r", (3, 14, 26, 34)), advance=(0.4, 12))
     motion.struck(mover, plain, right, left, act)
     dodge(mm, mover, arm, body, fists)
     return arm
@@ -463,7 +536,7 @@ def reaper(mm):
         16: {"base": (0.0, 0.17, 0.20), "hips": (-12, 0, 0), "spine": (-30, 0, 0), "head": (30, 0, 0), **pair((6, 0.54, 1.06, 26, -8, 90))},
         24: {"base": (0.0, 0.16, 0.19), "hips": (-11, 0, 0), "spine": (-28, 0, 0), "head": (28, 0, 0), **pair((26, 0.44, 1.02, 64, -4, 90))},
         38: rest}, lunge(right, left, "r", (3, 14, 25, 38)), advance=(0.4, 12))
-    twirl(mover, rest, right, left, 38, {"blade_r": (-84, 0.60, 1.26, -92, 4, 90), "blade_l": (84, 0.60, 1.18, 76, 0, 90)}, lost=0.13)
+    twirl(mover, rest, right, left, 44, {"blade_r": (-84, 0.60, 1.26, -92, 4, 90), "blade_l": (84, 0.60, 1.18, 76, 0, 90)}, lost=0.13, turns=1)
     motion.struck(mover, plain, right, left, act)
     dodge(mm, mover, arm, body, fists)
     return arm
@@ -554,4 +627,83 @@ def glove(mm):
     gear.weapon("fists", {"Right": turns["r"], "Left": turns["l"]})
 
 
-ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper}
+def necromancer(mm):
+    """The look leads the spell: head high, the chest still, the staff beside him and the left hand free."""
+    mover, arm, body = build(mm, "necromancer")
+    act = monsters.act
+    ready = ((0.0, -0.010, 0.040), (0.016, 0.006), (0, 0, 6, 1, 0, 4), (1, 0, -10, 5), {"r": (0.165, 0.095, -4, 12), "l": (-0.150, -0.150, 26, 18)})
+    relaxed = ((0.020, -0.005, 0.026), (0.010, 0.004), (0, 2.0, 4, 1, -1, -2), (1, 0, -2, 12), {"r": (0.120, -0.02, -14, 6), "l": (-0.130, 0.045, 12, 6)})
+    upright = (-66, 0.46, 1.10, 0, 90, 0)
+    waiting = {"arm_l": (14, 20, -16), "fore_l": (62, 0, -10), "hand_l": (-14, 0, 0)}
+    guard = {"blade_r": upright, **waiting}
+    loose = {"arm_r": (-3, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-3, 14, -8), "fore_l": (18, 0, 0), "hand_l": STILL}
+
+    def walking(t):
+        # the staff goes ahead with the left foot and stays on the ground while he passes it
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-60 - 4 * s, 0.46, 1.13 + 0.03 * s, 0, 86 - 7 * s, 0), "arm_l": (10 - 7 * s, 20, -14), "fore_l": (52, 0, -10), "hand_l": (-10, 0, 0)}
+
+    def running(t):
+        s = motion.wave(t, 0.1)
+        return {"blade_r": (-76 - 6 * s, 0.42, 1.02 + 0.02 * s, 6, 34 + 4 * s, 0), "arm_l": (-24 - 9 * s, 26, -6), "fore_l": (34, 0, 0), "hand_l": (-10, 0, 0)}
+    steps(mover, guard, loose, ready, relaxed, walking, running)
+    rest = motion.first(ready, guard, 2.0, 0.3)
+    plain = mover.settled(rest)
+    held = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
+    back = reached(mover, (-2, 0, 0), blade_r=(-60, 0.30, 1.64, 0, 100, 0))
+    back = {**back, "arm_l": (0, 14, -8), "fore_l": (24, 0, 0), "hand_l": STILL}
+    ahead = {**reached(mover, (0, 0, 0), blade_r=(-52, 0.48, 1.34, -10, 80, 0)), "arm_l": (10, 18, -10), "fore_l": (44, 0, 0), "hand_l": STILL}
+    change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 9: {**back, "head": STILL}, 15: {**ahead, "head": STILL}, 22: {**held, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
+    change(mover, "sheathe", 26, ready, relaxed, {0: {**held, **FLAT}, 8: {**ahead, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    motion.brake(mover, "stop", *braked(mover, ready, plain))
+    motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    right, left = (0.165, 0.095, -4, 0, 12), (-0.150, -0.150, 26, 0, 18)
+    planted = lambda end, side=0.0: {"r": [(0, *right, 0), (end, *right, 0)], "l": [(0, *left, 0), (end, *left, 0)]}
+
+    def stepped(a, b, c, end, forward=0.22):
+        """The left foot goes ahead with the hand and comes back."""
+        return {"l": [(0, *left, 0), (a, *left, 0), (b, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0.05), (c, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0), (end, *left, 0.04)],
+                "r": [(0, *right, 0), (b, 0.165, 0.095, -14, -10, 14, 0), (c, 0.165, 0.095, -14, -6, 14, 0), (end, *right, 0)]}
+    # The left wrist rises, the palm opens and the crystal answers.
+    sent = {"base": (-0.01, 0.10, 0.07), "hips": (-3, 0, -20), "spine": (-5, 0, -22), "head": (3, 0, 36), "blade_r": (-58, 0.50, 1.20, 6, 62, 0), "arm_l": aimed(30, 84, -30), "fore_l": (10, 0, 0), "hand_l": (58, 0, 0)}
+    act(mover, "attack_1", {
+        0: rest,
+        7: {"base": (0.01, -0.04, 0.05), "hips": (1, 0, 8), "spine": (3, 0, 14), "head": (-1, 0, -20), "blade_r": (-72, 0.46, 1.18, -4, 100, 0), "arm_l": (52, 18, -20), "fore_l": (112, 0, 0), "hand_l": (-34, 0, 0)},
+        12: sent, 17: {**sent, "arm_l": aimed(30, 80, -30), "fore_l": (16, 0, 0)}, 32: rest}, stepped(3, 11, 19, 32), advance=None)
+    # The fingers close far away and bring a soul to the chest.
+    far = {"base": (-0.01, 0.09, 0.07), "hips": (-3, 0, -18), "spine": (-7, 0, -20), "head": (5, 0, 34), "blade_r": (-64, 0.46, 1.12, 0, 82, 0), "arm_l": aimed(20, 88, -40), "fore_l": (6, 0, 0), "hand_l": (-20, 0, 0)}
+    kept = {"base": (0.02, -0.05, 0.05), "hips": (2, 0, 12), "spine": (4, 0, 20), "head": (0, 0, -26), "blade_r": (-70, 0.44, 1.12, -4, 94, 0), "arm_l": (24, 12, -34), "fore_l": (118, 0, 0), "hand_l": (30, 0, 0)}
+    act(mover, "attack_2", {0: rest, 9: far, 12: far, 17: kept, 23: kept, 36: rest}, stepped(2, 9, 20, 36), advance=None)
+    # The staff leans and marks a seal on the ground.
+    marked = {"base": (0.02, 0.12, 0.12), "hips": (-7, 0, 14), "spine": (-18, 0, 20), "head": (16, 0, -26), "blade_r": (-14, 0.56, 1.18, 14, -26, 0), "arm_l": (-26, 34, 0), "fore_l": (34, 0, 0), "hand_l": (-20, 0, 0)}
+    act(mover, "attack_3", {
+        0: rest,
+        10: {"base": (0.0, -0.05, 0.03), "hips": (2, 0, -14), "spine": (6, 0, -20), "head": (-3, 0, 30), "blade_r": (-58, 0.42, 1.46, -20, 106, 0), "arm_l": (30, 26, -14), "fore_l": (70, 0, 0), "hand_l": (-20, 0, 0)},
+        18: marked, 24: marked, 43: rest}, stepped(6, 17, 27, 43), advance=None)
+    # The free hand draws a spiral that closes in front of the chest.
+    act(mover, "attack_4", {
+        0: rest,
+        5: {"base": (0.01, 0.0, 0.05), "hips": (0, 0, 10), "spine": (0, 0, 16), "head": (0, 0, -20), "arm_l": aimed(70, 60, -20), "fore_l": (30, 0, 0), "hand_l": (20, 0, 0), "blade_r": upright},
+        9: {"base": (0.0, 0.0, 0.04), "hips": (0, 0, 2), "spine": (4, 0, 6), "head": (-2, 0, -6), "arm_l": aimed(40, 130, -30), "fore_l": (30, 0, 0), "hand_l": (10, 0, 0), "blade_r": upright},
+        13: {"base": (-0.01, 0.03, 0.06), "hips": (-2, 0, -8), "spine": (-2, 0, -10), "head": (1, 0, 16), "arm_l": aimed(-14, 96, -50), "fore_l": (52, 0, 0), "hand_l": (0, 0, 0), "blade_r": (-68, 0.46, 1.14, -2, 94, 0)},
+        16: {"base": (-0.01, 0.09, 0.08), "hips": (-3, 0, -18), "spine": (-6, 0, -20), "head": (4, 0, 34), "arm_l": aimed(26, 82, -30), "fore_l": (8, 0, 0), "hand_l": (56, 0, 0), "blade_r": (-62, 0.48, 1.16, 4, 70, 0)},
+        21: {"base": (-0.01, 0.09, 0.08), "hips": (-3, 0, -18), "spine": (-6, 0, -20), "head": (4, 0, 34), "arm_l": aimed(28, 78, -30), "fore_l": (12, 0, 0), "hand_l": (50, 0, 0), "blade_r": (-62, 0.48, 1.16, 4, 70, 0)},
+        38: rest}, stepped(6, 15, 24, 38), advance=None)
+    # The staff rises, everything waits, and its base brings the circle down.
+    high = {"base": (0.0, 0.0, 0.0), "hips": (2, 0, 0), "spine": (8, 0, -4), "head": (-10, 0, 4), "blade_r": (-34, 0.36, 1.78, 0, 90, 0), "arm_l": (60, 50, -10), "fore_l": (40, 0, 0), "hand_l": (-30, 0, 0)}
+    down = {"base": (0.0, 0.05, 0.16), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (10, 0, -4), "blade_r": (-34, 0.50, 1.10, 0, 90, 0), "arm_l": (-30, 48, 0), "fore_l": (20, 0, 0), "hand_l": (-40, 0, 0)}
+    act(mover, "spin", {0: rest, 13: high, 21: high, 26: down, 36: down, 60: rest}, planted(60), advance=None)
+    motion.struck(mover, plain, right, left, act)
+    glide(mover, rest, right, left)
+    return arm
+
+
+def glide(mover, rest, right, left):
+    """The spectral dodge: he folds, the cloth goes ahead of him and he stands again somewhere else."""
+    lean = {"base": (0.0, 0.10, 0.30), "hips": (-24, 0, 0), "spine": (-30, 0, 8), "head": (34, 0, -6), "blade_r": (-84, 0.38, 0.98, -10, 14, 0), "arm_l": (-50, 26, 0), "fore_l": (20, 0, 0), "hand_l": (-20, 0, 0)}
+    monsters.act(mover, "dodge", {0: rest, 5: lean, 18: lean, 23: {"base": (0.0, 0.0, 0.12), "hips": (-4, 0, 4), "spine": (-6, 0, 6), "head": (5, 0, -6), "blade_r": (-68, 0.44, 1.06, 0, 76, 0), "arm_l": (20, 30, -10), "fore_l": (40, 0, 0), "hand_l": (-20, 0, 0)}, 28: rest}, {
+        "r": [(0, *right, 0), (4, *right, 0), (9, 0.150, -0.10, -4, -30, 10, 0.10), (18, 0.150, -0.10, -4, -30, 10, 0), (23, *right, 0.04), (28, *right, 0)],
+        "l": [(0, *left, 0), (3, *left, 0), (8, -0.150, 0.20, 6, -14, 10, 0.10), (18, -0.150, 0.20, 6, -14, 10, 0), (25, *left, 0.05), (28, *left, 0)]}, advance=None)
+
+
+ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper, "necromancer": necromancer}

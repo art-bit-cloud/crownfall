@@ -4,15 +4,24 @@
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/gear/staff.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/necro_orb.tres" id="5"]
+[ext_resource type="Resource" path="res://data/attacks/necro_soul.tres" id="6"]
+[ext_resource type="Resource" path="res://data/attacks/necro_seal.tres" id="7"]
+[ext_resource type="Resource" path="res://data/attacks/necro_spiral.tres" id="8"]
+[ext_resource type="Resource" path="res://data/attacks/necro_circle.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
 id = &"necromancer"
 name_key = &"CLASS_NECROMANCER"
 about_key = &"CLASS_NECROMANCER_ABOUT"
-is_ready = false
+model_path = "res://assets/models/necromancer.glb"
+combo = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+skill = ExtResource("9")
+skill_key = &"SKILL_CIRCLE"
 looks = Array[ExtResource("3")]([ExtResource("4")])
 shows_weapon = false
 weapon_word = "STAFF"
+drop_path = "res://scenes/gear/staff.tscn"
 trail_color = Color(0.20, 1, 0.45, 1)
-marks = PackedInt32Array(5, 2, 5)
+marks = PackedInt32Array(4, 2, 5)

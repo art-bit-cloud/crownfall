@@ -9,20 +9,20 @@ const CURRENT_BONUS: float = 0.15
 
 ## Returns the index in offsets (target minus player) of the best target, or -1.
 ## A zero direction ignores the angle and only compares distance.
-static func pick(direction: Vector3, offsets: Array[Vector3], current: int) -> int:
+static func pick(direction: Vector3, offsets: Array[Vector3], current: int, reach: float = RANGE) -> int:
 	var best: int = -1
 	var best_score: float = INF
 	for i: int in offsets.size():
 		var offset: Vector3 = Vector3(offsets[i].x, 0.0, offsets[i].z)
 		var distance: float = offset.length()
-		if distance > RANGE:
+		if distance > reach:
 			continue
-		var score: float = distance / RANGE
+		var score: float = distance / reach
 		if not direction.is_zero_approx():
 			var angle: float = rad_to_deg(direction.angle_to(offset)) if distance > 0.01 else 0.0
 			if angle > MAX_ANGLE:
 				continue
-			score = 0.7 * angle / MAX_ANGLE + 0.3 * distance / RANGE
+			score = 0.7 * angle / MAX_ANGLE + 0.3 * distance / reach
 		if i == current:
 			score -= CURRENT_BONUS
 		if score < best_score:

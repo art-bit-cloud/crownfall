@@ -35,7 +35,6 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	arena.set_camera(camera)
 	camera_rig.follow(player)
-	player.landed_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.12 if heavy else 0.04))
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)

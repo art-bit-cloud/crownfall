@@ -24,3 +24,4 @@ sound_death = &"brute_death"
 sound_step = &"brute_step"
 is_armored = true
 voice = "OVERSEER"
+mass = 2.6

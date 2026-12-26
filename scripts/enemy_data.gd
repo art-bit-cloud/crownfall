@@ -19,6 +19,10 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 ## Too heavy to be thrown: it loses the legs and falls where it stands.
 @export var is_colossal: bool = false
 @export var height: float = 1.9
+## 1 is a common skeleton. The heavier, the less it is pushed and bent.
+@export var mass: float = 1.0
+## Falls limp in place of flying.
+@export var is_limp: bool = true
 @export var drops: DropTable
 ## Who speaks on the screen, KING or OVERSEER. Empty is silent.
 @export var voice: String = ""

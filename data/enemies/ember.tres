@@ -18,3 +18,4 @@ drops = ExtResource("3")
 sound_windup = &"ember_charge"
 sound_swing = &"ember_throw"
 sound_death = &"ember_death"
+mass = 0.9

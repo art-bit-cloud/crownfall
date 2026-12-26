@@ -39,6 +39,9 @@ var _gear_asked: Array = []
 var _covered: Array[StringName] = []
 var _wings: Wings
 var _wings_asked: Array = []
+var _trails: Array[BladeTrail] = []
+var _jolt: Vector3 = Vector3.ZERO
+var _jolt_speed: Vector3 = Vector3.ZERO
 
 
 ## One part of the equipment in its bone.
@@ -66,6 +69,9 @@ func embody(scene: PackedScene) -> void:
 	_set_path = ""
 	_weapon = null
 	_held.clear()
+	for trail: BladeTrail in _trails:
+		trail.queue_free()
+	_trails.clear()
 	_gear_asked = []
 	_covered = []
 	_wings = null
@@ -99,6 +105,7 @@ func _physics_process(_delta: float) -> void:
 	if frozen != _frozen and _animation != null:
 		_frozen = frozen
 		_animation.active = not frozen
+	_bend(_delta)
 	if _animation != null:
 		_count_steps()
 		if _wings != null:
@@ -109,6 +116,81 @@ func _physics_process(_delta: float) -> void:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
 			_set_overlay(_outline)
+
+
+## Bends the whole body away from a blow. direction in the world.
+func jolt(direction: Vector3, radians: float) -> void:
+	var local: Vector3 = global_basis.orthonormalized().inverse() * direction
+	_jolt_speed += Vector3(local.z, 0.0, -local.x) * radians * 26.0
+
+
+## A spring brings the body back.
+func _bend(delta: float) -> void:
+	if HitStop.is_active() or (_jolt.is_zero_approx() and _jolt_speed.is_zero_approx()) or _skeleton == null:
+		return
+	_jolt_speed += (-_jolt * 260.0 - _jolt_speed * 20.0) * delta
+	_jolt += _jolt_speed * delta
+	if _jolt.length() < 0.002 and _jolt_speed.length() < 0.02:
+		_jolt = Vector3.ZERO
+		_jolt_speed = Vector3.ZERO
+	var model: Node3D = get_node(^"Model") as Node3D
+	model.basis = Basis.from_euler(_jolt.limit_length(0.55)).scaled(model.basis.get_scale())
+
+
+## The light behind the blades.
+func draw_trails(on: bool) -> void:
+	for trail: BladeTrail in _trails:
+		trail.draw_on(on)
+
+
+func has_trails() -> bool:
+	return not _trails.is_empty()
+
+
+func bone_point(bone: StringName) -> Vector3:
+	var index: int = _skeleton.find_bone(bone) if _skeleton != null else -1
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin if index >= 0 else global_position + Vector3.UP
+
+
+## The hand or the foot that is farther ahead.
+func striking_point(_clip: StringName, direction: Vector3) -> Vector3:
+	var best: Vector3 = global_position + Vector3.UP * 1.3
+	var far: float = 0.0
+	for bone: StringName in [&"hand_r", &"hand_l", &"foot_r", &"foot_l"]:
+		var point: Vector3 = bone_point(bone)
+		var ahead: float = (point - global_position).dot(direction)
+		if ahead > far:
+			far = ahead
+			best = point
+	return best + direction * 0.22
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
+func meshes() -> Array[MeshInstance3D]:
+	return _meshes
+
+
+func stop() -> void:
+	if _animation != null:
+		_animation.stop(true)
+		_animation.active = false
+	_step_clip = &""
+
+
+func _make_trails(tint: Color) -> void:
+	for trail: BladeTrail in _trails:
+		trail.queue_free()
+	_trails.clear()
+	for held: Held in _held:
+		var trail: BladeTrail = BladeTrail.new()
+		if trail.follow(held.node, tint, 1.5):
+			add_child(trail)
+			_trails.append(trail)
+		else:
+			trail.free()
 
 
 func _count_steps() -> void:
@@ -190,11 +272,12 @@ func hold(weapon_scene: PackedScene, rarity: int = 0) -> void:
 	_hold_part(weapon_scene.instantiate() as Node3D, mount, Transform3D.IDENTITY)
 	RarityGlow.paint(_weapon, rarity)
 	_weapon_rarity = rarity
+	_make_trails(Vfx.ICE)
 	_place_weapon()
 
 
 ## Puts an equipment in the hands, with the adjustment of the class.
-func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool = true) -> void:
+func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool = true, tint: Color = Vfx.ICE) -> void:
 	var asked: Array = [gear, hero, rarity, effects]
 	if asked == _gear_asked:
 		return
@@ -217,6 +300,7 @@ func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool 
 	_show_covered(false)
 	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
 		tip().add_child(GearMist.make(gear.mist))
+	_make_trails(tint)
 	_place_weapon()
 
 
@@ -274,6 +358,9 @@ func _drop_weapon() -> void:
 	for held: Held in _held:
 		held.holder.queue_free()
 	_held.clear()
+	for trail: BladeTrail in _trails:
+		trail.queue_free()
+	_trails.clear()
 	_weapon = null
 	_gear_asked = []
 	_show_covered(true)

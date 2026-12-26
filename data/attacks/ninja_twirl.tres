@@ -5,13 +5,19 @@
 [resource]
 script = ExtResource("1")
 animation = &"spin"
-startup_ticks = 8
+startup_ticks = 12
 active_ticks = 4
-recovery_ticks = 14
+recovery_ticks = 18
 chain_from = -1
 damage = 1.8
-radius = 2.9
-arc_deg = 360.0
+radius = 3.4
+arc_deg = 200
 knockback = 4.0
 hit_stop = 3
 cooldown_ticks = 200
+trail = 4
+fx_cast = &"spin"
+fx_place = 1
+fx_size = 3.4
+fx_hit = &"skill_2"
+fx_hit_size = 1.8

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"spin"
+startup_ticks = 26
+active_ticks = 6
+recovery_ticks = 28
+chain_from = -1
+damage = 2.8
+radius = 4.8
+arc_deg = 360.0
+knockback = 7.0
+hit_stop = 5
+cooldown_ticks = 320
+trail = 6
+aim_range = 4.5
+shots = 3
+shot_speed = 16.0
+reach = 14.0
+fx_cast = &"spin"
+fx_place = 3
+fx_size = 10.0
+fx_hit = &"skill_2"
+fx_hit_size = 2.0

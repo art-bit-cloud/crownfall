@@ -7,7 +7,11 @@ enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
 ## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
-enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT }
+## NONE: only the picture below.
+enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE }
+
+## Where the picture of the class appears when the blow starts to count.
+enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }
 
 @export var animation: StringName
 @export var startup_ticks: int = 8
@@ -35,6 +39,21 @@ enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT }
 @export var shot_speed: float = 9.0
 ## Share of the warning in which the enemy still turns to the player.
 @export_range(0.0, 1.0) var aim_share: float = 0.5
+## The player aims at this distance and does not step to the target. Zero is a blow of the hand.
+@export var aim_range: float = 0.0
+## The blow happens around the target, not around the player.
+@export var at_target: bool = false
+## Souls that leave the point of the staff and look for a target. They carry the damage, except in an ability with a circle.
+@export var shots: int = 0
+@export_group("Picture")
+## Names in FxCatalog.
+@export var fx_cast: StringName
+@export var fx_place: Place = Place.NOWHERE
+@export var fx_size: float = 0.0
+## Over whoever was hit.
+@export var fx_hit: StringName
+@export var fx_hit_size: float = 0.0
+@export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false
 

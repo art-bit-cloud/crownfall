@@ -9,12 +9,14 @@ const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
 var _vfx: Vfx = Vfx.new()
+var _cards: FxCards = FxCards.new()
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_sounds)
 	add_child(_vfx)
+	add_child(_cards)
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -34,6 +36,45 @@ func set_heartbeat(on: bool) -> void:
 	_sounds.set_heartbeat(on)
 
 
+## The sheets of the class that the player took.
+func prepare(hero: StringName) -> void:
+	_cards.prepare(hero)
+
+
+## One picture of the class. See FxCards.
+func card(hero: StringName, sheet: StringName, where: Vector3, size: float = 0.0, yaw: float = 0.0, follows: Node3D = null, seconds: float = 0.0) -> FxCards.Card:
+	return _cards.show_card(hero, sheet, where, size, yaw, follows, seconds)
+
+
+func end_card(which: FxCards.Card) -> void:
+	_cards.stop(which)
+
+
+func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
+	_cards.glow(hero, where, energy, seconds)
+
+
+func shake(strength: float) -> void:
+	shook.emit(strength)
+
+
+## The floor under a point.
+func ground(where: Vector3) -> Vector3:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * 4.0, HitQuery.WORLD_MASK)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit["position"] if not hit.is_empty() else where
+
+
+## Green mist that a soul leaves on its way.
+func soul_tail() -> CPUParticles3D:
+	return Vfx.soul_tail(Settings.amount(22))
+
+
+## A soul that goes from one place to another and vanishes there.
+func soul_way(from: Vector3, to: Node3D, height: float) -> void:
+	_vfx.soul_way(from, to, height, Settings.amount(26))
+
+
 func damage_number(where: Vector3, amount: int, critical: bool) -> void:
 	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.88, 0.3) if critical else Color.WHITE,
 			84 if critical else 56)
@@ -43,8 +84,8 @@ func heal_number(where: Vector3, amount: int) -> void:
 	_number(where, "+%d" % amount, Color(0.45, 1.0, 0.5), 60)
 
 
-func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE) -> void:
-	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color)
+func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE, power: float = 1.0) -> void:
+	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color, power)
 
 
 ## The air that a fist or a foot pushes.
@@ -225,7 +266,7 @@ func _number(where: Vector3, text: String, color: Color, size: int) -> void:
 func _burst(where: Vector3, direction: Vector3, amount: int, color: Color, speed: float, spread: float) -> void:
 	var particles: CPUParticles3D = CPUParticles3D.new()
 	particles.mesh = _spark
-	particles.amount = amount
+	particles.amount = Settings.amount(amount)
 	particles.one_shot = true
 	particles.explosiveness = 1.0
 	particles.lifetime = 0.4

@@ -27,7 +27,8 @@ static var _smoke_mesh: QuadMesh
 
 
 ## The trail has the reach and the angle of the blow. Two blades make a full turn.
-func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = ICE) -> void:
+## power: less of it when the blades leave their own trail.
+func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = ICE, power: float = 1.0) -> void:
 	var turns: bool = arc_deg >= 300.0
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = SLASH_SHADER
@@ -37,7 +38,7 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	material.set_shader_parameter(&"heat", smoothstep(0.2, 0.7, color.get_luminance()))
 	material.set_shader_parameter(&"margin", MARGIN)
 	material.set_shader_parameter(&"blades", 2.0 if turns else 1.0)
-	material.set_shader_parameter(&"power", (1.5 if turns else 2.8) if heavy else 2.2)
+	material.set_shader_parameter(&"power", ((1.5 if turns else 2.8) if heavy else 2.2) * power)
 	material.set_shader_parameter(&"inner", 0.62 if turns else 0.42)
 	var arc: MeshInstance3D = fan(radius * MARGIN, arc_deg, material)
 	add_child(arc)
@@ -97,10 +98,34 @@ func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void
 	tween.tween_callback(trail.queue_free)
 
 
+static func soul_tail(amount: int) -> CPUParticles3D:
+	var tail: CPUParticles3D = _particles(_particle_mesh(SMOKE, true), amount, 0.42, 0.55)
+	tail.color_ramp = _fade(Color(0.16, 1.1, 0.5, 0.75), Color(0.02, 0.35, 0.16, 0.0))
+	tail.gravity = Vector3.UP * 0.5
+	tail.initial_velocity_max = 0.5
+	tail.angle_max = 360.0
+	tail.local_coords = false
+	return tail
+
+
+func soul_way(from: Vector3, to: Node3D, height: float, amount: int) -> void:
+	var tail: CPUParticles3D = soul_tail(amount)
+	add_child(tail)
+	tail.global_position = from
+	var tween: Tween = tail.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		if is_instance_valid(to):
+			var goal: Vector3 = to.global_position + Vector3.UP * height
+			tail.global_position = from.lerp(goal, t) + Vector3.UP * sin(PI * t) * 0.7, 0.0, 1.0, 0.34).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(func() -> void: tail.emitting = false)
+	tween.tween_interval(0.5)
+	tween.tween_callback(tail.queue_free)
+
+
 ## The star shows the blow, the sparks where it went.
 func hit(where: Vector3, critical: bool, armored: bool) -> void:
 	var color: Color = STEEL if armored else ICE
-	var size: float = 2.6 if critical else 1.5
+	var size: float = 2.0 if critical else 0.9
 	_billboard(STAR, where, size, 0.13 if critical else 0.10, color, 3.2 if critical else 2.0, 0.55)
 	_billboard(SPARKS, where, size * 1.25, 0.24, STEEL, 3.0, 0.35)
 

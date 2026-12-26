@@ -11,6 +11,8 @@ var arena: Arena
 
 var _where: Label = make_label("", &"CapLabel")
 var _continue: MenuOption
+var _quality: MenuOption
+var _shake: MenuOption
 
 
 func _ready() -> void:
@@ -27,15 +29,36 @@ func _ready() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(box)
 	_where.uppercase = true
+	_quality = make_option(&"OPTION_EFFECTS", _change_quality)
+	_shake = make_option(&"OPTION_SHAKE", _change_shake)
 	_continue = make_option(&"CONTINUE", resumed.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
+			_quality, _shake,
 			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 
 
 func opened() -> void:
 	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level]
+	_write_options()
+
+
+func _write_options() -> void:
+	_quality.text = tr(&"OPTION_EFFECTS") % tr(StringName("QUALITY_%d" % Settings.effects_quality))
+	_shake.text = tr(&"OPTION_SHAKE") % roundi(Settings.shake * 100.0)
+
+
+func _change_quality() -> void:
+	Settings.effects_quality = (Settings.effects_quality + 1) % 4
+	Settings.save()
+	_write_options()
+
+
+func _change_shake() -> void:
+	Settings.shake = fmod(Settings.shake + 0.5, 1.5)
+	Settings.save()
+	_write_options()
 
 
 func first_focus() -> Control:

@@ -64,7 +64,7 @@ func follow(player: Player) -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_shake = maxf(_shake, amount * Settings.shake)
 
 
 func look_to(direction: Vector3) -> void:

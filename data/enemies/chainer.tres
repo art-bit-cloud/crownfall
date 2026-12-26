@@ -24,3 +24,4 @@ sound_death = &"brute_death"
 sound_step = &"brute_step"
 attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 drops = ExtResource("3")
+mass = 3.2

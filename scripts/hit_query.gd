@@ -29,6 +29,22 @@ static func find(space: PhysicsDirectSpaceState3D, origin: Vector3, facing: Vect
 	return found
 
 
+## The first body that a small ball touches, or null.
+static func touch(space: PhysicsDirectSpaceState3D, where: Vector3, radius: float, mask: int) -> Hurtbox:
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = radius
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.transform = Transform3D(Basis.IDENTITY, where)
+	query.collision_mask = mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in space.intersect_shape(query, 4):
+		if result["collider"] is Hurtbox:
+			return result["collider"] as Hurtbox
+	return null
+
+
 ## True when no wall stands between two points on the ground.
 static func is_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
 	var start: Vector3 = Vector3(from.x, from.y + CHEST_HEIGHT, from.z)

@@ -90,6 +90,9 @@ var _was_running: bool = false
 var _stop_ticks: int = 0
 var _last_yaw: float = 0.0
 var _target: Enemy
+## Where a blow far from the hands happens.
+var _spot: Vector3 = Vector3.ZERO
+var _last_attack: AttackData
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
@@ -224,6 +227,7 @@ func respawn(where: Vector3) -> void:
 func _change_state(new_state: State) -> void:
 	_was_running = false
 	_stop_ticks = 0
+	visual.draw_trails(false)
 	state = new_state
 	_state_ticks = 0
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
@@ -234,6 +238,7 @@ func _change_state(new_state: State) -> void:
 			visual.play(&"dodge", DODGE_TICKS, 0.03)
 			effects.play(&"dodge")
 			effects.dust(global_position, -_direction, 10)
+			effects.card(hero.id, &"dodge", global_position + Vector3.UP * 0.9, 1.8)
 		State.ATTACK:
 			_state_ticks = 1
 			_arm_now()
@@ -242,6 +247,7 @@ func _change_state(new_state: State) -> void:
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
 			effects.play(&"player_death")
+			effects.card(hero.id, &"death", global_position + Vector3.UP, 2.5)
 
 
 ## The hand moves first and the sword changes place when it gets there.
@@ -359,7 +365,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_already_hit.clear()
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
-	_target = _find_target(direction)
+	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
 	var target_distance: float = -1.0
 	if _target != null:
 		var offset: Vector3 = _target.global_position - global_position
@@ -369,10 +375,12 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	else:
 		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
-	_lunge_speed = 0.0 if attack == hero.skill else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_lunge_speed = 0.0 if attack == hero.skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
 	_face(_direction)
 	_change_state(State.ATTACK)
 	visual.play(attack.animation, _startup + _active + _recovery, 0.03)
+	if attack == hero.skill:
+		effects.card(hero.id, &"aura", global_position, 2.4, 0.0, self, (_startup + _active) / 60.0)
 
 
 func _attack_tick(direction: Vector3, delta: float) -> void:
@@ -386,19 +394,99 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	var sound: StringName = &"spin" if _attack == hero.skill else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
 	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
 		effects.play(sound)
+	visual.draw_trails(_state_ticks > _startup - 3 and _state_ticks <= _startup + _active + 3)
 	if _state_ticks == _startup + 1:
+		_choose_spot()
 		_draw_trail()
-	if _state_ticks > _startup and _state_ticks <= _startup + _active:
+		_show_picture()
+		_send_souls()
+	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _attack == hero.skill):
 		_strike()
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
 	if is_over or (_can_chain() and not direction.is_zero_approx()):
 		_change_state(State.MOVE)
 
 
+## The target may have walked since the blow began.
+func _choose_spot() -> void:
+	_spot = global_position
+	if not _attack.at_target:
+		return
+	_spot += _direction * minf(_attack.aim_range, 4.0)
+	if is_instance_valid(_target) and _target.is_alive() and _target.global_position.distance_to(global_position) <= _attack.aim_range + 1.0:
+		_spot = _target.global_position
+
+
+## The picture of the class, in the tick in which the blow starts to count.
+func _show_picture() -> void:
+	if _attack.fx_cast == &"":
+		return
+	var yaw: float = ViewMath.facing_yaw(_direction)
+	var where: Vector3 = global_position + _direction * 1.5 + Vector3.UP * 1.15
+	match _attack.fx_place:
+		AttackData.Place.HANDS:
+			where = visual.striking_point(_attack.animation, _direction)
+		AttackData.Place.LEFT_HAND:
+			where = visual.bone_point(&"hand_l") + _direction * 0.25
+		AttackData.Place.SELF_FLOOR:
+			where = effects.ground(global_position)
+		AttackData.Place.TARGET:
+			where = _spot + Vector3.UP * 1.1
+		AttackData.Place.TARGET_FLOOR:
+			where = effects.ground(_spot if _attack.at_target else global_position + _direction * 1.9)
+	effects.card(hero.id, _attack.fx_cast, where, _attack.fx_size, yaw if where.y - global_position.y < 0.5 else 0.0)
+	if _attack.hit_stop > 2:
+		effects.glow(hero.id, where + Vector3.UP * 0.8, 2.2, 0.3)
+	if _attack.at_target and _attack.knockback < 0.0:
+		effects.soul_way(where, self, 1.2)
+
+
+## Souls leave the point of the staff. One goes to the target, the others to whoever is near.
+func _send_souls() -> void:
+	if _attack.shots == 0:
+		return
+	var point: Node3D = visual.tip()
+	var from: Vector3 = point.global_position if point != null else global_position + Vector3.UP * 1.6
+	var targets: Array[Enemy] = _around(_attack.reach)
+	if is_instance_valid(_target) and _target.is_alive():
+		targets.erase(_target)
+		targets.push_front(_target)
+	for i: int in _attack.shots:
+		var soul: SoulShot = SoulShot.new()
+		var side: float = 0.0 if _attack.shots == 1 else lerpf(-0.8, 0.8, float(i) / (_attack.shots - 1))
+		var way: Vector3 = _direction.rotated(Vector3.UP, side) + Vector3.UP * (0.25 if _attack.shots > 1 else 0.0)
+		if _attack == hero.skill:
+			way = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / _attack.shots) + Vector3.UP * 0.8
+		var goal: Enemy = targets[i % targets.size()] if not targets.is_empty() else null
+		if goal != null and _attack.shots == 1:
+			way = goal.global_position + Vector3.UP * minf(goal.data.height * 0.55, 1.8) - from
+		soul.setup(_attack, hero.id, effects, way, goal, _soul_strike)
+		soul.position = from
+		effects.add_child(soul)
+
+
+func _around(reach: float) -> Array[Enemy]:
+	var near: Array[Enemy] = []
+	for enemy: Enemy in _lockable(false):
+		if enemy.global_position.distance_to(global_position) <= reach:
+			near.append(enemy)
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+	return near
+
+
+## A soul is weaker inside an ability, because the circle has already hit.
+func _soul_strike(target: Hurtbox, attack: AttackData, way: Vector3) -> void:
+	var share: float = 0.35 if attack == hero.skill else 1.0 / attack.shots if attack.shots > 1 else 1.0
+	_land(target, attack, way, share if attack == hero.skill or attack.shots == 1 else share * 1.4, 0)
+
+
 func _draw_trail() -> void:
+	# The blade already leaves its own light behind.
+	var power: float = 0.45 if visual.has_trails() else 1.0
 	match _attack.trail:
 		AttackData.Trail.SLASH:
-			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2, hero.trail_color)
+			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2, hero.trail_color, power)
 		AttackData.Trail.PUNCH:
 			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.QUAKE:
@@ -407,40 +495,56 @@ func _draw_trail() -> void:
 			effects.crash(global_position + _direction * 2.1, _direction)
 		AttackData.Trail.CROSS:
 			for turned: bool in [false, true]:
-				effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, turned, false, hero.trail_color)
+				effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, turned, false, hero.trail_color, power * 0.7)
 		AttackData.Trail.BOLT:
 			var point: Node3D = visual.tip()
-			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, _attack.radius, hero.trail_color)
+			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, 0.6, hero.trail_color)
 
 
 func _strike() -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var found: Array[Hurtbox] = HitQuery.find(space, global_position, _direction,
+	var found: Array[Hurtbox] = HitQuery.find(space, _spot, _direction,
 			_attack.radius * _reach, _attack.arc_deg, HitQuery.ENEMY_HURTBOX_MASK)
-	var any_critical: bool = false
-	var any_hit: bool = false
-	var any_metal: bool = false
 	for target: Hurtbox in found:
 		if _already_hit.has(target):
 			continue
 		_already_hit.append(target)
-		var critical: bool = randf() < CRIT_CHANCE
-		var amount: float = Session.get_attack() * _attack.damage * _blade_damage * (CRIT_MULT if critical else 1.0)
 		var push: Vector3 = target.global_position - global_position
 		push.y = 0.0
-		push = push.normalized() if push.length() > 0.05 else _direction
-		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical, _attack == hero.skill)):
-			any_hit = true
-			var struck: Enemy = target.owner as Enemy
-			any_metal = any_metal or (struck != null and struck.data.is_armored)
-			any_critical = any_critical or critical
-	if any_hit and not _stopped_time:
-		_stopped_time = true
-		HitStop.request(4 if any_critical else _attack.hit_stop)
-		effects.play(&"hit_armor" if any_metal else &"hit")
-		if any_critical or _attack.hit_stop > 2:
-			effects.play(&"hit_heavy")
-		landed_hit.emit(any_critical or _attack.hit_stop > 2)
+		_land(target, _attack, push.normalized() if push.length() > 0.05 else _direction, 1.0, _already_hit.size() - 1)
+
+
+## One blow on one body: damage, pause, shake, picture and sound, each of them once in an attack.
+func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, order: int) -> void:
+	if attack != _last_attack or attack.shots > 0:
+		_last_attack = attack
+		if attack.shots > 0:
+			_stopped_time = false
+	if target != null:
+		var critical: bool = randf() < CRIT_CHANCE
+		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
+		var struck: Enemy = target.owner as Enemy
+		var is_metal: bool = struck != null and struck.data.is_armored
+		if not target.take(Hit.new(roundi(amount), push, attack.knockback, false, critical, attack == hero.skill)):
+			return
+		var killed: bool = struck != null and not struck.is_alive()
+		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)
+		var where: Vector3 = target.global_position + Vector3.UP * 1.1
+		if attack.fx_hit != &"" and order < 4:
+			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
+		if critical:
+			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter"] else where, 1.9)
+			effects.glow(hero.id, where, 3.0, 0.22)
+		if killed and order < 3:
+			effects.card(hero.id, &"death", where, 2.3)
+		HitStop.request(impact.stop_ticks)
+		effects.shake(impact.shake)
+		if not _stopped_time:
+			_stopped_time = true
+			effects.play(&"hit_armor" if is_metal else &"hit")
+			if critical or attack.hit_stop > 2:
+				effects.play(&"hit_heavy")
+			landed_hit.emit(critical or attack.hit_stop > 2)
 
 
 ## Meters done by the roll at the end of a tick.
@@ -540,8 +644,8 @@ func _switch_lock() -> void:
 		effects.play(&"lock_on")
 
 
-func _find_target(direction: Vector3) -> Enemy:
-	if has_lock() and locked.global_position.distance_to(global_position) <= AimAssist.RANGE:
+func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
+	if has_lock() and locked.global_position.distance_to(global_position) <= reach:
 		return locked
 	var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -551,7 +655,7 @@ func _find_target(direction: Vector3) -> Enemy:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		var offset: Vector3 = enemy.global_position - global_position
-		if offset.length() > AimAssist.RANGE or not HitQuery.is_clear(space, global_position, enemy.global_position):
+		if offset.length() > reach or not HitQuery.is_clear(space, global_position, enemy.global_position):
 			continue
 		enemies.append(enemy)
 		offsets.append(offset)
@@ -563,7 +667,7 @@ func _find_target(direction: Vector3) -> Enemy:
 				enemies.remove_at(i)
 				offsets.remove_at(i)
 	var current: int = enemies.find(_target) if is_instance_valid(_target) else -1
-	var best: int = AimAssist.pick(wanted, offsets, current)
+	var best: int = AimAssist.pick(wanted, offsets, current, reach)
 	return enemies[best] if best >= 0 else null
 
 
@@ -657,11 +761,13 @@ func _on_stats_changed() -> void:
 
 
 func _dress() -> void:
+	if effects != null:
+		effects.prepare(hero.id)
 	var weapon: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
 	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
 	var look: GearData = Session.weapon_look(hero)
 	if look != null:
-		visual.hold_gear(look, hero.id, weapon.rarity, Session.shows_gear_effects)
+		visual.hold_gear(look, hero.id, weapon.rarity, Session.shows_gear_effects, hero.trail_color)
 	else:
 		visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
 	visual.wear_wings(Session.shown_wings(), hero.id, Session.shows_gear_effects)
@@ -673,3 +779,4 @@ func _on_leveled_up(_level: int) -> void:
 		return
 	health.setup(Session.get_max_health())
 	effects.level_up(self)
+	effects.card(hero.id, &"buff", global_position + Vector3.UP, 2.6, 0.0, self, 1.6)
