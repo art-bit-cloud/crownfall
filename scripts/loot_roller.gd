@@ -34,11 +34,13 @@ func from_data(saved: Dictionary) -> void:
 	owes_epic = bool(saved.get("owes_epic", false))
 
 
-## Returns the item dropped by a kill, or null.
+## Returns the item dropped by a common enemy, or null. With no chance in the table there is no guarantee either: only bosses drop items.
 func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstance:
 	kills += 1
-	dry_kills += 1
 	legendary_points += table.legendary_points
+	if table.item_chance <= 0.0:
+		return null
+	dry_kills += 1
 	if kills == FIRST_GIFT_KILL:
 		dry_kills = 0
 		return ItemInstance.new(catalog.find(&"sword_balanced"), Rarity.RARE, FIRST_GIFT_POWER)

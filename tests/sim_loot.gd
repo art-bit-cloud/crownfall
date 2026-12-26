@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## Same assumptions as the GDD: better items are equipped at once, no crits, abilities or deaths, and
 ## fights take 0.5 s per blow with 2 enemies hit by each one, 60% of the time striking.
-## Every loop has three elites and ends with the boss, which only count for their items.
+## Every loop has four lesser bosses and ends with the boss, which only count for their items. Nobody else drops items.
 ## Not included yet: chests, gold upgrades and cards (M5 to M7).
 
 const LOOPS: int = 5
@@ -59,9 +59,7 @@ func _initialize() -> void:
 					xp -= Formulas.xp_to_next(level)
 					if level < Formulas.MAX_LEVEL:
 						level += 1
-					else:
-						drops.append(roller.roll_item(Formulas.item_level(level, danger), inventory))
-				if kill in [kills / 3, kills / 2, kills * 4 / 5]:
+				if kill in [kills * 3 / 8, kills * 5 / 8, kills * 6 / 8, kills * 7 / 8]:
 					drops.append_array(roller.roll_sure(elite, Formulas.item_level(level, danger), inventory))
 				if kill == kills - 1:
 					if loop == 0:

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-item_chance = 0.12
+item_chance = 0.0
 orb_chance = 0.1
 legendary_points = 1
 gold = 5

@@ -7,12 +7,13 @@ signal gold_changed
 signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
-signal bonus_item_earned
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
 const SAVE_WAIT: float = 2.0
 const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
+## For each full bar of experience after the last level. Items only fall from bosses.
+const BONUS_GOLD: int = 40
 const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/warrior.tres"),
 	preload("res://data/classes/fighter.tres"),
@@ -263,7 +264,7 @@ func add_xp(amount: int) -> void:
 			stats_changed.emit()
 			leveled_up.emit(level)
 		else:
-			bonus_item_earned.emit()
+			add_gold(BONUS_GOLD)
 	xp_changed.emit()
 
 
@@ -291,10 +292,6 @@ func count_boss_win() -> void:
 	if boss_wins == 0:
 		roller.count_first_boss()
 	boss_wins += 1
-
-
-func roll_bonus_item() -> ItemInstance:
-	return roller.roll_item(Formulas.item_level(level, danger), inventory)
 
 
 func collect(item: ItemInstance) -> void:

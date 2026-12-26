@@ -55,7 +55,6 @@ func _ready() -> void:
 	_wait_ticks = FIRST_WAIT_TICKS
 	player.effects = effects
 	player.died.connect(_on_player_died)
-	Session.bonus_item_earned.connect(_on_bonus_item_earned)
 	_prepare()
 
 
@@ -278,10 +277,6 @@ func _ground_below(where: Vector3) -> Vector3:
 
 func _around(index: int, count: int, distance: float) -> Vector3:
 	return Vector3(distance, 0.0, 0.0).rotated(Vector3.UP, TAU * index / count) if count > 1 else Vector3.ZERO
-
-
-func _on_bonus_item_earned() -> void:
-	drop(Pickup.Kind.ITEM, player.global_position, 0, Session.roll_bonus_item())
 
 
 func _attract_all() -> void:

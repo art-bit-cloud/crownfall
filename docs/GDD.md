@@ -265,10 +265,12 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 
 ### De onde cai
 
+**Itens só de chefes (pedido do usuário em 26/12/2026, enquanto a mecânica online é desenhada):** só o Rei Migalha e os três líderes de bando (Capataz, Capataz das Correntes e Guardião da Ruína) soltam itens. Inimigo comum solta ouro, experiência e orbe. Com `item_chance = 0` em `data/loot/common.tres`, as garantias 1 e 6 abaixo ficam desligadas; no nível 10, cada barra cheia de experiência dá 40 de ouro em vez de um item. Cofres e baú ainda não existem no jogo. Simulado em `tests/sim_loot.gd` (1.500 jogadores): 7 itens por volta em vez de 16 ou 17, com 5 a 6 melhorias; o golpe a mais por inimigo é de 0,1 a 0,6. As tabelas de simulação da seção 7 são da regra antiga.
+
 | Origem | Item | Ouro | Orbe (cura 15%) | Pontos de lendário |
 |---|---|---:|---:|---:|
-| Comum | 12% | 5 | 10% | 1 |
-| Capataz | 1 garantido | 15 | 30% | 4 |
+| Comum | - | 5 | 10% | 1 |
+| Capataz, Capataz das Correntes e Guardião da Ruína | 1 garantido | 15 | 30% | 4 |
 | Cofre (3) e baú secreto (1) | 1, Raro ou melhor | 40 | - | 5 |
 | Chefe | 3, Raro ou melhor | 150 | - | 25 |
 

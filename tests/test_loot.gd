@@ -2,6 +2,10 @@ extends TestCase
 
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
 const COMMON: DropTable = preload("res://data/loot/common.tres")
+const ELITE: DropTable = preload("res://data/loot/elite.tres")
+const BOSS: DropTable = preload("res://data/loot/boss.tres")
+const FOLLOWERS: Array[StringName] = [&"thief", &"ember", &"devourer"]
+const BOSSES: Array[StringName] = [&"overseer", &"guardian", &"chainer", &"king"]
 
 
 func _item(slot: int, power: int, rarity: int = 0) -> ItemInstance:
@@ -69,7 +73,24 @@ func test_full_bag_recycles_the_weakest() -> void:
 	check(inventory.equipped_power(1) == 500 and inventory.bag.is_empty(), "one button solves everything")
 
 
+func test_only_bosses_drop_items() -> void:
+	for id: StringName in FOLLOWERS:
+		check((load("res://data/enemies/%s.tres" % id) as EnemyData).drops == COMMON, "%s has the common table" % id)
+	for id: StringName in BOSSES:
+		check((load("res://data/enemies/%s.tres" % id) as EnemyData).drops.sure_items > 0, "%s always drops an item" % id)
+	var roller: LootRoller = LootRoller.new(CATALOG)
+	var inventory: Inventory = Inventory.new()
+	var fallen: int = 0
+	for kill: int in 2000:
+		fallen += 1 if roller.roll_kill(COMMON, 5, inventory) != null else 0
+	check(fallen == 0, "common enemies never drop items, got %d" % fallen)
+	check(roller.roll_sure(ELITE, 5, inventory).size() == 1 and roller.roll_sure(BOSS, 5, inventory).size() == 3, "one from a lesser boss, three from the king")
+
+
+## The rule for tables with a chance, which no enemy uses today.
 func test_guarantees_against_bad_luck() -> void:
+	var lucky: DropTable = COMMON.duplicate()
+	lucky.item_chance = 0.12
 	var worst_dry: int = 0
 	var worst_items: int = 0
 	var worst_points: int = 0
@@ -87,7 +108,7 @@ func test_guarantees_against_bad_luck() -> void:
 			while level < 10 and xp >= Formulas.xp_to_next(level):
 				xp -= Formulas.xp_to_next(level)
 				level += 1
-			var item: ItemInstance = roller.roll_kill(COMMON, level, inventory)
+			var item: ItemInstance = roller.roll_kill(lucky, level, inventory)
 			dry += 1
 			if kill == LootRoller.FIRST_GIFT_KILL - 1:
 				check(item != null and item.power == 115 and item.data.slot == 0, "third kill gives the first better sword")
@@ -123,12 +144,9 @@ func test_session_levels_and_collects() -> void:
 	Session.reset()
 	Session.add_xp(110)
 	check(Session.level == 3 and Session.xp == 0, "level 3 at 110 XP")
-	var bonus: Array[int] = [0]
-	var count: Callable = func() -> void: bonus[0] += 1
-	Session.bonus_item_earned.connect(count)
 	Session.add_xp(1330 + 500)
-	Session.bonus_item_earned.disconnect(count)
-	check(Session.level == 10 and bonus[0] == 2, "after level 10, one item per 250 XP")
+	check(Session.level == 10 and Session.gold == 2 * Session.BONUS_GOLD, "after level 10, gold for each 250 XP")
+	Session.gold = 0
 	Session.collect(_item(0, 50))
 	check(Session.gold == 5 and Session.inventory.bag.is_empty(), "weak item becomes gold")
 	Session.collect(_item(1, 130))
