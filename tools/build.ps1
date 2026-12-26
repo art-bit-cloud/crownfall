@@ -1,6 +1,6 @@
-# Runs the tests and exports build/RPG.exe. Stops at the first failure.
+# Runs the tests and exports build/Crownfall.exe. Stops at the first failure.
 $project = Split-Path $PSScriptRoot
-$exe = Join-Path $project 'build\RPG.exe'
+$exe = Join-Path $project 'build\Crownfall.exe'
 & (Join-Path $project 'tests\run.ps1')
 if ($LASTEXITCODE -ne 0) { exit 1 }
 New-Item -ItemType Directory -Force (Split-Path $exe) | Out-Null

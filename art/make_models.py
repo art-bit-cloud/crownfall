@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import monsters
 import motion
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models")
@@ -45,14 +46,14 @@ BONES = [
 REST = {"cape": (-5, 0, 0), "cape_low": (-4, 0, 0)}
 
 
-def rig(*meshes, joints=None, cape=None):
+def rig(*meshes, joints=None, cape=None, extra=()):
     data = bpy.data.armatures.new("Rig")
     arm = bpy.data.objects.new("Rig", data)
     bpy.context.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     joints = joints or {}
-    extra = [("tabard", "hips", None)] if "tabard" in joints else []
+    extra = list(extra) + ([("tabard", "hips", None)] if "tabard" in joints else [])
     # the weapon turns inside the fist, so that the wrist stays straight
     extra += [("grip_r", "hand_r", None)] if "grip_r" in joints else []
     bones = [b for b in BONES if not (cape is not None and b[0].startswith("cape"))] + extra + [(name, "spine", at) for name, at in (cape or {}).items()]
@@ -726,10 +727,16 @@ def worn(name):
     export(name)
 
 
+def monster(name):
+    finish(monsters.ALL[name](sys.modules[__name__]), name)
+
+
 BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
+for item in monsters.ALL:
+    BUILDS[item] = lambda item=item: monster(item)
 for item in SETS:
     BUILDS["set_" + item] = lambda item=item: armor_set(item)
 for item in BLADES:

@@ -262,7 +262,7 @@ func test_songs_follow_the_fight() -> void:
 
 
 func test_every_sound_the_game_asks_for_exists() -> void:
-	for path: String in ["thief", "ember", "overseer", "king"]:
+	for path: String in ["thief", "ember", "overseer", "devourer", "guardian", "chainer", "king"]:
 		var data: EnemyData = load("res://data/enemies/%s.tres" % path)
 		for sound: StringName in [data.sound_windup, data.sound_swing, data.sound_slam, data.sound_hurt, data.sound_death, data.sound_step]:
 			check(sound == &"" or SoundBank.EFFECTS.has(sound), "%s asks for %s" % [path, sound])

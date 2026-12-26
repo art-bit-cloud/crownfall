@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"backhand"
+startup_ticks = 36
+active_ticks = 8
+recovery_ticks = 46
+damage = 150.0
+radius = 2.7
+arc_deg = 150.0
+knockback = 5.0
+max_range = 2.6
+cost = 2

@@ -2,8 +2,8 @@ class_name AttackData
 extends Resource
 ## Timing in ticks of 1/60 s. For the player, damage multiplies Attack; for enemies it is the damage.
 
-## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws.
-enum Shape { ARC, LEAP, LANE, SHOT }
+## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws. LASH: a chain that flies ahead and pulls.
+enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
 @export var animation: StringName
 @export var startup_ticks: int = 8

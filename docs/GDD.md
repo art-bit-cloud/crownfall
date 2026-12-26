@@ -1,4 +1,4 @@
-# GDD: RPG de Ação (nome provisório "O Rei Migalha")
+# GDD: Crownfall
 
 Fonte única de verdade do projeto. Se um estudo em `docs/estudos/` disser outra coisa, vale este arquivo.
 
@@ -333,14 +333,14 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 
 **Como está no jogo (25/12/2026, `scenes/areas/kingdom.tscn`):** pedido do usuário por um mapa maior e mais detalhado. O anel acima está inteiro, com o abismo no meio, o castelo ao fundo e o céu que o usuário enviou. Até M5 a M7 trazerem cofres, selos e duas ondas por clareira, cada volta tem 8 bandos:
 
-| Bando | Lugar | Capataz |
+| Bando | Lugar | Quem lidera |
 |---|---|---|
 | 1 | Trilha (só na primeira volta) | não |
-| 2 e 3 | Bosque | no 3 |
+| 2 e 3 | Bosque | Capataz, no 3 |
 | 4 | Subida (C2) | não |
-| 5 | Cemitério | sim |
-| 6 | Ponte (C3) | não |
-| 7 | Pátio Real | sim |
+| 5 | Cemitério | Capataz das Correntes |
+| 6 | Ponte (C3) | Guardião da Ruína |
+| 7 | Pátio Real | Capataz |
 | 8 | Sala do Trono | Rei Migalha |
 
 - O bando acorda quando o herói entra no lugar, e uma névoa fria fecha as passagens até ele cair. A mesma névoa segura o caminho adiante enquanto falta um bando.
@@ -398,6 +398,37 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Salto | 2 a 5 m, marca no chão de 1,5 m; aviso 54, ativo 9, recuperação 72 ticks; dano 210, derruba |
 | Reação | Só pisca com golpe comum; habilidade interrompe |
 
+### Devorador (comum, corpo a corpo; de 25/12/2026)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 620 / 4,4 m/s |
+| Garras | Alcance 2,1 m; aviso 28, ativo 6, recuperação 36 ticks; dano 100 |
+| Bote | 2,4 a 5,2 m, marca no chão de 1,3 m; aviso 40, ativo 7, recuperação 41 ticks; dano 130, derruba |
+| Reação | Como a Ossada |
+
+### Guardião da Ruína (elite)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 3.000 / 2,4 m/s; 2,65 m de altura, barra de vida |
+| Costas da mão | Arco de 150° até 2,7 m; aviso 36, ativo 8, recuperação 46 ticks; dano 150 |
+| Punhos no chão | Círculo de 4 m; aviso 52, ativo 6, recuperação 60 ticks; dano 200, derruba |
+| Investida | Faixa de 6,5 x 2,4 m; aviso 54, ativo 26, recuperação 52 ticks; dano 180, derruba |
+| Reação | Só habilidade interrompe; ao morrer, cai de joelhos onde está |
+
+### Capataz das Correntes (minichefe)
+
+| Campo | Valor |
+|---|---|
+| Vida / velocidade | 4.200 / 2,3 m/s; 2,85 m de altura, barra de vida |
+| Açoite | Arco de 150° até 3,8 m; aviso 42, ativo 8, recuperação 54 ticks; dano 160 |
+| Fisgada | Faixa de 7,2 x 1,3 m; aviso 48, ativo 6, recuperação 62 ticks; dano 120, derruba e puxa o herói até 1,7 m dele |
+| Redemoinho | Só com metade da vida ou menos; círculo de 3,8 m; aviso 58, ativo 24, recuperação 68 ticks; dano 210, derruba |
+| Reação | Nunca interrompido; ao morrer, cai de joelhos onde está |
+
+Os dois grandes não têm contorno dourado: o tamanho e a barra já os distinguem, e o contorno escondia a armadura.
+
 ### Chefe: Rei Migalha
 
 | Campo | Valor |
@@ -418,7 +449,7 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 
 A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 
-**Na arena de teste:** o primeiro bando só tem Ossadas; do segundo em diante, 1 em cada 3 é Lança-Brasa (no máximo 3). Há um Capataz nos bandos 3, 5 e 7 de cada Perigo, e o oitavo é o Rei Migalha.
+**Na arena de teste:** o primeiro bando só tem Ossadas; do segundo em diante, 1 em cada 3 é Lança-Brasa (no máximo 3). Outro 1 em cada 3 é Devorador (no máximo 3). O Capataz lidera os bandos 3 e 7 de cada Perigo, o Capataz das Correntes o 5 e o Guardião da Ruína o 6; o oitavo é o Rei Migalha.
 
 ### IA e grupos
 
@@ -506,7 +537,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 
 - `tests/sim_fight.gd`, robô que esquiva de metade dos avisos, 42 bandos sem o chefe. Antes: perdia em média 9% da vida por bando (pior 41%), bando em 7,8 s. Depois: 38% (pior 109%), bando em 9,3 s. Rei Migalha: 62 a 77 s; o robô que esquiva de 3 em cada 4 avisos vence em 3 de 6 lutas sem cair. **Falta medir com gente.**
 - `tests/sim_loot.gd`, 4.000 jogadores, comuns, 3 Capatazes e o chefe por volta. Antes: 1,3 a 2,1 épicos por volta e 1,15 lendário já na volta 1. Depois: 1,3 épico na volta 1 (um é o prêmio da primeira vitória), 0,3 nas seguintes e 0,05 lendário por volta. Continuam 16 a 18 itens e 8 a 13 melhorias por volta; maior espera por melhoria de 11 a 19 s de luta (mediana).
-- `RPG.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: na arena, mediana 1,4 ms e p95 2,0 ms; no Pátio Real do mapa novo, mediana 2,2 ms, p95 2,5 ms, 434 draw calls e 2,2 milhões de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
+- `Crownfall.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: na arena, mediana 1,4 ms e p95 2,0 ms; no Pátio Real do mapa novo, mediana 2,2 ms, p95 2,5 ms, 434 draw calls e 2,2 milhões de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
 
 ## 13. Arte, som e assets a baixar
 
@@ -521,6 +552,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Ações do herói (etapa 2, 25/12/2026):** o mesmo arquivo faz os três golpes, o giro, o dano forte, a morte e a freada no fim da corrida. A lâmina continua cruzando a frente nos mesmos ticks e alcance, dano e tempos não mudaram. Andar e correr trocam sem perder o passo, e o corpo inclina nas curvas. A freada é só imagem: qualquer comando a interrompe. Faltam os inimigos (etapa 3).
 - **Cenário:** portão, castelo ao longe, estátuas, pilares, muros com estandartes, árvores secas, escombros e velas. O símbolo do chão é de latão e não brilha.
 - **Som** (pedidos do usuário em 25/12/2026: trilha épica medieval, efeitos pesados, dano no estilo MMORPG e bola de fogo). `tools/import_sounds.js` copia o pacote e escreve `scripts/sound_bank.gd`; `scripts/sounds.gd` toca os efeitos, os dos inimigos vindos do lugar deles; `scripts/music.gd` troca as músicas: calma, bandos (continua por 9 s depois do bando), chefe, vitória e derrota. Canais: Music > MusicDuck, SFX > LootHero e Ambience, UI, com limitador no fim. O lendário baixa a música em 12 dB. Depois do chefe há 9 s antes do próximo bando.
+- **Crownfall (25/12/2026):** o dono do jogo deu o nome e enviou seis modelos feitos por ele com ChatGPT e Tripo (três inimigos e três personagens jogáveis), guardados em `art/tripo/`. `art/monsters.py` dá esqueleto, saia com ossos próprios e movimentos aos três inimigos; a corrente é desenhada pelo jogo (`scenes/enemies/chain.gd`). A pasta das partidas salvas continua `rpg-acao`, para nenhuma se perder.
 - **Textos (25/12/2026):** nomes e descrições dos 60 itens e as 32 falas são do usuário (`art/text/textos_rpg.csv`) e ficam em `ui/text.csv`. Cada item sorteia um dos 5 nomes do seu tipo e raridade; atributos e chances não mudam. O tipo de lâmina (Leve, Pesada) aparece ao lado da raridade. As falas aparecem só na tela, sem voz: o Capataz fala ao surgir e ao morrer; o Rei fala também com metade da vida, ao vencer e, com 7 s de silêncio entre elas, em provocações e golpes fortes. A mesma fala nunca sai duas vezes seguidas.
 - **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, e círculo de runas quando um inimigo surge (verde-água) ou o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
 - **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
@@ -591,7 +623,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 
 **M1 a M4:** implementados em 25/12/2026 e cobertos por testes automáticos. O M3 virou arte própria no Blender em vez do Knight da KayKit. **Falta testar com gente:** se a pessoa quer outro bando, se entende o cartão em 2 s, se repete por vontade própria e quanto tempo leva para derrubar um bando. Provisório: um só tipo de inimigo, sons sintetizados e interface simples.
 
-**Exportação:** **[Fato]** exige os modelos de exportação [4]. Em cada PC, rodar uma vez `tools/install_export_templates.ps1`; depois, `tools/build.ps1` testa e gera `build/RPG.exe`.
+**Exportação:** **[Fato]** exige os modelos de exportação [4]. Em cada PC, rodar uma vez `tools/install_export_templates.ps1`; depois, `tools/build.ps1` testa e gera `build/Crownfall.exe`.
 
 ## 16. Riscos
 

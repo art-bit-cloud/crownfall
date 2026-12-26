@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: RPG.exe --disable-vsync -- --bench
+## Usage: Crownfall.exe --disable-vsync -- --bench
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800

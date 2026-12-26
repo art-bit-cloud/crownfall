@@ -1,6 +1,6 @@
 extends SceneTree
 ## Runs each new enemy against a hero that stands still and saves pictures of its attacks.
-## Usage: godot --path . --windowed --resolution 1280x720 -s res://tools/enemy_shots.gd -- ember|overseer|king
+## Usage: godot --path . --windowed --resolution 1280x720 -s res://tools/enemy_shots.gd -- ember|overseer|devourer|guardian|chainer|king
 
 var _main: Node
 

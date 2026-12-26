@@ -10,6 +10,9 @@ enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR }
 const SPAWN_TICKS: int = 36
 const HURT_TICKS: int = 20
 const DEAD_TICKS: int = 75
+const COLLAPSE_TICKS: int = 84
+## Where the chain leaves the player, from the enemy.
+const PULL_END: float = 1.7
 const SLOT_TICKS: int = 150
 const REQUEST_RANGE: float = 5.5
 const PATH_TICKS: int = 15
@@ -74,7 +77,9 @@ func _ready() -> void:
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
 	if data.is_elite:
-		visual.outline(Color(1.0, 0.78, 0.25))
+		# The colossal ones are known by the size; the outline would hide their armor.
+		if not data.is_colossal:
+			visual.outline(Color(1.0, 0.78, 0.25))
 		var bar: EnemyBar = EnemyBar.new()
 		bar.position.y = data.height + 0.35
 		add_child(bar)
@@ -155,7 +160,7 @@ func _change_state(new_state: State) -> void:
 			visual.position.y = 0.0
 			visual.play(&"hurt", HURT_TICKS, 0.02)
 		State.DEAD:
-			visual.play(&"death", 30, 0.02)
+			visual.play(&"death", COLLAPSE_TICKS if data.is_colossal else 30, 0.02)
 
 
 ## Shows where the blow will land.
@@ -164,7 +169,7 @@ func _warn() -> Node3D:
 		AttackData.Shape.LEAP:
 			_landing = player.global_position
 			return effects.spot_warning(_landing, _attack.radius, _attack.startup_ticks)
-		AttackData.Shape.LANE:
+		AttackData.Shape.LANE, AttackData.Shape.LASH:
 			return effects.lane_warning(self, _attack.reach, _attack.radius * 2.0, _attack.startup_ticks)
 		AttackData.Shape.SHOT:
 			return effects.hand_coal(visual, _attack.startup_ticks)
@@ -174,7 +179,7 @@ func _warn() -> Node3D:
 ## The first attack that fits the distance, or null.
 func _choose(distance: float) -> AttackData:
 	for attack: AttackData in data.attacks:
-		if distance >= attack.min_range and distance <= attack.max_range and _cooldowns.get(attack, 0) == 0:
+		if distance >= attack.min_range and distance <= attack.max_range and _cooldowns.get(attack, 0) == 0 and (not attack.when_angry or health.health * 2 <= health.max_health):
 			return attack
 	return null
 
@@ -334,10 +339,26 @@ func _throw(attack: AttackData) -> void:
 func _strike(attack: AttackData) -> void:
 	if _attack_landed:
 		return
+	if attack.shape == AttackData.Shape.LASH:
+		_pull(attack)
+		return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for target: Hurtbox in HitQuery.find(space, global_position, get_facing(), attack.radius, attack.arc_deg, HitQuery.PLAYER_HURTBOX_MASK):
 		var hit: Hit = Hit.new(roundi(attack.damage * damage_mult), get_facing(), attack.knockback, attack.heavy)
 		_attack_landed = target.take(hit) or _attack_landed
+
+
+## Whoever is on the lane is hit and dragged to the feet of the enemy.
+func _pull(attack: AttackData) -> void:
+	var offset: Vector3 = player.global_position - global_position
+	offset.y = 0.0
+	var ahead: float = offset.dot(get_facing())
+	var aside: float = (offset - get_facing() * ahead).length()
+	if ahead < 0.0 or ahead > attack.reach or aside > attack.radius + player.hurtbox.body_radius or not _can_see_player():
+		return
+	# The speed that the fallen player loses exactly at the end of the way.
+	var pull: float = sqrt(2.0 * player.acceleration * Player.KNOCKDOWN_GRIP * maxf(offset.length() - PULL_END, 0.0))
+	_attack_landed = player.hurtbox.take(Hit.new(roundi(attack.damage * damage_mult), -offset.normalized(), pull, attack.heavy))
 
 
 func _brake(delta: float, amount: float) -> void:
@@ -380,7 +401,10 @@ func perish() -> void:
 
 
 func _dead_tick(delta: float) -> void:
-	_fly(delta)
+	if data.is_colossal:
+		_collapse(delta)
+	else:
+		_fly(delta)
 
 
 func _on_died() -> void:
@@ -388,12 +412,30 @@ func _on_died() -> void:
 	remove_from_group(&"enemies")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)
+	if data.is_colossal:
+		velocity = _last_hit.direction * 1.5
+		effects.play_at(data.sound_death, global_position)
+		died.emit(self)
+		return
 	var push: float = 5.0 + _last_hit.knockback * 0.7
 	velocity = _last_hit.direction * push + Vector3.UP * randf_range(5.0, 7.0)
 	_spin = Vector3(-randf_range(7.0, 11.0), randf_range(-4.0, 4.0), 0.0)
 	effects.play_at(data.sound_death, global_position)
 	speak("DEATH")
 	died.emit(self)
+
+
+## Kneels, falls ahead and only then sinks.
+func _collapse(delta: float) -> void:
+	_brake(delta, 6.0)
+	velocity += get_gravity() * delta
+	move_and_slide()
+	if _state_ticks == COLLAPSE_TICKS * 3 / 4:
+		effects.quake(global_position + get_facing() * data.height * 0.4, 2.0, data.sound_slam)
+	if _state_ticks > COLLAPSE_TICKS + 40:
+		visual.position.y -= 0.9 * delta
+	if _state_ticks >= COLLAPSE_TICKS + 90:
+		queue_free()
 
 
 ## Thrown away by the last blow, then sinks and leaves.

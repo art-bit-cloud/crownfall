@@ -80,6 +80,54 @@ func test_overseer_leaps_to_the_marked_spot() -> void:
 	await _close()
 
 
+func test_chain_pulls_the_hero() -> void:
+	await _open()
+	_arena.player.health.setup(1000000)
+	var boss: Enemy = _arena.spawn_enemy(Vector3(0.0, 0.05, -6.0), Arena.CHAINER)
+	check(await _wait_for(boss, Enemy.State.ATTACK, 300), "attacks")
+	check(boss._attack.shape == AttackData.Shape.LASH, "throws the chain from afar")
+	var far: float = boss.global_position.distance_to(_arena.player.global_position)
+	await wait_ticks(boss._attack.startup_ticks + 40)
+	var near: float = boss.global_position.distance_to(_arena.player.global_position)
+	check(near < 2.6 and near > 0.9, "pulled from %.1f to %.1f m" % [far, near])
+	await _close()
+
+
+func test_chain_misses_who_leaves_the_lane() -> void:
+	await _open()
+	var boss: Enemy = _arena.spawn_enemy(Vector3(0.0, 0.05, -6.0), Arena.CHAINER)
+	check(await _wait_for(boss, Enemy.State.ATTACK, 300), "attacks")
+	await wait_ticks(roundi(boss._attack.startup_ticks * boss._attack.aim_share) + 2)
+	_arena.player.global_position += boss.get_facing().cross(Vector3.UP) * 1.8
+	var before: int = _arena.player.health.health
+	await wait_ticks(30)
+	check(_arena.player.health.health == before, "one step aside is enough")
+	await _close()
+
+
+func test_whirl_only_when_hurt() -> void:
+	await _open()
+	var boss: Enemy = _arena.spawn_enemy(Vector3(0.0, 0.05, -2.5), Arena.CHAINER)
+	boss.set_physics_process(false)
+	check(boss._choose(2.0).animation == &"lash", "healthy, the lash")
+	boss.health.damage(boss.health.max_health / 2 + 1)
+	check(boss._choose(2.0).animation == &"whirl", "hurt, the whirl")
+	await _close()
+
+
+func test_colossal_ones_fall_where_they_stand() -> void:
+	await _open()
+	var elite: Enemy = _arena.spawn_enemy(Vector3(0.0, 0.05, -5.0), Arena.GUARDIAN)
+	await wait_ticks(60)
+	var where: Vector3 = elite.global_position
+	elite.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 8.0))
+	await wait_ticks(70)
+	check(elite.global_position.distance_to(where) < 1.0, "not thrown away")
+	await wait_ticks(120)
+	check(not is_instance_valid(elite), "leaves")
+	await _close()
+
+
 func test_king_changes_once_calls_help_and_pays() -> void:
 	await _open()
 	_arena.player.health.setup(1000000)
@@ -125,6 +173,11 @@ func test_packs() -> void:
 	check(Arena.pack(1).count(Arena.EMBER) == 0, "the first pack is simple")
 	check(Arena.pack(2).count(Arena.EMBER) == 2, "one in three throws")
 	check(Arena.pack(3).count(Arena.OVERSEER) == 1, "elite in the third pack")
+	check(Arena.pack(2).count(Arena.DEVOURER) == 2, "Devoradores from the second pack")
+	check(Arena.pack(5).count(Arena.CHAINER) == 1 and Arena.pack(6).count(Arena.GUARDIAN) == 1, "the new ones lead the fifth and the sixth")
+	for number: int in range(2, 60):
+		if not Arena.is_boss_wave(number):
+			check(Arena.pack(number).has(Arena.THIEF), "the first enemies stay in the packs")
 	check(Arena.pack(8).size() == 1 and Arena.pack(8)[0] == Arena.KING, "the boss closes the danger")
 	for number: int in range(1, 60):
 		check(Arena.pack(number).count(Arena.EMBER) <= Arena.MAX_EMBERS, "at most three throwers")

@@ -16,6 +16,8 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 @export var is_ranged: bool = false
 ## Gold outline and a health bar over the head.
 @export var is_elite: bool = false
+## Too heavy to be thrown: it loses the legs and falls where it stands.
+@export var is_colossal: bool = false
 @export var height: float = 1.9
 @export var drops: DropTable
 ## Who speaks on the screen, KING or OVERSEER. Empty is silent.

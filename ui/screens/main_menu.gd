@@ -24,6 +24,13 @@ func _ready() -> void:
 	box.offset_right = 700
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(box)
+	var title: Label = make_label(&"GAME_NAME", &"TitleLabel")
+	title.uppercase = true
+	title.add_theme_font_size_override(&"font_size", 84)
+	box.add_child(title)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size.y = 28.0
+	box.add_child(gap)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_child(_seal)
 	var names: VBoxContainer = VBoxContainer.new()

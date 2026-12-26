@@ -21,6 +21,8 @@ const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
+## Share of the brakes that is left while falling back.
+const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
 const CRIT_CHANCE: float = 0.1
@@ -150,7 +152,7 @@ func _physics_process(delta: float) -> void:
 				velocity = _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
-			_move(Vector3.ZERO, 1.0, delta * 0.4)
+			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
 			if _state_ticks >= KNOCKDOWN_TICKS:
 				_change_state(State.MOVE)
 		State.DEAD:

@@ -12,9 +12,15 @@ signal place_changed(place: StringName, ambience: StringName)
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
 const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
+const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
+const GUARDIAN: PackedScene = preload("res://scenes/enemies/guardian.tscn")
+const CHAINER: PackedScene = preload("res://scenes/enemies/chainer.tscn")
 const KING: PackedScene = preload("res://scenes/enemies/king.tscn")
+## Who leads each pack of the eight: the Capataz in the forest and in the court, the Capataz das Correntes in the cemetery, the Guardião da Ruína on the bridge.
+const LEADERS: Dictionary[int, PackedScene] = {3: OVERSEER, 5: CHAINER, 6: GUARDIAN, 7: OVERSEER}
 const MINIONS: int = 5
 const MAX_EMBERS: int = 3
+const MAX_DEVOURERS: int = 3
 const PACK_SIZE: int = 7
 const MAX_ACTIVE: int = 12
 const WAVES_PER_DANGER: int = 8
@@ -130,16 +136,18 @@ static func is_boss_wave(number: int) -> bool:
 	return number % WAVES_PER_DANGER == 0
 
 
-## The first pack only has Ossadas. Then one in three throws embers, and every other pack has an elite.
+## The first pack only has Ossadas. Then one in three throws embers, one or two are Devoradores, and LEADERS says who leads.
 static func pack(number: int) -> Array[PackedScene]:
 	if is_boss_wave(number):
 		return [KING]
 	var size: int = mini(PACK_SIZE + (number - 1) / WAVES_PER_DANGER, 10)
 	var scenes: Array[PackedScene] = []
-	if number % WAVES_PER_DANGER in [3, 5, 7]:
-		scenes.append(OVERSEER)
+	if LEADERS.has(number % WAVES_PER_DANGER):
+		scenes.append(LEADERS[number % WAVES_PER_DANGER])
 	for i: int in mini(size / 3, MAX_EMBERS) if number > 1 else 0:
 		scenes.append(EMBER)
+	for i: int in mini(size / 3, MAX_DEVOURERS) if number > 1 else 0:
+		scenes.append(DEVOURER)
 	while scenes.size() < size:
 		scenes.append(THIEF)
 	return scenes

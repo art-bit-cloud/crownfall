@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"lash"
+startup_ticks = 42
+active_ticks = 8
+recovery_ticks = 54
+damage = 160.0
+radius = 3.8
+arc_deg = 150.0
+knockback = 4.0
+max_range = 3.6
+cost = 2

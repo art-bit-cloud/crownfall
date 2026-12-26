@@ -1,5 +1,5 @@
 arquivo,origem,autor,licenca,data
-assets/models/*.glb,Feito para este projeto com art/make_models.py (Blender); hero.glb, set_lava.glb, skeleton.glb, ember.glb, overseer.glb, king.glb, as espadas, armor, amulet, wall, gate, castle, pillar, statue e brazier usam corpos de art/tripo,Projeto,Própria,2026-12-25
+assets/models/*.glb,Feito para este projeto com art/make_models.py (Blender); hero.glb, set_lava.glb, skeleton.glb, ember.glb, overseer.glb, king.glb, devourer.glb, guardian.glb, chainer.glb (estes três de modelos que o dono do jogo gerou com ChatGPT e Tripo e enviou em 25/12/2026), as espadas, armor, amulet, wall, gate, castle, pillar, statue e brazier usam corpos de art/tripo,Projeto,Própria,2026-12-25
 assets/audio/music/*.ogg,"Composição original para este projeto; orquestra de VSCO 2 CE (github.com/sgossner/VSCO-2-CE), percussão de VCSL (github.com/sgossner/VCSL) e coro de MuseScore_General_Full",Projeto; Versilian Studios; S. Christian Collins e outros,"Própria, com gravações CC0 1.0 e banco MIT (só o áudio final vai no jogo)",2026-12-25
 assets/audio/ambience/*.ogg,"Montagem original para este projeto, com partes de VCSL (github.com/sgossner/VCSL)",Projeto; Versilian Studios,"Própria, com gravações CC0 1.0",2026-12-25
 assets/textures/*.png,Gerado para este projeto com art/forge.py (Blender),Projeto,Própria,2026-12-25

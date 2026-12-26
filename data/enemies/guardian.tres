@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/elite.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/guardian_slam.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/guardian_backhand.tres" id="5"]
+[ext_resource type="Resource" path="res://data/attacks/guardian_charge.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+max_health = 3000
+speed = 2.4
+preferred_range = 3.6
+xp = 45
+stagger = 1
+height = 2.65
+step_pitch = 0.85
+is_armored = true
+is_elite = true
+is_colossal = true
+sound_windup = &"brute_windup"
+sound_swing = &"brute_swing"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"
+sound_step = &"brute_step"
+attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+drops = ExtResource("3")
