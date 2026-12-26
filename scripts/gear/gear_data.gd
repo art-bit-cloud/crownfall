@@ -18,6 +18,8 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC }
 ## Meshes of the body that it covers.
 @export var hides: Array[StringName]
 @export var mist: Mist
+## A staff throws magic: it leaves no light of a cut behind.
+@export var casts: bool
 
 
 func fit_for(hero: StringName) -> Transform3D:

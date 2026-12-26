@@ -553,68 +553,85 @@ def warrior(mm, arm, body, loose, reach, raised):
     # the point low ahead, the handle beside the right hip
     guard = {"blade": (-18, 0.36, 1.05, 20, -17, 0)}
 
+    # The flat of the blade lies on the shoulder plate and one hand pulls the handle down in front of it.
+    def carry(pitch, bounce=0.0):
+        return (0.315, -0.07, 1.785 + 0.004 * bounce, 0.50, 191, pitch + 1.6 * bounce, 112)
+
     def walking(t):
-        s = motion.wave(t, 0.06)
-        return {"blade": (-30 + 3 * s, 0.34, 1.02 + 0.012 * s, 14 + 3 * s, -14 + 1.5 * s, 0)}
+        return {"carry": carry(31, motion.wave(t, 0.14, 2)), **motion.walk_arms(t, "l", 0.9)}
 
     def running(t):
-        # on the shoulder, held by one hand
-        s = motion.wave(t, 0.1, 2)
-        return {"blade_r": (-24, 0.36, 1.30 + 0.012 * s, 172, 34 + 2.5 * s, 180), **motion.run_arms(t, "l")}
+        return {"carry": carry(15, motion.wave(t, 0.26, 2)), **motion.run_arms(t, "l")}
+    # The weight on one shoulder: the trunk turns less and stays more upright.
+    march = {**motion.WALK, "twist": 5, "lean": -3, "bob": 0.025}
+    charge = {**motion.RUN, "twist": 9, "turn": 9, "lean": -22, "chin": 12}
     motion.stand(mover, "relax", 360, 2, relaxed, loose, 1.3, 0.8)
     motion.stand(mover, "idle", 200, 2, ready, guard, 1.8, 0.3)
     swing = lambda t: {**motion.walk_arms(t, "r"), **motion.walk_arms(t, "l")}
     pump = lambda t: {**motion.run_arms(t, "r"), **motion.run_arms(t, "l")}
-    motion.travel(mover, "walk", motion.WALK_FRAMES, motion.WALK_SPEED, motion.WALK, walking, 0.38)
+    motion.travel(mover, "walk", motion.WALK_FRAMES, motion.WALK_SPEED, march, walking, 0.38)
     motion.travel(mover, "walk_relax", motion.WALK_FRAMES, motion.WALK_SPEED, motion.WALK, swing, 0.38)
-    motion.travel(mover, "run", motion.RUN_FRAMES, motion.RUN_SPEED, motion.RUN, running, 0.6)
+    motion.travel(mover, "run", motion.RUN_FRAMES, motion.RUN_SPEED, charge, running, 0.6)
     motion.travel(mover, "run_relax", motion.RUN_FRAMES, motion.RUN_SPEED, motion.RUN, pump, 0.6)
     rest = motion.first(ready, guard, 1.8, 0.3)
     plain = mover.settled(rest)
     fists = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
     motion.change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 8: reach, 13: raised, 22: {**fists, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
     motion.change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 9: raised, 15: reach, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
-    motion.brake(mover, "stop", ready, plain, True)
+    # The end of a run: the heel holds the ground, the blade goes on over the head and falls to the guard.
+    r, l = ready[4]["r"], ready[4]["l"]
+    skid = mover.lifted({"base": (0.0, 0.0, 0.115), "hips": (-7, 0, 8), "spine": (-14, 0, -10), "head": (14, 0, 2), "arm_l": (12, 22, -14), "fore_l": (70, 0, 0), "hand_l": STILL, "carry": carry(15)})
+    held = mover.lifted({"base": (0.01, -0.08, 0.130), "hips": (4, 0, 8), "spine": (-6, 0, -12), "head": (4, 0, 4), "arm_l": (30, 26, -10), "fore_l": (54, 0, 0), "hand_l": STILL, "carry": carry(20)})
+    down = {bone: plain[bone] for bone in ("arm_l", "fore_l", "hand_l")}
+    fallen = {**{bone: value for bone, value in rest.items() if bone != "blade"}, "blade_r": rest["blade"], **down}
+    act(mover, "stop", {
+        0: skid, 4: held,
+        9: {"base": (0.01, -0.01, 0.11), "hips": (-2, 0, 4), "spine": (-6, 0, -6), "head": (4, 0, 2), "blade_r": (-24, 0.40, 1.52, 4, 82, 0), "arm_l": (50, 14, -30), "fore_l": (70, 0, 0)},
+        14: {"base": (0.01, 0.03, 0.155), "hips": (-7, 0, -2), "spine": (-17, 0, -6), "head": (12, 0, 8), "blade_r": (-16, 0.44, 1.05, 16, -24, 0), **down},
+        22: fallen}, {
+        "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03)],
+        "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, (0.22, 4), 0.5)
     motion.brake(mover, "stop_relax", relaxed, motion.first(relaxed, loose, 1.3, 0.8), False)
     right, left = (0.200, -0.200, -34, 0, 22), (-0.185, 0.130, 8, 0, 12)
-    # The blade goes back, the hips start and the steel comes after them, from the right to the left.
-    after = {"base": (-0.02, 0.05, 0.12), "hips": (-3, 0, 22), "spine": (-12, 0, 46), "head": (6, 0, -56), "blade": (64, 0.40, 1.16, 128, 10, 90)}
+    # Down across the front from over the right shoulder. The hips open first, the arms are straight when the steel arrives
+    # and stay straight while its weight pulls the body to the left.
+    after = {"base": (-0.03, 0.07, 0.15), "hips": (-4, 0, 28), "spine": (-14, 2, 48), "head": (8, 0, -62), "blade": (66, 0.46, 0.98, 124, -10, 66)}
     act(mover, "attack_1", {
         0: rest,
-        8: {"base": (0.05, -0.08, 0.13), "hips": (2, 0, -28), "spine": (2, -6, -46), "head": (0, 0, 66), "blade": (-76, 0.36, 1.22, -152, 14, 70)},
-        11: {"base": (0.03, -0.03, 0.14), "hips": (-2, 0, -10), "spine": (-6, -3, -36), "head": (4, 0, 42), "blade": (-54, 0.42, 1.22, -112, 5, 86)},
-        15: {"base": (-0.02, 0.12, 0.15), "hips": (-6, 0, 16), "spine": (-16, 4, 16), "head": (10, 0, -28), "blade": (4, 0.52, 1.16, 6, -3, 90)},
-        18: {"base": (-0.03, 0.14, 0.17), "hips": (-6, 0, 26), "spine": (-18, 5, 40), "head": (12, 0, -56), "blade": (40, 0.46, 1.12, 82, -4, 90)},
-        22: {"base": (-0.03, 0.12, 0.16), "hips": (-5, 0, 27), "spine": (-15, 3, 50), "head": (9, 0, -62), "blade": (62, 0.40, 1.14, 124, 4, 90)},
-        27: after, 37: rest}, {
-        "l": [(0, *left, 0), (7, *left, 0), (14, -0.180, 0.600, 8, 0, 10, 0.08), (27, -0.180, 0.600, 8, 0, 10, 0), (37, -0.185, 0.530, 8, 0, 12, 0.01)],
-        "r": [(0, *right, 0), (10, *right, 0), (17, 0.190, -0.020, -8, -34, 10, 0.02), (27, 0.190, -0.020, -20, -16, 16, 0), (37, 0.200, 0.200, -34, 0, 22, 0.04)]}, (0.4, 13), 0.5)
-    # Back from the left with the weight that stayed there: the right foot passes.
-    after_left = {"base": (0.02, 0.05, 0.12), "hips": (-3, 0, -22), "spine": (-10, 0, -46), "head": (6, 0, 58), "blade": (-64, 0.38, 1.18, -128, 10, -90)}
+        8: {"base": (0.06, -0.12, 0.13), "hips": (4, 0, -32), "spine": (6, -8, -44), "head": (-2, 0, 68), "blade": (-66, 0.32, 1.52, -160, 34, 58)},
+        11: {"base": (0.03, -0.02, 0.15), "hips": (-3, 0, -6), "spine": (-6, -4, -38), "head": (4, 0, 40), "blade": (-50, 0.46, 1.50, -112, 22, 60)},
+        15: {"base": (-0.02, 0.17, 0.19), "hips": (-8, 0, 20), "spine": (-22, 4, 10), "head": (16, 0, -26), "blade": (-2, 0.68, 1.24, 0, -2, 62)},
+        18: {"base": (-0.04, 0.19, 0.22), "hips": (-9, 0, 32), "spine": (-24, 6, 32), "head": (18, 0, -56), "blade": (36, 0.66, 0.98, 58, -15, 64)},
+        23: {"base": (-0.04, 0.17, 0.21), "hips": (-8, 0, 34), "spine": (-22, 5, 42), "head": (16, 0, -66), "blade": (54, 0.60, 0.94, 92, -14, 66)},
+        28: after, 37: rest}, {
+        "l": [(0, *left, 0), (7, *left, 0), (14, -0.190, 0.680, 8, 0, 10, 0.12), (28, -0.190, 0.680, 8, 0, 10, 0), (37, -0.185, 0.530, 8, 0, 12, 0.01)],
+        "r": [(0, *right, 0), (10, *right, 0), (17, 0.200, 0.000, -10, -38, 10, 0.02), (28, 0.200, 0.000, -20, -18, 16, 0), (37, 0.200, 0.200, -34, 0, 22, 0.04)]}, (0.4, 13), 0.5)
+    # Up across the front from the left hip: the right foot passes and the legs push the steel to the sky.
+    after_left = {"base": (0.02, 0.06, 0.09), "hips": (0, 0, -24), "spine": (-4, 0, -44), "head": (2, 0, 58), "blade": (-60, 0.42, 1.52, -118, 32, -112)}
     act(mover, "attack_2", {
         0: after,
-        8: {"base": (-0.05, -0.05, 0.13), "hips": (2, 0, 28), "spine": (0, 6, 50), "head": (0, 0, -68), "blade": (78, 0.38, 1.26, 154, 16, -76)},
-        11: {"base": (-0.03, 0.0, 0.14), "hips": (-2, 0, 10), "spine": (-6, 3, 38), "head": (4, 0, -44), "blade": (54, 0.42, 1.24, 112, 6, -86)},
-        15: {"base": (0.02, 0.12, 0.15), "hips": (-6, 0, -16), "spine": (-16, -4, -14), "head": (10, 0, 28), "blade": (-4, 0.52, 1.16, -6, -3, -90)},
-        18: {"base": (0.03, 0.14, 0.17), "hips": (-6, 0, -26), "spine": (-18, -5, -38), "head": (12, 0, 58), "blade": (-40, 0.45, 1.12, -82, -4, -90)},
-        22: {"base": (0.03, 0.12, 0.16), "hips": (-5, 0, -27), "spine": (-14, -3, -50), "head": (9, 0, 66), "blade": (-62, 0.38, 1.15, -124, 4, -90)},
-        27: after_left, 37: rest}, {
-        "r": [(0, 0.190, -0.420, -20, -16, 16, 0), (6, 0.190, -0.420, -14, -30, 12, 0), (14, 0.170, 0.600, -8, 0, 8, 0.09), (27, 0.170, 0.600, -8, 0, 8, 0), (37, 0.200, 0.200, -34, 0, 22, 0.05)],
-        "l": [(0, -0.180, 0.200, 8, 0, 10, 0), (12, -0.180, 0.200, 14, -8, 12, 0), (18, -0.180, 0.200, 30, -26, 14, 0), (27, -0.180, 0.200, 28, -10, 14, 0), (37, -0.185, 0.530, 8, 0, 12, 0.04)]}, (0.4, 13), 0.5)
-    # Over the head and down on the ground with the knees under it.
+        8: {"base": (-0.06, -0.04, 0.22), "hips": (-2, 0, 34), "spine": (-12, 6, 50), "head": (8, 0, -74), "blade": (72, 0.40, 0.90, 150, -16, -110)},
+        11: {"base": (-0.03, 0.03, 0.20), "hips": (-4, 0, 8), "spine": (-12, 4, 42), "head": (8, 0, -46), "blade": (52, 0.50, 0.92, 108, -16, -114)},
+        15: {"base": (0.02, 0.17, 0.13), "hips": (-7, 0, -20), "spine": (-14, -4, -8), "head": (9, 0, 26), "blade": (2, 0.68, 1.20, 2, 0, -116)},
+        18: {"base": (0.04, 0.19, 0.09), "hips": (-5, 0, -32), "spine": (-8, -6, -30), "head": (4, 0, 56), "blade": (-36, 0.66, 1.46, -58, 20, -114)},
+        23: {"base": (0.04, 0.16, 0.09), "hips": (-3, 0, -34), "spine": (-4, -5, -40), "head": (2, 0, 66), "blade": (-52, 0.60, 1.56, -90, 28, -112)},
+        28: after_left, 37: rest}, {
+        "r": [(0, 0.200, -0.400, -20, -18, 16, 0), (6, 0.200, -0.400, -14, -32, 12, 0), (14, 0.180, 0.680, -8, 0, 8, 0.12), (28, 0.180, 0.680, -8, 0, 8, 0), (37, 0.200, 0.200, -34, 0, 22, 0.05)],
+        "l": [(0, -0.190, 0.280, 8, 0, 10, 0), (12, -0.190, 0.280, 14, -8, 12, 0), (18, -0.190, 0.280, 30, -32, 14, 0), (28, -0.190, 0.280, 28, -10, 14, 0), (37, -0.185, 0.530, 8, 0, 12, 0.04)]}, (0.4, 13), 0.5)
+    # Over the head on the points of the feet, and the whole body falls on the ground with the steel.
     act(mover, "attack_3", {
         0: after_left,
-        9: {"base": (0.02, -0.02, 0.06), "hips": (4, 0, -10), "spine": (10, 0, -16), "head": (-6, 0, 22), "blade": (-16, 0.30, 1.66, -40, 112, 0)},
-        14: {"base": (0.0, -0.05, 0.05), "hips": (8, 0, -4), "spine": (18, 0, -4), "head": (-14, 0, 8), "blade": (-4, 0.24, 1.86, -4, 142, 0)},
-        16: {"base": (0.0, 0.04, 0.06), "hips": (2, 0, 0), "spine": (6, 0, 0), "head": (-4, 0, 0), "blade": (0, 0.36, 1.84, 0, 106, 0)},
-        19: {"base": (0.0, 0.15, 0.14), "hips": (-10, 0, 0), "spine": (-20, 0, 0), "head": (18, 0, 0), "blade": (0, 0.58, 1.46, 0, 22, 0)},
-        21: {"base": (0.0, 0.18, 0.24), "hips": (-16, 0, 0), "spine": (-34, 0, 0), "head": (36, 0, 0), "blade": (0, 0.56, 1.02, 0, -20, 0)},
-        24: {"base": (0.0, 0.17, 0.22), "hips": (-15, 0, 0), "spine": (-32, 0, 0), "head": (34, 0, 0), "blade": (0, 0.55, 1.03, 0, -17, 0)},
-        34: {"base": (0.0, 0.16, 0.22), "hips": (-14, 0, 0), "spine": (-31, 0, 0), "head": (33, 0, 0), "blade": (0, 0.54, 1.02, 0, -18, 0)},
+        9: {"base": (0.02, -0.04, 0.05), "hips": (5, 0, -10), "spine": (12, 0, -16), "head": (-8, 0, 22), "blade": (-16, 0.32, 1.72, -34, 116, 0)},
+        14: {"base": (0.0, -0.06, 0.01), "hips": (10, 0, -3), "spine": (22, 0, -3), "head": (-18, 0, 6), "blade": (-4, 0.20, 1.94, -4, 150, 0)},
+        16: {"base": (0.0, 0.06, 0.03), "hips": (2, 0, 0), "spine": (6, 0, 0), "head": (-4, 0, 0), "blade": (0, 0.42, 1.94, 0, 104, 0)},
+        19: {"base": (0.0, 0.20, 0.18), "hips": (-12, 0, 0), "spine": (-22, 0, 0), "head": (20, 0, 0), "blade": (0, 0.72, 1.46, 0, 24, 0)},
+        21: {"base": (0.0, 0.23, 0.30), "hips": (-18, 0, 0), "spine": (-36, 0, 0), "head": (40, 0, 0), "blade": (0, 0.72, 0.90, 0, -22, 0)},
+        24: {"base": (0.0, 0.22, 0.28), "hips": (-17, 0, 0), "spine": (-34, 0, 0), "head": (38, 0, 0), "blade": (0, 0.71, 0.92, 0, -20, 0)},
+        34: {"base": (0.0, 0.20, 0.27), "hips": (-16, 0, 0), "spine": (-33, 0, 0), "head": (36, 0, 0), "blade": (0, 0.69, 0.91, 0, -21, 0)},
         49: rest}, {
-        "l": [(0, -0.180, -0.200, 28, -10, 14, 0), (8, -0.180, -0.200, 24, -20, 12, 0), (19, -0.170, 0.640, 6, 0, 8, 0.16), (35, -0.170, 0.640, 6, 0, 8, 0), (49, -0.185, 0.530, 8, 0, 12, 0.03)],
-        "r": [(0, 0.170, 0.200, -8, 0, 8, 0), (13, 0.170, 0.200, -12, -8, 10, 0), (20, 0.180, 0.060, -14, -46, 8, 0.03), (35, 0.180, 0.060, -16, -44, 8, 0), (47, 0.200, 0.200, -34, 0, 22, 0.05)]}, (0.4, 18), 0.4)
-    twirl(mover, rest, right, left, 34, {"blade": (-46, 0.50, 1.18, -62, 0, 90)}, lost=0.13)
+        "l": [(0, -0.190, -0.120, 28, -10, 14, 0), (8, -0.190, -0.120, 24, -24, 12, 0), (19, -0.180, 0.700, 6, 0, 8, 0.24), (35, -0.180, 0.700, 6, 0, 8, 0), (49, -0.185, 0.530, 8, 0, 12, 0.03)],
+        "r": [(0, 0.180, 0.280, -8, 0, 8, 0), (13, 0.180, 0.280, -12, -22, 10, 0), (20, 0.190, 0.060, -14, -50, 8, 0.03), (35, 0.190, 0.060, -16, -48, 8, 0), (47, 0.200, 0.200, -34, 0, 22, 0.05)]}, (0.4, 18), 0.4)
+    twirl(mover, rest, right, left, 34, {"blade": (-40, 0.62, 1.16, -52, -2, 90)}, lost=0.13)
     motion.struck(mover, plain, right, left)
     mm.roll(arm, body, fists)
 

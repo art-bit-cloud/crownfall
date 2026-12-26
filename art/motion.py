@@ -172,7 +172,36 @@ class Mover:
                 place = at - blade @ Vector((0, self.handle, 0)) if name == "blade" and side == "l" else at
                 elbow = rot(0, 0, math.degrees(math.atan2(-spine[0][1], spine[1][1]))) @ Vector((0.75 * out, -0.45, -0.6))
                 found.update(self.hold(side, spine, chest, place, blade, elbow))
+        if "carry" in arms:
+            at, blade = self.carried(spine, chest, arms["carry"])
+            found.update(self.hold("r", spine, chest, at, blade, spine @ Vector((0.62, 0.10, -0.78)), 62.0))
         return found
+
+    def carried(self, spine, chest, carry):
+        """A long blade lying on the right shoulder: it goes where the trunk goes. Returns the fist and the turn of the weapon.
+        carry: (point of the shoulder under the blade: x, y, z of the standing body, meters from there to the fist,
+        yaw to the left, pitch up, roll), seen by the chest."""
+        x, y, z, far, yaw, pitch, roll = carry
+        blade = rot(0, 0, yaw) @ rot(pitch) @ rot(0, roll)
+        at = Vector((x, y, z)) - blade @ Vector((0, far, 0)) - self.at["spine"]
+        return chest + spine @ at, spine @ blade
+
+    def lifted(self, pose):
+        """The carry of a pose of act() told as a "blade_r" that points ahead over the head, so that it can fall to the front."""
+        hips = rot(*pose["hips"])
+        spine = hips @ rot(*pose["spine"])
+        side, front, lost = pose["base"]
+        base = self.at["hips"] + Vector((side, front, -lost))
+        at, blade = self.carried(spine, base + hips @ (self.at["spine"] - self.at["hips"]), pose["carry"])
+        way = blade @ Vector((0, 1, 0))
+        # pitch above 90: the blade passed over the head
+        yaw = math.atan2(way.x, -way.y)
+        pitch = math.pi - math.asin(min(max(way.z, -1.0), 1.0))
+        rest = (rot(0, 0, math.degrees(yaw)) @ rot(math.degrees(pitch))).transposed() @ blade
+        roll = math.atan2(rest[0][2], rest[0][0])
+        out = {bone: value for bone, value in pose.items() if bone != "carry"}
+        return {**out, "blade_r": (math.degrees(math.atan2(-(at.x - base.x), at.y - base.y)), math.hypot(at.x - base.x, at.y - base.y), at.z + lost,
+                                   math.degrees(yaw), math.degrees(pitch), math.degrees(roll))}
 
     def settled(self, rest):
         """A pose of act() with the weapons turned into angles of the arms, for the actions that move the arms by themselves."""
@@ -192,7 +221,7 @@ class Mover:
             world["foot_" + side] = foot
         local = {name: world[self.parent[name]].transposed() @ turn if self.parent[name] else turn for name, turn in world.items()}
         for name, angles in arms.items():
-            if not name.startswith("blade"):
+            if not name.startswith(("blade", "carry")):
                 local[name] = rot(*angles)
         led = self.armed(hips, base, spine, arms)
         if hang:
@@ -305,7 +334,7 @@ def change(mover, name, frames, before, after, keys, steps):
 
 
 # parts far from the ground arrive later: the hips pull the trunk, the trunk pulls the arm, the arm pulls the blade
-LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2, "blade": 0.8, "blade_r": 0.8, "blade_l": 0.8}
+LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2, "blade": 0.8, "blade_r": 0.8, "blade_l": 0.8, "carry": 0.0}
 
 
 def through(points, t):

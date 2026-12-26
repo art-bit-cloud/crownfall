@@ -67,6 +67,8 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Tempestade de Foices: um giro, 16/6/22 (2,4) | Jogável |
 | Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 
+**Espadona do Guerreiro (pedido do usuário em 26/12/2026):** andando e correndo, a lâmina fica deitada no ombro direito, presa ao tronco (`carry` em `art/motion.py`), e a mão direita segura o cabo na frente. Ao frear, ela passa por cima da cabeça e cai na guarda. Os golpes são um corte de cima para baixo, um de baixo para cima e um esmagamento, com os braços esticados no tick do acerto e o corpo levado pelo peso depois. O rastro de luz sai da própria lâmina; o arco fixo dos dois primeiros golpes foi desligado (`trail = 6`). Dano, alcance e tempos não mudaram. Filme de comparação: `tools/greatsword_film.gd`.
+
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), deslize diagonal (Ninja), dobra com as foices abertas (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
 ### Equipamento visual (pedido do usuário em 25/12/2026)

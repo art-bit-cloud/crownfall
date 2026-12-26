@@ -269,9 +269,6 @@ func _drop_trails() -> void:
 func _make_trails(tint: Color) -> void:
 	_drop_trails()
 	for held: Held in _held:
-		# A staff casts; it does not cut.
-		if held.node.get_node_or_null(^"Tip") != null:
-			continue
 		var trail: BladeTrail = BladeTrail.new()
 		if trail.follow(held.node, tint, 1.5 - tint.get_luminance() * 0.8):
 			add_child(trail)
@@ -401,7 +398,8 @@ func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool 
 	_show_covered(false)
 	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
 		tip().add_child(GearMist.make(gear.mist))
-	_make_trails(tint)
+	if not gear.casts:
+		_make_trails(tint)
 	_place_weapon()
 
 

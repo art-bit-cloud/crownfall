@@ -39,3 +39,4 @@ scene_path = "res://scenes/gear/staff.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0")])
 fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1")])
 mist = 4
+casts = true
