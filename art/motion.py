@@ -67,6 +67,37 @@ class Mover:
         # how far a hand was from its place, and between the two hands on a long handle
         self.far = 0.0
         self.handle = 0.22
+        # looks for the elbow that a person could hold, instead of always the same side
+        self.natural = False
+
+    def comfort(self, side, spine, shoulder, way, far, a, b, wanted, points):
+        """The place of the elbow around the line from the shoulder to the wrist. The upper arm rolls some 70 degrees to the middle and
+        30 to the outside, and the forearm some 80 to each side: past that the elbow looks broken."""
+        out = 1 if side == "r" else -1
+        inverse = spine.transposed()
+        along = (a * a - b * b + far * far) / (2 * far)
+        high = math.sqrt(max(a * a - along * along, 0.0))
+        best = None
+        for step in range(-60, 61):
+            pole = Matrix.Rotation(math.radians(step * 3), 3, way) @ wanted
+            first = way * along + pole * high
+            second = (way * far - first).normalized()
+            first.normalize()
+            up, low = inverse @ first, inverse @ second
+            fold = low - up * low.dot(up)
+            bend = fold.length
+            swing = Vector((0, 0, -1)).rotation_difference(up)
+            roll = math.degrees(math.atan2(fold.dot(swing @ Vector((-out, 0, 0))), fold.dot(swing @ Vector((0, 1, 0)))))
+            # the turn of the fist against the hinge of the elbow, with the thumb ahead in the middle
+            hinge = first.cross(second).normalized()
+            thumb = points - second * points.dot(second)
+            twist = math.degrees(math.atan2(thumb.dot(hinge), thumb.dot(second.cross(hinge) * -1))) * out if thumb.length > 0.2 else 0.0
+            past = max(0.0, roll - 60.0, -25.0 - roll) * min(1.0, bend / 0.5)
+            wrung = max(0.0, abs(twist) - 75.0)
+            cost = 1.0 - math.cos(math.radians(step * 3)) + (past / 28.0) ** 2 + 0.5 * (wrung / 40.0) ** 2
+            if best is None or cost < best[0]:
+                best = (cost, pole)
+        return best[1]
 
     def sole(self, x, y, pitch=0.0, turn=0.0, lift=0.0):
         """Ankle and rotation of a foot that would stand with the ankle over (x, y). It tips over the heel or over the point."""
@@ -131,6 +162,8 @@ class Mover:
                 self.far = max(self.far, way.length - (a + b) * STRETCH)
             way.normalize()
             pole = square(elbow, way)
+            if self.natural:
+                pole = self.comfort(side, spine, shoulder, way, far, a, b, pole, points)
             along = (a * a - b * b + far * far) / (2 * far)
             joint = shoulder + way * along + pole * math.sqrt(max(a * a - along * along, 0.0))
             first, second = (joint - shoulder).normalized(), (shoulder + way * far - joint).normalized()
@@ -467,6 +500,16 @@ def run_arms(t, side):
     late = -out * wave(t, 0.05)
     # behind, the elbow opens out; ahead, the hand crosses to the middle
     return {"arm_" + side: (-14 + 46 * swing, (-15 + 5 * swing) * out, (16 + 8 * swing) * out), "fore_" + side: (84 + 14 * late, 0, 0), "hand_" + side: (4 * late, 0, 0)}
+
+
+def paced(t, swing, bend, wide, grip):
+    """Running with a weapon in each hand: the arms go with the legs, the elbows behind the body, and the blades low, ahead and open."""
+    found = {}
+    for side, out in (("r", 1), ("l", -1)):
+        s, late = -out * wave(t, 0.98), -out * wave(t, 0.07)
+        found.update({"arm_" + side: (-18 + swing * s, (-wide + 4 * s) * out, (10 + 6 * s) * out), "fore_" + side: (bend + 11 * late, 0, 0),
+                      "hand_" + side: (-8 + 4 * late, 0, -6 * out), "grip_" + side: (grip - 7 * late, 0, -20 * out)})
+    return found
 
 
 def blade_arm(t, running):

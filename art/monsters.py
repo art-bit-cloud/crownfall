@@ -46,7 +46,7 @@ class Beast(motion.Mover):
                 lower = (hang - upper) * 0.4
             local[name + "_0"] = motion.rot(max(-75.0, min(95.0, upper)))
             local[name + "_1"] = motion.rot(max(-60.0, min(60.0, lower)))
-        return local
+        return super().dress(local, world, hips)
 
 
 def heat(ob, bones, apart=()):

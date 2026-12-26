@@ -8,7 +8,9 @@ import os
 import sys
 import bpy
 import numpy as np
+import bmesh
 from mathutils import Euler, Matrix, Vector
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import heroes
@@ -326,14 +328,12 @@ def hero():
     joints["grip_r"] = joints["hand_r"] + Vector((-0.030, 0, -0.044))
     with open(HERO_BONES, "w", encoding="utf8") as file:
         json.dump({name: [round(v, 5) for v in at] for name, at in joints.items()}, file, indent=1)
-    kit["light"](body, [((0, 0.10), (0.05, 0.3), (1.68, 1.82)), ((0, 0.06), (0.05, 0.3), (1.36, 1.48))])
-    cloth = kit["Part"]("Cape")
-    kit["cape"](cloth)
-    sheet = cloth.build(keep=0.5)
-    move = Vector((0, -0.075, 0.06))
-    sheet.data.transform(Matrix.Translation(move))
+    # the first body only says where the joints are, because all the clips and sets were made on them
+    bpy.data.objects.remove(body)
+    body = suited(kit, "eagle", joints)
+    body.name = body.data.name = "Base"
     LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
-    arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
+    arm = rig(body, joints=joints, cape={}, extra=hero_skirt()[1])
 
     # from the photo of the owner of the game: the arms fall with their weight and the elbows point back and a little out
     left_arm = {"arm_l": (-5, 12, -8), "fore_l": (18, 0, 0)}
@@ -371,20 +371,146 @@ SETS = {
         "pad": lambda x, y, z: np.where(x > 0.47, ramp(1.525, 1.54, z), ramp(1.44, 1.51, z)) * ramp(0.17, 0.23, x) * (1 - ramp(0.64, 0.68, x)),
         "embers": 2.5,
     },
+    # From the picture of the owner of the game: eagle on the left shoulder, broken bell and crown, torn skirt.
+    "eagle": {
+        "source": ("eagle_v1", 90, 2.0, 70000, 2048, 1.55),
+        "metal": 0.5,
+        "joints": {"shoulder": (0.205, -0.01, 1.565), "elbow": (0.312, 0.0, 1.276), "wrist": (0.358, 0.07, 1.042), "hand": (0.362, 0.088, 0.965), "reach": (0, 0, 0.83),
+                   "neck": (0.135, 0.01, 1.69), "spine": (0, -0.01, 1.24), "hip": (0.115, 0.0, 1.06), "knee": (0.16, 0.03, 0.605), "ankle": (0.205, -0.03, 0.17),
+                   "gap": ((0.80, 0.325, 0.01), (0.90, 0.300, 0.01), (1.00, 0.275, 0.012), (1.10, 0.275, 0.012), (1.20, 0.225, 0.015), (1.25, 0.212, 0.018), (1.30, 0.190, 0.022), (1.40, 0.172, 0.03), (1.50, 0.165, 0.04), (1.70, 0.17, 0.05))},
+        "pad": lambda x, y, z: ramp(1.40, 1.50, z) * ramp(0.165, 0.215, x),
+        "fit": {"pad_turn": 5, "cloth": lambda ob, p, w: eagle_cloth(ob, p, w)},
+    },
 }
+# The torn cloth around the hips of the first hero: chains of two bones, on both sides of the opening at the back.
+SKIRT = ((48, 90, 128, 158, 202, 232, 270, 312), 1.00, 0.78, 0.55, (0.23, 0.13, -0.17), (0.30, 0.10, -0.21))
+
+
+def eagle_cloth(ob, p, w):
+    """The cloth is found by its red paint. It leaves the legs and hangs from the chains of the skirt, and the scarf stays with the chest."""
+    kit = sys.modules["generated_model"] if "generated_model" in sys.modules else __import__("generated_model")
+    image = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image
+    paint = kit.read(image)
+    size = paint.shape[0]
+    count = len(p)
+    uv = np.empty(len(ob.data.loops) * 2, np.float32)
+    ob.data.uv_layers.active.data.foreach_get("uv", uv)
+    uv = (uv.reshape(-1, 2) * size).astype(int) % size
+    of = np.empty(len(ob.data.loops), np.int32)
+    ob.data.loops.foreach_get("vertex_index", of)
+    c = np.zeros((count, 3))
+    c[of] = paint[uv[:, 1], uv[:, 0], :3]
+    red = (c[:, 0] > 1.6 * c[:, 1]) & (c[:, 0] > 1.4 * c[:, 2]) & (c[:, 0] > 0.07)
+    tree = KDTree(count)
+    for i, at in enumerate(p):
+        tree.insert(at, i)
+    tree.balance()
+    near = np.array([[i for _, i, _ in tree.find_n(at, 14)] for at in p])
+    share = red[near].mean(1)
+    x, y, z = p.T
+    front = (np.abs(x) < 0.105) & (y > 0.105) & (z < 1.03) & (z > 0.30)
+    # distance from the bones of the leg on that side
+    t = np.clip((1.06 - z) / 0.455, 0, 1)
+    out, ahead = np.abs(x) - (0.115 + 0.045 * t), y - 0.03 * t
+    leg, way = np.hypot(out, ahead), np.degrees(np.arctan2(out, ahead)) % 360
+    # the cloth is a shell around the thigh, farther at the back; in front and at the knee only the paint tells it from the plates
+    shell = np.where((way > 112) & (way < 225), 0.122, 0.102) + 0.018 * (z < 0.58)
+    arms = sum(np.asarray(w[bone + side]) for bone in ("arm_", "fore_", "hand_") for side in "rl")
+    free = ~front & (z < 1.0) & (z > 0.46) & (arms < 0.3) & (way < 225)
+    low = (z < 0.60) & (share < 0.25)
+    skirt = free & ~low & (((leg > shell) & (way > 30)) | ((leg > 0.08) & (share > 0.35)))
+    # no lonely points on either side
+    for _ in range(3):
+        around = skirt[near].mean(1)
+        skirt = free & np.where(skirt, around > 0.3, (around > 0.7) & ~low)
+    for name in w:
+        w[name] = np.where(skirt | front, 0, np.asarray(w[name]))
+    hang = np.clip((1.03 - z) / 0.10, 0, 1)
+    w["tabard"] = front * hang
+    w["hips"] = w["hips"] + front * (1 - hang)
+    angles, top, middle = SKIRT[0], SKIRT[1], SKIRT[2]
+    around = np.degrees(np.arctan2(x, y + 0.02)) % 360
+    fall, knee = np.clip((top - z) / 0.07, 0, 1), ramp(middle + 0.06, middle - 0.06, z)
+    w["hips"] = w["hips"] + skirt * (1 - fall)
+    for i, angle in enumerate(angles):
+        half = np.zeros(count)
+        for other, sign in ((i - 1, -1), (i + 1, 1)):
+            mine = (around - angle) * sign >= 0
+            closed = 0 <= other < len(angles) and {angle, angles[other]} != {158, 202}
+            half = np.where(mine, np.clip(1 - np.abs(around - angle) / abs(angles[other] - angle), 0, 1) if closed else ((around < 180) == (angle < 180)) * 1.0, half)
+        w["skirt%d_0" % i] = skirt * half * fall * (1 - knee)
+        w["skirt%d_1" % i] = skirt * half * fall * knee
+    # the helmet turns as one piece inside the scarf
+    trunk = w["head"] + w["spine"]
+    helmet = (z > 1.62) & (np.abs(x) < 0.125) & (share < 0.35) & ((z > 1.70) | (y > 0.07))
+    w["head"], w["spine"] = np.where(helmet, trunk, 0), np.where(helmet, 0, trunk)
+    # the skin between the cloth and the legs would stretch like gum
+    loose = skirt | front
+    cut = bmesh.new()
+    cut.from_mesh(ob.data)
+    cut.verts.ensure_lookup_table()
+    fists = arms > 0.5
+    split = lambda f, kind: 0 < sum(bool(kind[v.index]) for v in f.verts) < len(f.verts)
+    gone = [f for f in cut.faces if (min(v.co.z for v in f.verts) < 0.93 and split(f, loose)) or (max(v.co.z for v in f.verts) < 1.15 and split(f, fists))]
+    bmesh.ops.delete(cut, geom=gone, context="FACES_ONLY")
+    # crumbs that were left without a neighbour
+    seen, crumbs = set(), []
+    for start in cut.faces:
+        if start in seen:
+            continue
+        seen.add(start)
+        island, line = [start], [start]
+        while line:
+            for edge in line.pop().edges:
+                for face in edge.link_faces:
+                    if face not in seen:
+                        seen.add(face)
+                        island.append(face)
+                        line.append(face)
+        if len(island) < 40 and max(f.calc_center_median().z for f in island) < 1.05:
+            crumbs += island
+    bmesh.ops.delete(cut, geom=crumbs, context="FACES_ONLY")
+    cut.to_mesh(ob.data)
+    cut.free()
+    print("INFO cloth: %d points, front %d, helmet %d, bridges %d" % (skirt.sum(), front.sum(), helmet.sum(), len(gone)))
+    # the bell came floating in front of the chest
+    p = p.copy()
+    bell = (np.abs(x) < 0.065) & (z > 1.40) & (z < 1.56) & (y > 0.160)
+    p[bell, 1] -= 0.045
+    return p
+
+
+def hero_skirt():
+    """({chain: angle}, extra bones for rig()). Every set has the same bones; the ones without a skirt do not use them."""
+    chains, (_, extra) = monsters.skirt(SKIRT, Vector((0, -0.06, 0)), 1.0)
+    return chains, extra
+
+
+def suited(kit, name, joints):
+    """A generated body in the pose of the skeleton of the hero."""
+    data = SETS[name]
+    body = kit["load"](*data["source"])
+    kit["fit_set"](body, data["joints"], joints, data.get("tabard"), data.get("pad"), **data.get("fit", {}))
+    if "metal" in data:
+        # dark steel shows only what it reflects, and at night that is nothing
+        image = next(n.image for n in body.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "ORM" in n.image.name)
+        paint = kit["read"](image)
+        paint[:, :, 2] *= data["metal"]
+        image.pixels.foreach_set(paint.astype(np.float32).ravel())
+        image.update()
+        image.pack()
+    if "embers" in data:
+        kit["add_embers"](body, data["embers"])
+    return body
 
 
 def armor_set(name):
-    data = SETS[name]
     reset()
     kit = forge()
-    body = kit["load"](*data["source"])
     with open(HERO_BONES, encoding="utf8") as file:
         joints = {bone: Vector(at) for bone, at in json.load(file).items()}
-    kit["fit_set"](body, data["joints"], joints, data.get("tabard"), data.get("pad"), **data.get("fit", {}))
-    if "embers" in data:
-        kit["add_embers"](body, data["embers"])
-    rig(*kit["cut_pieces"](body), joints=joints, cape={})
+    body = suited(kit, name, joints)
+    rig(*kit["cut_pieces"](body), joints=joints, cape={}, extra=hero_skirt()[1])
     export("set_" + name, True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "set_%s.blend" % name))
 

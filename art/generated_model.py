@@ -84,12 +84,17 @@ def weigh(p, joints, tabard=None):
     """{bone: weight per vertex} in the generated pose. joints: right side, mirrored for the left one."""
     x, y, z = p.T
     side = np.abs(x)
-    j = {k: np.array(v, float) for k, v in joints.items()}
+    j = {k: np.array(v, float) for k, v in joints.items() if k != "gap"}
     n = len(p)
     w = {}
     # arms
     edge = j["shoulder"][0] - 0.04 + np.clip((j["shoulder"][2] - z) * 0.25, 0, 0.06) + np.clip(j["hip"][2] - z, 0, 0.2)
     arm = smooth(edge - 0.03, edge + 0.07, side) * (z > j.get("reach", j["hand"] - 0.22)[2])
+    if "gap" in joints:
+        # where the arm and the trunk are apart: (height, distance from the middle, half of the way from one to the other)
+        high, middle, half = np.array(joints["gap"], float).T
+        edge, half = np.interp(z, high, middle), np.interp(z, high, half)
+        arm = smooth(edge - half, edge + half, side) * (z > j["reach"][2])
     mirrored = np.stack([side, y, z], 1)
 
     def along(a, b):
@@ -270,13 +275,16 @@ PIECES = {"Helm": ("head",), "Chest": ("spine", "arm_r", "arm_l"), "Arms": ("for
           "Belt": ("hips", "tabard"), "Legs": ("leg_r", "shin_r", "foot_r", "leg_l", "shin_l", "foot_l")}
 
 
-def fit_set(ob, joints, onto, tabard=None, pad=None, pad_turn=30, fingers=(70, 60), hand_turn=(0, 0, 0), toes=8):
+def fit_set(ob, joints, onto, tabard=None, pad=None, pad_turn=30, fingers=(70, 60), hand_turn=(0, 0, 0), toes=8, cloth=None):
     """Puts the body on the joints of the hero, so that every set shares one skeleton.
     joints: where they are in the generated body, right side. onto: the joints of the hero, as stand() returned them.
-    pad: function(side, y, z) with the share of the shoulder plate, which turns as one stiff piece."""
+    pad: function(side, y, z) with the share of the shoulder plate, which turns as one stiff piece.
+    cloth: function(ob, points, weights) that changes the weights, for bodies with a skirt. Its bones start with "skirt"."""
     p = coords(ob)
     w = weigh(p, joints, tabard)
-    j = {k: Vector(v) for k, v in joints.items() if len(v) == 3}
+    if cloth:
+        p = cloth(ob, p, w)
+    j = {k: Vector(v) for k, v in joints.items() if len(v) == 3 and k != "gap"}
     o = {k: Vector(v) for k, v in onto.items()}
     pads = {}
     if pad:
@@ -299,8 +307,9 @@ def fit_set(ob, joints, onto, tabard=None, pad=None, pad_turn=30, fingers=(70, 6
     middle = Vector((0, j["hip"].y, j["hip"].z))
     for name, old, new in (("hips", middle, o["hips"]), ("spine", j["spine"], o["spine"]), ("head", Vector((0, j["neck"].y, j["neck"].z)), o["head"])):
         put(name, still, old, new)
-    if "tabard" in w:
-        put("tabard", still, middle, o["hips"])
+    for name in w:
+        if name.startswith(("tabard", "skirt")):
+            put(name, still, middle, o["hips"])
     for s, sign in (("r", 1), ("l", -1)):
         m = {k: Vector((v.x * sign, v.y, v.z)) for k, v in j.items()}
         old, new = m["elbow"] - m["shoulder"], o["fore_" + s] - o["arm_" + s]
@@ -350,7 +359,7 @@ def cut_pieces(ob, prefix=""):
     share = {piece: np.zeros(len(ob.data.vertices)) for piece in PIECES}
     for v in ob.data.vertices:
         for g in v.groups:
-            share[owner[names[g.group]]][v.index] += g.weight
+            share[owner.get(names[g.group], "Belt")][v.index] += g.weight
     # the light at a cut has to be the one of the whole body, or the cut shows
     normals = np.empty(len(ob.data.loops) * 3, np.float32)
     ob.data.corner_normals.foreach_get("vector", normals)

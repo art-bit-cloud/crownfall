@@ -196,6 +196,7 @@ def build(mm, name):
     motion.HEEL, motion.BALL = data["sole"][0] * k, data["sole"][1] * k
     mover = monsters.Beast(arm)
     mover.chains, mover.size = chains, leg / LEG
+    mover.natural = True
     print("INFO %s: %.3f of the leg of the hero" % (name, mover.size))
     return mover, arm, body
 
@@ -398,12 +399,10 @@ def ninja(mm):
 
     def walking(t):
         s = motion.wave(t, 0.06)
-        return {"blade_r": (-40 - 4 * s, 0.36, 0.90 + 0.01 * s, 4, -16 + 3 * s, 0), "blade_l": (40 - 4 * s, 0.36, 0.90 - 0.01 * s, -4, -16 - 3 * s, 0)}
+        return {"blade_r": (-52 - 12 * s, 0.33, 0.97 + 0.02 * s, -10, -14 + 4 * s, 0), "blade_l": (52 - 12 * s, 0.33, 0.97 - 0.02 * s, 10, -14 - 4 * s, 0)}
 
     def running(t):
-        # both blades trail behind
-        s = motion.wave(t, 0.1)
-        return {"blade_r": (-118 - 10 * s, 0.36, 0.98 + 0.03 * s, -168, 8 + 5 * s, 0), "blade_l": (118 - 10 * s, 0.36, 0.98 - 0.03 * s, 168, 8 - 5 * s, 0)}
+        return motion.paced(t, 34, 64, 16, -42)
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -492,11 +491,10 @@ def reaper(mm):
 
     def walking(t):
         s = motion.wave(t, 0.06)
-        return {"blade_r": (-62 - 4 * s, 0.38, 0.92 + 0.01 * s, -12, 2 + 4 * s, 10), "blade_l": (62 - 4 * s, 0.38, 0.92 - 0.01 * s, 12, 2 - 4 * s, -10)}
+        return {"blade_r": (-60 - 9 * s, 0.38, 1.00 + 0.02 * s, -12, 2 + 4 * s, 10), "blade_l": (60 - 9 * s, 0.38, 1.00 - 0.02 * s, 12, 2 - 4 * s, -10)}
 
     def running(t):
-        s = motion.wave(t, 0.1)
-        return {"blade_r": (-106 - 12 * s, 0.42, 1.00 + 0.03 * s, -150, 4 + 6 * s, 30), "blade_l": (106 - 12 * s, 0.42, 1.00 - 0.03 * s, 150, 4 - 6 * s, -30)}
+        return motion.paced(t, 25, 56, 21, -38)
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -544,8 +542,8 @@ def reaper(mm):
 
 def warrior(mm, arm, body, loose, reach, raised):
     """The first hero, now with a sword as long as himself: both hands on the handle, and the whole body behind each blow."""
-    mover = motion.Mover(arm)
-    mover.size = 1.0
+    mover = monsters.Beast(arm)
+    mover.chains = mm.hero_skirt()[0]
     mover.handle = 0.24
     act = motion.act
     ready = ((0.0, 0.0, 0.085), (0.016, 0.010), (-4, 0, -8, -9, 0, -14), (6, 0, 8, 4), {"r": (0.200, -0.200, -34, 22), "l": (-0.185, 0.130, 8, 12)})

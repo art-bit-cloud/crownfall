@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwfpxequ40u83"
-path="res://.godot/imported/hero_ORM_01a2ae3a-66ff-79f0-aef8-fa132a5dc7f6.jpg-0fe4c29ec79b8a752b86f75db7fe7437.ctex"
+uid="uid://ckftxvh3cbaxr"
+path="res://.godot/imported/hero_Color_01a2b12f-618b-75f1-9e55-7f9939ccade2.png-42b8e84c3153f9b3e2da4db9a7920e02.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "996826e65838623b79edf25683197eab"
+"md5": "2a82bd75d2ca0cb18024fa14856e4b0c"
 }
 
 [deps]
 
-source_file="res://assets/models/hero_ORM_01a2ae3a-66ff-79f0-aef8-fa132a5dc7f6.jpg"
-dest_files=["res://.godot/imported/hero_ORM_01a2ae3a-66ff-79f0-aef8-fa132a5dc7f6.jpg-0fe4c29ec79b8a752b86f75db7fe7437.ctex"]
+source_file="res://assets/models/hero_Color_01a2b12f-618b-75f1-9e55-7f9939ccade2.png"
+dest_files=["res://.godot/imported/hero_Color_01a2b12f-618b-75f1-9e55-7f9939ccade2.png-42b8e84c3153f9b3e2da4db9a7920e02.ctex"]
 
 [params]
 

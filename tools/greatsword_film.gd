@@ -1,6 +1,6 @@
 extends SceneTree
-## Films the Guerreiro with the great sword through the camera of the game (left) and from ahead (right).
-## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/greatsword_film.gd -- "ANTES" [stills]
+## Films a class (the Guerreiro if none is asked) through the camera of the game (left) and from ahead (right).
+## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/greatsword_film.gd -- "ANTES" [stills] [dress=res://assets/models/set_lava.glb] [class=2]
 ## stills: saves a picture of both views each 2 ticks of the blows and each 6 of the steps in build/captures/gs_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -118,6 +118,12 @@ func _run() -> void:
 	_hero.reset_physics_interpolation()
 	(_hero.get("visual") as Node3D).rotation.y = PI / 2.0
 	await _go(20)
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("dress="):
+			(_hero.get("visual") as Node3D).call("dress", option.trim_prefix("dress="))
+		elif option.begins_with("class="):
+			_hero.call("become", root.get_node("Session").get("CLASSES")[int(option.trim_prefix("class="))])
+			await _go(10)
 	if not _hero.get("is_armed"):
 		_hero.call("_toggle_stance")
 	await _go(60)
