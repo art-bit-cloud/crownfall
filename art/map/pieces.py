@@ -341,11 +341,19 @@ def gate():
     export("gate", [frame, door], 2048)
 
 
+def crown(o):
+    """The fallen crown of the lobby, 10 m wide."""
+    lighten(o, 90000)
+    ground(o, 0.0, 10.0, 0)
+    o.name = "a"
+    return [o]
+
+
 GRAVE_CUTS = [-0.25, -0.108, -0.04, 0.128, 0.298]
 COLOSSUS_CUTS = [-0.13, 0.215]
 TRIPO_PIECES = {
     "arch": whole(16000, 2, 6.4, 0.1), "mausoleum": whole(20000, 2, 9.0, 0.05), "throne": whole(24000, 0, 7.6, 0.02),
-    "graves": graves, "colossus": colossus,
+    "graves": graves, "colossus": colossus, "lobby_crown": crown,
 }
 
 if __name__ == "__main__":
