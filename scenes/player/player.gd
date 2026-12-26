@@ -249,7 +249,7 @@ func _toggle_stance() -> void:
 	is_armed = not is_armed
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
-	if hero.shows_weapon:
+	if hero.id != &"fighter":
 		effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
 
 
@@ -398,11 +398,19 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 func _draw_trail() -> void:
 	match _attack.trail:
 		AttackData.Trail.SLASH:
-			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2)
+			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.PUNCH:
-			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2)
+			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.QUAKE:
-			effects.quake(global_position + _direction * 0.55, _attack.radius, &"brute_slam")
+			effects.quake(global_position + _direction * 0.55, _attack.radius, &"brute_slam", hero.trail_color)
+		AttackData.Trail.CRASH:
+			effects.crash(global_position + _direction * 2.1, _direction)
+		AttackData.Trail.CROSS:
+			for turned: bool in [false, true]:
+				effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, turned, false, hero.trail_color)
+		AttackData.Trail.BOLT:
+			var point: Node3D = visual.tip()
+			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, _attack.radius, hero.trail_color)
 
 
 func _strike() -> void:
@@ -651,7 +659,12 @@ func _on_stats_changed() -> void:
 func _dress() -> void:
 	var weapon: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
 	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
+	var look: GearData = Session.weapon_look(hero)
+	if look != null:
+		visual.hold_gear(look, hero.id, weapon.rarity, Session.shows_gear_effects)
+	else:
+		visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
+	visual.wear_wings(Session.shown_wings(), hero.id, Session.shows_gear_effects)
 	visual.wear(armor.rarity if armor != null else -1)
 
 

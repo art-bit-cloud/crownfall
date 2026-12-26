@@ -335,19 +335,15 @@ def hero():
     LEG[:] = [joints["leg_r"].z, (joints["leg_r"] - joints["shin_r"]).length, (joints["shin_r"] - joints["foot_r"]).length, joints["foot_r"].z]
     arm = rig(body, sheet, joints=joints, cape={name: at + move for name, at in kit["cape_bones"]().items()})
 
-    # from the photo of the owner of the game: the arms fall with their weight, the elbows point back and a little out, the fists
-    # beside the thighs, the blade low across the legs and the right foot in front
+    # from the photo of the owner of the game: the arms fall with their weight and the elbows point back and a little out
     left_arm = {"arm_l": (-5, 12, -8), "fore_l": (18, 0, 0)}
-    guard = {"arm_r": (0, -15, 8), "fore_r": rolled(18, 28), "hand_r": rolled(-14, 40), "grip_r": (-20, 0, -6), **left_arm}
     # the sword on the back and both arms down
     loose = {"arm_r": (-5, -12, 8), "fore_r": (18, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0), **left_arm}
     # the right hand goes over the left shoulder, where the grip is
     reach = {"spine": (2, 0, 18), "head": (8, 0, 22), "arm_r": (110, 0, 88), "fore_r": (28, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0), "arm_l": (-10, -16, 0), "fore_l": (24, 0, 0)}
     raised = {"spine": (2, 0, 6), "head": (2, 0, 4), "arm_r": (140, 6, 24), "fore_r": (40, 0, 0), "hand_r": (0, 0, 0), "grip_r": (0, 0, 0)}
     flat = {"spine": (0, 0, 0), "head": (0, 0, 0)}
-    motion.hero(arm, guard, loose, {0: {**loose, **flat}, 8: reach, 13: raised, 22: {**guard, **flat}}, {0: {**guard, **flat}, 9: raised, 15: reach, 26: {**loose, **flat}})
-    motion.blows(arm, guard, loose)
-    roll(arm, body, guard)
+    heroes.warrior(sys.modules[__name__], arm, body, loose, reach, raised)
     arm.animation_data.action = None
     kit["cut_pieces"](body)
     export("hero", True)
@@ -741,6 +737,7 @@ BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overse
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
+BUILDS["fists"] = lambda: heroes.glove(sys.modules[__name__])
 BUILDS["gauntlet"] = lambda: heroes.gauntlet(sys.modules[__name__])
 for item in heroes.ALL:
     BUILDS[item] = lambda item=item: champion(item)

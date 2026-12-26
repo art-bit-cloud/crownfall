@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gear/gear_mount.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_fit.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/gear/wings_crystal.png" id="4"]
+
+[sub_resource type="Resource" id="mount_0"]
+script = ExtResource("2")
+bone = &"spine"
+
+[sub_resource type="Resource" id="fit_0"]
+script = ExtResource("3")
+hero = &"warrior"
+offset = Vector3(0, 1.52, 0.26)
+turn_deg = Vector3(0, 0, 0)
+size = 1.120
+
+[sub_resource type="Resource" id="fit_1"]
+script = ExtResource("3")
+hero = &"fighter"
+offset = Vector3(0, 1.42, 0.13)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+
+[sub_resource type="Resource" id="fit_2"]
+script = ExtResource("3")
+hero = &"ninja"
+offset = Vector3(0, 1.3699999999999999, 0.13)
+turn_deg = Vector3(0, 0, 0)
+size = 0.950
+
+[sub_resource type="Resource" id="fit_3"]
+script = ExtResource("3")
+hero = &"reaper"
+offset = Vector3(0, 1.44, 0.15)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+
+[sub_resource type="Resource" id="fit_4"]
+script = ExtResource("3")
+hero = &"necromancer"
+offset = Vector3(0, 1.42, 0.13)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+
+[resource]
+script = ExtResource("1")
+id = &"wings_crystal"
+name_key = &"GEAR_WINGS_CRYSTAL"
+about_key = &"GEAR_WINGS_CRYSTAL_ABOUT"
+kind = 1
+icon = ExtResource("4")
+scene_path = "res://scenes/gear/wings_crystal.tscn"
+mounts = Array[ExtResource("2")]([SubResource("mount_0")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4")])
+mist = 3

@@ -1,0 +1,22 @@
+CROWNFALL   /   Equipamentos
+Godot 4   •   GLB   •   PBR   •   Y para cima
+
+Copie Armas e Asas para a pasta do jogo. Instancie o GLB sob um BoneAttachment3D vinculado ao osso da mão ou da coluna. Ajuste a rotação local conforme o esqueleto. D indica direita e E indica esquerda. Os modelos espelhados já têm a geometria invertida, então mantenha a escala positiva.
+
+As armas giram pelo cabo e as manoplas pelo punho. As manoplas são peças rígidas de punho fechado. Oculte a mão original se atravessar a malha. Para a espada de duas mãos, prenda a arma à mão dominante e alinhe a outra mão pela animação ou por IK.
+
+Cada par de asas é um único objeto com origem no encaixe central. Oriente o ornamento para fora das costas. As peças não têm rig, animação ou colisão de combate.
+
+As alturas são sugestões para um herói de 1,80 m. Se o personagem mede 1 m no jogo, comece com escala uniforme de 0,56 nos equipamentos. A prévia usa escalas independentes para facilitar a comparação dos detalhes.
+
+Cajado_Necromante   8980 triângulos   1.95 m
+Espada_Ruina_dos_Reis   5130 triângulos   2.14 m
+Foice_Ceifador_D   6350 triângulos   0.94 m
+Foice_Ceifador_E   6350 triângulos   0.94 m
+Katana_Ninja_D   4074 triângulos   1.16 m
+Katana_Ninja_E   4074 triângulos   1.16 m
+Manopla_Lutador_D   8822 triângulos   0.39 m
+Manopla_Lutador_E   8822 triângulos   0.39 m
+Asas_Anjo_Caido   17328 triângulos   1.87 m
+Asas_Cristal   12371 triângulos   1.77 m
+Asas_Esqueleticas   11084 triângulos   1.91 m

@@ -23,37 +23,46 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Box" type="VBoxContainer" parent="Center"]
+[node name="Sides" type="HBoxContainer" parent="Center"]
+theme_override_constants/separation = 36
+
+[node name="Looks" type="VBoxContainer" parent="Center/Sides"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Box" type="VBoxContainer" parent="Center/Sides"]
 theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="Center/Box"]
+[node name="Title" type="Label" parent="Center/Sides/Box"]
 theme_override_font_sizes/font_size = 48
 text = "INVENTORY"
 horizontal_alignment = 1
 
-[node name="Stats" type="Label" parent="Center/Box"]
+[node name="Stats" type="Label" parent="Center/Sides/Box"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 
-[node name="Equipped" type="HBoxContainer" parent="Center/Box"]
+[node name="Equipped" type="HBoxContainer" parent="Center/Sides/Box"]
 unique_name_in_owner = true
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="BagTitle" type="Label" parent="Center/Box"]
+[node name="BagTitle" type="Label" parent="Center/Sides/Box"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 
-[node name="Bag" type="GridContainer" parent="Center/Box"]
+[node name="Bag" type="GridContainer" parent="Center/Sides/Box"]
 unique_name_in_owner = true
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="Story" type="Label" parent="Center/Box"]
+[node name="Story" type="Label" parent="Center/Sides/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1200, 40)
 theme_override_font_sizes/font_size = 26
@@ -61,17 +70,17 @@ theme_override_colors/font_color = Color(0.8, 0.8, 0.76, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Buttons" type="HBoxContainer" parent="Center/Box"]
+[node name="Buttons" type="HBoxContainer" parent="Center/Sides/Box"]
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="BestButton" type="Button" parent="Center/Box/Buttons"]
+[node name="BestButton" type="Button" parent="Center/Sides/Box/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 72)
 theme_override_font_sizes/font_size = 30
 text = "EQUIP_BEST"
 
-[node name="CloseButton" type="Button" parent="Center/Box/Buttons"]
+[node name="CloseButton" type="Button" parent="Center/Sides/Box/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 72)
 theme_override_font_sizes/font_size = 30

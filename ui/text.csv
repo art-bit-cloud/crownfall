@@ -17,13 +17,13 @@ CANCEL,Cancelar
 HINT_SELECT,Selecionar
 HINT_BACK,Voltar
 CLASS_WARRIOR,Guerreiro
-CLASS_WARRIOR_ABOUT,"Espada longa e armadura. Golpes largos que acertam o bando inteiro."
+CLASS_WARRIOR_ABOUT,Espada colossal de duas mãos. Golpes lentos que derrubam o bando inteiro.
 CLASS_FIGHTER,Lutador
-CLASS_FIGHTER_ABOUT,"Punhos e pés. Encosta no inimigo e não para: jab, direto, gancho e chute."
+CLASS_FIGHTER_ABOUT,"Manoplas de ferro. Encosta no inimigo e não para: jab, direto, gancho e chute."
 CLASS_NINJA,Ninja
-CLASS_NINJA_ABOUT,"Duas adagas, golpes curtos e muito rápidos."
+CLASS_NINJA_ABOUT,"Duas katanas, uma em cada mão. Cortes curtos, alternados e muito rápidos."
 CLASS_REAPER,Ceifador
-CLASS_REAPER_ABOUT,"Uma foice pesada, lenta e cercada por uma aura. Cada golpe conta."
+CLASS_REAPER_ABOUT,Duas foices que giram em volta do corpo. Cortes largos que alcançam todo mundo.
 CLASS_TITLE,Escolha a sua classe
 CLASS_SOON,em breve
 CLASS_NOT_READY,Indisponível: ainda está sendo criado
@@ -286,3 +286,113 @@ ITEM_GAUNTLET_LEGENDARY_4,Selo do Último Edito
 ITEM_GAUNTLET_LEGENDARY_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
 ITEM_GAUNTLET_LEGENDARY_5,Pacto de Cinzamar
 ITEM_GAUNTLET_LEGENDARY_5_STORY,Os senhores do mar apertaram estas mãos e afundaram o reino.
+ITEM_KATANA_COMMON_1,Dentes da Ronda
+ITEM_KATANA_COMMON_1_STORY,O vigia cortava com elas as cordas dos sinos falsos.
+ITEM_KATANA_COMMON_2,Par do Bambuzal
+ITEM_KATANA_COMMON_2_STORY,Aprenderam o fio cortando varas no quintal de um mestre pobre.
+ITEM_KATANA_COMMON_3,Lâminas do Beco
+ITEM_KATANA_COMMON_3_STORY,Foram trocadas por três noites de abrigo.
+ITEM_KATANA_COMMON_4,Irmãs de Aprendiz
+ITEM_KATANA_COMMON_4_STORY,Uma saiu torta da forja. A outra aprendeu a compensar.
+ITEM_KATANA_COMMON_5,Fios da Colheita
+ITEM_KATANA_COMMON_5_STORY,Antes da guerra só conheciam arroz e chuva.
+ITEM_KATANA_RARE_1,Garças do Lago
+ITEM_KATANA_RARE_1_STORY,"Batem as duas juntas, como asas sobre a água."
+ITEM_KATANA_RARE_2,Sussurros de Varda
+ITEM_KATANA_RARE_2_STORY,A capitã só as sacava quando já não havia conversa.
+ITEM_KATANA_RARE_3,Fitas do Paço
+ITEM_KATANA_RARE_3_STORY,A dançarina da corte nunca explicou o corte nos véus.
+ITEM_KATANA_RARE_4,Passo de Névoa
+ITEM_KATANA_RARE_4_STORY,Quem as ouviu disse que ouviu apenas o vento.
+ITEM_KATANA_RARE_5,Geada de Vidrália
+ITEM_KATANA_RARE_5_STORY,O aço claro embaça quando alguém mente por perto.
+ITEM_KATANA_EPIC_1,Duas Luas Rubras
+ITEM_KATANA_EPIC_1_STORY,Só foram vistas inteiras em noites de eclipse.
+ITEM_KATANA_EPIC_2,Juramento Partido
+ITEM_KATANA_EPIC_2_STORY,Dois irmãos ficaram cada um com metade da promessa.
+ITEM_KATANA_EPIC_3,Corte de Miraval
+ITEM_KATANA_EPIC_3_STORY,O duelo acabou antes que a folha tocasse o chão.
+ITEM_KATANA_EPIC_4,Vésperas Gêmeas
+ITEM_KATANA_EPIC_4_STORY,Uma avisou o rei. A outra não esperou a resposta.
+ITEM_KATANA_EPIC_5,Seda do Cadafalso
+ITEM_KATANA_EPIC_5_STORY,O laço vermelho do cabo já foi uma corda.
+ITEM_KATANA_LEGENDARY_1,Fome e Silêncio
+ITEM_KATANA_LEGENDARY_1_STORY,O reino conheceu as duas no mesmo inverno.
+ITEM_KATANA_LEGENDARY_2,Última Alvorada
+ITEM_KATANA_LEGENDARY_2_STORY,A soberana as cruzou na porta e ninguém mais passou.
+ITEM_KATANA_LEGENDARY_3,Luto Carmesim
+ITEM_KATANA_LEGENDARY_3_STORY,Cada volta do cabo guarda o nome de um estandarte caído.
+ITEM_KATANA_LEGENDARY_4,Edito das Sombras
+ITEM_KATANA_LEGENDARY_4_STORY,A ordem foi assinada com dois riscos na parede do trono.
+ITEM_KATANA_LEGENDARY_5,Marés de Cinzamar
+ITEM_KATANA_LEGENDARY_5_STORY,Entram como a onda e saem levando o que restou.
+ITEM_SCYTHE_COMMON_1,Foices do Joio
+ITEM_SCYTHE_COMMON_1_STORY,Limparam muito campo antes de limpar estradas.
+ITEM_SCYTHE_COMMON_2,Ganchos do Celeiro
+ITEM_SCYTHE_COMMON_2_STORY,O dono as pendurava onde as crianças não alcançassem.
+ITEM_SCYTHE_COMMON_3,Par do Coveiro
+ITEM_SCYTHE_COMMON_3_STORY,Abriam o mato até a cova e fechavam o caminho na volta.
+ITEM_SCYTHE_COMMON_4,Curvas da Ronda
+ITEM_SCYTHE_COMMON_4_STORY,Um ferreiro sem espadas entregou o que tinha.
+ITEM_SCYTHE_COMMON_5,Colheita Magra
+ITEM_SCYTHE_COMMON_5_STORY,O cabo ainda tem marcas de um ano sem trigo.
+ITEM_SCYTHE_RARE_1,Asas de Corvo
+ITEM_SCYTHE_RARE_1_STORY,Os pássaros se calam quando as duas se levantam.
+ITEM_SCYTHE_RARE_2,Volta de Varda
+ITEM_SCYTHE_RARE_2_STORY,A capitã mandou formar um círculo e ficou no meio dele.
+ITEM_SCYTHE_RARE_3,Luar do Paço
+ITEM_SCYTHE_RARE_3_STORY,O jardineiro real sumiu na noite em que as poliu.
+ITEM_SCYTHE_RARE_4,Maré Curva
+ITEM_SCYTHE_RARE_4_STORY,Puxam de volta tudo o que tenta fugir.
+ITEM_SCYTHE_RARE_5,Meia-Lua de Vidrália
+ITEM_SCYTHE_RARE_5_STORY,A curva foi copiada da sombra de uma torre caída.
+ITEM_SCYTHE_EPIC_1,Ceia dos Corvos
+ITEM_SCYTHE_EPIC_1_STORY,"Onde elas passam, a mesa fica posta."
+ITEM_SCYTHE_EPIC_2,Dízimo do Patíbulo
+ITEM_SCYTHE_EPIC_2_STORY,O carrasco cobrava uma alma em cada dez.
+ITEM_SCYTHE_EPIC_3,Colheita de Miraval
+ITEM_SCYTHE_EPIC_3_STORY,"O campo ficou limpo, e ninguém quis plantar de novo."
+ITEM_SCYTHE_EPIC_4,Sinos da Véspera
+ITEM_SCYTHE_EPIC_4_STORY,As duas lâminas soam uma hora antes do fim.
+ITEM_SCYTHE_EPIC_5,Brasas do Cadafalso
+ITEM_SCYTHE_EPIC_5_STORY,As rachaduras acendem quando sentem medo por perto.
+ITEM_SCYTHE_LEGENDARY_1,Inverno do Povo
+ITEM_SCYTHE_LEGENDARY_1_STORY,Colheram o rei quando já não havia mais nada a colher.
+ITEM_SCYTHE_LEGENDARY_2,Aurora Ceifada
+ITEM_SCYTHE_LEGENDARY_2_STORY,A soberana pediu mais um dia e recebeu meia volta.
+ITEM_SCYTHE_LEGENDARY_3,Luto da Terra
+ITEM_SCYTHE_LEGENDARY_3_STORY,O chão se abre um pouco para receber cada golpe.
+ITEM_SCYTHE_LEGENDARY_4,Edito da Cova
+ITEM_SCYTHE_LEGENDARY_4_STORY,"Está escrito na lâmina, e ninguém leu até o fim."
+ITEM_SCYTHE_LEGENDARY_5,Pacto do Abismo
+ITEM_SCYTHE_LEGENDARY_5_STORY,O fogo nas frestas é a parte do acordo que falta pagar.
+CLASS_NECROMANCER,Necromante
+SKILL_TWIRL,Redemoinho
+SKILL_HARVEST,Tempestade de Foices
+GEAR_RUIN,Ruína dos Reis
+GEAR_RUIN_ABOUT,Espada colossal de duas mãos.
+GEAR_KATANA,Katanas Gêmeas
+GEAR_KATANA_ABOUT,Uma em cada mão.
+GEAR_SCYTHE,Foices do Abismo
+GEAR_SCYTHE_ABOUT,Uma em cada mão.
+GEAR_FISTS,Manoplas do Leão
+GEAR_FISTS_ABOUT,Ferro da ponta dos dedos ao punho.
+GEAR_STAFF,Cajado do Sepulcro
+GEAR_STAFF_ABOUT,A magia sai do cristal da ponta.
+GEAR_WINGS_FALLEN,Anjo Caído
+GEAR_WINGS_FALLEN_ABOUT,Asas negras que deixam penas pelo caminho.
+GEAR_WINGS_BONE,Esqueléticas
+GEAR_WINGS_BONE_ABOUT,Ossos envoltos em névoa.
+GEAR_WINGS_CRYSTAL,Cristal
+GEAR_WINGS_CRYSTAL_ABOUT,Lascas que guardam a luz azul.
+LOOK_TITLE,Aparência
+LOOK_WEAPON,Visual da arma
+LOOK_PLAIN_ITEM,Arma equipada
+LOOK_PLAIN_FISTS,Mãos livres
+SLOT_WINGS,Asas
+WINGS_NONE,Sem asas
+WINGS_HIDE,Ocultar asas: %s
+GEAR_EFFECTS,Efeitos: %s
+YES,sim
+NO,não
+CLASS_NECROMANCER_ABOUT,Um cajado e a energia verde dos mortos. Ataca de longe.

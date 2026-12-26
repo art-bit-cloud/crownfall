@@ -64,6 +64,9 @@ class Mover:
         self.parent = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
         self.high = self.at["foot_r"].z
         self.short = []
+        # how far a hand was from its place, and between the two hands on a long handle
+        self.far = 0.0
+        self.handle = 0.22
 
     def sole(self, x, y, pitch=0.0, turn=0.0, lift=0.0):
         """Ankle and rotation of a foot that would stand with the ankle over (x, y). It tips over the heel or over the point."""
@@ -98,6 +101,88 @@ class Mover:
             return frame(now.normalized(), hinge) @ frame(rest, side_rest).transposed()
         return turned(thigh, shin, knee - hip), turned(shin, foot, hip + way * far - knee)
 
+    def grip(self, side):
+        """From the wrist to the middle of the closed fist."""
+        name = "grip_" + side
+        if name in self.at:
+            return self.at[name] - self.at["hand_" + side]
+        other = self.at["grip_r"] - self.at["hand_r"]
+        return Vector((-other.x, other.y, other.z))
+
+    def hold(self, side, spine, chest, at, blade, elbow, bend=48.0):
+        """The arm that takes the fist to a place in the world. blade: rotation of the weapon, that points ahead in the rest.
+        elbow: where it opens to. The wrist turns up to some degrees and the rest is the weapon turning inside the fist."""
+        out = 1 if side == "r" else -1
+        arm, fore, hand = ("%s_%s" % (part, side) for part in ("arm", "fore", "hand"))
+        frame = lambda down, across: Matrix((across, down, across.cross(down))).transposed()
+        square = lambda v, to: (v - to * v.dot(to)).normalized()
+        up = STRAIGHT.get(arm, IDENTITY) @ (self.at[fore] - self.at[arm])
+        down = STRAIGHT.get(fore, IDENTITY) @ (self.at[hand] - self.at[fore])
+        palm = STRAIGHT.get(hand, IDENTITY) @ self.grip(side)
+        a, b = up.length, down.length
+        shoulder = chest + spine @ (self.at[arm] - self.at["spine"])
+        across = Vector((1, 0, 0))
+        points = blade @ Vector((0, 1, 0))
+        wrist = at.copy()
+        for _ in range(6):
+            way = wrist - shoulder
+            far = min(max(way.length, abs(a - b) + 0.03), (a + b) * STRETCH)
+            if way.length > (a + b) * STRETCH:
+                self.far = max(self.far, way.length - (a + b) * STRETCH)
+            way.normalize()
+            pole = square(elbow, way)
+            along = (a * a - b * b + far * far) / (2 * far)
+            joint = shoulder + way * along + pole * math.sqrt(max(a * a - along * along, 0.0))
+            first, second = (joint - shoulder).normalized(), (shoulder + way * far - joint).normalized()
+            hinge = first.cross(second).normalized()
+            over = frame(first, hinge) @ frame(up.normalized(), square(across, up.normalized())).transposed()
+            under = frame(second, hinge) @ frame(down.normalized(), square(across, down.normalized())).transposed()
+            # the fist around the handle, with the knuckles as near as possible to the way of the forearm
+            ahead = square(second, points)
+            fist = Matrix((points.cross(-ahead), points, -ahead)).transposed()
+            # the forearm rolls most of the way and the wrist does the rest
+            local = (under.transposed() @ fist).to_quaternion()
+            axis = down.normalized()
+            twist = 2 * math.atan2(Vector((local.x, local.y, local.z)).dot(axis), local.w)
+            twist = (twist + math.pi) % TAU - math.pi
+            under = under @ Matrix.Rotation(twist * 0.75, 3, axis)
+            local = (under.transposed() @ fist).to_quaternion()
+            if local.w < 0:
+                local.negate()
+            share = min(1.0, math.radians(bend) / max(local.angle, 1e-4))
+            fist = under @ IDENTITY.to_quaternion().slerp(local, share).to_matrix()
+            wrist = at - fist @ palm
+        return {arm: spine.transposed() @ over, fore: over.transposed() @ under, hand: under.transposed() @ fist, "grip_" + side: fist.transposed() @ blade}
+
+    def armed(self, hips, base, spine, arms):
+        """Arms led by the weapons. arms may have "blade_r" and "blade_l", or "blade" for both hands on one handle:
+        (around the body to the left, meters from its axis, height, yaw to the left, pitch up, roll that takes the edge to the left)."""
+        found = {}
+        chest = base + hips @ (self.at["spine"] - self.at["hips"])
+        lost = self.at["hips"].z - base.z
+        for name, sides in (("blade", "rl"), ("blade_r", "r"), ("blade_l", "l")):
+            if name not in arms:
+                continue
+            around, far, high, yaw, pitch, roll = arms[name]
+            turn = math.radians(around)
+            at = Vector((base.x - math.sin(turn) * far, base.y + math.cos(turn) * far, high - lost))
+            blade = rot(0, 0, yaw) @ rot(pitch) @ rot(0, roll)
+            for side in sides:
+                out = 1 if side == "r" else -1
+                place = at - blade @ Vector((0, self.handle, 0)) if name == "blade" and side == "l" else at
+                elbow = rot(0, 0, math.degrees(math.atan2(-spine[0][1], spine[1][1]))) @ Vector((0.75 * out, -0.45, -0.6))
+                found.update(self.hold(side, spine, chest, place, blade, elbow))
+        return found
+
+    def settled(self, rest):
+        """A pose of act() with the weapons turned into angles of the arms, for the actions that move the arms by themselves."""
+        hips = rot(*rest["hips"])
+        spine = hips @ rot(*rest["spine"])
+        side, front, lost = rest["base"]
+        found = self.armed(hips, self.at["hips"] + Vector((side, front, -lost)), spine, rest)
+        plain = {bone: value for bone, value in rest.items() if not bone.startswith("blade")}
+        return {**plain, **{bone: tuple(math.degrees(a) for a in turn.to_euler()) for bone, turn in found.items()}}
+
     def pose(self, hips, base, spine, head, feet, arms, hang=0.0):
         """hips, spine and head: rotations in the world. feet: {side: (ankle, rotation, knee out)}. arms: {bone: degrees from its parent}.
         hang: how much the arms ignore the trunk and hang straight down."""
@@ -107,11 +192,15 @@ class Mover:
             world["foot_" + side] = foot
         local = {name: world[self.parent[name]].transposed() @ turn if self.parent[name] else turn for name, turn in world.items()}
         for name, angles in arms.items():
-            local[name] = rot(*angles)
+            if not name.startswith("blade"):
+                local[name] = rot(*angles)
+        led = self.armed(hips, base, spine, arms)
         if hang:
             free = spine.to_quaternion().inverted().slerp(IDENTITY.to_quaternion(), 1 - hang).to_matrix()
             for name in ("arm_r", "arm_l"):
-                local[name] = free @ local[name]
+                if name in local:
+                    local[name] = free @ local[name]
+        local.update(led)
         return self.dress(local, world, hips), base - self.at["hips"]
 
     def dress(self, local, world, hips):
@@ -129,6 +218,7 @@ class Mover:
         arm.animation_data.action = action
         last = {}
         self.short = []
+        self.far = 0.0
         for frame in range(frames + 1):
             local, shift = poses(frame / frames % 1.0 if loop else frame)
             for bone in arm.pose.bones:
@@ -146,7 +236,7 @@ class Mover:
         for bone in arm.pose.bones:
             bone.rotation_quaternion = (1, 0, 0, 0)
             bone.location = (0, 0, 0)
-        print("INFO %s: leg too short in %d frames, worst %.3f m" % (name, len(self.short), max(self.short, default=0.0)))
+        print("INFO %s: leg too short in %d frames, worst %.3f m" % (name, len(self.short), max(self.short, default=0.0)) + (", hand %.3f m away" % self.far if self.far > 0.004 else ""))
         return action
 
 
@@ -165,12 +255,15 @@ def stand(mover, name, frames, breaths, stance, arms, breath, hang):
         head = rot(look[0] + 1.5 * wave(t, 0.45, breaths), look[1], look[2] + look[3] * curve([(0, 0), (0.18, 0), (0.32, 1), (0.52, 1), (0.68, -0.45), (0.86, -0.35), (1, 0)], t))
         body = {}
         for bone, value in arms.items():
-            x, y, z = value
+            x, y, z = value[:3]
             if bone.startswith("arm"):
                 out = -1 if bone.endswith("r") else 1
                 body[bone] = (x + 0.8 * slow, y + out * 1.4 * late, z)
             elif bone.startswith("fore"):
                 body[bone] = (x + 1.6 * late, y, z)
+            elif bone.startswith("blade"):
+                around, far, high, yaw, pitch, roll = value
+                body[bone] = (around, far, high + 0.007 * late, yaw + 0.8 * slow, pitch + 1.2 * wave(t, 0.42, breaths), roll)
             elif bone == "grip_r":
                 body[bone] = (x + 2.0 * wave(t, 0.42, breaths), y, z + 1.0 * slow)
             else:
@@ -191,7 +284,7 @@ def change(mover, name, frames, before, after, keys, steps):
                 rot(trunk[0] * 0.2, trunk[1], trunk[2]).to_quaternion(), rot(*trunk[3:]).to_quaternion(), rot(*look[:3]).to_quaternion(), feet)
     a, b = at(before), at(after)
     names = {bone for key in keys.values() for bone in key}
-    tracks = {bone: [[(frame, key[bone][i]) for frame, key in sorted(keys.items()) if bone in key] for i in range(3)] for bone in names}
+    tracks = {bone: [[(frame, key[bone][i]) for frame, key in sorted(keys.items()) if bone in key] for i in range(len(next(k[bone] for k in keys.values() if bone in k)))] for bone in names}
 
     def poses(frame):
         share = ease(0, frames, frame)
@@ -212,7 +305,7 @@ def change(mover, name, frames, before, after, keys, steps):
 
 
 # parts far from the ground arrive later: the hips pull the trunk, the trunk pulls the arm, the arm pulls the blade
-LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2}
+LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2, "blade": 0.8, "blade_r": 0.8, "blade_l": 0.8}
 
 
 def through(points, t):
@@ -238,7 +331,7 @@ def act(mover, name, keys, feet, advance=None, weight=1.0, turn=None):
     tracks = {}
     for bone in {b for key in keys.values() for b in key}:
         points = [(frame, key[bone]) for frame, key in sorted(keys.items()) if bone in key]
-        tracks[bone] = [[(frame, value[i]) for frame, value in points] for i in range(3)]
+        tracks[bone] = [[(frame, value[i]) for frame, value in points] for i in range(len(points[0][1]))]
 
     def foot(track, frame, moved):
         i = next((k for k in range(len(track) - 1) if frame <= track[k + 1][0]), None)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/gear/staff.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"necromancer"
+name_key = &"CLASS_NECROMANCER"
+about_key = &"CLASS_NECROMANCER_ABOUT"
+is_ready = false
+looks = Array[ExtResource("3")]([ExtResource("4")])
+shows_weapon = false
+weapon_word = "STAFF"
+trail_color = Color(0.20, 1, 0.45, 1)
+marks = PackedInt32Array(5, 2, 5)

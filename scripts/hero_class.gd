@@ -7,17 +7,31 @@ extends Resource
 @export var about_key: StringName
 ## Shown in the choice of class, but it cannot be played yet.
 @export var is_ready: bool = true
-@export var model: PackedScene
+## Loaded only when someone plays or looks at the class.
+@export_file("*.glb") var model_path: String
 @export var combo: Array[AttackData]
 @export var skill: AttackData
 @export var skill_key: StringName
 ## Share of the speed while the skill lasts. Zero stands still.
 @export var skill_pace: float = 0.0
-## The equipped weapon is seen in the hand and on the back.
+## Equipment made for the class. The first one is what it starts with.
+@export var looks: Array[GearData]
+## It may also go without them.
+@export var has_plain_look: bool = false
+## Without them, the equipped item is seen in the hand and on the back.
 @export var shows_weapon: bool = true
+## Color of the blows in the air.
+@export var trail_color: Color = Color(0.62, 0.88, 1.0)
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.
 @export var weapon_word: String = "WEAPON"
 ## What falls on the ground in place of the sword.
-@export var drop: PackedScene
+@export_file("*.glb", "*.tscn") var drop_path: String
 ## From 1 to 5, only for the screen: damage, speed and reach.
 @export var marks: PackedInt32Array = [3, 3, 3]
+
+var model: PackedScene:
+	get:
+		return load(model_path) as PackedScene if model_path != "" else null
+var drop: PackedScene:
+	get:
+		return load(drop_path) as PackedScene if drop_path != "" else null

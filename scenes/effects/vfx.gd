@@ -27,11 +27,14 @@ static var _smoke_mesh: QuadMesh
 
 
 ## The trail has the reach and the angle of the blow. Two blades make a full turn.
-func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool) -> void:
+func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = ICE) -> void:
 	var turns: bool = arc_deg >= 300.0
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = SLASH_SHADER
 	material.set_shader_parameter(&"trail", SLASH)
+	material.set_shader_parameter(&"tint", color)
+	# A dark color would turn pink with a white middle.
+	material.set_shader_parameter(&"heat", smoothstep(0.2, 0.7, color.get_luminance()))
 	material.set_shader_parameter(&"margin", MARGIN)
 	material.set_shader_parameter(&"blades", 2.0 if turns else 1.0)
 	material.set_shader_parameter(&"power", (1.5 if turns else 2.8) if heavy else 2.2)
@@ -50,18 +53,18 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.05, 1.0, seconds)
 	if turns:
 		tween.parallel().tween_property(arc, ^"rotation:y", arc.rotation.y + PI * 1.5, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		ring(where, radius, ICE, 0.34, 1.3)
+		ring(where, radius, color, 0.34, 1.3)
 	tween.tween_callback(arc.queue_free)
 
 
 ## A ring of air across the way of the fist, that opens as it goes.
-func punch(where: Vector3, direction: Vector3, heavy: bool) -> void:
+func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = ICE) -> void:
 	var size: float = 1.7 if heavy else 1.0
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE * size
 	var material: StandardMaterial3D = _picture(RING, true)
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(ICE.r, ICE.g, ICE.b) * (2.4 if heavy else 1.6)
+	material.albedo_color = Color(color.r, color.g, color.b) * (2.0 if heavy else 1.3)
 	var air: MeshInstance3D = MeshInstance3D.new()
 	air.mesh = quad
 	air.material_override = material
@@ -76,6 +79,22 @@ func punch(where: Vector3, direction: Vector3, heavy: bool) -> void:
 	tween.tween_property(air, ^"position", air.position + direction * (0.9 if heavy else 0.5), seconds)
 	tween.tween_property(material, ^"albedo_color:a", 0.0, seconds)
 	tween.chain().tween_callback(air.queue_free)
+
+
+## A light that crosses the reach at once and leaves a thread behind.
+func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void:
+	_billboard(STAR, from, 0.9, 0.16, color, 1.8, 0.4)
+	var trail: CPUParticles3D = _particles(_particle_mesh(STAR, true), 26, 0.35, 0.34)
+	trail.color_ramp = _fade(Color(color.r * 1.8, color.g * 1.8, color.b * 1.8, 0.9), Color(color, 0.0))
+	trail.initial_velocity_max = 0.5
+	trail.gravity = Vector3.ZERO
+	add_child(trail)
+	trail.global_position = from
+	var tween: Tween = trail.create_tween()
+	tween.tween_property(trail, ^"position", trail.position + direction * reach, 0.16)
+	tween.tween_callback(func() -> void: trail.emitting = false)
+	tween.tween_interval(0.4)
+	tween.tween_callback(trail.queue_free)
 
 
 ## The star shows the blow, the sparks where it went.

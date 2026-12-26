@@ -2,24 +2,28 @@
 
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/fighter.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_jab.tres" id="4"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_straight.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_hook.tres" id="6"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_kick.tres" id="7"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_quake.tres" id="8"]
-[ext_resource type="PackedScene" path="res://assets/models/gauntlet.glb" id="9"]
+[ext_resource type="Resource" path="res://data/gear/fists.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
 id = &"fighter"
 name_key = &"CLASS_FIGHTER"
 about_key = &"CLASS_FIGHTER_ABOUT"
-model = ExtResource("3")
+model_path = "res://assets/models/fighter.glb"
 combo = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
 skill = ExtResource("8")
 skill_key = &"SKILL_QUAKE"
+skill_pace = 0.0
+looks = Array[ExtResource("3")]([ExtResource("9")])
+has_plain_look = true
 shows_weapon = false
 weapon_word = "GAUNTLET"
-drop = ExtResource("9")
+drop_path = "res://assets/models/gauntlet.glb"
+trail_color = Color(1, 0.74, 0.30, 1)
 marks = PackedInt32Array(4, 4, 2)

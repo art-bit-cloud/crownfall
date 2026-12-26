@@ -2,20 +2,26 @@
 
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/hero.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="4"]
 [ext_resource type="Resource" path="res://data/attacks/attack_2.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/attack_3.tres" id="6"]
 [ext_resource type="Resource" path="res://data/attacks/spin.tres" id="7"]
+[ext_resource type="Resource" path="res://data/gear/ruin.tres" id="8"]
 
 [resource]
 script = ExtResource("1")
 id = &"warrior"
 name_key = &"CLASS_WARRIOR"
 about_key = &"CLASS_WARRIOR_ABOUT"
-model = ExtResource("3")
+model_path = "res://assets/models/hero.glb"
 combo = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 skill = ExtResource("7")
 skill_key = &"SKILL_SPIN"
-skill_pace = 0.6
-marks = PackedInt32Array(3, 3, 4)
+skill_pace = 0.5
+looks = Array[ExtResource("3")]([ExtResource("8")])
+has_plain_look = true
+shows_weapon = true
+weapon_word = "WEAPON"
+trail_color = Color(0.78, 0.90, 1, 1)
+marks = PackedInt32Array(5, 2, 4)

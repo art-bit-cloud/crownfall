@@ -6,7 +6,8 @@ extends Resource
 enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
-enum Trail { SLASH, PUNCH, QUAKE }
+## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
+enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT }
 
 @export var animation: StringName
 @export var startup_ticks: int = 8

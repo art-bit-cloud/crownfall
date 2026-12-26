@@ -293,4 +293,265 @@ def gauntlet(mm):
     mm.export("gauntlet")
 
 
-ALL = {"fighter": fighter}
+def mirrored(blade):
+    """The same weapon in the other hand."""
+    around, far, high, yaw, pitch, roll = blade
+    return (-around, far, high, -yaw, pitch, -roll)
+
+
+def pair(right, left=None):
+    """Both weapons. Without the left one, it does the same on its side."""
+    return {"blade_r": right, "blade_l": mirrored(left or right)}
+
+
+def reached(mover, spine, **blades):
+    """Angles of the arms with the weapons in these places and the trunk turned."""
+    pose = mover.settled({"base": STILL, "hips": STILL, "spine": spine, **blades})
+    return {bone: value for bone, value in pose.items() if bone not in ("base", "hips")}
+
+
+# the two feet of someone that leans to one side after a blow, shared by the three that fight with weapons
+def lunge(right, left, side, frames, forward=0.40):
+    """A step of the foot of the side that strikes. frames: (leaves, lands, turns back, ends)."""
+    a, b, c, end = frames
+    sign = 1 if side == "r" else -1
+    ahead, behind = (right, left) if side == "r" else (left, right)
+    front = [(0, *ahead, 0), (a, *ahead, 0), (b, 0.150 * sign, 0.640, -4 * sign, 0, 6, 0.10), (c, 0.150 * sign, 0.640, -4 * sign, 0, 6, 0), (end, ahead[0], ahead[1] + forward, *ahead[2:], 0.03)]
+    back = [(0, *behind, 0), (b - 2, *behind, 0), (b + 3, behind[0], 0.060, -28 * sign, -24, 14, 0.02), (c, behind[0], 0.060, -30 * sign, -8, 18, 0), (end, behind[0], behind[1] + forward, *behind[2:], 0.03)]
+    return {side: front, "l" if side == "r" else "r": back}
+
+
+def ninja(mm):
+    """Low and quick, one blade after the other."""
+    mover, arm, body = build(mm, "ninja")
+    act = monsters.act
+    ready = ((0.0, 0.02, 0.115), (0.018, 0.018), (-5, 0, 12, -16, 0, 6), (10, 0, -4, 5), {"r": (0.200, 0.150, -10, 16), "l": (-0.195, -0.220, 36, 26)})
+    relaxed = ((0.030, -0.005, 0.026), (0.010, 0.004), (0, 3.0, 6, -1, -1.6, -3), (4, 0, 4, 15), {"r": (0.095, -0.08, -14, 8), "l": (-0.130, 0.045, 9, 8)})
+    low = (-34, 0.42, 0.98, 16, 14, 0)
+    guard = {"blade_r": low, "blade_l": (40, 0.32, 1.06, -34, 34, 0)}
+    loose = {"arm_r": (-3, -10, 6), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-3, 10, -6), "fore_l": (16, 0, 0), "hand_l": STILL}
+
+    def walking(t):
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-40 - 4 * s, 0.36, 0.90 + 0.01 * s, 4, -16 + 3 * s, 0), "blade_l": (40 - 4 * s, 0.36, 0.90 - 0.01 * s, -4, -16 - 3 * s, 0)}
+
+    def running(t):
+        # both blades trail behind
+        s = motion.wave(t, 0.1)
+        return {"blade_r": (-118 - 10 * s, 0.36, 0.98 + 0.03 * s, -168, 8 + 5 * s, 0), "blade_l": (118 - 10 * s, 0.36, 0.98 - 0.03 * s, 168, 8 - 5 * s, 0)}
+    steps(mover, guard, loose, ready, relaxed, walking, running)
+    rest = motion.first(ready, guard, 2.0, 0.3)
+    plain = mover.settled(rest)
+    fists = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
+    hips = reached(mover, (-6, 0, 0), **pair((-60, 0.27, 1.02, 14, 28, 0)))
+    wide = reached(mover, (0, 0, 0), **pair((-62, 0.46, 1.16, -34, 4, 0)))
+    change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 8: {**hips, "head": STILL}, 14: {**wide, "head": STILL}, 22: {**fists, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
+    change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**hips, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    motion.brake(mover, "stop", *braked(mover, ready, plain))
+    motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    right, left = (0.200, 0.150, -10, 0, 16), (-0.195, -0.220, 36, 0, 26)
+    tucked = (44, 0.30, 1.12, -40, 44, 0)
+    # Right blade down to the left.
+    after = {"base": (0.02, 0.06, 0.13), "hips": (-3, 0, 18), "spine": (-14, 0, 34), "head": (8, 0, -42), "blade_r": (58, 0.40, 0.92, 118, -14, 90), "blade_l": (62, 0.34, 1.16, 96, 26, 60)}
+    act(mover, "attack_1", {
+        0: rest,
+        2: {"base": (-0.02, -0.02, 0.13), "hips": (0, 0, -16), "spine": (-6, 0, -36), "head": (4, 0, 44), "blade_r": (-68, 0.40, 1.46, -112, 42, 50), "blade_l": tucked},
+        5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, 6), "spine": (-14, 4, -4), "head": (8, 0, 4), "blade_r": (-18, 0.56, 1.28, -26, 12, 70), "blade_l": tucked},
+        7: {"base": (0.03, 0.12, 0.15), "hips": (-6, 0, 24), "spine": (-18, 4, 36), "head": (12, 0, -46), "blade_r": (36, 0.52, 1.02, 66, -12, 84), "blade_l": (58, 0.34, 1.14, 40, 30, 30)},
+        11: after, 17: rest}, lunge(right, left, "r", (1, 6, 11, 17)), advance=(0.4, 5))
+    # Left blade down to the right.
+    after_left = {"base": (-0.02, 0.06, 0.13), "hips": (-3, 0, -18), "spine": (-14, 0, -34), "head": (8, 0, 42), "blade_l": (-58, 0.40, 0.92, -118, -14, -90), "blade_r": (-62, 0.36, 1.10, -96, 16, 0)}
+    act(mover, "attack_2", {
+        0: after,
+        2: {"base": (0.02, -0.01, 0.13), "hips": (0, 0, 18), "spine": (-6, 0, 38), "head": (4, 0, -46), "blade_l": (68, 0.40, 1.46, 112, 42, -50), "blade_r": (30, 0.36, 1.0, 60, 6, 60)},
+        5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, -6), "spine": (-14, -4, 4), "head": (8, 0, -4), "blade_l": (18, 0.56, 1.28, 26, 12, -70), "blade_r": (-30, 0.36, 1.0, -20, 10, 20)},
+        7: {"base": (-0.03, 0.12, 0.15), "hips": (-6, 0, -24), "spine": (-18, -4, -36), "head": (12, 0, 46), "blade_l": (-36, 0.52, 1.02, -66, -12, -84), "blade_r": (-58, 0.36, 1.08, -70, 14, 0)},
+        11: after_left, 17: rest}, {
+        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (1, -0.195, -0.340, 30, -14, 18, 0), (6, -0.150, 0.640, 6, 0, 6, 0.08), (11, -0.150, 0.640, 10, 0, 8, 0), (17, -0.195, 0.180, 36, 0, 26, 0.05)],
+        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (9, 0.165, 0.240, -30, -26, 12, 0), (11, 0.165, 0.240, -30, -12, 14, 0), (17, 0.200, 0.550, -10, 0, 16, 0.05)]}, advance=(0.4, 5))
+    # Right blade rises back from the left, with a whole turn of the trunk.
+    act(mover, "attack_3", {
+        0: after_left,
+        3: {"base": (0.0, 0.0, 0.20), "hips": (-4, 0, 14), "spine": (-20, 0, 34), "head": (14, 0, -44), "blade_r": (52, 0.40, 0.88, 120, -22, -70), "blade_l": (40, 0.30, 1.10, 70, 20, -40)},
+        6: {"base": (0.0, 0.08, 0.13), "hips": (-3, 0, -4), "spine": (-8, 0, 4), "head": (6, 0, 0), "blade_r": (4, 0.56, 1.16, 14, 8, -70), "blade_l": (50, 0.34, 1.10, 40, 24, -20)},
+        8: {"base": (-0.02, 0.11, 0.08), "hips": (0, 0, -22), "spine": (2, -4, -32), "head": (-2, 0, 44), "blade_r": (-50, 0.54, 1.52, -76, 38, -80), "blade_l": (62, 0.36, 1.06, 50, 16, 0)},
+        12: {"base": (-0.02, 0.10, 0.09), "hips": (0, 0, -22), "spine": (0, -4, -40), "head": (0, 0, 52), "blade_r": (-72, 0.46, 1.56, -124, 44, -84), "blade_l": (64, 0.36, 1.06, 54, 14, 0)},
+        18: rest}, lunge(right, left, "r", (1, 7, 12, 18)), advance=(0.4, 6))
+    # Both blades high and down in a cross.
+    act(mover, "attack_4", {
+        0: {"base": (-0.02, 0.08, 0.10), "hips": (0, 0, -18), "spine": (0, -4, -34), "head": (0, 0, 46), "blade_r": (-70, 0.44, 1.50, -110, 44, -60), "blade_l": (60, 0.36, 1.06, 50, 14, 0)},
+        5: {"base": (0.0, 0.02, 0.06), "hips": (6, 0, 0), "spine": (14, 0, 0), "head": (-10, 0, 0), **pair((-34, 0.26, 1.84, -26, 122, 0))},
+        8: {"base": (0.0, 0.12, 0.10), "hips": (-6, 0, 0), "spine": (-16, 0, 0), "head": (10, 0, 0), **pair((-14, 0.52, 1.42, -14, 26, 24))},
+        11: {"base": (0.0, 0.17, 0.22), "hips": (-14, 0, 0), "spine": (-34, 0, 0), "head": (34, 0, 0), **pair((26, 0.50, 0.98, 46, -24, 50))},
+        17: {"base": (0.0, 0.16, 0.21), "hips": (-13, 0, 0), "spine": (-32, 0, 0), "head": (32, 0, 0), **pair((40, 0.44, 0.94, 78, -20, 60))},
+        26: rest}, lunge(right, left, "r", (2, 10, 18, 26)), advance=(0.4, 8))
+    twirl(mover, rest, right, left, 26, {"blade_r": (-82, 0.56, 1.22, -100, 2, 90), "blade_l": (82, 0.56, 1.16, 60, 2, 90)})
+    motion.struck(mover, plain, right, left, act)
+    dodge(mm, mover, arm, body, fists)
+    return arm
+
+
+def twirl(mover, rest, right, left, frames, out, name="spin", lost=0.10, turns=2):
+    """Whole turns over the left foot with the weapons far from the body."""
+    k = frames / 26.0
+    f = lambda frame: round(frame * k)
+    wind = {key: (value[0] * 0.8, value[1] * 0.7, value[2], *value[3:]) for key, value in out.items()}
+    monsters.act(mover, name, {
+        0: rest,
+        f(4): {"base": (0.03, -0.03, lost + 0.05), "hips": (-3, 0, -12), "spine": (-8, 0, -34), "head": (4, 0, 44), **wind},
+        f(8): {"base": (-0.05, 0.0, lost), "hips": (-4, -4, 6), "spine": (-12, -6, 0), "head": (8, 4, 14), **out},
+        f(15): {"base": (-0.05, 0.0, lost), "hips": (-4, -5, 6), "spine": (-12, -7, 4), "head": (8, 4, 4), **out},
+        f(20): {"base": (0.03, 0.03, lost + 0.06), "hips": (-6, 0, 10), "spine": (-16, 0, 20), "head": (12, 0, -24), **wind},
+        frames: rest}, {
+        "l": [(0, *left, 0), (f(3), *left, 0), (f(8), -0.060, -0.080, 10, -14, 10, 0.02), (f(15), -0.060, -0.080, 10, -14, 10, 0), (f(20), -0.170, -0.240, 30, 0, 20, 0.01), (frames, *left, 0)],
+        "r": [(0, *right, 0), (f(4), *right, 0), (f(9), 0.270, -0.200, -16, -34, 14, 0.05), (f(14), 0.270, -0.200, -16, -34, 14, 0), (f(19), 0.200, 0.200, -8, 0, 12, 0.05), (frames, *right, 0)]},
+        turn=[(0, 0), (f(4), -30), (f(9), 170 * turns / 2), (f(14), 540 * turns / 2), (f(19), 360 * turns - 12), (f(22), 360 * turns + 2), (frames, 360 * turns)])
+
+
+def reaper(mm):
+    """Wide and slow: the two scythes go around him in the same way."""
+    mover, arm, body = build(mm, "reaper")
+    act = monsters.act
+    ready = ((0.0, 0.010, 0.070), (0.020, 0.012), (-3, 0, 10, -10, 0, 4), (6, 0, -2, 8), {"r": (0.210, 0.130, -10, 14), "l": (-0.215, -0.190, 34, 24)})
+    relaxed = motion.RELAXED
+    guard = {"blade_r": (-52, 0.42, 1.00, -8, 10, 20), "blade_l": (52, 0.42, 1.06, 8, 30, -20)}
+    loose = {"arm_r": (-4, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-4, 13, -8), "fore_l": (16, 0, 0), "hand_l": STILL}
+
+    def walking(t):
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-62 - 4 * s, 0.38, 0.92 + 0.01 * s, -12, 2 + 4 * s, 10), "blade_l": (62 - 4 * s, 0.38, 0.92 - 0.01 * s, 12, 2 - 4 * s, -10)}
+
+    def running(t):
+        s = motion.wave(t, 0.1)
+        return {"blade_r": (-106 - 12 * s, 0.42, 1.00 + 0.03 * s, -150, 4 + 6 * s, 30), "blade_l": (106 - 12 * s, 0.42, 1.00 - 0.03 * s, 150, 4 - 6 * s, -30)}
+    steps(mover, guard, loose, ready, relaxed, walking, running)
+    rest = motion.first(ready, guard, 2.0, 0.3)
+    plain = mover.settled(rest)
+    fists = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
+    back = reached(mover, (-4, 0, 0), **pair((-66, 0.30, 1.66, -10, 96, 0)))
+    wide = reached(mover, (0, 0, 0), **pair((-64, 0.50, 1.30, -40, 26, 0)))
+    change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 9: {**back, "head": STILL}, 15: {**wide, "head": STILL}, 22: {**fists, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
+    change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    motion.brake(mover, "stop", *braked(mover, ready, plain))
+    motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    right, left = (0.210, 0.130, -10, 0, 14), (-0.215, -0.190, 34, 0, 24)
+    # Both go around to the left: the right one cuts and the left one opens the way.
+    after = {"base": (0.03, 0.05, 0.10), "hips": (-3, 0, 20), "spine": (-12, 0, 44), "head": (6, 0, -50), "blade_r": (66, 0.42, 1.10, 132, 0, 90), "blade_l": (88, 0.46, 1.22, 150, 12, 90)}
+    act(mover, "attack_1", {
+        0: rest,
+        6: {"base": (-0.03, -0.04, 0.12), "hips": (2, 0, -22), "spine": (0, -5, -46), "head": (0, 0, 56), "blade_r": (-92, 0.50, 1.28, -138, 16, 80), "blade_l": (-4, 0.38, 1.16, -50, 6, 90)},
+        10: {"base": (0.0, 0.05, 0.11), "hips": (-3, 0, 0), "spine": (-10, 0, -18), "head": (4, 0, 20), "blade_r": (-52, 0.58, 1.22, -72, 4, 90), "blade_l": (34, 0.50, 1.20, 20, 4, 90)},
+        13: {"base": (0.03, 0.10, 0.13), "hips": (-6, 0, 24), "spine": (-16, 5, 32), "head": (10, 0, -40), "blade_r": (22, 0.60, 1.14, 44, -4, 90), "blade_l": (78, 0.56, 1.20, 104, 4, 90)},
+        17: {"base": (0.03, 0.10, 0.13), "hips": (-5, 0, 28), "spine": (-15, 4, 52), "head": (9, 0, -60), "blade_r": (60, 0.48, 1.12, 112, -2, 90), "blade_l": (92, 0.50, 1.24, 146, 8, 90)},
+        23: after, 31: rest}, lunge(right, left, "r", (2, 11, 23, 31)), advance=(0.4, 10))
+    after_left = {key: mirrored(after["blade_l" if key == "blade_r" else "blade_r"]) if key.startswith("blade") else ((-value[0], *value[1:]) if key == "base" else (value[0], -value[1], -value[2])) for key, value in after.items()}
+    flip = lambda pose: {("blade_l" if key == "blade_r" else "blade_r" if key == "blade_l" else key): mirrored(value) if key.startswith("blade") else ((-value[0], *value[1:]) if key == "base" else (value[0], -value[1], -value[2])) for key, value in pose.items()}
+    act(mover, "attack_2", {
+        0: after,
+        6: flip({"base": (-0.03, -0.02, 0.12), "hips": (2, 0, -22), "spine": (0, -5, -46), "head": (0, 0, 56), "blade_r": (-92, 0.50, 1.28, -138, 16, 80), "blade_l": (-4, 0.38, 1.16, -50, 6, 90)}),
+        10: flip({"base": (0.0, 0.05, 0.11), "hips": (-3, 0, 0), "spine": (-10, 0, -18), "head": (4, 0, 20), "blade_r": (-52, 0.58, 1.22, -72, 4, 90), "blade_l": (34, 0.50, 1.20, 20, 4, 90)}),
+        13: flip({"base": (0.03, 0.10, 0.13), "hips": (-6, 0, 24), "spine": (-16, 5, 32), "head": (10, 0, -40), "blade_r": (22, 0.60, 1.14, 44, -4, 90), "blade_l": (78, 0.56, 1.20, 104, 4, 90)}),
+        17: flip({"base": (0.03, 0.10, 0.13), "hips": (-5, 0, 28), "spine": (-15, 4, 52), "head": (9, 0, -60), "blade_r": (60, 0.48, 1.12, 112, -2, 90), "blade_l": (92, 0.50, 1.24, 146, 8, 90)}),
+        23: after_left, 31: rest}, {
+        "l": [(0, -0.215, -0.340, 30, -8, 18, 0), (2, -0.215, -0.340, 30, -14, 18, 0), (11, -0.150, 0.640, 6, 0, 6, 0.09), (23, -0.150, 0.640, 10, 0, 8, 0), (31, -0.215, 0.210, 34, 0, 24, 0.05)],
+        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (13, 0.165, 0.240, -30, -26, 12, 0), (23, 0.165, 0.240, -30, -12, 14, 0), (31, 0.210, 0.530, -10, 0, 14, 0.05)]}, advance=(0.4, 10))
+    # The harvest: arms wide open, and both points close ahead.
+    act(mover, "attack_3", {
+        0: after_left,
+        9: {"base": (0.0, -0.02, 0.06), "hips": (6, 0, 0), "spine": (14, 0, 0), "head": (-6, 0, 0), **pair((-96, 0.52, 1.50, -128, 30, 70))},
+        12: {"base": (0.0, 0.08, 0.10), "hips": (-2, 0, 0), "spine": (-6, 0, 0), "head": (4, 0, 0), **pair((-60, 0.58, 1.36, -76, 12, 84))},
+        16: {"base": (0.0, 0.17, 0.20), "hips": (-12, 0, 0), "spine": (-30, 0, 0), "head": (30, 0, 0), **pair((6, 0.54, 1.06, 26, -8, 90))},
+        24: {"base": (0.0, 0.16, 0.19), "hips": (-11, 0, 0), "spine": (-28, 0, 0), "head": (28, 0, 0), **pair((26, 0.44, 1.02, 64, -4, 90))},
+        38: rest}, lunge(right, left, "r", (3, 14, 25, 38)), advance=(0.4, 12))
+    twirl(mover, rest, right, left, 38, {"blade_r": (-84, 0.60, 1.26, -92, 4, 90), "blade_l": (84, 0.60, 1.18, 76, 0, 90)}, lost=0.13)
+    motion.struck(mover, plain, right, left, act)
+    dodge(mm, mover, arm, body, fists)
+    return arm
+
+
+def warrior(mm, arm, body, loose, reach, raised):
+    """The first hero, now with a sword as long as himself: both hands on the handle, and the whole body behind each blow."""
+    mover = motion.Mover(arm)
+    mover.size = 1.0
+    mover.handle = 0.24
+    act = motion.act
+    ready = ((0.0, 0.0, 0.085), (0.016, 0.010), (-4, 0, -8, -9, 0, -14), (6, 0, 8, 4), {"r": (0.200, -0.200, -34, 22), "l": (-0.185, 0.130, 8, 12)})
+    relaxed = motion.RELAXED
+    # the point low ahead, the handle beside the right hip
+    guard = {"blade": (-18, 0.36, 1.05, 20, -17, 0)}
+
+    def walking(t):
+        s = motion.wave(t, 0.06)
+        return {"blade": (-30 + 3 * s, 0.34, 1.02 + 0.012 * s, 14 + 3 * s, -14 + 1.5 * s, 0)}
+
+    def running(t):
+        # on the shoulder, held by one hand
+        s = motion.wave(t, 0.1, 2)
+        return {"blade_r": (-24, 0.36, 1.30 + 0.012 * s, 172, 34 + 2.5 * s, 180), **motion.run_arms(t, "l")}
+    motion.stand(mover, "relax", 360, 2, relaxed, loose, 1.3, 0.8)
+    motion.stand(mover, "idle", 200, 2, ready, guard, 1.8, 0.3)
+    swing = lambda t: {**motion.walk_arms(t, "r"), **motion.walk_arms(t, "l")}
+    pump = lambda t: {**motion.run_arms(t, "r"), **motion.run_arms(t, "l")}
+    motion.travel(mover, "walk", motion.WALK_FRAMES, motion.WALK_SPEED, motion.WALK, walking, 0.38)
+    motion.travel(mover, "walk_relax", motion.WALK_FRAMES, motion.WALK_SPEED, motion.WALK, swing, 0.38)
+    motion.travel(mover, "run", motion.RUN_FRAMES, motion.RUN_SPEED, motion.RUN, running, 0.6)
+    motion.travel(mover, "run_relax", motion.RUN_FRAMES, motion.RUN_SPEED, motion.RUN, pump, 0.6)
+    rest = motion.first(ready, guard, 1.8, 0.3)
+    plain = mover.settled(rest)
+    fists = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
+    motion.change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 8: reach, 13: raised, 22: {**fists, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
+    motion.change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 9: raised, 15: reach, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    motion.brake(mover, "stop", ready, plain, True)
+    motion.brake(mover, "stop_relax", relaxed, motion.first(relaxed, loose, 1.3, 0.8), False)
+    right, left = (0.200, -0.200, -34, 0, 22), (-0.185, 0.130, 8, 0, 12)
+    # The blade goes back, the hips start and the steel comes after them, from the right to the left.
+    after = {"base": (-0.02, 0.05, 0.12), "hips": (-3, 0, 22), "spine": (-12, 0, 46), "head": (6, 0, -56), "blade": (64, 0.40, 1.16, 128, 10, 90)}
+    act(mover, "attack_1", {
+        0: rest,
+        8: {"base": (0.05, -0.08, 0.13), "hips": (2, 0, -28), "spine": (2, -6, -46), "head": (0, 0, 66), "blade": (-76, 0.36, 1.22, -152, 14, 70)},
+        11: {"base": (0.03, -0.03, 0.14), "hips": (-2, 0, -10), "spine": (-6, -3, -36), "head": (4, 0, 42), "blade": (-54, 0.42, 1.22, -112, 5, 86)},
+        15: {"base": (-0.02, 0.12, 0.15), "hips": (-6, 0, 16), "spine": (-16, 4, 16), "head": (10, 0, -28), "blade": (4, 0.52, 1.16, 6, -3, 90)},
+        18: {"base": (-0.03, 0.14, 0.17), "hips": (-6, 0, 26), "spine": (-18, 5, 40), "head": (12, 0, -56), "blade": (40, 0.46, 1.12, 82, -4, 90)},
+        22: {"base": (-0.03, 0.12, 0.16), "hips": (-5, 0, 27), "spine": (-15, 3, 50), "head": (9, 0, -62), "blade": (62, 0.40, 1.14, 124, 4, 90)},
+        27: after, 37: rest}, {
+        "l": [(0, *left, 0), (7, *left, 0), (14, -0.180, 0.600, 8, 0, 10, 0.08), (27, -0.180, 0.600, 8, 0, 10, 0), (37, -0.185, 0.530, 8, 0, 12, 0.01)],
+        "r": [(0, *right, 0), (10, *right, 0), (17, 0.190, -0.020, -8, -34, 10, 0.02), (27, 0.190, -0.020, -20, -16, 16, 0), (37, 0.200, 0.200, -34, 0, 22, 0.04)]}, (0.4, 13), 0.5)
+    # Back from the left with the weight that stayed there: the right foot passes.
+    after_left = {"base": (0.02, 0.05, 0.12), "hips": (-3, 0, -22), "spine": (-10, 0, -46), "head": (6, 0, 58), "blade": (-64, 0.38, 1.18, -128, 10, -90)}
+    act(mover, "attack_2", {
+        0: after,
+        8: {"base": (-0.05, -0.05, 0.13), "hips": (2, 0, 28), "spine": (0, 6, 50), "head": (0, 0, -68), "blade": (78, 0.38, 1.26, 154, 16, -76)},
+        11: {"base": (-0.03, 0.0, 0.14), "hips": (-2, 0, 10), "spine": (-6, 3, 38), "head": (4, 0, -44), "blade": (54, 0.42, 1.24, 112, 6, -86)},
+        15: {"base": (0.02, 0.12, 0.15), "hips": (-6, 0, -16), "spine": (-16, -4, -14), "head": (10, 0, 28), "blade": (-4, 0.52, 1.16, -6, -3, -90)},
+        18: {"base": (0.03, 0.14, 0.17), "hips": (-6, 0, -26), "spine": (-18, -5, -38), "head": (12, 0, 58), "blade": (-40, 0.45, 1.12, -82, -4, -90)},
+        22: {"base": (0.03, 0.12, 0.16), "hips": (-5, 0, -27), "spine": (-14, -3, -50), "head": (9, 0, 66), "blade": (-62, 0.38, 1.15, -124, 4, -90)},
+        27: after_left, 37: rest}, {
+        "r": [(0, 0.190, -0.420, -20, -16, 16, 0), (6, 0.190, -0.420, -14, -30, 12, 0), (14, 0.170, 0.600, -8, 0, 8, 0.09), (27, 0.170, 0.600, -8, 0, 8, 0), (37, 0.200, 0.200, -34, 0, 22, 0.05)],
+        "l": [(0, -0.180, 0.200, 8, 0, 10, 0), (12, -0.180, 0.200, 14, -8, 12, 0), (18, -0.180, 0.200, 30, -26, 14, 0), (27, -0.180, 0.200, 28, -10, 14, 0), (37, -0.185, 0.530, 8, 0, 12, 0.04)]}, (0.4, 13), 0.5)
+    # Over the head and down on the ground with the knees under it.
+    act(mover, "attack_3", {
+        0: after_left,
+        9: {"base": (0.02, -0.02, 0.06), "hips": (4, 0, -10), "spine": (10, 0, -16), "head": (-6, 0, 22), "blade": (-16, 0.30, 1.66, -40, 112, 0)},
+        14: {"base": (0.0, -0.05, 0.05), "hips": (8, 0, -4), "spine": (18, 0, -4), "head": (-14, 0, 8), "blade": (-4, 0.24, 1.86, -4, 142, 0)},
+        16: {"base": (0.0, 0.04, 0.06), "hips": (2, 0, 0), "spine": (6, 0, 0), "head": (-4, 0, 0), "blade": (0, 0.36, 1.84, 0, 106, 0)},
+        19: {"base": (0.0, 0.15, 0.14), "hips": (-10, 0, 0), "spine": (-20, 0, 0), "head": (18, 0, 0), "blade": (0, 0.58, 1.46, 0, 22, 0)},
+        21: {"base": (0.0, 0.18, 0.24), "hips": (-16, 0, 0), "spine": (-34, 0, 0), "head": (36, 0, 0), "blade": (0, 0.56, 1.02, 0, -20, 0)},
+        24: {"base": (0.0, 0.17, 0.22), "hips": (-15, 0, 0), "spine": (-32, 0, 0), "head": (34, 0, 0), "blade": (0, 0.55, 1.03, 0, -17, 0)},
+        34: {"base": (0.0, 0.16, 0.22), "hips": (-14, 0, 0), "spine": (-31, 0, 0), "head": (33, 0, 0), "blade": (0, 0.54, 1.02, 0, -18, 0)},
+        49: rest}, {
+        "l": [(0, -0.180, -0.200, 28, -10, 14, 0), (8, -0.180, -0.200, 24, -20, 12, 0), (19, -0.170, 0.640, 6, 0, 8, 0.16), (35, -0.170, 0.640, 6, 0, 8, 0), (49, -0.185, 0.530, 8, 0, 12, 0.03)],
+        "r": [(0, 0.170, 0.200, -8, 0, 8, 0), (13, 0.170, 0.200, -12, -8, 10, 0), (20, 0.180, 0.060, -14, -46, 8, 0.03), (35, 0.180, 0.060, -16, -44, 8, 0), (47, 0.200, 0.200, -34, 0, 22, 0.05)]}, (0.4, 18), 0.4)
+    twirl(mover, rest, right, left, 34, {"blade": (-46, 0.50, 1.18, -62, 0, 90)}, lost=0.13)
+    motion.struck(mover, plain, right, left)
+    mm.roll(arm, body, fists)
+
+
+def glove(mm):
+    """The two gloves of the Lutador, turned as his hands are in the skin and with the wrist at the origin."""
+    mover, arm, body = build(mm, "fighter")
+    turns = {s: motion.STRAIGHT["hand_" + s].transposed().to_4x4() for s in "rl"}
+    import gear
+    gear.weapon("fists", {"Right": turns["r"], "Left": turns["l"]})
+
+
+ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper}

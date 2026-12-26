@@ -43,13 +43,24 @@ func heal_number(where: Vector3, amount: int) -> void:
 	_number(where, "+%d" % amount, Color(0.45, 1.0, 0.5), 60)
 
 
-func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool) -> void:
-	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy)
+func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE) -> void:
+	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color)
 
 
 ## The air that a fist or a foot pushes.
-func punch(where: Vector3, direction: Vector3, heavy: bool) -> void:
-	_vfx.punch(where, direction, heavy)
+func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = Vfx.ICE) -> void:
+	_vfx.punch(where, direction, heavy, color)
+
+
+## A heavy blade that ends on the floor: sparks, stone and dust.
+func crash(where: Vector3, direction: Vector3) -> void:
+	quake(where, 1.2, &"brute_slam")
+	_burst(where + Vector3.UP * 0.1, Vector3.UP - direction * 0.3, 18, Color(1.0, 0.86, 0.55), 7.0, 55.0)
+
+
+## Energy that leaves the point of a staff.
+func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void:
+	_vfx.bolt(from, direction, reach, color)
 
 
 ## Runes under whoever arrives.
@@ -146,13 +157,13 @@ func coal_burst(where: Vector3) -> void:
 
 
 ## Dust, a crack and a shake where something heavy hits the floor.
-func quake(where: Vector3, radius: float, sound: StringName = &"") -> void:
+func quake(where: Vector3, radius: float, sound: StringName = &"", color: Color = Color(0.75, 0.70, 0.64)) -> void:
 	if sound != &"":
 		play_at(sound, where)
 	shook.emit(0.12 + radius * 0.06)
 	var floor_place: Vector3 = Vector3(where.x, where.y + 0.02, where.z)
 	_vfx.crack(floor_place, radius)
-	_vfx.ring(floor_place, radius * 1.15, Color(0.75, 0.70, 0.64), 0.4, 0.9)
+	_vfx.ring(floor_place, radius * 1.15, color, 0.4, 0.9)
 	for i: int in 8:
 		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
 		_vfx.dust(floor_place + out * radius * 0.5, out, 3, 1.5)

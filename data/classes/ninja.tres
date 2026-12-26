@@ -1,11 +1,28 @@
 [gd_resource type="Resource" script_class="HeroClass" format=3]
 
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_right.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_left.tres" id="5"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_rise.tres" id="6"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_cross.tres" id="7"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_twirl.tres" id="8"]
+[ext_resource type="Resource" path="res://data/gear/katana.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
 id = &"ninja"
 name_key = &"CLASS_NINJA"
 about_key = &"CLASS_NINJA_ABOUT"
-is_ready = false
+model_path = "res://assets/models/ninja.glb"
+combo = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+skill = ExtResource("8")
+skill_key = &"SKILL_TWIRL"
+skill_pace = 0.8
+looks = Array[ExtResource("3")]([ExtResource("9")])
+shows_weapon = false
+weapon_word = "KATANA"
+drop_path = "res://scenes/gear/katana.tscn"
+trail_color = Color(0.62, 0.015, 0.05, 1)
 marks = PackedInt32Array(3, 5, 2)

@@ -18,7 +18,11 @@ const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/fighter.tres"),
 	preload("res://data/classes/ninja.tres"),
 	preload("res://data/classes/reaper.tres"),
+	preload("res://data/classes/necromancer.tres"),
 ]
+const GEAR: GearCatalog = preload("res://data/gear/catalog.tres")
+## Asks for the equipment without the ones made for the class.
+const PLAIN: StringName = &"plain"
 
 var hero: HeroClass = CLASSES[0]
 var level: int
@@ -36,6 +40,12 @@ var chest_lap: int
 var store: SaveStore = SaveStore.new()
 ## Only a real match writes. Tests and tools never do.
 var is_saving: bool = false
+## Look of the weapon of each class. Without a choice, the first one of the class.
+var looks: Dictionary[StringName, StringName] = {}
+var wings: GearData
+var hides_wings: bool = false
+## Feathers, mist and glints of the equipment.
+var shows_gear_effects: bool = true
 
 var _unsaved: float = -1.0
 var _since_save: float = SAVE_GAP
@@ -55,6 +65,10 @@ func reset() -> void:
 	boss_wins = 0
 	wave = 1
 	chest_lap = -1
+	looks = {}
+	wings = null
+	hides_wings = false
+	shows_gear_effects = true
 	inventory = Inventory.new()
 	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
 	roller = LootRoller.new(CATALOG)
@@ -133,6 +147,8 @@ func to_data() -> Dictionary:
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
+		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
+		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 	}
 
 
@@ -159,11 +175,69 @@ func from_data(data: Dictionary) -> void:
 			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
 			if item != null and inventory.gain(item) > 0 and inventory.bag.size() < Inventory.BAG_SIZE:
 				inventory.bag.append(item)
+	_load_gear(data)
 	if data.get("luck") is Dictionary:
 		roller.from_data(data["luck"])
 	stats_changed.emit()
 	xp_changed.emit()
 	gold_changed.emit()
+
+
+## A look or a pair of wings that does not exist is left out.
+func _load_gear(data: Dictionary) -> void:
+	if data.get("looks") is Dictionary:
+		for id: Variant in data["looks"]:
+			for known: HeroClass in CLASSES:
+				if String(known.id) == str(id):
+					var look: StringName = StringName(str(data["looks"][id]))
+					if (look == PLAIN and known.has_plain_look) or known.looks.has(GEAR.find(look)):
+						looks[known.id] = look
+	var found: GearData = GEAR.find(StringName(str(data.get("wings", ""))))
+	wings = found if found != null and found.kind == GearData.Kind.WINGS else null
+	hides_wings = data.get("hides_wings", false) == true
+	shows_gear_effects = data.get("gear_effects", true) == true
+
+
+## The equipment that the class shows in the hands. Null: the item itself, or nothing.
+func weapon_look(p_hero: HeroClass = hero) -> GearData:
+	var id: StringName = looks.get(p_hero.id, &"")
+	if id == PLAIN or p_hero.looks.is_empty():
+		return null
+	var found: GearData = GEAR.find(id)
+	return found if found != null else p_hero.looks[0]
+
+
+## Goes to the next look of the class.
+func change_look() -> void:
+	var ids: Array[StringName] = []
+	for look: GearData in hero.looks:
+		ids.append(look.id)
+	if hero.has_plain_look:
+		ids.append(PLAIN)
+	var now: GearData = weapon_look()
+	looks[hero.id] = ids[(ids.find(now.id if now != null else PLAIN) + 1) % ids.size()]
+	stats_changed.emit()
+
+
+## The wings that are seen.
+func shown_wings() -> GearData:
+	return null if hides_wings else wings
+
+
+func wear_wings(p_wings: GearData) -> void:
+	wings = p_wings
+	hides_wings = false
+	stats_changed.emit()
+
+
+func hide_wings(hidden: bool) -> void:
+	hides_wings = hidden
+	stats_changed.emit()
+
+
+func show_gear_effects(shown: bool) -> void:
+	shows_gear_effects = shown
+	stats_changed.emit()
 
 
 func get_attack() -> float:

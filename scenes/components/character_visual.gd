@@ -34,6 +34,20 @@ var _set: Array[MeshInstance3D] = []
 var _set_path: String = ""
 var _step_clip: StringName = &""
 var _step_half: int = 0
+var _held: Array[Held] = []
+var _gear_asked: Array = []
+var _covered: Array[StringName] = []
+var _wings: Wings
+var _wings_asked: Array = []
+
+
+## One part of the equipment in its bone.
+class Held:
+	var holder: BoneAttachment3D
+	var node: Node3D
+	var bone: StringName
+	var mount: GearMount
+	var fit: Transform3D
 
 
 func _ready() -> void:
@@ -51,6 +65,11 @@ func embody(scene: PackedScene) -> void:
 	_set.clear()
 	_set_path = ""
 	_weapon = null
+	_held.clear()
+	_gear_asked = []
+	_covered = []
+	_wings = null
+	_wings_asked = []
 	_cape = null
 	_skeleton = null
 	_animation = null
@@ -82,6 +101,10 @@ func _physics_process(_delta: float) -> void:
 		_animation.active = not frozen
 	if _animation != null:
 		_count_steps()
+		if _wings != null:
+			var clip: String = _animation.current_animation
+			_wings.is_folded = clip == "dodge" or clip == "hurt"
+			_wings.is_busy = clip.begins_with("attack") or clip == "spin"
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
@@ -154,46 +177,142 @@ func attach(bone: String, thing: Node3D) -> Node3D:
 	return attachment
 
 
-## The weapon scene points to -Z with the grip at the origin, in model space.
+## A weapon without an equipment of its own. The scene points to -Z with the grip at the origin, in model space.
 func hold(weapon_scene: PackedScene, rarity: int = 0) -> void:
-	if _weapon != null:
-		_weapon.queue_free()
-		_weapon = null
+	_drop_weapon()
 	if _skeleton == null or weapon_scene == null:
 		return
-	_weapon = attach(HAND, weapon_scene.instantiate() as Node3D)
+	var mount: GearMount = GearMount.new()
+	mount.bone = HAND
+	mount.rest_bone = &"spine"
+	mount.rest_grip = BACK_GRIP
+	mount.rest_way = BACK_BLADE
+	_hold_part(weapon_scene.instantiate() as Node3D, mount, Transform3D.IDENTITY)
 	RarityGlow.paint(_weapon, rarity)
-	_place_weapon()
 	_weapon_rarity = rarity
+	_place_weapon()
 
 
-## The weapon goes to the back or returns to the hand.
+## Puts an equipment in the hands, with the adjustment of the class.
+func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool = true) -> void:
+	var asked: Array = [gear, hero, rarity, effects]
+	if asked == _gear_asked:
+		return
+	_drop_weapon()
+	_gear_asked = asked
+	var scene: Node3D = gear.make()
+	for mount: GearMount in gear.mounts:
+		var part: Node3D = scene.get_node(NodePath(mount.part)) as Node3D if mount.part != &"" else scene
+		if part != scene:
+			part.owner = null
+			for child: Node in part.get_children():
+				child.owner = null
+			scene.remove_child(part)
+		_hold_part(part, mount, gear.fit_for(hero))
+		if rarity > 0:
+			_shine(part, Rarity.COLORS[rarity])
+	if not gear.mounts.is_empty() and gear.mounts[0].part != &"":
+		scene.free()
+	_covered = gear.hides
+	_show_covered(false)
+	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
+		tip().add_child(GearMist.make(gear.mist))
+	_place_weapon()
+
+
+## The point of the weapon, where the magic comes from.
+func tip() -> Node3D:
+	return _held[0].node.get_node_or_null(^"Tip") as Node3D if not _held.is_empty() else null
+
+
+## The pair of wings on the back, or none.
+func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
+	var asked: Array = [gear, hero, effects]
+	if asked == _wings_asked:
+		return
+	_wings_asked = asked
+	if _wings != null:
+		_wings.get_parent().queue_free()
+		_wings = null
+	if gear == null or _skeleton == null:
+		return
+	_wings = Wings.new()
+	_wings.setup(gear.make())
+	var bone: StringName = gear.mounts[0].bone
+	var holder: Node3D = Node3D.new()
+	holder.add_child(_wings)
+	attach(bone, holder)
+	holder.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).affine_inverse() * gear.fit_for(hero)
+	if effects and gear.mist != GearData.Mist.NONE:
+		_wings.add_child(GearMist.make(gear.mist))
+
+
+func _shine(part: Node3D, color: Color) -> void:
+	var sheen: ShaderMaterial = ShaderMaterial.new()
+	sheen.shader = preload("res://scenes/gear/sheen.gdshader")
+	sheen.set_shader_parameter(&"color", color)
+	for node: Node in [part] + part.find_children("*", "MeshInstance3D", true, false):
+		if node is MeshInstance3D:
+			(node as MeshInstance3D).material_overlay = sheen
+
+
+func _hold_part(part: Node3D, mount: GearMount, fit: Transform3D) -> void:
+	var bone: StringName = mount.bone if _skeleton.find_bone(mount.bone) >= 0 else mount.spare_bone
+	part.transform = Transform3D.IDENTITY
+	var held: Held = Held.new()
+	held.holder = attach(bone, part) as BoneAttachment3D
+	held.node = part
+	held.bone = bone
+	held.mount = mount
+	held.fit = fit
+	_held.append(held)
+	if _weapon == null:
+		_weapon = held.holder
+
+
+func _drop_weapon() -> void:
+	for held: Held in _held:
+		held.holder.queue_free()
+	_held.clear()
+	_weapon = null
+	_gear_asked = []
+	_show_covered(true)
+	_covered = []
+
+
+func _show_covered(shown: bool) -> void:
+	for mesh: MeshInstance3D in _meshes:
+		if _covered.has(mesh.name):
+			mesh.visible = shown
+
+
+## The weapon goes to its resting place or returns to the hand.
 func sheathe(is_sheathed: bool) -> void:
 	_is_sheathed = is_sheathed
 	_place_weapon()
 
 
 func _place_weapon() -> void:
+	var on_back: Held = null
+	for held: Held in _held:
+		var rests: bool = _is_sheathed and held.mount.rest_bone != &""
+		if rests and held.mount.rest_bone == &"spine":
+			on_back = held
+		held.holder.bone_name = held.mount.rest_bone if rests else held.bone
+		var rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone(held.holder.bone_name))
+		held.node.transform = (rest.affine_inverse() * held.mount.rest_transform() if rests else Transform3D(rest.basis.inverse(), Vector3.ZERO)) * held.fit
 	if _cape != null:
-		_cape.set_blade(BACK_GRIP, BACK_GRIP + BACK_BLADE.normalized() * 1.2 if _is_sheathed else BACK_GRIP)
-	if _weapon == null:
-		return
-	var holder: BoneAttachment3D = _weapon as BoneAttachment3D
-	holder.bone_name = "spine" if _is_sheathed else HAND
-	var rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone(holder.bone_name))
-	var weapon: Node3D = holder.get_child(0) as Node3D
-	if _is_sheathed:
-		var up: Vector3 = -BACK_BLADE.normalized()
-		weapon.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.BACK, up.cross(Vector3.BACK), up), BACK_GRIP)
-	else:
-		weapon.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
+		if on_back != null:
+			_cape.set_blade(on_back.mount.rest_grip, on_back.mount.rest_grip + on_back.mount.rest_way.normalized() * 1.2)
+		else:
+			_cape.set_blade(BACK_GRIP, BACK_GRIP)
 
 
 ## The armor changes the body: some rarities have a set of their own. Without armor, -1.
 func wear(rarity: int) -> void:
 	dress(SETS.get(rarity, "") as String if has_pieces() else "")
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
-	if _weapon != null:
+	if _weapon != null and _gear_asked.is_empty():
 		RarityGlow.paint(_weapon, _weapon_rarity)
 
 
