@@ -47,6 +47,8 @@ var hides_wings: bool = false
 ## Feathers, mist and glints of the equipment.
 var shows_gear_effects: bool = true
 
+## The weapon that falls on the ground stays loaded, so that nothing is read from the disk in a fight.
+var _kept_drop: PackedScene
 var _unsaved: float = -1.0
 var _since_save: float = SAVE_GAP
 
@@ -86,6 +88,7 @@ func choose(p_hero: HeroClass) -> void:
 func _become(p_hero: HeroClass) -> void:
 	hero = p_hero
 	ItemData.weapon_word = hero.weapon_word
+	_kept_drop = hero.drop
 
 
 ## The warrior, when the save is older than the classes or asks for one that is not ready.

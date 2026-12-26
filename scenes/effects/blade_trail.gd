@@ -109,6 +109,9 @@ func _draw() -> void:
 		for step: int in PIECES + (1 if i == last - 1 else 0):
 			var t: float = float(step) / PIECES
 			var age: float = clampf(lerpf(b.age, c.age, t) / SECONDS, 0.0, 1.0)
+			# Both ends of the band vanish: a cut never begins as a wall of light.
+			var along: float = (i + t) / last
+			_shape.surface_set_color(Color(1.0, 1.0, 1.0, smoothstep(0.0, 0.42, along) * (1.0 - 0.8 * smoothstep(0.9, 1.0, along))))
 			_shape.surface_set_uv(Vector2(age, 0.0))
 			_shape.surface_add_vertex(b.inner.cubic_interpolate(c.inner, a.inner, d.inner, t))
 			_shape.surface_set_uv(Vector2(age, 1.0))

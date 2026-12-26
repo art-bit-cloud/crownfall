@@ -194,6 +194,9 @@ func _drop_trails() -> void:
 func _make_trails(tint: Color) -> void:
 	_drop_trails()
 	for held: Held in _held:
+		# A staff casts; it does not cut.
+		if held.node.get_node_or_null(^"Tip") != null:
+			continue
 		var trail: BladeTrail = BladeTrail.new()
 		if trail.follow(held.node, tint, 1.5 - tint.get_luminance() * 0.8):
 			add_child(trail)

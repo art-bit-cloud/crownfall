@@ -39,6 +39,10 @@ static func make(visual: CharacterVisual, mass: float) -> Ragdoll:
 	return doll
 
 
+static func count() -> int:
+	return _living
+
+
 func _enter_tree() -> void:
 	_living += 1
 

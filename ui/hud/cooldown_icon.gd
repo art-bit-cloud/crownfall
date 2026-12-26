@@ -35,5 +35,7 @@ func _draw() -> void:
 	var text_color: Color = Color(0.05, 0.07, 0.1) if _ready_part >= 1.0 else Color.WHITE
 	var font_size: int = 32 if text.length() <= 3 else 20
 	draw_string(font, center + Vector2(-40.0, font_size * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, font_size, text_color)
-	draw_string_outline(font, Vector2(-20.0, 112.0), tr(label), HORIZONTAL_ALIGNMENT_CENTER, size.x + 40.0, 24, 6, Color(0, 0, 0, 0.75))
-	draw_string(font, Vector2(-20.0, 112.0), tr(label), HORIZONTAL_ALIGNMENT_CENTER, size.x + 40.0, 24, Color.WHITE)
+	var short: StringName = StringName(label + "_SHORT")
+	var words: String = tr(short) if tr(short) != String(short) else tr(label)
+	draw_string_outline(font, Vector2(-20.0, 112.0), words, HORIZONTAL_ALIGNMENT_CENTER, size.x + 40.0, 21, 6, Color(0, 0, 0, 0.75))
+	draw_string(font, Vector2(-20.0, 112.0), words, HORIZONTAL_ALIGNMENT_CENTER, size.x + 40.0, 21, Color.WHITE)

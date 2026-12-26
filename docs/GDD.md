@@ -63,7 +63,23 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 |---|---|---|---|
 | Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
-| Ninja, Ceifador | A definir | A definir | Em breve |
+| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: passo diagonal e corte em X, 12/4/18 (1,8) | Jogável |
+| Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Tempestade de Foices: um giro, 16/6/22 (2,4) | Jogável |
+| Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
+
+As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), deslize diagonal (Ninja), dobra com as foices abertas (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
+
+### Equipamento visual (pedido do usuário em 25/12/2026)
+
+Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma e as asas não mudam atributos. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas. Tudo fica salvo.
+
+### Impacto (pedido do usuário em 26/12/2026)
+
+`Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
+
+### Efeitos das classes (pedido do usuário em 26/12/2026)
+
+70 folhas animadas, 14 por classe, em `assets/fx/`. São lidas quando a classe é escolhida, nunca no meio da luta. Até 8, 16, 32 ou 48 ao mesmo tempo, conforme a qualidade (Baixa, Média, Alta, Ultra). As folhas laranja do Guerreiro foram puxadas para aço, porque laranja no chão é aviso de perigo. As que não têm golpe próprio esperam as próximas habilidades e podem ser vistas na sala de testes.
 
 ### Controles
 
@@ -535,6 +551,10 @@ São 8 itens base: 3 espadas, 1 armadura, 1 amuleto e 3 versões lendárias, uma
 
 **Orçamento:** 60 FPS em 1080p, 12 inimigos ativos, até 30 itens no chão, 1.000 draw calls, 500 mil triângulos. Medir no `.exe`.
 
+### Sala de testes das classes
+
+`Crownfall.exe -- --lab` abre `scenes/lab/class_lab.tscn`: troca de classe e de asas, cada golpe e movimento, os 14 efeitos da classe, velocidade de 100 a 10%, câmera livre, bonecos e FPS. Não salva nada.
+
 ### Sala de teste do M2 ao M4
 
 Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da seção 8, com os mesmos bandos e os mesmos números.
@@ -548,6 +568,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - `tests/sim_fight.gd`, robô que esquiva de metade dos avisos, 42 bandos sem o chefe. Antes: perdia em média 9% da vida por bando (pior 41%), bando em 7,8 s. Depois: 38% (pior 109%), bando em 9,3 s. Rei Migalha: 62 a 77 s; o robô que esquiva de 3 em cada 4 avisos vence em 3 de 6 lutas sem cair. **Falta medir com gente.**
 - `tests/sim_loot.gd`, 4.000 jogadores, comuns, 3 Capatazes e o chefe por volta. Antes: 1,3 a 2,1 épicos por volta e 1,15 lendário já na volta 1. Depois: 1,3 épico na volta 1 (um é o prêmio da primeira vitória), 0,3 nas seguintes e 0,05 lendário por volta. Continuam 16 a 18 itens e 8 a 13 melhorias por volta; maior espera por melhoria de 11 a 19 s de luta (mediana).
 - `Crownfall.exe --disable-vsync -- --bench`, 1080p, RTX 5070, 12 inimigos e 10 feixes: na arena, mediana 1,4 ms e p95 2,0 ms; no Pátio Real do mapa novo, mediana 2,2 ms, p95 2,5 ms, 434 draw calls e 2,2 milhões de triângulos contando sombras (acima do orçamento de 500 mil; reduzir no M8 se o PC de referência sofrer). Falta medir em um PC mais fraco.
+- 26/12/2026, mesma medição com golpes e efeitos ligados: Guerreiro 2,2 ms, Lutador 2,3, Ninja 2,3, Ceifador 2,3, Necromante 2,3 (medianas); p95 de 2,6 a 3,1 ms; 430 a 550 draw calls; 1.310 a 1.370 MB de vídeo. A versão anterior, com o Guerreiro, dava 2,3 ms e p95 de 2,5 ms.
 
 ## 13. Arte, som e assets a baixar
 
