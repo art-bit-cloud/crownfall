@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
+// Marks the grass for the finish of the picture (gothic_grass.gdshader).
+stencil_mode write, compare_always, 1;
 
 uniform vec3 root_color : source_color = vec3(0.085, 0.095, 0.070);
 uniform vec3 tip_color : source_color = vec3(0.34, 0.37, 0.27);
@@ -14,6 +16,8 @@ void vertex() {
 	rise = UV.y;
 	float gust = sin(TIME * 1.5 + origin.x * 0.45 + origin.z * 0.35) * 0.6 + sin(TIME * 3.1 + origin.x * 1.7) * 0.25;
 	VERTEX += vec3(gust, 0.0, gust * 0.6) * 0.07 * UV.y * UV.y;
+	// Far blades sink into the ground instead of turning see-through, which the finish could not reach.
+	VERTEX *= 1.0 - smoothstep(36.0, 46.0, distance(origin, CAMERA_POSITION_WORLD));
 	// lit as the ground is
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.8));
 }

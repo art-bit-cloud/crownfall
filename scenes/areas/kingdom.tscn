@@ -9,6 +9,7 @@
 [ext_resource type="Shader" path="res://scenes/areas/shaders/sky.gdshader" id="7"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/sky.png" id="8"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/moon.png" id="9"]
+[ext_resource type="Script" path="res://scenes/areas/night_finish.gd" id="77"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("7")
@@ -29,6 +30,9 @@ script = ExtResource("1")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("4")
+
+[node name="Finish" type="Node3D" parent="."]
+script = ExtResource("77")
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-44, -140, 0)

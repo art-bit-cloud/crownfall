@@ -686,3 +686,13 @@ Consultadas em 25/12/2026, documentação da versão 4.8. Licenças: links da se
 2. https://docs.godotengine.org/en/4.8/tutorials/physics/interpolation/advanced_physics_interpolation.html
 3. https://docs.godotengine.org/en/4.8/classes/class_diraccess.html
 4. https://docs.godotengine.org/en/4.8/tutorials/export/exporting_projects.html
+
+## Acabamento da imagem: gótico com grama musgo (26/12/2026)
+
+Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu continua aql mesmo".
+
+- Só muda a imagem, sem tocar no mapa, nos personagens nem no céu. Fica em `scenes/areas/night_finish.gd` e nos shaders `gothic*` da pasta `scenes/areas/shaders`.
+- Saturação de 18% na pedra, tom levemente frio, contraste de 1,65, cantos escurecidos e grão leve. Ao longe a cor volta aos poucos, para a névoa combinar com o céu.
+- Grama marcada por stencil e pintada de verde musgo. Além de 36 m ela encolhe até sumir, em vez de ficar transparente.
+- Capa, brasa, fogo, cristal e runas guardam a cor. Avisos vermelhos, feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
+- Vale no mapa. A sala de testes continua com a luz neutra. `-- --plain` desliga, para comparar; `tools/look_shots.gd` fotografa sete pontos com e sem ele.
