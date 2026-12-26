@@ -15,6 +15,10 @@ extends Resource
 @export var skill_key: StringName
 ## Share of the speed while the skill lasts. Zero stands still.
 @export var skill_pace: float = 0.0
+## The abilities of the keys 2, 3 and 4. The last one is the strongest.
+@export var more_skills: Array[AttackData]
+@export var more_icons: Array[Texture2D]
+@export var more_keys: Array[StringName]
 ## Equipment made for the class. The first one is what it starts with.
 @export var looks: Array[GearData]
 ## It may also go without them.
@@ -36,3 +40,20 @@ var model: PackedScene:
 var drop: PackedScene:
 	get:
 		return load(drop_path) as PackedScene if drop_path != "" else null
+
+
+func skills() -> Array[AttackData]:
+	return ([skill] as Array[AttackData]) + more_skills
+
+
+## Position of an ability, or -1 for a blow of the combo.
+func skill_index(attack: AttackData) -> int:
+	return skills().find(attack)
+
+
+func icon_of(index: int) -> Texture2D:
+	return skill_icon if index == 0 else more_icons[index - 1]
+
+
+func key_of(index: int) -> StringName:
+	return skill_key if index == 0 else more_keys[index - 1]

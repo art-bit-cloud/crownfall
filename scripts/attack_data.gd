@@ -72,6 +72,30 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_range(0.0, 1.0) var strike_height: float = 0.65
 ## Pushes away from the center of the blow.
 @export var is_radial: bool = false
+@export_group("Ability")
+## Whoever is hit stays dizzy for this long. The big ones shake it off sooner.
+@export var stun_ticks: int = 0
+## Centre of the blow, in metres ahead of the player.
+@export var ahead: float = 0.0
+## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
+@export var travel: float = 0.0
+@export var travel_from: int = 0
+@export var stand_off: float = 1.6
+## Nothing hurts the player until the blow is done, and he cannot roll out of it.
+@export var is_safe: bool = false
+## Most bodies that it may hit. Zero has no limit.
+@export var most_targets: int = 0
+## The steel goes through and lifts whoever is light enough: this clip takes the place of the other one, with its own recovery.
+@export var held_animation: StringName
+@export var held_recovery_ticks: int = 0
+## Second blow on the same body: ticks after the first one, when it is held in the air and when it is too heavy for that.
+@export var follow: AttackData
+@export var follow_held_ticks: int = 0
+@export var follow_ticks: int = 0
+## Way back that pulls the weapon out of the heavy ones, from and until these ticks.
+@export var step_back: float = 0.0
+@export var back_from: int = 0
+@export var back_until: int = 0
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

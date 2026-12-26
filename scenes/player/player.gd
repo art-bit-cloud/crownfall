@@ -34,7 +34,15 @@ const SHEATHE_TICKS: int = 26
 const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
-const COMMANDS: Array[StringName] = [&"attack", &"spin", &"dodge", &"potion", &"lock", &"stance"]
+const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
+## One for each ability of the class, in the order of the keys 1 to 4.
+const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
+## Where the body stays on the blade, in metres from the grip.
+const HOLD_ALONG: float = 1.35
+## The throw: the body slides to the point in these ticks, and does not stand up again on the way.
+const SLIDE: float = 0.45
+const SLIDE_TICKS: int = 7
+const LYING: float = 0.55
 
 ## Share of the full speed while the walk key is held, and the push where running starts.
 const WALK_FACTOR: float = 0.35
@@ -61,7 +69,12 @@ var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
 var potion_ticks: int = 0
-var spin_ticks: int = 0
+var skill_ticks: Array[int] = [0, 0, 0, 0]
+var spin_ticks: int:
+	get:
+		return skill_ticks[0]
+	set(value):
+		skill_ticks[0] = value
 ## Combat stance: sword in the hand. Off, it stays on the back until the player attacks.
 var is_armed: bool = true
 ## Off in the menus: the hero only breathes.
@@ -93,6 +106,11 @@ var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
 var _last_attack: AttackData
+var _travel_speed: float = 0.0
+## Who is on the blade, and who will take the second blow.
+var _held: Enemy
+var _pierced: Hurtbox
+var _held_lift: float = 0.0
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
@@ -111,6 +129,7 @@ func _ready() -> void:
 	health.changed.connect(func(now: int, maximum: int) -> void:
 		if effects != null:
 			effects.set_heartbeat(now > 0 and now * 4 < maximum))
+	RenderingServer.frame_pre_draw.connect(_carry)
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
@@ -184,7 +203,7 @@ func become(p_hero: HeroClass) -> void:
 	if p_hero != hero:
 		hero = p_hero
 		_combo_index = 0
-		spin_ticks = 0
+		skill_ticks.fill(0)
 		visual.embody(hero.model)
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
@@ -205,7 +224,11 @@ func is_dead() -> bool:
 
 func is_invulnerable() -> bool:
 	return state == State.DEAD or state == State.KNOCKDOWN or _hurt_safe > 0 \
-			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS)
+			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow()
+
+
+func _is_in_safe_blow() -> bool:
+	return state == State.ATTACK and _attack.is_safe and _state_ticks <= _startup + _active + 6
 
 
 func respawn(where: Vector3) -> void:
@@ -215,7 +238,7 @@ func respawn(where: Vector3) -> void:
 	_target = null
 	_lock(null)
 	potion_ticks = 0
-	spin_ticks = 0
+	skill_ticks.fill(0)
 	velocity = Vector3.ZERO
 	global_position = where
 	reset_physics_interpolation()
@@ -228,6 +251,11 @@ func _change_state(new_state: State) -> void:
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
+	if _held != null:
+		if is_instance_valid(_held):
+			_held.let_go()
+		_held = null
+	_pierced = null
 	state = new_state
 	_state_ticks = 0
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
@@ -278,7 +306,8 @@ func _count_down() -> void:
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
 			visual.sheathe(not is_armed)
 	potion_ticks = maxi(potion_ticks - 1, 0)
-	spin_ticks = maxi(spin_ticks - 1, 0)
+	for i: int in skill_ticks.size():
+		skill_ticks[i] = maxi(skill_ticks[i] - 1, 0)
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
 	_hurt_safe = maxi(_hurt_safe - 1, 0)
 	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
@@ -300,8 +329,11 @@ func _read_buffer() -> void:
 			if Input.is_action_pressed(action):
 				return
 		_is_hushed = false
-	for action: StringName in [&"attack", &"spin", &"dodge"]:
-		var wait: int = spin_ticks if action == &"spin" else (_dodge_cooldown if action == &"dodge" else 0)
+	for action: StringName in COMMANDS.slice(0, 6):
+		var skill: int = SKILLS.find(action)
+		if skill >= hero.skills().size():
+			continue
+		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
 		if Input.is_action_just_pressed(action) and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = BUFFER_TICKS + 1
@@ -321,7 +353,7 @@ func _use_buffer(direction: Vector3) -> void:
 			or (state == State.DODGE and _state_ticks > DODGE_CHAIN)
 	match _buffered:
 		&"dodge":
-			if state == State.DODGE or _dodge_cooldown > 0:
+			if state == State.DODGE or _dodge_cooldown > 0 or _is_in_safe_blow():
 				return
 			if not direction.is_zero_approx():
 				_direction = direction.normalized()
@@ -329,11 +361,12 @@ func _use_buffer(direction: Vector3) -> void:
 				_direction = -_way_to(locked) if has_lock() else get_facing()
 			_face(_direction)
 			_change_state(State.DODGE)
-		&"spin":
-			if not can_act or spin_ticks > 0:
+		&"spin", &"skill_2", &"skill_3", &"skill_4":
+			var index: int = SKILLS.find(_buffered)
+			if not can_act or skill_ticks[index] > 0:
 				return
-			spin_ticks = hero.skill.cooldown_ticks
-			_start_attack(hero.skill, direction)
+			skill_ticks[index] = hero.skills()[index].cooldown_ticks
+			_start_attack(hero.skills()[index], direction)
 		&"attack":
 			if not can_act:
 				return
@@ -348,12 +381,17 @@ func _can_chain() -> bool:
 	return _attack.chain_from >= 0 and _state_ticks > _startup + _active + _chain_from
 
 
+func _is_skill(attack: AttackData) -> bool:
+	return hero.skill_index(attack) >= 0 or (_attack != null and attack == _attack.follow)
+
+
 func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_attack = attack
 	var pace: float = 1.0
 	_reach = 1.0
 	_blade_damage = 1.0
-	if attack != hero.skill:
+	var is_skill: bool = _is_skill(attack)
+	if not is_skill:
 		var weapon: ItemData = Session.inventory.equipped[ItemData.Slot.WEAPON].data
 		pace = weapon.get_speed()
 		_reach = weapon.get_reach()
@@ -375,17 +413,27 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	else:
 		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
-	_lunge_speed = 0.0 if attack == hero.skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_lunge_speed = 0.0 if is_skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_travel_speed = 0.0
+	if attack.travel > 0.0:
+		# To the target, or half of the way when there is nobody.
+		var way: float = clampf(target_distance - attack.stand_off - maxf((_target.hurtbox.body_radius if _target != null else 0.0) - 0.4, 0.0), 0.0, attack.travel) if target_distance >= 0.0 else attack.travel * 0.5
+		_travel_speed = way * 60.0 / maxi(_startup - attack.travel_from, 1)
 	_face(_direction)
 	_change_state(State.ATTACK)
 	visual.play(attack.animation, _startup + _active + _recovery, 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
-	if attack == hero.skill:
-		effects.card(hero.id, &"aura", global_position, 2.4, 0.0, self, (_startup + _active) / 60.0)
+	if is_skill:
+		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
 
 
 func _attack_tick(direction: Vector3, delta: float) -> void:
 	if _attack == hero.skill:
 		_move(direction, hero.skill_pace, delta, false)
+	elif _attack.step_back > 0.0 and _held == null and _state_ticks > _attack.back_from and _state_ticks <= _attack.back_until:
+		var back: Vector3 = _direction * -_attack.step_back * 60.0 / (_attack.back_until - _attack.back_from)
+		velocity = Vector3(back.x, velocity.y, back.z)
+	elif _travel_speed > 0.0 and _state_ticks > _attack.travel_from and _state_ticks <= _startup:
+		velocity = Vector3(_direction.x * _travel_speed, velocity.y, _direction.z * _travel_speed)
 	elif _state_ticks <= _startup:
 		velocity = Vector3(_direction.x * _lunge_speed, velocity.y, _direction.z * _lunge_speed)
 	else:
@@ -400,16 +448,60 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
-	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _attack == hero.skill):
+	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
+	if _attack.follow != null:
+		_follow_tick()
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
 	if is_over or (_can_chain() and not direction.is_zero_approx()):
 		_change_state(State.MOVE)
 
 
+## Also right before each picture, when the clip has already moved the blade.
+func _carry() -> void:
+	if _held == null or not is_instance_valid(_held) or not _held.is_alive():
+		return
+	var way: Vector3 = visual.blade_way()
+	_held_lift = maxf(LYING if _state_ticks > _startup + _attack.follow_held_ticks - SLIDE_TICKS else 0.0, clampf(asin(clampf(way.y, -1.0, 1.0)) / (PI * 0.5), 0.0, 1.0))
+	var slid: float = clampf(float(_state_ticks - _startup - _attack.follow_held_ticks + SLIDE_TICKS) / SLIDE_TICKS, 0.0, 1.0)
+	_held.carry(visual.blade_point(HOLD_ALONG + SLIDE * slid), -_direction, _held_lift)
+
+
+## The body on the blade goes with it, until the second blow throws it.
+func _follow_tick() -> void:
+	_carry()
+	var after: int = _attack.follow_held_ticks if _held != null else _attack.follow_ticks
+	if _pierced == null or _state_ticks != _startup + 1 + after:
+		return
+	var target: Hurtbox = _pierced
+	_pierced = null
+	_held = null
+	if not is_instance_valid(target):
+		return
+	_stopped_time = false
+	_spot = global_position
+	visual.draw_trails(true)
+	effects.play(&"swing_heavy")
+	_land(target, _attack.follow, _direction, 1.0, 0)
+
+
+func _pierce(target: Hurtbox) -> void:
+	var enemy: Enemy = target.owner as Enemy
+	if enemy == null or not enemy.is_alive():
+		return
+	_pierced = target
+	if not enemy.can_be_held():
+		return
+	enemy.hold()
+	_held = enemy
+	_held_lift = 0.0
+	_recovery = _attack.held_recovery_ticks
+	visual.swap(_attack.held_animation, _startup + _active + _recovery - _state_ticks)
+
+
 ## The target may have walked since the blow began.
 func _choose_spot() -> void:
-	_spot = global_position
+	_spot = global_position + _direction * _attack.ahead
 	if not _attack.at_target:
 		return
 	_spot += _direction * minf(_attack.aim_range, 4.0)
@@ -429,7 +521,7 @@ func _show_picture() -> void:
 		AttackData.Place.LEFT_HAND:
 			where = visual.bone_point(&"hand_l") + _direction * 0.25
 		AttackData.Place.SELF_FLOOR:
-			where = effects.ground(global_position)
+			where = effects.ground(_spot)
 		AttackData.Place.TARGET:
 			where = _spot + Vector3.UP * 1.1
 		AttackData.Place.TARGET_FLOOR:
@@ -490,7 +582,7 @@ func _draw_trail() -> void:
 		AttackData.Trail.PUNCH:
 			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.QUAKE:
-			effects.quake(global_position + _direction * 0.55, _attack.radius, &"brute_slam", hero.trail_color)
+			effects.quake(_spot if _attack.ahead > 0.0 else global_position + _direction * 0.55, _attack.radius, &"brute_slam", hero.trail_color)
 		AttackData.Trail.CRASH:
 			effects.crash(global_position + _direction * 2.1, _direction)
 		AttackData.Trail.CROSS:
@@ -506,12 +598,14 @@ func _strike() -> void:
 	var found: Array[Hurtbox] = HitQuery.find(space, _spot, _direction,
 			_attack.radius * _reach, _attack.arc_deg, HitQuery.ENEMY_HURTBOX_MASK)
 	for target: Hurtbox in found:
-		if _already_hit.has(target):
+		if _already_hit.has(target) or (_attack.most_targets > 0 and _already_hit.size() >= _attack.most_targets):
 			continue
 		_already_hit.append(target)
 		var push: Vector3 = target.global_position - global_position
 		push.y = 0.0
 		_land(target, _attack, push.normalized() if push.length() > 0.05 else _direction, 1.0, _already_hit.size() - 1)
+		if _attack.follow != null:
+			_pierce(target)
 
 
 ## One blow on one body: damage, pause, shake, picture and sound, each of them once in an attack.
@@ -524,8 +618,11 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var critical: bool = randf() < CRIT_CHANCE
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		if attack.follow != null and struck != null and struck.can_be_held():
+			# Nobody dies on the point: the throw decides it.
+			amount = minf(amount, struck.health.health - 1)
 		var is_metal: bool = struck != null and struck.data.is_armored
-		var hit: Hit = Hit.new(roundi(amount), push, attack.knockback, false, critical, attack == hero.skill)
+		var hit: Hit = Hit.new(roundi(amount), push, attack.knockback, false, critical, _is_skill(attack))
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()
@@ -676,7 +773,7 @@ func _update_ring(direction: Vector3) -> void:
 	if Engine.get_physics_frames() % 4 == 0 and state == State.MOVE:
 		_target = _find_target(direction)
 	var has_target: bool = is_instance_valid(_target) and _target.is_alive() and state != State.DEAD and _target != locked
-	_ring.visible = has_target
+	_ring.visible = has_target and _target.state != Enemy.State.HELD
 	if has_target:
 		_ring.global_position = _target.global_position + Vector3.UP * 0.04
 	_marker.visible = has_lock() and state != State.DEAD

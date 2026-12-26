@@ -58,6 +58,24 @@ func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> vo
 	_cards.glow(hero, where, energy, seconds)
 
 
+## Stars that turn around the head of whoever is dizzy.
+func dizzy(who: Node3D, height: float, seconds: float) -> void:
+	var ring: Node3D = Node3D.new()
+	ring.position.y = height
+	for i: int in 5:
+		var star: Sprite3D = Sprite3D.new()
+		star.texture = Vfx.STAR
+		star.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		star.pixel_size = 0.46 / Vfx.STAR.get_width()
+		star.modulate = Color(1.0, 0.93, 0.62)
+		star.position = Vector3(0.32, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 5.0)
+		ring.add_child(star)
+	who.add_child(ring)
+	var turn: Tween = ring.create_tween()
+	turn.tween_property(ring, ^"rotation:y", seconds * 5.0, seconds)
+	turn.tween_callback(ring.queue_free)
+
+
 func shake(strength: float) -> void:
 	shook.emit(strength)
 

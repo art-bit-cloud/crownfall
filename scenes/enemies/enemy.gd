@@ -5,7 +5,7 @@ extends CharacterBody3D
 signal died(enemy: Enemy)
 signal spoke(voice: String, line: StringName)
 
-enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR, DOWN, RISE }
+enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR, DOWN, RISE, HELD }
 
 const GET_UP: PackedScene = preload("res://assets/models/get_up.glb")
 
@@ -28,6 +28,12 @@ const CROUCH: float = 0.45
 
 ## Share of the warning after which a common blow no longer stops the attack: leave or use an ability.
 const COMMITTED: float = 0.4
+## The heaviest body that a blade lifts, and the longest time up there.
+const LIFT_MASS: float = 1.5
+const HELD_LIMIT: int = 100
+## Share of the dizziness left for the leaders of the packs and for the boss.
+const ELITE_STUN: float = 0.6
+const BOSS_STUN: float = 0.35
 
 @export var data: EnemyData
 
@@ -59,6 +65,7 @@ var _ragdoll_began: bool = false
 var _corpse_ticks: int = 0
 var _dissolve: DeathDissolve
 var _hurt_ticks: int = HURT_TICKS
+var _is_dizzy: bool = false
 var _still_ticks: int = 0
 var _rise_clip: StringName = &"get_up_back"
 var _body_layer: int = collision_layer
@@ -129,12 +136,19 @@ func _physics_process(delta: float) -> void:
 			_attack_tick(delta)
 		State.HURT:
 			_brake(delta, 28.0)
+			if _is_dizzy:
+				_sway()
 			if _state_ticks >= _hurt_ticks:
 				_change_state(State.CHASE)
 		State.ROAR:
 			_roar_tick(delta)
 		State.DOWN:
 			_down_tick()
+			return
+		State.HELD:
+			# Whoever holds it says where it is.
+			if _state_ticks > HELD_LIMIT:
+				let_go()
 			return
 		State.RISE:
 			_brake(delta, 30.0)
@@ -165,7 +179,14 @@ func get_facing() -> Vector3:
 func _change_state(new_state: State) -> void:
 	if state == State.DEAD:
 		return
-	if state == State.ATTACK or new_state in [State.HURT, State.DOWN, State.DEAD]:
+	if state == State.HELD:
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+		reset_physics_interpolation()
+	if _is_dizzy:
+		_is_dizzy = false
+		visual.rotation.x = 0.0
+		visual.rotation.z = 0.0
+	if state == State.ATTACK or new_state in [State.HURT, State.DOWN, State.DEAD, State.HELD]:
 		_give_slot_back()
 		if _warning != null:
 			_warning.queue_free()
@@ -188,6 +209,13 @@ func _change_state(new_state: State) -> void:
 		State.HURT:
 			visual.position.y = 0.0
 			visual.play(&"hurt", _hurt_ticks, 0.02)
+		State.HELD:
+			visual.position.y = 0.0
+			collision_layer = 0
+			velocity = Vector3.ZERO
+			# It goes with the blade in each picture, not one step behind.
+			physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			visual.play(&"hurt", 90, 0.04)
 		State.DEAD:
 			if not data.is_limp or data.impact.limp_from_ticks > 0:
 				visual.play(&"death", _death_ticks(), 0.05)
@@ -421,12 +449,20 @@ func _on_hit_taken(hit: Hit) -> void:
 		visual.flinch(hit.point(global_position, data.height), way, clampf((0.35 + hit.poise() * 0.016) * (1.0 - data.impact.impact_resistance) / sqrt(data.mass), 0.12, 1.0))
 	if hit.damage >= health.health or state in [State.SPAWN, State.ROAR]:
 		return
+	if state == State.HELD:
+		if not knock_down(hit):
+			let_go()
+		return
 	var reaction: ImpactReceiver.Reaction = ImpactReceiver.Reaction.BEND
 	if state != State.DOWN and state != State.RISE:
 		reaction = _receiver.take(hit, global_position)
 	if reaction == ImpactReceiver.Reaction.DOWN and knock_down(hit):
 		return
 	if state in [State.DOWN, State.RISE]:
+		return
+	if hit.attack != null and hit.attack.stun_ticks > 0:
+		stun(hit.attack.stun_ticks)
+		velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
 		return
 	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)
 	if not breaks:
@@ -439,6 +475,51 @@ func _on_hit_taken(hit: Hit) -> void:
 	_hurt_ticks = data.impact.broken_ticks if breaks else HURT_TICKS
 	_change_state(State.HURT)
 	velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
+
+
+## Dizzy: stops whatever it was doing and only sways.
+func stun(ticks: int) -> void:
+	var share: float = BOSS_STUN if self is King else ELITE_STUN if data.is_elite else 1.0
+	effects.play_at(data.sound_hurt, global_position)
+	_hurt_ticks = roundi(ticks * share)
+	_change_state(State.HURT)
+	_is_dizzy = true
+	visual.play(&"hurt", HURT_TICKS + 6, 0.02)
+	effects.dizzy(self, data.height - 0.02, _hurt_ticks / 60.0)
+
+
+func _sway() -> void:
+	if _state_ticks == HURT_TICKS + 6:
+		visual.play(&"idle", 0, 0.25, 0.6)
+	var fades: float = clampf((_hurt_ticks - _state_ticks) / 14.0, 0.0, 1.0) * clampf(_state_ticks / 14.0, 0.0, 1.0)
+	visual.rotation.x = (0.13 + sin(_state_ticks * 0.075) * 0.05) * -fades
+	visual.rotation.z = sin(_state_ticks * 0.11) * 0.10 * fades
+
+
+## Light and on its feet: a blade can take it from the ground.
+func can_be_held() -> bool:
+	return is_alive() and data.mass <= LIFT_MASS and not data.is_elite and not data.is_colossal and state not in [State.SPAWN, State.DOWN, State.RISE, State.HELD]
+
+
+func hold() -> void:
+	_change_state(State.HELD)
+
+
+## belly: where the steel goes through. lift: 0 with the feet down, 1 lying over the blade.
+func carry(belly: Vector3, toward: Vector3, lift: float) -> void:
+	if state != State.HELD:
+		return
+	visual.rotation = Vector3(lift * 1.15, ViewMath.facing_yaw(toward), sin(_state_ticks * 0.5) * 0.05)
+	global_position += belly - visual.bone_point(&"spine")
+
+
+## Falls from the blade without being thrown.
+func let_go() -> void:
+	if state != State.HELD:
+		return
+	collision_layer = _body_layer
+	visual.rotation = Vector3(0.0, visual.rotation.y, 0.0)
+	_change_state(State.CHASE)
 
 
 ## Goes limp and falls, alive. False when there is no place for one more limp body.

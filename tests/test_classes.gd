@@ -144,7 +144,7 @@ func test_pictures_have_a_limit_and_can_be_off() -> void:
 
 func test_every_picture_of_the_attacks_exists() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		for attack: AttackData in hero.combo + ([hero.skill] as Array[AttackData]):
+		for attack: AttackData in hero.combo + hero.skills():
 			for sheet: StringName in [attack.fx_cast, attack.fx_hit]:
 				check(sheet == &"" or (FxCatalog.SHEETS[hero.id] as Dictionary).has(sheet), "%s of %s" % [sheet, hero.id])
 		for sheet: StringName in FxCatalog.SHEETS[hero.id]:

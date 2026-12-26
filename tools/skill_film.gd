@@ -1,0 +1,173 @@
+extends SceneTree
+## Films the four abilities of a class against enemies, through the camera of the game (left) and from the side (right).
+## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2]
+## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
+
+const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
+
+## Not typed by class: a script of the main loop is compiled before the autoloads exist.
+var _main: Node
+var _hero: Node3D
+var _game: Camera3D
+var _front: Camera3D
+var _side: float = 1.0
+var _shot: int = 0
+var _every: int = 0
+var _tick: int = 0
+var _name: String = ""
+var _label: Label
+var _pack: Array[Node] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _view(at: int, wide: int) -> Camera3D:
+	var box: SubViewportContainer = SubViewportContainer.new()
+	box.position = Vector2(at, 0)
+	box.size = Vector2(wide, 1080)
+	var view: SubViewport = SubViewport.new()
+	view.size = Vector2i(wide, 1080)
+	view.world_3d = root.world_3d
+	view.msaa_3d = Viewport.MSAA_4X
+	box.add_child(view)
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 50
+	layer.add_child(box)
+	root.add_child(layer)
+	var camera: Camera3D = Camera3D.new()
+	view.add_child(camera)
+	camera.make_current()
+	return camera
+
+
+func _title(text: String) -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 60
+	var label: Label = Label.new()
+	label.text = text
+	label.position = Vector2(24, 16)
+	label.add_theme_font_size_override(&"font_size", 40)
+	label.add_theme_constant_override(&"outline_size", 10)
+	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	layer.add_child(label)
+	_label = label
+	root.add_child(layer)
+
+
+func _aim() -> void:
+	if _hero == null:
+		return
+	var eye: Camera3D = _main.get("camera") as Camera3D
+	_game.global_transform = eye.global_transform
+	_game.fov = eye.fov * 0.85
+	var at: Vector3 = _hero.get_global_transform_interpolated().origin
+	var ahead: Vector3 = -(_hero.get("visual") as Node3D).global_basis.z
+	var right: Vector3 = ahead.cross(Vector3.UP)
+	_front.fov = 46.0
+	_front.look_at_from_position(at + ahead * 2.6 + right * 6.4 * _side + Vector3.UP * 1.9, at + ahead * 1.3 + Vector3.UP * 1.35)
+
+
+func _go(ticks: int, yaw: float = -90.0, push: float = 0.0) -> void:
+	for i: int in ticks:
+		paused = false
+		(_main.get("camera_rig") as Node).set("_yaw", deg_to_rad(yaw))
+		if push > 0.0:
+			Input.action_press(&"move_forward", push)
+		else:
+			Input.action_release(&"move_forward")
+		await physics_frame
+		_tick += 1
+		if _every > 0 and _tick % _every == 0:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://build/captures/sf_%s_%02d.png" % [_name, _shot])
+			_shot += 1
+
+
+func _part(name: String, every: int, stills: bool) -> void:
+	_name = name
+	_shot = 0
+	_tick = 0
+	_every = every if stills else 0
+
+
+func _tap(action: StringName) -> void:
+	for is_pressed: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = is_pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		if is_pressed:
+			await _go(1)
+
+
+func _run() -> void:
+	seed(5)
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.get_node("World/Arena").set("spawns_waves", false)
+	_main.set("starts_in_menu", false)
+	root.add_child(_main)
+	(_main.get_node("GUI") as CanvasLayer).visible = false
+	var only: int = -1
+	var stills: bool = OS.get_cmdline_user_args().has("stills")
+	_game = _view(0, 1160)
+	_front = _view(1160, 760)
+	root.disable_3d = true
+	_title(OS.get_cmdline_user_args()[0])
+	process_frame.connect(_aim)
+	_hero = _main.get("player") as Node3D
+	_hero.global_position = START
+	_hero.reset_physics_interpolation()
+	(_hero.get("visual") as Node3D).rotation.y = -PI / 2.0
+	await _go(20)
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("only="):
+			only = int(option.trim_prefix("only=")) - 1
+		elif option.begins_with("dress="):
+			(_hero.get("visual") as Node3D).call("dress", option.trim_prefix("dress="))
+		elif option.begins_with("class="):
+			_hero.call("become", root.get_node("Session").get("CLASSES")[int(option.trim_prefix("class="))])
+			await _go(10)
+	if not _hero.get("is_armed"):
+		_hero.call("_toggle_stance")
+	await _go(40)
+	var skills: Array = _hero.get("hero").call("skills")
+	for i: int in skills.size():
+		if only >= 0 and i != only:
+			continue
+		_label.text = "%d  %s" % [i + 1, tr(_hero.get("hero").call("key_of", i))]
+		for turn: int in 2:
+			_side = 1.0 if turn == 0 else -1.0
+			await _enemies(3 if i != 2 else 1, 3.4 if i != 3 else 5.0)
+			if i == 2 and turn == 1:
+				await _enemies(1, 3.0, "guardian")
+			await _go(16)
+			_part("%d%s" % [i + 1, "ab"[turn]], 3, stills)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap([&"spin", &"skill_2", &"skill_3", &"skill_4"][i])
+			await _go(skills[i].startup_ticks + 100)
+			_every = 0
+			await _go(30)
+	quit()
+
+
+## Fresh ones ahead of the hero, who goes back to his place.
+func _enemies(amount: int, away: float, kind: String = "") -> void:
+	for old: Node in _pack:
+		if is_instance_valid(old):
+			old.queue_free()
+	_pack.clear()
+	_hero.global_position = START
+	(_hero.get("visual") as Node3D).rotation.y = -PI / 2.0
+	_hero.reset_physics_interpolation()
+	var arena: Node = _main.get_node("World/Arena")
+	var scene: PackedScene = load("res://scenes/enemies/thief.tscn") if kind == "" else load("res://scenes/enemies/%s.tscn" % kind)
+	for i: int in amount:
+		var enemy: Node3D = scene.instantiate()
+		enemy.call("setup", _hero, arena.get("director"), arena.get("effects"), 1.0, 0.0)
+		enemy.position = START + Vector3(away + absf(i - (amount - 1) * 0.5) * 0.4, 0.0, (i - (amount - 1) * 0.5) * 1.5)
+		arena.get_node("Enemies").add_child(enemy)
+		_pack.append(enemy)
+	await _go(50)

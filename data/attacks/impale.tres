@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/impale_throw.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_3_heavy"
+startup_ticks = 16
+active_ticks = 2
+recovery_ticks = 43
+contact = 0.279
+damage = 1.2
+radius = 2.9
+arc_deg = 50
+knockback = 0.5
+hit_stop = 5
+cooldown_ticks = 600
+trail = 6
+fx_cast = &"skill_3"
+fx_place = 1
+fx_size = 3.4
+fx_hit = &"attack_4"
+fx_hit_size = 1.6
+launch = 0.5
+lift = 0.3
+poise = 0
+strike_height = 0.55
+travel = 3.6
+travel_from = 9
+stand_off = 1.9
+most_targets = 1
+held_animation = &"skill_3"
+held_recovery_ticks = 72
+follow = ExtResource("2")
+follow_held_ticks = 46
+follow_ticks = 14
+step_back = 1.5
+back_from = 36
+back_until = 49

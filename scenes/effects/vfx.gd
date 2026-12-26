@@ -150,6 +150,8 @@ func crack(where: Vector3, radius: float) -> void:
 	mark.size = Vector3(radius * 2.6, 1.0, radius * 2.6)
 	mark.upper_fade = 0.02
 	mark.lower_fade = 0.02
+	# Only the ground: it would paint a line across whoever stands on it.
+	mark.cull_mask = 1
 	add_child(mark)
 	mark.global_position = Vector3(where.x, where.y, where.z)
 	mark.rotation.y = randf() * TAU

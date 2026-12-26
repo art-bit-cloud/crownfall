@@ -2,7 +2,7 @@ extends TestCase
 
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
-	&"attack", &"spin", &"dash", &"dodge", &"potion", &"interact", &"equip",
+	&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"interact", &"equip",
 	&"choose_upgrade", &"inventory", &"pause", &"lock",
 ]
 
@@ -301,7 +301,7 @@ func test_every_ready_class_has_the_clips_and_hits() -> void:
 		Session.choose(hero)
 		main.player.health.setup(1000000)
 		await wait_ticks(2)
-		for clip: StringName in [&"idle", &"relax", &"walk", &"walk_relax", &"run", &"run_relax", &"stop", &"stop_relax", &"draw", &"sheathe", &"dodge", &"hurt", &"death", hero.skill.animation]:
+		for clip: StringName in [&"idle", &"relax", &"walk", &"walk_relax", &"run", &"run_relax", &"stop", &"stop_relax", &"draw", &"sheathe", &"dodge", &"hurt", &"death"] + hero.skills().map(func(attack: AttackData) -> StringName: return attack.animation):
 			check(main.player.visual.has_clip(clip), "%s has the clip %s" % [hero.id, clip])
 		for attack: AttackData in hero.combo:
 			check(main.player.visual.has_clip(attack.animation), "%s has the clip %s" % [hero.id, attack.animation])

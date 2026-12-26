@@ -46,7 +46,10 @@ NEW_GAME_BODY,"A partida salva será substituída. O nível, o ouro e os itens d
 NEW_GAME_YES,Apagar e começar
 CLOSE,Fechar
 SKILL_DODGE,Esquiva
-SKILL_SPIN,Giro
+SKILL_SPIN,Redemoinho
+SKILL_STUN,Golpe Atordoante
+SKILL_IMPALE,Empalar
+SKILL_CROWN,Queda da Coroa
 SKILL_QUAKE,Abalo
 SKILL_POTION,Poção
 KEY_SPACE,Espaço

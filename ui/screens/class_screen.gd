@@ -67,7 +67,7 @@ func go_back() -> void:
 
 func _show(hero: HeroClass) -> void:
 	_about.text = tr(hero.about_key)
-	_skill.text = "%s: %s" % [tr(&"CLASS_SKILL"), tr(hero.skill_key)] if hero.is_ready else tr(&"CLASS_NOT_READY")
+	_skill.text = "%s: %s" % [tr(&"CLASS_SKILL"), ", ".join(range(hero.skills().size()).map(func(i: int) -> String: return tr(hero.key_of(i))))] if hero.is_ready else tr(&"CLASS_NOT_READY")
 	for i: int in _marks.size():
 		_marks[i].count = hero.marks[i]
 	if hero.is_ready:

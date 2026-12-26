@@ -143,6 +143,42 @@ mouse_filter = 2
 script = ExtResource("2")
 action = &"spin"
 
+[node name="Skill2" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 256.0
+offset_top = -141.0
+offset_right = 354.0
+offset_bottom = -40.0
+mouse_filter = 2
+script = ExtResource("2")
+action = &"skill_2"
+
+[node name="Skill3" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 362.0
+offset_top = -141.0
+offset_right = 460.0
+offset_bottom = -40.0
+mouse_filter = 2
+script = ExtResource("2")
+action = &"skill_3"
+
+[node name="Skill4" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 468.0
+offset_top = -141.0
+offset_right = 566.0
+offset_bottom = -40.0
+mouse_filter = 2
+script = ExtResource("2")
+action = &"skill_4"
+
 [node name="ActionName" type="Label" parent="."]
 unique_name_in_owner = true
 anchor_top = 1.0

@@ -90,8 +90,10 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | X |
-| Giro | Botão direito | RT |
-| Investida (libera no nível 2) | Q | RB |
+| Redemoinho (habilidade 1) | 1 ou botão direito | RT |
+| Habilidade 2 | 2 | RB |
+| Habilidade 3 | 3 | LT |
+| Habilidade 4 (a mais forte) | 4 | Y |
 | Esquivar | Espaço | B |
 | Poção | R | LB |
 | Travar a mira | C ou botão do meio | R3 |
@@ -115,6 +117,17 @@ Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, 
 | Golpe 3 | 12 | 4 | 20 | 14 | 1,6x | Arco 180°, 3,0 m, empurra |
 | Giro | 8 | 4 | 14 | - | 2,0x | Círculo de 3,5 m, recarga 4 s |
 | Investida | 6 | 12 | 10 | - | 2,5x | Corredor 6 x 2 m, recarga 7 s |
+
+**Quatro habilidades por classe, teclas 1 a 4 (pedido do usuário em 26/12/2026).** A 4 é a mais forte. O Guerreiro é o primeiro; as outras classes ainda têm só a 1.
+
+| Guerreiro | Preparo | Volta | Dano | Recarga | O que faz |
+|---|---:|---:|---:|---:|---|
+| 1 Redemoinho | 8 | 14 | 2,0x | 4 s | Círculo de 3,5 m |
+| 2 Golpe Atordoante | 28 | 27 | 2,2x | 8 s | Giro no ar e pancada no chão à frente (2,9 m). Atordoa por 2,2 s; líderes 1,3 s; Rei 0,8 s |
+| 3 Empalar | 16 | 72 ou 43 | 1,2x + 3,2x | 10 s | Avança até 3,6 m e atravessa um inimigo. Leve (massa até 1,5): é erguido e arremessado, e só o arremesso mata. Pesado: a lâmina torce dentro dele |
+| 4 Queda da Coroa | 63 | 46 | 7,0x | 45 s | Salto de até 7 m que esmaga 5,6 m em volta. Nada o fere nem o interrompe |
+
+Os números são ponto de partida e faltam ser julgados por alguém jogando. Se o herói leva um golpe enquanto ergue alguém, o inimigo cai no chão sem dano. Medição das animações: `art/check_motion.py`. Filme: `tools/skill_film.gd`.
 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 

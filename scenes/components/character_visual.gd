@@ -103,6 +103,22 @@ func _know_model() -> void:
 		_skeleton.add_child(HairChain.new())
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
+		(node as MeshInstance3D).layers = 2
+		_calm_blades((node as MeshInstance3D).mesh)
+
+
+## On the rim of thin blades the smoothing reads the vertex colors from outside of the triangle. They come out below zero, and the
+## glow turns that broken pixel into a white ball. The whole blade takes the average of them.
+func _calm_blades(mesh: Mesh) -> void:
+	for i: int in mesh.get_surface_count() if mesh != null else 0:
+		var material: BaseMaterial3D = mesh.surface_get_material(i) as BaseMaterial3D
+		if material != null and material.vertex_color_use_as_albedo and material.resource_name in ["rust", "steel"]:
+			var wear: Color = Color(0.0, 0.0, 0.0)
+			var colors: PackedColorArray = mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]
+			for color: Color in colors:
+				wear += color / colors.size()
+			material.vertex_color_use_as_albedo = false
+			material.albedo_color *= Color(wear.r, wear.g, wear.b)
 
 
 func _physics_process(_delta: float) -> void:
@@ -120,7 +136,7 @@ func _physics_process(_delta: float) -> void:
 		if _wings != null:
 			var clip: String = _animation.current_animation
 			_wings.is_folded = clip == "dodge" or clip == "hurt"
-			_wings.is_busy = clip.begins_with("attack") or clip == "spin"
+			_wings.is_busy = clip.begins_with("attack") or clip.begins_with("skill") or clip == "spin"
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
@@ -318,6 +334,28 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
 
 
+## Goes on from the same moment in another clip that began with the same poses.
+func swap(clip: StringName, ticks_left: int) -> void:
+	if not has_clip(clip):
+		return
+	var at: float = _animation.current_animation_position
+	_contact_ticks = 0
+	_animation.play(clip, 0.05)
+	_animation.seek(at)
+	_animation.speed_scale = maxf(_animation.get_animation(clip).length - at, 0.01) * 60.0 / maxi(ticks_left, 1)
+
+
+## A place along the weapon of the right hand, in metres from the grip.
+func blade_point(along: float) -> Vector3:
+	return bone_point(&"grip_r") + blade_way() * along
+
+
+func blade_way() -> Vector3:
+	var bone: int = _skeleton.find_bone(&"grip_r")
+	var ahead: Vector3 = _skeleton.get_bone_global_rest(bone).basis.inverse() * Vector3.FORWARD
+	return (_skeleton.global_basis * _skeleton.get_bone_global_pose(bone).basis * ahead).normalized()
+
+
 ## Walking and running go on from the same step. From another clip, the back leg starts.
 func _play_loop(clip: StringName, blend: float) -> void:
 	var before: StringName = _animation.current_animation
@@ -356,6 +394,7 @@ func attach(bone: String, thing: Node3D) -> Node3D:
 	attachment.bone_name = bone
 	_skeleton.add_child(attachment)
 	attachment.add_child(thing)
+	_off_the_ground(thing)
 	return attachment
 
 
@@ -430,6 +469,13 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	holder.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).affine_inverse() * gear.fit_for(hero)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## The cracks of the ground are painted only on the first layer.
+func _off_the_ground(part: Node3D) -> void:
+	for node: Node in [part] + part.find_children("*", "MeshInstance3D", true, false):
+		if node is MeshInstance3D:
+			(node as MeshInstance3D).layers = 2
 
 
 func _shine(part: Node3D, color: Color) -> void:
@@ -526,6 +572,7 @@ func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
 			mesh.get_parent().remove_child(mesh)
 			_skeleton.add_child(mesh)
 			mesh.skeleton = ^".."
+			mesh.layers = 2
 			_set.append(mesh)
 			_meshes.append(mesh)
 		source.free()

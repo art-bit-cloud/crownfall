@@ -219,7 +219,8 @@ func _fill_list() -> void:
 	_button(tr(&"LAB_COMBO"), combo)
 	for i: int in player.hero.combo.size():
 		_button(tr(&"LAB_BLOW") % (i + 1), strike.bind(player.hero.combo[i]))
-	_button(tr(player.hero.skill_key), strike.bind(player.hero.skill))
+	for i: int in player.hero.skills().size():
+		_button(tr(player.hero.key_of(i)), strike.bind(player.hero.skills()[i]))
 	_title(tr(&"LAB_MOVES"))
 	for clip: StringName in MOVES:
 		_button(clip, show_move.bind(clip))

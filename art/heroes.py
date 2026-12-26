@@ -630,8 +630,105 @@ def warrior(mm, arm, body, loose, reach, raised):
         "l": [(0, -0.190, -0.120, 28, -10, 14, 0), (8, -0.190, -0.120, 24, -24, 12, 0), (19, -0.180, 0.700, 6, 0, 8, 0.24), (35, -0.180, 0.700, 6, 0, 8, 0), (49, -0.185, 0.530, 8, 0, 12, 0.03)],
         "r": [(0, 0.180, 0.280, -8, 0, 8, 0), (13, 0.180, 0.280, -12, -22, 10, 0), (20, 0.190, 0.060, -14, -50, 8, 0.03), (35, 0.190, 0.060, -16, -48, 8, 0), (47, 0.200, 0.200, -34, 0, 22, 0.05)]}, (0.4, 18), 0.4)
     twirl(mover, rest, right, left, 34, {"blade": (-40, 0.62, 1.16, -52, -2, 90)}, lost=0.13)
+    warrior_skills(mover, rest, right, left)
     motion.struck(mover, plain, right, left)
     mm.roll(arm, body, fists)
+
+
+def leap(start, top, land, height):
+    """Height of a jump at a frame: up and down as a thrown stone, with the top at its own frame."""
+    def at(frame):
+        if not start < frame < land:
+            return 0.0
+        half = top - start if frame < top else land - top
+        return height * (1 - ((frame - top) / half) ** 2)
+    return at
+
+
+def warrior_skills(mover, rest, right, left):
+    act = motion.act
+    # Golpe Atordoante: coils over the right foot, one whole turn in the air brings the steel over the head, and it lands on one knee.
+    down = {"base": (0.0, 0.25, 0.40), "hips": (-15, 0, 0), "spine": (-36, 0, 0), "head": (38, 0, 0), "blade": (0, 0.72, 1.00, 0, -20, 0)}
+    act(mover, "skill_2", {
+        0: rest,
+        8: {"base": (0.05, -0.07, 0.24), "hips": (0, 0, -28), "spine": (-10, 0, -34), "head": (4, 0, 48), "blade": (-62, 0.44, 1.02, -118, -12, 60)},
+        15: {"base": (0.02, 0.0, -0.10), "hips": (0, 0, -10), "spine": (2, 0, -20), "head": (0, 0, 22), "blade": (-44, 0.46, 1.50, -78, 38, 44)},
+        18: {"base": (0.0, 0.03, -0.20), "hips": (4, 0, -4), "spine": (10, 0, -10), "head": (-6, 0, 10), "blade": (-22, 0.46, 1.78, -38, 88, 16)},
+        21: {"base": (0.0, 0.07, -0.18), "hips": (6, 0, 0), "spine": (16, 0, 0), "head": (-12, 0, 0), "blade": (-4, 0.41, 1.95, -4, 126, 0)},
+        24: {"base": (0.0, 0.17, 0.02), "hips": (-4, 0, 0), "spine": (0, 0, 0), "head": (4, 0, 0), "blade": (0, 0.48, 1.90, 0, 88, 0)},
+        27: {"base": (0.0, 0.23, 0.30), "hips": (-14, 0, 0), "spine": (-28, 0, 0), "head": (28, 0, 0), "blade": (0, 0.72, 1.22, 0, 2, 0)},
+        29: down,
+        33: {**down, "base": (0.0, 0.24, 0.37), "spine": (-33, 0, 0), "blade": (0, 0.71, 1.02, 0, -18, 0)},
+        42: {**down, "base": (0.0, 0.24, 0.38), "spine": (-34, 0, 0), "blade": (0, 0.71, 1.01, 0, -18, 0)},
+        58: rest}, {
+        "l": [(0, *left, 0), (8, *left, 0), (17, -0.160, 0.140, 0, -12, 8, 0, 0.32), (26, -0.180, 0.610, 6, 0, 8, 0, 0), (43, -0.180, 0.610, 6, 0, 8, 0), (57, *left, 0.04)],
+        "r": [(0, *right, 0), (9, *right, 0), (17, 0.170, -0.120, -8, -34, 8, 0, 0.30), (27, 0.190, -0.080, -14, -56, 8, 0, 0), (42, 0.190, -0.080, -14, -56, 8, 0), (55, *right, 0.05)]},
+        None, 0.5, [(0, 0), (7, 0), (15, 170), (22, 350), (25, 360), (58, 360)])
+    # Empalar: the whole body behind the point, then the legs and the back lift who is on the steel and throw him over the front.
+    driven = {"base": (-0.02, 0.27, 0.27), "hips": (-8, 0, 14), "spine": (-18, 0, 12), "head": (14, 0, -24), "blade": (-3, 0.78, 1.36, 0, 4, 90)}
+    pulled = {"base": (0.04, -0.13, 0.17), "hips": (2, 0, -30), "spine": (0, -4, -36), "head": (0, 0, 62), "blade": (-68, 0.42, 1.22, -44, 6, 90)}
+    planted = {"l": [(0, *left, 0), (7, *left, 0), (15, -0.170, 0.680, 4, 0, 8, 0.10)], "r": [(0, *right, 0), (9, *right, 0), (17, 0.200, -0.200, -30, -30, 14, 0)]}
+    act(mover, "skill_3", {
+        0: rest, 9: pulled,
+        13: {"base": (0.01, 0.06, 0.23), "hips": (-4, 0, -8), "spine": (-10, 0, -12), "head": (8, 0, 20), "blade": (-34, 0.46, 1.30, -20, 4, 90)},
+        17: driven,
+        22: {**driven, "base": (-0.02, 0.28, 0.28), "blade": (-3, 0.79, 1.37, 0, 6, 90)},
+        29: {"base": (0.0, 0.22, 0.25), "hips": (-6, 0, 6), "spine": (-14, 0, 6), "head": (14, 0, -10), "blade": (-2, 0.68, 1.34, 0, 20, 50)},
+        39: {"base": (0.0, 0.20, 0.16), "hips": (4, 0, 0), "spine": (8, 0, 0), "head": (6, 0, 0), "blade": (0, 0.50, 1.64, 0, 60, 0)},
+        49: {"base": (0.0, 0.19, 0.155), "hips": (5, 0, 0), "spine": (11, 0, 0), "head": (7, 0, 0), "blade": (0, 0.47, 1.68, 0, 65, 0)},
+        55: {"base": (0.02, 0.16, 0.17), "hips": (4, 0, -8), "spine": (14, 0, -10), "head": (2, 0, 16), "blade": (-8, 0.42, 1.74, -10, 82, 0)},
+        62: {"base": (0.0, 0.25, 0.21), "hips": (-9, 0, 8), "spine": (-20, 0, 8), "head": (18, 0, -14), "blade": (4, 0.72, 1.46, 6, 18, 0)},
+        66: {"base": (-0.01, 0.27, 0.25), "hips": (-10, 0, 12), "spine": (-26, 0, 14), "head": (22, 0, -24), "blade": (12, 0.70, 1.10, 18, -10, 0)},
+        74: {"base": (-0.01, 0.24, 0.23), "hips": (-9, 0, 12), "spine": (-23, 0, 14), "head": (20, 0, -24), "blade": (12, 0.67, 1.06, 18, -12, 0)},
+        90: rest}, {
+        "l": [*planted["l"], (75, -0.170, 0.680, 4, 0, 8, 0), (89, *left, 0.05)],
+        "r": [*planted["r"], (28, 0.200, -0.200, -30, -26, 14, 0), (39, 0.200, -0.200, -34, 0, 20, 0), (54, 0.200, -0.200, -34, 0, 20, 0), (63, 0.200, -0.200, -30, -26, 14, 0), (75, 0.200, -0.200, -30, -26, 14, 0), (87, *right, 0)]}, None, 0.6)
+    # The same thrust on whoever is too heavy for the arms: the steel goes deeper, turns inside and comes out.
+    act(mover, "skill_3_heavy", {
+        0: rest, 9: pulled,
+        13: {"base": (0.01, 0.06, 0.21), "hips": (-4, 0, -8), "spine": (-10, 0, -12), "head": (8, 0, 20), "blade": (-34, 0.46, 1.30, -20, 4, 90)},
+        17: driven,
+        24: {**driven, "base": (-0.02, 0.24, 0.24), "blade": (-3, 0.72, 1.36, 0, 5, 84)},
+        31: {"base": (-0.02, 0.32, 0.31), "hips": (-10, 0, 16), "spine": (-22, 0, 14), "head": (18, 0, -28), "blade": (-2, 0.80, 1.38, 0, 8, 20)},
+        36: {"base": (-0.02, 0.32, 0.31), "hips": (-10, 0, 16), "spine": (-22, 0, 14), "head": (18, 0, -28), "blade": (-2, 0.80, 1.38, 0, 8, 14)},
+        38: {"base": (-0.01, 0.22, 0.30), "hips": (-8, 0, 6), "spine": (-14, 0, 2), "head": (12, 0, -4), "blade": (-12, 0.70, 1.34, 0, 8, 16)},
+        43: {"base": (0.0, 0.10, -0.06), "hips": (4, 0, -14), "spine": (4, 0, -26), "head": (0, 0, 40), "blade": (-56, 0.42, 1.34, 4, 6, 40)},
+        49: {"base": (0.03, 0.0, 0.26), "hips": (-4, 0, -20), "spine": (-8, 0, -26), "head": (8, 0, 44), "blade": (-58, 0.42, 1.12, 8, 0, 40)},
+        62: rest}, {
+        "l": [*planted["l"], (37, -0.170, 0.680, 4, 0, 8, 0), (48, *left, 0.20)],
+        "r": [*planted["r"], (38, 0.200, -0.200, -30, -30, 14, 0), (46, *right, 0.13)]}, None, 0.6)
+    # Queda da Coroa: the steel is offered to the sky, the legs sink, and he falls from there with all of it.
+    up = leap(36, 50, 64, 2.3)
+    fallen = {"base": (0.0, 0.25, 0.46), "hips": (-16, 0, 0), "spine": (-38, 0, 0), "head": (40, 0, 0), "blade": (0, 0.72, 1.06, 0, -18, 0)}
+    keys = {
+        0: rest,
+        12: {"base": (0.0, 0.02, 0.09), "hips": (0, 0, -4), "spine": (0, 0, -2), "head": (2, 0, 4), "blade": (-6, 0.48, 1.54, 0, 76, 0)},
+        22: {"base": (0.0, 0.0, 0.035), "hips": (4, 0, 0), "spine": (10, 0, 0), "head": (10, 0, 0), "blade": (0, 0.46, 1.92, 0, 88, 0)},
+        27: {"base": (0.0, 0.0, 0.04), "hips": (4, 0, 0), "spine": (10, 0, 0), "head": (8, 0, 0), "blade": (0, 0.46, 1.92, 0, 92, 0)},
+        33: {"base": (0.0, 0.04, 0.40), "hips": (-16, 0, 0), "spine": (-20, 0, 0), "head": (26, 0, 0), "blade": (-6, 0.52, 1.84, -8, 122, 0)}}
+    air = {36: (0.05, 0.06, -10, -6, 14, (-6, 0.51, 1.92, -8, 124, 0)), 42: (0.02, 0.0, 2, 12, -2, (0, 0.44, 2.00, 0, 130, 0)), 50: (0.0, 0.0, 10, 22, -14, (0, 0.37, 2.02, 0, 136, 0)),
+           57: (0.05, 0.02, 2, 10, 0, (0, 0.44, 1.99, 0, 114, 0)), 61: (0.15, 0.12, -10, -12, 16, (0, 0.62, 1.70, 0, 56, 0)), 64: (0.24, 0.34, -15, -32, 34, (0, 0.73, 1.16, 0, -2, 0))}
+    marks = sorted(air)
+    for frame in range(36, 65):
+        i = max(k for k in range(len(marks)) if marks[k] <= frame)
+        a, b = air[marks[i]], air[marks[min(i + 1, len(marks) - 1)]]
+        s = (frame - marks[i]) / max(marks[min(i + 1, len(marks) - 1)] - marks[i], 1)
+        front, lost, hips, spine, head = (p + (q - p) * s for p, q in zip(a[:5], b[:5]))
+        keys[frame] = {"base": (0.0, front, lost - up(frame)), "hips": (hips, 0, 0), "spine": (spine, 0, 0), "head": (head, 0, 0)}
+        if frame in air:
+            keys[frame]["blade"] = air[frame][5]
+    keys.update({67: fallen, 72: {**fallen, "base": (0.0, 0.24, 0.43), "spine": (-35, 0, 0), "blade": (0, 0.71, 1.07, 0, -17, 0)},
+                 88: {**fallen, "base": (0.0, 0.24, 0.44), "spine": (-36, 0, 0), "blade": (0, 0.71, 1.06, 0, -17, 0)}, 112: rest})
+    feet = {"l": [(0, *left, 0), (36, *left, 0)], "r": [(0, *right, 0), (36, *right, 0)]}
+    for frame in range(37, 65):
+        s = motion.ease(36, 64, frame)
+        tuck = math.sin(math.pi * (frame - 36) / 28)
+        for side, (x0, y0, turn0, _, out0), (x1, y1, turn1, pitch1, out1), fold, way in (("l", left, (-0.180, 0.700, 6, 0, 8), 0.34, 0.30), ("r", right, (0.190, -0.080, -14, -56, 8), 0.16, -0.24)):
+            now = lambda p, q: p + (q - p) * s
+            feet[side].append((frame, now(x0, x1), now(y0, y1) + way * tuck * (1 - s), now(turn0, turn1), now(0, pitch1) - 34 * tuck, now(out0, out1), 0, up(frame) + fold * tuck))
+    feet["l"] += [(88, -0.180, 0.700, 6, 0, 8, 0), (110, *left, 0.05)]
+    feet["r"] += [(86, 0.190, -0.080, -14, -56, 8, 0), (106, *right, 0.05)]
+    act(mover, "skill_4", keys, feet, None, 0.4)
 
 
 def glove(mm):

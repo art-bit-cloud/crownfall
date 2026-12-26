@@ -9,6 +9,12 @@
 [ext_resource type="Resource" path="res://data/attacks/spin.tres" id="7"]
 [ext_resource type="Resource" path="res://data/gear/ruin.tres" id="8"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/spin.png" id="icon"]
+[ext_resource type="Resource" path="res://data/attacks/stun_slam.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/attacks/impale.tres" id="s3"]
+[ext_resource type="Resource" path="res://data/attacks/crown_fall.tres" id="s4"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/stun.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/impale.png" id="i3"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/crown_fall.png" id="i4"]
 
 [resource]
 script = ExtResource("1")
@@ -21,6 +27,9 @@ skill = ExtResource("7")
 skill_icon = ExtResource("icon")
 skill_key = &"SKILL_SPIN"
 skill_pace = 0.5
+more_skills = Array[ExtResource("2")]([ExtResource("s2"), ExtResource("s3"), ExtResource("s4")])
+more_icons = Array[Texture2D]([ExtResource("i2"), ExtResource("i3"), ExtResource("i4")])
+more_keys = Array[StringName]([&"SKILL_STUN", &"SKILL_IMPALE", &"SKILL_CROWN"])
 looks = Array[ExtResource("3")]([ExtResource("8")])
 has_plain_look = true
 shows_weapon = true

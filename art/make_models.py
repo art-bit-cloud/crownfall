@@ -444,14 +444,17 @@ def eagle_cloth(ob, p, w):
     trunk = w["head"] + w["spine"]
     helmet = (z > 1.62) & (np.abs(x) < 0.125) & (share < 0.35) & ((z > 1.70) | (y > 0.07))
     w["head"], w["spine"] = np.where(helmet, trunk, 0), np.where(helmet, 0, trunk)
+    # the hands hang beside the thighs, and where they touch the skin is one: it is cut there, or the glove stretches when the arm goes up
+    fists = arms > 0.5
+    below = sum(np.asarray(w[name]) for name in w if name.startswith(("leg_", "hips")))
+    touching = (z < 1.15) & (arms > 0.003) & (below > 0.003)
     # the skin between the cloth and the legs would stretch like gum
     loose = skirt | front
     cut = bmesh.new()
     cut.from_mesh(ob.data)
     cut.verts.ensure_lookup_table()
-    fists = arms > 0.5
     split = lambda f, kind: 0 < sum(bool(kind[v.index]) for v in f.verts) < len(f.verts)
-    gone = [f for f in cut.faces if (min(v.co.z for v in f.verts) < 0.93 and split(f, loose)) or (max(v.co.z for v in f.verts) < 1.15 and split(f, fists))]
+    gone = [f for f in cut.faces if (min(v.co.z for v in f.verts) < 0.93 and split(f, loose)) or (max(v.co.z for v in f.verts) < 1.15 and split(f, fists)) or any(touching[v.index] for v in f.verts)]
     bmesh.ops.delete(cut, geom=gone, context="FACES_ONLY")
     # crumbs that were left without a neighbour
     seen, crumbs = set(), []
@@ -473,6 +476,7 @@ def eagle_cloth(ob, p, w):
     cut.to_mesh(ob.data)
     cut.free()
     print("INFO cloth: %d points, front %d, helmet %d, bridges %d" % (skirt.sum(), front.sum(), helmet.sum(), len(gone)))
+    print("INFO hands cut from the thighs: %d points" % touching.sum())
     # the bell came floating in front of the chest
     p = p.copy()
     bell = (np.abs(x) < 0.065) & (z > 1.40) & (z < 1.56) & (y > 0.160)

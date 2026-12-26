@@ -155,3 +155,21 @@ save("coin", shot(scene("assets/models/coin.glb", painted=True), (0.25, 1, -0.2)
 # Redemoinho: two blades around the same center
 save("twirl", strokes([(arc(0.5, 0.5, 0.40, 150, 345, 0.62, -35), 0.12, 0.85, 26), (arc(0.5, 0.5, 0.40, -30, 165, 0.62, -35), 0.12, 0.7, 26),
                        (arc(0.5, 0.5, 0.22, 170, 330, 0.62, -35), 0.05, 0.6, 9), (arc(0.5, 0.5, 0.22, -10, 150, 0.62, -35), 0.05, 0.6, 9)], 8))
+
+# Golpe Atordoante: the greatsword on the broken ground
+RUIN = "assets/gear/ruin.glb"
+broken = strokes([([(0.5, 0.78), (0.5 + dx * 0.5, 0.78 + dy * 0.45), (0.5 + dx * 0.62, 0.78 + dy * 0.75), (0.5 + dx, 0.78 + dy)], 0.03, 0.8, 4)
+                  for dx, dy in ((-0.46, -0.10), (-0.36, 0.12), (-0.10, 0.19), (0.20, 0.19), (0.40, 0.09), (0.46, -0.12))]
+                 + [(arc(0.5, 0.74, 0.44, 195, 345, 0.42), 0.03, 0.6, 6), (arc(0.5, 0.66, 0.30, 200, 340, 0.5), 0.02, 0.5, 4)])
+save("stun", over(broken, tone(shot(scene(RUIN), (-1, 0.0, 0.0), up=(0, -1, 0), roll=16, zoom=1.30, shift=(0.0, -0.10)))))
+
+# Empalar: the point ahead, with the air that it opens
+pierced = strokes([([(0.10, 0.62), (0.45, 0.36), (0.92, 0.04)], 0.05, 0.6, 8), ([(0.30, 0.94), (0.60, 0.62), (0.96, 0.20)], 0.05, 0.6, 8)], 5)
+save("impale", over(pierced, tone(shot(scene(RUIN), (-1, 0.0, 0.0), up=(0, 1, 0), roll=48, zoom=1.02))))
+
+# Queda da Coroa: the crown that hits the ground
+crown = tone(shot(scene("assets/models/map/lobby_crown.glb"), (0.25, 1, -0.30), zoom=1.30, shift=(0, -0.05)), 0.8, 1.25)
+fall = strokes([([(0.5, 0.70), (0.5 + dx * 0.7, 0.70 + dy * 0.6), (0.5 + dx, 0.70 + dy)], 0.035, 0.8, 5)
+                for dx, dy in ((-0.47, 0.02), (-0.40, 0.20), (-0.14, 0.27), (0.16, 0.27), (0.40, 0.20), (0.47, 0.02))]
+               + [([(x, 0.02), (x, 0.16), (x, 0.34)], 0.02, 0.6, 3) for x in (0.18, 0.34, 0.5, 0.66, 0.82)], 9)
+save("crown_fall", over(fall, crown))

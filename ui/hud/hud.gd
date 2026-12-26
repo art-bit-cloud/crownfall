@@ -12,11 +12,12 @@ var _message_time: float = 0.0
 var _king: King
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
+var _shown_skill: int = 0
 
 @onready var _health_bar: HudBar = %HealthBar
 @onready var _health_text: Label = %HealthText
 @onready var _potion: CooldownIcon = %Potion
-@onready var _spin: CooldownIcon = %Spin
+@onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
 @onready var _dodge: CooldownIcon = %Dodge
 @onready var _xp_bar: HudBar = %XpBar
 @onready var _level: Label = %Level
@@ -57,12 +58,15 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
-	_spin.set_cooldown(_player.spin_ticks, _player.hero.skill.cooldown_ticks)
 	# The potion keeps the name on the screen. The skill borrows it when used.
-	if _player.spin_ticks > _player.hero.skill.cooldown_ticks - 10:
-		_name_time = NAME_SECONDS
+	var skills: Array[AttackData] = _player.hero.skills()
+	for i: int in skills.size():
+		_skills[i].set_cooldown(_player.skill_ticks[i], skills[i].cooldown_ticks)
+		if _player.skill_ticks[i] > skills[i].cooldown_ticks - 10:
+			_name_time = NAME_SECONDS
+			_shown_skill = i
 	_name_time -= delta
-	_action_name.text = tr(Session.hero.skill_key if _name_time > 0.0 else &"POTION_NAME")
+	_action_name.text = tr(Session.hero.key_of(mini(_shown_skill, skills.size() - 1)) if _name_time > 0.0 else &"POTION_NAME")
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
 	_objective.text = _arena.objective()
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
@@ -75,7 +79,12 @@ func _process(delta: float) -> void:
 
 
 func _show_skill() -> void:
-	_spin.icon = Session.hero.skill_icon
+	for i: int in _skills.size():
+		_skills[i].visible = i < Session.hero.skills().size()
+		if _skills[i].visible:
+			_skills[i].icon = Session.hero.icon_of(i)
+	_action_name.offset_left = 268.0 + 106.0 * (Session.hero.skills().size() - 1)
+	_action_name.offset_right = _action_name.offset_left + 372.0
 
 
 func equip_card() -> void:
