@@ -37,6 +37,30 @@ var _step_half: int = 0
 
 
 func _ready() -> void:
+	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_know_model()
+
+
+## Changes the whole body. Whoever calls gives the weapon and the armor again.
+func embody(scene: PackedScene) -> void:
+	var old: Node = get_node(^"Model")
+	remove_child(old)
+	old.queue_free()
+	_meshes.clear()
+	_set.clear()
+	_set_path = ""
+	_weapon = null
+	_cape = null
+	_skeleton = null
+	_animation = null
+	var model: Node = scene.instantiate()
+	model.name = "Model"
+	add_child(model)
+	_know_model()
+
+
+func _know_model() -> void:
 	for node: Node in find_children("*", "AnimationPlayer", true, false):
 		_animation = node as AnimationPlayer
 		for clip: StringName in LOOPS:
@@ -49,8 +73,6 @@ func _ready() -> void:
 		_skeleton.add_child(_cape)
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
-	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 
 func _physics_process(_delta: float) -> void:

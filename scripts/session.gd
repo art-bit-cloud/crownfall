@@ -13,7 +13,14 @@ signal bonus_item_earned
 const SAVE_WAIT: float = 2.0
 const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
+const CLASSES: Array[HeroClass] = [
+	preload("res://data/classes/warrior.tres"),
+	preload("res://data/classes/fighter.tres"),
+	preload("res://data/classes/ninja.tres"),
+	preload("res://data/classes/reaper.tres"),
+]
 
+var hero: HeroClass = CLASSES[0]
 var level: int
 var xp: int
 var gold: int
@@ -39,6 +46,7 @@ func _init() -> void:
 
 
 func reset() -> void:
+	_become(CLASSES[0])
 	level = 1
 	xp = 0
 	gold = 0
@@ -53,6 +61,25 @@ func reset() -> void:
 	stats_changed.emit()
 	xp_changed.emit()
 	gold_changed.emit()
+
+
+## Another body and other blows for the same level and the same items.
+func choose(p_hero: HeroClass) -> void:
+	_become(p_hero)
+	stats_changed.emit()
+
+
+func _become(p_hero: HeroClass) -> void:
+	hero = p_hero
+	ItemData.weapon_word = hero.weapon_word
+
+
+## The warrior, when the save is older than the classes or asks for one that is not ready.
+static func find_class(id: String) -> HeroClass:
+	for known: HeroClass in CLASSES:
+		if known.is_ready and String(known.id) == id:
+			return known
+	return CLASSES[0]
 
 
 func _ready() -> void:
@@ -100,6 +127,7 @@ func load_save() -> bool:
 
 func to_data() -> Dictionary:
 	return {
+		"class": String(hero.id),
 		"level": level, "xp": xp, "gold": gold, "forge": forge, "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap,
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
@@ -110,6 +138,7 @@ func to_data() -> Dictionary:
 
 ## Numbers out of place are brought back to the limits; an unknown item is left out.
 func from_data(data: Dictionary) -> void:
+	_become(find_class(str(data.get("class", ""))))
 	level = clampi(int(data.get("level", 1)), 1, Formulas.MAX_LEVEL)
 	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
 	gold = maxi(int(data.get("gold", 0)), 0)

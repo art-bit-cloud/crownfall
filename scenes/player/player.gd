@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## Movement, three-hit combo, Spin, dodge and potion. All timing in ticks of 1/60 s.
+## Movement, the combo and the skill of the class, dodge and potion. All timing in ticks of 1/60 s.
 
 signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
@@ -35,12 +35,6 @@ const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
 const COMMANDS: Array[StringName] = [&"attack", &"spin", &"dodge", &"potion", &"lock", &"stance"]
-const COMBO: Array[AttackData] = [
-	preload("res://data/attacks/attack_1.tres"),
-	preload("res://data/attacks/attack_2.tres"),
-	preload("res://data/attacks/attack_3.tres"),
-]
-const SPIN: AttackData = preload("res://data/attacks/spin.tres")
 
 ## Share of the full speed while the walk key is held, and the push where running starts.
 const WALK_FACTOR: float = 0.35
@@ -58,6 +52,7 @@ const LEAN_LIMIT: float = 0.14
 @export var acceleration: float = 80.0
 @export var turn_speed: float = 22.0
 
+var hero: HeroClass = Session.CLASSES[0]
 ## Main sets it every tick.
 var view_yaw: float = 0.0
 ## Enemy that holds the camera and the blows. Ask has_lock() before using it.
@@ -181,6 +176,18 @@ func set_armed(armed: bool) -> void:
 	visual.play(_clip(&"idle"))
 
 
+## Takes the body and the blows of a class.
+func become(p_hero: HeroClass) -> void:
+	if p_hero != hero:
+		hero = p_hero
+		_combo_index = 0
+		spin_ticks = 0
+		visual.embody(hero.model)
+		visual.sheathe(not is_armed)
+		visual.play(_clip(&"idle"))
+	_dress()
+
+
 func has_lock() -> bool:
 	return is_instance_valid(locked) and locked.is_alive()
 
@@ -242,7 +249,8 @@ func _toggle_stance() -> void:
 	is_armed = not is_armed
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
-	effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
+	if hero.shows_weapon:
+		effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
 
 
 ## An attack never waits for the sword.
@@ -318,13 +326,13 @@ func _use_buffer(direction: Vector3) -> void:
 		&"spin":
 			if not can_act or spin_ticks > 0:
 				return
-			spin_ticks = SPIN.cooldown_ticks
-			_start_attack(SPIN, direction)
+			spin_ticks = hero.skill.cooldown_ticks
+			_start_attack(hero.skill, direction)
 		&"attack":
 			if not can_act:
 				return
-			_start_attack(COMBO[_combo_index], direction)
-			_combo_index = (_combo_index + 1) % COMBO.size()
+			_start_attack(hero.combo[_combo_index], direction)
+			_combo_index = (_combo_index + 1) % hero.combo.size()
 		_:
 			return
 	_buffered = &""
@@ -339,7 +347,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	var pace: float = 1.0
 	_reach = 1.0
 	_blade_damage = 1.0
-	if attack != SPIN:
+	if attack != hero.skill:
 		var weapon: ItemData = Session.inventory.equipped[ItemData.Slot.WEAPON].data
 		pace = weapon.get_speed()
 		_reach = weapon.get_reach()
@@ -361,30 +369,40 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	else:
 		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
-	_lunge_speed = 0.0 if attack == SPIN else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_lunge_speed = 0.0 if attack == hero.skill else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
 	_face(_direction)
 	_change_state(State.ATTACK)
 	visual.play(attack.animation, _startup + _active + _recovery, 0.03)
 
 
 func _attack_tick(direction: Vector3, delta: float) -> void:
-	if _attack == SPIN:
-		_move(direction, 0.6, delta, false)
+	if _attack == hero.skill:
+		_move(direction, hero.skill_pace, delta, false)
 	elif _state_ticks <= _startup:
 		velocity = Vector3(_direction.x * _lunge_speed, velocity.y, _direction.z * _lunge_speed)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
-	var sound: StringName = &"spin" if _attack == SPIN else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
+	var sound: StringName = &"spin" if _attack == hero.skill else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
 	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
 		effects.play(sound)
 	if _state_ticks == _startup + 1:
-		effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, _attack == COMBO[1], _attack.hit_stop > 2)
+		_draw_trail()
 	if _state_ticks > _startup and _state_ticks <= _startup + _active:
 		_strike()
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
 	if is_over or (_can_chain() and not direction.is_zero_approx()):
 		_change_state(State.MOVE)
+
+
+func _draw_trail() -> void:
+	match _attack.trail:
+		AttackData.Trail.SLASH:
+			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2)
+		AttackData.Trail.PUNCH:
+			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2)
+		AttackData.Trail.QUAKE:
+			effects.quake(global_position + _direction * 0.55, _attack.radius, &"brute_slam")
 
 
 func _strike() -> void:
@@ -403,7 +421,7 @@ func _strike() -> void:
 		var push: Vector3 = target.global_position - global_position
 		push.y = 0.0
 		push = push.normalized() if push.length() > 0.05 else _direction
-		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical, _attack == SPIN)):
+		if target.take(Hit.new(roundi(amount), push, _attack.knockback, false, critical, _attack == hero.skill)):
 			any_hit = true
 			var struck: Enemy = target.owner as Enemy
 			any_metal = any_metal or (struck != null and struck.data.is_armored)
@@ -627,9 +645,13 @@ func _on_died() -> void:
 
 func _on_stats_changed() -> void:
 	health.set_max(Session.get_max_health())
+	become(Session.hero)
+
+
+func _dress() -> void:
 	var weapon: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
 	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	visual.hold(weapon.data.scene, weapon.rarity)
+	visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
 	visual.wear(armor.rarity if armor != null else -1)
 
 

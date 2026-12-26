@@ -218,8 +218,21 @@ def build(mm, name):
         head, tail = [(Vector(v) + ahead) * k for v in (head, tail)]
         bones[bone] = (head, tail)
         extra.append((bone, parent, head))
-    angles, top, middle, low, wide, wide_low = data["skirt"]
-    chains = {}
+    chains, chain_bones = skirt(data["skirt"], ahead, k)
+    bones.update(chain_bones[0])
+    extra += chain_bones[1]
+    heat(body, bones, [(z * k, x * k) for z, x in data.get("apart", ())])
+    arm = mm.rig(body, joints=joints, cape={}, extra=extra)
+    motion.HEEL, motion.BALL = data["sole"][0] * k, data["sole"][1] * k
+    mover = Beast(arm)
+    mover.chains, mover.size = chains, k
+    return mover, arm
+
+
+def skirt(shape, ahead, k):
+    """The bones of the cloth around the hips: ({chain: angle}, ({bone: (head, tail)}, extra bones for rig()))."""
+    angles, top, middle, low, wide, wide_low = shape
+    chains, bones, extra = {}, {}, []
     for i, degrees in enumerate(angles):
         a = math.radians(degrees)
 
@@ -235,19 +248,14 @@ def build(mm, name):
         chains[chain] = degrees
         bones[chain + "_0"], bones[chain + "_1"] = (start, knee), (knee, end)
         extra += [(chain + "_0", "hips", start), (chain + "_1", chain + "_0", knee)]
-    heat(body, bones, [(z * k, x * k) for z, x in data.get("apart", ())])
-    arm = mm.rig(body, joints=joints, cape={}, extra=extra)
-    motion.HEEL, motion.BALL = data["sole"][0] * k, data["sole"][1] * k
-    mover = Beast(arm)
-    mover.chains, mover.size = chains, k
-    return mover, arm
+    return chains, (bones, extra)
 
 
 def act(mover, name, keys, feet, **more):
     """motion.act with the distances of a body of 2 m."""
     k = mover.size
     keys = {f: {b: tuple(c * k for c in v) if b == "base" else v for b, v in key.items()} for f, key in keys.items()}
-    feet = {s: [(f, x * k, y * k, turn, pitch, out, up * k) for f, x, y, turn, pitch, out, up in track] for s, track in feet.items()}
+    feet = {s: [(f, x * k, y * k, turn, pitch, out, up * k, *(h * k for h in high)) for f, x, y, turn, pitch, out, up, *high in track] for s, track in feet.items()}
     motion.act(mover, name, keys, feet, **more)
 
 
@@ -258,11 +266,11 @@ def stand(mover, name, frames, breaths, stance, arms, breath, hang):
     motion.stand(mover, name, frames, breaths, (tuple(v * k for v in hips), tuple(v * k for v in sway), trunk, look, feet), arms, breath, hang)
 
 
-def travel(mover, frames, speed, plan, arms):
+def travel(mover, frames, speed, plan, arms, name="walk", left_lands=0.38):
     k = mover.size
     meters = ("reach", "width", "swing_out", "shift", "surge", "sink", "bob")
     plan = {key: v * k if key in meters else [(t, h * k) for t, h in v] if key == "lift" else v for key, v in plan.items()}
-    motion.travel(mover, "walk", frames, speed, plan, arms, 0.38)
+    motion.travel(mover, name, frames, speed, plan, arms, left_lands)
 
 
 def hold(stance, arms, breath, hang):

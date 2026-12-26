@@ -55,6 +55,16 @@ Onde os estudos discordavam ou não fechavam:
 
 Horda com mira assistida: aponte, segure o botão, o jogo acerta vários em arco.
 
+### Classes (pedido do usuário em 25/12/2026)
+
+Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo e os golpes, e mantém nível, ouro e itens. Cada classe é um `HeroClass` em `data/classes/`. A classe fica salva no campo `class`; partida antiga ou classe desconhecida vira Guerreiro.
+
+| Classe | Combo (preparo/ativo/volta, dano) | Habilidade | Estado |
+|---|---|---|---|
+| Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
+| Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
+| Ninja, Ceifador | A definir | A definir | Em breve |
+
 ### Controles
 
 | Ação | Teclado e mouse | Controle |

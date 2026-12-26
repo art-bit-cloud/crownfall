@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/screens/confirm_screen.gd" id="10"]
 [ext_resource type="PackedScene" path="res://ui/inventory/inventory_screen.tscn" id="6"]
 [ext_resource type="Script" path="res://scripts/music.gd" id="7"]
+[ext_resource type="Script" path="res://ui/screens/class_screen.gd" id="11"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -48,6 +49,10 @@ visible = false
 [node name="PauseMenu" type="Control" parent="GUI/Screens"]
 visible = false
 script = ExtResource("5")
+
+[node name="ClassScreen" type="Control" parent="GUI/Screens"]
+visible = false
+script = ExtResource("11")
 
 [node name="ConfirmScreen" type="Control" parent="GUI/Screens"]
 visible = false

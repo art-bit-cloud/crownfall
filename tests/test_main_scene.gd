@@ -291,3 +291,26 @@ func test_a_set_of_armor_covers_the_body_and_comes_off() -> void:
 	check(helm.visible, "the own helm did not come back")
 	player.queue_free()
 	await tree.process_frame
+
+
+func test_every_ready_class_has_the_clips_and_hits() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		if not hero.is_ready:
+			continue
+		var main: Main = await _open_main()
+		Session.choose(hero)
+		main.player.health.setup(1000000)
+		await wait_ticks(2)
+		for clip: StringName in [&"idle", &"relax", &"walk", &"walk_relax", &"run", &"run_relax", &"stop", &"stop_relax", &"draw", &"sheathe", &"dodge", &"hurt", &"death", hero.skill.animation]:
+			check(main.player.visual.has_clip(clip), "%s has the clip %s" % [hero.id, clip])
+		for attack: AttackData in hero.combo:
+			check(main.player.visual.has_clip(attack.animation), "%s has the clip %s" % [hero.id, attack.animation])
+		var enemy: Enemy = _dummy(main, main.player.global_position + Vector3(0, 0, -1.4))
+		enemy.health.setup(1000000)
+		var before: int = enemy.health.health
+		_button(JOY_BUTTON_X, true)
+		await wait_ticks(90)
+		_button(JOY_BUTTON_X, false)
+		check(enemy.health.health < before, "%s did not hurt anyone" % hero.id)
+		await _close(main)
+	Session.reset()

@@ -23,6 +23,7 @@ var _menu_view: Node3D
 @onready var inventory_screen: InventoryScreen = $GUI/Screens/InventoryScreen
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
+@onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 
@@ -59,7 +60,9 @@ func _setup_screens() -> void:
 	main_menu.confirm = confirm
 	main_menu.continued.connect(_begin)
 	main_menu.new_game.connect(_ask_new_game)
+	main_menu.class_wanted.connect(_ask_other_class)
 	main_menu.quit_wanted.connect(_quit)
+	class_screen.previewed.connect(player.become)
 	pause_menu.confirm = confirm
 	pause_menu.inventory = inventory_screen
 	pause_menu.arena = arena
@@ -151,15 +154,32 @@ func _make_menu_view() -> Node3D:
 
 
 func _ask_new_game() -> void:
+	screens.open(class_screen.ask(Session.hero, _on_new_class))
+
+
+func _on_new_class(hero: HeroClass) -> void:
 	if Session.has_save():
-		screens.open(confirm.ask(&"NEW_GAME_TITLE", tr(&"NEW_GAME_BODY"), &"NEW_GAME_YES", _begin_new))
+		screens.open(confirm.ask(&"NEW_GAME_TITLE", tr(&"NEW_GAME_BODY"), &"NEW_GAME_YES", _begin_new.bind(hero)))
 	else:
-		_begin_new()
+		_begin_new(hero)
 
 
-func _begin_new() -> void:
+func _begin_new(hero: HeroClass) -> void:
 	Session.reset()
+	Session.choose(hero)
 	_begin()
+
+
+## The same saved match, with another class.
+func _ask_other_class() -> void:
+	screens.open(class_screen.ask(Session.hero, _change_class))
+
+
+func _change_class(hero: HeroClass) -> void:
+	Session.is_saving = true
+	Session.choose(hero)
+	Session.is_saving = false
+	screens.back()
 
 
 ## From the menu to the match, behind a short dark curtain.

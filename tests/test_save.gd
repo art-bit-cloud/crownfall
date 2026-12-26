@@ -30,6 +30,7 @@ func test_a_save_comes_back_the_same() -> void:
 	session.call("add_gold", 321)
 	session.call("add_xp", 5000)
 	session.set("wave", 3)
+	session.call("choose", Session.CLASSES[1])
 	var before: Dictionary = session.call("to_data")
 	check(store.write(before.duplicate(true)), "the save was not written")
 	session.call("reset")
@@ -63,3 +64,11 @@ func test_a_save_from_a_newer_version_is_not_touched() -> void:
 	check(store.read().is_empty() and store.is_from_the_future, "it read a newer save")
 	check(FileAccess.get_file_as_string(FOLDER.path_join("hero.json")) == text, "the newer save changed")
 	_fresh()
+
+
+func test_an_old_save_or_an_unknown_class_is_a_warrior() -> void:
+	for data: Dictionary in [{}, {"class": "nobody"}, {"class": "reaper_of_nothing"}] as Array[Dictionary]:
+		Session.reset()
+		Session.from_data(data)
+		check(Session.hero == Session.CLASSES[0], "%s became %s" % [data, Session.hero.id])
+	Session.reset()

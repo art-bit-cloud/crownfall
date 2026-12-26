@@ -54,6 +54,30 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	tween.tween_callback(arc.queue_free)
 
 
+## A ring of air across the way of the fist, that opens as it goes.
+func punch(where: Vector3, direction: Vector3, heavy: bool) -> void:
+	var size: float = 1.7 if heavy else 1.0
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	var material: StandardMaterial3D = _picture(RING, true)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(ICE.r, ICE.g, ICE.b) * (2.4 if heavy else 1.6)
+	var air: MeshInstance3D = MeshInstance3D.new()
+	air.mesh = quad
+	air.material_override = material
+	air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(air)
+	air.global_position = where
+	air.rotation.y = ViewMath.facing_yaw(direction)
+	air.scale = Vector3.ONE * 0.3
+	var seconds: float = 0.26 if heavy else 0.17
+	var tween: Tween = air.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(air, ^"scale", Vector3.ONE, seconds)
+	tween.tween_property(air, ^"position", air.position + direction * (0.9 if heavy else 0.5), seconds)
+	tween.tween_property(material, ^"albedo_color:a", 0.0, seconds)
+	tween.chain().tween_callback(air.queue_free)
+
+
 ## The star shows the blow, the sparks where it went.
 func hit(where: Vector3, critical: bool, armored: bool) -> void:
 	var color: Color = STEEL if armored else ICE

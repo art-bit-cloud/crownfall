@@ -2,11 +2,11 @@ keys,pt_BR
 GAME_NAME,Crownfall
 HINT_KEYS,"WASD: correr (Shift: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
-X: guardar ou sacar a espada
+X: entrar ou sair da postura de combate
 Tab: inventário
 C ou botão do meio: travar a mira"
 HINT_PAD,"Analógico: andar  |  X (segure): atacar
-L3: guardar ou sacar a espada
+L3: entrar ou sair da postura de combate
 View: inventário
 R3: travar a mira"
 PAUSED,Pausado
@@ -17,6 +17,21 @@ CANCEL,Cancelar
 HINT_SELECT,Selecionar
 HINT_BACK,Voltar
 CLASS_WARRIOR,Guerreiro
+CLASS_WARRIOR_ABOUT,"Espada longa e armadura. Golpes largos que acertam o bando inteiro."
+CLASS_FIGHTER,Lutador
+CLASS_FIGHTER_ABOUT,"Punhos e pés. Encosta no inimigo e não para: jab, direto, gancho e chute."
+CLASS_NINJA,Ninja
+CLASS_NINJA_ABOUT,"Duas adagas, golpes curtos e muito rápidos."
+CLASS_REAPER,Ceifador
+CLASS_REAPER_ABOUT,"Uma foice pesada, lenta e cercada por uma aura. Cada golpe conta."
+CLASS_TITLE,Escolha a sua classe
+CLASS_SOON,em breve
+CLASS_NOT_READY,Indisponível: ainda está sendo criado
+CLASS_SKILL,Habilidade
+CLASS_CHANGE,Trocar de classe
+MARK_DAMAGE,Dano
+MARK_SPEED,Velocidade
+MARK_REACH,Alcance
 WORLD_KINGDOM,Reino das Cinzas
 MENU_WHERE,"%s  |  Perigo %d"
 MENU_NO_SAVE,Nenhuma partida salva
@@ -32,6 +47,7 @@ NEW_GAME_YES,Apagar e começar
 CLOSE,Fechar
 SKILL_DODGE,Esquiva
 SKILL_SPIN,Giro
+SKILL_QUAKE,Abalo
 SKILL_POTION,Poção
 KEY_SPACE,Espaço
 MOUSE_LEFT,Esq.
@@ -230,3 +246,43 @@ SAY_OVERSEER_DEATH_1,Quem vai tocar o sino agora?
 SAY_OVERSEER_DEATH_2,A chave... está no meu cinto.
 SAY_OVERSEER_DEATH_3,Ainda falta... fechar a cova.
 SAY_OVERSEER_DEATH_4,Acabou meu turno.
+ITEM_GAUNTLET_COMMON_1,Punhos da Ronda
+ITEM_GAUNTLET_COMMON_1_STORY,O couro foi remendado com o cinto de um vigia.
+ITEM_GAUNTLET_COMMON_2,Quebra-Crosta
+ITEM_GAUNTLET_COMMON_2_STORY,Um padeiro as usava para partir pão velho no inverno do cerco.
+ITEM_GAUNTLET_COMMON_3,Manoplas do Vau
+ITEM_GAUNTLET_COMMON_3_STORY,A água do rio deixou o ferro com cheiro de lodo.
+ITEM_GAUNTLET_COMMON_4,Mãos de Recruta
+ITEM_GAUNTLET_COMMON_4_STORY,Os nós dos dedos ainda têm palha do boneco de treino.
+ITEM_GAUNTLET_COMMON_5,Cravos do Celeiro
+ITEM_GAUNTLET_COMMON_5_STORY,Os rebites já seguraram a porta de um estábulo.
+ITEM_GAUNTLET_RARE_1,Nós de Sal
+ITEM_GAUNTLET_RARE_1_STORY,Marinheiros batiam nelas para contar as noites sem porto.
+ITEM_GAUNTLET_RARE_2,Aperto de Varda
+ITEM_GAUNTLET_RARE_2_STORY,"A capitã selava acordos com esta mão, e só uma vez."
+ITEM_GAUNTLET_RARE_3,Veludo do Paço
+ITEM_GAUNTLET_RARE_3_STORY,O forro de seda escondia o ferro nos bailes da corte.
+ITEM_GAUNTLET_RARE_4,Badalo Mudo
+ITEM_GAUNTLET_RARE_4_STORY,Foram fundidas com o sino que ninguém quis tocar.
+ITEM_GAUNTLET_RARE_5,Punho de Vidrália
+ITEM_GAUNTLET_RARE_5_STORY,O aço azul fica frio mesmo depois da luta.
+ITEM_GAUNTLET_EPIC_1,Peso das Pontes
+ITEM_GAUNTLET_EPIC_1_STORY,Quem as vestiu segurou a corrente até o último passar.
+ITEM_GAUNTLET_EPIC_2,Mãos do Patíbulo
+ITEM_GAUNTLET_EPIC_2_STORY,O carrasco as tirou no dia em que se recusou a trabalhar.
+ITEM_GAUNTLET_EPIC_3,Afronta de Miraval
+ITEM_GAUNTLET_EPIC_3_STORY,"O campeão bateu no chão, e não no homem caído."
+ITEM_GAUNTLET_EPIC_4,Batida da Véspera
+ITEM_GAUNTLET_EPIC_4_STORY,"Três golpes no portão avisaram a cidade, tarde demais."
+ITEM_GAUNTLET_EPIC_5,Espinhos do Cadafalso
+ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos vieram de uma coroa desfeita.
+ITEM_GAUNTLET_LEGENDARY_1,Juízo da Fome
+ITEM_GAUNTLET_LEGENDARY_1_STORY,Com elas o povo abriu o cofre onde o rei guardava o pão.
+ITEM_GAUNTLET_LEGENDARY_2,Alvorada de Ferro
+ITEM_GAUNTLET_LEGENDARY_2_STORY,A soberana as deixou sobre o trono e saiu de mãos nuas.
+ITEM_GAUNTLET_LEGENDARY_3,O Luto dos Estandartes
+ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um rei vencido.
+ITEM_GAUNTLET_LEGENDARY_4,Selo do Último Edito
+ITEM_GAUNTLET_LEGENDARY_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
+ITEM_GAUNTLET_LEGENDARY_5,Pacto de Cinzamar
+ITEM_GAUNTLET_LEGENDARY_5_STORY,Os senhores do mar apertaram estas mãos e afundaram o reino.

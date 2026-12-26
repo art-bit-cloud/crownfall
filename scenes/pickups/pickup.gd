@@ -36,7 +36,8 @@ func _ready() -> void:
 		Kind.ORB:
 			_model = ORB.instantiate()
 		Kind.ITEM:
-			_model = item.data.scene.instantiate()
+			var scene: PackedScene = Session.hero.drop if item.data.slot == ItemData.Slot.WEAPON and Session.hero.drop != null else item.data.scene
+			_model = scene.instantiate()
 			_model.scale = Vector3.ONE * 1.25
 			RarityGlow.paint(_model, item.rarity)
 			_add_signal()

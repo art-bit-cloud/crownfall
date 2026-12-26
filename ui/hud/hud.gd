@@ -44,7 +44,9 @@ func setup(player: Player, arena: Arena) -> void:
 	Session.item_found.connect(_on_item_found)
 	Session.item_recycled.connect(_on_item_recycled)
 	Session.stats_changed.connect(_drop_stale_card)
+	Session.stats_changed.connect(_show_skill)
 	Settings.device_changed.connect(_show_hint)
+	_show_skill()
 	_show_xp()
 	_show_gold()
 	_show_hint()
@@ -54,7 +56,7 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
-	_spin.set_cooldown(_player.spin_ticks, Player.SPIN.cooldown_ticks)
+	_spin.set_cooldown(_player.spin_ticks, _player.hero.skill.cooldown_ticks)
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
 	_objective.text = _arena.objective()
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
@@ -64,6 +66,11 @@ func _process(delta: float) -> void:
 	_speech.modulate.a = clampf(_speech_time * 2.0, 0.0, 1.0)
 	_message_time -= delta
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
+
+
+func _show_skill() -> void:
+	_spin.label = Session.hero.skill_key
+	_spin.queue_redraw()
 
 
 func equip_card() -> void:

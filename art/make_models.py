@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import heroes
 import monsters
 import motion
 
@@ -95,6 +96,7 @@ def clip(arm, name, keys):
             pose = arm.pose.bones[bone]
             rest = arm.data.bones[bone].matrix_local.to_3x3()
             turn = Euler([math.radians(a) for a in value[:3]]).to_matrix()
+            turn = motion.straighten(bone, pose.parent.name if pose.parent else None, turn)
             quat = (rest.inverted() @ turn @ rest).to_quaternion()
             if bone in last and last[bone].dot(quat) < 0:
                 quat.negate()
@@ -731,10 +733,17 @@ def monster(name):
     finish(monsters.ALL[name](sys.modules[__name__]), name)
 
 
+def champion(name):
+    finish(heroes.ALL[name](sys.modules[__name__]), name)
+
+
 BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)
+BUILDS["gauntlet"] = lambda: heroes.gauntlet(sys.modules[__name__])
+for item in heroes.ALL:
+    BUILDS[item] = lambda item=item: champion(item)
 for item in monsters.ALL:
     BUILDS[item] = lambda item=item: monster(item)
 for item in SETS:

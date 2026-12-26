@@ -47,6 +47,16 @@ def curve(points, t):
     return points[-1][1]
 
 
+# Bodies made with the arms open: {bone: turn that brings it to the hanging arms that the angles of the clips expect}
+STRAIGHT = {}
+
+
+def straighten(name, parent, turn):
+    if name not in STRAIGHT:
+        return turn
+    return STRAIGHT.get(parent, IDENTITY).transposed() @ turn @ STRAIGHT[name]
+
+
 class Mover:
     def __init__(self, arm):
         self.arm = arm
@@ -123,7 +133,7 @@ class Mover:
             local, shift = poses(frame / frames % 1.0 if loop else frame)
             for bone in arm.pose.bones:
                 rest = bone.bone.matrix_local.to_3x3()
-                quat = (rest.inverted() @ local.get(bone.name, IDENTITY) @ rest).to_quaternion()
+                quat = (rest.inverted() @ straighten(bone.name, self.parent[bone.name], local.get(bone.name, IDENTITY)) @ rest).to_quaternion()
                 if bone.name in last and last[bone.name].dot(quat) < 0:
                     quat.negate()
                 last[bone.name] = quat
@@ -221,7 +231,7 @@ def through(points, t):
 
 def act(mover, name, keys, feet, advance=None, weight=1.0, turn=None):
     """One action. keys: {frame: {bone: degrees from its parent, "base": (side, front, height lost) of the hips}}.
-    feet: {side: [(frame, x, y, turn, pitch, knee out, height of the way there)]}, measured from where the action starts.
+    feet: {side: [(frame, x, y, turn, pitch, knee out, height of the way there, height of the foot at that frame or nothing)]}, measured from where the action starts.
     advance: (metres, frames) that the code of the game moves the hero, so that a foot on the ground stays behind.
     turn: [(frame, degrees)] of the whole body."""
     length = max(keys)
@@ -234,13 +244,15 @@ def act(mover, name, keys, feet, advance=None, weight=1.0, turn=None):
         i = next((k for k in range(len(track) - 1) if frame <= track[k + 1][0]), None)
         if i is None:
             x, y, yaw, pitch, out = track[-1][1:6]
-            up = 0.0
+            up = track[-1][7] if len(track[-1]) > 7 else 0.0
         else:
             a, b = track[i], track[i + 1]
             s = ease(a[0], b[0], frame)
             x, y, yaw, pitch, out = [p + (q - p) * s for p, q in zip(a[1:6], b[1:6])]
             up = b[6] * math.sin(math.pi * s)
             pitch -= 160 * up * (1 - s)
+            high = [key[7] if len(key) > 7 else 0.0 for key in (a, b)]
+            up += high[0] + (high[1] - high[0]) * s
         return (*mover.sole(x, y - moved, pitch, yaw, up), out)
 
     def poses(frame):
@@ -453,6 +465,11 @@ def blows(arm, guard, loose):
         "l": [(0, *left, 0), (3, *left, 0), (8, -0.060, -0.080, 10, -14, 10, 0.02), (15, -0.060, -0.080, 10, -14, 10, 0), (20, -0.170, -0.240, 30, 0, 20, 0.01), (26, *left, 0)],
         "r": [(0, *right, 0), (4, *right, 0), (9, 0.270, -0.200, -16, -34, 14, 0.05), (14, 0.270, -0.200, -16, -34, 14, 0), (19, 0.200, 0.200, -8, 0, 12, 0.05), (26, *right, 0)]},
         turn=[(0, 0), (4, -30), (9, 170), (14, 540), (19, 708), (22, 722), (26, 720)])
+    struck(mover, rest, right, left)
+
+
+def struck(mover, rest, right, left, act=act):
+    """The hit taken and the fall, the same for every hero. right and left: the feet of the stance."""
     # A heavy hit: the chest folds around it, two steps back, a knee and the free hand on the ground, and up again.
     act(mover, "hurt", {
         0: rest,

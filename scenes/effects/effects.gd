@@ -47,6 +47,11 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy)
 
 
+## The air that a fist or a foot pushes.
+func punch(where: Vector3, direction: Vector3, heavy: bool) -> void:
+	_vfx.punch(where, direction, heavy)
+
+
 ## Runes under whoever arrives.
 func arrival(where: Vector3, radius: float) -> void:
 	_vfx.circle(where, radius, Vfx.SPIRIT, 1.1)

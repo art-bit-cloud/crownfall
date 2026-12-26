@@ -33,7 +33,7 @@ static func from_data(saved: Variant, catalog: ItemCatalog) -> ItemInstance:
 
 
 func name_key() -> StringName:
-	return "ITEM_%s_%s_%d" % [ItemData.SLOT_KEYS[data.slot], Rarity.KEYS[rarity], look + 1]
+	return "ITEM_%s_%s_%d" % [ItemData.weapon_word if data.slot == ItemData.Slot.WEAPON else ItemData.SLOT_KEYS[data.slot], Rarity.KEYS[rarity], look + 1]
 
 
 func story_key() -> StringName:

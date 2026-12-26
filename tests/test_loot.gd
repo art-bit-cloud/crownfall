@@ -150,6 +150,19 @@ func test_every_item_has_its_own_name_and_story() -> void:
 	check(seen.size() == 120, "60 names and 60 stories, got %d" % seen.size())
 
 
+func test_every_weapon_of_every_class_has_a_name() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		if not hero.is_ready:
+			continue
+		Session.choose(hero)
+		for rarity: int in 4:
+			for look: int in ItemInstance.LOOKS:
+				var item: ItemInstance = ItemInstance.new(CATALOG.options(ItemData.Slot.WEAPON, rarity == Rarity.LEGENDARY)[0], rarity, 100, look)
+				for key: StringName in [item.name_key(), item.story_key()]:
+					check(TranslationServer.translate(key) != key, "%s is written" % key)
+	Session.reset()
+
+
 func test_every_line_is_written_and_does_not_repeat() -> void:
 	var moments: Dictionary[String, Array] = {"KING": ["ENTRANCE", "TAUNT", "STRONG", "HALF", "VICTORY", "DEATH"], "OVERSEER": ["ENTRANCE", "DEATH"]}
 	for voice: String in moments:

@@ -5,6 +5,9 @@ extends Resource
 ## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws. LASH: a chain that flies ahead and pulls.
 enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
+## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
+enum Trail { SLASH, PUNCH, QUAKE }
+
 @export var animation: StringName
 @export var startup_ticks: int = 8
 @export var active_ticks: int = 3
@@ -17,6 +20,7 @@ enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 @export var knockback: float = 3.0
 @export var hit_stop: int = 2
 @export var cooldown_ticks: int = 0
+@export var trail: Trail = Trail.SLASH
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.
