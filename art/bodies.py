@@ -345,7 +345,10 @@ def reshaped(name):
         bpy.data.objects.remove(ob)
     source, kept = RESHAPED[name], {}
     data = mm.SETS.get(source) or BODIES[source]
-    plate = data["pad"]
+    plate, hold = data["pad"], data.get("fit")
+    if name == "set_lava_female":
+        # the claws close more than the ones of the man
+        data["fit"] = {**(hold or {}), "fingers": (88, 82)}
 
     def pad(x, y, z):
         kept["share"] = np.clip(plate(x, y, z), 0, 1)
@@ -354,6 +357,8 @@ def reshaped(name):
     data["pad"] = pad
     ob = mm.suited(mm.forge(), source, onto) if source in mm.SETS else made(source)
     data["pad"] = plate
+    if hold is not None:
+        data["fit"] = hold
     reshape(ob, gm.coords(ob), kept["share"], shapes["body_male"], shapes["body_female"], onto, back=name.endswith("_male"), slimmer=SLIMMER.get(name, {}))
     ob.name = ob.data.name = name
     return ob
