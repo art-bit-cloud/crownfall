@@ -21,3 +21,4 @@ fx_place = 1
 fx_size = 3.4
 fx_hit = &"skill_2"
 fx_hit_size = 1.8
+contact = 0.397

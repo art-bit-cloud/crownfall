@@ -378,7 +378,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_lunge_speed = 0.0 if attack == hero.skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
 	_face(_direction)
 	_change_state(State.ATTACK)
-	visual.play(attack.animation, _startup + _active + _recovery, 0.03)
+	visual.play(attack.animation, _startup + _active + _recovery, 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
 	if attack == hero.skill:
 		effects.card(hero.id, &"aura", global_position, 2.4, 0.0, self, (_startup + _active) / 60.0)
 

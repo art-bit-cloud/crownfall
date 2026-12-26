@@ -24,6 +24,8 @@ var _skeleton: Skeleton3D
 var _meshes: Array[MeshInstance3D] = []
 var _flash: StandardMaterial3D = StandardMaterial3D.new()
 var _flash_ticks: int = 0
+var _contact_ticks: int = 0
+var _rest_speed: float = 1.0
 var _outline: ShaderMaterial
 var _weapon: Node3D
 var _frozen: bool = false
@@ -103,6 +105,10 @@ func _physics_process(_delta: float) -> void:
 	if frozen != _frozen and _animation != null:
 		_frozen = frozen
 		_animation.active = not frozen
+	if _contact_ticks > 0 and not frozen:
+		_contact_ticks -= 1
+		if _contact_ticks == 0:
+			_animation.speed_scale = _rest_speed
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -214,7 +220,8 @@ func has_clip(clip: StringName) -> bool:
 
 
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
-func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0) -> void:
+func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
+	_contact_ticks = 0
 	if not has_clip(clip):
 		return
 	_animation.speed_scale = pace
@@ -223,7 +230,15 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 			_play_loop(clip, blend)
 		return
 	_animation.stop(true)
-	_animation.play(clip, blend, _animation.get_animation(clip).length * 60.0 / ticks)
+	var length: float = _animation.get_animation(clip).length * 60.0
+	_animation.play(clip, blend)
+	if contact <= 0.0 or contact_ticks <= 0 or contact_ticks >= ticks:
+		_animation.speed_scale = length / ticks
+		return
+	# The clip runs to the pose of the blow, then goes back with what is left.
+	_animation.speed_scale = length * contact / contact_ticks
+	_contact_ticks = contact_ticks
+	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
 
 
 ## Walking and running go on from the same step. From another clip, the back leg starts.

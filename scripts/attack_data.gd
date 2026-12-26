@@ -19,6 +19,8 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var recovery_ticks: int = 14
 ## Recovery tick from which the next action or movement may start. -1 means never.
 @export var chain_from: int = -1
+## Moment of the clip, from 0 to 1, that has to be on screen when the blow counts. Zero plays the clip at an even pace.
+@export_range(0.0, 1.0) var contact: float = 0.0
 @export var damage: float = 1.0
 @export var radius: float = 2.5
 @export var arc_deg: float = 120.0

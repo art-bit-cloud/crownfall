@@ -320,7 +320,7 @@ def fighter(mm):
         "l": [(0, *left, 0), (4, *left, 0), (9, -0.20, 0.20, 6, -20, 14, 0.0, 0.14), (14, -0.24, 0.34, 12, 0, 18, 0), (28, -0.24, 0.34, 12, 0, 18, 0), (41, *left, 0.03)],
         "r": [(0, *right, 0), (4, *right, 0), (9, 0.20, -0.20, -20, -40, 14, 0.0, 0.16), (14, 0.21, -0.30, -14, -56, 10, 0), (26, 0.21, -0.30, -14, -56, 10, 0), (40, *right, 0.03)]}, weight=0.4)
     motion.struck(mover, rest, right, left, act)
-    dodge(mm, mover, arm, body, guard)
+    weave(mover, rest, right, left)
     return arm
 
 
@@ -460,7 +460,7 @@ def ninja(mm):
         16: {"base": (0.02, 0.17, 0.21), "hips": (-11, 0, 2), "spine": (-26, 0, 4), "head": (26, 0, -4), "blade_r": (60, 0.46, 0.90, 116, -16, 80), "blade_l": (0, 0.60, 1.20, 2, 4, -70)},
         19: low_cross, 26: low_cross, 34: rest}, lunge(right, left, "r", (3, 14, 26, 34)), advance=(0.4, 12))
     motion.struck(mover, plain, right, left, act)
-    dodge(mm, mover, arm, body, fists)
+    dart(mover, rest, right, left)
     return arm
 
 
@@ -538,7 +538,7 @@ def reaper(mm):
         38: rest}, lunge(right, left, "r", (3, 14, 25, 38)), advance=(0.4, 12))
     twirl(mover, rest, right, left, 44, {"blade_r": (-84, 0.60, 1.26, -92, 4, 90), "blade_l": (84, 0.60, 1.18, 76, 0, 90)}, lost=0.13, turns=1)
     motion.struck(mover, plain, right, left, act)
-    dodge(mm, mover, arm, body, fists)
+    sweep(mover, rest, right, left)
     return arm
 
 
@@ -704,6 +704,35 @@ def glide(mover, rest, right, left):
     monsters.act(mover, "dodge", {0: rest, 5: lean, 18: lean, 23: {"base": (0.0, 0.0, 0.12), "hips": (-4, 0, 4), "spine": (-6, 0, 6), "head": (5, 0, -6), "blade_r": (-68, 0.44, 1.06, 0, 76, 0), "arm_l": (20, 30, -10), "fore_l": (40, 0, 0), "hand_l": (-20, 0, 0)}, 28: rest}, {
         "r": [(0, *right, 0), (4, *right, 0), (9, 0.150, -0.10, -4, -30, 10, 0.10), (18, 0.150, -0.10, -4, -30, 10, 0), (23, *right, 0.04), (28, *right, 0)],
         "l": [(0, *left, 0), (3, *left, 0), (8, -0.150, 0.20, 6, -14, 10, 0.10), (18, -0.150, 0.20, 6, -14, 10, 0), (25, *left, 0.05), (28, *left, 0)]}, advance=None)
+
+
+def slide(mover, rest, right, left, low, up):
+    """A dodge on the feet: the body drops, slides over the front leg and comes back to the guard."""
+    monsters.act(mover, "dodge", {0: rest, 5: low, 11: low, 17: low, 22: up, 28: rest}, {
+        "r": [(0, *right, 0), (2, *right, 0), (7, 0.200, 0.560, -18, 0, 16, 0.07), (17, 0.200, 0.520, -18, 0, 16, 0), (24, *right, 0.04), (28, *right, 0)],
+        "l": [(0, *left, 0), (4, *left, 0), (9, -0.210, -0.420, 34, -40, 16, 0.03), (17, -0.210, -0.460, 34, -44, 16, 0), (25, *left, 0.05), (28, *left, 0)]}, advance=None)
+
+
+def dart(mover, rest, right, left):
+    """Ninja: a low diagonal slide with the blades behind."""
+    low = {"base": (0.04, 0.12, 0.34), "hips": (-18, -8, 24), "spine": (-32, -6, 18), "head": (40, 4, -36), "blade_r": (-104, 0.44, 0.86, -160, -8, 40), "blade_l": (112, 0.40, 0.92, 164, 4, -40)}
+    up = {"base": (0.01, 0.05, 0.17), "hips": (-6, 0, 6), "spine": (-14, 0, 2), "head": (14, 0, -6), "blade_r": (-50, 0.44, 1.02, -60, 14, 40), "blade_l": (60, 0.38, 1.10, 70, 26, -30)}
+    slide(mover, rest, right, left, low, up)
+
+
+def weave(mover, rest, right, left):
+    """Lutador: the knees bend and the trunk passes under the blow, fists beside the face."""
+    fists = {"arm_r": (52, -6, 20), "fore_r": (126, 0, 0), "arm_l": (58, 6, -18), "fore_l": (118, 0, 0)}
+    low = {"base": (0.05, 0.08, 0.30), "hips": (-14, -10, 10), "spine": (-26, -16, 14), "head": (30, 10, -22), **fists}
+    up = {"base": (-0.02, 0.03, 0.15), "hips": (-6, 4, -10), "spine": (-12, 6, -14), "head": (12, -4, 22), **fists}
+    slide(mover, rest, right, left, low, up)
+
+
+def sweep(mover, rest, right, left):
+    """Ceifador: he folds over the ground with the scythes open, and the cloth covers him."""
+    low = {"base": (0.0, 0.12, 0.32), "hips": (-22, 0, 0), "spine": (-34, 0, 6), "head": (42, 0, -6), "blade_r": (-96, 0.56, 0.92, -140, 0, 90), "blade_l": (96, 0.56, 0.92, 140, 0, 90)}
+    up = {"base": (0.0, 0.04, 0.15), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (12, 0, -4), "blade_r": (-70, 0.54, 1.04, -96, 4, 90), "blade_l": (70, 0.54, 1.04, 96, 4, 90)}
+    slide(mover, rest, right, left, low, up)
 
 
 ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper, "necromancer": necromancer}

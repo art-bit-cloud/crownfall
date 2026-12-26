@@ -64,6 +64,7 @@ func take(hero: HeroClass) -> void:
 
 
 func place_dummies(amount: int, life: int = 100000) -> void:
+	player.set(&"_target", null)
 	for old: Node in _dummies.get_children():
 		_dummies.remove_child(old)
 		old.queue_free()

@@ -375,7 +375,7 @@ func _face(direction: Vector3, max_step: float) -> void:
 
 func _on_hit_taken(hit: Hit) -> void:
 	_last_hit = hit
-	visual.flash(Color(1.0, 1.0, 1.0, 0.4))
+	visual.flash(Color(1.0, 1.0, 1.0, 0.2))
 	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:

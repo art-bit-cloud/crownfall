@@ -20,3 +20,4 @@ fx_place = 5
 fx_size = 3.4
 fx_hit = &"attack_3"
 fx_hit_size = 2.2
+contact = 0.440

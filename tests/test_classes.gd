@@ -1,0 +1,189 @@
+extends TestCase
+## Weapons, wings, spells, pictures and limp bodies of the classes.
+
+var _arena: Arena
+
+
+func _open(hero: HeroClass) -> void:
+	Session.reset()
+	Session.choose(hero)
+	HitStop.clear()
+	Settings.using_controller = false
+	_arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	_arena.spawns_waves = false
+	tree.root.add_child(_arena)
+	tree.physics_frame.connect(HitStop.advance)
+	await wait_ticks(10)
+
+
+func _close() -> void:
+	tree.physics_frame.disconnect(HitStop.advance)
+	Input.action_release(&"attack")
+	Input.action_release(&"spin")
+	HitStop.clear()
+	_arena.queue_free()
+	Session.reset()
+	await tree.process_frame
+
+
+func _dummy(where: Vector3, life: int = 100000) -> Enemy:
+	var enemy: Enemy = Arena.THIEF.instantiate()
+	enemy.setup(_arena.player, _arena.director, _arena.effects, 1.0, 1.0)
+	enemy.position = where
+	_arena.get_node("Enemies").add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.health.setup(life)
+	return enemy
+
+
+func _press(action: StringName) -> void:
+	Input.action_press(action)
+	await wait_ticks(1)
+	Input.action_release(action)
+
+
+func _class(id: StringName) -> HeroClass:
+	return Session.find_class(String(id))
+
+
+func test_wings_and_looks_come_back_from_a_save() -> void:
+	Session.reset()
+	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
+		Session.wear_wings(pair)
+		Session.hide_wings(true)
+		Session.change_look()
+		var before: Dictionary = Session.to_data()
+		Session.reset()
+		check(Session.wings == null, "a new game starts with no wings")
+		Session.from_data(before)
+		check(Session.wings == pair and Session.hides_wings and Session.shown_wings() == null, "%s came back hidden" % pair.id)
+		check(Session.to_data()["looks"] == before["looks"], "the look came back")
+	Session.from_data({"class": "warrior", "wings": "does_not_exist", "looks": {"warrior": "nothing"}})
+	check(Session.wings == null and Session.looks.is_empty(), "unknown gear is left out")
+	Session.reset()
+
+
+func test_every_class_changes_wings_while_playing() -> void:
+	var pairs: Array[GearData] = Session.GEAR.of_kind(GearData.Kind.WINGS)
+	check(pairs.size() == 3, "three pairs of wings")
+	for hero: HeroClass in Session.CLASSES:
+		await _open(hero)
+		var skeleton: Skeleton3D = _arena.player.visual.skeleton()
+		var plain: int = skeleton.find_children("*", "Wings", true, false).size()
+		for pair: GearData in pairs:
+			Session.wear_wings(pair)
+			await wait_ticks(3)
+			check(skeleton.find_children("*", "Wings", true, false).size() == 1, "%s wears %s" % [hero.id, pair.id])
+		Session.wear_wings(null)
+		await wait_ticks(3)
+		check(plain == 0 and skeleton.find_children("*", "Wings", true, false).is_empty(), "%s takes them off" % hero.id)
+		await _close()
+
+
+func test_souls_leave_the_staff_and_hit_from_afar() -> void:
+	await _open(_class(&"necromancer"))
+	var enemy: Enemy = _dummy(Vector3(0.0, 0.0, -7.0))
+	var before: int = enemy.health.health
+	await wait_ticks(3)
+	await _press(&"attack")
+	var tip: Vector3 = Vector3.INF
+	for i: int in 40:
+		await wait_ticks(1)
+		for shot: Node in tree.root.find_children("*", "SoulShot", true, false):
+			if tip == Vector3.INF:
+				tip = (shot as SoulShot).global_position
+	check(tip != Vector3.INF, "a soul flew")
+	check(tip.distance_to(_arena.player.global_position) < 3.0 and tip.y > 0.8, "it left the staff, not the ground: %s" % tip)
+	await wait_ticks(60)
+	check(enemy.health.health < before, "it reached the enemy")
+	check(tree.root.find_children("*", "SoulShot", true, false).is_empty(), "no soul is left behind")
+	await _close()
+
+
+func test_the_pose_of_the_blow_is_there_when_it_counts() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(hero)
+		var player: AnimationPlayer = _arena.player.visual.find_children("*", "AnimationPlayer", true, false)[0]
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+		for attack: AttackData in hero.combo:
+			_arena.player.call(&"_start_attack", attack, Vector3.FORWARD)
+			await wait_ticks(attack.startup_ticks)
+			var share: float = player.current_animation_position / player.current_animation_length
+			var wanted: float = attack.contact if attack.contact > 0.0 else float(attack.startup_ticks) / (attack.startup_ticks + attack.active_ticks + attack.recovery_ticks)
+			check_near(share, wanted, 0.08, "%s, %s strikes on time" % [hero.id, attack.animation])
+		await _close()
+
+
+func test_blows_push_by_weight() -> void:
+	var attack: AttackData = _class(&"warrior").combo[2]
+	var small: Impact = Impact.of(attack, 1.0, false, false)
+	var big: Impact = Impact.of(attack, 5.0, false, false)
+	var critical: Impact = Impact.of(attack, 1.0, true, true)
+	check(big.push < small.push and big.lean < small.lean, "the heavy one moves less")
+	check(critical.stop_ticks > small.stop_ticks and critical.stop_ticks <= Impact.MAX_STOP and critical.shake > small.shake, "a critical is felt more, within the limit")
+
+
+func test_limp_bodies_have_a_limit_and_go_away() -> void:
+	await _open(_class(&"warrior"))
+	for i: int in 10:
+		var enemy: Enemy = _dummy(Vector3(i - 5.0, 0.0, -4.0), 1)
+		enemy.set_physics_process(true)
+		enemy.hurtbox.take(Hit.new(50, Vector3.FORWARD, 3.0))
+	await wait_ticks(20)
+	var dolls: int = tree.root.find_children("*", "Ragdoll", true, false).size()
+	check(dolls > 0 and dolls <= 6, "from one to six at once, got %d" % dolls)
+	for doll: Node in tree.root.find_children("*", "PhysicalBone3D", true, false):
+		check((doll as Node3D).global_position.is_finite() and (doll as Node3D).global_position.y > -1.0, "no body falls through the floor")
+	await wait_ticks(260)
+	check(tree.root.find_children("*", "Ragdoll", true, false).is_empty(), "they are gone after a while")
+	await _close()
+
+
+func test_pictures_have_a_limit_and_can_be_off() -> void:
+	await _open(_class(&"ninja"))
+	var quality: int = Settings.effects_quality
+	for level: int in 4:
+		Settings.effects_quality = level
+		for i: int in 80:
+			_arena.effects.card(&"ninja", &"attack_1", Vector3.ZERO)
+		var cards: FxCards = tree.root.find_children("*", "FxCards", true, false)[0]
+		check(cards.count() <= [8, 16, 32, 48][level], "at most %d at level %d, got %d" % [[8, 16, 32, 48][level], level, cards.count()])
+		await wait_ticks(120)
+	Settings.shows_effects = false
+	var before: int = (tree.root.find_children("*", "FxCards", true, false)[0] as FxCards).count()
+	_arena.effects.card(&"ninja", &"attack_1", Vector3.ZERO)
+	check((tree.root.find_children("*", "FxCards", true, false)[0] as FxCards).count() == before, "nothing appears when they are off")
+	Settings.shows_effects = true
+	Settings.effects_quality = quality
+	await _close()
+
+
+func test_every_picture_of_the_attacks_exists() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		for attack: AttackData in hero.combo + ([hero.skill] as Array[AttackData]):
+			for sheet: StringName in [attack.fx_cast, attack.fx_hit]:
+				check(sheet == &"" or (FxCatalog.SHEETS[hero.id] as Dictionary).has(sheet), "%s of %s" % [sheet, hero.id])
+		for sheet: StringName in FxCatalog.SHEETS[hero.id]:
+			check(ResourceLoader.exists(FxCatalog.FOLDER % [hero.id, sheet]), "%s/%s is in the project" % [hero.id, sheet])
+
+
+func test_the_test_hall_opens_and_plays() -> void:
+	Session.reset()
+	HitStop.clear()
+	var saving: bool = Session.is_saving
+	var lab: ClassLab = (load("res://scenes/lab/class_lab.tscn") as PackedScene).instantiate()
+	tree.root.add_child(lab)
+	await wait_ticks(5)
+	for hero: HeroClass in Session.CLASSES:
+		lab.take(hero)
+		await wait_ticks(3)
+		check(lab.player.hero == hero, "%s is there" % hero.id)
+		lab.combo()
+		await wait_ticks(20)
+		for clip: StringName in ClassLab.MOVES:
+			check(lab.player.visual.has_clip(clip), "%s has %s" % [hero.id, clip])
+	lab.queue_free()
+	await tree.process_frame
+	Session.is_saving = saving
+	HitStop.clear()
+	Session.reset()

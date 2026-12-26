@@ -16,3 +16,4 @@ knockback = 3.5
 hit_stop = 2
 fx_hit = &"attack_2"
 fx_hit_size = 1.7
+contact = 0.419

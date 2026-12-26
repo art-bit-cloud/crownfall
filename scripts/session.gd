@@ -185,6 +185,7 @@ func from_data(data: Dictionary) -> void:
 
 ## A look or a pair of wings that does not exist is left out.
 func _load_gear(data: Dictionary) -> void:
+	looks.clear()
 	if data.get("looks") is Dictionary:
 		for id: Variant in data["looks"]:
 			for known: HeroClass in CLASSES:
