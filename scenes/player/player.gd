@@ -990,7 +990,7 @@ func _on_stats_changed() -> void:
 func _dress() -> void:
 	if effects != null:
 		effects.prepare(hero.id)
-	show_sheet(Session.sheet())
+	show_sheet(Session.sheet(hero))
 
 
 ## Puts on what the sheet says. The body of the class comes from become().

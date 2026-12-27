@@ -209,16 +209,16 @@ func _load_gear(data: Dictionary) -> void:
 	body_look = BodyLook.from_data(data.get("body"))
 
 
-## The hero as the others see him.
-func sheet() -> HeroSheet:
+## The hero as the others see him. With another class, as he would be with it.
+func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	var now: HeroSheet = HeroSheet.new()
-	now.hero = hero
+	now.hero = p_hero
 	now.level = level
 	now.max_health = get_max_health()
 	now.body_look = body_look.copy()
 	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
 	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
-	now.weapon_look = weapon_look()
+	now.weapon_look = weapon_look(p_hero)
 	now.wings = shown_wings()
 	now.shows_gear_effects = shows_gear_effects
 	return now

@@ -23,7 +23,7 @@ func _go(hero: HeroClass) -> void:
 	await _open()
 	_main._ask_new_game()
 	await _wait(0.6)
-	_main.player.become(hero)
+	_main.class_screen._options[Session.CLASSES.find(hero)].grab_focus()
 	await _wait(0.6)
 	await _take("%s_choice" % hero.id)
 	_main._begin_new(hero, BodyLook.new())

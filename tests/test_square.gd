@@ -222,3 +222,12 @@ func test_a_hero_can_be_drawn_from_plain_data() -> void:
 	check(not player.visual.find_children("Set*", "MeshInstance3D", true, false).is_empty(), "the armor of the other hero is seen")
 	player.queue_free()
 	await tree.process_frame
+
+
+## The choice of class shows each one with his own weapon, not with the one of the saved class.
+func test_each_class_is_shown_with_his_own_weapon() -> void:
+	Session.reset()
+	for hero: HeroClass in Session.CLASSES:
+		check(Session.sheet(hero).hero == hero, "%s: the class" % hero.id)
+		check(Session.sheet(hero).weapon_look == Session.weapon_look(hero), "%s: the weapon" % hero.id)
+	check(Session.sheet().hero == Session.CLASSES[0], "without a class, the saved one")
