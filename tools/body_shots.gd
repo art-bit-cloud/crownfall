@@ -45,6 +45,11 @@ func _run() -> void:
 			screen.call("_show")
 			await _wait(30)
 			await _save(name)
+			for quarters: int in [1, 2, 3]:
+				_main.call("_turn_hero", quarters)
+				await _wait(30)
+				await _save("%s_%d" % [name, quarters])
+			_main.call("_turn_hero", 0)
 		else:
 			player.call("try_look", look, int(words[i + 2]))
 			await _wait(20)

@@ -48,6 +48,7 @@ var _trails: Array[BladeTrail] = []
 var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
+var _rest: RestingArms
 var _is_limp: bool = false
 
 
@@ -86,6 +87,7 @@ func embody(scene: PackedScene) -> void:
 	_cape = null
 	_skeleton = null
 	_reaction = null
+	_rest = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -101,6 +103,10 @@ func _know_model() -> void:
 				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for node: Node in find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
+	if has_pieces():
+		_rest = RestingArms.new()
+		_rest.active = false
+		_skeleton.add_child(_rest)
 	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
 		_cape = CapeCloth.new()
 		_skeleton.add_child(_cape)
@@ -206,6 +212,8 @@ func meshes() -> Array[MeshInstance3D]:
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
+	if _rest != null:
+		_rest.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -322,6 +330,8 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_contact_ticks = 0
 	if not has_clip(clip):
 		return
+	if _rest != null:
+		_rest.is_resting = RestingArms.CLIPS.has(clip)
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
@@ -553,6 +563,8 @@ func take_look(look: BodyLook) -> void:
 ## The armor changes the body: some rarities have a set of their own. Without armor, -1.
 func wear(rarity: int) -> void:
 	dress(_look.set_path(rarity) if has_pieces() else "")
+	if _rest != null:
+		_rest.fit(_look, rarity)
 	var files: Array[String] = []
 	if has_pieces() and not _look.shows_helm:
 		files.assign([_look.head_path(), _look.hair_path(rarity), _look.mask_path()])

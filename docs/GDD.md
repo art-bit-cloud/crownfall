@@ -740,6 +740,7 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Cabelo comprido:** a trança e o longo solto caem por cima da gola, com as pontas presas ao tronco. Na gola alta do dragão entra um arquivo mais curto do mesmo cabelo.
 - **Rosto:** do maxilar para cima, tudo segue só o osso da cabeça e tem a forma do modelo de origem; `art/check_face.py` confere.
 - **Guarda (aprovada pelo dono em 26/12/2026):** as mãos e a espada ficam 11 cm à frente e acima, com o cotovelo esquerdo aberto, para o braço não entrar na barriga. Cada golpe sai da guarda nova antes do impacto e volta depois dele; tempo, alcance e quadros de impacto não mudam. `art/guard_ahead.py` aplica por cima do `hero.glb`: se o modelo for gerado de novo, rodar de novo. A versão anterior está na marca `guarda-original` do git.
+- **Braços em repouso (pedido do dono em 27/12/2026):** parado, andando e parando sem a espada na mão, os braços descem para perto do corpo, com um valor para cada corpo e armadura (`RestingArms.SETS`), até onde as placas deixam. É um ajuste por cima das animações, que não mudaram; na luta ele se desfaz em 0,2 s. `art/resting_arms.py` mede.
 - **Como refazer:** `art/bodies.py` (corpos e armaduras), `art/hairs.py` e `art/masks.py`; `art/check_fit.py` e `art/check_hair.py` medem o que atravessa. Só o Guerreiro tem peças separadas; as outras classes ficam para depois.
 
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
