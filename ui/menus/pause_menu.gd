@@ -47,7 +47,7 @@ func _ready() -> void:
 	_continue = make_option(&"CONTINUE", resumed.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
-			_graphics, _quality, _shake,
+			_graphics, _quality, _shake, VolumeOption.new(),
 			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 

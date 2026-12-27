@@ -126,6 +126,7 @@ func _know_model() -> void:
 		_meshes.append(node as MeshInstance3D)
 		(node as MeshInstance3D).layers = 2
 		_calm_blades((node as MeshInstance3D).mesh)
+	Ink.draw(get_node(^"Model"))
 
 
 ## On the rim of thin blades the smoothing reads the vertex colors from outside of the triangle. They come out below zero, and the
@@ -449,6 +450,7 @@ func attach(bone: String, thing: Node3D) -> Node3D:
 	_skeleton.add_child(attachment)
 	attachment.add_child(thing)
 	_off_the_ground(thing)
+	Ink.draw(thing)
 	return attachment
 
 
@@ -665,6 +667,7 @@ func _join(mesh: MeshInstance3D, prefix: String) -> MeshInstance3D:
 	_skeleton.add_child(mesh)
 	mesh.skeleton = ^".."
 	mesh.layers = 2
+	Ink.draw(mesh)
 	_meshes.append(mesh)
 	return mesh
 
