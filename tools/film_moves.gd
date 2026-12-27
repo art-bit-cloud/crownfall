@@ -1,6 +1,6 @@
 extends SceneTree
 ## Films the hero doing the same moves from the same angles, to compare animations before and after a change.
-## godot_console --path . --windowed --resolution 960x1080 --write-movie out.avi --fixed-fps 60 -s res://tools/film_moves.gd -- "ANTES" [blows]
+## godot_console --path . --windowed --resolution 960x1080 --write-movie out.avi --fixed-fps 60 -s res://tools/film_moves.gd -- "ANTES" [blows] [game: the second view is the camera of the game]
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
 const VIEW: Vector2i = Vector2i(960, 540)
@@ -68,6 +68,11 @@ func _aim() -> void:
 		return
 	var at: Vector3 = _hero.get_global_transform_interpolated().origin
 	_side.look_at_from_position(at + Vector3(-0.4, 1.25, 4.6), at + Vector3(0.0, 1.02, 0.0))
+	if OS.get_cmdline_user_args().has("game"):
+		var eye: Camera3D = _main.get("camera") as Camera3D
+		_back.global_transform = eye.global_transform
+		_back.fov = eye.fov * 0.7
+		return
 	_back.look_at_from_position(at + Vector3(3.6, 2.1, -2.7), at + Vector3(0.0, 1.0, 0.0))
 
 
