@@ -11,7 +11,7 @@ const TIP_DAMPING: float = 7.0
 const FOLDED: float = 0.22
 
 ## How far each wing is swept back when nothing moves: the shoulders and the hair stay free.
-const SWEEP: float = 0.42
+const SWEEP: float = 0.62
 
 ## Turn that the right wing adds, back and up, while the weapon lies on that shoulder.
 const ASIDE: Vector2 = Vector2(0.8, 0.0)
@@ -59,11 +59,11 @@ func _process(delta: float) -> void:
 	var local: Vector3 = global_basis.orthonormalized().inverse() * _speed
 	var run: float = clampf(-local.z / 6.0, -0.4, 1.2)
 	var breath: float = sin(_time * 1.7)
-	var goal: Vector2 = Vector2(SWEEP + 0.05 * breath + 0.3 * maxf(run, 0.0), 0.03 + 0.045 * sin(_time * 1.7 - 0.6) - 0.012 * local.y)
+	var goal: Vector2 = Vector2(SWEEP + 0.05 * breath + 0.2 * maxf(run, 0.0), 0.03 + 0.045 * sin(_time * 1.7 - 0.6) - 0.012 * local.y)
 	if absf(run) > 0.3:
 		goal += Vector2(0.05, 0.05) * sin(_time * 9.0)
 	if is_busy:
-		goal.x = maxf(goal.x, 0.66)
+		goal.x = maxf(goal.x, 0.72)
 	if is_folded:
 		goal = Vector2(1.25, -0.1)
 	_pace += ((goal - _angle) * STIFFNESS - _pace * DAMPING) * step

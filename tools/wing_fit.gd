@@ -1,7 +1,7 @@
 extends Node
 ## Pictures and numbers of a pair of wings on the back of a hero. The body plays the clips while it moves at the speed of the game.
 ## Usage: godot --path . [--headless] --fixed-fps 60 -s res://tools/play.gd -- wing_fit <tag> <class> <sex> <hair|helm> <rarity> <wings|none> clip[+]:tick ...
-## A + leaves the weapon at rest. Pictures: build/captures/wing_<tag>_<clip>_<side|back>.png. The triangles: wing_<tag>.json and .bin, for art/wing_fit.py.
+## A + leaves the weapon at rest. Pictures: build/captures/wing_<tag>_<clip>_<side|back|game>.png. The triangles: wing_<tag>.json and .bin, for art/wing_fit.py.
 
 const SPEEDS: Dictionary[String, float] = {"run": 6.0, "run_relax": 6.0, "dodge": 9.0, "walk": 2.4, "walk_relax": 2.4}
 
@@ -35,7 +35,7 @@ func _run() -> void:
 	room.add_child(sun)
 	var camera: Camera3D = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 3.0
+	camera.size = float(OS.get_environment("WIDE")) if OS.has_environment("WIDE") else 3.0
 	room.add_child(camera)
 	var session: Node = root.get_node("Session")
 	var hero: Resource = session.get("CLASSES").filter(func(one: Resource) -> bool: return String(one.get("id")) == words[1])[0]
@@ -71,14 +71,21 @@ func _run() -> void:
 		for tick: String in ticks:
 			await _advance(int(tick) - now, SPEEDS.get(clip, 0.0))
 			now = int(tick)
+			(_visual.get("_animation") as AnimationPlayer).seek(now / 60.0, true)
 			_dump("%s:%s" % [word.get_slice(":", 0), tick])
 			if is_headless:
 				continue
 			tree.paused = true
-			for view: String in ["side", "back"]:
+			for view: String in ["side", "back", "game"]:
 				var from: Vector3 = Vector3(1.0, 0.05, 0.0) if view == "side" else Vector3(0.0, 0.05, 1.0)
 				var middle: Vector3 = _visual.global_position + Vector3(0.0, 1.35, 0.25 if view == "side" else 0.0)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 				camera.look_at_from_position(middle + from * 6.0, middle)
+				if view == "game":
+					var tilt: Basis = Basis(Vector3.RIGHT, deg_to_rad(-35.0))
+					camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+					camera.fov = 60.0
+					camera.transform = Transform3D(tilt, _visual.global_position + Vector3.UP * 1.3 + tilt.z * 5.0)
 				sun.look_at_from_position(from.rotated(Vector3.UP, 0.6) + Vector3.UP * 0.7, Vector3.ZERO)
 				for i: int in 3:
 					await RenderingServer.frame_post_draw

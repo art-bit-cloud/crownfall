@@ -37,3 +37,27 @@ func test_the_arms_come_down_only_at_rest_and_without_a_jump() -> void:
 			check(spans[&"relax"] < 0.80, "%s %d: the fists are %.2f m apart" % [sex, rarity, spans[&"relax"]])
 			player.queue_free()
 			await tree.process_frame
+
+
+func test_the_elbows_open_in_the_guard_and_the_fists_stay_on_the_sword() -> void:
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	player.set_physics_process(false)
+	var visual: CharacterVisual = player.visual
+	visual.take_look(BodyLook.make(&"male", &"short", false))
+	visual.wear(Rarity.LEGENDARY)
+	var elbow: Array[Vector3] = []
+	visual._rest.modification_processed.connect(func() -> void:
+		_look_at_fists(visual)
+		elbow.append(visual.skeleton().get_bone_global_pose(visual.skeleton().find_bone("fore_l")).origin))
+	visual.play(&"idle", 0, 0.0)
+	await wait_ticks(2)
+	var closed: Vector3 = elbow.back()
+	var fists: Dictionary[String, Vector3] = _fists.duplicate()
+	await wait_ticks(30)
+	check(elbow.back().x < closed.x - 0.03 and elbow.back().distance_to(closed) > 0.07, "the left elbow stays on the plates: %s %s" % [closed, elbow.back()])
+	for side: String in ["r", "l"]:
+		check(_fists[side].distance_to(fists[side]) < 0.04, "the fist %s leaves the handle" % side)
+	check(_fists["l"].y > _fists["r"].y + 0.05, "the left hand is the one near the guard of the sword")
+	player.queue_free()
+	await tree.process_frame

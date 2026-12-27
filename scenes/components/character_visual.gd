@@ -15,11 +15,6 @@ const HAND: String = "grip_r"
 ## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
 const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
 const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
-## Metres that the weapon on the back goes away from it, for the plates of each set.
-const BACK_ROOMS: Dictionary[String, float] = {
-	"set_eagle_male": 0.03, "set_steel_male": 0.05, "set_lava_male": 0.07,
-	"set_eagle_female": 0.01, "set_steel_female": 0.03, "set_lava_female": 0.07,
-}
 ## Metres in a second that the wings slide to give room to the weapon.
 const WINGS_SLIDE: float = 0.8
 
@@ -52,8 +47,8 @@ var _covered: Array[StringName] = []
 var _wings: Wings
 var _wings_asked: Array = []
 var _wings_fit: GearFit
-## How far back they are now. It has no value until they are seen for the first time.
-var _wings_room: float = INF
+## How far up and back they are now. It has no value until they are seen for the first time.
+var _wings_room: Vector2 = Vector2.INF
 var _trails: Array[BladeTrail] = []
 var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
@@ -344,6 +339,7 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 		return
 	if _rest != null:
 		_rest.is_resting = RestingArms.CLIPS.has(clip)
+		_rest.is_on_guard = clip == &"idle"
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
@@ -494,30 +490,21 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	holder.add_child(_wings)
 	attach(bone, holder)
 	_wings_fit = gear.place_for(hero)
-	_wings_room = INF
+	_wings_room = Vector2.INF
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
 
 
-## The root of the wings touches the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back they
-## touch the weapon instead.
+## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
+## on the weapon instead.
 func _seat_wings(over_weapon: bool, delta: float) -> void:
-	var worn: Array[String] = [_set_path.get_file().get_basename()]
-	for file: String in _head_files:
-		worn.append(file.get_file().get_basename())
-	if _head_files.is_empty():
-		worn.append("helm_" + worn[0])
-	var room: float = _wings_fit.room_for(worn)
-	if over_weapon and not _held.is_empty():
-		room = maxf(room, _wings_fit.rest_room + _back_room())
-	_wings_room = room if _wings_room == INF else move_toward(_wings_room, room, WINGS_SLIDE * delta)
+	var room: Vector2 = _wings_fit.rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+	if over_weapon and not _held.is_empty() and _wings_fit.rest_room != Vector2.ZERO:
+		room = _wings_fit.rest_room
+	_wings_room = room if _wings_room == Vector2.INF else _wings_room.move_toward(room, WINGS_SLIDE * delta)
 	var bone: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("spine"))
-	(_wings.get_parent() as Node3D).transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3.BACK * _wings_room) * _wings_fit.to_transform()
-
-
-func _back_room() -> float:
-	return BACK_ROOMS.get(_set_path.get_file().get_basename(), 0.0)
+	(_wings.get_parent() as Node3D).transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, _wings_room.x, _wings_room.y)) * _wings_fit.to_transform()
 
 
 ## The cracks of the ground are painted only on the first layer.
@@ -581,8 +568,7 @@ func _place_weapon() -> void:
 			on_back = held
 		held.holder.bone_name = held.mount.rest_bone if rests else held.bone
 		var rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone(held.holder.bone_name))
-		var room: Vector3 = Vector3.BACK * _back_room() if held == on_back else Vector3.ZERO
-		held.node.transform = (rest.affine_inverse() * held.mount.rest_transform().translated(room) if rests else Transform3D(rest.basis.inverse(), Vector3.ZERO)) * held.fit
+		held.node.transform = (rest.affine_inverse() * held.mount.rest_transform() if rests else Transform3D(rest.basis.inverse(), Vector3.ZERO)) * held.fit
 	if _cape != null:
 		if on_back != null:
 			_cape.set_blade(on_back.mount.rest_grip, on_back.mount.rest_grip + on_back.mount.rest_way.normalized() * 1.2)
@@ -605,8 +591,7 @@ func wear(rarity: int) -> void:
 		files.assign([_look.head_path(), _look.hair_path(rarity), _look.mask_path()])
 	bare_head(files)
 	# The plates of another set leave another room behind the back.
-	_place_weapon()
-	_wings_room = INF
+	_wings_room = Vector2.INF
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
 	if _weapon != null and _gear_asked.is_empty():
 		RarityGlow.paint(_weapon, _weapon_rarity)
