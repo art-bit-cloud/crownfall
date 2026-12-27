@@ -1,6 +1,6 @@
 """Measures, frame by frame, what makes a clip look broken: a hand, a forearm or the weapon inside the body, an elbow that folds to the
 wrong side, and a foot that slides on the ground.
-Usage: blender -b --factory-startup --python art/check_motion.py -- model.glb [clip ...]
+Usage: blender -b --factory-startup --python art/check_motion.py -- model.glb [blade=0.96] [clip ...]
 The body is told as a map of radii around each bone, read from the skin itself, so armour and cloth count."""
 import math
 import sys
@@ -48,6 +48,10 @@ class Part:
 
 def main():
     words = sys.argv[sys.argv.index("--") + 1:]
+    # blade=0.96: length of the weapon, or 0 for empty hands
+    size = [float(w[6:]) for w in words if w.startswith("blade=")]
+    words = [w for w in words if not w.startswith("blade=")]
+    reach = (BLADE[0], size[0]) if size else BLADE
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 60  # the clips are written at 60
     bpy.ops.import_scene.gltf(filepath=words[0])
@@ -87,7 +91,7 @@ def main():
             inverse = {name: pose[name].matrix.inverted() for name in parts}
             things = {name: [pose[name].matrix @ p for p in points] for name, points in limbs.items()}
             hold = pose[grip].matrix
-            things["blade"] = [hold.translation + (hold.to_3x3() @ ahead).normalized() * d for d in np.linspace(*BLADE, 26)]
+            things["blade"] = [hold.translation + (hold.to_3x3() @ ahead).normalized() * d for d in np.linspace(*reach, 26)] if reach[1] else []
             for thing, points in things.items():
                 for name, (part, share) in parts.items():
                     if not points or (thing.startswith("fore") and name == "spine" and False):
@@ -95,7 +99,7 @@ def main():
                     deep = part.depth(inverse[name], points, share)
                     if deep > worst.get((thing, name), (0.01, 0))[0]:
                         worst[thing, name] = (deep, frame)
-            low = things["blade"][-1].z
+            low = things["blade"][-1].z if reach[1] else 0.0
             if low < worst.get(("blade", "ground"), (0.0, 0))[0]:
                 worst["blade", "ground"] = (low, frame)
             for side in "rl":

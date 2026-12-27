@@ -181,3 +181,26 @@ func test_packs() -> void:
 	check(Arena.pack(8).size() == 1 and Arena.pack(8)[0] == Arena.KING, "the boss closes the danger")
 	for number: int in range(1, 60):
 		check(Arena.pack(number).count(Arena.EMBER) <= Arena.MAX_EMBERS, "at most three throwers")
+
+
+## Three ways in a pack, all with every clip, and never the same blow twice in a row.
+func test_common_skeletons_are_not_copies() -> void:
+	await _open()
+	for scene: PackedScene in [preload("res://scenes/enemies/thief.tscn"), preload("res://scenes/enemies/ember.tscn")]:
+		var ways: Dictionary[int, bool] = {}
+		for i: int in Enemy.WAYS:
+			var enemy: Enemy = _arena.spawn_enemy(Vector3(i * 1.5, 0.05, 6.0), scene)
+			ways[enemy._way] = true
+			var clips: Array[String] = ["idle", "walk", "left", "right", "hurt_0", "hurt_1"]
+			for blow: int in Enemy.BLOWS:
+				clips.append("attack_%d" % blow)
+			for clip: String in clips:
+				check(enemy.visual.has_clip(StringName("%s_%d" % [clip, enemy._way])), "%s has %s" % [enemy.data.resource_path, clip])
+			check(enemy.visual.has_clip(&"held"), "hangs from a blade")
+			var last: StringName = &""
+			for turn: int in 12:
+				var blow: StringName = enemy._blow_clip()
+				check(blow != last, "another blow each time")
+				last = blow
+		check(ways.size() == Enemy.WAYS, "one of each way")
+	await _close()
