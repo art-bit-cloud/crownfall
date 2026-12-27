@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byg7dj1dq71nx"
-path="res://.godot/imported/algoz_ORM_01a2b603-f716-7e8e-8041-141cd3c2a60e.png-d6150fbdafe9e93189237901f214f339.ctex"
+uid="uid://b0iqjs2ujlq5t"
+path="res://.godot/imported/algoz_Algoz_Sombra_v1_basecolor.png-f628b85435a1ae6c3d6db3e95aaed89a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "1521c35d8a57c367cfa0522f290aa3a0"
+"md5": "405282c6423d24316c86ecf2236df111"
 }
 
 [deps]
 
-source_file="res://assets/models/algoz_ORM_01a2b603-f716-7e8e-8041-141cd3c2a60e.png"
-dest_files=["res://.godot/imported/algoz_ORM_01a2b603-f716-7e8e-8041-141cd3c2a60e.png-d6150fbdafe9e93189237901f214f339.ctex"]
+source_file="res://assets/models/algoz_Algoz_Sombra_v1_basecolor.png"
+dest_files=["res://.godot/imported/algoz_Algoz_Sombra_v1_basecolor.png-f628b85435a1ae6c3d6db3e95aaed89a.ctex"]
 
 [params]
 

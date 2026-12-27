@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+import library
 import monsters
 import motion
 
@@ -48,13 +49,13 @@ BODIES = {
                    "hip": (0.12, 0.07, 1.03), "knee": (0.15, 0.075, 0.62), "ankle": (0.195, 0.03, 0.16), "toe": (0.235, 0.22, 0.04)},
         "skirt": ((35, 70, 110, 145, 180, 215, 250, 290, 325), 1.08, 0.68, 0.18, (0.21, 0.20, -0.07), (0.38, 0.25, -0.24)),
     },
-    # came with the arms almost level: "spread" says how much they come down in the skin, before the bones
+    # came in a relaxed A with the fists already closed. The coat is open in front and cut behind up to the hips
     "algoz": {
-        "height": 1.98, "faces": 52000, "bright": 2.3, "sole": (-0.08, 0.17), "turn": 90, "spread": 46,
-        "joints": {"shoulder": (0.265, -0.03, 1.57), "elbow": (0.52, -0.025, 1.505), "wrist": (0.755, 0.08, 1.49), "knuckle": (0.850, 0.125, 1.482), "tip": (0.945, 0.175, 1.42),
-                   "hips": (0, 0.0, 1.10), "spine": (0, -0.01, 1.22), "head": (0, 0.0, 1.70), "crown": (0, 0.03, 1.98),
-                   "hip": (0.13, 0.0, 1.03), "knee": (0.215, 0.0, 0.57), "ankle": (0.275, -0.05, 0.14), "toe": (0.32, 0.17, 0.04)},
-        "skirt": ((25, 65, 110, 145, 180, 215, 250, 295, 335), 1.10, 0.74, 0.32, (0.20, 0.20, -0.16), (0.37, 0.21, -0.23)),
+        "source": "algoz_v2", "fists": False, "height": 1.98, "faces": 52000, "bright": 1.25, "sole": (-0.03, 0.20), "apart": ((1.20, 0.30),),
+        "joints": {"shoulder": (0.225, 0.02, 1.57), "elbow": (0.305, 0.02, 1.385), "wrist": (0.395, 0.07, 1.145), "knuckle": (0.400, 0.095, 1.055), "tip": (0.395, 0.10, 0.980),
+                   "hips": (0, 0.05, 1.12), "spine": (0, 0.05, 1.24), "head": (0, 0.05, 1.71), "crown": (0, 0.06, 2.0),
+                   "hip": (0.10, 0.05, 1.05), "knee": (0.115, 0.055, 0.63), "ankle": (0.170, 0.02, 0.17), "toe": (0.20, 0.23, 0.04)},
+        "skirt": ((28, 62, 95, 130, 160, 200, 230, 265, 298, 332), 1.18, 0.78, 0.34, (0.17, 0.21, -0.06), (0.38, 0.22, -0.24)),
     },
 }
 
@@ -215,7 +216,7 @@ def build(mm, name):
     k = data["height"] / 2.0
     mm.reset()
     kit = mm.forge()
-    body = kit["load"](name + "_v1", data.get("turn", 180), data["height"], data["faces"], 2048, data["bright"], "spread" in data)
+    body = kit["load"](data.get("source", name + "_v1"), data.get("turn", 180), data["height"], data["faces"], 2048, data["bright"], "spread" in data)
     body.name = body.data.name = "Body"
     if "pale" in data:
         soften(body, data["pale"])
@@ -256,7 +257,7 @@ def build(mm, name):
     if name == "necromancer":
         stiff(body, k)
         ghostly(body, k)
-    if "spread" not in data:
+    if "spread" not in data and data.get("fists", True):
         fists(body, j["knuckle"], j["tip"], (1,) if data.get("open") else (1, -1))
     arm = mm.rig(body, joints=joints, cape={}, extra=extra)
     leg = (j["hip"] - j["knee"]).length + (j["knee"] - j["ankle"]).length
@@ -922,35 +923,24 @@ def algoz(mm):
     act = monsters.act
     ready = ((0.0, 0.0, 0.030), (0.010, 0.006), (0, 0, -6, 1, 0, -3), (-1, 0, 6, 3), {"r": (0.205, -0.090, -18, 12), "l": (-0.200, 0.110, 10, 10)})
     relaxed = ((0.030, -0.005, 0.030), (0.010, 0.004), (0, 2.5, 4, 1, -1.5, -2), (1, 0, 2, 13), {"r": (0.175, -0.070, -18, 12), "l": (-0.185, 0.060, 10, 12)})
-    guard = {"arm_r": (-4, -20, 14), "fore_r": (30, 0, 0), "hand_r": STILL, "arm_l": (-2, 20, -14), "fore_l": (30, 0, 0), "hand_l": STILL}
-    loose = {"arm_r": (-3, -17, 10), "fore_r": (18, 0, 0), "hand_r": STILL, "arm_l": (-3, 17, -10), "fore_l": (18, 0, 0), "hand_l": STILL}
+    guard = {"arm_r": (-4, -7, 8), "fore_r": (22, 0, 0), "hand_r": STILL, "arm_l": (-2, 7, -8), "fore_l": (22, 0, 0), "hand_l": STILL}
+    loose = {"arm_r": (-3, -7, 8), "fore_r": (18, 0, 0), "hand_r": STILL, "arm_l": (-3, 7, -8), "fore_l": (18, 0, 0), "hand_l": STILL}
 
-    def swing(t, amount=1.0):
-        found = {}
-        for side, out in (("r", 1), ("l", -1)):
-            now, late = -out * motion.wave(t, 0.03) * amount, -out * motion.wave(t, 0.10) * amount
-            found.update({"arm_" + side: (15 * now, -19 * out, 10 * out), "fore_" + side: (24 + 8 * late, 0, 0), "hand_" + side: STILL})
-        return found
-
-    def pump(t):
-        found = {}
-        for side, out in (("r", 1), ("l", -1)):
-            now, late = -out * motion.wave(t, 0.98), -out * motion.wave(t, 0.05)
-            found.update({"arm_" + side: (-10 + 36 * now, (-23 + 4 * now) * out, (12 + 5 * now) * out), "fore_" + side: (72 + 12 * late, 0, 0), "hand_" + side: STILL})
-        return found
-    walk = {**motion.WALK, "width": 0.165, "lean": -2, "chin": 2}
-    run = {**motion.RUN, "width": 0.120, "lean": -21, "chin": 12}
-    monsters.stand(mover, "relax", 360, 2, relaxed, loose, 1.3, 0.8)
-    monsters.stand(mover, "idle", 200, 2, ready, guard, 1.4, 0.5)
-    for name, plan, frames, speed, arms, lands in (("walk", walk, motion.WALK_FRAMES, motion.WALK_SPEED, swing, 0.38), ("run", run, motion.RUN_FRAMES, motion.RUN_SPEED, pump, 0.6)):
-        for end in ("", "_relax"):
-            monsters.travel(mover, frames, speed, plan, arms, name + end, lands)
-    clenched = {"arm_r": (16, -26, 16), "fore_r": (62, 0, 0), "hand_r": STILL, "arm_l": (18, 26, -16), "fore_l": (62, 0, 0), "hand_l": STILL}
-    change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 10: {**clenched, "spine": (4, 0, 0), "head": (-3, 0, 0)}, 22: {**guard, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
-    change(mover, "sheathe", 26, ready, relaxed, {0: {**guard, **FLAT}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    # standing, walking and running come from the library of Tripo (art/library.py); the blows are ours
+    takes = library.read("algoz", BODIES["algoz"]["height"])
+    k = mover.size
+    feet = lambda spots: {s: (x * k, y * k, turn, out) for s, (x, y, turn, out) in spots.items()}
+    calm = library.still(mover, "relax", takes["standing_relax"], 40, 1040, feet({"r": (0.150, 0.030, -12, 8), "l": (-0.165, 0.0, 14, 10)}), base=(0, 0, -0.014))
+    alert = library.still(mover, "idle", takes["idle"], 30, 240, feet(ready[4]), 30, (0, 0, -0.017))
+    library.stride(mover, ("walk", "walk_relax"), takes["walk"], 20, (60, 78), 55, motion.WALK_SPEED, 0.38, sink=0.022)
+    library.stride(mover, ("run", "run_relax"), takes["run"], 12, (34, 42), 31, motion.RUN_SPEED, 0.6, sink=0.02)
+    library.between(mover, "draw", 22, calm, alert, {"r": (1, 11), "l": (9, 20)})
+    library.between(mover, "sheathe", 26, alert, calm, {"l": (2, 13), "r": (12, 24)})
     rest = motion.first(ready, guard, 1.4, 0.5)
     motion.brake(mover, "stop", *braked(mover, ready, rest))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    library.settle(mover, "stop", alert, 8)
+    library.settle(mover, "stop_relax", calm, 8)
     right, left = (0.205, -0.090, -18, 0, 12), (-0.200, 0.110, 10, 0, 10)
     after = lambda foot, moved: (foot[0], foot[1] + moved, *foot[2:])
     behind_l = {"arm_l": (-34, 26, -6), "fore_l": (78, 0, 0)}

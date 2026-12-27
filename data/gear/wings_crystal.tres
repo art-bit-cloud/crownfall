@@ -58,7 +58,7 @@ rest_room = Vector2(0.08, 0.24)
 [sub_resource type="Resource" id="fit_5"]
 script = ExtResource("3")
 hero = &"algoz"
-offset = Vector3(0, 1.36, 0.17)
+offset = Vector3(0, 1.38, 0.105)
 turn_deg = Vector3(0, 0, 0)
 size = 1.120
 
