@@ -19,6 +19,11 @@ func _aim() -> void:
 	_front.look_at_from_position(at + _ahead.cross(Vector3.UP) * 7.4 + Vector3.UP * 1.5, at + Vector3.UP * 1.35 + _ahead * 0.3)
 
 
+## The camera stays behind the hero while the button goes down.
+func _go(ticks: int, yaw: float = 90.0 if _ahead == Vector3.LEFT else -90.0, push: float = 0.0) -> void:
+	await super(ticks, yaw, push)
+
+
 func _say(text: String) -> void:
 	_says.text = text
 
