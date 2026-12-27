@@ -9,10 +9,10 @@ const LIMITS: Array[int] = [8, 16, 32, 48]
 ## From this distance to the camera on, only half of the size; twice as far, nothing.
 const FAR: Array[float] = [12.0, 18.0, 26.0, 40.0]
 ## Steel for the warrior: the plain orange of the sheets is the color of danger.
-const TINTS: Dictionary[StringName, Color] = {&"warrior": Color(0.78, 0.86, 0.98)}
+const TINTS: Dictionary[StringName, Color] = {&"warrior": Color(0.78, 0.86, 0.98), &"algoz": Color(0.74, 0.80, 1.0)}
 const LIGHTS: Dictionary[StringName, Color] = {
 	&"warrior": Color(1.0, 0.80, 0.62), &"fighter": Color(1.0, 0.78, 0.35), &"ninja": Color(0.9, 0.10, 0.16),
-	&"reaper": Color(0.55, 0.25, 1.0), &"necromancer": Color(0.25, 1.0, 0.55),
+	&"reaper": Color(0.55, 0.25, 1.0), &"necromancer": Color(0.25, 1.0, 0.55), &"algoz": Color(0.72, 0.80, 1.0),
 }
 const LAMPS: Array[int] = [0, 1, 2, 3]
 
@@ -60,13 +60,13 @@ func _ready() -> void:
 func prepare(hero: StringName) -> void:
 	var wanted: Dictionary[String, Texture2D] = {}
 	for sheet: StringName in FxCatalog.SHEETS.get(hero, {}):
-		var path: String = FxCatalog.FOLDER % [hero, sheet]
+		var path: String = FxCatalog.path_of(hero, sheet)
 		wanted[path] = _sheets[path] if _sheets.has(path) else load(path) as Texture2D
 	_sheets = wanted
 
 
 func is_ready_for(hero: StringName, sheet: StringName) -> bool:
-	return _sheets.has(FxCatalog.FOLDER % [hero, sheet])
+	return _sheets.has(FxCatalog.path_of(hero, sheet))
 
 
 func count() -> int:
@@ -75,7 +75,7 @@ func count() -> int:
 
 ## Shows a sheet. Size in metres, zero for its own. It may follow a node.
 func show_card(hero: StringName, sheet: StringName, where: Vector3, size: float = 0.0, yaw: float = 0.0, follows: Node3D = null, seconds: float = 0.0) -> Card:
-	var path: String = FxCatalog.FOLDER % [hero, sheet]
+	var path: String = FxCatalog.path_of(hero, sheet)
 	if not Settings.shows_effects or not _sheets.has(path):
 		return null
 	var info: Array = FxCatalog.SHEETS[hero][sheet]

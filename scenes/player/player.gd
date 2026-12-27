@@ -111,6 +111,13 @@ var _travel_speed: float = 0.0
 var _held: Enemy
 var _pierced: Hurtbox
 var _held_lift: float = 0.0
+## Where a body that was thrown up began to fly, and to which side.
+var _toss_from: Vector3 = Vector3.ZERO
+var _toss_way: Vector3 = Vector3.FORWARD
+var _toss_reach: float = 0.0
+## Between the two ticks of a vanish: nobody sees him.
+var _is_gone: bool = false
+var _gone_from: Vector3 = Vector3.ZERO
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
@@ -224,7 +231,7 @@ func is_dead() -> bool:
 
 func is_invulnerable() -> bool:
 	return state == State.DEAD or state == State.KNOCKDOWN or _hurt_safe > 0 \
-			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow()
+			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow() or _is_gone
 
 
 func _is_in_safe_blow() -> bool:
@@ -251,6 +258,7 @@ func _change_state(new_state: State) -> void:
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
+	_show_again()
 	if _held != null:
 		if is_instance_valid(_held):
 			_held.let_go()
@@ -283,7 +291,7 @@ func _toggle_stance() -> void:
 	is_armed = not is_armed
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
-	if hero.id != &"fighter":
+	if not hero.id in [&"fighter", &"algoz"]:
 		effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
 
 
@@ -427,7 +435,11 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 
 
 func _attack_tick(direction: Vector3, delta: float) -> void:
-	if _attack == hero.skill:
+	if _attack.vanish_from > 0:
+		_vanish_tick()
+	if _is_gone:
+		velocity = Vector3.ZERO
+	elif _attack == hero.skill:
 		_move(direction, hero.skill_pace, delta, false)
 	elif _attack.step_back > 0.0 and _held == null and _state_ticks > _attack.back_from and _state_ticks <= _attack.back_until:
 		var back: Vector3 = _direction * -_attack.step_back * 60.0 / (_attack.back_until - _attack.back_from)
@@ -439,7 +451,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
-	var sound: StringName = &"spin" if _attack == hero.skill else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
+	var sound: StringName = &"spin" if _attack == hero.skill and _attack.vanish_from == 0 else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
 	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
 		effects.play(sound)
 	visual.draw_trails(_state_ticks > _startup - 3 and _state_ticks <= _startup + _active + 3)
@@ -448,6 +460,8 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
+		if _attack.calls_thunder:
+			effects.thunder(_spot, hero.trail_color)
 	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
@@ -457,9 +471,82 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_change_state(State.MOVE)
 
 
+## Gone, he crosses to the other side of the target. The camera goes along, so the way is smooth.
+func _vanish_tick() -> void:
+	if _state_ticks == _attack.vanish_from:
+		_is_gone = true
+		_gone_from = global_position
+		collision_mask = DODGE_MASK
+		visual.visible = false
+		_leave_shadow()
+	if not _is_gone:
+		return
+	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi(_attack.vanish_until - _attack.vanish_from - 1, 1), 0.0, 1.0)
+	var goal: Vector3 = _way_out()
+	global_position = _gone_from.lerp(goal, smoothstep(0.0, 1.0, share))
+	if _state_ticks < _attack.vanish_until:
+		return
+	var body: Vector3 = _toss_from + _toss_way * _toss_reach if _held != null else _target.global_position if is_instance_valid(_target) else goal + _direction
+	var back: Vector3 = Vector3(body.x - global_position.x, 0.0, body.z - global_position.z)
+	if back.length() > 0.05:
+		_direction = back.normalized()
+	_face(_direction)
+	_last_yaw = visual.rotation.y
+	_show_again()
+	_leave_shadow()
+
+
+func _show_again() -> void:
+	if not _is_gone:
+		return
+	_is_gone = false
+	visual.visible = true
+	collision_mask = WALK_MASK
+
+
+func _leave_shadow() -> void:
+	effects.play(&"dodge")
+	effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.6)
+	effects.dust(global_position, -_direction, 12)
+
+
+## The place on the other side, the near side when a wall or a hole is there, or where he already is.
+func _way_out() -> Vector3:
+	var way: Vector3 = _toss_way if _held != null else _direction
+	if _held == null and (not is_instance_valid(_target) or not _target.is_alive()):
+		var ahead: Vector3 = _gone_from + way * _attack.crosses_empty
+		return ahead if _can_stand(ahead) else _gone_from
+	var body: Vector3 = _toss_from + way * _toss_reach if _held != null else _target.global_position
+	body.y = _gone_from.y if _held != null else body.y
+	var wide: float = 0.0 if _held != null else maxf(_target.hurtbox.body_radius - 0.4, 0.0)
+	var past: Vector3 = body + way * (_attack.crosses + wide * signf(_attack.crosses))
+	if _can_stand(past):
+		return past
+	var before: Vector3 = body - way * (absf(_attack.crosses) + wide)
+	return before if _can_stand(before) else _gone_from
+
+
+func _can_stand(where: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if not HitQuery.is_clear(space, _gone_from, where) or test_move(Transform3D(global_basis, where + Vector3.UP * 0.12), Vector3.ZERO):
+		return false
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP, where + Vector3.DOWN * 0.8, HitQuery.WORLD_MASK)).is_empty()
+
+
+## Up and over, as a thrown stone, until the second blow.
+func _carry_in_the_air() -> void:
+	var share: float = clampf((_state_ticks - _startup + Engine.get_physics_interpolation_fraction() - 1.0) / _attack.follow_held_ticks, 0.0, 1.0)
+	var up: float = _attack.toss_height * 4.0 * share * (1.0 - share) + 0.35 * share
+	_held_lift = smoothstep(0.0, 0.6, share) * 0.8
+	_held.carry(_toss_from + _toss_way * _toss_reach * share + Vector3.UP * up, -_toss_way, _held_lift)
+
+
 ## Also right before each picture, when the clip has already moved the blade.
 func _carry() -> void:
 	if _held == null or not is_instance_valid(_held) or not _held.is_alive():
+		return
+	if _attack.toss_reach > 0.0:
+		_carry_in_the_air()
 		return
 	var way: Vector3 = visual.blade_way()
 	_held_lift = maxf(LYING if _state_ticks > _startup + _attack.follow_held_ticks - SLIDE_TICKS else 0.0, clampf(asin(clampf(way.y, -1.0, 1.0)) / (PI * 0.5), 0.0, 1.0))
@@ -492,6 +579,11 @@ func _pierce(target: Hurtbox) -> void:
 	_pierced = target
 	if not enemy.can_be_held():
 		return
+	_toss_from = enemy.visual.bone_point(&"spine")
+	_toss_way = _direction
+	_toss_reach = _attack.toss_reach
+	while _toss_reach > 0.5 and not HitQuery.is_clear(get_world_3d().direct_space_state, global_position, global_position + _direction * (_toss_reach + 1.6)):
+		_toss_reach -= 0.5
 	enemy.hold()
 	_held = enemy
 	_held_lift = 0.0
@@ -631,7 +723,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if attack.fx_hit != &"" and order < 4:
 			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
 		if critical:
-			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter"] else where, 1.9)
+			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter", &"algoz"] else where, 1.9)
 			effects.glow(hero.id, where, 1.4, 0.2)
 		if killed and order < 3:
 			effects.card(hero.id, &"death", where, 2.3)

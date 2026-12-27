@@ -18,6 +18,8 @@ class Beast(motion.Mover):
     """A Mover whose skirt follows the legs. chains: {name: angle around the body, 0 in front, 90 on the right}."""
     chains = {}
     size = 1.0
+    # the cloth is open in front: a leg that goes high comes out between the two sides instead of lifting them
+    split = False
 
     def dress(self, local, world, hips):
         def pitch(way):
@@ -44,7 +46,14 @@ class Beast(motion.Mover):
                 s = "r" if side > 0 else "l"
                 upper = thigh[s] * 0.6 + hang * 0.3
                 lower = (hang - upper) * 0.4
-            local[name + "_0"] = motion.rot(max(-75.0, min(95.0, upper)))
+            aside = 0.0
+            if self.split and front > -0.4 and abs(side) > 0.2:
+                s = "r" if side > 0 else "l"
+                free = motion.ease(24.0, 56.0, thigh[s] - max(hang, 0.0) if thigh[s] > 0 else 0.0)
+                aside = (-46.0 if s == "r" else 46.0) * free * (1.0 if front > 0.3 else 0.6)
+                upper += (min(upper, hang + 26.0) - upper) * free
+                lower += (-8.0 - lower) * free
+            local[name + "_0"] = motion.rot(max(-75.0, min(95.0, upper)), aside)
             local[name + "_1"] = motion.rot(max(-60.0, min(60.0, lower)))
         return super().dress(local, world, hips)
 

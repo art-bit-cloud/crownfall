@@ -148,7 +148,7 @@ func test_every_picture_of_the_attacks_exists() -> void:
 			for sheet: StringName in [attack.fx_cast, attack.fx_hit]:
 				check(sheet == &"" or (FxCatalog.SHEETS[hero.id] as Dictionary).has(sheet), "%s of %s" % [sheet, hero.id])
 		for sheet: StringName in FxCatalog.SHEETS[hero.id]:
-			check(ResourceLoader.exists(FxCatalog.FOLDER % [hero.id, sheet]), "%s/%s is in the project" % [hero.id, sheet])
+			check(ResourceLoader.exists(FxCatalog.path_of(hero.id, sheet)), "%s/%s is in the project" % [hero.id, sheet])
 
 
 func test_the_test_hall_opens_and_plays() -> void:
@@ -171,3 +171,78 @@ func test_the_test_hall_opens_and_plays() -> void:
 	Session.is_saving = saving
 	HitStop.clear()
 	Session.reset()
+
+
+func test_the_algoz_vanishes_and_comes_out_behind() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -3.0))
+	var before: float = enemy.global_position.z
+	await _press(&"spin")
+	await wait_ticks(13)
+	check(not player.visual.visible and player.is_invulnerable(), "nobody sees or touches him on the way")
+	await wait_ticks(10)
+	check(player.visual.visible and not player.is_invulnerable(), "he is back before the blow")
+	check(player.global_position.z < before - 0.8, "on the other side, got %.2f" % (before - player.global_position.z))
+	await wait_ticks(12)
+	check(enemy.health.health < 100000, "the blow from behind lands")
+	await _close()
+
+
+func test_the_algoz_does_not_cross_walls() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(8.0, 4.0, 0.4)
+	shape.shape = box
+	wall.add_child(shape)
+	_arena.add_child(wall)
+	wall.global_position = player.global_position + Vector3(0.0, 1.0, -3.7)
+	_dummy(player.global_position + Vector3(0.0, 0.0, -2.8))
+	await wait_ticks(2)
+	await _press(&"spin")
+	await wait_ticks(30)
+	check(player.global_position.z > wall.global_position.z, "still on this side of the wall")
+	check(player.visual.visible, "and seen again")
+	await _close()
+
+
+func test_the_algoz_throws_and_meets_the_body_on_the_other_side() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -2.2))
+	enemy.set_physics_process(true)
+	enemy.call(&"_change_state", Enemy.State.CHASE)
+	await _press(&"skill_3")
+	await wait_ticks(35)
+	check(enemy.state == Enemy.State.HELD and enemy.global_position.y > 0.8, "it flies, got %.2f" % enemy.global_position.y)
+	var first: int = enemy.health.health
+	await wait_ticks(35)
+	check(enemy.health.health < first and enemy.state != Enemy.State.HELD, "the second blow meets it")
+	await _close()
+
+
+func test_whoever_stops_the_algoz_sees_him_again() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	await _press(&"spin")
+	await wait_ticks(13)
+	check(not player.visual.visible, "gone")
+	player.call(&"_change_state", Player.State.MOVE)
+	check(player.visual.visible and not player.is_invulnerable(), "back")
+	await _close()
+
+
+func test_the_last_ability_of_the_algoz_hits_all_around() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	var ahead: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -2.5))
+	var behind: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, 3.0))
+	await _press(&"skill_4")
+	await wait_ticks(50)
+	check(ahead.health.health == 100000 and player.is_invulnerable(), "still in the air, and safe")
+	await wait_ticks(20)
+	check(ahead.health.health < 100000 and behind.health.health < 100000, "both take it")
+	await _close()

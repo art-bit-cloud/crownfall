@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_return_end.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_3"
+startup_ticks = 14
+active_ticks = 2
+recovery_ticks = 72
+damage = 1.2
+radius = 2.6
+arc_deg = 70.0
+knockback = 0.5
+hit_stop = 4
+cooldown_ticks = 600
+trail = 1
+aim_range = 5.0
+fx_cast = &"attack_3"
+fx_place = 2
+fx_size = 2.2
+fx_hit = &"attack_3"
+fx_hit_size = 1.8
+launch = 0.5
+lift = 0.3
+poise = 0.0
+strike_height = 0.8
+travel = 2.8
+travel_from = 5
+stand_off = 1.5
+most_targets = 1
+held_animation = &"skill_3"
+held_recovery_ticks = 72
+follow = ExtResource("2")
+follow_held_ticks = 36
+follow_ticks = 36
+vanish_from = 23
+vanish_until = 41
+crosses = 1.6
+crosses_empty = 3.5
+toss_reach = 3.4
+toss_height = 1.7

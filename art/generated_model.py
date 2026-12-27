@@ -15,8 +15,9 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def load(name, turn, height, faces, texture=2048, bright=1.0):
-    """Facing +Y, feet on the ground, centered. bright: the arena is dark, so the paint may need more light."""
+def load(name, turn, height, faces, texture=2048, bright=1.0, weld=False):
+    """Facing +Y, feet on the ground, centered. bright: the arena is dark, so the paint may need more light.
+    weld: joins the skin that came cut along the seams of the paint, before it loses faces, or it opens there."""
     bpy.ops.import_scene.gltf(filepath=os.path.join(SOURCES, name + ".glb"))
     ob = next(o for o in bpy.context.selected_objects if o.type == "MESH")
     world = Matrix.Rotation(math.radians(turn), 4, "Z") @ ob.matrix_world
@@ -31,6 +32,12 @@ def load(name, turn, height, faces, texture=2048, bright=1.0):
     ob.data.transform(Matrix.Scale(scale, 4) @ Matrix.Translation((-(low[0] + high[0]) / 2, 0, -low[2])))
     ob.data.calc_loop_triangles()
     count = len(ob.data.loop_triangles)
+    if weld:
+        whole = bmesh.new()
+        whole.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(whole, verts=whole.verts, dist=0.00005)
+        whole.to_mesh(ob.data)
+        whole.free()
     if count > faces:
         less = ob.modifiers.new("Less", "DECIMATE")
         less.ratio = faces / count

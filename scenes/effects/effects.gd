@@ -269,6 +269,47 @@ func quake(where: Vector3, radius: float, sound: StringName = &"", color: Color 
 
 
 ## Soft puffs kicked up by the feet and by the shoulder in the roll.
+## A bolt of the storm, for some moments. It is only light: the blow is of who called it.
+func thunder(where: Vector3, color: Color) -> void:
+	var drawn: ImmediateMesh = ImmediateMesh.new()
+	var glow_paint: StandardMaterial3D = StandardMaterial3D.new()
+	glow_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow_paint.disable_fog = true
+	glow_paint.albedo_color = color * 1.6
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	var side: Vector3 = eye.global_basis.x if eye != null else Vector3.RIGHT
+	for branch: int in 4:
+		var at: Vector3 = where + (Vector3.UP * randf_range(3.0, 8.0) if branch > 0 else Vector3.ZERO)
+		var steps: int = 5 if branch > 0 else 12
+		var wide: float = 0.035 if branch > 0 else 0.10
+		var lean: float = randf_range(-0.9, 0.9) if branch > 0 else 0.0
+		drawn.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, glow_paint)
+		for i: int in steps:
+			var thin: float = wide * (1.0 - float(i) / steps * 0.6)
+			drawn.surface_add_vertex(at - side * thin)
+			drawn.surface_add_vertex(at + side * thin)
+			at += Vector3.UP * randf_range(0.8, 1.5) + side * (randf_range(-0.7, 0.7) + lean)
+		drawn.surface_end()
+	var bolt_mesh: MeshInstance3D = MeshInstance3D.new()
+	bolt_mesh.mesh = drawn
+	bolt_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bolt_mesh)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.light_color = color
+	lamp.light_energy = 7.0
+	lamp.omni_range = 16.0
+	add_child(lamp)
+	lamp.global_position = where + Vector3.UP * 3.0
+	var tween: Tween = lamp.create_tween()
+	tween.tween_property(lamp, ^"light_energy", 1.0, 0.07)
+	tween.tween_property(lamp, ^"light_energy", 5.0, 0.03)
+	tween.tween_callback(bolt_mesh.queue_free)
+	tween.tween_property(lamp, ^"light_energy", 0.0, 0.25)
+	tween.tween_callback(lamp.queue_free)
+
+
 func dust(where: Vector3, direction: Vector3, amount: int) -> void:
 	_vfx.dust(where, direction, amount)
 

@@ -96,6 +96,20 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var step_back: float = 0.0
 @export var back_from: int = 0
 @export var back_until: int = 0
+@export_subgroup("Vanish")
+## The hero is nowhere between these two ticks: nobody sees him and nothing hurts him. Zero never vanishes.
+@export var vanish_from: int = 0
+@export var vanish_until: int = 0
+## Where he comes back, in metres past the target, looking at it again. Negative stops before it.
+@export var crosses: float = 0.0
+## How far he goes when there is nobody.
+@export var crosses_empty: float = 3.0
+## Whoever is held flies in an arc until the second blow: metres ahead and height of the top. Zero stays on the blade.
+@export var toss_reach: float = 0.0
+@export var toss_height: float = 0.0
+@export_subgroup("")
+## Light from the sky when the blow lands.
+@export var calls_thunder: bool = false
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

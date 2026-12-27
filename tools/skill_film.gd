@@ -1,6 +1,7 @@
 extends SceneTree
 ## Films the four abilities of a class against enemies, through the camera of the game (left) and from the side (right).
-## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2]
+## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2] [combo]
+## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -110,7 +111,7 @@ func _run() -> void:
 	_main.set("starts_in_menu", false)
 	root.add_child(_main)
 	(_main.get_node("GUI") as CanvasLayer).visible = false
-	var only: int = -1
+	var only: int = -2
 	var stills: bool = OS.get_cmdline_user_args().has("stills")
 	_game = _view(0, 1160)
 	_front = _view(1160, 760)
@@ -133,9 +134,11 @@ func _run() -> void:
 	if not _hero.get("is_armed"):
 		_hero.call("_toggle_stance")
 	await _go(40)
+	if OS.get_cmdline_user_args().has("combo"):
+		await _combo(stills)
 	var skills: Array = _hero.get("hero").call("skills")
 	for i: int in skills.size():
-		if only >= 0 and i != only:
+		if only != -2 and i != only:
 			continue
 		_label.text = "%d  %s" % [i + 1, tr(_hero.get("hero").call("key_of", i))]
 		for turn: int in 2:
@@ -151,6 +154,19 @@ func _run() -> void:
 			_every = 0
 			await _go(30)
 	quit()
+
+
+func _combo(stills: bool) -> void:
+	_label.text = "Combo"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _enemies(1, 2.2, "guardian" if turn == 1 else "")
+		_part("0%s" % "ab"[turn], 3, stills)
+		for blow: int in 4:
+			await _tap(&"attack")
+			await _go(17)
+		_every = 0
+		await _go(60)
 
 
 ## Fresh ones ahead of the hero, who goes back to his place.
