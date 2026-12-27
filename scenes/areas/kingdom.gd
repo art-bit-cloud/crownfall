@@ -41,19 +41,19 @@ const CURTAINS: Array[Dictionary] = [
 ## fog: the far away; ambient and power: what reaches the shadows; mist: in the whole air; beams: moonlight that is seen in the mist;
 ## rim: light on the outline of the characters; dust, ash and embers: what floats, from 0 to 1; damp: wet stains on stone and earth.
 const MOODS: Dictionary[StringName, Dictionary] = {
-	&"trail": {"fog": Color(0.030, 0.040, 0.060), "ambient": Color(0.42, 0.49, 0.62), "power": 0.86, "mist": 0.018, "moon": 1.9, "moon_color": Color(0.74, 0.84, 1.0),
+	&"trail": {"fog": Color(0.030, 0.040, 0.060), "ambient": Color(0.42, 0.49, 0.62), "power": 0.86, "mist": 0.033, "moon": 1.9, "moon_color": Color(0.74, 0.84, 1.0),
 			"beams": 0.55, "rim": 1.4, "dust": 0.7, "ash": 0.0, "embers": 0.0, "damp": 0.55},
-	&"camp": {"fog": Color(0.046, 0.042, 0.044), "ambient": Color(0.50, 0.49, 0.53), "power": 0.56, "mist": 0.012, "moon": 1.35, "moon_color": Color(0.80, 0.87, 1.0),
+	&"camp": {"fog": Color(0.046, 0.042, 0.044), "ambient": Color(0.50, 0.49, 0.53), "power": 0.56, "mist": 0.021, "moon": 1.35, "moon_color": Color(0.80, 0.87, 1.0),
 			"beams": 0.4, "rim": 1.1, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.35},
-	&"forest": {"fog": Color(0.024, 0.044, 0.041), "ambient": Color(0.44, 0.52, 0.51), "power": 0.7, "mist": 0.018, "moon": 1.8, "moon_color": Color(0.78, 0.89, 0.97),
+	&"forest": {"fog": Color(0.024, 0.044, 0.041), "ambient": Color(0.44, 0.52, 0.51), "power": 0.7, "mist": 0.033, "moon": 1.8, "moon_color": Color(0.78, 0.89, 0.97),
 			"beams": 0.42, "rim": 1.4, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.85},
-	&"cemetery": {"fog": Color(0.034, 0.041, 0.066), "ambient": Color(0.48, 0.50, 0.59), "power": 0.68, "mist": 0.013, "moon": 1.9, "moon_color": Color(0.77, 0.85, 1.0),
+	&"cemetery": {"fog": Color(0.034, 0.041, 0.066), "ambient": Color(0.48, 0.50, 0.59), "power": 0.68, "mist": 0.024, "moon": 1.9, "moon_color": Color(0.77, 0.85, 1.0),
 			"beams": 0.5, "rim": 1.4, "dust": 0.2, "ash": 0.9, "embers": 0.0, "damp": 0.6},
-	&"bridge": {"fog": Color(0.036, 0.046, 0.068), "ambient": Color(0.44, 0.50, 0.63), "power": 0.58, "mist": 0.012, "moon": 2.4, "moon_color": Color(0.74, 0.84, 1.0),
+	&"bridge": {"fog": Color(0.036, 0.046, 0.068), "ambient": Color(0.44, 0.50, 0.63), "power": 0.58, "mist": 0.021, "moon": 2.4, "moon_color": Color(0.74, 0.84, 1.0),
 			"beams": 0.45, "rim": 1.2, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.6},
-	&"court": {"fog": Color(0.040, 0.043, 0.054), "ambient": Color(0.47, 0.50, 0.58), "power": 0.58, "mist": 0.011, "moon": 1.8, "moon_color": Color(0.77, 0.85, 1.0),
+	&"court": {"fog": Color(0.040, 0.043, 0.054), "ambient": Color(0.47, 0.50, 0.58), "power": 0.58, "mist": 0.020, "moon": 1.8, "moon_color": Color(0.77, 0.85, 1.0),
 			"beams": 0.45, "rim": 1.2, "dust": 0.4, "ash": 0.15, "embers": 0.15, "damp": 1.0},
-	&"throne": {"fog": Color(0.042, 0.026, 0.030), "ambient": Color(0.53, 0.43, 0.48), "power": 0.56, "mist": 0.012, "moon": 1.25, "moon_color": Color(0.80, 0.79, 0.97),
+	&"throne": {"fog": Color(0.042, 0.026, 0.030), "ambient": Color(0.53, 0.43, 0.48), "power": 0.56, "mist": 0.021, "moon": 1.25, "moon_color": Color(0.80, 0.79, 0.97),
 			"beams": 0.4, "rim": 1.2, "dust": 0.1, "ash": 0.35, "embers": 1.0, "damp": 0.5},
 }
 const MIST: Material = preload("res://assets/map/materials/mist.tres")
