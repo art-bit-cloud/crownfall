@@ -14,6 +14,16 @@ const BACK_OFF_SPEED: float = 4.0
 const SOFT_RATE: float = 9.0
 ## Nearer than this, only a real touch counts.
 const SOFT_NEAREST: float = 1.6
+## With less room than this behind the hero, the camera climbs over him: nearer, the sword or the wings would cover the picture.
+const ROOM: float = 2.6
+const LIFT_STEP: float = deg_to_rad(5.0)
+const STEEPEST: float = deg_to_rad(-84.0)
+const LIFT_RATE: float = 7.0
+const LIFT_BACK_RATE: float = 3.0
+## Part of the climb that the lens gives back, to go on seeing what is ahead.
+const LIFT_AHEAD: float = 0.4
+## Room that a new view looks for, before it accepts the direction that was asked.
+const OPEN_ROOM: float = 5.0
 const LOCK_TURN: float = 7.0
 ## With the aim locked, a view steeper than this rises until the target fits in the picture.
 const LOCK_PITCH: float = deg_to_rad(-23.0)
@@ -30,6 +40,7 @@ var target: Player
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _shake: float = 0.0
+var _lift: float = 0.0
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 @onready var _camera: Camera3D = $Camera3D
@@ -51,6 +62,8 @@ func _process(delta: float) -> void:
 	_look(stick * stick_speed * delta)
 	if target.has_lock():
 		_turn_to_lock(delta)
+	var lift: float = _needed_lift()
+	_lift = lerpf(_lift, lift, 1.0 - exp(-(LIFT_RATE if lift > _lift else LIFT_BACK_RATE) * delta))
 	_place()
 	var free: float = _free_distance()
 	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
@@ -71,6 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func follow(player: Player) -> void:
 	target = player
+	_lift = _needed_lift()
 	_place()
 	_camera.position.z = _free_distance()
 
@@ -82,8 +96,28 @@ func shake(amount: float) -> void:
 func look_to(direction: Vector3, pitch: float = start_pitch) -> void:
 	_yaw = ViewMath.facing_yaw(direction)
 	_pitch = deg_to_rad(pitch)
+	_lift = _needed_lift()
 	_place()
 	_camera.position.z = _free_distance()
+
+
+## The same, but turned to the side as little as it takes to have room behind the hero.
+func look_to_open(direction: Vector3, pitch: float = start_pitch) -> void:
+	var best: Vector3 = direction
+	var most: float = 0.0
+	_pitch = deg_to_rad(pitch)
+	_lift = 0.0
+	for i: int in 13:
+		var turned: Vector3 = direction.rotated(Vector3.UP, deg_to_rad(10.0) * ceilf(i / 2.0) * (1.0 if i % 2 == 1 else -1.0))
+		_yaw = ViewMath.facing_yaw(turned)
+		_place()
+		var free: float = _free_distance()
+		if free > most + 0.1:
+			most = free
+			best = turned
+		if free >= OPEN_ROOM:
+			break
+	look_to(best, pitch)
 
 
 func get_view_yaw() -> float:
@@ -107,9 +141,30 @@ func _turn_to_lock(delta: float) -> void:
 
 
 func _place() -> void:
-	rotation = Vector3(_pitch, _yaw, 0.0)
+	rotation = Vector3(maxf(_pitch - _lift, minf(_pitch, STEEPEST)), _yaw, 0.0)
+	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD
 	if target.is_inside_tree():
 		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT
+
+
+## How much higher the camera has to be to keep its room. Zero in the open.
+func _needed_lift() -> float:
+	var now: float = _lift
+	var best: float = 0.0
+	var most: float = 0.0
+	var lift: float = 0.0
+	while lift <= maxf(_pitch - STEEPEST, 0.0):
+		_lift = lift
+		_place()
+		var free: float = _free_distance()
+		if free > most + 0.1:
+			most = free
+			best = lift
+		if free >= minf(ROOM, distance):
+			break
+		lift += LIFT_STEP
+	_lift = now
+	return best
 
 
 ## The whole distance, or less when the world is in the way.

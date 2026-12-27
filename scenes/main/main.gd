@@ -328,7 +328,7 @@ func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
 	player.has_controls = true
 	player.hush()
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
 
 
 func _on_spot_changed(id: StringName) -> void:
@@ -383,7 +383,7 @@ func _end_mirror() -> void:
 	player.hush()
 	var ahead: Vector3 = square.spot_view(&"mirror")
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
 	hud.show()
 	_update_mouse()
 

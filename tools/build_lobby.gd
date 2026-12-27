@@ -12,8 +12,8 @@ const MASK: int = 512
 const EDGE: float = 23.0
 const CROWN_TILT: Vector3 = Vector3(7.0, 20.0, -5.0)
 const FIRE_LIGHT: Color = Color(1.0, 0.62, 0.30)
-## The pillars that came down, and how each one is turned.
-const FALLEN: Dictionary[int, float] = {2: -35.0, 7: 30.0, 9: 25.0}
+## The pillars that came down, and how each one is turned. None beside the mirror: from there the flat underside is a dark block.
+const FALLEN: Dictionary[int, float] = {2: -35.0, 7: 30.0}
 
 var _lobby: Node3D
 var _noise: FastNoiseLite = FastNoiseLite.new()
@@ -306,6 +306,8 @@ func _around() -> void:
 			shape.shape = form
 			shape.transform = down.transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3.UP * 2.0)
 			_put("rubble", around + 6.0, 13.6, i * 40.0, 0.9)
+			# Over the underside, for who comes along the wall.
+			_put("rubble", around, 15.4, i * 40.0, 1.2, 0.1)
 		else:
 			_put("pillar", around, 15.0, 0.0, 1.35, 0.0, Vector3.ZERO, 1.2)
 	for around: float in [60.0, 210.0, 300.0]:

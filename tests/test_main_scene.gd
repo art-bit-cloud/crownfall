@@ -188,6 +188,24 @@ func test_camera_does_not_cross_walls() -> void:
 	await _close(main)
 
 
+func test_camera_climbs_over_the_hero_with_no_room_behind() -> void:
+	var main: Main = await _open_main()
+	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
+	main.player.global_position = Vector3(0.0, 0.05, -15.5)
+	main.player.reset_physics_interpolation()
+	main.camera_rig._yaw = PI
+	await wait_ticks(60)
+	var pivot: Vector3 = main.player.global_position + Vector3.UP * CameraRig.PIVOT_HEIGHT
+	check(camera.global_position.distance_to(pivot) > 2.0, "the camera is inside the hero: %.2f m" % camera.global_position.distance_to(pivot))
+	# The wall of the small room is 2.5 m high: over it there is room.
+	check(camera.global_position.z > -16.5 or camera.global_position.y > 2.5 + CameraRig.CAMERA_RADIUS, "camera is in the wall: %s" % camera.global_position)
+	main.player.global_position = Vector3(0.0, 0.05, 0.0)
+	main.player.reset_physics_interpolation()
+	await wait_ticks(180)
+	check_near(main.camera_rig.rotation.x, main.camera_rig._pitch, 0.02, "in the open the view goes back to the chosen pitch")
+	await _close(main)
+
+
 func test_pause_stops_and_resumes() -> void:
 	var main: Main = await _open_main()
 	_key(KEY_ESCAPE, true)

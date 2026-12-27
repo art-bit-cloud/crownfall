@@ -137,8 +137,9 @@ size = Vector3(2.125, 4, 2.125)
 height = 5.0
 radius = 1.2
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_2l3di"]
-size = Vector3(2.125, 4, 2.125)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_2l3di"]
+height = 5.0
+radius = 1.2
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_mx8yh"]
 height = 5.0
@@ -186,16 +187,16 @@ size = Vector3(5.4, 4, 3.4)
 [sub_resource type="BoxShape3D" id="BoxShape3D_74xfw"]
 size = Vector3(4, 3.5, 0.7)
 
-[node name="Lobby" type="Node3D" unique_id=2086258201]
+[node name="Lobby" type="Node3D" unique_id=36678451]
 script = ExtResource("1_3fa7s")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2103196798]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1509460637]
 environment = ExtResource("2_47v50")
 
-[node name="Finish" type="Node3D" parent="." unique_id=618991019]
+[node name="Finish" type="Node3D" parent="." unique_id=1633854603]
 script = ExtResource("3_ymiq4")
 
-[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1956291646]
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1465561317]
 transform = Transform3D(-0.76604444, 0.4131759, -0.4924039, 0, 0.76604444, 0.6427876, 0.64278764, 0.49240384, -0.58682406, 0, 0, 0)
 light_color = Color(0.8, 0.86, 1, 1)
 light_energy = 1.1
@@ -205,814 +206,818 @@ shadow_blur = 1.4
 directional_shadow_mode = 1
 directional_shadow_max_distance = 60.0
 
-[node name="Sky" type="MeshInstance3D" parent="." unique_id=1653358203]
+[node name="Sky" type="MeshInstance3D" parent="." unique_id=1639502731]
 cast_shadow = 0
 extra_cull_margin = 500.0
 mesh = SubResource("SphereMesh_4bw1h")
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=1696540543]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=69412604]
 mesh = ExtResource("7_nfjjt")
 
-[node name="Floor" type="StaticBody3D" parent="." unique_id=710697638]
+[node name="Floor" type="StaticBody3D" parent="." unique_id=278985940]
 collision_layer = 65
 
-[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=193559897]
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1338007605]
 shape = SubResource("HeightMapShape3D_qubst")
 
-[node name="Pieces" type="Node3D" parent="." unique_id=277199903]
+[node name="Pieces" type="Node3D" parent="." unique_id=1936064710]
 
-[node name="statue" type="MeshInstance3D" parent="Pieces" unique_id=2043611842]
+[node name="statue" type="MeshInstance3D" parent="Pieces" unique_id=684843253]
 transform = Transform3D(1.1108147, 0, 0.2976419, 0, 1.15, 0, -0.2976419, 0, 1.1108147, -5.5646095, -0.0066776476, -20.767405)
 mesh = ExtResource("8_3uk08")
 
-[node name="banner" type="MeshInstance3D" parent="Pieces" unique_id=809730769]
+[node name="banner" type="MeshInstance3D" parent="Pieces" unique_id=1129636993]
 transform = Transform3D(0.9135454, 0, 0.40673664, 0, 1, 0, -0.40673664, 0, 0.9135454, -9.2125845, 3.9922917, -20.691803)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="Pieces" unique_id=1631315497]
+[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="Pieces" unique_id=1426924066]
 transform = Transform3D(1.1108147, 0, -0.2976419, 0, 1.15, 0, 0.2976419, 0, 1.1108147, 5.5646095, 0.002207385, -20.767405)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@5" type="MeshInstance3D" parent="Pieces" unique_id=558747083]
+[node name="@MeshInstance3D@5" type="MeshInstance3D" parent="Pieces" unique_id=944866394]
 transform = Transform3D(0.9135454, 0, -0.40673664, 0, 1, 0, 0.40673664, 0, 0.9135454, 9.2125845, 3.9875848, -20.691803)
 mesh = ExtResource("9_fbbph")
 
-[node name="arch" type="MeshInstance3D" parent="Pieces" unique_id=649523746]
+[node name="arch" type="MeshInstance3D" parent="Pieces" unique_id=686023855]
 transform = Transform3D(-5.4639237e-08, 0, -1.25, 0, 1.25, 0, 1.25, 0, -5.4639237e-08, 23, -0.01891821, -1.4082973e-15)
 mesh = ExtResource("10_6lpkf")
 
-[node name="@MeshInstance3D@6" type="MeshInstance3D" parent="Pieces" unique_id=1582388671]
+[node name="@MeshInstance3D@6" type="MeshInstance3D" parent="Pieces" unique_id=311866995]
 transform = Transform3D(0.29764193, 0, -1.1108147, 0, 1.15, 0, 1.1108147, 0, 0.29764193, 20.767405, 0.005036048, -5.5646095)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@8" type="MeshInstance3D" parent="Pieces" unique_id=740941599]
+[node name="@MeshInstance3D@8" type="MeshInstance3D" parent="Pieces" unique_id=1748291730]
 transform = Transform3D(0.4067366, 0, -0.9135455, 0, 1, 0, 0.9135455, 0, 0.4067366, 20.691803, 4.008276, -9.2125845)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@9" type="MeshInstance3D" parent="Pieces" unique_id=1118138816]
+[node name="@MeshInstance3D@9" type="MeshInstance3D" parent="Pieces" unique_id=988997018]
 transform = Transform3D(-0.2976419, 0, -1.1108147, 0, 1.15, 0, 1.1108147, 0, -0.2976419, 20.767405, -0.0076111257, 5.5646095)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@11" type="MeshInstance3D" parent="Pieces" unique_id=2018225359]
+[node name="@MeshInstance3D@11" type="MeshInstance3D" parent="Pieces" unique_id=1041892503]
 transform = Transform3D(-0.4067367, 0, -0.9135454, 0, 1, 0, 0.9135454, 0, -0.4067367, 20.691803, 3.9881272, 9.2125845)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@12" type="MeshInstance3D" parent="Pieces" unique_id=1970390119]
+[node name="@MeshInstance3D@12" type="MeshInstance3D" parent="Pieces" unique_id=799205917]
 transform = Transform3D(-1.25, 0, 1.09278474e-07, 0, 1.25, 0, -1.09278474e-07, 0, -1.25, 2.8165946e-15, -0.022430556, 23)
 mesh = ExtResource("10_6lpkf")
 
-[node name="@MeshInstance3D@13" type="MeshInstance3D" parent="Pieces" unique_id=777645877]
+[node name="@MeshInstance3D@13" type="MeshInstance3D" parent="Pieces" unique_id=1733449298]
 transform = Transform3D(-1.1108147, 0, -0.297642, 0, 1.15, 0, 0.297642, 0, -1.1108147, 5.5646095, 0.011456026, 20.767405)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@15" type="MeshInstance3D" parent="Pieces" unique_id=1660829293]
+[node name="@MeshInstance3D@15" type="MeshInstance3D" parent="Pieces" unique_id=185399606]
 transform = Transform3D(-0.9135455, 0, -0.40673658, 0, 1, 0, 0.40673658, 0, -0.9135455, 9.2125845, 3.99446, 20.691803)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@16" type="MeshInstance3D" parent="Pieces" unique_id=411361088]
+[node name="@MeshInstance3D@16" type="MeshInstance3D" parent="Pieces" unique_id=2091360352]
 transform = Transform3D(-1.1108147, 0, 0.29764193, 0, 1.15, 0, -0.29764193, 0, -1.1108147, -5.5646095, -0.008705113, 20.767405)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@18" type="MeshInstance3D" parent="Pieces" unique_id=92210756]
+[node name="@MeshInstance3D@18" type="MeshInstance3D" parent="Pieces" unique_id=1324062851]
 transform = Transform3D(-0.9135454, 0, 0.40673673, 0, 1, 0, -0.40673673, 0, -0.9135454, -9.2125845, 4.011535, 20.691803)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@19" type="MeshInstance3D" parent="Pieces" unique_id=733918354]
+[node name="@MeshInstance3D@19" type="MeshInstance3D" parent="Pieces" unique_id=1780494471]
 transform = Transform3D(1.4906101e-08, 0, 1.25, 0, 1.25, 0, -1.25, 0, 1.4906101e-08, -23, -0.0054377606, 4.224892e-15)
 mesh = ExtResource("10_6lpkf")
 
-[node name="@MeshInstance3D@20" type="MeshInstance3D" parent="Pieces" unique_id=625137709]
+[node name="@MeshInstance3D@20" type="MeshInstance3D" parent="Pieces" unique_id=1921693958]
 transform = Transform3D(-0.2976418, 0, 1.1108147, 0, 1.15, 0, -1.1108147, 0, -0.2976418, -20.767405, -0.0010076372, 5.5646095)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@22" type="MeshInstance3D" parent="Pieces" unique_id=1544250475]
+[node name="@MeshInstance3D@22" type="MeshInstance3D" parent="Pieces" unique_id=1805226513]
 transform = Transform3D(-0.40673664, 0, 0.9135454, 0, 1, 0, -0.9135454, 0, -0.40673664, -20.691803, 3.9949625, 9.2125845)
 mesh = ExtResource("9_fbbph")
 
-[node name="@MeshInstance3D@23" type="MeshInstance3D" parent="Pieces" unique_id=628206239]
+[node name="@MeshInstance3D@23" type="MeshInstance3D" parent="Pieces" unique_id=1268022201]
 transform = Transform3D(0.29764187, 0, 1.1108147, 0, 1.15, 0, -1.1108147, 0, 0.29764187, -20.767405, -0.014410742, -5.5646095)
 mesh = ExtResource("8_3uk08")
 
-[node name="@MeshInstance3D@25" type="MeshInstance3D" parent="Pieces" unique_id=456011353]
+[node name="@MeshInstance3D@25" type="MeshInstance3D" parent="Pieces" unique_id=1899211418]
 transform = Transform3D(0.40673667, 0, 0.9135454, 0, 1, 0, -0.9135454, 0, 0.40673667, -20.691803, 4.0227537, -9.2125845)
 mesh = ExtResource("9_fbbph")
 
-[node name="wall" type="MeshInstance3D" parent="Pieces" unique_id=817600494]
+[node name="wall" type="MeshInstance3D" parent="Pieces" unique_id=1802221154]
 transform = Transform3D(1.2154624, 0, -0.29180673, 0, 1.25, 0, 0.29180673, 0, 1.2154624, 5.5093107, -0.3877299, -22.94793)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@26" type="MeshInstance3D" parent="Pieces" unique_id=643977912]
+[node name="@MeshInstance3D@26" type="MeshInstance3D" parent="Pieces" unique_id=1453896267]
 transform = Transform3D(0.9310558, 0, -0.36487678, 0, 1, 0, 0.36487678, 0, 0.9310558, 8.611092, -0.1943261, -21.972918)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@27" type="MeshInstance3D" parent="Pieces" unique_id=2145170846]
+[node name="@MeshInstance3D@27" type="MeshInstance3D" parent="Pieces" unique_id=1188264733]
 transform = Transform3D(0.8720693, 0, -0.48938245, 0, 1, 0, 0.48938245, 0, 0.8720693, 11.549426, -0.1386396, -20.580835)
 mesh = ExtResource("11_73048")
 
-[node name="rubble" type="MeshInstance3D" parent="Pieces" unique_id=1694318731]
+[node name="rubble" type="MeshInstance3D" parent="Pieces" unique_id=355978551]
 transform = Transform3D(1.4997426, 0, -0.027787948, 0, 1.5, 0, 0.027787948, 0, 1.4997426, 14.0267, -0.1182603, -18.479494)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@28" type="MeshInstance3D" parent="Pieces" unique_id=1239952294]
+[node name="@MeshInstance3D@28" type="MeshInstance3D" parent="Pieces" unique_id=1739610143]
 transform = Transform3D(0.7058716, 0, -0.7083398, 0, 1, 0, 0.7083398, 0, 0.7058716, 16.71682, -0.08663356, -16.65857)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@29" type="MeshInstance3D" parent="Pieces" unique_id=312287964]
+[node name="@MeshInstance3D@29" type="MeshInstance3D" parent="Pieces" unique_id=725965101]
 transform = Transform3D(0.60181504, 0, -0.79863554, 0, 1, 0, 0.79863554, 0, 0.60181504, 18.847797, -0.23012315, -14.202835)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@30" type="MeshInstance3D" parent="Pieces" unique_id=1014680031]
+[node name="@MeshInstance3D@30" type="MeshInstance3D" parent="Pieces" unique_id=2105300988]
 transform = Transform3D(0.60791916, 0, -1.0922153, 0, 1.25, 0, 1.0922153, 0, 0.60791916, 20.621025, -0.22241879, -11.477515)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@31" type="MeshInstance3D" parent="Pieces" unique_id=1528943130]
+[node name="@MeshInstance3D@31" type="MeshInstance3D" parent="Pieces" unique_id=341974344]
 transform = Transform3D(0.36162463, 0, -0.93232375, 0, 1, 0, 0.93232375, 0, 0.36162463, 22.002842, -0.069797605, -8.53434)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@32" type="MeshInstance3D" parent="Pieces" unique_id=7021165]
+[node name="@MeshInstance3D@32" type="MeshInstance3D" parent="Pieces" unique_id=576557318]
 transform = Transform3D(0.23004976, 0, -0.97317886, 0, 1, 0, 0.97317886, 0, 0.23004976, 22.967022, -0.17523372, -5.429174)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@33" type="MeshInstance3D" parent="Pieces" unique_id=1491549186]
+[node name="@MeshInstance3D@33" type="MeshInstance3D" parent="Pieces" unique_id=483656568]
 transform = Transform3D(-0.23344539, 0, -0.9723699, 0, 1, 0, 0.9723699, 0, -0.23344539, 22.94793, -0.06976406, 5.5093107)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@34" type="MeshInstance3D" parent="Pieces" unique_id=1955580464]
+[node name="@MeshInstance3D@34" type="MeshInstance3D" parent="Pieces" unique_id=335962584]
 transform = Transform3D(-0.9638946, 0, -1.1493073, 0, 1.5, 0, 1.1493073, 0, -0.9638946, 21.600496, -0.111604355, 8.465141)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@35" type="MeshInstance3D" parent="Pieces" unique_id=527077884]
+[node name="@MeshInstance3D@35" type="MeshInstance3D" parent="Pieces" unique_id=1703751570]
 transform = Transform3D(-0.6117282, 0, -1.0900866, 0, 1.25, 0, 1.0900866, 0, -0.6117282, 20.580835, -0.39354923, 11.549426)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@36" type="MeshInstance3D" parent="Pieces" unique_id=1386198678]
+[node name="@MeshInstance3D@36" type="MeshInstance3D" parent="Pieces" unique_id=599599107]
 transform = Transform3D(-0.6045992, 0, -0.7965298, 0, 1, 0, 0.7965298, 0, -0.6045992, 18.798105, -0.07180504, 14.268539)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@37" type="MeshInstance3D" parent="Pieces" unique_id=1435983032]
+[node name="@MeshInstance3D@37" type="MeshInstance3D" parent="Pieces" unique_id=215214070]
 transform = Transform3D(-0.70833975, 0, -0.70587164, 0, 1, 0, 0.70587164, 0, -0.70833975, 16.65857, -0.3788219, 16.71682)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@38" type="MeshInstance3D" parent="Pieces" unique_id=435145121]
+[node name="@MeshInstance3D@38" type="MeshInstance3D" parent="Pieces" unique_id=410066875]
 transform = Transform3D(-0.99829435, 0, -0.7522689, 0, 1.25, 0, 0.7522689, 0, -0.99829435, 14.202835, -0.34820345, 18.847797)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@39" type="MeshInstance3D" parent="Pieces" unique_id=1481165399]
+[node name="@MeshInstance3D@39" type="MeshInstance3D" parent="Pieces" unique_id=276448247]
 transform = Transform3D(-0.8737722, 0, -0.48633543, 0, 1, 0, 0.48633543, 0, -0.8737722, 11.477515, -0.22660439, 20.621025)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@40" type="MeshInstance3D" parent="Pieces" unique_id=626893524]
+[node name="@MeshInstance3D@40" type="MeshInstance3D" parent="Pieces" unique_id=1308939505]
 transform = Transform3D(-0.9323238, 0, -0.36162457, 0, 1, 0, 0.36162457, 0, -0.9323238, 8.53434, -0.469067, 22.002842)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@41" type="MeshInstance3D" parent="Pieces" unique_id=1409975632]
+[node name="@MeshInstance3D@41" type="MeshInstance3D" parent="Pieces" unique_id=162978239]
 transform = Transform3D(1.4375407, 0, -0.42834198, 0, 1.5, 0, 0.42834198, 0, 1.4375407, 5.3371544, -0.115186736, 22.577751)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@42" type="MeshInstance3D" parent="Pieces" unique_id=927881679]
+[node name="@MeshInstance3D@42" type="MeshInstance3D" parent="Pieces" unique_id=181925502]
 transform = Transform3D(-0.9723699, 0, 0.23344532, 0, 1, 0, -0.23344532, 0, -0.9723699, -5.5093107, -0.0617958, 22.94793)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@43" type="MeshInstance3D" parent="Pieces" unique_id=821282408]
+[node name="@MeshInstance3D@43" type="MeshInstance3D" parent="Pieces" unique_id=1188837714]
 transform = Transform3D(-1.1638198, 0, 0.45609593, 0, 1.25, 0, -0.45609593, 0, -1.1638198, -8.611092, -0.27134362, 21.972918)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@44" type="MeshInstance3D" parent="Pieces" unique_id=671916024]
+[node name="@MeshInstance3D@44" type="MeshInstance3D" parent="Pieces" unique_id=1646766064]
 transform = Transform3D(-0.8720693, 0, 0.48938245, 0, 1, 0, -0.48938245, 0, -0.8720693, -11.549426, -0.21048895, 20.580835)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@45" type="MeshInstance3D" parent="Pieces" unique_id=1448145927]
+[node name="@MeshInstance3D@45" type="MeshInstance3D" parent="Pieces" unique_id=494112615]
 transform = Transform3D(-0.7965299, 0, 0.6045991, 0, 1, 0, -0.6045991, 0, -0.7965299, -14.268539, -0.045779556, 18.798105)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@46" type="MeshInstance3D" parent="Pieces" unique_id=1124784144]
+[node name="@MeshInstance3D@46" type="MeshInstance3D" parent="Pieces" unique_id=1455568056]
 transform = Transform3D(-0.8823394, 0, 0.88542485, 0, 1.25, 0, -0.88542485, 0, -0.8823394, -16.71682, -0.2725221, 16.65857)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@47" type="MeshInstance3D" parent="Pieces" unique_id=1140194087]
+[node name="@MeshInstance3D@47" type="MeshInstance3D" parent="Pieces" unique_id=433242426]
 transform = Transform3D(-0.60181516, 0, 0.7986354, 0, 1, 0, -0.7986354, 0, -0.60181516, -18.847797, -0.08985576, 14.202835)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@48" type="MeshInstance3D" parent="Pieces" unique_id=2065546837]
+[node name="@MeshInstance3D@48" type="MeshInstance3D" parent="Pieces" unique_id=758191974]
 transform = Transform3D(-1.4820293, 0, -0.2314933, 0, 1.5, 0, 0.2314933, 0, -1.4820293, -20.271515, -0.123594396, 11.282981)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@49" type="MeshInstance3D" parent="Pieces" unique_id=890242178]
+[node name="@MeshInstance3D@49" type="MeshInstance3D" parent="Pieces" unique_id=139614313]
 transform = Transform3D(-0.45203084, 0, 1.1654047, 0, 1.25, 0, -1.1654047, 0, -0.45203084, -22.002842, -0.29523784, 8.53434)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@50" type="MeshInstance3D" parent="Pieces" unique_id=680993061]
+[node name="@MeshInstance3D@50" type="MeshInstance3D" parent="Pieces" unique_id=1873288006]
 transform = Transform3D(-0.23004957, 0, 0.9731789, 0, 1, 0, -0.9731789, 0, -0.23004957, -22.967022, -0.22071762, 5.429174)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@51" type="MeshInstance3D" parent="Pieces" unique_id=373062766]
+[node name="@MeshInstance3D@51" type="MeshInstance3D" parent="Pieces" unique_id=1720198232]
 transform = Transform3D(0.29180682, 0, 1.2154624, 0, 1.25, 0, -1.2154624, 0, 0.29180682, -22.94793, -0.13997628, -5.5093107)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@52" type="MeshInstance3D" parent="Pieces" unique_id=1490664157]
+[node name="@MeshInstance3D@52" type="MeshInstance3D" parent="Pieces" unique_id=779667560]
 transform = Transform3D(0.3648767, 0, 0.93105584, 0, 1, 0, -0.93105584, 0, 0.3648767, -21.972918, -0.44490024, -8.611092)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@53" type="MeshInstance3D" parent="Pieces" unique_id=143437508]
+[node name="@MeshInstance3D@53" type="MeshInstance3D" parent="Pieces" unique_id=1695013153]
 transform = Transform3D(0.4893826, 0, 0.8720692, 0, 1, 0, -0.8720692, 0, 0.4893826, -20.580835, -0.32485324, -11.549426)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@54" type="MeshInstance3D" parent="Pieces" unique_id=607889576]
+[node name="@MeshInstance3D@54" type="MeshInstance3D" parent="Pieces" unique_id=1298401541]
 transform = Transform3D(0.7557488, 0, 0.99566245, 0, 1.25, 0, -0.99566245, 0, 0.7557488, -18.798105, -0.3577823, -14.268539)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@55" type="MeshInstance3D" parent="Pieces" unique_id=1598873858]
+[node name="@MeshInstance3D@55" type="MeshInstance3D" parent="Pieces" unique_id=841557916]
 transform = Transform3D(-1.184027, 0, 0.9209127, 0, 1.5, 0, -0.9209127, 0, -1.184027, -16.37622, -0.09818591, -16.433485)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@56" type="MeshInstance3D" parent="Pieces" unique_id=959492499]
+[node name="@MeshInstance3D@56" type="MeshInstance3D" parent="Pieces" unique_id=711064328]
 transform = Transform3D(0.79863554, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.79863554, -14.202835, -0.17389865, -18.847797)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@57" type="MeshInstance3D" parent="Pieces" unique_id=1061334810]
+[node name="@MeshInstance3D@57" type="MeshInstance3D" parent="Pieces" unique_id=1751923468]
 transform = Transform3D(1.0922152, 0, 0.60791945, 0, 1.25, 0, -0.60791945, 0, 1.0922152, -11.477515, -0.20408411, -20.621025)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@58" type="MeshInstance3D" parent="Pieces" unique_id=385743346]
+[node name="@MeshInstance3D@58" type="MeshInstance3D" parent="Pieces" unique_id=1106943500]
 transform = Transform3D(0.9323238, 0, 0.3616245, 0, 1, 0, -0.3616245, 0, 0.9323238, -8.53434, -0.42084002, -22.002842)
 mesh = ExtResource("11_73048")
 
-[node name="@MeshInstance3D@59" type="MeshInstance3D" parent="Pieces" unique_id=420707212]
+[node name="@MeshInstance3D@59" type="MeshInstance3D" parent="Pieces" unique_id=1016217114]
 transform = Transform3D(0.97317886, 0, 0.23004986, 0, 1, 0, -0.23004986, 0, 0.97317886, -5.429174, -0.3555882, -22.967022)
 mesh = ExtResource("11_73048")
 
-[node name="pillar" type="MeshInstance3D" parent="Pieces" unique_id=1226301483]
+[node name="pillar" type="MeshInstance3D" parent="Pieces" unique_id=1084276689]
 transform = Transform3D(1.3039999, 0, -0.3494057, 0, 1.35, 0, 0.3494057, 0, 1.3039999, 3.8822856, -0.0030824845, -14.488887)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@60" type="MeshInstance3D" parent="Pieces" unique_id=675006010]
+[node name="@MeshInstance3D@60" type="MeshInstance3D" parent="Pieces" unique_id=232905295]
 transform = Transform3D(0.95459414, 0, -0.95459414, 0, 1.35, 0, 0.95459414, 0, 0.95459414, 10.606602, 0.011292206, -10.606602)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@62" type="MeshInstance3D" parent="Pieces" unique_id=2020628183]
+[node name="@MeshInstance3D@62" type="MeshInstance3D" parent="Pieces" unique_id=1519994235]
 transform = Transform3D(-0.42752516, -1.1717545, -0.0819371, 0, 0.087195635, -1.2469552, 1.1746157, -0.42648375, -0.029822662, 14.102517, 0.8087261, -3.778758)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@64" type="MeshInstance3D" parent="Pieces" unique_id=1037758943]
+[node name="@MeshInstance3D@64" type="MeshInstance3D" parent="Pieces" unique_id=361000145]
 transform = Transform3D(0.89986295, 0, -0.015707165, 0, 0.9, 0, 0.015707165, 0, 0.89986295, 13.432562, -0.0050748168, -2.1275086)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@65" type="MeshInstance3D" parent="Pieces" unique_id=338160689]
+[node name="@MeshInstance3D@65" type="MeshInstance3D" parent="Pieces" unique_id=1260050162]
+transform = Transform3D(1.1954337, 0, 0.10458689, 0, 1.2, 0, -0.10458689, 0, 1.1954337, 14.8752575, -0.10393243, -3.9858131)
+mesh = ExtResource("12_j6nvf")
+
+[node name="@MeshInstance3D@66" type="MeshInstance3D" parent="Pieces" unique_id=1744891756]
 transform = Transform3D(-0.3494057, 0, -1.3039999, 0, 1.35, 0, 1.3039999, 0, -0.3494057, 14.488887, 0.0018150725, 3.8822856)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@67" type="MeshInstance3D" parent="Pieces" unique_id=48021332]
+[node name="@MeshInstance3D@68" type="MeshInstance3D" parent="Pieces" unique_id=1848196734]
 transform = Transform3D(-0.95459414, 0, -0.95459414, 0, 1.35, 0, 0.95459414, 0, -0.95459414, 10.606602, 0.0061503565, 10.606602)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@69" type="MeshInstance3D" parent="Pieces" unique_id=1330554304]
+[node name="@MeshInstance3D@70" type="MeshInstance3D" parent="Pieces" unique_id=1644561736]
 transform = Transform3D(-1.3039999, 0, -0.34940583, 0, 1.35, 0, 0.34940583, 0, -1.3039999, 3.8822856, 0.001217979, 14.488887)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@71" type="MeshInstance3D" parent="Pieces" unique_id=214885983]
+[node name="@MeshInstance3D@72" type="MeshInstance3D" parent="Pieces" unique_id=606474993]
 transform = Transform3D(-1.3039999, 0, 0.34940577, 0, 1.35, 0, -0.34940577, 0, -1.3039999, -3.8822856, 0.0008898409, 14.488887)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@73" type="MeshInstance3D" parent="Pieces" unique_id=365903932]
+[node name="@MeshInstance3D@74" type="MeshInstance3D" parent="Pieces" unique_id=741476696]
 transform = Transform3D(-1.2074072, 0.32273576, 0.022567892, 0, 0.087195635, -1.2469552, -0.32352385, -1.2044661, -0.08422451, -10.323759, 0.7846654, 10.323759)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@75" type="MeshInstance3D" parent="Pieces" unique_id=1639577211]
+[node name="@MeshInstance3D@76" type="MeshInstance3D" parent="Pieces" unique_id=1806830018]
 transform = Transform3D(0.5904531, 0, 0.67923856, 0, 0.9, 0, -0.67923856, 0, 0.5904531, -10.569185, -0.0012686831, 8.558758)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@76" type="MeshInstance3D" parent="Pieces" unique_id=651061317]
+[node name="@MeshInstance3D@77" type="MeshInstance3D" parent="Pieces" unique_id=1394029992]
+transform = Transform3D(0.6882918, 0, 0.9829825, 0, 1.2, 0, -0.9829825, 0, 0.6882918, -10.889444, -0.1050622, 10.889444)
+mesh = ExtResource("12_j6nvf")
+
+[node name="@MeshInstance3D@78" type="MeshInstance3D" parent="Pieces" unique_id=1970118390]
 transform = Transform3D(-0.34940565, 0, 1.3039999, 0, 1.35, 0, -1.3039999, 0, -0.34940565, -14.488887, -0.007770675, 3.8822856)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@78" type="MeshInstance3D" parent="Pieces" unique_id=312395590]
-transform = Transform3D(-0.21706016, 1.2280111, 0.08587094, 0, 0.087195635, -1.2469552, -1.2310097, -0.21653143, -0.0151413595, -14.102517, 0.78860855, -3.778758)
+[node name="@MeshInstance3D@80" type="MeshInstance3D" parent="Pieces" unique_id=1858694664]
+transform = Transform3D(0.34940568, 0, 1.3039999, 0, 1.35, 0, -1.3039999, 0, 0.34940568, -14.488887, -0.010605415, -3.8822856)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@80" type="MeshInstance3D" parent="Pieces" unique_id=1252481340]
-transform = Transform3D(0.32253116, 0, 0.84022236, 0, 0.9, 0, -0.84022236, 0, 0.32253116, -12.696693, -0.011186829, -4.873804)
-mesh = ExtResource("12_j6nvf")
-
-[node name="@MeshInstance3D@81" type="MeshInstance3D" parent="Pieces" unique_id=959705213]
+[node name="@MeshInstance3D@82" type="MeshInstance3D" parent="Pieces" unique_id=2145422433]
 transform = Transform3D(0.954594, 0, 0.9545943, 0, 1.35, 0, -0.9545943, 0, 0.954594, -10.606602, -0.0061813938, -10.606602)
 mesh = ExtResource("13_sc712")
 
-[node name="@MeshInstance3D@83" type="MeshInstance3D" parent="Pieces" unique_id=1109048655]
+[node name="@MeshInstance3D@84" type="MeshInstance3D" parent="Pieces" unique_id=503058772]
 transform = Transform3D(1.3039999, 0, 0.34940544, 0, 1.35, 0, -0.34940544, 0, 1.3039999, -3.8822856, -0.011772337, -14.488887)
 mesh = ExtResource("13_sc712")
 
-[node name="brazier" type="MeshInstance3D" parent="Pieces" unique_id=1258020159 groups=["fires"]]
+[node name="brazier" type="MeshInstance3D" parent="Pieces" unique_id=1667565625 groups=["fires"]]
 transform = Transform3D(0.5749999, 0, -0.99592924, 0, 1.15, 0, 0.99592924, 0, 0.5749999, 12.990381, -0.0035849344, -7.5)
 mesh = ExtResource("14_fhhwm")
 
-[node name="Coals" type="MeshInstance3D" parent="Pieces" unique_id=616819651]
+[node name="Coals" type="MeshInstance3D" parent="Pieces" unique_id=945765102]
 transform = Transform3D(0.5749999, 0, -0.99592924, 0, 1.15, 0, 0.99592924, 0, 0.5749999, 12.990381, -0.0035849344, -7.5)
 mesh = ExtResource("15_k0ajx")
 
-[node name="@MeshInstance3D@86" type="MeshInstance3D" parent="Pieces" unique_id=2060680152 groups=["fires"]]
+[node name="@MeshInstance3D@87" type="MeshInstance3D" parent="Pieces" unique_id=32377348 groups=["fires"]]
 transform = Transform3D(-0.9959292, 0, 0.5749999, 0, 1.15, 0, -0.5749999, 0, -0.9959292, -7.5, 0.0002195983, 12.990381)
 mesh = ExtResource("14_fhhwm")
 
-[node name="Coals2" type="MeshInstance3D" parent="Pieces" unique_id=2027386956]
+[node name="Coals2" type="MeshInstance3D" parent="Pieces" unique_id=689667555]
 transform = Transform3D(-0.9959292, 0, 0.5749999, 0, 1.15, 0, -0.5749999, 0, -0.9959292, -7.5, 0.0002195983, 12.990381)
 mesh = ExtResource("15_k0ajx")
 
-[node name="@MeshInstance3D@89" type="MeshInstance3D" parent="Pieces" unique_id=1603006582 groups=["fires"]]
+[node name="@MeshInstance3D@90" type="MeshInstance3D" parent="Pieces" unique_id=788355846 groups=["fires"]]
 transform = Transform3D(0.57499987, 0, 0.99592924, 0, 1.15, 0, -0.99592924, 0, 0.57499987, -12.990381, -0.012199588, -7.5)
 mesh = ExtResource("14_fhhwm")
 
-[node name="Coals3" type="MeshInstance3D" parent="Pieces" unique_id=658335141]
+[node name="Coals3" type="MeshInstance3D" parent="Pieces" unique_id=1108556729]
 transform = Transform3D(0.57499987, 0, 0.99592924, 0, 1.15, 0, -0.99592924, 0, 0.57499987, -12.990381, -0.012199588, -7.5)
 mesh = ExtResource("15_k0ajx")
 
-[node name="rock_moss_set_02_a" type="MeshInstance3D" parent="Pieces" unique_id=1699335045]
+[node name="rock_moss_set_02_a" type="MeshInstance3D" parent="Pieces" unique_id=928216651]
 transform = Transform3D(-0.12971051, 0, 0.4489661, 0, 0.4673279, 0, -0.4489661, 0, -0.12971051, 1.7946705, 0.3253089, -6.5803065)
 mesh = ExtResource("16_dkikw")
 
-[node name="rock_moss_set_02_c" type="MeshInstance3D" parent="Pieces" unique_id=2037362408]
+[node name="rock_moss_set_02_c" type="MeshInstance3D" parent="Pieces" unique_id=928936212]
 transform = Transform3D(0.10210213, 0, -0.3655886, 0, 0.37957856, 0, 0.3655886, 0, 0.10210213, -4.4950204, 0.18807347, -5.0319223)
 mesh = ExtResource("17_si6ye")
 
-[node name="rock_moss_set_02_e" type="MeshInstance3D" parent="Pieces" unique_id=1825445459]
+[node name="rock_moss_set_02_e" type="MeshInstance3D" parent="Pieces" unique_id=14558778]
 transform = Transform3D(-0.44260365, 0, -0.39030072, 0, 0.5901124, 0, 0.39030072, 0, -0.44260365, 0.029451262, 0.08255067, -6.3328233)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@92" type="MeshInstance3D" parent="Pieces" unique_id=5157806]
+[node name="@MeshInstance3D@93" type="MeshInstance3D" parent="Pieces" unique_id=266889749]
 transform = Transform3D(-0.76604927, 0, 0.21006624, 0, 0.79432946, 0, -0.21006624, 0, -0.76604927, -5.254925, 0.016582388, 4.928181)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@93" type="MeshInstance3D" parent="Pieces" unique_id=178991971]
+[node name="@MeshInstance3D@94" type="MeshInstance3D" parent="Pieces" unique_id=221317844]
 transform = Transform3D(0.3821409, 0, -0.51480484, 0, 0.6411362, 0, 0.51480484, 0, 0.3821409, 0.5450075, 0.13642356, -6.939873)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@94" type="MeshInstance3D" parent="Pieces" unique_id=930730790]
+[node name="@MeshInstance3D@95" type="MeshInstance3D" parent="Pieces" unique_id=1401556562]
 transform = Transform3D(-0.21597421, 0, -0.3280067, 0, 0.3927254, 0, 0.3280067, 0, -0.21597421, 6.2148714, 0.10033768, -0.43610644)
 mesh = ExtResource("17_si6ye")
 
-[node name="@MeshInstance3D@95" type="MeshInstance3D" parent="Pieces" unique_id=545614476]
+[node name="@MeshInstance3D@96" type="MeshInstance3D" parent="Pieces" unique_id=1452360304]
 transform = Transform3D(-0.23620997, 0, 0.5619771, 0, 0.609601, 0, -0.5619771, 0, -0.23620997, -7.1261377, -0.014357298, 2.3563397)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@96" type="MeshInstance3D" parent="Pieces" unique_id=302447991]
+[node name="@MeshInstance3D@97" type="MeshInstance3D" parent="Pieces" unique_id=1589112919]
 transform = Transform3D(-0.3881542, 0, 0.4341774, 0, 0.5823862, 0, -0.4341774, 0, -0.3881542, -5.353291, -0.027689017, -3.7487752)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@97" type="MeshInstance3D" parent="Pieces" unique_id=1971645272]
+[node name="@MeshInstance3D@98" type="MeshInstance3D" parent="Pieces" unique_id=1731074520]
 transform = Transform3D(0.50360113, 0, -0.30931395, 0, 0.59100693, 0, 0.30931395, 0, 0.50360113, -7.029622, 0.030597115, 2.1597219)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@98" type="MeshInstance3D" parent="Pieces" unique_id=895874397]
+[node name="@MeshInstance3D@99" type="MeshInstance3D" parent="Pieces" unique_id=1276339486]
 transform = Transform3D(-0.36944202, 0, -0.10422935, 0, 0.38386348, 0, 0.10422935, 0, -0.36944202, 5.9731936, 0.09608759, 3.794898)
 mesh = ExtResource("17_si6ye")
 
-[node name="@MeshInstance3D@99" type="MeshInstance3D" parent="Pieces" unique_id=241252427]
+[node name="@MeshInstance3D@100" type="MeshInstance3D" parent="Pieces" unique_id=886583728]
 transform = Transform3D(-0.5505504, 0, 0.11354114, 0, 0.5621364, 0, -0.11354114, 0, -0.5505504, -4.3503003, 0.10882264, -5.883333)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@100" type="MeshInstance3D" parent="Pieces" unique_id=1035221955]
+[node name="@MeshInstance3D@101" type="MeshInstance3D" parent="Pieces" unique_id=78899070]
 transform = Transform3D(-0.29984984, 0, -0.41008535, 0, 0.5080157, 0, 0.41008535, 0, -0.29984984, 7.0532, 0.020494044, 2.2262115)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@101" type="MeshInstance3D" parent="Pieces" unique_id=2126660899]
+[node name="@MeshInstance3D@102" type="MeshInstance3D" parent="Pieces" unique_id=1529813180]
 transform = Transform3D(0.2066223, 0, 0.30021608, 0, 0.3644482, 0, -0.30021608, 0, 0.2066223, 6.297859, 0.11405944, -1.2323776)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@102" type="MeshInstance3D" parent="Pieces" unique_id=18169520]
+[node name="@MeshInstance3D@103" type="MeshInstance3D" parent="Pieces" unique_id=511359205]
 transform = Transform3D(-0.31372896, 0, 0.54328704, 0, 0.6273649, 0, -0.54328704, 0, -0.31372896, 6.6569514, 0.13291709, -2.7666538)
 mesh = ExtResource("17_si6ye")
 
-[node name="@MeshInstance3D@103" type="MeshInstance3D" parent="Pieces" unique_id=1246293521]
+[node name="@MeshInstance3D@104" type="MeshInstance3D" parent="Pieces" unique_id=350562392]
 transform = Transform3D(0.57384175, 0, 0.06573469, 0, 0.5775945, 0, -0.06573469, 0, 0.57384175, 3.2933106, 0.11181518, 6.317985)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@104" type="MeshInstance3D" parent="Pieces" unique_id=1126449393]
+[node name="@MeshInstance3D@105" type="MeshInstance3D" parent="Pieces" unique_id=1540549756]
 transform = Transform3D(0.6240488, 0, 0.49944544, 0, 0.7993014, 0, -0.49944544, 0, 0.6240488, 1.4220097, 0.22702964, 6.7708287)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@105" type="MeshInstance3D" parent="Pieces" unique_id=650006264]
+[node name="@MeshInstance3D@106" type="MeshInstance3D" parent="Pieces" unique_id=1333127544]
 transform = Transform3D(-0.0069153165, 0, -0.6848682, 0, 0.68490314, 0, 0.6848682, 0, -0.0069153165, -6.677716, 0.07467274, 3.2945726)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@106" type="MeshInstance3D" parent="Pieces" unique_id=517762798]
+[node name="@MeshInstance3D@107" type="MeshInstance3D" parent="Pieces" unique_id=122528481]
 transform = Transform3D(-0.22777495, 0, -0.4961023, 0, 0.5458928, 0, 0.4961023, 0, -0.22777495, 0.32394275, 0.0524545, 7.4003305)
 mesh = ExtResource("17_si6ye")
 
-[node name="@MeshInstance3D@107" type="MeshInstance3D" parent="Pieces" unique_id=2094599358]
+[node name="@MeshInstance3D@108" type="MeshInstance3D" parent="Pieces" unique_id=1379008957]
 transform = Transform3D(0.55367357, 0, 0.38170573, 0, 0.6724981, 0, -0.38170573, 0, 0.55367357, -2.2984025, 0.053068608, 6.639824)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@108" type="MeshInstance3D" parent="Pieces" unique_id=263322113]
+[node name="@MeshInstance3D@109" type="MeshInstance3D" parent="Pieces" unique_id=659171369]
 transform = Transform3D(0.55841213, 0, 0.10148916, 0, 0.56755984, 0, -0.10148916, 0, 0.55841213, 3.8566458, 0.085785694, 5.2479935)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@109" type="MeshInstance3D" parent="Pieces" unique_id=1111530382]
+[node name="@MeshInstance3D@110" type="MeshInstance3D" parent="Pieces" unique_id=1110971838]
 transform = Transform3D(-0.48391604, 0, -0.4237734, 0, 0.64324075, 0, 0.4237734, 0, -0.48391604, -5.3145, 0.33833593, 3.969992)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@110" type="MeshInstance3D" parent="Pieces" unique_id=871418094]
+[node name="@MeshInstance3D@111" type="MeshInstance3D" parent="Pieces" unique_id=2145053934]
 transform = Transform3D(-0.24667887, 0, 0.37366983, 0, 0.4477495, 0, -0.37366983, 0, -0.24667887, -3.5653505, 0.091125555, 5.7411833)
 mesh = ExtResource("17_si6ye")
 
-[node name="@MeshInstance3D@111" type="MeshInstance3D" parent="Pieces" unique_id=1497609410]
+[node name="@MeshInstance3D@112" type="MeshInstance3D" parent="Pieces" unique_id=804147968]
 transform = Transform3D(-0.6367815, 0, 0.28950676, 0, 0.6995033, 0, -0.28950676, 0, -0.6367815, -6.259349, 0.13268259, -1.0729032)
 mesh = ExtResource("18_tgx1o")
 
-[node name="@MeshInstance3D@112" type="MeshInstance3D" parent="Pieces" unique_id=959612901]
+[node name="@MeshInstance3D@113" type="MeshInstance3D" parent="Pieces" unique_id=1595547179]
 transform = Transform3D(-0.680425, 0, -0.06109427, 0, 0.6831623, 0, 0.06109427, 0, -0.680425, -6.7905984, 0.17879234, -0.60385)
 mesh = ExtResource("12_j6nvf")
 
-[node name="@MeshInstance3D@113" type="MeshInstance3D" parent="Pieces" unique_id=1042514012]
+[node name="@MeshInstance3D@114" type="MeshInstance3D" parent="Pieces" unique_id=1113217634]
 transform = Transform3D(0.46309236, 0, 0.19592708, 0, 0.5028339, 0, -0.19592708, 0, 0.46309236, -4.3906116, 0.12536173, -4.6832876)
 mesh = ExtResource("16_dkikw")
 
-[node name="@MeshInstance3D@114" type="MeshInstance3D" parent="Pieces" unique_id=570845997]
+[node name="@MeshInstance3D@115" type="MeshInstance3D" parent="Pieces" unique_id=1305166251]
 transform = Transform3D(0.3733334, 0, -0.383551, 0, 0.53524685, 0, 0.383551, 0, 0.3733334, -7.3198986, -0.092682, 1.3711762)
 mesh = ExtResource("17_si6ye")
 
-[node name="colossus_head" type="MeshInstance3D" parent="Pieces" unique_id=1652323427]
+[node name="colossus_head" type="MeshInstance3D" parent="Pieces" unique_id=331876580]
 transform = Transform3D(0.436199, 0.05298368, 1.1166571, 0.28748107, 1.1530235, -0.16700773, -1.0803171, 0.328222, 0.4064299, -13.435029, -0.4977927, -13.435029)
 mesh = ExtResource("19_pr3ni")
 
-[node name="colossus_hand" type="MeshInstance3D" parent="Pieces" unique_id=1521767167]
+[node name="colossus_hand" type="MeshInstance3D" parent="Pieces" unique_id=2140242900]
 transform = Transform3D(0.6882918, 0, -0.9829825, 0, 1.2, 0, 0.9829825, 0, 0.6882918, 13.57645, -0.2992273, -13.57645)
 mesh = ExtResource("20_7c15y")
 
-[node name="mausoleum" type="MeshInstance3D" parent="Pieces" unique_id=900728491]
+[node name="mausoleum" type="MeshInstance3D" parent="Pieces" unique_id=1561200001]
 transform = Transform3D(-0.91923875, 0, -0.91923875, 0, 1.3, 0, 0.91923875, 0, -0.91923875, 21.92031, 0.5951836, 21.92031)
 mesh = ExtResource("21_ah00j")
 
-[node name="@MeshInstance3D@115" type="MeshInstance3D" parent="Pieces" unique_id=1764249395]
+[node name="@MeshInstance3D@116" type="MeshInstance3D" parent="Pieces" unique_id=1761553867]
 transform = Transform3D(-0.91923887, 0, 0.9192387, 0, 1.3, 0, -0.9192387, 0, -0.91923887, -21.92031, 0.8619858, 21.92031)
 mesh = ExtResource("21_ah00j")
 
-[node name="castle" type="MeshInstance3D" parent="Pieces" unique_id=871571803]
+[node name="castle" type="MeshInstance3D" parent="Pieces" unique_id=1718321982]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 3.2943165, -95)
 mesh = ExtResource("22_0hqkc")
 
-[node name="dead_tree_a" type="MeshInstance3D" parent="Pieces" unique_id=2032800303]
+[node name="dead_tree_a" type="MeshInstance3D" parent="Pieces" unique_id=128513952]
 transform = Transform3D(-0.75595975, 0, 0.82549644, 0, 1.1193389, 0, -0.82549644, 0, -0.75595975, 9.581157, 1.4192634, 30.23388)
 mesh = ExtResource("23_8ta8j")
 
-[node name="conifer_c" type="MeshInstance3D" parent="Pieces" unique_id=117011970]
+[node name="conifer_c" type="MeshInstance3D" parent="Pieces" unique_id=1570341066]
 transform = Transform3D(0.8623614, 0, -0.5025442, 0, 0.99810714, 0, 0.5025442, 0, 0.8623614, -15.85757, 3.4142342, -38.180103)
 mesh = ExtResource("24_k3caf")
 
-[node name="dead_tree_c" type="MeshInstance3D" parent="Pieces" unique_id=1136481031]
+[node name="dead_tree_c" type="MeshInstance3D" parent="Pieces" unique_id=1254009926]
 transform = Transform3D(0.401583, 0, 0.83085495, 0, 0.9228157, 0, -0.83085495, 0, 0.401583, 37.55717, 5.6867228, 7.395684)
 mesh = ExtResource("25_n7jka")
 
-[node name="conifer_b" type="MeshInstance3D" parent="Pieces" unique_id=864260449]
+[node name="conifer_b" type="MeshInstance3D" parent="Pieces" unique_id=1693127599]
 transform = Transform3D(1.1586977, 0, 0.22080393, 0, 1.1795485, 0, -0.22080393, 0, 1.1586977, 34.97597, 4.4932613, -19.63268)
 mesh = ExtResource("26_2agdy")
 
-[node name="@MeshInstance3D@116" type="MeshInstance3D" parent="Pieces" unique_id=383080386]
+[node name="@MeshInstance3D@117" type="MeshInstance3D" parent="Pieces" unique_id=1862400448]
 transform = Transform3D(0.5942489, 0, 0.91224563, 0, 1.0887258, 0, -0.91224563, 0, 0.5942489, 30.442492, 1.5209419, 15.8981695)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@117" type="MeshInstance3D" parent="Pieces" unique_id=313177621]
+[node name="@MeshInstance3D@118" type="MeshInstance3D" parent="Pieces" unique_id=942437235]
 transform = Transform3D(0.47443545, 0, 0.8787348, 0, 0.998631, 0, -0.8787348, 0, 0.47443545, -29.304527, 4.2933292, 28.023579)
 mesh = ExtResource("24_k3caf")
 
-[node name="@MeshInstance3D@118" type="MeshInstance3D" parent="Pieces" unique_id=501370943]
+[node name="@MeshInstance3D@119" type="MeshInstance3D" parent="Pieces" unique_id=1269800250]
 transform = Transform3D(-0.31523836, 0, -0.9161501, 0, 0.9688685, 0, 0.9161501, 0, -0.31523836, 8.3048725, 7.0523753, -42.319416)
 mesh = ExtResource("25_n7jka")
 
-[node name="conifer_a" type="MeshInstance3D" parent="Pieces" unique_id=666720151]
+[node name="conifer_a" type="MeshInstance3D" parent="Pieces" unique_id=180428122]
 transform = Transform3D(0.6719969, 0, 0.97729135, 0, 1.1860347, 0, -0.97729135, 0, 0.6719969, -32.12956, 2.3049915, -6.513593)
 mesh = ExtResource("27_6b6sp")
 
-[node name="@MeshInstance3D@119" type="MeshInstance3D" parent="Pieces" unique_id=453452931]
+[node name="@MeshInstance3D@120" type="MeshInstance3D" parent="Pieces" unique_id=1042714696]
 transform = Transform3D(1.0113357, 0, -0.3924523, 0, 1.0848128, 0, 0.3924523, 0, 1.0113357, -35.457977, 4.271818, 16.852068)
 mesh = ExtResource("26_2agdy")
 
-[node name="@MeshInstance3D@120" type="MeshInstance3D" parent="Pieces" unique_id=851887253]
+[node name="@MeshInstance3D@121" type="MeshInstance3D" parent="Pieces" unique_id=386522502]
 transform = Transform3D(1.055198, 0, 0.66248983, 0, 1.2459276, 0, -0.66248983, 0, 1.055198, -32.41978, 1.8382772, 7.5814295)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@121" type="MeshInstance3D" parent="Pieces" unique_id=69609964]
+[node name="@MeshInstance3D@122" type="MeshInstance3D" parent="Pieces" unique_id=842577188]
 transform = Transform3D(1.0041801, 0, -0.6501411, 0, 1.1962696, 0, 0.6501411, 0, 1.0041801, -31.836523, 3.255723, 11.384083)
 mesh = ExtResource("24_k3caf")
 
-[node name="@MeshInstance3D@122" type="MeshInstance3D" parent="Pieces" unique_id=347369846]
+[node name="@MeshInstance3D@123" type="MeshInstance3D" parent="Pieces" unique_id=200991001]
 transform = Transform3D(-0.44856468, 0, 1.1272497, 0, 1.2132198, 0, -1.1272497, 0, -0.44856468, 26.18533, 2.4681113, -35.47696)
 mesh = ExtResource("25_n7jka")
 
-[node name="@MeshInstance3D@123" type="MeshInstance3D" parent="Pieces" unique_id=1935719316]
+[node name="@MeshInstance3D@124" type="MeshInstance3D" parent="Pieces" unique_id=854910425]
 transform = Transform3D(-0.20923169, 0, 1.0555712, 0, 1.076108, 0, -1.0555712, 0, -0.20923169, -29.117329, 0.26589262, -9.976293)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@124" type="MeshInstance3D" parent="Pieces" unique_id=126761118]
+[node name="@MeshInstance3D@125" type="MeshInstance3D" parent="Pieces" unique_id=2015386620]
 transform = Transform3D(-1.1767491, 0, 0.35584736, 0, 1.2293762, 0, -0.35584736, 0, -1.1767491, -15.156052, 0.7664383, -32.942535)
 mesh = ExtResource("24_k3caf")
 
-[node name="@MeshInstance3D@125" type="MeshInstance3D" parent="Pieces" unique_id=2058180400]
+[node name="@MeshInstance3D@126" type="MeshInstance3D" parent="Pieces" unique_id=974426872]
 transform = Transform3D(1.1866198, 0, -0.42008814, 0, 1.2587854, 0, 0.42008814, 0, 1.1866198, 38.153847, 4.173766, -29.812626)
 mesh = ExtResource("25_n7jka")
 
-[node name="@MeshInstance3D@126" type="MeshInstance3D" parent="Pieces" unique_id=1161552018]
+[node name="@MeshInstance3D@127" type="MeshInstance3D" parent="Pieces" unique_id=1607852836]
 transform = Transform3D(-0.8155119, 0, 0.9283012, 0, 1.2356386, 0, -0.9283012, 0, -0.8155119, -20.619423, 2.9744337, 35.15508)
 mesh = ExtResource("27_6b6sp")
 
-[node name="@MeshInstance3D@127" type="MeshInstance3D" parent="Pieces" unique_id=90917997]
+[node name="@MeshInstance3D@128" type="MeshInstance3D" parent="Pieces" unique_id=971088911]
 transform = Transform3D(0.53865266, 0, -1.1468718, 0, 1.2670681, 0, 1.1468718, 0, 0.53865266, 10.726328, 3.844971, 34.354286)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@128" type="MeshInstance3D" parent="Pieces" unique_id=1309391542]
+[node name="@MeshInstance3D@129" type="MeshInstance3D" parent="Pieces" unique_id=1722592160]
 transform = Transform3D(0.65838164, 0, -1.0303532, 0, 1.2227404, 0, 1.0303532, 0, 0.65838164, -40.673542, 5.249753, -12.31312)
 mesh = ExtResource("25_n7jka")
 
-[node name="@MeshInstance3D@129" type="MeshInstance3D" parent="Pieces" unique_id=1192752341]
+[node name="@MeshInstance3D@130" type="MeshInstance3D" parent="Pieces" unique_id=672999035]
 transform = Transform3D(-0.19731668, 0, -0.9188568, 0, 0.9398041, 0, 0.9188568, 0, -0.19731668, -35.699932, 3.170983, -28.809805)
 mesh = ExtResource("27_6b6sp")
 
-[node name="@MeshInstance3D@130" type="MeshInstance3D" parent="Pieces" unique_id=1759701868]
+[node name="@MeshInstance3D@131" type="MeshInstance3D" parent="Pieces" unique_id=1031264666]
 transform = Transform3D(1.0883812, 0, 0.26165828, 0, 1.119392, 0, -0.26165828, 0, 1.0883812, 24.772982, 2.3482862, -25.268463)
 mesh = ExtResource("26_2agdy")
 
-[node name="@MeshInstance3D@131" type="MeshInstance3D" parent="Pieces" unique_id=377963550]
+[node name="@MeshInstance3D@132" type="MeshInstance3D" parent="Pieces" unique_id=1159604347]
 transform = Transform3D(-0.5469442, 0, 0.8393275, 0, 1.0018077, 0, -0.8393275, 0, -0.5469442, 27.7572, 2.6048846, -34.185154)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@132" type="MeshInstance3D" parent="Pieces" unique_id=1340524260]
+[node name="@MeshInstance3D@133" type="MeshInstance3D" parent="Pieces" unique_id=9860729]
 transform = Transform3D(-0.57373893, 0, -1.0468868, 0, 1.1937958, 0, 1.0468868, 0, -0.57373893, 17.140554, 5.9021854, -45.623943)
 mesh = ExtResource("24_k3caf")
 
-[node name="@MeshInstance3D@133" type="MeshInstance3D" parent="Pieces" unique_id=391516270]
+[node name="@MeshInstance3D@134" type="MeshInstance3D" parent="Pieces" unique_id=1176836536]
 transform = Transform3D(0.6807459, 0, -0.6244284, 0, 0.92375636, 0, 0.6244284, 0, 0.6807459, -7.465516, 2.3253756, -42.993572)
 mesh = ExtResource("25_n7jka")
 
-[node name="@MeshInstance3D@134" type="MeshInstance3D" parent="Pieces" unique_id=1426434799]
+[node name="@MeshInstance3D@135" type="MeshInstance3D" parent="Pieces" unique_id=837926120]
 transform = Transform3D(0.5509877, 0, -0.74093103, 0, 0.92334515, 0, 0.74093103, 0, 0.5509877, -9.2334175, 1.6508645, -35.8446)
 mesh = ExtResource("23_8ta8j")
 
-[node name="@MeshInstance3D@135" type="MeshInstance3D" parent="Pieces" unique_id=1057296632]
+[node name="@MeshInstance3D@136" type="MeshInstance3D" parent="Pieces" unique_id=1073995117]
 transform = Transform3D(1.0559021, 0, -0.51964515, 0, 1.1768434, 0, 0.51964515, 0, 1.0559021, -27.6729, 1.2238412, 13.065245)
 mesh = ExtResource("24_k3caf")
 
-[node name="@MeshInstance3D@136" type="MeshInstance3D" parent="Pieces" unique_id=477590893]
+[node name="@MeshInstance3D@137" type="MeshInstance3D" parent="Pieces" unique_id=2013296052]
 transform = Transform3D(-0.25491607, 0, -1.0687776, 0, 1.0987574, 0, 1.0687776, 0, -0.25491607, -16.514975, 1.4392924, -33.457516)
 mesh = ExtResource("25_n7jka")
 
-[node name="@MeshInstance3D@137" type="MeshInstance3D" parent="Pieces" unique_id=1311343220]
+[node name="@MeshInstance3D@138" type="MeshInstance3D" parent="Pieces" unique_id=245235139]
 transform = Transform3D(-0.32836238, 0, -1.121321, 0, 1.1684103, 0, 1.121321, 0, -0.32836238, -32.371773, 5.034891, 20.760138)
 mesh = ExtResource("27_6b6sp")
 
-[node name="namaqualand_cliff_01" type="MeshInstance3D" parent="Pieces" unique_id=2062513833]
+[node name="namaqualand_cliff_01" type="MeshInstance3D" parent="Pieces" unique_id=1811415847]
 transform = Transform3D(0.98353654, 0, 0.41618237, 0, 1.0679662, 0, -0.41618237, 0, 0.98353654, 4.4789753, 3.1162002, -36.47833)
 mesh = ExtResource("28_lr4qu")
 
-[node name="rock_face_01" type="MeshInstance3D" parent="Pieces" unique_id=1971788911]
+[node name="rock_face_01" type="MeshInstance3D" parent="Pieces" unique_id=1400912166]
 transform = Transform3D(-0.74313563, 0, -0.79067796, 0, 1.0850909, 0, 0.79067796, 0, -0.74313563, 14.65001, 3.110658, -36.26005)
 mesh = ExtResource("29_0blsq")
 
-[node name="rock_face_02" type="MeshInstance3D" parent="Pieces" unique_id=351878412]
+[node name="rock_face_02" type="MeshInstance3D" parent="Pieces" unique_id=1023184672]
 transform = Transform3D(-0.51337254, 0, -1.3473659, 0, 1.4418551, 0, 1.3473659, 0, -0.51337254, 21.182758, 2.2940402, -28.110468)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@138" type="MeshInstance3D" parent="Pieces" unique_id=85947532]
+[node name="@MeshInstance3D@139" type="MeshInstance3D" parent="Pieces" unique_id=700997984]
 transform = Transform3D(1.3719982, 0, -0.32146543, 0, 1.4091554, 0, 0.32146543, 0, 1.3719982, 28.484072, 1.3713453, -22.254196)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@139" type="MeshInstance3D" parent="Pieces" unique_id=556190590]
+[node name="@MeshInstance3D@140" type="MeshInstance3D" parent="Pieces" unique_id=1316363989]
 transform = Transform3D(-0.77531695, 0, 0.9237953, 0, 1.2060324, 0, -0.9237953, 0, -0.77531695, 30.96598, 2.2407212, -13.144279)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@140" type="MeshInstance3D" parent="Pieces" unique_id=1199240776]
+[node name="@MeshInstance3D@141" type="MeshInstance3D" parent="Pieces" unique_id=84674477]
 transform = Transform3D(1.6012636, 0, -0.2568535, 0, 1.6217333, 0, 0.2568535, 0, 1.6012636, 35.805035, 2.5824306, -5.03207)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@141" type="MeshInstance3D" parent="Pieces" unique_id=1588582269]
+[node name="@MeshInstance3D@142" type="MeshInstance3D" parent="Pieces" unique_id=1988714386]
 transform = Transform3D(1.0817226, 0, 0.8079869, 0, 1.3501728, 0, -0.8079869, 0, 1.0817226, 38.564926, 5.447392, 4.7351775)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@142" type="MeshInstance3D" parent="Pieces" unique_id=1341422394]
+[node name="@MeshInstance3D@143" type="MeshInstance3D" parent="Pieces" unique_id=1751769165]
 transform = Transform3D(1.4641219, 0, 0.048735306, 0, 1.4649328, 0, -0.048735306, 0, 1.4641219, 35.896553, 3.5001585, 14.503148)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@143" type="MeshInstance3D" parent="Pieces" unique_id=1391692106]
+[node name="@MeshInstance3D@144" type="MeshInstance3D" parent="Pieces" unique_id=1818247785]
 transform = Transform3D(1.3566785, 0, -0.31801412, 0, 1.3934524, 0, 0.31801412, 0, 1.3566785, 26.555422, 1.4684246, 20.010946)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@144" type="MeshInstance3D" parent="Pieces" unique_id=1921170315]
+[node name="@MeshInstance3D@145" type="MeshInstance3D" parent="Pieces" unique_id=839189159]
 transform = Transform3D(1.3150266, 0, -0.016846748, 0, 1.3151345, 0, 0.016846748, 0, 1.3150266, 22.775581, 2.4533737, 29.151415)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@145" type="MeshInstance3D" parent="Pieces" unique_id=60946498]
+[node name="@MeshInstance3D@146" type="MeshInstance3D" parent="Pieces" unique_id=335177669]
 transform = Transform3D(-0.4664295, 0, 0.90485, 0, 1.0179931, 0, -0.90485, 0, -0.4664295, 14.17132, 4.1929398, 33.38554)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@146" type="MeshInstance3D" parent="Pieces" unique_id=1477823396]
+[node name="@MeshInstance3D@147" type="MeshInstance3D" parent="Pieces" unique_id=1618496724]
 transform = Transform3D(0.400984, 0, -1.2822728, 0, 1.3435073, 0, 1.2822728, 0, 0.400984, 4.934621, 3.0213077, 35.111652)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@147" type="MeshInstance3D" parent="Pieces" unique_id=672286934]
+[node name="@MeshInstance3D@148" type="MeshInstance3D" parent="Pieces" unique_id=1652648893]
 transform = Transform3D(-1.3817738, 0, 0.7656479, 0, 1.57972, 0, -0.7656479, 0, -1.3817738, -4.114018, 2.6402974, 33.50599)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@148" type="MeshInstance3D" parent="Pieces" unique_id=1344570822]
+[node name="@MeshInstance3D@149" type="MeshInstance3D" parent="Pieces" unique_id=1683545291]
 transform = Transform3D(-1.3351221, 0, 0.23959723, 0, 1.3564504, 0, -0.23959723, 0, -1.3351221, -13.412595, 1.1163971, 33.19734)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@149" type="MeshInstance3D" parent="Pieces" unique_id=1060543565]
+[node name="@MeshInstance3D@150" type="MeshInstance3D" parent="Pieces" unique_id=1611110650]
 transform = Transform3D(1.0290729, 0, -0.64150816, 0, 1.2126515, 0, 0.64150816, 0, 1.0290729, -23.141506, 2.1852617, 30.709814)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@150" type="MeshInstance3D" parent="Pieces" unique_id=1110658039]
+[node name="@MeshInstance3D@151" type="MeshInstance3D" parent="Pieces" unique_id=1720003112]
 transform = Transform3D(-0.40086392, 0, 1.2159388, 0, 1.2803121, 0, -1.2159388, 0, -0.40086392, -32.389423, 5.881456, 25.305391)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@151" type="MeshInstance3D" parent="Pieces" unique_id=741969863]
+[node name="@MeshInstance3D@152" type="MeshInstance3D" parent="Pieces" unique_id=1353048582]
 transform = Transform3D(0.9334625, 0, -1.535626, 0, 1.7970809, 0, 1.535626, 0, 0.9334625, -35.75766, 3.740294, 15.1782255)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@152" type="MeshInstance3D" parent="Pieces" unique_id=1592247275]
+[node name="@MeshInstance3D@153" type="MeshInstance3D" parent="Pieces" unique_id=389217524]
 transform = Transform3D(-0.75444704, 0, 1.4770494, 0, 1.6585733, 0, -1.4770494, 0, -0.75444704, -38.480015, 0.53450656, 5.408014)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@153" type="MeshInstance3D" parent="Pieces" unique_id=1387628157]
+[node name="@MeshInstance3D@154" type="MeshInstance3D" parent="Pieces" unique_id=1619023416]
 transform = Transform3D(-0.20422328, 0, 1.1447492, 0, 1.1628232, 0, -1.1447492, 0, -0.20422328, -32.140812, 2.1314795, -3.9463954)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@154" type="MeshInstance3D" parent="Pieces" unique_id=792921069]
+[node name="@MeshInstance3D@155" type="MeshInstance3D" parent="Pieces" unique_id=1743334107]
 transform = Transform3D(0.49907243, 0, 1.2367578, 0, 1.3336577, 0, -1.2367578, 0, 0.49907243, -29.801456, 0.20464107, -12.040569)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@155" type="MeshInstance3D" parent="Pieces" unique_id=1641275219]
+[node name="@MeshInstance3D@156" type="MeshInstance3D" parent="Pieces" unique_id=2088602292]
 transform = Transform3D(-1.1323286, 0, 0.0578592, 0, 1.1338059, 0, -0.0578592, 0, -1.1323286, -29.25198, 1.3401793, -22.04295)
 mesh = ExtResource("30_th6lk")
 
-[node name="@MeshInstance3D@156" type="MeshInstance3D" parent="Pieces" unique_id=1922717453]
+[node name="@MeshInstance3D@157" type="MeshInstance3D" parent="Pieces" unique_id=263141222]
 transform = Transform3D(1.3082047, 0, -0.19011176, 0, 1.3219463, 0, 0.19011176, 0, 1.3082047, -23.354998, 2.6742501, -29.893034)
 mesh = ExtResource("28_lr4qu")
 
-[node name="@MeshInstance3D@157" type="MeshInstance3D" parent="Pieces" unique_id=157494103]
+[node name="@MeshInstance3D@158" type="MeshInstance3D" parent="Pieces" unique_id=840886840]
 transform = Transform3D(-0.04562587, 0, 1.6013281, 0, 1.6019781, 0, -1.6013281, 0, -0.04562587, -14.712652, 0.9112987, -34.660835)
 mesh = ExtResource("29_0blsq")
 
-[node name="@MeshInstance3D@158" type="MeshInstance3D" parent="Pieces" unique_id=2059535418]
+[node name="@MeshInstance3D@159" type="MeshInstance3D" parent="Pieces" unique_id=46548140]
 transform = Transform3D(0.7862308, 0, -0.64524287, 0, 1.0171024, 0, 0.64524287, 0, 0.7862308, -5.9575744, 1.6191076, -42.390343)
 mesh = ExtResource("30_th6lk")
 
-[node name="Portal" type="MeshInstance3D" parent="Pieces" unique_id=2025117860]
+[node name="Portal" type="MeshInstance3D" parent="Pieces" unique_id=1433815483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0126045095, -21)
 mesh = ExtResource("31_klilu")
 
-[node name="Veil" type="MeshInstance3D" parent="Pieces/Portal" unique_id=1827609780]
+[node name="Veil" type="MeshInstance3D" parent="Pieces/Portal" unique_id=1918336957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, 0)
 cast_shadow = 0
 mesh = SubResource("QuadMesh_qd1m6")
 
-[node name="Merchant" type="MeshInstance3D" parent="Pieces" unique_id=153702753]
+[node name="Merchant" type="MeshInstance3D" parent="Pieces" unique_id=1939224817]
 transform = Transform3D(-0.50000006, 0, -0.8660254, 0, 1, 0, 0.8660254, 0, -0.50000006, 16.108072, -0.007007444, 9.3)
 mesh = ExtResource("33_fjlhc")
 
-[node name="Forge" type="MeshInstance3D" parent="Pieces" unique_id=1356247859 groups=["fires"]]
+[node name="Forge" type="MeshInstance3D" parent="Pieces" unique_id=146944240 groups=["fires"]]
 transform = Transform3D(-0.4999999, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, -0.4999999, -16.281277, 0.0083546955, 9.4)
 mesh = ExtResource("34_sl8cr")
 
-[node name="Board" type="MeshInstance3D" parent="Pieces" unique_id=446032488]
+[node name="Board" type="MeshInstance3D" parent="Pieces" unique_id=2093487007]
 transform = Transform3D(-0.8660254, 0, -0.50000006, 0, 1, 0, 0.50000006, 0, -0.8660254, 8.8, -0.0029629024, 15.242047)
 mesh = ExtResource("35_7sfib")
 
-[node name="Solids" type="StaticBody3D" parent="." unique_id=2038488482]
+[node name="Solids" type="StaticBody3D" parent="." unique_id=578753131]
 collision_mask = 0
 
-[node name="Crown" type="CollisionShape3D" parent="Solids" unique_id=1718770913]
+[node name="Crown" type="CollisionShape3D" parent="Solids" unique_id=1584769807]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("CylinderShape3D_wdxms")
 
-[node name="statue" type="CollisionShape3D" parent="Solids" unique_id=1038507811]
+[node name="statue" type="CollisionShape3D" parent="Solids" unique_id=1312365090]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5646095, 1.9933224, -20.767405)
 shape = SubResource("CylinderShape3D_6hkph")
 
-[node name="@CollisionShape3D@4" type="CollisionShape3D" parent="Solids" unique_id=1106515355]
+[node name="@CollisionShape3D@4" type="CollisionShape3D" parent="Solids" unique_id=1919894109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5646095, 2.0022073, -20.767405)
 shape = SubResource("CylinderShape3D_0udiw")
 
-[node name="@CollisionShape3D@7" type="CollisionShape3D" parent="Solids" unique_id=1389124968]
+[node name="@CollisionShape3D@7" type="CollisionShape3D" parent="Solids" unique_id=1915301628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.767405, 2.005036, -5.5646095)
 shape = SubResource("CylinderShape3D_4gm33")
 
-[node name="@CollisionShape3D@10" type="CollisionShape3D" parent="Solids" unique_id=1220405586]
+[node name="@CollisionShape3D@10" type="CollisionShape3D" parent="Solids" unique_id=1415383903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.767405, 1.9923888, 5.5646095)
 shape = SubResource("CylinderShape3D_5iujk")
 
-[node name="@CollisionShape3D@14" type="CollisionShape3D" parent="Solids" unique_id=2084740889]
+[node name="@CollisionShape3D@14" type="CollisionShape3D" parent="Solids" unique_id=1216952209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5646095, 2.011456, 20.767405)
 shape = SubResource("CylinderShape3D_ck4ew")
 
-[node name="@CollisionShape3D@17" type="CollisionShape3D" parent="Solids" unique_id=1496078951]
+[node name="@CollisionShape3D@17" type="CollisionShape3D" parent="Solids" unique_id=1070939423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5646095, 1.9912949, 20.767405)
 shape = SubResource("CylinderShape3D_v54yg")
 
-[node name="@CollisionShape3D@21" type="CollisionShape3D" parent="Solids" unique_id=948021464]
+[node name="@CollisionShape3D@21" type="CollisionShape3D" parent="Solids" unique_id=1097914335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.767405, 1.9989923, 5.5646095)
 shape = SubResource("CylinderShape3D_h50oq")
 
-[node name="@CollisionShape3D@24" type="CollisionShape3D" parent="Solids" unique_id=577222585]
+[node name="@CollisionShape3D@24" type="CollisionShape3D" parent="Solids" unique_id=1054215237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.767405, 1.9855893, -5.5646095)
 shape = SubResource("CylinderShape3D_y87er")
 
-[node name="pillar" type="CollisionShape3D" parent="Solids" unique_id=1236365380]
+[node name="pillar" type="CollisionShape3D" parent="Solids" unique_id=261769566]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8822856, 1.9969175, -14.488887)
 shape = SubResource("CylinderShape3D_q55rb")
 
-[node name="@CollisionShape3D@61" type="CollisionShape3D" parent="Solids" unique_id=1799512568]
+[node name="@CollisionShape3D@61" type="CollisionShape3D" parent="Solids" unique_id=1802335278]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.606602, 2.0112922, -10.606602)
 shape = SubResource("CylinderShape3D_spb18")
 
-[node name="@CollisionShape3D@63" type="CollisionShape3D" parent="Solids" unique_id=71329743]
+[node name="@CollisionShape3D@63" type="CollisionShape3D" parent="Solids" unique_id=1538386288]
 transform = Transform3D(-0.34202012, -0.93740356, -0.06554968, 0, 0.06975651, -0.997564, 0.9396926, -0.34118697, -0.02385813, 12.22771, 0.9482391, -4.461132)
 shape = SubResource("BoxShape3D_h2pqg")
 
-[node name="@CollisionShape3D@66" type="CollisionShape3D" parent="Solids" unique_id=1700809408]
+[node name="@CollisionShape3D@67" type="CollisionShape3D" parent="Solids" unique_id=976176555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.488887, 2.001815, 3.8822856)
 shape = SubResource("CylinderShape3D_d8l1y")
 
-[node name="@CollisionShape3D@68" type="CollisionShape3D" parent="Solids" unique_id=1553501535]
+[node name="@CollisionShape3D@69" type="CollisionShape3D" parent="Solids" unique_id=1567004327]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.606602, 2.0061502, 10.606602)
 shape = SubResource("CylinderShape3D_1ai7e")
 
-[node name="@CollisionShape3D@70" type="CollisionShape3D" parent="Solids" unique_id=1544698128]
+[node name="@CollisionShape3D@71" type="CollisionShape3D" parent="Solids" unique_id=1491477898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8822856, 2.001218, 14.488887)
 shape = SubResource("CylinderShape3D_44xe5")
 
-[node name="@CollisionShape3D@72" type="CollisionShape3D" parent="Solids" unique_id=904688923]
+[node name="@CollisionShape3D@73" type="CollisionShape3D" parent="Solids" unique_id=2132538975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8822856, 2.0008898, 14.488887)
 shape = SubResource("CylinderShape3D_rtqo2")
 
-[node name="@CollisionShape3D@74" type="CollisionShape3D" parent="Solids" unique_id=925033406]
+[node name="@CollisionShape3D@75" type="CollisionShape3D" parent="Solids" unique_id=840158929]
 transform = Transform3D(-0.9659258, 0.2581886, 0.018054314, 0, 0.06975651, -0.997564, -0.25881907, -0.96357286, -0.06737961, -9.807382, 0.9241784, 8.396613)
 shape = SubResource("BoxShape3D_0scwe")
 
-[node name="@CollisionShape3D@77" type="CollisionShape3D" parent="Solids" unique_id=310467060]
+[node name="@CollisionShape3D@79" type="CollisionShape3D" parent="Solids" unique_id=104732600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.488887, 1.9922293, 3.8822856)
 shape = SubResource("CylinderShape3D_s5hc4")
 
-[node name="@CollisionShape3D@79" type="CollisionShape3D" parent="Solids" unique_id=223793673]
-transform = Transform3D(-0.17364813, 0.9824088, 0.06869674, 0, 0.0697565, -0.997564, -0.9848078, -0.17322513, -0.012113085, -12.137699, 0.92812157, -4.1252084)
-shape = SubResource("BoxShape3D_2l3di")
+[node name="@CollisionShape3D@81" type="CollisionShape3D" parent="Solids" unique_id=2001727074]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.488887, 1.9893945, -3.8822856)
+shape = SubResource("CylinderShape3D_2l3di")
 
-[node name="@CollisionShape3D@82" type="CollisionShape3D" parent="Solids" unique_id=2136728434]
+[node name="@CollisionShape3D@83" type="CollisionShape3D" parent="Solids" unique_id=698312055]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.606602, 1.9938186, -10.606602)
 shape = SubResource("CylinderShape3D_mx8yh")
 
-[node name="@CollisionShape3D@84" type="CollisionShape3D" parent="Solids" unique_id=167756349]
+[node name="@CollisionShape3D@85" type="CollisionShape3D" parent="Solids" unique_id=1976280505]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8822856, 1.9882276, -14.488887)
 shape = SubResource("CylinderShape3D_p5thn")
 
-[node name="brazier" type="CollisionShape3D" parent="Solids" unique_id=847292166]
+[node name="brazier" type="CollisionShape3D" parent="Solids" unique_id=1788043139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.990381, 1.996415, -7.5)
 shape = SubResource("CylinderShape3D_3y3lf")
 
-[node name="@CollisionShape3D@87" type="CollisionShape3D" parent="Solids" unique_id=1283848500]
+[node name="@CollisionShape3D@88" type="CollisionShape3D" parent="Solids" unique_id=1751413626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 2.0002196, 12.990381)
 shape = SubResource("CylinderShape3D_1p61r")
 
-[node name="@CollisionShape3D@90" type="CollisionShape3D" parent="Solids" unique_id=1941051853]
+[node name="@CollisionShape3D@91" type="CollisionShape3D" parent="Solids" unique_id=2042337658]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.990381, 1.9878004, -7.5)
 shape = SubResource("CylinderShape3D_fgudo")
 
-[node name="colossus_head" type="CollisionShape3D" parent="Solids" unique_id=1803805269]
+[node name="colossus_head" type="CollisionShape3D" parent="Solids" unique_id=1063537417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.435029, 1.5022073, -13.435029)
 shape = SubResource("CylinderShape3D_amgxj")
 
-[node name="colossus_hand" type="CollisionShape3D" parent="Solids" unique_id=2049844002]
+[node name="colossus_hand" type="CollisionShape3D" parent="Solids" unique_id=1548522045]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.57645, 1.7007728, -13.57645)
 shape = SubResource("CylinderShape3D_q78wc")
 
-[node name="Portal" type="CollisionShape3D" parent="Solids" unique_id=21644534]
+[node name="Portal" type="CollisionShape3D" parent="Solids" unique_id=1107774951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.0126047, -21)
 shape = SubResource("BoxShape3D_vq7yt")
 
-[node name="@CollisionShape3D@159" type="CollisionShape3D" parent="Solids" unique_id=2118649014]
+[node name="@CollisionShape3D@160" type="CollisionShape3D" parent="Solids" unique_id=559764351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.0126047, -21)
 shape = SubResource("BoxShape3D_2ssji")
 
-[node name="@CollisionShape3D@160" type="CollisionShape3D" parent="Solids" unique_id=1303613734]
+[node name="@CollisionShape3D@161" type="CollisionShape3D" parent="Solids" unique_id=770671211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61260456, -21)
 shape = SubResource("BoxShape3D_7y5nc")
 
-[node name="Merchant" type="CollisionShape3D" parent="Solids" unique_id=698447381]
+[node name="Merchant" type="CollisionShape3D" parent="Solids" unique_id=2053512619]
 transform = Transform3D(-0.50000006, 0, -0.8660254, 0, 1, 0, 0.8660254, 0, -0.50000006, 16.108072, 1.4929925, 9.3)
 shape = SubResource("BoxShape3D_xo5ut")
 
-[node name="Forge" type="CollisionShape3D" parent="Solids" unique_id=375711546]
+[node name="Forge" type="CollisionShape3D" parent="Solids" unique_id=1142355031]
 transform = Transform3D(-0.4999999, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, -0.4999999, -16.281277, 2.0083547, 9.4)
 shape = SubResource("BoxShape3D_0s6l8")
 
-[node name="Board" type="CollisionShape3D" parent="Solids" unique_id=1124492448]
+[node name="Board" type="CollisionShape3D" parent="Solids" unique_id=1103755326]
 transform = Transform3D(-0.8660254, 0, -0.50000006, 0, 1, 0, 0.50000006, 0, -0.8660254, 8.8, 1.747037, 15.242047)
 shape = SubResource("BoxShape3D_74xfw")
 
-[node name="Crown" type="MeshInstance3D" parent="." unique_id=2074398271]
+[node name="Crown" type="MeshInstance3D" parent="." unique_id=264383808]
 transform = Transform3D(0.93248403, 0.123422764, 0.33947074, -0.08650609, 0.98876923, -0.12186935, -0.35069972, 0.08427493, 0.9326883, 0, -0.75, 0)
 mesh = ExtResource("36_dprad")
 
-[node name="Heart" type="Node3D" parent="." unique_id=1581957575]
+[node name="Heart" type="Node3D" parent="." unique_id=1910383676]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 
-[node name="Fire" type="OmniLight3D" parent="." unique_id=2089256710]
+[node name="Fire" type="OmniLight3D" parent="." unique_id=3246327]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 9.0
@@ -1020,7 +1025,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 19.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@2" type="OmniLight3D" parent="." unique_id=35218146]
+[node name="@OmniLight3D@2" type="OmniLight3D" parent="." unique_id=430535550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 3.5
@@ -1028,7 +1033,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 26.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@85" type="OmniLight3D" parent="." unique_id=1995853553]
+[node name="@OmniLight3D@86" type="OmniLight3D" parent="." unique_id=27301364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.990381, 2.596415, -7.5)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.4
@@ -1036,7 +1041,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 9.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@88" type="OmniLight3D" parent="." unique_id=1027996038]
+[node name="@OmniLight3D@89" type="OmniLight3D" parent="." unique_id=1108234551]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 2.6002195, 12.990381)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.4
@@ -1044,7 +1049,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 9.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@91" type="OmniLight3D" parent="." unique_id=1412199681]
+[node name="@OmniLight3D@92" type="OmniLight3D" parent="." unique_id=1460831206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.990381, 2.5878003, -7.5)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.4
@@ -1052,7 +1057,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 9.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@161" type="OmniLight3D" parent="." unique_id=2032053303]
+[node name="@OmniLight3D@162" type="OmniLight3D" parent="." unique_id=1387533314]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6126046, -18.8)
 light_color = Color(0.45, 0.62, 1, 1)
 light_energy = 3.0
@@ -1060,7 +1065,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 12.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@162" type="OmniLight3D" parent="." unique_id=1321528547]
+[node name="@OmniLight3D@163" type="OmniLight3D" parent="." unique_id=1159681469]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.242047, 2.8929927, 8.8)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.0
@@ -1068,7 +1073,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 6.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@163" type="OmniLight3D" parent="." unique_id=1336518355]
+[node name="@OmniLight3D@164" type="OmniLight3D" parent="." unique_id=205452694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.635828, 1.8083546, 8.45)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 4.0
@@ -1076,7 +1081,7 @@ light_volumetric_fog_energy = 1.6
 omni_range = 9.0
 omni_attenuation = 1.2
 
-[node name="@OmniLight3D@164" type="OmniLight3D" parent="." unique_id=191940122]
+[node name="@OmniLight3D@165" type="OmniLight3D" parent="." unique_id=1605875993]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2.3970373, 13.856407)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 1.8
