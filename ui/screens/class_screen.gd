@@ -21,6 +21,8 @@ func _ready() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	box.offset_left = 116
 	box.offset_right = 760
+	# The line of keys stays below the list.
+	box.offset_bottom = -92
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(box)
 	box.add_child(make_label(&"CLASS_TITLE", &"TitleLabel"))
