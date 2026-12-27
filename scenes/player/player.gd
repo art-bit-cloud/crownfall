@@ -77,6 +77,8 @@ var spin_ticks: int:
 		skill_ticks[0] = value
 ## Combat stance: sword in the hand. Off, it stays on the back until the player attacks.
 var is_armed: bool = true
+## What the person asks for.
+var input: HeroInput = HeroInput.new()
 ## Off in the menus: the hero only breathes.
 var has_controls: bool = true
 
@@ -147,13 +149,12 @@ func _physics_process(delta: float) -> void:
 	_state_ticks += 1
 	_count_down()
 	_update_lock()
-	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") if has_controls else Vector2.ZERO
-	var direction: Vector3 = ViewMath.ground_direction(input, view_yaw)
+	var direction: Vector3 = ViewMath.ground_direction(input.way() if has_controls else Vector2.ZERO, view_yaw)
 	if state != State.DEAD and state != State.KNOCKDOWN:
 		_use_buffer(direction)
 	match state:
 		State.MOVE:
-			if Input.is_action_pressed(&"walk"):
+			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
 			_move(direction, 1.0, delta)
 			_play_steps(direction.length())
@@ -332,7 +333,7 @@ func _read_buffer() -> void:
 		return
 	if _is_hushed:
 		for action: StringName in COMMANDS:
-			if Input.is_action_pressed(action):
+			if input.holds(action):
 				return
 		_is_hushed = false
 	for action: StringName in COMMANDS.slice(0, 6):
@@ -340,17 +341,17 @@ func _read_buffer() -> void:
 		if skill >= hero.skills().size():
 			continue
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
-		if Input.is_action_just_pressed(action) and wait <= BUFFER_TICKS:
+		if input.asks(action) and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = BUFFER_TICKS + 1
-	if _buffered == &"" and Input.is_action_pressed(&"attack"):
+	if _buffered == &"" and input.holds(&"attack"):
 		_buffered = &"attack"
 		_buffer_ticks = 2
-	if Input.is_action_just_pressed(&"lock"):
+	if input.asks(&"lock"):
 		_toggle_lock()
-	if Input.is_action_just_pressed(&"potion"):
+	if input.asks(&"potion"):
 		_drink()
-	if Input.is_action_just_pressed(&"stance") and state == State.MOVE and _stance_ticks == 0:
+	if input.asks(&"stance") and state == State.MOVE and _stance_ticks == 0:
 		_toggle_stance()
 
 
@@ -730,8 +731,8 @@ func _update_lock() -> void:
 
 ## A flick of the right stick, or the mouse wheel, changes the target.
 func _switch_lock() -> void:
-	var push: float = Input.get_axis(&"look_left", &"look_right")
-	var side: int = int(Input.is_action_just_pressed(&"lock_right")) - int(Input.is_action_just_pressed(&"lock_left"))
+	var push: float = input.side_push()
+	var side: int = int(input.asks(&"lock_right")) - int(input.asks(&"lock_left"))
 	if absf(push) < 0.3:
 		_stick_rested = true
 	elif absf(push) > 0.7 and _stick_rested:
@@ -867,16 +868,18 @@ func _on_stats_changed() -> void:
 func _dress() -> void:
 	if effects != null:
 		effects.prepare(hero.id)
-	var weapon: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	var look: GearData = Session.weapon_look(hero)
-	if look != null:
-		visual.hold_gear(look, hero.id, weapon.rarity, Session.shows_gear_effects, hero.trail_color)
+	show_sheet(Session.sheet())
+
+
+## Puts on what the sheet says. The body of the class comes from become().
+func show_sheet(sheet: HeroSheet) -> void:
+	if sheet.weapon_look != null:
+		visual.hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
 	else:
-		visual.hold(weapon.data.scene if hero.shows_weapon else null, weapon.rarity)
-	visual.wear_wings(Session.shown_wings(), hero.id, Session.shows_gear_effects)
-	visual.take_look(Session.body_look)
-	visual.wear(armor.rarity if armor != null else -1)
+		visual.hold(sheet.weapon.data.scene if hero.shows_weapon else null, sheet.weapon.rarity)
+	visual.wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
+	visual.take_look(sheet.body_look)
+	visual.wear(sheet.armor_rarity())
 
 
 func _on_leveled_up(_level: int) -> void:

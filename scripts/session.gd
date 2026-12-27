@@ -208,6 +208,21 @@ func _load_gear(data: Dictionary) -> void:
 	body_look = BodyLook.from_data(data.get("body"))
 
 
+## The hero as the others see him.
+func sheet() -> HeroSheet:
+	var now: HeroSheet = HeroSheet.new()
+	now.hero = hero
+	now.level = level
+	now.max_health = get_max_health()
+	now.body_look = body_look.copy()
+	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
+	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
+	now.weapon_look = weapon_look()
+	now.wings = shown_wings()
+	now.shows_gear_effects = shows_gear_effects
+	return now
+
+
 ## The equipment that the class shows in the hands. Null: the item itself, or nothing.
 func weapon_look(p_hero: HeroClass = hero) -> GearData:
 	var id: StringName = looks.get(p_hero.id, &"")

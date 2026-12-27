@@ -67,9 +67,9 @@ func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount * Settings.shake)
 
 
-func look_to(direction: Vector3) -> void:
+func look_to(direction: Vector3, pitch: float = start_pitch) -> void:
 	_yaw = ViewMath.facing_yaw(direction)
-	_pitch = deg_to_rad(start_pitch)
+	_pitch = deg_to_rad(pitch)
 	_place()
 	_camera.position.z = _free_distance()
 

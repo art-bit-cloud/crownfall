@@ -1,12 +1,42 @@
 class_name Lobby
 extends Node3D
-## The square of the lobby: the crown that fell from the sky, broken around its own fire. Only the scenery for now.
+## The square of the lobby: the crown that fell from the sky, broken around its own fire. Nobody fights here.
+## The heroes are born around it, change their look at the mirror and leave for the hunt through the portal.
+
+## The hero came near one of the spots, or left it.
+signal spot_changed(id: StringName)
+
+## Far from the kingdom, which stays loaded.
+const AWAY: Vector3 = Vector3(0.0, 0.0, 1000.0)
+## Where the heroes are born, in front of the crown, one for each player. The portal is behind the fire.
+const SPAWNS: Array[Vector3] = [Vector3(0.0, 0.15, 11.6), Vector3(-1.9, 0.15, 11.9), Vector3(1.9, 0.15, 11.9), Vector3(-3.8, 0.15, 12.6), Vector3(3.8, 0.15, 12.6)]
+## What can be done here: degrees around the crown (0 = north), metres from it, and how near the hero has to be.
+## Only the ones that are ready answer to the key.
+const SPOTS: Array[Dictionary] = [
+	{"id": &"portal", "name": &"SQUARE_PORTAL", "around": 0.0, "away": 18.0, "reach": 3.2, "ready": true},
+	{"id": &"mirror", "name": &"SQUARE_MIRROR", "around": 270.0, "away": 16.8, "reach": 2.6, "ready": true},
+	{"id": &"merchant", "name": &"SQUARE_MERCHANT", "around": 120.0, "away": 16.2, "reach": 3.0, "ready": false},
+	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": false},
+	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": false},
+]
+## Nobody walks past it, and the camera stays inside too.
+const EDGE: float = 22.2
+const EDGE_SIDES: int = 40
+const MIRROR_AWAY: float = 18.6
+const MIRROR_SIZE: float = 0.62
+## The opening of the arch, with the edge inside the stone.
+const MIRROR_EDGE: Array[Vector2] = [Vector2(-0.72, 1.38), Vector2(-0.72, 3.55), Vector2(-0.6, 3.9), Vector2(-0.35, 4.3), Vector2(-0.15, 4.72), Vector2(0.2, 4.72), Vector2(0.35, 4.3), Vector2(0.6, 3.9), Vector2(0.72, 3.55), Vector2(0.72, 1.38)]
+const MESHES: String = "res://assets/map/meshes/"
 
 const FIRE_RADIUS: float = 1.7
 
 var _flames: Array[OmniLight3D] = []
 var _power: PackedFloat32Array = []
 var _time: float = 0.0
+var _player: Player
+var _effects: Effects
+var _near: StringName = &""
+var _air: Environment
 
 
 func _ready() -> void:
@@ -30,6 +60,182 @@ func _ready() -> void:
 	for fire: Node in get_tree().get_nodes_in_group(&"fires"):
 		if is_ancestor_of(fire):
 			Sounds.add_loop(fire as Node3D, &"fire_loop", 1.2, 9.0)
+	# The pieces of the square are big: they push the camera as well.
+	($Solids as StaticBody3D).collision_layer = 1 | CameraRig.CAMERA_LAYER
+	_make_edge()
+	_make_mirror()
+
+
+## Takes its place in a world that already has air: from here on the air is only lent, in wake().
+func settle() -> void:
+	position = AWAY
+	var world: WorldEnvironment = $WorldEnvironment
+	_air = world.environment
+	remove_child(world)
+	world.queue_free()
+	# The drawing of the ground is made of places in the world.
+	var ground: MeshInstance3D = $Ground
+	var material: ShaderMaterial = (ground.mesh.surface_get_material(0) as ShaderMaterial).duplicate()
+	var area: Vector4 = material.get_shader_parameter(&"area")
+	material.set_shader_parameter(&"area", area + Vector4(AWAY.x, AWAY.z, 0.0, 0.0))
+	ground.material_override = material
+	sleep()
+
+
+func wake(player: Player, effects: Effects) -> void:
+	show()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_player = player
+	_effects = effects
+	_near = &""
+	effects.surface_at = func(_where: Vector3) -> StringName: return &"stone"
+	if not player.visual.stepped.is_connected(_on_player_stepped):
+		player.visual.stepped.connect(_on_player_stepped)
+
+
+func sleep() -> void:
+	hide()
+	if _player != null and _player.visual.stepped.is_connected(_on_player_stepped):
+		_player.visual.stepped.disconnect(_on_player_stepped)
+	_player = null
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func air() -> Environment:
+	return _air
+
+
+## Where the player of this number is born.
+func spawn_point(number: int = 0) -> Vector3:
+	return to_global(SPAWNS[number % SPAWNS.size()])
+
+
+static func spot(id: StringName) -> Dictionary:
+	for data: Dictionary in SPOTS:
+		if data["id"] == id:
+			return data
+	return {}
+
+
+func spot_point(id: StringName) -> Vector3:
+	var data: Dictionary = spot(id)
+	return to_global(_at(data["around"], data["away"]) + Vector3.UP * 0.15)
+
+
+## Turned to the crown.
+func spot_view(id: StringName) -> Vector3:
+	return -_at(spot(id)["around"], 1.0)
+
+
+static func _at(around: float, away: float) -> Vector3:
+	return Vector3(sin(deg_to_rad(around)), 0.0, -cos(deg_to_rad(around))) * away
+
+
+func _physics_process(_delta: float) -> void:
+	if _player == null:
+		return
+	var found: StringName = &""
+	var best: float = INF
+	for data: Dictionary in SPOTS:
+		var way: Vector3 = to_local(_player.global_position) - _at(data["around"], data["away"])
+		var far: float = Vector2(way.x, way.z).length()
+		if far < minf(best, data["reach"]):
+			best = far
+			found = data["id"]
+	if found != _near:
+		_near = found
+		spot_changed.emit(found)
+
+
+func _on_player_stepped(is_running: bool) -> void:
+	_effects.play_at(&"footstep_stone", _player.global_position, 1.0 if is_running else 0.92)
+
+
+func _make_edge() -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Edge"
+	body.collision_layer = 1 | CameraRig.CAMERA_LAYER
+	body.collision_mask = 0
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(TAU * EDGE / EDGE_SIDES + 0.6, 16.0, 1.0)
+	for i: int in EDGE_SIDES:
+		var around: float = 360.0 / EDGE_SIDES * i
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = box
+		shape.position = _at(around, EDGE + 0.5) + Vector3.UP * 6.0
+		shape.rotation_degrees.y = -around
+		body.add_child(shape)
+	add_child(body)
+
+
+## A tall dark mirror under a small arch, between two banners.
+func _make_mirror() -> void:
+	var stand: Node3D = Node3D.new()
+	stand.name = "Mirror"
+	stand.position = _at(270.0, MIRROR_AWAY)
+	stand.rotation_degrees.y = -270.0
+	add_child(stand)
+	_piece(stand, "arch", Vector3.ZERO, MIRROR_SIZE)
+	for side: float in [-1.0, 1.0]:
+		_piece(stand, "banner", Vector3(side * 3.0, 3.6, 0.0), 0.95)
+		_piece(stand, "candles", Vector3(side * 1.25, 0.0, 1.0), 1.0)
+	var glass: MeshInstance3D = MeshInstance3D.new()
+	glass.mesh = _glass()
+	glass.position.z = 0.05
+	glass.scale = Vector3(MIRROR_SIZE, MIRROR_SIZE, 1.0)
+	stand.add_child(glass)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.position = Vector3(0.0, 1.7, 0.9)
+	light.light_color = Color(0.62, 0.74, 1.0)
+	light.light_energy = 0.5
+	light.omni_range = 4.0
+	stand.add_child(light)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1 | CameraRig.CAMERA_LAYER
+	body.collision_mask = 0
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(4.2, 4.0, 1.4)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	shape.position.y = 2.0
+	body.add_child(shape)
+	stand.add_child(body)
+
+
+## Old silver: dark at the edges, with a pale light that crosses it.
+func _glass() -> ArrayMesh:
+	var shine: Gradient = Gradient.new()
+	shine.offsets = PackedFloat32Array([0.0, 0.34, 0.44, 0.52, 0.60, 1.0])
+	shine.colors = PackedColorArray([Color(0.03, 0.05, 0.09), Color(0.10, 0.15, 0.24), Color(0.42, 0.52, 0.66), Color(0.14, 0.20, 0.31), Color(0.27, 0.35, 0.48), Color(0.03, 0.04, 0.08)])
+	var picture: GradientTexture2D = GradientTexture2D.new()
+	picture.gradient = shine
+	picture.fill_to = Vector2(1.0, 0.75)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_texture = picture
+	# No shine of its own: the lamp on the hero would burn a white spot behind his head.
+	material.metallic_specular = 0.0
+	material.roughness = 1.0
+	material.emission_enabled = true
+	material.emission_texture = picture
+	material.emission_energy_multiplier = 0.5
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_material(material)
+	tool.set_normal(Vector3.BACK)
+	for i: int in range(1, MIRROR_EDGE.size() - 1):
+		for corner: Vector2 in [MIRROR_EDGE[0], MIRROR_EDGE[i], MIRROR_EDGE[i + 1]] as Array[Vector2]:
+			tool.set_uv(Vector2(corner.x / 1.44 + 0.5, 1.0 - (corner.y - 1.38) / 3.34))
+			tool.add_vertex(Vector3(corner.x, corner.y, 0.0))
+	return tool.commit()
+
+
+func _piece(parent: Node3D, title: String, where: Vector3, size: float) -> MeshInstance3D:
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.mesh = load(MESHES + title + ".res")
+	piece.position = where
+	piece.scale = Vector3.ONE * size
+	parent.add_child(piece)
+	return piece
 
 
 func _burn(parent: Node3D, amount: int, seconds: float, size: float, speed: float, radius: float) -> void:

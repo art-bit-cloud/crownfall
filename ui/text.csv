@@ -521,3 +521,12 @@ MASK_NONE,Sem máscara
 MASK_BONE,Meia máscara de osso
 MASK_IRON,Ferro rachado
 MASK_SCARF,Lenço escuro
+PLACE_SQUARE,Praça da Coroa
+PAUSE_CALM,%s  ·  Nível %d
+SQUARE_PORTAL,Partir para a caçada
+SQUARE_MIRROR,Mudar aparência
+SQUARE_MERCHANT,Banca do mercador
+SQUARE_FORGE,Forja
+SQUARE_BOARD,Quadro de missões
+SQUARE_SOON,em breve
+SQUARE_NO_LOOK,Só o Guerreiro muda de aparência por enquanto

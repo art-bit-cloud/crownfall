@@ -1,17 +1,28 @@
 class_name Main
 extends Node3D
-## Joins the world, the camera and the screens. The main menu is the throne hall itself, so a match starts without loading.
+## Joins the world, the camera and the screens. The main menu is the throne hall itself. A match starts in the square, and the portal
+## there leads to the hunt in the kingdom; after a fall or after the king, the hero is back in the square.
 
 const MENU_PLACE: Vector3 = Vector3(-36.0, 0.1, 0.0)
 const MENU_FACING: Vector3 = Vector3.RIGHT
 const FADE_SECONDS: float = 0.35
+## Lower than in the hunt, to see the crown, the castle and the moon.
+const SQUARE_PITCH: float = -13.0
+const SQUARE: String = "res://scenes/areas/lobby.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
 @export var starts_in_menu: bool = true
 
 var is_playing: bool = false
+## Null until the first match.
+var square: Lobby
+var is_in_square: bool = false
 
 var _menu_view: Node3D
+var _near: StringName = &""
+## Behind the curtain nothing else can be asked.
+var _is_moving: bool = false
+var _is_dressing: bool = false
 
 @onready var arena: Arena = $World/Arena
 @onready var player: Player = $World/Arena/Player
@@ -44,6 +55,7 @@ func _ready() -> void:
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)
+	arena.hunt_ended.connect(_on_hunt_ended)
 	hud.setup(player, arena)
 	music.follow(arena)
 	_setup_screens()
@@ -52,6 +64,7 @@ func _ready() -> void:
 		bench.arena = arena
 		add_child(bench)
 	if starts_in_menu and not Bench.is_wanted():
+		ResourceLoader.load_threaded_request(SQUARE)
 		_enter_menu()
 	else:
 		is_playing = true
@@ -97,6 +110,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and event.is_action_pressed(&"pause"):
 		screens.open(pause_menu)
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and is_in_square and event.is_action_pressed(&"interact"):
+		_use_spot()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
 
@@ -109,6 +125,9 @@ func _notification(what: int) -> void:
 
 
 func _on_screens_changed() -> void:
+	# The button of the pause closes everything at once.
+	if _is_dressing and screens.top() == null:
+		_end_mirror()
 	var stops: bool = is_playing and screens.top() != null
 	if get_tree().paused and not stops:
 		player.hush()
@@ -131,30 +150,30 @@ func _enter_menu() -> void:
 	player.respawn(MENU_PLACE)
 	player.set_armed(false)
 	player.visual.rotation.y = ViewMath.facing_yaw(MENU_FACING) - 0.25
-	_menu_view = _make_menu_view()
-	add_child(_menu_view)
-	screens.has_root = true
-	screens.open(main_menu)
-
-
-## The hero stands on the right, the throne and the fires are out of focus behind him.
-func _make_menu_view() -> Node3D:
-	var view: Node3D = Node3D.new()
-	var side: Vector3 = MENU_FACING.cross(Vector3.UP)
-	var eye: Camera3D = Camera3D.new()
-	eye.fov = 38.0
-	eye.position = MENU_PLACE + MENU_FACING * 4.7 + Vector3.UP * 1.15
-	eye.basis = Basis.looking_at(MENU_PLACE + Vector3.UP * 1.22 + side * 0.98 - eye.position)
+	_menu_view = _make_view(MENU_PLACE, MENU_FACING)
 	var lens: CameraAttributesPractical = CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
 	lens.dof_blur_far_distance = 7.0
 	lens.dof_blur_far_transition = 9.0
 	lens.dof_blur_amount = 0.07
-	eye.attributes = lens
+	(_menu_view.get_child(0) as Camera3D).attributes = lens
+	add_child(_menu_view)
+	(_menu_view.get_child(0) as Camera3D).make_current()
+	screens.has_root = true
+	screens.open(main_menu)
+
+
+## The hero stands on the right of the picture, with a lamp on him.
+func _make_view(place: Vector3, facing: Vector3) -> Node3D:
+	var view: Node3D = Node3D.new()
+	var side: Vector3 = facing.cross(Vector3.UP)
+	var eye: Camera3D = Camera3D.new()
+	eye.fov = 38.0
+	eye.position = place + facing * 4.7 + Vector3.UP * 1.15
+	eye.basis = Basis.looking_at(place + Vector3.UP * 1.22 + side * 0.98 - eye.position)
 	view.add_child(eye)
-	eye.current = true
 	var lamp: OmniLight3D = OmniLight3D.new()
-	lamp.position = MENU_PLACE + MENU_FACING * 2.6 - side * 1.6 + Vector3.UP * 2.3
+	lamp.position = place + facing * 2.6 - side * 1.6 + Vector3.UP * 2.3
 	lamp.light_color = Color(1.0, 0.82, 0.6)
 	lamp.light_energy = 1.7
 	lamp.omni_range = 5.5
@@ -206,11 +225,14 @@ func _change_body(look: BodyLook) -> void:
 func _end_body_choice() -> void:
 	_turn_hero(0)
 	player.become(player.hero)
+	if _is_dressing:
+		_end_mirror()
 
 
-## Shows the sides and the back of the hero in the hall.
+## Shows the sides and the back of the hero in the hall, or at the mirror.
 func _turn_hero(quarters: int) -> void:
-	player.visual.rotation.y = ViewMath.facing_yaw(MENU_FACING) - 0.25 + quarters * PI * 0.5
+	var facing: Vector3 = square.spot_view(&"mirror") if _is_dressing else MENU_FACING
+	player.visual.rotation.y = ViewMath.facing_yaw(facing) - 0.25 + quarters * PI * 0.5
 
 
 ## The same saved match, with another class.
@@ -225,26 +247,141 @@ func _change_class(hero: HeroClass) -> void:
 	screens.back()
 
 
-## From the menu to the match, behind a short dark curtain.
+## From the menu to the square, behind a short dark curtain.
 func _begin() -> void:
 	screens.has_root = false
 	screens.close_all()
 	await _fade(1.0)
 	_menu_view.queue_free()
 	camera.current = true
-	arena.start_at(Session.wave)
-	player.set_armed(true)
-	player.has_controls = true
-	player.hush()
-	var ahead: Vector3 = arena.first_view()
-	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to(ahead)
+	arena.ends_in_square = true
+	_enter_square()
 	hud.show()
 	is_playing = true
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
-	await _fade(0.0)
+	await _open_curtain()
+
+
+## Behind the curtain.
+func _enter_square() -> void:
+	if square == null:
+		square = (ResourceLoader.load_threaded_get(SQUARE) as PackedScene).instantiate()
+		$World.add_child(square)
+		square.settle()
+		square.spot_changed.connect(_on_spot_changed)
+	arena.set_away(true)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = square.air()
+	square.wake(player, arena.effects)
+	is_in_square = true
+	pause_menu.calm_place = &"PLACE_SQUARE"
+	player.input.is_peaceful = true
+	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
+	hud.set_calm(true)
+	hud.say_place(&"PLACE_SQUARE")
+	music.play(&"music_camp")
+	music.set_ambience(&"amb_court")
+
+
+## Through the portal, with the same hero, to the pack where he stopped.
+func _go_hunting() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	await _fade(1.0)
+	square.sleep()
+	is_in_square = false
+	pause_menu.calm_place = &""
+	player.input.is_peaceful = false
+	arena.set_away(false)
+	arena.start_at(Session.wave)
+	_put_hero(player.global_position, arena.first_view(), true)
+	hud.set_calm(false)
+	await _open_curtain()
+	_is_moving = false
+
+
+## Falling costs only the way back: what was on the ground is collected, and the portal leads to the same pack.
+func _on_hunt_ended(_won: bool) -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_enter_square()
+	await _open_curtain()
+	_is_moving = false
+
+
+func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
+	player.respawn(where)
+	player.set_armed(armed)
+	player.has_controls = true
+	player.hush()
+	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
+	camera_rig.look_to(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+
+
+func _on_spot_changed(id: StringName) -> void:
+	_near = id
+	if id == &"":
+		hud.show_near(&"", false)
+	else:
+		hud.show_near(Lobby.spot(id)["name"], Lobby.spot(id)["ready"])
+
+
+func _use_spot() -> void:
+	if _is_moving or _is_dressing or not player.has_controls:
+		return
+	match _near:
+		&"portal":
+			_go_hunting()
+		&"mirror":
+			_open_mirror()
+
+
+## The same screen of the menu, with the hero in front of the mirror. The world goes on behind it, so that he breathes.
+func _open_mirror() -> void:
+	if not Session.hero.has_body_choice:
+		hud.say_place(&"SQUARE_NO_LOOK")
+		return
+	_is_dressing = true
+	is_playing = false
+	player.has_controls = false
+	var place: Vector3 = square.spot_point(&"mirror")
+	player.respawn(place)
+	player.set_armed(false)
+	_turn_hero(0)
+	_menu_view = _make_view(place, square.spot_view(&"mirror"))
+	add_child(_menu_view)
+	(_menu_view.get_child(0) as Camera3D).make_current()
+	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
+	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_look_here))
+
+
+func _change_look_here(look: BodyLook) -> void:
+	Session.take_body_look(look)
+	screens.close_all()
+
+
+func _end_mirror() -> void:
+	_is_dressing = false
+	player.become(player.hero)
+	_menu_view.queue_free()
+	camera.make_current()
+	is_playing = true
+	player.has_controls = true
+	player.hush()
+	var ahead: Vector3 = square.spot_view(&"mirror")
+	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
+	camera_rig.look_to(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+	hud.show()
+	_update_mouse()
 
 
 func _on_wave_cleared(wave: int) -> void:
@@ -269,6 +406,13 @@ func _save_match() -> void:
 		arena.collect_all()
 		Session.save_now()
 	Session.is_saving = false
+
+
+## Some pictures are drawn behind the curtain first, so that a new place does not start with a stop.
+func _open_curtain() -> void:
+	for i: int in 6:
+		await get_tree().process_frame
+	await _fade(0.0)
 
 
 func _fade(to: float) -> void:
