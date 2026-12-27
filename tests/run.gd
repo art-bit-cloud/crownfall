@@ -1,6 +1,7 @@
 extends SceneTree
 ## Runs every tests/test_*.gd. Exit code 1 on a failed check, an engine error or an empty test.
 ## Usage: godot --headless --path . -s res://tests/run.gd   (or tests/run.ps1, which imports first)
+## With "-- square" at the end, only the files with that word in the name.
 
 
 class ErrorCounter extends Logger:
@@ -30,7 +31,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var total: int = 0
 	var failed: int = 0
+	var wanted: String = "".join(OS.get_cmdline_user_args())
 	for file: String in DirAccess.get_files_at("res://tests"):
+		if wanted != "" and not wanted in file:
+			continue
 		if not file.begins_with("test_") or not file.ends_with(".gd") or file == "test_case.gd":
 			continue
 		var script: GDScript = load("res://tests/" + file)

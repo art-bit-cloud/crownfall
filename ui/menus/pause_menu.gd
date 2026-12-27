@@ -8,6 +8,8 @@ signal menu_wanted
 var confirm: ConfirmScreen
 var inventory: GameScreen
 var arena: Arena
+## Name of the place without packs where the hero is. Empty in the hunt.
+var calm_place: StringName = &""
 
 var _where: Label = make_label("", &"CapLabel")
 var _keys: Label = make_label("", &"HudLabel")
@@ -51,7 +53,7 @@ func _ready() -> void:
 
 
 func opened() -> void:
-	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level]
+	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level] if calm_place == &"" else tr(&"PAUSE_CALM") % [tr(calm_place), Session.level]
 	_write_options()
 	_write_keys()
 

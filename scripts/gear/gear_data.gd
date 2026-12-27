@@ -29,5 +29,12 @@ func fit_for(hero: StringName) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
+func place_for(hero: StringName) -> GearFit:
+	for fit: GearFit in fits:
+		if fit.hero == hero:
+			return fit
+	return GearFit.new()
+
+
 func make() -> Node3D:
 	return (load(scene_path) as PackedScene).instantiate() as Node3D

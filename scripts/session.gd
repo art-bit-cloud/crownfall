@@ -44,6 +44,8 @@ var is_saving: bool = false
 ## Look of the weapon of each class. Without a choice, the first one of the class.
 var looks: Dictionary[StringName, StringName] = {}
 var wings: GearData
+## Man or woman, hair and helm of the warrior.
+var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
 ## Feathers, mist and glints of the equipment.
 var shows_gear_effects: bool = true
@@ -69,6 +71,7 @@ func reset() -> void:
 	wave = 1
 	chest_lap = -1
 	looks = {}
+	body_look = BodyLook.new()
 	wings = null
 	hides_wings = false
 	shows_gear_effects = true
@@ -153,6 +156,7 @@ func to_data() -> Dictionary:
 		"luck": roller.to_data(),
 		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
+		"body": body_look.to_data(),
 	}
 
 
@@ -201,6 +205,22 @@ func _load_gear(data: Dictionary) -> void:
 	wings = found if found != null and found.kind == GearData.Kind.WINGS else null
 	hides_wings = data.get("hides_wings", false) == true
 	shows_gear_effects = data.get("gear_effects", true) == true
+	body_look = BodyLook.from_data(data.get("body"))
+
+
+## The hero as the others see him.
+func sheet() -> HeroSheet:
+	var now: HeroSheet = HeroSheet.new()
+	now.hero = hero
+	now.level = level
+	now.max_health = get_max_health()
+	now.body_look = body_look.copy()
+	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
+	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
+	now.weapon_look = weapon_look()
+	now.wings = shown_wings()
+	now.shows_gear_effects = shows_gear_effects
+	return now
 
 
 ## The equipment that the class shows in the hands. Null: the item itself, or nothing.
@@ -221,6 +241,12 @@ func change_look() -> void:
 		ids.append(PLAIN)
 	var now: GearData = weapon_look()
 	looks[hero.id] = ids[(ids.find(now.id if now != null else PLAIN) + 1) % ids.size()]
+	stats_changed.emit()
+
+
+## Another body, hair or helm. The new look is seen at once.
+func take_body_look(look: BodyLook) -> void:
+	body_look = look.copy()
 	stats_changed.emit()
 
 

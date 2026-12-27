@@ -13,6 +13,11 @@ var _king: King
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
 var _shown_skill: int = 0
+## Without fights: only the hero, the gold and what is near.
+var _is_calm: bool = false
+var _near: PanelContainer = PanelContainer.new()
+var _near_name: StringName = &""
+var _near_ready: bool = false
 
 @onready var _health_bar: HudBar = %HealthBar
 @onready var _health_text: Label = %HealthText
@@ -35,6 +40,21 @@ var _shown_skill: int = 0
 func setup(player: Player, arena: Arena) -> void:
 	_player = player
 	_arena = arena
+	_near.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_near.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_near.offset_top = -250
+	_near.offset_bottom = -200
+	var plate: StyleBoxFlat = StyleBoxFlat.new()
+	plate.bg_color = Color(0.02, 0.03, 0.045, 0.78)
+	plate.border_color = Color(0.72, 0.58, 0.36, 0.55)
+	plate.border_width_bottom = 1
+	plate.border_width_top = 1
+	plate.set_content_margin_all(10.0)
+	plate.content_margin_left = 26.0
+	plate.content_margin_right = 26.0
+	_near.add_theme_stylebox_override(&"panel", plate)
+	add_child(_near)
+	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
 	arena.wave_started.connect(_on_wave_started)
@@ -78,10 +98,47 @@ func _process(delta: float) -> void:
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
 
 
+## In the square there is nothing to fight, so the abilities and the objective go away.
+func set_calm(calm: bool) -> void:
+	_is_calm = calm
+	for part: Control in [_potion, _dodge, _action_name, _objective, $ObjectiveLine]:
+		part.visible = not calm
+	_king = null
+	_speech_time = 0.0
+	_show_skill()
+	show_near(&"", false)
+
+
+func say_place(place: StringName) -> void:
+	_say(tr(place), 2.4)
+
+
+## What is in front of the hero: with the key when it works, or "soon". Empty takes it off.
+func show_near(place: StringName, is_ready: bool) -> void:
+	_near_name = place
+	_near_ready = is_ready
+	_write_near()
+
+
+func _write_near() -> void:
+	for child: Node in _near.get_children():
+		_near.remove_child(child)
+		child.queue_free()
+	_near.reset_size()
+	_near.visible = _near_name != &""
+	if _near_name == &"":
+		return
+	if _near_ready:
+		_near.add_child(KeyHints.make_hint(Settings.prompt(&"interact"), _near_name))
+	else:
+		var label: Label = GameScreen.make_label("%s  ·  %s" % [tr(_near_name), tr(&"SQUARE_SOON")], &"HudLabel")
+		_near.add_child(label)
+
+
 func _show_skill() -> void:
 	for i: int in _skills.size():
-		_skills[i].visible = i < Session.hero.skills().size()
-		if _skills[i].visible:
+		_skills[i].visible = not _is_calm and i < Session.hero.skills().size()
+		if i < Session.hero.skills().size():
 			_skills[i].icon = Session.hero.icon_of(i)
 	_action_name.offset_left = 268.0 + 106.0 * (Session.hero.skills().size() - 1)
 	_action_name.offset_right = _action_name.offset_left + 372.0

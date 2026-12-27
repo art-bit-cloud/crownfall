@@ -80,6 +80,39 @@ func test_every_class_changes_wings_while_playing() -> void:
 		await _close()
 
 
+func test_wings_follow_the_trunk_and_give_room_to_the_sword() -> void:
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	player.set_physics_process(false)
+	var visual: CharacterVisual = player.visual
+	var skeleton: Skeleton3D = visual.skeleton()
+	var spine: int = skeleton.find_bone("spine")
+	visual.hold_gear(Session.weapon_look(_class(&"warrior")), &"warrior")
+	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
+		visual.wear_wings(pair, &"warrior", false)
+		for sex: StringName in BodyLook.SEXES:
+			for rarity: int in [-1, Rarity.EPIC, Rarity.LEGENDARY]:
+				var look: BodyLook = BodyLook.make(sex, &"short", false)
+				visual.take_look(look)
+				visual.wear(rarity)
+				check(visual._wings_fit.rooms.has(look.set_path(rarity).get_file().get_basename()), "%s has no place for %s %d" % [pair.id, sex, rarity])
+		var holder: Node3D = visual._wings.get_parent() as Node3D
+		visual.sheathe(false)
+		visual.play(&"idle", 0, 0.0)
+		await wait_ticks(40)
+		var in_hand: Transform3D = holder.transform
+		visual.play(&"run", 0, 0.0)
+		await wait_ticks(20)
+		check(holder.transform.is_equal_approx(in_hand), "%s: the root leaves the trunk in the run" % pair.id)
+		check((holder.get_parent() as BoneAttachment3D).bone_name == skeleton.get_bone_name(spine), "%s: the root is not on the trunk" % pair.id)
+		visual.sheathe(true)
+		visual.play(&"relax", 0, 0.0)
+		await wait_ticks(40)
+		check(holder.transform.origin.distance_to(in_hand.origin) > 0.05, "%s: no room for the sword on the back" % pair.id)
+	player.queue_free()
+	await tree.process_frame
+
+
 func test_souls_leave_the_staff_and_hit_from_afar() -> void:
 	await _open(_class(&"necromancer"))
 	var enemy: Enemy = _dummy(Vector3(0.0, 0.0, -7.0))

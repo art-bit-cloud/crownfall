@@ -5,6 +5,7 @@ extends GameScreen
 signal continued
 signal new_game
 signal class_wanted
+signal body_wanted
 signal quit_wanted
 
 var confirm: ConfirmScreen
@@ -15,6 +16,7 @@ var _where: Label = make_label("", &"HeadingLabel")
 var _continue: MenuOption
 var _new: MenuOption
 var _change: MenuOption
+var _body: MenuOption
 
 
 func _ready() -> void:
@@ -49,6 +51,8 @@ func _ready() -> void:
 	box.add_child(_new)
 	_change = make_option(&"CLASS_CHANGE", class_wanted.emit)
 	box.add_child(_change)
+	_body = make_option(&"BODY_CHANGE", body_wanted.emit)
+	box.add_child(_body)
 	box.add_child(make_option(&"QUIT_SHORT", _ask_to_quit))
 
 
@@ -57,6 +61,7 @@ func opened() -> void:
 	_continue.disabled = not has_save
 	_continue.focus_mode = Control.FOCUS_ALL if has_save else Control.FOCUS_NONE
 	_change.visible = has_save
+	_body.visible = has_save and Session.hero.has_body_choice
 	_class.text = Session.hero.name_key
 	_seal.level = Session.level
 	_seal.visible = has_save

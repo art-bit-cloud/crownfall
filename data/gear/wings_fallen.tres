@@ -12,37 +12,48 @@ bone = &"spine"
 [sub_resource type="Resource" id="fit_0"]
 script = ExtResource("3")
 hero = &"warrior"
-offset = Vector3(0, 1.52, 0.28)
-turn_deg = Vector3(0, 0, 0)
+offset = Vector3(0, 1.46, 0.28)
+turn_deg = Vector3(3, 0, 0)
 size = 1.120
+rooms = Dictionary[String, Vector2]({
+"set_eagle_male": Vector2(0.06, -0.152),
+"set_steel_male": Vector2(-0.2, -0.154),
+"set_lava_male": Vector2(-0.2, -0.098),
+"set_eagle_female": Vector2(0.06, -0.145),
+"set_steel_female": Vector2(-0.18, -0.158),
+"set_lava_female": Vector2(-0.2, -0.116)
+})
+rest_room = Vector2(-0.08, -0.015)
 
 [sub_resource type="Resource" id="fit_1"]
 script = ExtResource("3")
 hero = &"fighter"
-offset = Vector3(0, 1.42, 0.15)
+offset = Vector3(0, 1.28, 0.118)
 turn_deg = Vector3(0, 0, 0)
 size = 1.050
 
 [sub_resource type="Resource" id="fit_2"]
 script = ExtResource("3")
 hero = &"ninja"
-offset = Vector3(0, 1.3699999999999999, 0.15)
+offset = Vector3(0, 1.23, 0.088)
 turn_deg = Vector3(0, 0, 0)
 size = 0.950
 
 [sub_resource type="Resource" id="fit_3"]
 script = ExtResource("3")
 hero = &"reaper"
-offset = Vector3(0, 1.44, 0.16999999999999998)
+offset = Vector3(0, 1.34, 0.107)
 turn_deg = Vector3(0, 0, 0)
 size = 1.050
+rest_room = Vector2(0.08, 0.133)
 
 [sub_resource type="Resource" id="fit_4"]
 script = ExtResource("3")
 hero = &"necromancer"
-offset = Vector3(0, 1.42, 0.15)
+offset = Vector3(0, 1.28, 0.015)
 turn_deg = Vector3(0, 0, 0)
 size = 1.050
+rest_room = Vector2(0.12, 0.285)
 
 [resource]
 script = ExtResource("1")

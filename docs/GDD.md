@@ -75,6 +75,8 @@ As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em 
 
 Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma e as asas não mudam atributos. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas. Tudo fica salvo.
 
+**Asas nas costas (pedido do dono em 27/12/2026):** a raiz fica presa ao tronco, entre as escápulas, e inclina com ele. `GearFit.rooms` diz a altura e a distância para cada armadura: a peça central afunda até 3 cm na placa (6 cm no Anjo Caído, que só encosta pela ponta). Com a espada guardada, as asas deslizam para trás e encostam na espada (`rest_room`). Na corrida com a espada no ombro, a asa direita se recolhe para a lâmina passar. `tools/wing_fit.gd` fotografa; `art/wing_fit.py` e `art/wing_seat.py` medem.
+
 ### Impacto (pedido do usuário em 26/12/2026)
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
@@ -729,3 +731,30 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Limites:** 10 corpos com física ao mesmo tempo, os mais próximos da câmera primeiro; os outros usam uma queda animada. No máximo 30 cadáveres, 7 s no chão e 1,3 s para se desfazer.
 - **Sala de testes:** `Crownfall.exe -- --impact`. **Medição:** `Crownfall.exe --disable-vsync --max-fps 0 -- --bench --horde=50`.
 - O projeto usa `AnimationPlayer` com modificadores de esqueleto; não há `AnimationTree`.
+
+## Personalização do Guerreiro (26/12/2026, pedido do dono)
+
+- **Escolhas:** homem ou mulher, 5 cabelos (trança, rabo de cavalo, curto, longo solto, raspado dos lados), 4 opções de máscara (nenhuma, meia máscara de osso, ferro rachado com brasa, lenço escuro) e elmo à mostra ou não. Não há controle de altura nem de proporção: os modelos vêm prontos.
+- **Tela:** aparece no jogo novo, depois da classe, com o herói em pose relaxada; "Mudar aparência", no menu, abre a mesma tela para o jogo salvo. Dá para provar as três armaduras ali, só na imagem.
+- **Elmo e máscara:** com o elmo à mostra, cabelo e máscara somem.
+- **Salvamento:** a escolha vai no campo "body". Um jogo antigo, ou um valor que não existe mais, abre com o homem, a trança e o elmo.
+- **Armaduras:** cada uma tem um arquivo para cada corpo (`set_<conjunto>_<sexo>.glb`). A Lendária usa o conjunto do dragão, a Épica usa o de aço e as outras o da águia.
+- **Cabelo comprido:** a trança e o longo solto caem por cima da gola, com as pontas presas ao tronco. Na gola alta do dragão entra um arquivo mais curto do mesmo cabelo.
+- **Rosto:** do maxilar para cima, tudo segue só o osso da cabeça e tem a forma do modelo de origem; `art/check_face.py` confere.
+- **Guarda (aprovada pelo dono em 26/12/2026):** as mãos e a espada ficam 11 cm à frente e acima, com o cotovelo esquerdo aberto, para o braço não entrar na barriga. Cada golpe sai da guarda nova antes do impacto e volta depois dele; tempo, alcance e quadros de impacto não mudam. `art/guard_ahead.py` aplica por cima do `hero.glb`: se o modelo for gerado de novo, rodar de novo. A versão anterior está na marca `guarda-original` do git.
+- **Braços em repouso (pedido do dono em 27/12/2026):** parado, andando e parando sem a espada na mão, os braços descem para perto do corpo, com um valor para cada corpo e armadura (`RestingArms.SETS`), até onde as placas deixam. É um ajuste por cima das animações, que não mudaram; na luta ele se desfaz em 0,2 s. `art/resting_arms.py` mede.
+- **Pose parada com a espada na mão (aprovada pelo dono em 27/12/2026, a partir de fotos dele):** duas mãos no cabo na altura da barriga, esquerda em cima, perto da guarda; lâmina para cima, 25° à frente, ao lado do rosto; respiração lenta. `art/sword_stance.py` grava a pose no `idle` e no começo e no fim dos golpes: na saída a mão esquerda escorrega para baixo, onde os golpes a têm. Entre as duas pontas os movimentos não mudaram, então tempo, alcance e impacto são os mesmos. O cotovelo abre um valor por armadura (`RestingArms.GUARD`, medido por `art/guard_elbows.py`). Para voltar à guarda anterior: etiqueta `guarda-a-frente`, com `git checkout guarda-a-frente -- assets/models/hero.glb` e `RestingArms.GUARD` zerado.
+- **Como refazer:** `art/bodies.py` (corpos e armaduras), `art/hairs.py` e `art/masks.py`; `art/check_fit.py` e `art/check_hair.py` medem o que atravessa. Só o Guerreiro tem peças separadas; as outras classes ficam para depois.
+
+## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
+
+- **Caminho:** menu → classe → aparência (só o Guerreiro) → nasce na praça → portal → caçada → praça. "Continuar" também entra pela praça. O save não mudou de formato: os antigos abrem.
+- **Na praça:** o herói anda e corre com a câmera do jogo e a espada nas costas. Não há inimigos, dano, golpes nem poção. O HUD mostra só vida, nível, ouro e o que está perto. Toca a música do acampamento, com o som do pátio.
+- **Pontos** (`Lobby.SPOTS`), com a tecla de interagir: o portal leva à caçada, e o espelho abre a tela de aparência. A banca, a forja e o quadro só dizem o nome e "em breve", até o dono definir itens e história.
+- **Câmera na praça:** ela chega mais perto antes que um pilar cubra o herói (`CameraRig.soft_radius`, só na praça), e as pedras sólidas não ficam pontilhadas perto da lente. Os pilares caídos têm colisão; à forja se chega pelo lado da coroa.
+- **Câmera sem espaço (praça e caçada):** com menos de 2,6 m livres atrás do herói, a câmera sobe por cima dele em vez de entrar nele (`CameraRig.ROOM`), para a espada e as asas não taparem a tela. Ao sair do espelho ela nasce virada para o lado com espaço (`look_to_open`). `tools/camera_squeeze.gd` fotografa os casos.
+- **Volta para a praça:** ao cair, ou 9 segundos depois da morte do chefe. O que estava no chão é recolhido e nada se perde. O portal leva à onda em que o herói parou. Esta regra vale no jogo; nos testes do mapa, a onda recomeça ali mesmo (`Arena.ends_in_square`).
+- **Limites:** uma parede invisível a 22 m do centro. Ela e as peças grandes também seguram a câmera.
+- **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
+- **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
+- **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.

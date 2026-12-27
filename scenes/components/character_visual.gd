@@ -3,8 +3,7 @@ extends Node3D
 ## Plays clips stretched to the ticks of the rules, flashes and holds the weapon.
 ## The rules never wait for an animation.
 
-## Whole sets on the skeleton of the hero (art/make_models.py, armor_set). A set covers the pieces with the same names.
-const SETS: Dictionary[int, String] = {Rarity.LEGENDARY: "res://assets/models/set_lava.glb"}
+## A whole set stands on the skeleton of the hero (art/make_models.py, armor_set) and covers the pieces with the same names.
 const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 ## Share of the loop where the left foot lands. The right one lands half a loop later.
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
@@ -16,6 +15,8 @@ const HAND: String = "grip_r"
 ## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
 const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
 const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
+## Metres in a second that the wings slide to give room to the weapon.
+const WINGS_SLIDE: float = 0.8
 
 signal stepped(is_running: bool)
 
@@ -34,6 +35,10 @@ var _is_sheathed: bool = false
 var _cape: CapeCloth
 var _set: Array[MeshInstance3D] = []
 var _set_path: String = ""
+var _look: BodyLook = BodyLook.new()
+## The bare head and the hair, when the helm is not seen.
+var _head: Array[MeshInstance3D] = []
+var _head_files: Array[String] = []
 var _step_clip: StringName = &""
 var _step_half: int = 0
 var _held: Array[Held] = []
@@ -41,10 +46,14 @@ var _gear_asked: Array = []
 var _covered: Array[StringName] = []
 var _wings: Wings
 var _wings_asked: Array = []
+var _wings_fit: GearFit
+## How far up and back they are now. It has no value until they are seen for the first time.
+var _wings_room: Vector2 = Vector2.INF
 var _trails: Array[BladeTrail] = []
 var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
+var _rest: RestingArms
 var _is_limp: bool = false
 
 
@@ -71,6 +80,8 @@ func embody(scene: PackedScene) -> void:
 	_meshes.clear()
 	_set.clear()
 	_set_path = ""
+	_head.clear()
+	_head_files = []
 	_weapon = null
 	_held.clear()
 	_drop_trails()
@@ -81,6 +92,7 @@ func embody(scene: PackedScene) -> void:
 	_cape = null
 	_skeleton = null
 	_reaction = null
+	_rest = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -96,6 +108,10 @@ func _know_model() -> void:
 				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for node: Node in find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
+	if has_pieces():
+		_rest = RestingArms.new()
+		_rest.active = false
+		_skeleton.add_child(_rest)
 	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
 		_cape = CapeCloth.new()
 		_skeleton.add_child(_cape)
@@ -137,6 +153,8 @@ func _physics_process(_delta: float) -> void:
 			var clip: String = _animation.current_animation
 			_wings.is_folded = clip == "dodge" or clip == "hurt"
 			_wings.is_busy = clip.begins_with("attack") or clip.begins_with("skill") or clip == "spin"
+			_wings.is_shouldered = clip == "run" and has_pieces() and not _held.is_empty()
+			_seat_wings(_is_sheathed or clip == "sheathe", _delta)
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
@@ -201,6 +219,8 @@ func meshes() -> Array[MeshInstance3D]:
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
+	if _rest != null:
+		_rest.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -317,6 +337,9 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_contact_ticks = 0
 	if not has_clip(clip):
 		return
+	if _rest != null:
+		_rest.is_resting = RestingArms.CLIPS.has(clip)
+		_rest.is_on_guard = clip == &"idle"
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
@@ -466,9 +489,22 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	var holder: Node3D = Node3D.new()
 	holder.add_child(_wings)
 	attach(bone, holder)
-	holder.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).affine_inverse() * gear.fit_for(hero)
+	_wings_fit = gear.place_for(hero)
+	_wings_room = Vector2.INF
+	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
+## on the weapon instead.
+func _seat_wings(over_weapon: bool, delta: float) -> void:
+	var room: Vector2 = _wings_fit.rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+	if over_weapon and not _held.is_empty() and _wings_fit.rest_room != Vector2.ZERO:
+		room = _wings_fit.rest_room
+	_wings_room = room if _wings_room == Vector2.INF else _wings_room.move_toward(room, WINGS_SLIDE * delta)
+	var bone: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("spine"))
+	(_wings.get_parent() as Node3D).transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, _wings_room.x, _wings_room.y)) * _wings_fit.to_transform()
 
 
 ## The cracks of the ground are painted only on the first layer.
@@ -540,9 +576,22 @@ func _place_weapon() -> void:
 			_cape.set_blade(BACK_GRIP, BACK_GRIP)
 
 
+## Man or woman, hair and helm. It is seen at the next wear().
+func take_look(look: BodyLook) -> void:
+	_look = look.copy()
+
+
 ## The armor changes the body: some rarities have a set of their own. Without armor, -1.
 func wear(rarity: int) -> void:
-	dress(SETS.get(rarity, "") as String if has_pieces() else "")
+	dress(_look.set_path(rarity) if has_pieces() else "")
+	if _rest != null:
+		_rest.fit(_look, rarity)
+	var files: Array[String] = []
+	if has_pieces() and not _look.shows_helm:
+		files.assign([_look.head_path(), _look.hair_path(rarity), _look.mask_path()])
+	bare_head(files)
+	# The plates of another set leave another room behind the back.
+	_wings_room = Vector2.INF
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
 	if _weapon != null and _gear_asked.is_empty():
 		RarityGlow.paint(_weapon, _weapon_rarity)
@@ -558,23 +607,16 @@ func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
 		return
 	for mesh: MeshInstance3D in _set:
 		_meshes.erase(mesh)
+		# out of the tree at once, or the next one with the same name would be renamed
+		_skeleton.remove_child(mesh)
 		mesh.queue_free()
 	_set.clear()
 	_set_path = path
 	if path != "":
 		var source: Node = (load(path) as PackedScene).instantiate()
 		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
-			if not pieces.has(node.name):
-				continue
-			var mesh: MeshInstance3D = node as MeshInstance3D
-			mesh.name = "Set" + mesh.name
-			mesh.owner = null
-			mesh.get_parent().remove_child(mesh)
-			_skeleton.add_child(mesh)
-			mesh.skeleton = ^".."
-			mesh.layers = 2
-			_set.append(mesh)
-			_meshes.append(mesh)
+			if pieces.has(node.name):
+				_set.append(_join(node as MeshInstance3D, "Set"))
 		source.free()
 	for mesh: MeshInstance3D in _meshes:
 		if PIECES.has(mesh.name):
@@ -582,6 +624,41 @@ func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
 		elif mesh.name == &"Cape":
 			mesh.visible = path == ""
 	_set_overlay(_outline)
+
+
+## A mesh of another file goes to the skeleton of this body.
+func _join(mesh: MeshInstance3D, prefix: String) -> MeshInstance3D:
+	mesh.name = prefix + mesh.name
+	mesh.owner = null
+	mesh.get_parent().remove_child(mesh)
+	_skeleton.add_child(mesh)
+	mesh.skeleton = ^".."
+	mesh.layers = 2
+	_meshes.append(mesh)
+	return mesh
+
+
+## Takes the helm off and shows the head, the hair and the mask of these files. Without files the helm comes back.
+func bare_head(files: Array[String]) -> void:
+	if files != _head_files:
+		for mesh: MeshInstance3D in _head:
+			_meshes.erase(mesh)
+			# out of the tree at once, or the next one with the same name would be renamed
+			_skeleton.remove_child(mesh)
+			mesh.queue_free()
+		_head.clear()
+		_head_files = files.duplicate()
+		for file: String in files:
+			if file == "":
+				continue
+			var source: Node = (load(file) as PackedScene).instantiate()
+			for node: Node in source.find_children("*", "MeshInstance3D", true, false):
+				_head.append(_join(node as MeshInstance3D, "Bare"))
+			source.free()
+		_set_overlay(_outline)
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.name == &"SetHelm" or (mesh.name == PIECES[0] and (_set_path == "" or not files.is_empty())):
+			mesh.visible = files.is_empty()
 
 
 func _set_overlay(material: Material) -> void:

@@ -494,3 +494,40 @@ IMPACT_STATS,%d FPS   corpos moles: %d   no chão: %d   vivos: %d
 LAB_HINT,"Arraste com o botão direito para girar, roda do mouse para aproximar, Esc para sair"
 SKILL_HARVEST_SHORT,Tempestade
 SKILL_CIRCLE_SHORT,Círculo
+BODY_TITLE,Sua aparência
+BODY_SEX,Corpo
+BODY_MALE,Homem
+BODY_FEMALE,Mulher
+BODY_HAIR,Cabelo
+BODY_HELM,Elmo
+BODY_HELM_ON,À mostra
+BODY_HELM_OFF,Escondido
+BODY_TRY,Ver com outra armadura
+BODY_ARMOR,Armadura
+BODY_ARMOR_EAGLE,Águia
+BODY_ARMOR_STEEL,Aço e ouro
+BODY_ARMOR_DRAGON,Dragão
+BODY_TURN,Girar o personagem
+BODY_START,Começar
+BODY_SAVE,Salvar aparência
+BODY_CHANGE,Mudar aparência
+HINT_CHANGE,Trocar
+HAIR_BRAID,Tranças
+HAIR_PONYTAIL,Rabo de cavalo
+HAIR_SHORT,Curto
+HAIR_LOOSE,Longo solto
+HAIR_MOHAWK,Raspado dos lados
+BODY_MASK,Máscara
+MASK_NONE,Sem máscara
+MASK_BONE,Meia máscara de osso
+MASK_IRON,Ferro rachado
+MASK_SCARF,Lenço escuro
+PLACE_SQUARE,Praça da Coroa
+PAUSE_CALM,%s  ·  Nível %d
+SQUARE_PORTAL,Partir para a caçada
+SQUARE_MIRROR,Mudar aparência
+SQUARE_MERCHANT,Banca do mercador
+SQUARE_FORGE,Forja
+SQUARE_BOARD,Quadro de missões
+SQUARE_SOON,em breve
+SQUARE_NO_LOOK,Só o Guerreiro muda de aparência por enquanto

@@ -107,6 +107,12 @@ func turn_to(mood: Dictionary, seconds: float) -> void:
 		_breathe(), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 
 
+## The hero left for a place with an air of its own: a change that was on its way stops here.
+func rest() -> void:
+	if _tween != null:
+		_tween.kill()
+
+
 func _breathe() -> void:
 	environment.fog_light_color = _now["fog"]
 	if finish.material != null:

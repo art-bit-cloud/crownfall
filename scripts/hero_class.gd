@@ -25,6 +25,8 @@ extends Resource
 @export var has_plain_look: bool = false
 ## Without them, the equipped item is seen in the hand and on the back.
 @export var shows_weapon: bool = true
+## Made of pieces: man or woman, hair and helm can be chosen.
+@export var has_body_choice: bool = false
 ## Color of the blows in the air.
 @export var trail_color: Color = Color(0.62, 0.88, 1.0)
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.
