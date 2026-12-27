@@ -10,6 +10,8 @@ const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
 const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
+## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
+const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
 const HAND: String = "grip_r"
 ## Where the sword rests, in model space: the grip over the left shoulder and the blade down across the back.
@@ -105,6 +107,9 @@ func _know_model() -> void:
 		_animation = node as AnimationPlayer
 		for clip: StringName in LOOPS:
 			if _animation.has_animation(clip):
+				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		for clip: StringName in _animation.get_animation_list():
+			if String(clip).right(1).is_valid_int() and WAYS.any(func(way: String) -> bool: return String(clip).begins_with(way)):
 				_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for node: Node in find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
@@ -328,6 +333,10 @@ func _count_steps() -> void:
 	_step_half = half
 
 
+func current_clip() -> String:
+	return _animation.current_animation if _animation != null else ""
+
+
 func has_clip(clip: StringName) -> bool:
 	return _animation != null and _animation.has_animation(clip)
 
@@ -355,6 +364,18 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_animation.speed_scale = length * contact / contact_ticks
 	_contact_ticks = contact_ticks
 	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
+
+
+## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
+func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> void:
+	if _animation.current_animation != clip:
+		var share: float = phase
+		if share < 0.0:
+			share = _animation.current_animation_position / _animation.current_animation_length if _animation.is_playing() else 0.0
+		_contact_ticks = 0
+		_animation.play(clip, blend)
+		_animation.seek(fposmod(share, 1.0) * _animation.current_animation_length)
+	_animation.speed_scale = pace
 
 
 ## Goes on from the same moment in another clip that began with the same poses.

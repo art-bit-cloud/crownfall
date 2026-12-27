@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import heroes
 import monsters
 import motion
+import pack
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models")
 os.makedirs(OUT, exist_ok=True)
@@ -536,30 +537,11 @@ def skeleton():
     up = joints["head"].z - THIEF_JOINTS["neck"][2]
     for s in (1, -1):
         gear.loft([(0.043 * s, 0.093, 1.672 + up, 0.002, 0.002), (0.043 * s, 0.095, 1.660 + up, 0.013, 0.010), (0.043 * s, 0.093, 1.648 + up, 0.002, 0.002)], "soul", "head", 8)
+    # the cleaver turns inside the fist
+    gear.weights = [{"grip_r": 1.0} if "hand_r" in w else w for w in gear.weights]
+    joints["grip_r"] = joints["hand_r"].copy()
     arm = rig(body, gear.build(keep=0.5), joints=joints)
-
-    guard = {"arm_r": (25, 18, 0), "fore_r": (60, 0, 0), "arm_l": (45, -14, 0), "fore_l": (55, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0)}
-    clip(arm, "idle", {
-        0: {**guard},
-        30: {"spine": (-18, 0, 4, 0, 0, -0.015), "head": (12, 6, -6), "arm_l": (52, -16, 0)},
-        60: {**guard}})
-    clip(arm, "walk", walk_cycle(36, 36, 16, 0.045, 30, {"arm_r": (38, 24, 0), "fore_r": (70, 0, 0), "arm_l": (62, -18, 0), "fore_l": (45, 0, 0)}))
-    # 36 ticks of warning: the club goes up and waits, then falls in 7
-    clip(arm, "attack", {
-        0: {**guard},
-        16: {"root": (0, 0, 0, 0, -0.05, 0), "spine": (22, 0, -24), "hips": (0, 0, -8), "head": (-12, 0, 20), "arm_r": (175, 14, 0), "fore_r": (35, 0, 0), "hand_r": (10, 0, 0), "arm_l": (75, -20, 0), "leg_r": (-20, 0, 0), "shin_r": (-10, 0, 0), "leg_l": (22, 0, 0), "shin_l": (-26, 0, 0)},
-        34: {"root": (0, 0, 0, 0, -0.08, 0.02), "spine": (28, 0, -30), "arm_r": (190, 14, 0), "fore_r": (45, 0, 0)},
-        40: {"root": (0, 0, 0, 0, 0.12, -0.05), "spine": (-42, 0, 16), "hips": (0, 0, 10), "head": (20, 0, -10), "arm_r": (55, 0, 12), "fore_r": (8, 0, 0), "hand_r": (-40, 0, 0), "arm_l": (-30, -25, 0), "leg_r": (34, 0, 0), "shin_r": (-34, 0, 0), "leg_l": (-24, 0, 0)},
-        62: {"spine": (-46, 0, 16), "arm_r": (45, 0, 12)},
-        91: {**guard, "root": (0, 0, 0), "hips": (0, 0, 0), "hand_r": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0), "leg_l": (0, 0, 0), "shin_l": (0, 0, 0)}})
-    clip(arm, "hurt", {
-        0: {"root": (10, 0, 0), "spine": (34, 0, 14), "head": (30, 0, -20), "arm_r": (60, 45, 0), "arm_l": (60, -45, 0), "fore_r": (20, 0, 0), "fore_l": (20, 0, 0), "leg_r": (24, 0, 0), "shin_r": (-30, 0, 0)},
-        6: {"root": (14, 0, 0), "spine": (38, 0, 18), "head": (36, 0, -24)},
-        20: {**guard, "root": (0, 0, 0), "leg_r": (0, 0, 0), "shin_r": (0, 0, 0)}})
-    clip(arm, "death", {
-        0: {"spine": (34, 0, 14), "head": (30, 0, -20), "arm_r": (80, 50, 0), "arm_l": (80, -50, 0)},
-        12: {"spine": (48, 0, 0), "head": (50, 0, 30), "arm_r": (150, 60, 0), "arm_l": (140, -60, 0), "leg_r": (50, 0, 0), "leg_l": (-30, 0, 0), "shin_r": (-60, 0, 0), "shin_l": (-60, 0, 0)},
-        30: {"spine": (20, 0, 0), "head": (10, 0, 60), "arm_r": (110, 70, 0), "arm_l": (110, -70, 0), "leg_r": (20, 0, 0), "leg_l": (10, 0, 0)}})
+    pack.thief(arm)
     arm.animation_data.action = None
     export("skeleton", True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skeleton.blend"))
@@ -579,7 +561,7 @@ def eyes(gear, places, up, size):
 
 
 def falls(arm, guard):
-    """The clips that every undead shares."""
+    """The clips that the big ones share."""
     clip(arm, "hurt", {
         0: {"root": (10, 0, 0), "spine": (34, 0, 14), "head": (30, 0, -20), "arm_r": (60, 45, 0), "arm_l": (60, -45, 0), "fore_r": (20, 0, 0), "fore_l": (20, 0, 0), "leg_r": (24, 0, 0), "shin_r": (-30, 0, 0)},
         6: {"root": (14, 0, 0), "spine": (38, 0, 18), "head": (36, 0, -24)},
@@ -608,25 +590,9 @@ def ember():
     gear = kit["Part"]("Gear")
     eyes(gear, [(0.037 * k, 0.082 * k, 1.664 * k)], joints["head"].z - measured["neck"][2], 0.014)
     legs_of(joints)
+    joints["grip_r"] = joints["hand_r"].copy()
     arm = rig(body, gear.build(), joints=joints)
-    guard = {"arm_r": (38, 24, 0), "fore_r": (85, 0, 0), "hand_r": (20, 0, 0), "arm_l": (30, -20, 0), "fore_l": (70, 0, 0), "spine": (-10, 0, 0), "head": (6, 0, 0)}
-    clip(arm, "idle", {
-        0: {**guard},
-        35: {"spine": (-14, 0, 5, 0, 0, -0.012), "head": (10, 5, -8), "arm_r": (46, 28, 0), "arm_l": (36, -24, 0)},
-        70: {**guard}})
-    clip(arm, "walk", walk_cycle(42, 28, 12, 0.03, 18, {"arm_r": (46, 24, 0), "fore_r": (88, 0, 0), "arm_l": (40, -22, 0), "fore_l": (70, 0, 0)}))
-    # lifts the coal behind the head, holds it as the warning, throws it over the shoulder
-    legs = {"leg_r": (-22, 0, 0), "shin_r": (-26, 0, 0), "foot_r": (12, 0, 0), "leg_l": (26, 0, 0), "shin_l": (-22, 0, 0), "foot_l": (0, 0, 0)}
-    flat = {p + s: (0, 0, 0) for p in ("leg_", "shin_", "foot_") for s in "rl"}
-    flow(arm, "attack", {
-        0: {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0)},
-        18: {"root": (0, 0, 0, 0, -0.06, 0), "hips": (0, 0, -22), "spine": (14, -6, -34), "head": (-4, 0, 48), "arm_r": (150, 34, -20), "fore_r": (80, 0, 0), "hand_r": (-20, 0, 0), "arm_l": (92, -10, 10), "fore_l": (18, 0, 0), **legs},
-        32: {"root": (0, 0, 0, 0, -0.08, 0), "hips": (0, 0, -26), "spine": (20, -8, -40), "head": (-6, 0, 58), "arm_r": (162, 36, -24), "fore_r": (92, 0, 0), "hand_r": (-26, 0, 0), "arm_l": (98, -8, 14), "fore_l": (12, 0, 0), **legs},
-        38: {"root": (0, 0, 0, 0, 0.10, 0), "hips": (0, 0, 20), "spine": (-26, 4, 26), "head": (14, 0, -30), "arm_r": (100, 6, 14), "fore_r": (6, 0, 0), "hand_r": (30, 0, 0), "arm_l": (-24, -34, 0), "fore_l": (40, 0, 0),
-             "leg_r": (-34, 0, 0), "shin_r": (-16, 0, 0), "foot_r": (-10, 0, 0), "leg_l": (38, 0, 0), "shin_l": (-42, 0, 0), "foot_l": (4, 0, 0)},
-        46: {"spine": (-34, 4, 38), "arm_r": (44, 0, 34), "fore_r": (18, 0, 0)},
-        80: {**guard, **flat, "root": (0, 0, 0), "hips": (0, 0, 0)}})
-    falls(arm, guard)
+    pack.ember(arm)
     finish(arm, "ember")
 
 

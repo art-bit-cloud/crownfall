@@ -35,6 +35,14 @@ const HELD_LIMIT: int = 100
 const ELITE_STUN: float = 0.6
 const BOSS_STUN: float = 0.35
 
+## Ways of standing, moving and striking of the common skeletons (art/pack.py), and the speeds of their clips.
+const WAYS: int = 3
+const BLOWS: int = 4
+const CLIP_SIDE_SPEED: Dictionary[bool, float] = {false: 2.4, true: 2.0}
+const CLIP_WALK_SPEED: Dictionary[bool, float] = {false: 4.0, true: 3.0}
+## Ticks before another way of walking, so that the legs do not hesitate.
+const STRIDE_TICKS: int = 14
+
 @export var data: EnemyData
 
 var state: State = State.SPAWN
@@ -69,6 +77,13 @@ var _is_dizzy: bool = false
 var _still_ticks: int = 0
 var _rise_clip: StringName = &"get_up_back"
 var _body_layer: int = collision_layer
+## Which way this one has, or -1 for the bodies with a single set of clips.
+var _way: int = -1
+var _last_blow: int = -1
+var _stride_ticks: int = 0
+## Nobody marches in step.
+var _tempo: float = randf_range(0.93, 1.07)
+static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
 
 @onready var health: HealthComponent = $HealthComponent
@@ -97,7 +112,11 @@ func _ready() -> void:
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	health.died.connect(_on_died)
 	visual.position.y = -data.height
-	visual.play(&"idle")
+	if visual.has_clip(&"idle_0"):
+		# One of each, so that a pack is always mixed.
+		_born += 1
+		_way = _born % WAYS
+	_stand(0.0)
 	effects.play_at(&"enemy_spawn", global_position)
 	effects.arrival(global_position, data.height * 0.45)
 	speak("ENTRANCE")
@@ -152,6 +171,9 @@ func _physics_process(delta: float) -> void:
 			return
 		State.RISE:
 			_brake(delta, 30.0)
+			# The clip of getting up ends in the same pose for everybody: the last part goes to the own one.
+			if _way >= 0 and _state_ticks == RISE_TICKS[_rise_clip] - 14:
+				_stand(0.23)
 			if _state_ticks >= RISE_TICKS[_rise_clip]:
 				_receiver.stand()
 				_change_state(State.CHASE)
@@ -196,26 +218,29 @@ func _change_state(new_state: State) -> void:
 	match state:
 		State.CHASE:
 			visual.position.y = 0.0
-			visual.play(&"walk")
+			_stride_ticks = 0
+			if _way < 0:
+				visual.play(&"walk")
 		State.WAIT:
-			visual.play(&"walk")
+			if _way < 0:
+				visual.play(&"walk")
 		State.ATTACK:
 			_attack_landed = false
 			velocity = Vector3.ZERO
 			_cooldowns[_attack] = _attack.cooldown_ticks
-			visual.play(_attack.animation, _attack.total_ticks())
+			visual.play(_blow_clip(), _attack.total_ticks(), 0.08 if _way < 0 else 0.14)
 			_warning = _warn()
 			effects.play_at(data.sound_windup, global_position)
 		State.HURT:
 			visual.position.y = 0.0
-			visual.play(&"hurt", _hurt_ticks, 0.02)
+			visual.play(_hurt_clip(), _hurt_ticks, 0.02 if _way < 0 else 0.05)
 		State.HELD:
 			visual.position.y = 0.0
 			collision_layer = 0
 			velocity = Vector3.ZERO
 			# It goes with the blade in each picture, not one step behind.
 			physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			visual.play(&"hurt", 90, 0.04)
+			visual.play(&"hurt" if _way < 0 else &"held", 90, 0.04)
 		State.DEAD:
 			if not data.is_limp or data.impact.limp_from_ticks > 0:
 				visual.play(&"death", _death_ticks(), 0.05)
@@ -274,7 +299,7 @@ func _approach(delta: float) -> void:
 	if player.is_dead():
 		_give_slot_back()
 		_brake(delta, 20.0)
-		visual.play(&"idle")
+		_stand(0.25)
 		return
 	if _slot_ticks > 0:
 		_slot_ticks -= 1
@@ -291,6 +316,7 @@ func _approach(delta: float) -> void:
 			return
 		_walk_to(player.global_position, data.speed, delta)
 		_face(toward, 10.0 * delta)
+		_roam()
 		return
 	var is_waiting: bool = distance < data.preferred_range + 1.2
 	if is_waiting != (state == State.WAIT):
@@ -298,10 +324,10 @@ func _approach(delta: float) -> void:
 	# Whoever shoots does not run away: with the player near, it stays and faces him.
 	if data.is_ranged and distance < data.preferred_range - 1.2 and _can_see_player():
 		_brake(delta, 24.0)
-		visual.play(&"idle")
+		_stand(0.2)
 		_face(toward, 8.0 * delta)
 		return
-	if data.is_ranged:
+	if data.is_ranged and _way < 0:
 		visual.play(&"walk")
 	# Goes around the player to its own side, then keeps circling slowly, so nobody stands still.
 	seat += _strafe * 0.3 * delta
@@ -309,8 +335,52 @@ func _approach(delta: float) -> void:
 	var next: float = now + clampf(angle_difference(now, seat), -0.8, 0.8)
 	_walk_to(player.global_position + Vector3(cos(next), 0.0, sin(next)) * data.preferred_range, data.speed * (0.7 if is_waiting else 1.0), delta)
 	_face(toward, 8.0 * delta)
+	_roam()
 	if is_waiting and is_on_wall():
 		_strafe = -_strafe
+
+
+func _stand(blend: float) -> void:
+	if _way < 0:
+		visual.play(&"idle")
+	else:
+		visual.roam(StringName("idle_%d" % _way), _tempo, blend, randf())
+
+
+## The legs follow the real speed: ahead, backwards or to the side, always looking at the player.
+func _roam() -> void:
+	if _way < 0:
+		return
+	_stride_ticks -= 1
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var speed: float = ground.length()
+	var ahead: float = ground.dot(get_facing())
+	var aside: float = ground.dot(get_facing().cross(Vector3.UP))
+	var clip: String = visual.current_clip()
+	if _stride_ticks <= 0 or not clip.ends_with("_%d" % _way) or clip.begins_with("attack") or clip.begins_with("hurt"):
+		var next: String = "idle_" if speed < 0.35 else "walk_" if absf(ahead) > absf(aside) * 0.9 else "right_" if aside > 0.0 else "left_"
+		next += str(_way)
+		if next != clip:
+			_stride_ticks = STRIDE_TICKS
+			clip = next
+	var pace: float = _tempo
+	if clip.begins_with("walk_"):
+		pace = clampf(speed / CLIP_WALK_SPEED[data.is_ranged], 0.45, 1.35) * (-1.0 if ahead < 0.0 else 1.0)
+	elif not clip.begins_with("idle_"):
+		pace = clampf(speed / CLIP_SIDE_SPEED[data.is_ranged], 0.5, 1.4)
+	visual.roam(StringName(clip), pace, 0.2)
+
+
+## Another blow each time. The rules are the same for all of them.
+func _blow_clip() -> StringName:
+	if _way < 0:
+		return _attack.animation
+	_last_blow = randi() % BLOWS if _last_blow < 0 else (_last_blow + 1 + randi() % (BLOWS - 1)) % BLOWS
+	return StringName("%s_%d_%d" % [_attack.animation, _last_blow, _way])
+
+
+func _hurt_clip() -> StringName:
+	return &"hurt" if _way < 0 else StringName("hurt_%d_%d" % [randi() % 2, _way])
 
 
 func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
@@ -484,13 +554,16 @@ func stun(ticks: int) -> void:
 	_hurt_ticks = roundi(ticks * share)
 	_change_state(State.HURT)
 	_is_dizzy = true
-	visual.play(&"hurt", HURT_TICKS + 6, 0.02)
+	visual.play(_hurt_clip(), HURT_TICKS + 6, 0.02 if _way < 0 else 0.05)
 	effects.dizzy(self, data.height - 0.02, _hurt_ticks / 60.0)
 
 
 func _sway() -> void:
 	if _state_ticks == HURT_TICKS + 6:
-		visual.play(&"idle", 0, 0.25, 0.6)
+		if _way < 0:
+			visual.play(&"idle", 0, 0.25, 0.6)
+		else:
+			visual.roam(StringName("idle_%d" % _way), 0.6, 0.25, 0.0)
 	var fades: float = clampf((_hurt_ticks - _state_ticks) / 14.0, 0.0, 1.0) * clampf(_state_ticks / 14.0, 0.0, 1.0)
 	visual.rotation.x = (0.13 + sin(_state_ticks * 0.075) * 0.05) * -fades
 	visual.rotation.z = sin(_state_ticks * 0.11) * 0.10 * fades
