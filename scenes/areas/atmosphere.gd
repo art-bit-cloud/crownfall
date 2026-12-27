@@ -8,11 +8,11 @@ const SHAFT_SHADER: Shader = preload("res://scenes/areas/shaders/moonbeam.gdshad
 const MIST_SHADER: Shader = preload("res://scenes/areas/shaders/ground_mist.gdshader")
 ## Low mist: middle of the box, its size, the ground under it, its height and how thick it is.
 const LOW_MIST: Array[Dictionary] = [
-	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.175, "tint": Color(0.62, 0.74, 0.95)},
-	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.225, "tint": Color(0.62, 0.85, 0.80)},
-	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.338, "tint": Color(0.64, 0.74, 1.0)},
-	{"at": Vector3(-8, 3.7, -46), "size": Vector3(32, 2.0, 32), "bottom": 3.0, "height": 0.9, "thick": 0.112, "tint": Color(0.75, 0.80, 0.92)},
-	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.112, "tint": Color(0.95, 0.72, 0.66)},
+	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.245, "tint": Color(0.62, 0.74, 0.95)},
+	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.315, "tint": Color(0.62, 0.85, 0.80)},
+	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.473, "tint": Color(0.64, 0.74, 1.0)},
+	{"at": Vector3(-8, 3.7, -46), "size": Vector3(32, 2.0, 32), "bottom": 3.0, "height": 0.9, "thick": 0.157, "tint": Color(0.75, 0.80, 0.92)},
+	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.157, "tint": Color(0.95, 0.72, 0.66)},
 ]
 ## By quality, from low to ultra: cells of the volumetric fog, fires with shadow, share of what floats.
 ## Shafts of moonlight: where they touch the ground, how many and how strong. They show up only among the trees.
@@ -166,17 +166,17 @@ func _tune_fires() -> void:
 			light.light_color = Color(1.0, 0.60, 0.29)
 			light.light_energy *= 1.9
 			light.omni_range = 17.0
-			light.light_volumetric_fog_energy = 0.45
+			light.light_volumetric_fog_energy = 0.7
 		elif light.omni_range > 8.5:
 			light.light_color = Color(1.0, 0.63, 0.32)
 			light.light_energy *= 1.65
 			light.omni_range *= 1.15
-			light.light_volumetric_fog_energy = 0.75
+			light.light_volumetric_fog_energy = 0.95
 		else:
 			light.light_color = Color(1.0, 0.70, 0.40)
 			light.light_energy *= 1.7
 			light.omni_range *= 1.15
-			light.light_volumetric_fog_energy = 0.8
+			light.light_volumetric_fog_energy = 1.25
 			light.add_to_group(&"flicker")
 		if light.omni_range > 9.0:
 			_fires.append(light)
