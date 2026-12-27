@@ -12,6 +12,8 @@ const MASK: int = 512
 const EDGE: float = 23.0
 const CROWN_TILT: Vector3 = Vector3(7.0, 20.0, -5.0)
 const FIRE_LIGHT: Color = Color(1.0, 0.62, 0.30)
+## The pillars that came down, and how each one is turned.
+const FALLEN: Dictionary[int, float] = {2: -35.0, 7: 30.0, 9: 25.0}
 
 var _lobby: Node3D
 var _noise: FastNoiseLite = FastNoiseLite.new()
@@ -295,11 +297,17 @@ func _around() -> void:
 	# A ring of pillars, some of them down since the fall, and a brazier between each two.
 	for i: int in 12:
 		var around: float = 15.0 + i * 30.0
-		if i in [2, 7, 9]:
-			_put("pillar", around, 14.6, 40.0 + i * 50.0, 1.25, -0.8, Vector3(86.0, 0.0, 0.0), 1.2)
+		if FALLEN.has(i):
+			# The flat underside looks to the wall: seen from the square it would be only a dark block.
+			var down: MeshInstance3D = _put("pillar", around, 14.6, FALLEN[i], 1.25, -0.8, Vector3(86.0, 0.0, 0.0))
+			var form: BoxShape3D = BoxShape3D.new()
+			form.size = Vector3(1.7, 3.2, 1.7) * 1.25
+			var shape: CollisionShape3D = _add(CollisionShape3D.new(), "pillar", _solids)
+			shape.shape = form
+			shape.transform = down.transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3.UP * 2.0)
 			_put("rubble", around + 6.0, 13.6, i * 40.0, 0.9)
 		else:
-			_put("pillar", around, 15.0, 0.0, 1.35, 0.0, Vector3.ZERO, 1.0)
+			_put("pillar", around, 15.0, 0.0, 1.35, 0.0, Vector3.ZERO, 1.2)
 	for around: float in [60.0, 210.0, 300.0]:
 		var fire: MeshInstance3D = _put("brazier", around, 15.0, 0.0, 1.15, 0.0, Vector3.ZERO, 0.8)
 		fire.add_to_group(&"fires", true)

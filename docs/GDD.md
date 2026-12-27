@@ -751,6 +751,7 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Caminho:** menu → classe → aparência (só o Guerreiro) → nasce na praça → portal → caçada → praça. "Continuar" também entra pela praça. O save não mudou de formato: os antigos abrem.
 - **Na praça:** o herói anda e corre com a câmera do jogo e a espada nas costas. Não há inimigos, dano, golpes nem poção. O HUD mostra só vida, nível, ouro e o que está perto. Toca a música do acampamento, com o som do pátio.
 - **Pontos** (`Lobby.SPOTS`), com a tecla de interagir: o portal leva à caçada, e o espelho abre a tela de aparência. A banca, a forja e o quadro só dizem o nome e "em breve", até o dono definir itens e história.
+- **Câmera na praça:** ela chega mais perto antes que um pilar cubra o herói (`CameraRig.soft_radius`, só na praça), e as pedras sólidas não ficam pontilhadas perto da lente. Os pilares caídos têm colisão; à forja se chega pelo lado da coroa.
 - **Volta para a praça:** ao cair, ou 9 segundos depois da morte do chefe. O que estava no chão é recolhido e nada se perde. O portal leva à onda em que o herói parou. Esta regra vale no jogo; nos testes do mapa, a onda recomeça ali mesmo (`Arena.ends_in_square`).
 - **Limites:** uma parede invisível a 22 m do centro. Ela e as peças grandes também seguram a câmera.
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.

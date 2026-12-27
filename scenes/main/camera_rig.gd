@@ -10,6 +10,10 @@ const PIVOT_HEIGHT: float = 1.3
 const CAMERA_RADIUS: float = 0.25
 ## Meters per second to move away again after a wall. Coming near is immediate.
 const BACK_OFF_SPEED: float = 4.0
+## How fast it comes near when something is about to cover the hero, with soft_radius.
+const SOFT_RATE: float = 9.0
+## Nearer than this, only a real touch counts.
+const SOFT_NEAREST: float = 1.6
 const LOCK_TURN: float = 7.0
 ## With the aim locked, a view steeper than this rises until the target fits in the picture.
 const LOCK_PITCH: float = deg_to_rad(-23.0)
@@ -18,6 +22,8 @@ const LOCK_PITCH: float = deg_to_rad(-23.0)
 @export_range(-60.0, -15.0) var start_pitch: float = -35.0
 @export var mouse_sensitivity: float = 0.003
 @export var stick_speed: float = 3.0
+## Above zero, the camera feels this far around it and comes near before a pillar covers the hero. Zero: only when it touches.
+@export var soft_radius: float = 0.0
 
 var target: Player
 
@@ -46,7 +52,13 @@ func _process(delta: float) -> void:
 	if target.has_lock():
 		_turn_to_lock(delta)
 	_place()
-	_camera.position.z = minf(_free_distance(), _camera.position.z + BACK_OFF_SPEED * delta)
+	var free: float = _free_distance()
+	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
+	if soft < SOFT_NEAREST:
+		soft = free
+	if soft < _camera.position.z:
+		soft = lerpf(_camera.position.z, soft, 1.0 - exp(-SOFT_RATE * delta))
+	_camera.position.z = minf(minf(free, soft), _camera.position.z + BACK_OFF_SPEED * delta)
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
 	_camera.h_offset = randf_range(-_shake, _shake)
 	_camera.v_offset = randf_range(-_shake, _shake)
@@ -101,7 +113,8 @@ func _place() -> void:
 
 
 ## The whole distance, or less when the world is in the way.
-func _free_distance() -> float:
+func _free_distance(radius: float = CAMERA_RADIUS) -> float:
+	(_query.shape as SphereShape3D).radius = radius
 	_query.transform = Transform3D(Basis.IDENTITY, global_position)
 	_query.motion = global_basis.z * distance
 	return distance * get_world_3d().direct_space_state.cast_motion(_query)[0]

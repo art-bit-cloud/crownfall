@@ -64,6 +64,7 @@ func _ready() -> void:
 	($Solids as StaticBody3D).collision_layer = 1 | CameraRig.CAMERA_LAYER
 	_make_edge()
 	_make_mirror()
+	_close_pieces()
 
 
 ## Takes its place in a world that already has air: from here on the air is only lent, in wake().
@@ -149,6 +150,30 @@ func _physics_process(_delta: float) -> void:
 
 func _on_player_stepped(is_running: bool) -> void:
 	_effects.play_at(&"footstep_stone", _player.global_position, 1.0 if is_running else 0.92)
+
+
+## In the map, what comes near the lens is drawn in dots. Here the solid pieces already push the camera, so they stay whole.
+func _close_pieces() -> void:
+	var solid: Array[Mesh] = []
+	for shape: Node in $Solids.get_children():
+		for node: Node in $Pieces.get_children():
+			var stands: MeshInstance3D = node as MeshInstance3D
+			var apart: Vector3 = (shape as Node3D).position - (node as Node3D).position
+			if stands != null and stands.mesh != null and Vector2(apart.x, apart.z).length() < 0.1 and not solid.has(stands.mesh):
+				solid.append(stands.mesh)
+	var closed: Dictionary[Material, Material] = {}
+	for node: Node in $Pieces.get_children():
+		var piece: MeshInstance3D = node as MeshInstance3D
+		if piece == null or not solid.has(piece.mesh):
+			continue
+		for i: int in piece.mesh.get_surface_count():
+			var own: ShaderMaterial = piece.mesh.surface_get_material(i) as ShaderMaterial
+			if own == null or own.get_shader_parameter(&"opens") != true:
+				continue
+			if not closed.has(own):
+				closed[own] = own.duplicate()
+				(closed[own] as ShaderMaterial).set_shader_parameter(&"opens", false)
+			piece.set_surface_override_material(i, closed[own])
 
 
 func _make_edge() -> void:

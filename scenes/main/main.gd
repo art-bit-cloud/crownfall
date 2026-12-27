@@ -8,6 +8,8 @@ const MENU_FACING: Vector3 = Vector3.RIGHT
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
+## The pillars there stand close to the ways.
+const SQUARE_SOFT_RADIUS: float = 0.7
 const SQUARE: String = "res://scenes/areas/lobby.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -277,6 +279,7 @@ func _enter_square() -> void:
 		world.environment = square.air()
 	square.wake(player, arena.effects)
 	is_in_square = true
+	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
 	pause_menu.calm_place = &"PLACE_SQUARE"
 	player.input.is_peaceful = true
 	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
@@ -296,6 +299,7 @@ func _go_hunting() -> void:
 	await _fade(1.0)
 	square.sleep()
 	is_in_square = false
+	camera_rig.soft_radius = 0.0
 	pause_menu.calm_place = &""
 	player.input.is_peaceful = false
 	arena.set_away(false)

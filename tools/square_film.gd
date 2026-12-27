@@ -56,7 +56,7 @@ func _run() -> void:
 	await _take("born")
 	await _wait(1.4)
 	# Around the crown by the left, to the mirror.
-	await _walk([Vector3(-6.5, 0, 9.5), Vector3(-10.5, 0, 8.2)])
+	await _walk([Vector3(-6.0, 0, 9.5), Vector3(-6.6, 0, 5.0), Vector3(-11.2, 0, 5.4)])
 	await _take("forge")
 	await _wait(1.2)
 	await _walk([Vector3(-12.6, 0, 7.6)])
@@ -74,7 +74,7 @@ func _run() -> void:
 	await _take("dress")
 	screen._action.call(screen._look.copy())
 	await _wait(1.0)
-	await _walk([Vector3(-9.0, 0, -7.0), Vector3(-2.5, 0, -11.5)])
+	await _walk([Vector3(-12.0, 0, 1.6), Vector3(-8.4, 0, -4.0), Vector3(-2.5, 0, -11.5)])
 	await _take("way")
 	await _walk([Vector3(0, 0, -17.2)])
 	await _wait(0.8)
