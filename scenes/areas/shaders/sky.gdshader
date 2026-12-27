@@ -9,6 +9,9 @@ uniform float moon_radius = 0.105;
 // Turn of the painting where its own moonlit clouds meet the moon.
 uniform float turn = 0.0;
 uniform float brightness = 1.0;
+// A closed night: the foot of the sky is the haze that hides what is far, and the clouds go down. 0 leaves the painting as it is.
+uniform float night = 0.0;
+uniform vec3 haze = vec3(0.012, 0.016, 0.026);
 
 varying vec3 direction;
 
@@ -53,5 +56,7 @@ void fragment() {
 		float cloud = smoothstep(0.50, 0.80, noise(p * 5.0 + vec2(TIME * 0.02, 0.0)) * 0.65 + noise(p * 13.0 + TIME * 0.02) * 0.35);
 		sky = mix(sky, disc.rgb * vec3(0.95, 1.0, 1.1) * 0.86, disc.a * (1.0 - 0.75 * cloud));
 	}
-	ALBEDO = sky * brightness;
+	vec3 closed = sky * mix(0.40, 0.95, smoothstep(0.25, 0.7, dot(sky, vec3(0.33))));
+	closed = mix(haze, closed, smoothstep(0.10, 0.34, d.y));
+	ALBEDO = mix(sky, closed, night) * brightness;
 }

@@ -47,7 +47,7 @@ shadow_enabled = true
 shadow_opacity = 0.92
 shadow_blur = 1.4
 directional_shadow_mode = 1
-directional_shadow_max_distance = 55.0
+directional_shadow_max_distance = 42.0
 
 [node name="World" parent="." instance=ExtResource("2")]
 
@@ -67,12 +67,14 @@ spot_range = 20.0
 spot_angle = 26.0
 spot_attenuation = 0.8
 
-[node name="Atmosphere" type="Node3D" parent="." node_paths=PackedStringArray("moon", "world", "hero")]
+[node name="Atmosphere" type="Node3D" parent="." node_paths=PackedStringArray("moon", "world", "hero", "finish", "sky")]
 script = ExtResource("78")
 environment = ExtResource("4")
 moon = NodePath("../Moon")
 world = NodePath("../World")
 hero = NodePath("../Player")
+finish = NodePath("../Finish")
+sky = NodePath("../Sky")
 
 [node name="Effects" type="Node3D" parent="."]
 script = ExtResource("6")

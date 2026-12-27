@@ -5,12 +5,15 @@ extends Node3D
 
 const FINISH: Shader = preload("res://scenes/areas/shaders/gothic.gdshader")
 
+## The sheet, or null with --plain.
+var material: ShaderMaterial
+
 
 func _ready() -> void:
 	_keep_solid.call_deferred()
 	if OS.get_cmdline_user_args().has("--plain"):
 		return
-	var material: ShaderMaterial = ShaderMaterial.new()
+	material = ShaderMaterial.new()
 	material.shader = FINISH
 	material.render_priority = Material.RENDER_PRIORITY_MIN
 	var sheet: MeshInstance3D = MeshInstance3D.new()

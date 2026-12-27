@@ -27,14 +27,23 @@ const FLOATING: Array[float] = [0.35, 0.65, 1.0, 1.3]
 const CHOOSE_TICKS: int = 20
 ## The window around the hero in what covers him, in meters.
 const OPEN: float = 2.5
+## Beyond this the haze of the finish has already closed, in meters, and nothing is drawn. Tall things go farther: they stand out of the haze.
+const SIGHT: float = 58.0
+const SIGHT_BY_HEIGHT: float = 4.5
+const FLAME_SIGHT: float = 50.0
+## Share of the color of the fog of the place that is left where the night closes.
+const HAZE: float = 0.5
 
 @export var environment: Environment
 @export var moon: DirectionalLight3D
 @export var world: Node3D
 @export var hero: Node3D
+@export var finish: NightFinish
+@export var sky: MeshInstance3D
 
 var _now: Dictionary = {}
 var _tween: Tween
+var _painting: ShaderMaterial
 var _rim: DirectionalLight3D
 var _fires: Array[OmniLight3D] = []
 var _shadowed: Array[OmniLight3D] = []
@@ -56,11 +65,29 @@ func _ready() -> void:
 	# The lamp over the hero washed the stones around him like a torch that nobody carries. Now only characters take it.
 	var lamp: OmniLight3D = hero.get_node_or_null(^"Glow") as OmniLight3D
 	if lamp != null:
-		lamp.light_energy = 2.3
+		lamp.light_energy = 3.6
 		lamp.light_cull_mask = 2
 		lamp.light_color = Color(0.86, 0.90, 1.0)
 	Settings.graphics_changed.connect(apply_quality)
 	apply_quality()
+	if finish.material != null:
+		_painting = sky.mesh.surface_get_material(0) as ShaderMaterial
+		for sheet: ShaderMaterial in [finish.material, _painting]:
+			sheet.set_shader_parameter(&"night", 1.0)
+		_hide_far.call_deferred()
+
+
+## What the night hides costs nothing.
+func _hide_far() -> void:
+	for node: Node in world.find_children("*", "MeshInstance3D", true, false):
+		var piece: MeshInstance3D = node as MeshInstance3D
+		var box: AABB = piece.global_transform * piece.get_aabb()
+		if piece.is_in_group(&"fires"):
+			piece.visibility_range_end = FLAME_SIGHT
+			piece.visibility_range_end_margin = 8.0
+			piece.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		elif piece.visibility_range_end == 0.0 and box.size.length() < 60.0:
+			piece.visibility_range_end = maxf(SIGHT, box.end.y * SIGHT_BY_HEIGHT) + box.size.length() * 0.5
 
 
 func _exit_tree() -> void:
@@ -85,6 +112,10 @@ func turn_to(mood: Dictionary, seconds: float) -> void:
 
 func _breathe() -> void:
 	environment.fog_light_color = _now["fog"]
+	if finish.material != null:
+		var fog: Color = (_now["fog"] as Color).lerp(Color(0.030, 0.040, 0.062), 0.45) * HAZE
+		for sheet: ShaderMaterial in [finish.material, _painting]:
+			sheet.set_shader_parameter(&"haze", Vector3(fog.r, fog.g, fog.b))
 	environment.ambient_light_color = _now["ambient"]
 	environment.ambient_light_energy = _now["power"]
 	environment.volumetric_fog_density = _now["mist"]
