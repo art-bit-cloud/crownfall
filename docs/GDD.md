@@ -525,6 +525,8 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 
 **Interface nova, etapa 1 (pedido do usuário em 25/12/2026, `Prompt_Opus_5.6_V2.md`):** o jogo abre em um menu na sala do trono, com o herói e a espada guardada: Continuar (só com partida salva), Novo jogo (pergunta antes de apagar) e Sair. A pausa tem Continuar, Inventário e Sair para o menu. Telas em `ui/screens/`, empilhadas por `ScreenStack`: Esc ou B fecha a de cima e o foco volta para onde estava. Tema em `ui/theme.tres`, gerado por `tools/make_theme.gd`; títulos em Gelasio. A partida é salva em `user://saves/hero.json` (pasta `rpg-acao` do usuário), com cópia anterior em `.bak`; arquivo estragado é guardado à parte e arquivo de versão mais nova não é tocado. Faltam classe, mundo, HUD, inventário novo, habilidades, configurações, vitória, baú e derrota.
 
+**Som (pedido do usuário em 27/12/2026):** um controle só, de 0 a 100, no menu principal e na pausa, começando em 40. Muda o volume geral (canal Master) e guarda em `options.cfg`; o equilíbrio entre música e efeitos não muda. 0 é silêncio, 100 é a mistura original e cada metade soa como metade (10 dB). Setas, direcional ou analógico mudam de 5 em 5; o mouse arrasta a barra.
+
 ## 12. Arquitetura
 
 ```text

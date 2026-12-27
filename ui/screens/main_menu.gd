@@ -53,6 +53,7 @@ func _ready() -> void:
 	box.add_child(_change)
 	_body = make_option(&"BODY_CHANGE", body_wanted.emit)
 	box.add_child(_body)
+	box.add_child(VolumeOption.new())
 	box.add_child(make_option(&"QUIT_SHORT", _ask_to_quit))
 
 

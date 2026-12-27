@@ -3,6 +3,10 @@ extends Node
 
 signal device_changed
 signal graphics_changed
+signal volume_changed
+
+## Decibels to sound twice as loud. With it, 50 sounds like half of 100.
+const TWICE_DB: float = 10.0
 
 var using_controller: bool = false
 ## Menus change at once, without fades.
@@ -16,6 +20,12 @@ var effects_power: float = 1.0
 var shows_effects: bool = true
 ## Share of the shake of the camera. Zero stands still.
 var shake: float = 1.0
+## Of the whole game, from 0 to 100. Music, blows and ambience keep their places in the mix.
+var volume: int = 40:
+	set(value):
+		volume = clampi(value, 0, 100)
+		_apply_volume()
+		volume_changed.emit()
 var file: String = "user://options.cfg"
 
 
@@ -26,6 +36,8 @@ func _ready() -> void:
 		effects_quality = clampi(int(saved.get_value("video", "effects", effects_quality)), 0, 3)
 		graphics_quality = clampi(int(saved.get_value("video", "graphics", graphics_quality)), 0, 3)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
+		volume = int(saved.get_value("audio", "volume", volume))
+	_apply_volume()
 
 
 func save() -> void:
@@ -33,7 +45,14 @@ func save() -> void:
 	saved.set_value("video", "effects", effects_quality)
 	saved.set_value("video", "graphics", graphics_quality)
 	saved.set_value("video", "shake", shake)
+	saved.set_value("audio", "volume", volume)
 	saved.save(file)
+
+
+func _apply_volume() -> void:
+	AudioServer.set_bus_mute(0, volume == 0)
+	if volume > 0:
+		AudioServer.set_bus_volume_db(0, TWICE_DB * log(volume / 100.0) / log(2.0))
 
 
 ## Share of the sparks and of the dust.
