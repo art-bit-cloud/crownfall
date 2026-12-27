@@ -822,6 +822,10 @@ damp={
 "type": "float",
 "value": 0.4
 }
+ink_width={
+"type": "float",
+"value": 1.8
+}
 
 [physics]
 
