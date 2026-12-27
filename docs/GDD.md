@@ -78,7 +78,7 @@ As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em 
 
 Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma e as asas não mudam atributos. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas. Tudo fica salvo.
 
-**Asas nas costas (pedido do dono em 27/12/2026):** a raiz fica presa ao tronco, entre as escápulas, e inclina com ele. `GearFit.rooms` diz a altura e a distância para cada armadura: a peça central afunda até 3 cm na placa (6 cm no Anjo Caído, que só encosta pela ponta). Com a espada guardada, as asas deslizam para trás e encostam na espada (`rest_room`). Na corrida com a espada no ombro, a asa direita se recolhe para a lâmina passar. `tools/wing_fit.gd` fotografa; `art/wing_fit.py` e `art/wing_seat.py` medem.
+**Asas nas costas (pedido do dono em 27/12/2026):** a raiz fica presa ao tronco, entre as escápulas, e inclina com ele. `GearFit.rooms` diz a altura e a distância para cada armadura: a peça central afunda até 3 cm na placa (6 cm no Anjo Caído, que só encosta pela ponta). Com a espada guardada, as asas deslizam para trás e encostam na espada (`rest_room`). Na corrida com a espada no ombro, a asa direita se recolhe para a lâmina passar. `tools/wing_fit.gd` fotografa; `art/wing_fit.py` e `art/wing_seat.py` medem. `tools/wings_square.gd` fotografa as seis classes na praça. Toda classe nova precisa de um encaixe (`GearFit`) em cada par de asas; sem ele as asas caem nos pés, e um teste acusa. Na esquiva em sombra do Algoz, as asas escurecem, somem e voltam com ele.
 
 ### Impacto (pedido do usuário em 26/12/2026)
 

@@ -163,6 +163,7 @@ func _physics_process(_delta: float) -> void:
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		if _flash_ticks == 0:
+			_cover_wings(null)
 			_set_overlay(_outline)
 
 
@@ -413,10 +414,19 @@ func _play_loop(clip: StringName, blend: float) -> void:
 		_animation.seek(fposmod(share, 1.0) * _animation.current_animation_length)
 
 
-func flash(color: Color, ticks: int = 5) -> void:
+## with_wings: what is on the back takes the color too, as when the whole hero melts in his shadow.
+func flash(color: Color, ticks: int = 5, with_wings: bool = false) -> void:
 	_flash.albedo_color = color
 	_flash_ticks = ticks
 	_set_overlay(_flash)
+	_cover_wings(_flash if with_wings else null)
+
+
+func _cover_wings(material: Material) -> void:
+	if _wings == null:
+		return
+	for mesh: Node in _wings.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = material
 
 
 ## Light of one color on the edges of the body. The flash of a blow hides it for a moment.

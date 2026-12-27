@@ -80,6 +80,14 @@ func test_every_class_changes_wings_while_playing() -> void:
 		await _close()
 
 
+## Without a place of his own, a class would carry them at his feet.
+func test_every_class_has_a_place_for_each_pair_of_wings() -> void:
+	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
+		for hero: HeroClass in Session.CLASSES:
+			var place: GearFit = pair.place_for(hero.id)
+			check(place.hero == hero.id and place.offset.y > 1.1 and place.offset.y < 1.6, "%s has no place on the back of %s" % [pair.id, hero.id])
+
+
 func test_wings_follow_the_trunk_and_give_room_to_the_sword() -> void:
 	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	tree.root.add_child(player)

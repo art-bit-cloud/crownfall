@@ -289,7 +289,7 @@ func _change_state(new_state: State) -> void:
 			visual.play(&"dodge", DODGE_TICKS, 0.03)
 			effects.play(&"dodge")
 			if hero.melts:
-				visual.flash(MELT_COLOR, MELT_GONE + 1)
+				visual.flash(MELT_COLOR, MELT_GONE + 1, true)
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
@@ -495,7 +495,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 ## The body sinks in its own shadow, the shadow runs, and he stands up at the end of the way.
 func _melt_tick() -> void:
 	if _state_ticks == MELT_BACK:
-		visual.flash(MELT_COLOR, MELT_UP - MELT_BACK + 2)
+		visual.flash(MELT_COLOR, MELT_UP - MELT_BACK + 2, true)
 		effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.4)
 		effects.shadow_puff(global_position, 8)
 	visual.visible = _state_ticks <= MELT_GONE or _state_ticks > MELT_BACK

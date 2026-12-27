@@ -50,7 +50,7 @@ def main():
             if not best:
                 continue
             now = min(best, key=lambda b: abs(b[1]))
-            print("SEAT %s %s gap now %.3f, best %.3f with up %.2f back %.3f" % (os.path.basename(path)[5:], moment, now[3], *min(best)[:3]), flush=True)
+            print("SEAT %s %s gap now %.3f (at this height back %.3f), best %.3f with up %.2f back %.3f" % (os.path.basename(path)[5:], moment, now[3], now[2], *min(best)[:3]), flush=True)
 
 
 if __name__ == "__main__":

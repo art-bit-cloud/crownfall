@@ -49,7 +49,8 @@ func _run() -> void:
 	_visual = player.get("visual")
 	_visual.take_look(BodyLook.make(StringName(words[2]), &"short" if words[3] == "helm" else StringName(words[3]), words[3] == "helm"))
 	_visual.wear(int(words[4]))
-	_visual.hold_gear(session.call("weapon_look", hero), hero.get("id"), 0, false)
+	if session.call("weapon_look", hero) != null:
+		_visual.hold_gear(session.call("weapon_look", hero), hero.get("id"), 0, false)
 	for pair: Resource in session.get("GEAR").get("gear"):
 		if String(pair.get("id")) == words[5]:
 			_visual.wear_wings(pair, hero.get("id"), false)
