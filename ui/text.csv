@@ -445,6 +445,7 @@ SKILL_CIRCLE,Círculo dos Mortos
 OPTION_EFFECTS,Efeitos: %s
 OPTION_GRAPHICS,Gráficos: %s
 OPTION_SHAKE,Tremor da câmera: %d%%
+OPTION_SOUND,Som
 QUALITY_0,Baixa
 QUALITY_1,Média
 QUALITY_2,Alta
