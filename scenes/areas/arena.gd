@@ -5,6 +5,8 @@ extends Node3D
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal player_fell
+## The hunt is over and the hero goes back to the square. Only with ends_in_square.
+signal hunt_ended(won: bool)
 signal boss_came(king: King)
 signal enemy_spoke(voice: String, line: StringName)
 signal place_changed(place: StringName, ambience: StringName)
@@ -35,6 +37,8 @@ const SAFE_RADIUS: float = 7.0
 const HALF_SIZE: float = 15.0
 
 @export var spawns_waves: bool = true
+## After a fall or after the boss the hunt ends, instead of going on by itself.
+@export var ends_in_square: bool = false
 
 var wave: int = 1
 
@@ -42,6 +46,10 @@ var _wait_ticks: int = 0
 var _respawn_ticks: int = 0
 var _is_fighting: bool = false
 var _start: Vector3
+var _end_ticks: int = 0
+## The hero is in another place: this one is hidden and stands still.
+var _is_away: bool = false
+var _hidden: Array[Node3D] = []
 
 @onready var player: Player = $Player
 @onready var director: EncounterDirector = $EncounterDirector
@@ -72,12 +80,32 @@ func start_at(number: int) -> void:
 	wave = maxi(number, 1)
 	spawns_waves = true
 	_is_fighting = false
+	_end_ticks = 0
 	_wait_ticks = FIRST_WAIT_TICKS
 	player.respawn(_start)
 
 
 func first_view() -> Vector3:
 	return Vector3.FORWARD
+
+
+## Hides the scenery and stops the packs while the hero is in the square. The hero and the effects go with him.
+func set_away(away: bool) -> void:
+	if away == _is_away:
+		return
+	_is_away = away
+	if not away:
+		for piece: Node3D in _hidden:
+			piece.show()
+		_hidden.clear()
+		return
+	spawns_waves = false
+	_clear_enemies()
+	for child: Node in get_children():
+		var piece: Node3D = child as Node3D
+		if piece != null and piece.visible and not piece in [player, effects, _enemies, _pickups]:
+			piece.hide()
+			_hidden.append(piece)
 
 
 ## What is on the ground goes to the player, so that leaving loses nothing.
@@ -92,10 +120,20 @@ func set_camera(camera: Camera3D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _is_away:
+		return
 	if _respawn_ticks > 0:
 		_respawn_ticks -= 1
 		if _respawn_ticks == 0:
-			_restart_wave()
+			if ends_in_square:
+				hunt_ended.emit(false)
+			else:
+				_restart_wave()
+		return
+	if _end_ticks > 0:
+		_end_ticks -= 1
+		if _end_ticks == 0:
+			hunt_ended.emit(true)
 		return
 	if not spawns_waves or _is_fighting:
 		return
@@ -248,6 +286,8 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
 		if not is_boss_wave(wave):
 			effects.play(&"wave_clear")
+		elif ends_in_square:
+			_end_ticks = BOSS_WAIT_TICKS
 		wave_cleared.emit(wave)
 		wave += 1
 		_attract_all.call_deferred()
@@ -286,18 +326,23 @@ func _attract_all() -> void:
 
 
 func _on_player_died() -> void:
+	_end_ticks = 0
 	_respawn_ticks = RESPAWN_TICKS
 	player_fell.emit()
 
 
 ## Dying costs time only: what is on the ground is collected and the same wave starts again.
 func _restart_wave() -> void:
+	_clear_enemies()
+	player.respawn(_start)
+	collect_all()
+	_is_fighting = false
+	_wait_ticks = FIRST_WAIT_TICKS
+
+
+func _clear_enemies() -> void:
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()
 	for shot: Node in get_tree().get_nodes_in_group(&"shots"):
 		shot.queue_free()
-	player.respawn(_start)
-	collect_all()
-	_is_fighting = false
-	_wait_ticks = FIRST_WAIT_TICKS
