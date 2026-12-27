@@ -1,11 +1,13 @@
 shader_type spatial;
 // Masonry made of blocks without images of their own: the texture comes from the three sides of the world.
 
+#include "night.gdshaderinc"
+
 uniform sampler2D map_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scale = 0.42;
-uniform float saturation = 0.4;
-uniform vec3 tint = vec3(0.86, 0.94, 1.06);
+uniform float saturation = 0.75;
+uniform vec3 tint = vec3(0.72, 0.72, 0.70);
 uniform float moss = 0.5;
 uniform bool uses_uv = false;
 
@@ -18,6 +20,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Trunks and posts open up in front of the hero. The walls push the camera instead.
+	if (uses_uv && !IN_SHADOW_PASS && covers_hero(place, CAMERA_POSITION_WORLD, screen_dots(FRAGCOORD.xy), 1.0, 0.8)) {
+		discard;
+	}
 	vec4 a;
 	vec4 b;
 	vec3 n = normalize(side);
@@ -35,7 +41,8 @@ void fragment() {
 	vec3 albedo = mix(vec3(grey), a.rgb, saturation) * tint;
 	float cover = moss * smoothstep(0.55, 0.95, n.y + (a.a - 0.5) * 0.4);
 	albedo = mix(albedo, vec3(0.155, 0.175, 0.125) * (0.4 + grey * 1.6), cover * 0.6);
-	ALBEDO = albedo;
+	float wet = soaked(place) * mix(0.55, 1.0, clamp(n.y, 0.0, 1.0));
+	ALBEDO = albedo * mix(1.0, 0.62, wet);
 	// The relief bends the normal of the surface along the world, enough for flat blocks.
 	vec2 slope = (b.xy * 2.0 - 1.0) * 0.8;
 	vec3 bent = n;
@@ -53,7 +60,7 @@ void fragment() {
 		}
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
-	ROUGHNESS = b.z;
+	ROUGHNESS = mix(max(b.z, 0.65), 0.40, wet * 0.8);
 	AO = b.w;
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.30, 0.5, wet);
 }

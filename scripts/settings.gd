@@ -2,12 +2,15 @@ extends Node
 ## Autoload. Knows the last device used, for prompts and aiming, and the options of this computer.
 
 signal device_changed
+signal graphics_changed
 
 var using_controller: bool = false
 ## Menus change at once, without fades.
 var reduced_motion: bool = false
 ## 0 low, 1 medium, 2 high, 3 ultra: how many pictures, sparks and lights at once.
 var effects_quality: int = 2
+## 0 low, 1 medium, 2 high, 3 ultra: mist, shadows of the fires and indirect light (Atmosphere).
+var graphics_quality: int = 2
 var effects_power: float = 1.0
 ## The test hall turns them off to show only the movement.
 var shows_effects: bool = true
@@ -21,12 +24,14 @@ func _ready() -> void:
 	var saved: ConfigFile = ConfigFile.new()
 	if saved.load(file) == OK:
 		effects_quality = clampi(int(saved.get_value("video", "effects", effects_quality)), 0, 3)
+		graphics_quality = clampi(int(saved.get_value("video", "graphics", graphics_quality)), 0, 3)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
 
 
 func save() -> void:
 	var saved: ConfigFile = ConfigFile.new()
 	saved.set_value("video", "effects", effects_quality)
+	saved.set_value("video", "graphics", graphics_quality)
 	saved.set_value("video", "shake", shake)
 	saved.save(file)
 

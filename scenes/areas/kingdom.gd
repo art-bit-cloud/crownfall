@@ -37,14 +37,24 @@ const CURTAINS: Array[Dictionary] = [
 	{"at": Vector3(0, 3, -30.4), "turn": 0.0, "width": 9.0, "after": 7, "locks": [7]},
 	{"at": Vector3(-22.6, 0, 0), "turn": 90.0, "width": 9.5, "after": 0, "locks": [8]},
 ]
+## The air of each kind of place. Atmosphere goes from one to the other.
+## fog: the far away; ambient and power: what reaches the shadows; mist: in the whole air; beams: moonlight that is seen in the mist;
+## rim: light on the outline of the characters; dust, ash and embers: what floats, from 0 to 1; damp: wet stains on stone and earth.
 const MOODS: Dictionary[StringName, Dictionary] = {
-	&"trail": {"fog": Color(0.051, 0.069, 0.087), "ambient": Color(0.46, 0.52, 0.60), "power": 0.62, "mist": 0.020, "moon": 1.35},
-	&"camp": {"fog": Color(0.075, 0.069, 0.069), "ambient": Color(0.54, 0.51, 0.52), "power": 0.66, "mist": 0.012, "moon": 1.35},
-	&"forest": {"fog": Color(0.039, 0.075, 0.072), "ambient": Color(0.42, 0.56, 0.54), "power": 0.62, "mist": 0.022, "moon": 1.3},
-	&"cemetery": {"fog": Color(0.060, 0.057, 0.099), "ambient": Color(0.50, 0.48, 0.66), "power": 0.66, "mist": 0.026, "moon": 1.4},
-	&"bridge": {"fog": Color(0.066, 0.078, 0.108), "ambient": Color(0.49, 0.53, 0.63), "power": 0.64, "mist": 0.016, "moon": 1.6},
-	&"court": {"fog": Color(0.069, 0.072, 0.084), "ambient": Color(0.53, 0.54, 0.60), "power": 0.62, "mist": 0.012, "moon": 1.6},
-	&"throne": {"fog": Color(0.057, 0.039, 0.045), "ambient": Color(0.52, 0.46, 0.51), "power": 0.56, "mist": 0.014, "moon": 1.25},
+	&"trail": {"fog": Color(0.030, 0.040, 0.060), "ambient": Color(0.42, 0.49, 0.62), "power": 0.86, "mist": 0.018, "moon": 1.9, "moon_color": Color(0.74, 0.84, 1.0),
+			"beams": 0.55, "rim": 1.4, "dust": 0.7, "ash": 0.0, "embers": 0.0, "damp": 0.55},
+	&"camp": {"fog": Color(0.046, 0.042, 0.044), "ambient": Color(0.50, 0.49, 0.53), "power": 0.56, "mist": 0.012, "moon": 1.35, "moon_color": Color(0.80, 0.87, 1.0),
+			"beams": 0.4, "rim": 1.1, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.35},
+	&"forest": {"fog": Color(0.024, 0.044, 0.041), "ambient": Color(0.44, 0.52, 0.51), "power": 0.7, "mist": 0.018, "moon": 1.8, "moon_color": Color(0.78, 0.89, 0.97),
+			"beams": 0.42, "rim": 1.4, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.85},
+	&"cemetery": {"fog": Color(0.034, 0.041, 0.066), "ambient": Color(0.48, 0.50, 0.59), "power": 0.68, "mist": 0.013, "moon": 1.9, "moon_color": Color(0.77, 0.85, 1.0),
+			"beams": 0.5, "rim": 1.4, "dust": 0.2, "ash": 0.9, "embers": 0.0, "damp": 0.6},
+	&"bridge": {"fog": Color(0.036, 0.046, 0.068), "ambient": Color(0.44, 0.50, 0.63), "power": 0.58, "mist": 0.012, "moon": 2.4, "moon_color": Color(0.74, 0.84, 1.0),
+			"beams": 0.45, "rim": 1.2, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.6},
+	&"court": {"fog": Color(0.040, 0.043, 0.054), "ambient": Color(0.47, 0.50, 0.58), "power": 0.58, "mist": 0.011, "moon": 1.8, "moon_color": Color(0.77, 0.85, 1.0),
+			"beams": 0.45, "rim": 1.2, "dust": 0.4, "ash": 0.15, "embers": 0.15, "damp": 1.0},
+	&"throne": {"fog": Color(0.042, 0.026, 0.030), "ambient": Color(0.53, 0.43, 0.48), "power": 0.56, "mist": 0.012, "moon": 1.25, "moon_color": Color(0.80, 0.79, 0.97),
+			"beams": 0.4, "rim": 1.2, "dust": 0.1, "ash": 0.35, "embers": 1.0, "damp": 0.5},
 }
 const MIST: Material = preload("res://assets/map/materials/mist.tres")
 const DOOR_DEPTH: float = 6.4
@@ -65,12 +75,10 @@ var _curtains: Array[Dictionary] = []
 var _doors: Array[Dictionary] = []
 var _flames: Array[OmniLight3D] = []
 var _flame_power: PackedFloat32Array = []
-var _mood: Tween
 var _time: float = 0.0
 var _chest_lap: int = -1
 
-@onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
-@onready var _moon: DirectionalLight3D = $Moon
+@onready var _air: Atmosphere = $Atmosphere
 @onready var _world: Node3D = $World
 
 
@@ -201,27 +209,9 @@ func _find_place() -> void:
 			if place != data["name"]:
 				var is_first: bool = place == &""
 				place = data["name"]
-				_change_mood(MOODS[data["mood"]], 0.0 if is_first else 2.5)
+				_air.turn_to(MOODS[data["mood"]], 0.0 if is_first else 2.5)
 				place_changed.emit(place, data["sound"])
 			return
-
-
-func _change_mood(mood: Dictionary, seconds: float) -> void:
-	if _mood != null:
-		_mood.kill()
-	if seconds == 0.0:
-		_environment.fog_light_color = mood["fog"]
-		_environment.ambient_light_color = mood["ambient"]
-		_environment.ambient_light_energy = mood["power"]
-		_environment.volumetric_fog_density = mood["mist"]
-		_moon.light_energy = mood["moon"]
-		return
-	_mood = create_tween().set_parallel()
-	_mood.tween_property(_environment, ^"fog_light_color", mood["fog"], seconds)
-	_mood.tween_property(_environment, ^"ambient_light_color", mood["ambient"], seconds)
-	_mood.tween_property(_environment, ^"ambient_light_energy", mood["power"], seconds)
-	_mood.tween_property(_environment, ^"volumetric_fog_density", mood["mist"], seconds)
-	_mood.tween_property(_moon, ^"light_energy", mood["moon"], seconds)
 
 
 func _surface_at(where: Vector3) -> StringName:

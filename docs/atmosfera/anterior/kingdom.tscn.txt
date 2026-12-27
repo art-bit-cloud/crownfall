@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/areas/kingdom.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/map/kingdom_world.scn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3"]
+[ext_resource type="Environment" path="res://scenes/areas/kingdom_environment.tres" id="4"]
+[ext_resource type="Script" path="res://scenes/enemies/encounter_director.gd" id="5"]
+[ext_resource type="Script" path="res://scenes/effects/effects.gd" id="6"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/sky.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/sky.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/moon.png" id="9"]
+[ext_resource type="Script" path="res://scenes/areas/night_finish.gd" id="77"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("7")
+shader_parameter/panorama = ExtResource("8")
+shader_parameter/moon = ExtResource("9")
+shader_parameter/moon_direction = Vector3(-0.60, 0.36, -0.72)
+shader_parameter/moon_radius = 0.105
+shader_parameter/turn = 0.79
+shader_parameter/brightness = 1.0
+
+[sub_resource type="SphereMesh" id="SkyMesh"]
+material = SubResource("SkyMat")
+radius = 420.0
+height = 840.0
+
+[node name="Kingdom" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("4")
+
+[node name="Finish" type="Node3D" parent="."]
+script = ExtResource("77")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-44, -140, 0)
+light_color = Color(0.80, 0.86, 1, 1)
+light_energy = 1.35
+light_volumetric_fog_energy = 0.8
+light_angular_distance = 0.7
+shadow_enabled = true
+shadow_blur = 1.4
+directional_shadow_mode = 1
+directional_shadow_max_distance = 55.0
+
+[node name="World" parent="." instance=ExtResource("2")]
+
+[node name="Sky" type="MeshInstance3D" parent="."]
+position = Vector3(-10, 0, -14)
+cast_shadow = 0
+extra_cull_margin = 500.0
+mesh = SubResource("SkyMesh")
+
+[node name="ThroneBeam" type="SpotLight3D" parent="."]
+position = Vector3(-45.5, 13, 0)
+rotation_degrees = Vector3(-54, 90, 0)
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 14.0
+light_volumetric_fog_energy = 5.0
+spot_range = 20.0
+spot_angle = 26.0
+spot_attenuation = 0.8
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="EncounterDirector" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="Player" parent="." instance=ExtResource("3")]
+position = Vector3(0.5, 0.1, 39)
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Pickups" type="Node3D" parent="."]

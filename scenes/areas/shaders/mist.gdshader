@@ -2,7 +2,7 @@ shader_type spatial;
 // Curtain of cold mist that closes the way during a fight. Soft where it touches things.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
-uniform vec3 color : source_color = vec3(0.20, 0.31, 0.36);
+uniform vec3 color : source_color = vec3(0.20, 0.25, 0.31);
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 
@@ -33,6 +33,6 @@ void fragment() {
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	float touch = clamp((VERTEX.z - behind.z / behind.w) / 0.8, 0.0, 1.0);
 	float near = smoothstep(0.6, 2.4, -VERTEX.z);
-	ALBEDO = color * (0.35 + smoke * 1.3);
-	ALPHA = clamp((smoke * 1.5 - 0.25) * body, 0.0, 0.85) * touch * near * strength;
+	ALBEDO = color * (0.20 + smoke * 1.15);
+	ALPHA = clamp((smoke * 1.5 - 0.25) * body, 0.0, 0.85) * touch * near * strength * smoothstep(0.0, 0.35, UV.y);
 }

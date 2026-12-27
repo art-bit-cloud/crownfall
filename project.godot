@@ -808,6 +808,21 @@ locale/fallback="pt_BR"
 3d_physics/layer_5="enemy_hurtbox"
 3d_physics/layer_7="camera"
 
+[shader_globals]
+
+hero_place={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+hero_open={
+"type": "float",
+"value": 0.0
+}
+damp={
+"type": "float",
+"value": 0.4
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

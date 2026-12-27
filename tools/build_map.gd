@@ -175,7 +175,8 @@ func _dress(piece: String, source: Material) -> Material:
 	if old.albedo_texture == null or old.emission_enabled:
 		return old
 	if old.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-		return _shader(title, "leaf", {"color_map": old.albedo_texture, "wind": 0.10, "saturation": 0.5, "tint": Vector3(0.72, 0.80, 0.86)})
+		return _shader(title, "leaf", {"color_map": old.albedo_texture, "wind": 0.10, "saturation": 0.5,
+				"tint": Vector3(0.40, 0.46, 0.37) if piece in ["fern_02", "shrub_02"] else Vector3(0.72, 0.80, 0.86)})
 	return _shader(title, "prop", {"color_map": old.albedo_texture, "normal_map": old.normal_texture, "orm_map": old.roughness_texture,
 			"saturation": look[0], "moss": look[1], "metal": look[2], "opens": piece not in SOLID_LOOK, "glow": 1.0 if piece == "wooden_lantern_01" else 0.0})
 

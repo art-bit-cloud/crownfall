@@ -1,26 +1,24 @@
 class_name NightFinish
 extends Node3D
-## The gothic look of the picture: two sheets in front of the camera, one for the grass and one for the rest.
-## They are drawn before anything transparent. "-- --plain" leaves them out, to compare.
+## The gothic finish of the picture: a sheet in front of the camera, drawn before anything transparent.
+## "-- --plain" leaves it out, to compare.
 
-const REST: Shader = preload("res://scenes/areas/shaders/gothic.gdshader")
-const GRASS: Shader = preload("res://scenes/areas/shaders/gothic_grass.gdshader")
+const FINISH: Shader = preload("res://scenes/areas/shaders/gothic.gdshader")
 
 
 func _ready() -> void:
 	_keep_solid.call_deferred()
 	if OS.get_cmdline_user_args().has("--plain"):
 		return
-	for shader: Shader in [REST, GRASS]:
-		var material: ShaderMaterial = ShaderMaterial.new()
-		material.shader = shader
-		material.render_priority = Material.RENDER_PRIORITY_MIN
-		var sheet: MeshInstance3D = MeshInstance3D.new()
-		sheet.mesh = QuadMesh.new()
-		sheet.material_override = material
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sheet.extra_cull_margin = 16000.0
-		add_child(sheet)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = FINISH
+	material.render_priority = Material.RENDER_PRIORITY_MIN
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+	sheet.mesh = QuadMesh.new()
+	sheet.material_override = material
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.extra_cull_margin = 16000.0
+	add_child(sheet)
 
 
 ## Pieces that fade with distance are drawn as transparent, after the finish, and would keep the old colors.

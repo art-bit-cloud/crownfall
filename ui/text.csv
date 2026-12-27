@@ -443,6 +443,7 @@ ITEM_STAFF_LEGENDARY_5,Aurora dos Enterrados
 ITEM_STAFF_LEGENDARY_5_STORY,"Para eles, o verde é a cor do amanhecer."
 SKILL_CIRCLE,Círculo dos Mortos
 OPTION_EFFECTS,Efeitos: %s
+OPTION_GRAPHICS,Gráficos: %s
 OPTION_SHAKE,Tremor da câmera: %d%%
 QUALITY_0,Baixa
 QUALITY_1,Média
