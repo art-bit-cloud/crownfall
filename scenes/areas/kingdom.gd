@@ -123,8 +123,20 @@ func _process(delta: float) -> void:
 		_flames[i].light_energy = _flame_power[i] * (1.0 + beat)
 
 
+## The air of the square takes the place of this one: there is only one in the world.
+func set_away(away: bool) -> void:
+	super(away)
+	if not away:
+		($WorldEnvironment as WorldEnvironment).environment = _environment
+		effects.surface_at = _surface_at
+	# The next place is announced and brings its own air and sound.
+	place = &""
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if _is_away:
+		return
 	# The trail only has enemies in the first lap.
 	if spawns_waves and wave > 1 and stage() == 1:
 		wave += 1
