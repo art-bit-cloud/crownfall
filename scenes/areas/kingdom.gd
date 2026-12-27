@@ -96,6 +96,10 @@ func _prepare() -> void:
 	bonfire.position = Vector3(0.0, 0.25, 0.0)
 	bonfire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	bonfire.emission_sphere_radius = 0.35
+	# It comes out of the dark little by little, after its halo.
+	bonfire.visibility_range_end = 50.0
+	bonfire.visibility_range_end_margin = 26.0
+	bonfire.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(bonfire)
 	player.visual.stepped.connect(_on_player_stepped)
 	effects.surface_at = _surface_at

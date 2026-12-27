@@ -18,7 +18,7 @@ vec3 close_in(vec3 color, vec2 uv, float depth, mat4 from_clip, mat4 from_view) 
 	float away = distance((from_view * vec4(at, 1.0)).xyz, hero_place);
 	float high = max(color.r, max(color.g, color.b));
 	// What a fire lights stays in sight from farther.
-	float warm = smoothstep(0.25, 0.65, (color.r - color.b) / max(high, 0.001));
+	float warm = smoothstep(0.25, 0.65, (color.r - color.b) / max(high, 0.001)) * (1.0 - smoothstep(26.0, 54.0, away));
 	float dark = smoothstep(dark_reach.x, dark_reach.y, away) * (1.0 - 0.75 * warm);
 	return mix(color * mix(1.0, dark_left, dark), haze,
 			max(smoothstep(haze_reach.x, haze_reach.y, away) * (1.0 - 0.6 * warm), smoothstep(haze_reach.y - 4.0, haze_reach.y + 16.0, away)));

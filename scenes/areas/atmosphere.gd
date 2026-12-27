@@ -5,6 +5,7 @@ extends Node3D
 ## The values of each place are in Kingdom.MOODS.
 
 const SHAFT_SHADER: Shader = preload("res://scenes/areas/shaders/moonbeam.gdshader")
+const GLOW_SHADER: Shader = preload("res://scenes/areas/shaders/fire_glow.gdshader")
 const MIST_SHADER: Shader = preload("res://scenes/areas/shaders/ground_mist.gdshader")
 ## Low mist: middle of the box, its size, the ground under it, its height and how thick it is.
 const LOW_MIST: Array[Dictionary] = [
@@ -30,7 +31,6 @@ const OPEN: float = 2.5
 ## Beyond this the haze of the finish has already closed, in meters, and nothing is drawn. Tall things go farther: they stand out of the haze.
 const SIGHT: float = 58.0
 const SIGHT_BY_HEIGHT: float = 4.5
-const FLAME_SIGHT: float = 50.0
 ## Share of the color of the fog of the place that is left where the night closes.
 const HAZE: float = 0.5
 
@@ -56,6 +56,7 @@ var _embers: GPUParticles3D
 
 func _ready() -> void:
 	_tune_fires()
+	_make_glows()
 	_make_low_mist()
 	_make_shafts()
 	_make_rim()
@@ -82,11 +83,7 @@ func _hide_far() -> void:
 	for node: Node in world.find_children("*", "MeshInstance3D", true, false):
 		var piece: MeshInstance3D = node as MeshInstance3D
 		var box: AABB = piece.global_transform * piece.get_aabb()
-		if piece.is_in_group(&"fires"):
-			piece.visibility_range_end = FLAME_SIGHT
-			piece.visibility_range_end_margin = 8.0
-			piece.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		elif piece.visibility_range_end == 0.0 and box.size.length() < 60.0:
+		if piece.visibility_range_end == 0.0 and box.size.length() < 60.0:
 			piece.visibility_range_end = maxf(SIGHT, box.end.y * SIGHT_BY_HEIGHT) + box.size.length() * 0.5
 
 
@@ -183,6 +180,26 @@ func _tune_fires() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"fires"):
 		if world.is_ancestor_of(node):
 			(node as Node3D).add_child(_sparks())
+
+
+## One soft halo for each fire, all in a single draw.
+func _make_glows() -> void:
+	var lights: Array[Node] = world.find_children("*", "OmniLight3D", true, false)
+	var halos: MultiMesh = MultiMesh.new()
+	halos.transform_format = MultiMesh.TRANSFORM_3D
+	halos.mesh = QuadMesh.new()
+	halos.instance_count = lights.size()
+	for i: int in lights.size():
+		var light: OmniLight3D = lights[i] as OmniLight3D
+		halos.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * light.omni_range * 0.75), light.global_position))
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = GLOW_SHADER
+	var glows: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	glows.multimesh = halos
+	glows.material_override = material
+	glows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glows.extra_cull_margin = 10.0
+	add_child(glows)
 
 
 func _make_low_mist() -> void:

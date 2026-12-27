@@ -28,7 +28,8 @@ func _ready() -> void:
 func _keep_solid() -> void:
 	for node: Node in get_parent().find_children("*", "GeometryInstance3D", true, false):
 		var piece: GeometryInstance3D = node as GeometryInstance3D
-		if piece.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF:
+		# Particles are transparent anyway.
+		if piece is CPUParticles3D or piece.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF:
 			continue
 		piece.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		if piece is MultiMeshInstance3D:
