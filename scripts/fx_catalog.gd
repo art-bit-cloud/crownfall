@@ -1,6 +1,6 @@
 class_name FxCatalog
 extends RefCounted
-## The sheets of the five classes: seconds, repeats, lies on the ground, size in metres.
+## The sheets of the classes: seconds, repeats, lies on the ground, size in metres.
 
 const FOLDER: String = "res://assets/fx/%s/%s.png"
 const SHEETS: Dictionary[StringName, Dictionary] = {
@@ -84,4 +84,24 @@ const SHEETS: Dictionary[StringName, Dictionary] = {
 		&"debuff": [0.91, false, false, 1.7],
 		&"death": [1.15, false, false, 2.5],
 	},
+	&"algoz": {
+		&"attack_1": [0.28, false, false, 1.8],
+		&"attack_2": [0.29, false, false, 2.0],
+		&"attack_3": [0.36, false, false, 2.3],
+		&"attack_4": [0.39, false, false, 2.4],
+		&"spin": [0.65, false, true, 4.8],
+		&"skill_2": [0.6, false, false, 3.0],
+		&"skill_3": [0.81, false, false, 3.6],
+		&"skill_4": [0.55, false, false, 2.9],
+		&"ultimate": [1.3, false, true, 6.4],
+		&"aura": [2, true, true, 2.2],
+		&"dodge": [0.36, false, false, 2.0],
+		&"buff": [1.6, true, false, 2.2],
+		&"debuff": [0.91, false, true, 1.7],
+		&"death": [1.15, false, false, 2.5],
+	},
 }
+
+
+static func path_of(hero: StringName, sheet: StringName) -> String:
+	return FOLDER % [hero, sheet]

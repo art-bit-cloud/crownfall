@@ -13,6 +13,7 @@ Todas: parado em combate, parado relaxado, andar e correr (nas duas posturas), f
 | Ninja | corte direito, corte esquerdo, cruzado, abertura e passo em X |
 | Ceifador | meia-lua direita, meia-lua esquerda, colheita e giro das foices |
 | Necromante | orbe, alma, selo, espiral e Círculo dos Mortos |
+| Algoz | cruzado, gancho por baixo, chute frontal, direto pesado; Passo Ausente, Portões Abertos, Ida e Volta e Sentença |
 
 ## Efeitos (70)
 
@@ -23,3 +24,4 @@ Todas: parado em combate, parado relaxado, andar e correr (nas duas posturas), f
 | Ninja | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
 | Ceifador | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
 | Necromante | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
+| Algoz | attack_1, attack_2, attack_3, attack_4, spin, skill_2, ultimate, aura, dodge, buff, debuff, death (sombra e cinza, feitas com `art/shadow_fx.py`) | skill_3, skill_4 |

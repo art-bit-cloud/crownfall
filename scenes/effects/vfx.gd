@@ -24,6 +24,7 @@ const CRACK_SECONDS: float = 2.6
 
 static var _flame_mesh: QuadMesh
 static var _smoke_mesh: QuadMesh
+static var _shadow_mesh: QuadMesh
 
 
 ## The trail has the reach and the angle of the blow. Two blades make a full turn.
@@ -217,6 +218,21 @@ static func smoke(amount: int, seconds: float, size: float, color: Color) -> CPU
 	growth.add_point(Vector2(1.0, 1.0))
 	puffs.scale_amount_curve = growth
 	return puffs
+
+
+## Black smoke. It is drawn before the warnings of the ground, which stay on top.
+static func shadow_smoke(amount: int, seconds: float, size: float) -> CPUParticles3D:
+	if _shadow_mesh == null:
+		_shadow_mesh = _particle_mesh(SMOKE, false)
+		_shadow_mesh.material.render_priority = -1
+	var puffs: CPUParticles3D = smoke(amount, seconds, size, Color(0.010, 0.010, 0.016, 0.88))
+	puffs.mesh = _shadow_mesh
+	puffs.emission_sphere_radius = 0.35 * size
+	return puffs
+
+
+func shadow_puff(where: Vector3, amount: int) -> void:
+	_once(shadow_smoke(amount, 0.6, 1.1), where + Vector3.UP * 0.4)
 
 
 ## Fan on the ground plane, centered on -Z.

@@ -173,3 +173,22 @@ fall = strokes([([(0.5, 0.70), (0.5 + dx * 0.7, 0.70 + dy * 0.6), (0.5 + dx, 0.7
                 for dx, dy in ((-0.47, 0.02), (-0.40, 0.20), (-0.14, 0.27), (0.16, 0.27), (0.40, 0.20), (0.47, 0.02))]
                + [([(x, 0.02), (x, 0.16), (x, 0.34)], 0.02, 0.6, 3) for x in (0.18, 0.34, 0.5, 0.66, 0.82)], 9)
 save("crown_fall", over(fall, crown))
+
+# Algoz. Passo Ausente: the runner that is only wind behind
+ALGOZ = "assets/models/algoz.glb"
+gone = tone(shot(scene(ALGOZ, "run", 17), (-1, 0.35, -0.05), roll=-6, zoom=1.2, shift=(-0.12, 0.0)), 1.15, 0.9)
+gone[:, :, 3] *= np.clip((np.arange(SIZE) / SIZE - 0.30) * 3.2, 0, 1)
+save("absent", over(strokes([([(0.0, y), (0.24, y - 0.03), (0.58, y)], 0.05, 0.75, 8) for y in (0.22, 0.36, 0.50, 0.64, 0.78)], 11), gone))
+
+# Portoes Abertos: a fist to each side
+save("gates", over(strokes([(arc(0.5, 0.40, 0.44, 200, 340, 0.55), 0.05, 0.6, 8), ([(0.02, 0.20), (0.02, 0.34), (0.02, 0.5)], 0.03, 0.8, 4), ([(0.98, 0.20), (0.98, 0.34), (0.98, 0.5)], 0.03, 0.8, 4)], 12),
+                   tone(shot(scene(ALGOZ, "skill_2", 10), (0.55, -1, -0.05), zoom=1.05), 1.15, 0.9)))
+
+# Ida e Volta: two ways, one body in the middle
+save("return", strokes([(arc(0.5, 0.42, 0.40, 185, 350, 0.55), 0.10, 0.9, 20), ([(0.76, 0.24), (0.90, 0.40), (0.97, 0.22)], 0.05, 0.9, 7),
+                        (arc(0.5, 0.58, 0.40, 5, 170, 0.55), 0.10, 0.7, 20), ([(0.24, 0.76), (0.10, 0.60), (0.03, 0.78)], 0.05, 0.75, 7)], 13))
+
+# Sentenca: one fist from above on the broken ground
+save("sentence", over(strokes([([(0.5, 0.80), (0.5 + dx * 0.6, 0.80 + dy * 0.6), (0.5 + dx, 0.80 + dy)], 0.03, 0.8, 4) for dx, dy in ((-0.47, 0.0), (-0.38, 0.14), (-0.12, 0.18), (0.18, 0.18), (0.40, 0.13), (0.47, 0.0))]
+                              + [([(x, 0.0), (x, 0.18), (x, 0.40)], 0.025, 0.7, 4) for x in (0.24, 0.40, 0.60, 0.76)], 14),
+                      tone(shot(scene(ALGOZ, "skill_4", 24), (0.8, -1, -0.12), zoom=1.12, shift=(0, -0.04)), 1.15, 0.9)))

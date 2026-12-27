@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_cross.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_rise.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_kick.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_heavy.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_absent.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_gates.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_return.tres" id="a6"]
+[ext_resource type="Resource" path="res://data/attacks/algoz_sentence.tres" id="a7"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/absent.png" id="i0"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/gates.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/return.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/sentence.png" id="i3"]
+
+[resource]
+script = ExtResource("1")
+id = &"algoz"
+name_key = &"CLASS_ALGOZ"
+about_key = &"CLASS_ALGOZ_ABOUT"
+model_path = "res://assets/models/algoz.glb"
+combo = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+skill = ExtResource("a4")
+skill_icon = ExtResource("i0")
+skill_key = &"SKILL_ABSENT"
+skill_pace = 0.0
+more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
+more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
+more_keys = Array[StringName]([&"SKILL_GATES", &"SKILL_RETURN", &"SKILL_SENTENCE"])
+has_plain_look = true
+shows_weapon = false
+weapon_word = "GAUNTLET"
+drop_path = "res://assets/models/gauntlet.glb"
+trail_color = Color(0.3, 0.32, 0.4, 1)
+melts = true
+marks = PackedInt32Array(5, 3, 2)

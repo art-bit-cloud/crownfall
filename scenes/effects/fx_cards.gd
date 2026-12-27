@@ -4,15 +4,18 @@ extends Node3D
 ## of a class are read when somebody becomes it, so nothing is loaded in the middle of a fight.
 
 const SHADER: Shader = preload("res://scenes/effects/fx_card.gdshader")
+## Smoke that darkens instead of light. It is drawn before the warnings of the ground, which stay on top.
+const SHADOW: Shader = preload("res://scenes/effects/fx_shadow.gdshader")
+const DARK: Array[StringName] = [&"algoz"]
 ## Cards at the same time, by quality.
 const LIMITS: Array[int] = [8, 16, 32, 48]
 ## From this distance to the camera on, only half of the size; twice as far, nothing.
 const FAR: Array[float] = [12.0, 18.0, 26.0, 40.0]
 ## Steel for the warrior: the plain orange of the sheets is the color of danger.
-const TINTS: Dictionary[StringName, Color] = {&"warrior": Color(0.78, 0.86, 0.98)}
+const TINTS: Dictionary[StringName, Color] = {&"warrior": Color(0.78, 0.86, 0.98), &"algoz": Color(0.72, 0.72, 0.80)}
 const LIGHTS: Dictionary[StringName, Color] = {
 	&"warrior": Color(1.0, 0.80, 0.62), &"fighter": Color(1.0, 0.78, 0.35), &"ninja": Color(0.9, 0.10, 0.16),
-	&"reaper": Color(0.55, 0.25, 1.0), &"necromancer": Color(0.25, 1.0, 0.55),
+	&"reaper": Color(0.55, 0.25, 1.0), &"necromancer": Color(0.25, 1.0, 0.55), &"algoz": Color(0.42, 0.46, 0.62),
 }
 const LAMPS: Array[int] = [0, 1, 2, 3]
 
@@ -60,13 +63,13 @@ func _ready() -> void:
 func prepare(hero: StringName) -> void:
 	var wanted: Dictionary[String, Texture2D] = {}
 	for sheet: StringName in FxCatalog.SHEETS.get(hero, {}):
-		var path: String = FxCatalog.FOLDER % [hero, sheet]
+		var path: String = FxCatalog.path_of(hero, sheet)
 		wanted[path] = _sheets[path] if _sheets.has(path) else load(path) as Texture2D
 	_sheets = wanted
 
 
 func is_ready_for(hero: StringName, sheet: StringName) -> bool:
-	return _sheets.has(FxCatalog.FOLDER % [hero, sheet])
+	return _sheets.has(FxCatalog.path_of(hero, sheet))
 
 
 func count() -> int:
@@ -75,7 +78,7 @@ func count() -> int:
 
 ## Shows a sheet. Size in metres, zero for its own. It may follow a node.
 func show_card(hero: StringName, sheet: StringName, where: Vector3, size: float = 0.0, yaw: float = 0.0, follows: Node3D = null, seconds: float = 0.0) -> Card:
-	var path: String = FxCatalog.FOLDER % [hero, sheet]
+	var path: String = FxCatalog.path_of(hero, sheet)
 	if not Settings.shows_effects or not _sheets.has(path):
 		return null
 	var info: Array = FxCatalog.SHEETS[hero][sheet]
@@ -95,6 +98,8 @@ func show_card(hero: StringName, sheet: StringName, where: Vector3, size: float 
 	card.follows = follows
 	card.offset = where - follows.global_position if follows != null else Vector3.ZERO
 	card.turn = 0.7 if is_flat else 0.0
+	card.material.shader = SHADOW if hero in DARK else SHADER
+	card.material.render_priority = -1 if hero in DARK else 0
 	card.material.set_shader_parameter(&"sheet", _sheets[path])
 	card.material.set_shader_parameter(&"faces", not is_flat)
 	card.material.set_shader_parameter(&"share", 0.0)
