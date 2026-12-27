@@ -75,6 +75,8 @@ As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em 
 
 Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma e as asas não mudam atributos. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas. Tudo fica salvo.
 
+**Asas nas costas (pedido do dono em 27/12/2026):** a raiz fica presa ao tronco, entre as escápulas, e inclina com ele. `GearFit.rooms` diz quanto ela recua para cada armadura, cabelo e elmo; vale o maior. Com a espada guardada, as asas deslizam para trás e encostam na espada (`rest_room`). Na corrida com a espada no ombro, a asa direita se recolhe para a lâmina passar. `tools/wing_fit.gd` fotografa e `art/wing_fit.py` mede.
+
 ### Impacto (pedido do usuário em 26/12/2026)
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.

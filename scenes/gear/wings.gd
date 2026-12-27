@@ -10,9 +10,16 @@ const TIP_DAMPING: float = 7.0
 ## Size while the hero rolls: nothing crosses the ground.
 const FOLDED: float = 0.22
 
+## How far each wing is swept back when nothing moves: the shoulders and the hair stay free.
+const SWEEP: float = 0.42
+
+## Turn that the right wing adds, back and up, while the weapon lies on that shoulder.
+const ASIDE: Vector2 = Vector2(0.8, 0.0)
+
 ## Set by the body in each frame.
 var is_folded: bool = false
 var is_busy: bool = false
+var is_shouldered: bool = false
 
 var _skeleton: Skeleton3D
 var _bones: Dictionary[StringName, int] = {}
@@ -21,10 +28,11 @@ var _size: float = 1.0
 var _before: Vector3
 var _speed: Vector3
 ## Back and up, for the base and for the points.
-var _angle: Vector2 = Vector2(0.25, 0.0)
+var _angle: Vector2 = Vector2(SWEEP, 0.0)
 var _pace: Vector2
-var _tip: Vector2 = Vector2(0.25, 0.0)
+var _tip: Vector2 = Vector2(SWEEP, 0.0)
 var _tip_pace: Vector2
+var _aside: float = 0.0
 
 
 func setup(model: Node3D) -> void:
@@ -51,11 +59,11 @@ func _process(delta: float) -> void:
 	var local: Vector3 = global_basis.orthonormalized().inverse() * _speed
 	var run: float = clampf(-local.z / 6.0, -0.4, 1.2)
 	var breath: float = sin(_time * 1.7)
-	var goal: Vector2 = Vector2(0.22 + 0.05 * breath + 0.42 * maxf(run, 0.0), 0.03 + 0.045 * sin(_time * 1.7 - 0.6) - 0.012 * local.y)
+	var goal: Vector2 = Vector2(SWEEP + 0.05 * breath + 0.3 * maxf(run, 0.0), 0.03 + 0.045 * sin(_time * 1.7 - 0.6) - 0.012 * local.y)
 	if absf(run) > 0.3:
 		goal += Vector2(0.05, 0.05) * sin(_time * 9.0)
 	if is_busy:
-		goal.x = maxf(goal.x, 0.62)
+		goal.x = maxf(goal.x, 0.66)
 	if is_folded:
 		goal = Vector2(1.25, -0.1)
 	_pace += ((goal - _angle) * STIFFNESS - _pace * DAMPING) * step
@@ -65,9 +73,13 @@ func _process(delta: float) -> void:
 	var late: Vector2 = (_tip - _angle).clampf(-0.5, 0.5)
 	_size = lerpf(_size, FOLDED if is_folded else 1.0, 1.0 - exp((-26.0 if is_folded else -9.0) * step))
 	scale = Vector3.ONE * _size
+	# Small as they are in the roll, they lie on the back.
+	position.z = -0.06 * (1.0 - _size)
+	_aside = lerpf(_aside, 1.0 if is_shouldered else 0.0, 1.0 - exp(-14.0 * step))
 	for side: StringName in [&"r", &"l"]:
 		var sign: float = 1.0 if side == &"r" else -1.0
-		_turn("wing_" + side, _angle.x * sign, _angle.y * sign)
+		var base: Vector2 = _angle + (ASIDE * _aside if side == &"r" else Vector2.ZERO)
+		_turn("wing_" + side, base.x * sign, base.y * sign)
 		_turn("high_" + side, (late.x * 0.9 + 0.04 * breath) * sign, late.y * 0.8 * sign)
 		_turn("low_" + side, (late.x * 1.2 + 0.05 * sin(_time * 1.7 - 1.2)) * sign, late.y * sign)
 
