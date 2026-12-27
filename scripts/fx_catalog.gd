@@ -3,8 +3,6 @@ extends RefCounted
 ## The sheets of the classes: seconds, repeats, lies on the ground, size in metres.
 
 const FOLDER: String = "res://assets/fx/%s/%s.png"
-## Classes that paint the sheets of another one with their own color.
-const BORROWS: Dictionary[StringName, StringName] = {&"algoz": &"fighter"}
 const SHEETS: Dictionary[StringName, Dictionary] = {
 	&"warrior": {
 		&"attack_1": [0.28, false, false, 1.8],
@@ -106,4 +104,4 @@ const SHEETS: Dictionary[StringName, Dictionary] = {
 
 
 static func path_of(hero: StringName, sheet: StringName) -> String:
-	return FOLDER % [BORROWS.get(hero, hero), sheet]
+	return FOLDER % [hero, sheet]

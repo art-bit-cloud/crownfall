@@ -24,4 +24,4 @@ Todas: parado em combate, parado relaxado, andar e correr (nas duas posturas), f
 | Ninja | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
 | Ceifador | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
 | Necromante | attack_1, attack_2, attack_3, attack_4, spin, skill_2, aura, dodge, buff, debuff, death | skill_3, skill_4, ultimate |
-| Algoz | usa as folhas do Lutador até ter as próprias (`BORROWS` em `scripts/fx_catalog.gd`) | |
+| Algoz | attack_1, attack_2, attack_3, attack_4, spin, skill_2, ultimate, aura, dodge, buff, debuff, death (sombra e cinza, feitas com `art/shadow_fx.py`) | skill_3, skill_4 |

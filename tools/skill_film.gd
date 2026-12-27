@@ -1,6 +1,7 @@
 extends SceneTree
 ## Films the four abilities of a class against enemies, through the camera of the game (left) and from the side (right).
 ## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2] [combo]
+## dodge: the dodge to the side and through an enemy.
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
@@ -136,6 +137,8 @@ func _run() -> void:
 	await _go(40)
 	if OS.get_cmdline_user_args().has("combo"):
 		await _combo(stills)
+	if OS.get_cmdline_user_args().has("dodge"):
+		await _dodges(stills)
 	var skills: Array = _hero.get("hero").call("skills")
 	for i: int in skills.size():
 		if only != -2 and i != only:
@@ -154,6 +157,22 @@ func _run() -> void:
 			_every = 0
 			await _go(30)
 	quit()
+
+
+func _dodges(stills: bool) -> void:
+	_label.text = "Esquiva"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _enemies(1, 2.4)
+		_part("d%s" % "ab"[turn], 3, stills)
+		await _go(40)
+		Input.action_press(&"move_right" if turn == 0 else &"move_forward")
+		await _tap(&"dodge")
+		await _go(27)
+		Input.action_release(&"move_right")
+		Input.action_release(&"move_forward")
+		_every = 0
+		await _go(60)
 
 
 func _combo(stills: bool) -> void:

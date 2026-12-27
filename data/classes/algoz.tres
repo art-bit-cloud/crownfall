@@ -33,5 +33,6 @@ has_plain_look = true
 shows_weapon = false
 weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"
-trail_color = Color(0.72, 0.80, 1, 1)
+trail_color = Color(0.3, 0.32, 0.4, 1)
+melts = true
 marks = PackedInt32Array(5, 3, 2)

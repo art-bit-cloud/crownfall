@@ -246,3 +246,30 @@ func test_the_last_ability_of_the_algoz_hits_all_around() -> void:
 	await wait_ticks(20)
 	check(ahead.health.health < 100000 and behind.health.health < 100000, "both take it")
 	await _close()
+
+
+func test_the_dodge_of_the_algoz_is_a_shadow_with_the_same_rules() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	var from: Vector3 = player.global_position
+	await _press(&"dodge")
+	await wait_ticks(9)
+	check(player.state == Player.State.DODGE and not player.visual.visible, "in the ground on the way")
+	check(player.is_invulnerable(), "and safe")
+	await wait_ticks(10)
+	check(not player.is_invulnerable() and player.visual.visible, "seen again when it may be hit")
+	var way: float = Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+	check_near(way, Player.DODGE_DISTANCE, 0.15, "the whole way of a dodge")
+	await wait_ticks(12)
+	check(player.state == Player.State.MOVE and is_zero_approx(player.visual.position.y), "on his feet")
+	await _close()
+
+
+func test_who_is_stopped_in_the_ground_stands_up() -> void:
+	await _open(_class(&"algoz"))
+	var player: Player = _arena.player
+	await _press(&"dodge")
+	await wait_ticks(9)
+	player.call(&"_change_state", Player.State.KNOCKDOWN)
+	check(player.visual.visible and is_zero_approx(player.visual.position.y), "back above the ground")
+	await _close()

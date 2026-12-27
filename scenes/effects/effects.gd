@@ -268,8 +268,24 @@ func quake(where: Vector3, radius: float, sound: StringName = &"", color: Color 
 		_vfx.dust(floor_place + out * radius * 0.5, out, 3, 1.5)
 
 
-## Soft puffs kicked up by the feet and by the shoulder in the roll.
-## A bolt of the storm, for some moments. It is only light: the blow is of who called it.
+## The shadow of somebody who is not there: black smoke that runs along the ground with him.
+func shadow_run(who: Node3D, seconds: float) -> void:
+	var smoke: CPUParticles3D = Vfx.shadow_smoke(Settings.amount(34), 0.42, 1.0)
+	smoke.local_coords = false
+	smoke.position = Vector3.UP * 0.35
+	who.add_child(smoke)
+	var tween: Tween = smoke.create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_callback(func() -> void: smoke.emitting = false)
+	tween.tween_interval(0.6)
+	tween.tween_callback(smoke.queue_free)
+
+
+func shadow_puff(where: Vector3, amount: int) -> void:
+	_vfx.shadow_puff(where, Settings.amount(amount))
+
+
+## A black bolt with a pale edge, for some moments. It is only a picture: the blow is of who called it.
 func thunder(where: Vector3, color: Color) -> void:
 	var drawn: ImmediateMesh = ImmediateMesh.new()
 	var glow_paint: StandardMaterial3D = StandardMaterial3D.new()
@@ -277,7 +293,14 @@ func thunder(where: Vector3, color: Color) -> void:
 	glow_paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glow_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glow_paint.disable_fog = true
-	glow_paint.albedo_color = color * 1.6
+	glow_paint.albedo_color = color * 2.2
+	var ink: StandardMaterial3D = StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.disable_fog = true
+	ink.render_priority = 1
+	ink.albedo_color = Color(0.006, 0.006, 0.012)
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	var side: Vector3 = eye.global_basis.x if eye != null else Vector3.RIGHT
 	for branch: int in 4:
@@ -285,31 +308,36 @@ func thunder(where: Vector3, color: Color) -> void:
 		var steps: int = 5 if branch > 0 else 12
 		var wide: float = 0.035 if branch > 0 else 0.10
 		var lean: float = randf_range(-0.9, 0.9) if branch > 0 else 0.0
-		drawn.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, glow_paint)
+		var points: Array[Vector3] = []
 		for i: int in steps:
-			var thin: float = wide * (1.0 - float(i) / steps * 0.6)
-			drawn.surface_add_vertex(at - side * thin)
-			drawn.surface_add_vertex(at + side * thin)
+			points.append(at)
 			at += Vector3.UP * randf_range(0.8, 1.5) + side * (randf_range(-0.7, 0.7) + lean)
-		drawn.surface_end()
+		for paint: StandardMaterial3D in [glow_paint, ink]:
+			drawn.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, paint)
+			for i: int in steps:
+				var thin: float = wide * (1.0 - float(i) / steps * 0.6) * (0.8 if paint == ink else 1.25)
+				drawn.surface_add_vertex(points[i] - side * thin)
+				drawn.surface_add_vertex(points[i] + side * thin)
+			drawn.surface_end()
 	var bolt_mesh: MeshInstance3D = MeshInstance3D.new()
 	bolt_mesh.mesh = drawn
 	bolt_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bolt_mesh)
 	var lamp: OmniLight3D = OmniLight3D.new()
 	lamp.light_color = color
-	lamp.light_energy = 7.0
+	lamp.light_energy = 4.0
 	lamp.omni_range = 16.0
 	add_child(lamp)
 	lamp.global_position = where + Vector3.UP * 3.0
 	var tween: Tween = lamp.create_tween()
 	tween.tween_property(lamp, ^"light_energy", 1.0, 0.07)
-	tween.tween_property(lamp, ^"light_energy", 5.0, 0.03)
+	tween.tween_property(lamp, ^"light_energy", 3.0, 0.03)
 	tween.tween_callback(bolt_mesh.queue_free)
 	tween.tween_property(lamp, ^"light_energy", 0.0, 0.25)
 	tween.tween_callback(lamp.queue_free)
 
 
+## Soft puffs kicked up by the feet and by the shoulder in the roll.
 func dust(where: Vector3, direction: Vector3, amount: int) -> void:
 	_vfx.dust(where, direction, amount)
 

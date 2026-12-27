@@ -19,6 +19,12 @@ const DODGE_PUSH: float = 1.42
 ## From this tick the hero is on his feet: an attack may come out.
 const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
+## Who melts is in the ground from the first to the second of these ticks, and stands again at the third.
+const MELT_GONE: int = 5
+const MELT_BACK: int = 16
+const MELT_UP: int = 22
+const MELT_DEPTH: float = 2.1
+const MELT_COLOR: Color = Color(0.008, 0.008, 0.014, 0.94)
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 ## Share of the brakes that is left while falling back.
@@ -170,10 +176,12 @@ func _physics_process(delta: float) -> void:
 			_attack_tick(direction, delta)
 		State.DODGE:
 			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
-			if _state_ticks == DODGE_LAND:
+			if hero.melts:
+				_melt_tick()
+			elif _state_ticks == DODGE_LAND:
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
-				velocity = _direction * speed
+				velocity = Vector3.ZERO if hero.melts else _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
@@ -273,8 +281,14 @@ func _change_state(new_state: State) -> void:
 			_dodge_cooldown = DODGE_COOLDOWN
 			visual.play(&"dodge", DODGE_TICKS, 0.03)
 			effects.play(&"dodge")
-			effects.dust(global_position, -_direction, 10)
-			effects.card(hero.id, &"dodge", global_position + Vector3.UP * 0.9, 1.8)
+			if hero.melts:
+				visual.flash(MELT_COLOR, MELT_GONE + 1)
+				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
+				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
+				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			else:
+				effects.dust(global_position, -_direction, 10)
+				effects.card(hero.id, &"dodge", global_position + Vector3.UP * 0.9, 1.8)
 		State.ATTACK:
 			_state_ticks = 1
 			_arm_now()
@@ -471,6 +485,17 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_change_state(State.MOVE)
 
 
+## The body sinks in its own shadow, the shadow runs, and he stands up at the end of the way.
+func _melt_tick() -> void:
+	if _state_ticks == MELT_BACK:
+		visual.flash(MELT_COLOR, MELT_UP - MELT_BACK + 2)
+		effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.4)
+		effects.shadow_puff(global_position, 8)
+	visual.visible = _state_ticks <= MELT_GONE or _state_ticks > MELT_BACK
+	var deep: float = smoothstep(0.0, MELT_GONE, _state_ticks) - smoothstep(MELT_BACK, MELT_UP, _state_ticks)
+	visual.position.y = -MELT_DEPTH * deep
+
+
 ## Gone, he crosses to the other side of the target. The camera goes along, so the way is smooth.
 func _vanish_tick() -> void:
 	if _state_ticks == _attack.vanish_from:
@@ -497,6 +522,9 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
+	if hero.melts and state == State.DODGE:
+		visual.visible = true
+		visual.position.y = 0.0
 	if not _is_gone:
 		return
 	_is_gone = false
@@ -507,7 +535,7 @@ func _show_again() -> void:
 func _leave_shadow() -> void:
 	effects.play(&"dodge")
 	effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.6)
-	effects.dust(global_position, -_direction, 12)
+	effects.shadow_puff(global_position, 10)
 
 
 ## The place on the other side, the near side when a wall or a hole is there, or where he already is.
@@ -739,6 +767,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 
 ## Meters done by the roll at the end of a tick.
 func _dodge_path(tick: int) -> float:
+	if hero.melts:
+		return DODGE_DISTANCE * smoothstep(MELT_GONE - 2, DODGE_SAFE_TICKS, tick)
 	var share: float = float(tick) / DODGE_TICKS
 	return DODGE_DISTANCE * share * (DODGE_PUSH + (1.0 - DODGE_PUSH) * share)
 
