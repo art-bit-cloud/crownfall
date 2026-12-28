@@ -151,6 +151,8 @@ func _process(delta: float) -> void:
 		_flames[i].light_energy = _power[i] * (1.0 + beat)
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if eye != null:
+		var call_light: Light3D = $FireFar
+		call_light.light_energy *= smoothstep(9.0, 17.0, eye.global_position.distance_to(call_light.global_position))
 		var middle: Vector3 = eye.global_position - eye.global_basis.z * 9.0
 		for what: GPUParticles3D in _floating:
 			what.global_position = middle

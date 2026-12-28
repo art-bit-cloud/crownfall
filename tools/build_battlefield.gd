@@ -366,6 +366,8 @@ func _smithy() -> void:
 	var back: OmniLight3D = _light(oven.transform * Vector3(0.0, 0.7, 2.3), 5.5, 0.8, "FireBounce", Color(1.0, 0.60, 0.33))
 	back.light_specular = 0.0
 	back.light_volumetric_fog_energy = 0.0
+	# From far the smithy has to call: this one is only there while the lens is away (Battlefield._process).
+	_light(oven.transform * Vector3(0.0, 1.1, 2.2), 11.0, 2.6, "FireFar", Color(1.0, 0.54, 0.20)).light_volumetric_fog_energy = 1.6
 	# The moon is behind the walls. A cold light from the open side draws their stones and the side of him that the fire does not see.
 	var cold: SpotLight3D = _add(SpotLight3D.new(), "MoonFill")
 	cold.look_at_from_position(place * Vector3(-5.5, 6.0, 6.5), place * Vector3(0.0, 1.2, -1.5))

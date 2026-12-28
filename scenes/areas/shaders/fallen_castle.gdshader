@@ -15,7 +15,7 @@ uniform float stands = 26.0;
 uniform float uneven = 26.0;
 uniform float embers = 1.0;
 // Its own haze: thick at the foot, thin at the towers, so that it stands dark against the moon.
-uniform vec3 haze = vec3(0.040, 0.048, 0.066);
+uniform vec3 haze = vec3(0.050, 0.057, 0.072);
 uniform vec3 rim = vec3(0.10, 0.13, 0.18);
 
 varying vec3 own;
@@ -28,11 +28,14 @@ void vertex() {
 
 void fragment() {
 	float tower = night_noise(own.xz * 0.085 + 3.7);
-	float jag = night_noise(vec2(own.x + own.z, own.x - own.z) * 0.42) * 5.0 + night_noise(vec2(own.x + own.z, own.x - own.z) * 1.7) * 1.6;
+	// it breaks along its blocks: steps, not crumbs in the air
+	vec2 cell = floor(own.xz / 1.3);
+	float jag = night_noise(own.xz * 0.21 + 5.0) * 6.0 + night_hash(cell) * 1.7;
 	float cut = stands + (tower - 0.35) * uneven * 1.6 + jag;
+	cut = floor(cut / 0.9) * 0.9;
 	// breaches in the lower walls
 	float hole = night_noise(own.xy * vec2(0.30, 0.22) + own.z * 0.07 + 11.0) * 0.8 + night_noise(own.xy * 1.3) * 0.2;
-	if (own.y > cut || (hole > 0.81 && own.y > 5.0)) {
+	if (own.y > cut || (hole > 0.84 && own.y > 5.0 && own.y < cut - 6.0)) {
 		discard;
 	}
 	vec4 image = texture(color_map, UV);
@@ -54,8 +57,8 @@ void fragment() {
 	AO = relief.w;
 	SPECULAR = 0.25;
 	// a few places still burn inside
-	float fire = smoothstep(0.70, 0.86, hole) * smoothstep(0.45, 0.85, night_noise(own.xy * 5.5 + own.z)) * smoothstep(24.0, 6.0, own.y);
-	float low = exp(-own.y * 0.055);
+	float fire = smoothstep(0.77, 0.86, hole) * smoothstep(0.60, 0.90, night_noise(own.xy * 5.5 + own.z)) * smoothstep(24.0, 6.0, own.y);
+	float low = exp(-own.y * 0.042);
 	ALBEDO *= 1.0 - low * 0.8;
 	EMISSION = haze * low + rim * 0.42 * grey + vec3(1.0, 0.30, 0.06) * fire * embers * (0.75 + 0.25 * sin(TIME * 3.0 + own.x)) * 0.38;
 }
