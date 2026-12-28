@@ -10,6 +10,7 @@ const SPARKS: Texture2D = preload("res://assets/textures/vfx/sparks.png")
 const FLAME: Texture2D = preload("res://assets/textures/vfx/flame.png")
 const SMOKE: Texture2D = preload("res://assets/textures/vfx/smoke.png")
 const RING: Texture2D = preload("res://assets/textures/vfx/ring.png")
+const NOISE: Texture2D = preload("res://assets/textures/vfx/noise.png")
 const CRACK: Texture2D = preload("res://assets/textures/vfx/crack.png")
 const CIRCLE: Texture2D = preload("res://assets/textures/vfx/circle.png")
 
@@ -24,6 +25,9 @@ const CRACK_SECONDS: float = 2.6
 
 const REAP_SHADER: Shader = preload("res://scenes/effects/reap.gdshader")
 const CLEAVE_SHADER: Shader = preload("res://scenes/effects/cleave.gdshader")
+const RAZOR_SHADER: Shader = preload("res://scenes/effects/razor.gdshader")
+const GUST_SHADER: Shader = preload("res://scenes/effects/gust.gdshader")
+const WIND: Color = Color(0.72, 0.90, 1.0)
 const EMBER: Color = Color(1.0, 0.30, 0.10)
 
 static var _flame_mesh: QuadMesh
@@ -69,7 +73,7 @@ func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, lef
 	var is_full: bool = arc_deg >= 300.0
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = REAP_SHADER
-	material.set_shader_parameter(&"noise", SMOKE)
+	material.set_shader_parameter(&"noise", NOISE)
 	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
 	material.set_shader_parameter(&"power", power)
 	material.set_shader_parameter(&"around_length", deg_to_rad(arc_deg) * radius)
@@ -92,14 +96,30 @@ func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, lef
 	tween.tween_callback(arc.queue_free)
 
 
+## The cut of a katana. lean: how far the plane of the cut is from level, in radians.
+func razor(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, lean: float, color: Color, power: float) -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = RAZOR_SHADER
+	material.set_shader_parameter(&"noise", NOISE)
+	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
+	material.set_shader_parameter(&"power", power)
+	material.set_shader_parameter(&"turned", 0.0 if left_to_right else 1.0)
+	var arc: MeshInstance3D = fan(radius, arc_deg, material)
+	add_child(arc)
+	arc.global_position = where + Vector3.UP * 1.1
+	arc.rotation.y = ViewMath.facing_yaw(direction)
+	arc.rotate_object_local(Vector3.BACK, lean)
+	var tween: Tween = arc.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.08, 1.0, 0.26)
+	tween.tween_callback(arc.queue_free)
+
+
 ## Embers that leave the edge in the way of the blade.
 func _throw_shards(arc: Node3D, radius: float, arc_deg: float, left_to_right: bool, amount: int) -> void:
 	if amount <= 0:
 		return
 	if _shard_mesh == null:
-		_shard_mesh = _particle_mesh(STAR, true)
-		_shard_mesh.material.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
-		_shard_mesh.size = Vector2(0.05, 0.42)
+		_make_shards()
 	var points: PackedVector3Array = []
 	var ways: PackedVector3Array = []
 	var side: float = -1.0 if left_to_right else 1.0
@@ -143,6 +163,79 @@ func cleave(where: Vector3, size: float, lean: float, color: Color, power: float
 	var tween: Tween = line.create_tween()
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.1, 1.0, 0.24)
 	tween.tween_callback(line.queue_free)
+
+
+## The wind of a dash: a tube of lines that grows behind the body, rings of air where it left and some leaves of dust.
+func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount: int) -> void:
+	var from: Vector3 = who.global_position + Vector3.UP * 0.95
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = GUST_SHADER
+	material.set_shader_parameter(&"noise", NOISE)
+	material.set_shader_parameter(&"tint", Vector3(WIND.r, WIND.g, WIND.b))
+	material.set_shader_parameter(&"power", power)
+	var tube: MeshInstance3D = MeshInstance3D.new()
+	tube.mesh = _tube(0.42, 0.72)
+	tube.material_override = material
+	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tube)
+	tube.global_position = from
+	tube.rotation.y = ViewMath.facing_yaw(direction)
+	tube.scale.z = 0.1
+	var grow: Tween = tube.create_tween()
+	grow.tween_method(func(value: float) -> void:
+		if is_instance_valid(who):
+			var reach: float = maxf((who.global_position - from).dot(direction) + 0.35, 0.1)
+			if value * 0.55 <= seconds:
+				tube.scale.z = reach
+				material.set_shader_parameter(&"reach", reach)
+		material.set_shader_parameter(&"progress", value), 0.0, 1.0, 0.55)
+	grow.tween_callback(tube.queue_free)
+	_air_ring(from + direction * 0.3, direction, 1.5, 0.30, power)
+	_air_ring(from + direction * 1.5, direction, 1.0, 0.36, power * 0.7)
+	if amount > 0:
+		if _shard_mesh == null:
+			_make_shards()
+		var streaks: CPUParticles3D = _particles(_shard_mesh, amount, 0.34, 1.0)
+		streaks.emission_sphere_radius = 0.55
+		streaks.particle_flag_align_y = true
+		streaks.direction = direction
+		streaks.spread = 7.0
+		streaks.gravity = Vector3.ZERO
+		streaks.initial_velocity_min = 5.0
+		streaks.initial_velocity_max = 13.0
+		streaks.color_ramp = _fade(Color(WIND.r * 1.6, WIND.g * 1.6, WIND.b * 1.6, 0.9), Color(WIND, 0.0))
+		_once(streaks, from)
+	dust(who.global_position, -direction, maxi(amount / 2, 4))
+
+
+## Open at both ends, one metre long to -Z.
+static func _tube(near: float, far: float) -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 24:
+		for corner: Vector2 in [Vector2(i, 0), Vector2(i, 1), Vector2(i + 1, 1), Vector2(i, 0), Vector2(i + 1, 1), Vector2(i + 1, 0)]:
+			var out: Vector3 = Vector3.UP.rotated(Vector3.BACK, TAU * corner.x / 24.0)
+			tool.set_uv(Vector2(corner.x / 24.0, corner.y))
+			tool.set_normal(out)
+			tool.add_vertex(out * lerpf(near, far, corner.y) * Vector3(0.8, 1.0, 1.0) + Vector3.FORWARD * corner.y)
+	return tool.commit()
+
+
+## A ring of air that stands across the way.
+func _air_ring(where: Vector3, direction: Vector3, size: float, seconds: float, power: float) -> void:
+	var mark: MeshInstance3D = _flat(RING, where, size * 2.0, WIND, power * 0.8, true)
+	mark.basis = Basis.looking_at(direction) * Basis(Vector3.RIGHT, PI * 0.5)
+	var stood: Basis = mark.basis
+	var tween: Tween = mark.create_tween()
+	tween.tween_method(func(value: float) -> void: mark.basis = stood.scaled(Vector3.ONE * value), 0.2, 1.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(mark.material_override, ^"albedo_color:a", 0.0, seconds * 0.8).set_delay(seconds * 0.2)
+	tween.tween_callback(mark.queue_free)
+
+
+static func _make_shards() -> void:
+	_shard_mesh = _particle_mesh(STAR, true)
+	_shard_mesh.material.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	_shard_mesh.size = Vector2(0.05, 0.42)
 
 
 ## A ring of air across the way of the fist, that opens as it goes.

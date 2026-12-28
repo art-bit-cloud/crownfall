@@ -146,6 +146,11 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color, power)
 
 
+## The wind behind a dash, while it moves.
+func gust(who: Node3D, direction: Vector3, seconds: float) -> void:
+	_vfx.gust(who, direction, seconds, Settings.effects_power, Settings.amount(22))
+
+
 ## The dark cut of the great scythe.
 func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, color: Color) -> void:
 	_vfx.reap(where, direction, radius, arc_deg, left_to_right, false, color, Settings.effects_power, Settings.amount(26 if arc_deg < 300.0 else 44))
@@ -153,6 +158,11 @@ func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, lef
 		_vfx.ring(ground(where), radius, color, 0.4, 1.1)
 		_vfx.shadow_puff(where, Settings.amount(10))
 		shook.emit(0.22)
+
+
+## The thin cut of a katana.
+func razor(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, lean: float, color: Color) -> void:
+	_vfx.razor(where, direction, radius, arc_deg, left_to_right, lean, color, Settings.effects_power)
 
 
 ## The great scythe falls and its beak breaks the floor.

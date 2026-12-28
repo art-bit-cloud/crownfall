@@ -37,7 +37,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	extra_cull_margin = 4.0
 	_material.shader = SHADER
-	_material.set_shader_parameter(&"noise", preload("res://assets/textures/vfx/smoke.png"))
+	_material.set_shader_parameter(&"noise", preload("res://assets/textures/vfx/noise.png"))
 	material_override = _material
 
 

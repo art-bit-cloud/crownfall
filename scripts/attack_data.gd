@@ -7,8 +7,8 @@ enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
 ## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
-## NONE: only the picture below. REAP: the dark crescent of the great scythe. FELL: the same from the top to the floor, that breaks.
-enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL }
+## RAZOR and RAZOR_CROSS: the thin line of a katana, one or two that cross. NONE: only the picture below. REAP: the dark crescent of the great scythe. FELL: the same from the top to the floor, that breaks.
+enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL, RAZOR, RAZOR_CROSS }
 
 ## Where the picture of the class appears when the blow starts to count.
 enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }

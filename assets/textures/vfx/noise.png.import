@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ck5ghfksd6s6q"
-path="res://.godot/imported/scythe_Crownfall_Foice_basecolor.jpg-fd68fcd6298174b62f4a23454a3addee.ctex"
+uid="uid://drxkrpiyuimig"
+path="res://.godot/imported/noise.png-bf00cc63da49bfff4f27a03c1b7baaad.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "47ca8bfea7fec6307ce32bbde8d65d87"
 }
 
 [deps]
 
-source_file="res://assets/gear/scythe_Crownfall_Foice_basecolor.jpg"
-dest_files=["res://.godot/imported/scythe_Crownfall_Foice_basecolor.jpg-fd68fcd6298174b62f4a23454a3addee.ctex"]
+source_file="res://assets/textures/vfx/noise.png"
+dest_files=["res://.godot/imported/noise.png-bf00cc63da49bfff4f27a03c1b7baaad.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

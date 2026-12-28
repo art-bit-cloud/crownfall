@@ -191,6 +191,20 @@ func _show() -> void:
 	_hero.reset_physics_interpolation()
 	await _go(95, -90.0, 1.0)
 	await _go(50)
+	if _hero.get("hero").get("darts"):
+		_label.text = title + "  dash"
+		for turn: int in 4:
+			_side = 1.0 if turn % 2 == 0 else -1.0
+			if turn % 2 == 0:
+				_hero.global_position = START
+				_hero.reset_physics_interpolation()
+				await _go(20)
+			var way: StringName = &"move_forward" if turn < 2 else (&"move_right" if turn == 2 else &"move_left")
+			Input.action_press(way)
+			await _tap(&"dodge")
+			await _go(12)
+			Input.action_release(way)
+			await _go(60)
 	_label.text = title + "  combo"
 	for turn: int in 2:
 		_side = 1.0 if turn == 0 else -1.0

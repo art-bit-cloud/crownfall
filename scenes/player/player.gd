@@ -19,6 +19,9 @@ const DODGE_PUSH: float = 1.42
 ## From this tick the hero is on his feet: an attack may come out.
 const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
+## Who darts leaves after the push of the first tick and arrives at the second.
+const DART_FROM: int = 1
+const DART_TO: int = 13
 ## Who melts is in the ground from the first to the second of these ticks, and stands again at the third.
 const MELT_GONE: int = 5
 const MELT_BACK: int = 16
@@ -179,10 +182,10 @@ func _physics_process(delta: float) -> void:
 			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
 			if hero.melts:
 				_melt_tick()
-			elif _state_ticks == DODGE_LAND:
+			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
-				velocity = Vector3.ZERO if hero.melts else _direction * speed
+				velocity = Vector3.ZERO if hero.melts or hero.darts else _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
@@ -293,6 +296,8 @@ func _change_state(new_state: State) -> void:
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.darts:
+				effects.gust(self, _direction, float(DART_TO) / Engine.physics_ticks_per_second)
 			else:
 				effects.dust(global_position, -_direction, 10)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP * 0.9, 1.8)
@@ -719,6 +724,12 @@ func _draw_trail() -> void:
 			effects.reap(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, hero.trail_color)
 		AttackData.Trail.FELL:
 			effects.fell(global_position, _direction, _attack.radius * _reach, hero.trail_color)
+		AttackData.Trail.RAZOR:
+			var is_left: bool = hero.combo.find(_attack) % 2 == 1
+			effects.razor(global_position, _direction, _attack.radius * _reach, _attack.arc_deg + 30.0, is_left, 0.42 if is_left else -0.42, hero.trail_color)
+		AttackData.Trail.RAZOR_CROSS:
+			for turned: bool in [false, true]:
+				effects.razor(global_position, _direction, _attack.radius * _reach, _attack.arc_deg + 20.0, turned, 0.62 if turned else -0.62, hero.trail_color)
 		AttackData.Trail.BOLT:
 			var point: Node3D = visual.tip()
 			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, 0.6, hero.trail_color)
@@ -763,6 +774,11 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
 		if attack.trail in [AttackData.Trail.REAP, AttackData.Trail.FELL] and order < 4:
 			effects.cleave(where, 3.0 if attack.hit_stop > 4 else 2.4, PI * 0.5 if attack.trail == AttackData.Trail.FELL else (0.35 if hero.combo.find(attack) % 2 == 1 else -0.35), hero.trail_color)
+		elif attack.trail in [AttackData.Trail.RAZOR, AttackData.Trail.RAZOR_CROSS] and order < 3:
+			var lean: float = 0.6 if hero.combo.find(attack) % 2 == 1 else -0.6
+			effects.cleave(where, 1.7, lean, hero.trail_color)
+			if attack.trail == AttackData.Trail.RAZOR_CROSS:
+				effects.cleave(where, 2.1, -lean, hero.trail_color)
 		if critical:
 			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter", &"algoz"] else where, 1.9)
 			effects.glow(hero.id, where, 1.4, 0.2)
@@ -782,6 +798,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 func _dodge_path(tick: int) -> float:
 	if hero.melts:
 		return DODGE_DISTANCE * smoothstep(MELT_GONE - 2, DODGE_SAFE_TICKS, tick)
+	if hero.darts:
+		return DODGE_DISTANCE * (1.0 - pow(1.0 - clampf(float(tick - DART_FROM) / (DART_TO - DART_FROM), 0.0, 1.0), 1.7))
 	var share: float = float(tick) / DODGE_TICKS
 	return DODGE_DISTANCE * share * (DODGE_PUSH + (1.0 - DODGE_PUSH) * share)
 

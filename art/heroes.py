@@ -508,13 +508,12 @@ def lunge(right, left, side, frames, forward=0.40):
 
 
 def ninja(mm):
-    """Low and quick, one blade after the other."""
+    """Quick and sure of herself: one blade ahead, the other waits behind, and the whole body goes into each cut."""
     mover, arm, body = build(mm, "ninja")
     act = monsters.act
-    ready = ((0.0, 0.02, 0.115), (0.018, 0.018), (-5, 0, 12, -16, 0, 6), (10, 0, -4, 5), {"r": (0.200, 0.150, -10, 16), "l": (-0.195, -0.220, 36, 26)})
+    ready = ((0.0, 0.01, 0.062), (0.018, 0.014), (2, 0, 26, -5, 0, 24), (2, 0, -20, 5), {"r": (0.150, 0.200, -4, 10), "l": (-0.200, -0.230, 48, 20)})
     relaxed = ((0.030, -0.005, 0.026), (0.010, 0.004), (0, 3.0, 6, -1, -1.6, -3), (4, 0, 4, 15), {"r": (0.095, -0.08, -14, 8), "l": (-0.130, 0.045, 9, 8)})
-    low = (-34, 0.42, 0.98, 16, 14, 0)
-    guard = {"blade_r": low, "blade_l": (40, 0.32, 1.06, -34, 34, 0)}
+    guard = {"blade_r": (-30, 0.40, 1.00, -10, -16, 0), "blade_l": (84, 0.34, 0.98, 146, -14, 0)}
     loose = {"arm_r": (-3, -10, 6), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-3, 10, -6), "fore_l": (16, 0, 0), "hand_l": STILL}
 
     def walking(t):
@@ -522,7 +521,9 @@ def ninja(mm):
         return {"blade_r": (-52 - 12 * s, 0.33, 0.97 + 0.02 * s, -10, -14 + 4 * s, 0), "blade_l": (52 - 12 * s, 0.33, 0.97 - 0.02 * s, 10, -14 - 4 * s, 0)}
 
     def running(t):
-        return motion.paced(t, 34, 64, 16, -42)
+        # the arms stay behind and the wind takes the blades
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-112 - 5 * s, 0.34, 1.04 + 0.02 * s, -164, -10 + 5 * s, 0), "blade_l": (112 - 5 * s, 0.34, 1.04 - 0.02 * s, 164, -10 - 5 * s, 0)}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -534,51 +535,74 @@ def ninja(mm):
     motion.brake(mover, "stop", *braked(mover, ready, plain))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
     lively(mover, ready, relaxed, guard, walking, running, calm="look_around", run="flee_01", dash="flee_01", steady=0.3, room=8)
-    right, left = (0.200, 0.150, -10, 0, 16), (-0.195, -0.220, 36, 0, 26)
+    right, left = (0.150, 0.200, -4, 0, 10), (-0.200, -0.230, 48, 0, 20)
+    swing = library.fit(library.read("blows", BODIES["algoz"]["height"])["golf"], mover)
+
+    def fierce(keys, *plain):
+        """The same cut with more of the hips and of the legs. plain: frames that belong to another clip."""
+        out = {}
+        for frame, pose in keys.items():
+            if frame in plain or pose is rest:
+                out[frame] = pose
+                continue
+            (side, front, lost), hips, spine = pose["base"], pose["hips"], pose["spine"]
+            hips = (hips[0] * 1.4, hips[1], hips[2] * 1.7)
+            out[frame] = {**pose, "base": (side, front * 1.45, lost * 1.35), "hips": hips, "head": (-(hips[0] + spine[0]) * 0.75, 0, -(hips[2] + spine[2]) * 0.92)}
+        return out
+
+    def hipped(keys, side):
+        """Hips and trunk of the swing of the library under the blades."""
+        body = struggle(swing, {2: (462, -30, 0, 0.13), 5: (500, -14, -16, 0.18), 7: (522, 14, -26, 0.22), 11: (556, 14, -22, 0.19)}, 1.0, side)
+        return {frame: {**pose, **{k: v for k, v in body.get(frame, {}).items() if k != "base"}, **({"base": (pose["base"][0], pose["base"][1] * 1.45, body[frame]["base"][2])} if frame in body else {})} for frame, pose in keys.items()}
     tucked = (44, 0.30, 1.12, -40, 44, 0)
     # Right blade down to the left.
     after = {"base": (0.02, 0.06, 0.13), "hips": (-3, 0, 18), "spine": (-14, 0, 34), "head": (8, 0, -42), "blade_r": (58, 0.40, 0.92, 118, -14, 90), "blade_l": (62, 0.34, 1.16, 96, 26, 60)}
-    act(mover, "attack_1", {
+    first = hipped({
         0: rest,
         2: {"base": (-0.02, -0.02, 0.13), "hips": (0, 0, -16), "spine": (-6, 0, -36), "head": (4, 0, 44), "blade_r": (-68, 0.40, 1.46, -112, 42, 50), "blade_l": tucked},
         5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, 6), "spine": (-14, 4, -4), "head": (8, 0, 4), "blade_r": (-18, 0.56, 1.28, -26, 12, 70), "blade_l": tucked},
         7: {"base": (0.03, 0.12, 0.15), "hips": (-6, 0, 24), "spine": (-18, 4, 36), "head": (12, 0, -46), "blade_r": (36, 0.52, 1.02, 66, -12, 84), "blade_l": (58, 0.34, 1.14, 40, 30, 30)},
-        11: after, 17: rest}, lunge(right, left, "r", (1, 6, 11, 17)), advance=(0.4, 5))
+        11: after, 17: rest}, 1)
+    after = first[11]
+    act(mover, "attack_1", first, lunge(right, left, "r", (1, 6, 11, 17)), advance=(0.4, 5))
     # Left blade down to the right.
     after_left = {"base": (-0.02, 0.06, 0.13), "hips": (-3, 0, -18), "spine": (-14, 0, -34), "head": (8, 0, 42), "blade_l": (-58, 0.40, 0.92, -118, -14, -90), "blade_r": (-62, 0.36, 1.10, -96, 16, 0)}
-    act(mover, "attack_2", {
+    second = hipped({
         0: after,
         2: {"base": (0.02, -0.01, 0.13), "hips": (0, 0, 18), "spine": (-6, 0, 38), "head": (4, 0, -46), "blade_l": (68, 0.40, 1.46, 112, 42, -50), "blade_r": (30, 0.36, 1.0, 60, 6, 60)},
         5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, -6), "spine": (-14, -4, 4), "head": (8, 0, -4), "blade_l": (18, 0.56, 1.28, 26, 12, -70), "blade_r": (-30, 0.36, 1.0, -20, 10, 20)},
         7: {"base": (-0.03, 0.12, 0.15), "hips": (-6, 0, -24), "spine": (-18, -4, -36), "head": (12, 0, 46), "blade_l": (-36, 0.52, 1.02, -66, -12, -84), "blade_r": (-58, 0.36, 1.08, -70, 14, 0)},
-        11: after_left, 17: rest}, {
+        11: after_left, 17: rest}, -1)
+    after_left = second[11]
+    act(mover, "attack_2", second, {
         "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (1, -0.195, -0.340, 30, -14, 18, 0), (6, -0.150, 0.640, 6, 0, 6, 0.08), (11, -0.150, 0.640, 10, 0, 8, 0), (17, -0.195, 0.180, 36, 0, 26, 0.05)],
         "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (9, 0.165, 0.240, -30, -26, 12, 0), (11, 0.165, 0.240, -30, -12, 14, 0), (17, 0.200, 0.550, -10, 0, 16, 0.05)]}, advance=(0.4, 5))
     # The two blades cross ahead, one higher and further than the other.
     crossed = {"base": (0.0, 0.14, 0.17), "hips": (-10, 0, 4), "spine": (-26, 0, 6), "head": (26, 0, -8), "blade_r": (30, 0.56, 1.10, 58, -12, 56), "blade_l": (-34, 0.42, 0.92, -62, -20, -50)}
-    act(mover, "attack_3", {
+    act(mover, "attack_3", fierce({
         0: after_left,
         4: {"base": (0.0, 0.02, 0.09), "hips": (4, 0, -4), "spine": (8, 0, -8), "head": (-6, 0, 10), "blade_r": (-40, 0.34, 1.72, -40, 112, 0), "blade_l": (52, 0.36, 1.50, 60, 80, 0)},
         7: {"base": (0.0, 0.11, 0.12), "hips": (-5, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0), "blade_r": (-14, 0.58, 1.44, -16, 26, 30), "blade_l": (16, 0.50, 1.24, 18, 12, -30)},
-        10: crossed, 14: crossed, 22: rest}, lunge(right, left, "r", (1, 8, 14, 22)), advance=(0.4, 7))
-    # The chest turns and both hands open to the outside.
+        10: crossed, 14: crossed, 22: rest}, 0), lunge(right, left, "r", (1, 8, 14, 22)), advance=(0.4, 7))
+    # A whole turn on the point of the foot, and both hands open to the outside.
     opened = {"base": (0.0, 0.08, 0.14), "hips": (-3, 0, 20), "spine": (-6, 0, 30), "head": (6, 0, -40), "blade_r": (-60, 0.58, 1.24, -92, 6, -88), "blade_l": (74, 0.56, 1.10, 112, -4, 88)}
-    act(mover, "attack_4", {
+    act(mover, "attack_4", fierce({
         0: crossed,
         5: {"base": (0.0, 0.04, 0.18), "hips": (-6, 0, -18), "spine": (-22, 0, -30), "head": (18, 0, 44), "blade_r": (44, 0.32, 1.22, 104, 6, -80), "blade_l": (-40, 0.36, 1.10, -96, 0, 80)},
         9: {"base": (0.0, 0.09, 0.14), "hips": (-4, 0, 4), "spine": (-10, 0, 6), "head": (8, 0, -8), "blade_r": (-8, 0.58, 1.24, -4, 4, -88), "blade_l": (18, 0.56, 1.10, 22, -2, 88)},
-        12: opened, 17: opened, 26: rest}, {
+        12: opened, 17: opened, 26: rest}, 0), {
         "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (15, 0.150, 0.240, -6, 0, 6, 0), (26, 0.200, 0.150, -10, 0, 16, 0.05)],
-        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (2, -0.195, -0.340, 30, -14, 18, 0), (9, -0.210, 0.060, 34, 0, 20, 0.05), (17, -0.210, 0.060, 36, 0, 20, 0), (26, -0.195, -0.220, 36, 0, 26, 0.03)]})
+        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (2, -0.195, -0.340, 30, -14, 18, 0), (9, -0.210, 0.060, 34, 0, 20, 0.05), (17, -0.210, 0.060, 36, 0, 20, 0), (26, -0.195, -0.220, 36, 0, 26, 0.03)]},
+        turn=[(0, 0), (4, 40), (8, 235), (10, 325), (12, 362), (15, 360), (26, 360)])
     # A diagonal step, two cuts that draw an X and a pause low on the ground.
     low_cross = {"base": (0.02, 0.18, 0.24), "hips": (-12, 0, -8), "spine": (-30, 0, -16), "head": (32, 0, 22), "blade_r": (66, 0.44, 0.86, 130, -16, 80), "blade_l": (-52, 0.52, 0.84, -112, -16, -80)}
-    act(mover, "spin", {
+    act(mover, "spin", fierce({
         0: rest,
         6: {"base": (0.04, -0.04, 0.18), "hips": (0, 0, -22), "spine": (-4, 0, -36), "head": (2, 0, 52), "blade_r": (-74, 0.40, 1.56, -128, 48, 50), "blade_l": (46, 0.34, 1.42, 40, 78, 0)},
         12: {"base": (0.0, 0.10, 0.14), "hips": (-6, 0, 8), "spine": (-16, 3, 8), "head": (10, 0, -10), "blade_r": (-4, 0.60, 1.28, -4, 8, 66), "blade_l": (62, 0.38, 1.54, 84, 56, -30)},
         14: {"base": (0.01, 0.15, 0.18), "hips": (-9, 0, 16), "spine": (-22, 4, 28), "head": (18, 0, -40), "blade_r": (48, 0.50, 0.98, 86, -14, 80), "blade_l": (54, 0.46, 1.48, 60, 36, -50)},
         16: {"base": (0.02, 0.17, 0.21), "hips": (-11, 0, 2), "spine": (-26, 0, 4), "head": (26, 0, -4), "blade_r": (60, 0.46, 0.90, 116, -16, 80), "blade_l": (0, 0.60, 1.20, 2, 4, -70)},
-        19: low_cross, 26: low_cross, 34: rest}, lunge(right, left, "r", (3, 14, 26, 34)), advance=(0.4, 12))
+        19: low_cross, 26: low_cross, 34: rest}), lunge(right, left, "r", (3, 14, 26, 34)), advance=(0.4, 12))
     motion.struck(mover, plain, right, left, act)
     dart(mover, rest, right, left)
     return arm
@@ -1002,10 +1026,15 @@ def slide(mover, rest, right, left, low, up):
 
 
 def dart(mover, rest, right, left):
-    """Ninja: a low diagonal slide with the blades behind."""
-    low = {"base": (0.04, 0.12, 0.34), "hips": (-18, -8, 24), "spine": (-32, -6, 18), "head": (40, 4, -36), "blade_r": (-104, 0.44, 0.86, -160, -8, 40), "blade_l": (112, 0.40, 0.92, 164, 4, -40)}
-    up = {"base": (0.01, 0.05, 0.17), "hips": (-6, 0, 6), "spine": (-14, 0, 2), "head": (14, 0, -6), "blade_r": (-50, 0.44, 1.02, -60, 14, 40), "blade_l": (60, 0.38, 1.10, 70, 26, -30)}
-    slide(mover, rest, right, left, low, up)
+    """Ninja: she becomes a gust. One push, the body flat in the air with the blades behind, and a stop as sudden as the start."""
+    push = {"base": (0.0, 0.10, 0.22), "hips": (-26, 0, 8), "spine": (-30, 0, 4), "head": (30, 0, -10), "blade_r": (-104, 0.36, 0.98, -166, -6, 0), "blade_l": (104, 0.36, 0.98, 166, -6, 0)}
+    fly = {"base": (0.0, 0.16, 0.02), "hips": (-58, 0, 4), "spine": (-20, 0, 6), "head": (56, 0, -8), "blade_r": (-126, 0.34, 1.10, -172, 4, 0), "blade_l": (126, 0.34, 1.06, 172, 8, 0)}
+    late = {**fly, "base": (0.0, 0.14, 0.06), "hips": (-50, 0, -4), "spine": (-20, 0, -8), "head": (50, 0, 10)}
+    land = {"base": (0.0, -0.10, 0.36), "hips": (-4, 0, 24), "spine": (-22, 0, 22), "head": (16, 0, -40), "blade_r": (-50, 0.46, 0.84, -76, -8, 0), "blade_l": (88, 0.38, 1.12, 150, 12, 0)}
+    up = {"base": (0.0, -0.02, 0.17), "hips": (0, 0, 26), "spine": (-12, 0, 24), "head": (8, 0, -34), "blade_r": (-36, 0.42, 0.96, -26, -14, 0), "blade_l": (86, 0.35, 1.02, 148, -6, 0)}
+    monsters.act(mover, "dodge", {0: rest, 2: push, 5: fly, 10: late, 14: land, 17: land, 22: up, 28: rest}, {
+        "r": [(0, *right, 0), (1, *right, 0), (5, 0.110, -0.760, 0, -78, 4, 0, 0.42), (10, 0.110, -0.560, 0, -60, 6, 0, 0.34), (13, 0.170, 0.420, -14, 0, 14, 0.02, 0.0), (18, 0.170, 0.420, -14, 0, 14, 0, 0.0), (25, *right, 0.03, 0.0), (28, *right, 0, 0.0)],
+        "l": [(0, *left, 0), (2, *left, 0), (6, -0.110, -0.900, 0, -84, 4, 0, 0.26), (10, -0.110, -0.760, 4, -72, 6, 0, 0.18), (14, -0.250, -0.400, 52, -20, 26, 0, 0.0), (18, -0.250, -0.400, 52, -14, 26, 0, 0.0), (26, *left, 0.02, 0.0), (28, *left, 0, 0.0)]}, advance=None)
 
 
 def weave(mover, rest, right, left):

@@ -31,6 +31,8 @@ extends Resource
 @export var trail_color: Color = Color(0.62, 0.88, 1.0)
 ## His dodge is a shadow that runs along the ground: same way, same ticks, same protection.
 @export var melts: bool = false
+## The dodge is one gust: almost the whole way in the first ticks, and she lands at once. Same distance, same protection.
+@export var darts: bool = false
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.
 @export var weapon_word: String = "WEAPON"
 ## What falls on the ground in place of the sword.
