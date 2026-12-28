@@ -1,0 +1,7 @@
+narration_1|-22%|-18%|Quando a última coroa caiu,<break time='450ms'/> a morte perdeu seu propósito.
+narration_2|-5%|-18%|Os antigos senhores devoraram as almas dos seus súditos<break time='400ms'/> e tornaram-se prisioneiros<break time='120ms'/> da própria ambição.
+narration_3|-20%|-18%|Mas uma alma<break time='250ms'/> recusou-se a partir.
+narration_4|-6%|-18%|Erga-se, condenado.<break time='500ms'/> Ainda há coroas a derrubar.
+dornak_1|-12%|-10%|Outro que a terra se recusou a engolir.
+dornak_2|-10%|-10%|Conheço essa marca.<break time='400ms'/> Os senhores também a conhecem.
+dornak_3|-12%|-10%|Traga-me suas almas, condenado.<break time='400ms'/> E eu as transformarei em algo que até os deuses aprenderão a temer.

@@ -92,6 +92,7 @@ shader_parameter/brightness = 0.8
 shader_parameter/saturation = 0.42
 shader_parameter/night = null
 shader_parameter/haze = null
+shader_parameter/calm = null
 
 [sub_resource type="SphereMesh" id="SphereMesh_e1lde"]
 material = SubResource("ShaderMaterial_0j755")
@@ -284,16 +285,16 @@ radius = 1.1
 height = 4.0
 radius = 1.1
 
-[node name="Battlefield" type="Node3D" unique_id=1289313834]
+[node name="Battlefield" type="Node3D" unique_id=1512848321]
 script = ExtResource("1_1w72g")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=658509653]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1556463228]
 environment = ExtResource("2_efqti")
 
-[node name="Finish" type="Node3D" parent="." unique_id=331437234]
+[node name="Finish" type="Node3D" parent="." unique_id=1888118656]
 script = ExtResource("3_m66tb")
 
-[node name="Moon" type="DirectionalLight3D" parent="." unique_id=168774012]
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1440939387]
 transform = Transform3D(-0.850798, -0.3154851, 0.4202522, 0, 0.79972965, 0.60036033, -0.5254929, 0.5107854, -0.68040836, 0, 0, 0)
 light_color = Color(0.74, 0.83, 1, 1)
 light_energy = 1.35
@@ -302,1489 +303,1489 @@ shadow_blur = 1.3
 directional_shadow_mode = 1
 directional_shadow_max_distance = 55.0
 
-[node name="Sky" type="MeshInstance3D" parent="." unique_id=1458470707]
+[node name="Sky" type="MeshInstance3D" parent="." unique_id=112116556]
 cast_shadow = 0
 extra_cull_margin = 500.0
 mesh = SubResource("SphereMesh_e1lde")
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=1407254579]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=1861703664]
 layers = 5
 mesh = ExtResource("7_tuhk3")
 
-[node name="Floor" type="StaticBody3D" parent="." unique_id=1075710344]
+[node name="Floor" type="StaticBody3D" parent="." unique_id=614724537]
 collision_layer = 65
 
-[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1703468926]
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=568534875]
 shape = SubResource("HeightMapShape3D_x0wrs")
 
-[node name="Pieces" type="Node3D" parent="." unique_id=470339399]
+[node name="Pieces" type="Node3D" parent="." unique_id=1837981143]
 
-[node name="Furnace" type="MeshInstance3D" parent="Pieces" unique_id=547448518]
+[node name="Furnace" type="MeshInstance3D" parent="Pieces" unique_id=1102999390]
 transform = Transform3D(0.90587354, 0, 0.16060261, 0, 0.92, 0, -0.16060261, 0, 0.90587354, -1.6141886, -0.021372087, -27.30329)
 mesh = ExtResource("8_j5irg")
 
-[node name="Stump" type="MeshInstance3D" parent="Pieces" unique_id=1046939253]
-transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.65024424, 0, -23.64184)
+[node name="Stump" type="MeshInstance3D" parent="Pieces" unique_id=1650459337]
+transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.6090965, 0, -23.529116)
 mesh = ExtResource("9_c4obs")
 
-[node name="Bands" type="MeshInstance3D" parent="Pieces" unique_id=1355552923]
-transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.65024424, 0, -23.64184)
+[node name="Bands" type="MeshInstance3D" parent="Pieces" unique_id=1039770904]
+transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.6090965, 0, -23.529116)
 mesh = ExtResource("10_1b8l7")
 
-[node name="Anvil" type="MeshInstance3D" parent="Pieces" unique_id=135590781]
-transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.65024424, 0.52, -23.64184)
+[node name="Anvil" type="MeshInstance3D" parent="Pieces" unique_id=909591122]
+transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -0.6090965, 0.52, -23.529116)
 mesh = ExtResource("11_kna20")
 
-[node name="wine_barrel_01" type="MeshInstance3D" parent="Pieces" unique_id=1606788059]
+[node name="wine_barrel_01" type="MeshInstance3D" parent="Pieces" unique_id=935712342]
 transform = Transform3D(0.80371577, 0, 0.6756781, 0, 1.05, 0, -0.6756781, 0, 0.80371577, -3.1925387, 0.01771558, -25.502926)
 mesh = ExtResource("12_5d4a4")
 surface_material_override/0 = ExtResource("13_3mpwa")
 
-[node name="wooden_crate_01" type="MeshInstance3D" parent="Pieces" unique_id=91615664]
+[node name="wooden_crate_01" type="MeshInstance3D" parent="Pieces" unique_id=888557836]
 transform = Transform3D(0.6300921, 0, 0.90165627, 0, 1.1, 0, -0.90165627, 0, 0.6300921, 0.5217302, -0.015868155, -27.284555)
 mesh = ExtResource("14_uvi01")
 surface_material_override/0 = ExtResource("15_h5apl")
 
-[node name="wooden_bucket_01" type="MeshInstance3D" parent="Pieces" unique_id=1180452173]
+[node name="wooden_bucket_01" type="MeshInstance3D" parent="Pieces" unique_id=1176257471]
 transform = Transform3D(1.1272473, 0, 0.4114774, 0, 1.2, 0, -0.4114774, 0, 1.1272473, 0.33529425, 0.0016086526, -26.045507)
 mesh = ExtResource("16_x8tjx")
 surface_material_override/0 = ExtResource("17_aaaov")
 
-[node name="wooden_stool_01" type="MeshInstance3D" parent="Pieces" unique_id=114183827]
+[node name="wooden_stool_01" type="MeshInstance3D" parent="Pieces" unique_id=1394584150]
 transform = Transform3D(0.5491099, 0, 0.95314133, 0, 1.1, 0, -0.95314133, 0, 0.5491099, -2.8876777, 0.0022731095, -24.230307)
 mesh = ExtResource("18_61ejt")
 surface_material_override/0 = ExtResource("19_5nd0x")
 
-[node name="wooden_crate_02" type="MeshInstance3D" parent="Pieces" unique_id=214770974]
+[node name="wooden_crate_02" type="MeshInstance3D" parent="Pieces" unique_id=782385512]
 transform = Transform3D(0.8861806, 0, 0.15711124, 0, 0.9, 0, -0.15711124, 0, 0.8861806, 1.1934085, 0.0016139388, -26.465197)
 mesh = ExtResource("20_07o7l")
 surface_material_override/0 = ExtResource("21_04j2o")
 
-[node name="wall" type="MeshInstance3D" parent="Pieces" unique_id=1411537254]
+[node name="wall" type="MeshInstance3D" parent="Pieces" unique_id=1344362420]
 transform = Transform3D(0.4694716, 0, 0.88294756, 0, 1, 0, -0.88294756, 0, 0.4694716, -3.9, -0.13649574, -27)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall2" type="MeshInstance3D" parent="Pieces" unique_id=457331785]
+[node name="wall2" type="MeshInstance3D" parent="Pieces" unique_id=804034]
 transform = Transform3D(1.1388083, 0, 0.16004907, 0, 1.15, 0, -0.16004907, 0, 1.1388083, -1.6, -0.1934584, -28.9)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall3" type="MeshInstance3D" parent="Pieces" unique_id=939236003]
+[node name="wall3" type="MeshInstance3D" parent="Pieces" unique_id=642135060]
 transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, 2.6, -0.21421187, -28.6)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall4" type="MeshInstance3D" parent="Pieces" unique_id=1203304656]
+[node name="wall4" type="MeshInstance3D" parent="Pieces" unique_id=1652783605]
 transform = Transform3D(0.47692734, 0, -0.76324326, 0, 0.9, 0, 0.76324326, 0, 0.47692734, 4.6, -0.13614154, -26.4)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="rubble" type="MeshInstance3D" parent="Pieces" unique_id=1040075187]
+[node name="rubble" type="MeshInstance3D" parent="Pieces" unique_id=1266330571]
 transform = Transform3D(0.6928203, 0, 0.4, 0, 0.8, 0, -0.4, 0, 0.6928203, 3.4, -0.022490095, -24.4)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble2" type="MeshInstance3D" parent="Pieces" unique_id=971162107]
+[node name="rubble2" type="MeshInstance3D" parent="Pieces" unique_id=510528685]
 transform = Transform3D(-0.57850885, 0, 0.68943995, 0, 0.9, 0, -0.68943995, 0, -0.57850885, -4.4, -0.025338426, -24.9)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="pillar" type="MeshInstance3D" parent="Pieces" unique_id=1170758450]
+[node name="pillar" type="MeshInstance3D" parent="Pieces" unique_id=1112274826]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -5.2, -0.04794266, -23.2)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar2" type="MeshInstance3D" parent="Pieces" unique_id=1814425747]
+[node name="pillar2" type="MeshInstance3D" parent="Pieces" unique_id=390245126]
 transform = Transform3D(-0.44599798, 0.83420515, 0.087678455, 0, 0.099301994, -0.9447958, -0.8388002, -0.4435548, -0.046619467, 5.6, 0.73743474, -22.4)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="Dead" type="MeshInstance3D" parent="Pieces" unique_id=1586592042]
+[node name="Dead" type="MeshInstance3D" parent="Pieces" unique_id=2014591393]
 transform = Transform3D(-0.9063078, 0, -0.42261827, 0, 1, 0, 0.42261827, 0, -0.9063078, 5.2, -0.006152893, 7.4)
 mesh = ExtResource("29_alf5r")
 
-[node name="Sword" type="MeshInstance3D" parent="Pieces" unique_id=1780907087]
+[node name="Sword" type="MeshInstance3D" parent="Pieces" unique_id=878024289]
 transform = Transform3D(1.0592201, -0.44762957, 0.013432898, 0, 0.034494773, 1.1494825, -0.44783106, -1.0587435, 0.03177179, 4.9810147, 0.8577273, 7.916053)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Dead2" type="MeshInstance3D" parent="Pieces" unique_id=1261810926]
+[node name="Dead2" type="MeshInstance3D" parent="Pieces" unique_id=670551384]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 2.9, -0.21518488, 10.4)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Dead3" type="MeshInstance3D" parent="Pieces" unique_id=1116957866]
+[node name="Dead3" type="MeshInstance3D" parent="Pieces" unique_id=980473553]
 transform = Transform3D(-0.9396926, 0, 0.3420202, 0, 1, 0, -0.3420202, 0, -0.9396926, 7.6, 0.024008792, 10.6)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead4" type="MeshInstance3D" parent="Pieces" unique_id=668108519]
+[node name="Dead4" type="MeshInstance3D" parent="Pieces" unique_id=1938533600]
 transform = Transform3D(-0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, -0.81915206, -3.4, 0.050476056, 4.6)
 mesh = ExtResource("33_6vwlk")
 
-[node name="rock_moss_set_02_c" type="MeshInstance3D" parent="Pieces" unique_id=745888013]
+[node name="rock_moss_set_02_c" type="MeshInstance3D" parent="Pieces" unique_id=1575164361]
 transform = Transform3D(0.7794228, 0, 0.45, 0, 0.9, 0, -0.45, 0, 0.7794228, -3.75, 0.009176049, 4.95)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="Dead5" type="MeshInstance3D" parent="Pieces" unique_id=1913251751]
+[node name="Dead5" type="MeshInstance3D" parent="Pieces" unique_id=1816661906]
 transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, -4.6, -0.05123656, -2.4)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead6" type="MeshInstance3D" parent="Pieces" unique_id=1540305165]
+[node name="Dead6" type="MeshInstance3D" parent="Pieces" unique_id=387181758]
 transform = Transform3D(-0.34202006, 0, -0.9396927, 0, 1, 0, 0.9396927, 0, -0.34202006, 3.5, 0.018266324, -4.9)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Dead7" type="MeshInstance3D" parent="Pieces" unique_id=1554434202]
+[node name="Dead7" type="MeshInstance3D" parent="Pieces" unique_id=1189691564]
 transform = Transform3D(0.4999999, 0, -0.86602545, 0, 1, 0, 0.86602545, 0, 0.4999999, -2.7, -0.013820698, 8.6)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Dead8" type="MeshInstance3D" parent="Pieces" unique_id=1641885425]
+[node name="Dead8" type="MeshInstance3D" parent="Pieces" unique_id=538681552]
 transform = Transform3D(0.258819, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.258819, 4.4, 0.004390029, 2)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead9" type="MeshInstance3D" parent="Pieces" unique_id=1245616903]
+[node name="Dead9" type="MeshInstance3D" parent="Pieces" unique_id=659554145]
 transform = Transform3D(-0.81915206, 0, -0.5735764, 0, 1, 0, 0.5735764, 0, -0.81915206, 4.3, 0.03198789, -11.2)
 mesh = ExtResource("33_6vwlk")
 
-[node name="rock_moss_set_02_a" type="MeshInstance3D" parent="Pieces" unique_id=513440193]
+[node name="rock_moss_set_02_a" type="MeshInstance3D" parent="Pieces" unique_id=993172797]
 transform = Transform3D(0.1562834, 0, 0.8863269, 0, 0.9, 0, -0.8863269, 0, 0.1562834, 4.75, -0.05404898, -11.8)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="Dead10" type="MeshInstance3D" parent="Pieces" unique_id=923228868]
+[node name="Dead10" type="MeshInstance3D" parent="Pieces" unique_id=260052463]
 transform = Transform3D(-0.50000006, 0, 0.8660254, 0, 1, 0, -0.8660254, 0, -0.50000006, -4.2, -0.005091662, -10.4)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead11" type="MeshInstance3D" parent="Pieces" unique_id=2114009543]
+[node name="Dead11" type="MeshInstance3D" parent="Pieces" unique_id=734040273]
 transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, -5.6, 0.036197342, -15.4)
 mesh = ExtResource("29_alf5r")
 
-[node name="Sword2" type="MeshInstance3D" parent="Pieces" unique_id=383043281]
+[node name="Sword2" type="MeshInstance3D" parent="Pieces" unique_id=65175160]
 transform = Transform3D(0.19546223, -1.1323607, 0.045318548, 0, 0.04598768, 1.1490802, -1.1332672, -0.19530588, 0.007816396, -5.092839, 0.9649794, -15.14359)
 mesh = ExtResource("37_n86r2")
 
-[node name="Dead12" type="MeshInstance3D" parent="Pieces" unique_id=1130044746]
+[node name="Dead12" type="MeshInstance3D" parent="Pieces" unique_id=258088874]
 transform = Transform3D(0.4707069, 0, -0.88228965, 0, 1, 0, 0.88228965, 0, 0.4707069, 13.311165, 0.04007786, -28.293983)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Dead13" type="MeshInstance3D" parent="Pieces" unique_id=1105563886]
+[node name="Dead13" type="MeshInstance3D" parent="Pieces" unique_id=481897584]
 transform = Transform3D(0.81921923, 0, -0.5734805, 0, 1, 0, 0.5734805, 0, 0.81921923, 5.2042694, 0.15080622, 12.969957)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead14" type="MeshInstance3D" parent="Pieces" unique_id=1794320715]
+[node name="Dead14" type="MeshInstance3D" parent="Pieces" unique_id=1127933421]
 transform = Transform3D(0.5540733, 0, -0.8324679, 0, 1, 0, 0.8324679, 0, 0.5540733, 12.850718, 0.032373212, -16.907425)
 mesh = ExtResource("29_alf5r")
 
-[node name="Dead15" type="MeshInstance3D" parent="Pieces" unique_id=1415553822]
+[node name="Dead15" type="MeshInstance3D" parent="Pieces" unique_id=2093763234]
 transform = Transform3D(0.68933105, 0, -0.7244465, 0, 1, 0, 0.7244465, 0, 0.68933105, -10.214527, -0.107443646, 1.8317528)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Dead16" type="MeshInstance3D" parent="Pieces" unique_id=908124339]
+[node name="Dead16" type="MeshInstance3D" parent="Pieces" unique_id=1412427176]
 transform = Transform3D(-0.6976515, 0, 0.7164373, 0, 1, 0, -0.7164373, 0, -0.6976515, -15.136958, -0.0290053, 4.906824)
 mesh = ExtResource("32_ynfcq")
 
-[node name="Dead17" type="MeshInstance3D" parent="Pieces" unique_id=996482692]
+[node name="Dead17" type="MeshInstance3D" parent="Pieces" unique_id=526976920]
 transform = Transform3D(-0.4763066, 0, 0.87927926, 0, 1, 0, -0.87927926, 0, -0.4763066, 1.250351, -0.10700764, 9.064085)
 mesh = ExtResource("29_alf5r")
 
-[node name="Dead18" type="MeshInstance3D" parent="Pieces" unique_id=1853618554]
+[node name="Dead18" type="MeshInstance3D" parent="Pieces" unique_id=418919020]
 transform = Transform3D(-0.82976943, 0, -0.55810636, 0, 1, 0, 0.55810636, 0, -0.82976943, -9.189768, -0.07724211, -0.7063198)
 mesh = ExtResource("31_vgqpo")
 
-[node name="Sword3" type="MeshInstance3D" parent="Pieces" unique_id=1459186036]
+[node name="Sword3" type="MeshInstance3D" parent="Pieces" unique_id=1555021236]
 transform = Transform3D(0.5943325, -0.9033083, 0.20199725, 0, 0.24005254, 1.0734872, -0.92561805, -0.5800076, 0.12970093, 2.0688417, 0.8911698, 1.408412)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword4" type="MeshInstance3D" parent="Pieces" unique_id=1653443515]
+[node name="Sword4" type="MeshInstance3D" parent="Pieces" unique_id=1563180305]
 transform = Transform3D(-0.71900797, 0.7953012, -0.24601546, 0, 0.3250722, 1.0508702, 0.83248276, 0.6868946, -0.21248136, -2.0297606, 0.98781765, -2.098442)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword5" type="MeshInstance3D" parent="Pieces" unique_id=942873521]
+[node name="Sword5" type="MeshInstance3D" parent="Pieces" unique_id=1955087681]
 transform = Transform3D(-0.8111332, -0.7357399, 0.103681825, 0, 0.15349738, 1.0892377, -0.74300945, 0.8031971, -0.11318802, 2.5838249, 0.8835823, -2.3915105)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword6" type="MeshInstance3D" parent="Pieces" unique_id=303190889]
+[node name="Sword6" type="MeshInstance3D" parent="Pieces" unique_id=808318702]
 transform = Transform3D(0.7795368, 0.7290419, -0.266121, 0, 0.37718755, 1.03331, 0.7760943, -0.7322756, 0.2673014, -2.5270646, 0.8830846, 1.8280717)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword7" type="MeshInstance3D" parent="Pieces" unique_id=1709667365]
+[node name="Sword7" type="MeshInstance3D" parent="Pieces" unique_id=22361956]
 transform = Transform3D(0.9078692, -0.60872597, 0.12339483, 0, 0.21853621, 1.0780733, -0.62110674, -0.88977224, 0.18036574, 3.298174, 0.9233637, 5.3435)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword8" type="MeshInstance3D" parent="Pieces" unique_id=1477318392]
+[node name="Sword8" type="MeshInstance3D" parent="Pieces" unique_id=1643372717]
 transform = Transform3D(-1.0889918, -0.14918655, 0.042899236, 0, 0.3039912, 1.057161, -0.15523201, 1.0465815, -0.300949, 6.431494, 0.6033369, 8.079061)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword9" type="MeshInstance3D" parent="Pieces" unique_id=1577880792]
+[node name="Sword9" type="MeshInstance3D" parent="Pieces" unique_id=2012211972]
 transform = Transform3D(0.31202844, 1.0472312, -0.12627439, 0, 0.13168338, 1.0920895, 1.0548167, -0.30978453, 0.037353598, 3.981499, 0.938309, 9.235054)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword10" type="MeshInstance3D" parent="Pieces" unique_id=309824581]
+[node name="Sword10" type="MeshInstance3D" parent="Pieces" unique_id=1826739939]
 transform = Transform3D(-0.45776153, -0.94625723, 0.3241166, 0, 0.3564473, 1.0406467, -1.0002272, 0.4330618, -0.14833443, 1.4391208, 0.77581537, 7.8905644)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword11" type="MeshInstance3D" parent="Pieces" unique_id=148764065]
+[node name="Sword11" type="MeshInstance3D" parent="Pieces" unique_id=819775736]
 transform = Transform3D(0.5943325, -0.91066355, 0.16571298, 0, 0.1969325, 1.0822281, -0.92561805, -0.5847303, 0.106403075, -1.3443183, 1.0410739, 6.199962)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword12" type="MeshInstance3D" parent="Pieces" unique_id=25503142]
+[node name="Sword12" type="MeshInstance3D" parent="Pieces" unique_id=592790096]
 transform = Transform3D(-0.94115484, -0.5161238, 0.24050747, 0, 0.4646182, 0.99706066, -0.5694099, 0.8530804, -0.39752513, 13.194486, 1.020756, -29.895153)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword13" type="MeshInstance3D" parent="Pieces" unique_id=868125726]
+[node name="Sword13" type="MeshInstance3D" parent="Pieces" unique_id=988696364]
 transform = Transform3D(0.37511727, -0.95444626, 0.39789358, 0, 0.4232651, 1.0153061, -1.0340633, -0.34623536, 0.14434004, -8.105418, 1.1613252, -6.690391)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword14" type="MeshInstance3D" parent="Pieces" unique_id=975726521]
+[node name="Sword14" type="MeshInstance3D" parent="Pieces" unique_id=743756610]
 transform = Transform3D(-0.6163604, -0.8905575, 0.19237246, 0, 0.23225784, 1.0752006, -0.9110982, 0.6024646, -0.1301405, 2.587102, 0.8791933, 5.1746407)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword15" type="MeshInstance3D" parent="Pieces" unique_id=601118857]
+[node name="Sword15" type="MeshInstance3D" parent="Pieces" unique_id=1634637741]
 transform = Transform3D(0.57162815, -0.9108155, 0.23163857, 0, 0.27112144, 1.0660644, -0.9398092, -0.5539931, 0.1408915, 2.6888022, 0.5222317, -30.26395)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword16" type="MeshInstance3D" parent="Pieces" unique_id=1430581580]
+[node name="Sword16" type="MeshInstance3D" parent="Pieces" unique_id=1537579009]
 transform = Transform3D(-1.0996974, -0.025704775, 0.002251325, 0, 0.09597489, 1.095805, -0.025803179, 1.0955037, -0.09594848, 3.7845635, 0.96139514, 5.1611757)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword17" type="MeshInstance3D" parent="Pieces" unique_id=1277451120]
+[node name="Sword17" type="MeshInstance3D" parent="Pieces" unique_id=415670844]
 transform = Transform3D(-0.21618581, -0.9824829, 0.4449618, 0, 0.45381236, 1.0020251, -1.078547, 0.19693054, -0.0891889, -3.848526, 0.7876824, -19.807276)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword18" type="MeshInstance3D" parent="Pieces" unique_id=639660912]
+[node name="Sword18" type="MeshInstance3D" parent="Pieces" unique_id=103283098]
 transform = Transform3D(0.538883, -0.94363505, 0.17075746, 0, 0.1958717, 1.0824206, -0.9589605, -0.53027093, 0.095956296, 4.7962112, 0.6145055, -30.378944)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword19" type="MeshInstance3D" parent="Pieces" unique_id=1471816766]
+[node name="Sword19" type="MeshInstance3D" parent="Pieces" unique_id=671670939]
 transform = Transform3D(-1.0953941, -0.09174903, 0.04115573, 0, 0.4502061, 1.0036505, -0.10055684, 0.9994481, -0.448321, -9.910466, 0.45464894, -12.129951)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword20" type="MeshInstance3D" parent="Pieces" unique_id=154285412]
+[node name="Sword20" type="MeshInstance3D" parent="Pieces" unique_id=344526746]
 transform = Transform3D(0.6643263, -0.8706396, 0.103233926, 0, 0.12952243, 1.0923479, -0.8767386, -0.6597049, 0.07822286, -19.61902, 0.9275548, -13.556966)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword21" type="MeshInstance3D" parent="Pieces" unique_id=1936006441]
+[node name="Sword21" type="MeshInstance3D" parent="Pieces" unique_id=350879741]
 transform = Transform3D(0.7330507, 0.74597406, -0.34082165, 0, 0.45711932, 1.0005208, 0.82014436, -0.66675687, 0.30462876, 18.35289, 0.6208004, -22.553207)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword22" type="MeshInstance3D" parent="Pieces" unique_id=356411067]
+[node name="Sword22" type="MeshInstance3D" parent="Pieces" unique_id=74194252]
 transform = Transform3D(0.91271013, 0.5566148, -0.25911444, 0, 0.46423352, 0.9972398, 0.613971, -0.8274463, 0.38519144, 17.988611, 0.93560064, 7.529856)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword23" type="MeshInstance3D" parent="Pieces" unique_id=1123947742]
+[node name="Sword23" type="MeshInstance3D" parent="Pieces" unique_id=900008231]
 transform = Transform3D(-0.06809849, 1.0719333, -0.2373221, 0, 0.2377782, 1.0739933, 1.09789, 0.066488475, -0.014720306, 5.119893, 0.934514, 21.342112)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword24" type="MeshInstance3D" parent="Pieces" unique_id=1207118728]
+[node name="Sword24" type="MeshInstance3D" parent="Pieces" unique_id=1811308273]
 transform = Transform3D(0.983491, 0.47617316, -0.12650923, 0, 0.28244856, 1.0631194, 0.49269208, -0.9505167, 0.25253236, -3.235283, 1.0431261, 15.254553)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword25" type="MeshInstance3D" parent="Pieces" unique_id=1759879340]
+[node name="Sword25" type="MeshInstance3D" parent="Pieces" unique_id=1181273013]
 transform = Transform3D(-1.0033573, -0.43990266, 0.09879281, 0, 0.24103314, 1.0732675, -0.45085958, 0.9789734, -0.21985666, -17.513927, 0.81838334, 8.324803)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword26" type="MeshInstance3D" parent="Pieces" unique_id=764824452]
+[node name="Sword26" type="MeshInstance3D" parent="Pieces" unique_id=934317147]
 transform = Transform3D(0.55813295, 0.90057504, -0.2957233, 0, 0.34318018, 1.0450969, 0.9478859, -0.53027546, 0.17412743, 17.314781, 0.67898816, -23.660734)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword27" type="MeshInstance3D" parent="Pieces" unique_id=669181483]
+[node name="Sword27" type="MeshInstance3D" parent="Pieces" unique_id=500364737]
 transform = Transform3D(-1.0994687, 0.033147164, -0.00836032, 0, 0.26901543, 1.0665977, 0.034185223, 1.0660825, -0.26888546, -7.754638, 0.7205686, 10.036354)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword28" type="MeshInstance3D" parent="Pieces" unique_id=2021347548]
+[node name="Sword28" type="MeshInstance3D" parent="Pieces" unique_id=1685366308]
 transform = Transform3D(0.6316067, 0.88954985, -0.14062046, 0, 0.17175573, 1.0865082, 0.90059596, -0.6238598, 0.09862006, -11.159694, 1.0647117, -22.39994)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword29" type="MeshInstance3D" parent="Pieces" unique_id=1707242757]
+[node name="Sword29" type="MeshInstance3D" parent="Pieces" unique_id=1433205874]
 transform = Transform3D(-0.9544776, -0.52580845, 0.14999343, 0, 0.3017514, 1.0578026, -0.5467838, 0.91786253, -0.26183176, 15.186649, 1.2089576, 13.301697)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword30" type="MeshInstance3D" parent="Pieces" unique_id=1268856148]
+[node name="Sword30" type="MeshInstance3D" parent="Pieces" unique_id=193171908]
 transform = Transform3D(-0.35759225, -1.0351129, 0.10329162, 0, 0.1092241, 1.0945638, -1.0402538, 0.35582504, -0.035506994, -8.204709, 0.9558153, -13.075056)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword31" type="MeshInstance3D" parent="Pieces" unique_id=2035045052]
+[node name="Sword31" type="MeshInstance3D" parent="Pieces" unique_id=1672410576]
 transform = Transform3D(-0.29463682, 1.0581871, -0.058557004, 0, 0.060777813, 1.0983196, 1.0598062, 0.2941867, -0.016279437, 17.679628, 0.8067372, -7.7151017)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword32" type="MeshInstance3D" parent="Pieces" unique_id=1330695675]
+[node name="Sword32" type="MeshInstance3D" parent="Pieces" unique_id=652261966]
 transform = Transform3D(1.0186638, -0.40470472, 0.09240286, 0, 0.24485274, 1.0724025, -0.4151195, -0.99310684, 0.22674783, 20.922766, 1.1773373, -2.2661061)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword33" type="MeshInstance3D" parent="Pieces" unique_id=728247860]
+[node name="Sword33" type="MeshInstance3D" parent="Pieces" unique_id=571955938]
 transform = Transform3D(0.9052181, 0.60367674, -0.16172355, 0, 0.28464985, 1.0625321, 0.62496406, -0.8743848, 0.23424563, -11.866204, 1.0286081, -29.697111)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword34" type="MeshInstance3D" parent="Pieces" unique_id=1866717288]
+[node name="Sword34" type="MeshInstance3D" parent="Pieces" unique_id=1800602581]
 transform = Transform3D(-0.47555557, -0.9613101, 0.2443968, 0, 0.27103442, 1.0660864, -0.99189055, 0.460894, -0.11717449, 6.753413, 1.0448519, -24.607704)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword35" type="MeshInstance3D" parent="Pieces" unique_id=1091356662]
+[node name="Sword35" type="MeshInstance3D" parent="Pieces" unique_id=229188302]
 transform = Transform3D(-0.7258508, -0.7695322, 0.3015972, 0, 0.40138853, 1.024152, -0.82652324, 0.67580146, -0.26486197, 20.119576, 0.76831055, 0.5156661)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword36" type="MeshInstance3D" parent="Pieces" unique_id=1449401351]
+[node name="Sword36" type="MeshInstance3D" parent="Pieces" unique_id=1008425782]
 transform = Transform3D(-1.0878137, 0.15249819, -0.058356624, 0, 0.39313623, 1.0273479, 0.16328256, 1.0159667, -0.38878092, -8.330068, 0.6934772, -15.408787)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword37" type="MeshInstance3D" parent="Pieces" unique_id=210967312]
+[node name="Sword37" type="MeshInstance3D" parent="Pieces" unique_id=1920525250]
 transform = Transform3D(0.17583498, 1.0070378, -0.40614894, 0, 0.41143954, 1.0201557, 1.0858555, -0.16307186, 0.0657686, 4.3032336, 0.71272147, -8.939335)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword38" type="MeshInstance3D" parent="Pieces" unique_id=880645875]
+[node name="Sword38" type="MeshInstance3D" parent="Pieces" unique_id=1744665433]
 transform = Transform3D(-1.0986788, -0.051362995, 0.01632742, 0, 0.33323953, 1.0483088, -0.053895656, 1.0470499, -0.33283928, 9.798828, 0.8886395, -15.566853)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword39" type="MeshInstance3D" parent="Pieces" unique_id=1383093169]
+[node name="Sword39" type="MeshInstance3D" parent="Pieces" unique_id=1167884204]
 transform = Transform3D(0.96035963, -0.52699506, 0.09992779, 0, 0.20492832, 1.0807425, -0.5363855, -0.9435468, 0.17891353, 7.5462503, 1.2269224, -9.907009)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword40" type="MeshInstance3D" parent="Pieces" unique_id=931830972]
+[node name="Sword40" type="MeshInstance3D" parent="Pieces" unique_id=264415696]
 transform = Transform3D(0.10568401, 0.9911986, -0.46514115, 0, 0.4673029, 0.9958052, 1.0949113, -0.095673345, 0.044896767, -13.895688, 0.8335618, 0.49986348)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword41" type="MeshInstance3D" parent="Pieces" unique_id=1123125985]
+[node name="Sword41" type="MeshInstance3D" parent="Pieces" unique_id=409835549]
 transform = Transform3D(-1.0393437, 0.34847844, -0.091253996, 0, 0.27865487, 1.06412, 0.36022842, 1.0054423, -0.26328924, 10.218187, 0.6860807, -12.936974)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword42" type="MeshInstance3D" parent="Pieces" unique_id=1798173125]
+[node name="Sword42" type="MeshInstance3D" parent="Pieces" unique_id=137581286]
 transform = Transform3D(-0.005509068, -1.0925021, 0.12809737, 0, 0.12809898, 1.0925157, -1.0999862, 0.0054715853, -0.0006415508, -5.752812, 0.46838903, 17.525427)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword43" type="MeshInstance3D" parent="Pieces" unique_id=725621281]
+[node name="Sword43" type="MeshInstance3D" parent="Pieces" unique_id=1442259921]
 transform = Transform3D(0.4136109, -1.0050637, 0.16962646, 0, 0.18306021, 1.0846608, -1.0192772, -0.4078432, 0.06883246, 12.996776, 1.3054612, 18.28716)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword44" type="MeshInstance3D" parent="Pieces" unique_id=1884613804]
+[node name="Sword44" type="MeshInstance3D" parent="Pieces" unique_id=1651658454]
 transform = Transform3D(0.94521785, 0.53298277, -0.18025725, 0, 0.35241562, 1.0420188, 0.5626396, -0.8953952, 0.30282682, -7.469278, 0.3637756, 18.146286)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword45" type="MeshInstance3D" parent="Pieces" unique_id=1987306488]
+[node name="Sword45" type="MeshInstance3D" parent="Pieces" unique_id=120267714]
 transform = Transform3D(0.951384, -0.5509046, 0.03705021, 0, 0.073812015, 1.0975207, -0.55214906, -0.9492397, 0.06383961, 5.4968076, 1.0573312, -23.407923)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword46" type="MeshInstance3D" parent="Pieces" unique_id=1046912357]
+[node name="Sword46" type="MeshInstance3D" parent="Pieces" unique_id=823625948]
 transform = Transform3D(-0.21678382, 1.0170646, -0.35858667, 0, 0.36575988, 1.0374101, 1.078427, 0.20444885, -0.07208257, -6.745523, 0.7566535, -9.763658)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword47" type="MeshInstance3D" parent="Pieces" unique_id=1047589159]
+[node name="Sword47" type="MeshInstance3D" parent="Pieces" unique_id=224108238]
 transform = Transform3D(1.0717542, 0.22710131, -0.098832905, 0, 0.43894684, 1.0086256, 0.24767509, -0.9827262, 0.42767558, 6.4287024, 0.9998412, 21.753721)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword48" type="MeshInstance3D" parent="Pieces" unique_id=323348059]
+[node name="Sword48" type="MeshInstance3D" parent="Pieces" unique_id=945777680]
 transform = Transform3D(-1.0969121, -0.07703901, 0.029135391, 0, 0.38911185, 1.028879, -0.08236432, 1.0259907, -0.38801953, -11.889031, 0.9878831, -30.168575)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword49" type="MeshInstance3D" parent="Pieces" unique_id=934618275]
+[node name="Sword49" type="MeshInstance3D" parent="Pieces" unique_id=530435195]
 transform = Transform3D(1.0998989, -0.014292743, 0.0042433976, 0, 0.31307435, 1.0545068, -0.014909358, -1.0544099, 0.3130456, -11.120192, 0.757493, -10.168753)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword50" type="MeshInstance3D" parent="Pieces" unique_id=753746491]
+[node name="Sword50" type="MeshInstance3D" parent="Pieces" unique_id=573042159]
 transform = Transform3D(1.0404996, 0.355708, -0.02885298, 0, 0.088933565, 1.0963991, 0.35687628, -1.0370934, 0.08412303, -20.076471, 0.9054316, -20.495142)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword51" type="MeshInstance3D" parent="Pieces" unique_id=1007602376]
+[node name="Sword51" type="MeshInstance3D" parent="Pieces" unique_id=1185279737]
 transform = Transform3D(-0.37710205, -1.0307217, 0.073530935, 0, 0.078274265, 1.0972115, -1.0333412, 0.3761461, -0.026833989, -12.035006, 0.73155034, 5.33762)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword52" type="MeshInstance3D" parent="Pieces" unique_id=2103905448]
+[node name="Sword52" type="MeshInstance3D" parent="Pieces" unique_id=1478676532]
 transform = Transform3D(0.44817352, 0.949565, -0.32782125, 0, 0.35896656, 1.0397803, 1.0045599, -0.42363816, 0.14625391, -17.614403, 0.644317, -25.317966)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword53" type="MeshInstance3D" parent="Pieces" unique_id=2087901479]
+[node name="Sword53" type="MeshInstance3D" parent="Pieces" unique_id=1767004073]
 transform = Transform3D(-0.081466295, 1.0601431, -0.28188637, 0, 0.28266263, 1.0630624, 1.0969791, 0.078730695, -0.02093407, 9.848084, 0.8416194, -10.898244)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword54" type="MeshInstance3D" parent="Pieces" unique_id=1713221733]
+[node name="Sword54" type="MeshInstance3D" parent="Pieces" unique_id=2063561687]
 transform = Transform3D(0.21210487, 0.9933343, -0.4222542, 0, 0.43032992, 1.0123321, 1.079357, -0.19520052, 0.08297733, 0.021572918, 1.1599581, 20.762636)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword55" type="MeshInstance3D" parent="Pieces" unique_id=861825754]
+[node name="Sword55" type="MeshInstance3D" parent="Pieces" unique_id=448531967]
 transform = Transform3D(1.0925215, 0.12090657, -0.042170074, 0, 0.36225855, 1.038638, 0.12804966, -1.0315766, 0.3597957, 15.142944, 1.0582631, -18.09455)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword56" type="MeshInstance3D" parent="Pieces" unique_id=1128503875]
+[node name="Sword56" type="MeshInstance3D" parent="Pieces" unique_id=1890884425]
 transform = Transform3D(-0.041054662, 1.0680106, -0.2601309, 0, 0.26031226, 1.0687551, 1.0992336, 0.03988853, -0.009715484, 8.193678, 0.8543672, 0.7172644)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword57" type="MeshInstance3D" parent="Pieces" unique_id=1452719968]
+[node name="Sword57" type="MeshInstance3D" parent="Pieces" unique_id=1923585784]
 transform = Transform3D(-0.5477212, 0.91293216, -0.27668837, 0, 0.3190528, 1.0527134, 0.95394003, 0.5241758, -0.15886542, 21.529896, 1.0086391, 0.41084623)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword58" type="MeshInstance3D" parent="Pieces" unique_id=774153032]
+[node name="Sword58" type="MeshInstance3D" parent="Pieces" unique_id=1002330167]
 transform = Transform3D(-0.5983305, -0.91372526, 0.13079265, 0, 0.15586768, 1.0889009, -0.9230388, 0.5922933, -0.08478216, -12.364148, 0.9401297, 8.711077)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword59" type="MeshInstance3D" parent="Pieces" unique_id=55703660]
+[node name="Sword59" type="MeshInstance3D" parent="Pieces" unique_id=1883066676]
 transform = Transform3D(-0.23561686, -1.0328879, 0.29601863, 0, 0.30305237, 1.0574305, -1.0744694, 0.22649859, -0.06491295, -7.878356, 0.68869764, 10.156704)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword60" type="MeshInstance3D" parent="Pieces" unique_id=620974494]
+[node name="Sword60" type="MeshInstance3D" parent="Pieces" unique_id=1237518333]
 transform = Transform3D(0.043136105, -1.0587405, 0.2953097, 0, 0.295537, 1.0595555, -1.0991539, -0.04155009, 0.011589376, -14.211594, 0.619711, -1.7521472)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword61" type="MeshInstance3D" parent="Pieces" unique_id=1902425650]
+[node name="Sword61" type="MeshInstance3D" parent="Pieces" unique_id=1609288883]
 transform = Transform3D(0.61672217, -0.8239349, 0.38831058, 0, 0.46894667, 0.9950322, -0.9108534, -0.5578712, 0.26291797, -21.6727, 1.2336112, -24.551144)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword62" type="MeshInstance3D" parent="Pieces" unique_id=1696135287]
+[node name="Sword62" type="MeshInstance3D" parent="Pieces" unique_id=455296031]
 transform = Transform3D(0.7607007, -0.77044976, 0.19427212, 0, 0.26895112, 1.0666139, -0.7945656, -0.73761266, 0.1859921, -7.9572606, 1.0091977, 20.011343)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword63" type="MeshInstance3D" parent="Pieces" unique_id=2009381547]
+[node name="Sword63" type="MeshInstance3D" parent="Pieces" unique_id=105433998]
 transform = Transform3D(1.081785, 0.1984698, -0.018738458, 0, 0.10339629, 1.0951297, 0.19935244, -1.0769954, 0.10168412, 19.223232, 0.81106925, -17.044575)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword64" type="MeshInstance3D" parent="Pieces" unique_id=710349309]
+[node name="Sword64" type="MeshInstance3D" parent="Pieces" unique_id=410431001]
 transform = Transform3D(-0.648991, 0.8299455, -0.31622955, 0, 0.3916596, 1.0279118, 0.88815016, 0.60645956, -0.23107594, -6.1567173, 0.9664426, 9.5197)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword65" type="MeshInstance3D" parent="Pieces" unique_id=1431869106]
+[node name="Sword65" type="MeshInstance3D" parent="Pieces" unique_id=808417565]
 transform = Transform3D(-0.99213386, -0.46901166, 0.075488135, 0, 0.17479706, 1.0860231, -0.47504777, 0.9795275, -0.15765645, 13.158028, 0.9795551, -16.718014)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword66" type="MeshInstance3D" parent="Pieces" unique_id=1717462961]
+[node name="Sword66" type="MeshInstance3D" parent="Pieces" unique_id=196541040]
 transform = Transform3D(-0.19999893, 1.0515087, -0.25363326, 0, 0.2579324, 1.069332, 1.0816656, 0.19442296, -0.046896547, 21.12654, 1.0655929, -22.380135)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword67" type="MeshInstance3D" parent="Pieces" unique_id=2011485536]
+[node name="Sword67" type="MeshInstance3D" parent="Pieces" unique_id=1969191010]
 transform = Transform3D(0.829475, -0.7146362, 0.10614358, 0, 0.16160809, 1.0880638, -0.7224758, -0.82047427, 0.121863514, 11.155689, 0.78039277, -9.355701)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword68" type="MeshInstance3D" parent="Pieces" unique_id=1564456679]
+[node name="Sword68" type="MeshInstance3D" parent="Pieces" unique_id=230203608]
 transform = Transform3D(0.8766348, -0.6521085, 0.12753817, 0, 0.21113579, 1.0795469, -0.66446334, -0.8603349, 0.1682627, -16.054388, 0.97079146, -9.239003)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword69" type="MeshInstance3D" parent="Pieces" unique_id=153181979]
+[node name="Sword69" type="MeshInstance3D" parent="Pieces" unique_id=1115910258]
 transform = Transform3D(-0.8567311, -0.688672, 0.0417458, 0, 0.066557445, 1.0979847, -0.6899361, 0.8551614, -0.05183803, -21.304441, 1.3951557, 2.0474534)
 mesh = ExtResource("30_1uvqf")
 
-[node name="Sword70" type="MeshInstance3D" parent="Pieces" unique_id=1103679927]
+[node name="Sword70" type="MeshInstance3D" parent="Pieces" unique_id=1998225854]
 transform = Transform3D(0.8926084, -0.6282377, 0.13626295, 0, 0.23316528, 1.0750042, -0.64284545, -0.87232524, 0.18920481, 5.363028, 0.72155476, 6.2522426)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword71" type="MeshInstance3D" parent="Pieces" unique_id=176692043]
+[node name="Sword71" type="MeshInstance3D" parent="Pieces" unique_id=1095257624]
 transform = Transform3D(0.94980115, -0.55048394, 0.06960762, 0, 0.13799404, 1.0913101, -0.5548674, -0.94229776, 0.11915172, 19.15508, 0.9033942, -3.0086892)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword72" type="MeshInstance3D" parent="Pieces" unique_id=1068734775]
+[node name="Sword72" type="MeshInstance3D" parent="Pieces" unique_id=1433467126]
 transform = Transform3D(1.0748729, 0.22936569, -0.04516358, 0, 0.2125164, 1.0792761, 0.23376991, -1.0546223, 0.2076619, -21.879162, 1.2801673, -17.002554)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword73" type="MeshInstance3D" parent="Pieces" unique_id=123701132]
+[node name="Sword73" type="MeshInstance3D" parent="Pieces" unique_id=1322870666]
 transform = Transform3D(0.7458395, 0.80742234, -0.042339914, 0, 0.057603065, 1.0984908, 0.8085317, -0.7448161, 0.039056946, -6.8900886, 1.0324947, -18.875046)
 mesh = ExtResource("38_f31eb")
 
-[node name="Sword74" type="MeshInstance3D" parent="Pieces" unique_id=526001866]
+[node name="Sword74" type="MeshInstance3D" parent="Pieces" unique_id=81460996]
 transform = Transform3D(-0.36383036, 1.0350122, -0.07985664, 0, 0.0846193, 1.0967405, 1.0380884, 0.36275226, -0.027988246, 10.993212, 1.0734241, -3.262641)
 mesh = ExtResource("37_n86r2")
 
-[node name="Sword75" type="MeshInstance3D" parent="Pieces" unique_id=6086245]
+[node name="Sword75" type="MeshInstance3D" parent="Pieces" unique_id=2101251300]
 transform = Transform3D(1.0761278, 0.22550586, -0.0331096, 0, 0.1597929, 1.0883318, 0.22792354, -1.0647128, 0.15632506, 20.05347, 1.0352018, -29.37014)
 mesh = ExtResource("38_f31eb")
 
-[node name="kite_shield" type="MeshInstance3D" parent="Pieces" unique_id=961947932]
+[node name="kite_shield" type="MeshInstance3D" parent="Pieces" unique_id=1787606242]
 transform = Transform3D(-0.99991393, 0.012763185, -0.003042617, 0, 0.23189196, 0.97274154, 0.013120839, 0.9726578, -0.231872, 8.646009, 0.22445485, 10.791357)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield2" type="MeshInstance3D" parent="Pieces" unique_id=934496929]
+[node name="kite_shield2" type="MeshInstance3D" parent="Pieces" unique_id=1745254115]
 transform = Transform3D(-0.91911787, -0.39137566, 0.045248836, 0, 0.1148498, 0.9933829, -0.3939827, 0.9130359, -0.105560504, 4.652458, 0.021894645, 4.810423)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield3" type="MeshInstance3D" parent="Pieces" unique_id=1683950318]
+[node name="kite_shield3" type="MeshInstance3D" parent="Pieces" unique_id=59679450]
 transform = Transform3D(-0.7094204, -0.70330524, 0.04565566, 0, 0.064779505, 0.9978996, -0.7047856, 0.7079303, -0.0459559, 0.7234745, 0.015434514, 7.3953457)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield4" type="MeshInstance3D" parent="Pieces" unique_id=170983360]
+[node name="kite_shield4" type="MeshInstance3D" parent="Pieces" unique_id=689129354]
 transform = Transform3D(-0.8979574, 0.4372855, -0.049537275, 0, 0.112563625, 0.99364454, 0.44008243, 0.8922504, -0.10107734, -16.200354, -0.0039905556, -19.490467)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield5" type="MeshInstance3D" parent="Pieces" unique_id=1292011129]
+[node name="kite_shield5" type="MeshInstance3D" parent="Pieces" unique_id=1632579561]
 transform = Transform3D(-0.9750768, 0.2185323, -0.03832614, 0, 0.17274325, 0.9849669, 0.22186767, 0.96041834, -0.16843793, 12.313473, -0.20654084, -11.986504)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield6" type="MeshInstance3D" parent="Pieces" unique_id=366548292]
+[node name="kite_shield6" type="MeshInstance3D" parent="Pieces" unique_id=398047609]
 transform = Transform3D(-0.026608652, 0.9814763, -0.18972684, 0, 0.18979405, 0.9818239, 0.99964595, 0.02612501, -0.0050501637, 0.33917618, 0.007151626, 5.472742)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield7" type="MeshInstance3D" parent="Pieces" unique_id=808472522]
+[node name="kite_shield7" type="MeshInstance3D" parent="Pieces" unique_id=1537303051]
 transform = Transform3D(0.8939592, 0.43886834, -0.09072745, 0, 0.20244962, 0.9792927, 0.44814828, -0.87544775, 0.18098171, 12.453403, 0.14050612, 0.12634277)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield8" type="MeshInstance3D" parent="Pieces" unique_id=1181488681]
+[node name="kite_shield8" type="MeshInstance3D" parent="Pieces" unique_id=495830955]
 transform = Transform3D(-0.8516835, 0.516222, -0.09027788, 0, 0.17226744, 0.9850502, 0.52405655, 0.838951, -0.14671734, -3.074234, 0.03565951, 11.283529)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield9" type="MeshInstance3D" parent="Pieces" unique_id=319981617]
+[node name="kite_shield9" type="MeshInstance3D" parent="Pieces" unique_id=1553080882]
 transform = Transform3D(0.12683748, -0.9888617, 0.077876695, 0, 0.07851078, 0.99691325, -0.9919235, -0.12644596, 0.00995811, 13.779909, -0.07113567, -4.535103)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield10" type="MeshInstance3D" parent="Pieces" unique_id=1504171902]
+[node name="kite_shield10" type="MeshInstance3D" parent="Pieces" unique_id=2039328442]
 transform = Transform3D(0.8770733, 0.4791861, -0.033513602, 0, 0.06976817, 0.99756324, 0.4803566, -0.87493604, 0.061191797, 1.3043671, 0.011863253, 5.271963)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield11" type="MeshInstance3D" parent="Pieces" unique_id=1485094974]
+[node name="kite_shield11" type="MeshInstance3D" parent="Pieces" unique_id=158417724]
 transform = Transform3D(-0.8925087, -0.44978493, 0.033492733, 0, 0.07425829, 0.99723905, -0.4510302, 0.8900445, -0.06627617, 13.307869, -0.077068865, -26.61157)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield12" type="MeshInstance3D" parent="Pieces" unique_id=1402334565]
+[node name="kite_shield12" type="MeshInstance3D" parent="Pieces" unique_id=2008326782]
 transform = Transform3D(-0.8406268, -0.53460556, 0.08685305, 0, 0.16035946, 0.9870587, -0.5416148, 0.829748, -0.13480246, 8.009123, -0.017780175, -28.945816)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield13" type="MeshInstance3D" parent="Pieces" unique_id=495459104]
+[node name="kite_shield13" type="MeshInstance3D" parent="Pieces" unique_id=963113132]
 transform = Transform3D(0.3725567, 0.90869397, -0.188353, 0, 0.20296453, 0.9791861, 0.92800945, -0.36480233, 0.07561579, 9.943737, 0.101388946, -3.2190456)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield14" type="MeshInstance3D" parent="Pieces" unique_id=413855774]
+[node name="kite_shield14" type="MeshInstance3D" parent="Pieces" unique_id=1321845696]
 transform = Transform3D(-0.9008638, -0.43017942, 0.058224555, 0, 0.13412648, 0.99096423, -0.43410185, 0.89272386, -0.1208297, 11.268019, 0.09999616, -17.853899)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield15" type="MeshInstance3D" parent="Pieces" unique_id=1340577891]
+[node name="kite_shield15" type="MeshInstance3D" parent="Pieces" unique_id=934381552]
 transform = Transform3D(-0.99807644, -0.060654245, 0.012823406, 0, 0.20684588, 0.9783735, -0.061994977, 0.9764916, -0.206448, -14.456235, -0.09413333, 4.885412)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield16" type="MeshInstance3D" parent="Pieces" unique_id=1423475532]
+[node name="kite_shield16" type="MeshInstance3D" parent="Pieces" unique_id=1961159221]
 transform = Transform3D(-0.9979306, 0.06395544, -0.0066486723, 0, 0.10340065, 0.9946398, 0.064300105, 0.9925815, -0.10318667, 8.520956, 0.25811413, 10.997725)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield17" type="MeshInstance3D" parent="Pieces" unique_id=1095792693]
+[node name="kite_shield17" type="MeshInstance3D" parent="Pieces" unique_id=1952633655]
 transform = Transform3D(-0.09025528, 0.9690626, -0.22972085, 0, 0.23066226, 0.9730339, 0.9959187, 0.087821454, -0.020818487, 15.640686, -0.16971514, -27.90703)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield18" type="MeshInstance3D" parent="Pieces" unique_id=281160051]
+[node name="kite_shield18" type="MeshInstance3D" parent="Pieces" unique_id=1618361671]
 transform = Transform3D(-0.23827778, -0.9431857, 0.23156965, 0, 0.23843734, 0.9711579, -0.97119707, 0.23140535, -0.05681432, -10.612717, -0.029412372, 5.9668674)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield19" type="MeshInstance3D" parent="Pieces" unique_id=893086429]
+[node name="kite_shield19" type="MeshInstance3D" parent="Pieces" unique_id=73675645]
 transform = Transform3D(-0.80976486, -0.5861102, 0.027489968, 0, 0.046850886, 0.9989019, -0.5867545, 0.8088757, -0.0379382, 8.558435, 0.11853748, -10.752838)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield20" type="MeshInstance3D" parent="Pieces" unique_id=471945994]
+[node name="kite_shield20" type="MeshInstance3D" parent="Pieces" unique_id=1382169288]
 transform = Transform3D(0.97842836, -0.2027275, 0.039742652, 0, 0.19237792, 0.9813209, -0.20658635, -0.9601522, 0.18822801, 6.1988945, -0.00012198531, -21.715)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield21" type="MeshInstance3D" parent="Pieces" unique_id=217703164]
+[node name="kite_shield21" type="MeshInstance3D" parent="Pieces" unique_id=1384225780]
 transform = Transform3D(-0.21732421, 0.9670392, -0.13268514, 0, 0.13593404, 0.9907179, 0.9760995, 0.21530698, -0.029541759, -2.2150507, 0.028002119, 5.4757404)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield22" type="MeshInstance3D" parent="Pieces" unique_id=1398343088]
+[node name="kite_shield22" type="MeshInstance3D" parent="Pieces" unique_id=846084864]
 transform = Transform3D(-0.5316561, -0.8316392, 0.16036855, 0, 0.18934599, 0.9819104, -0.84696037, 0.52203864, -0.10066695, 6.610504, 0.2149781, -12.088104)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield23" type="MeshInstance3D" parent="Pieces" unique_id=605492893]
+[node name="kite_shield23" type="MeshInstance3D" parent="Pieces" unique_id=580411306]
 transform = Transform3D(0.9974857, -0.070262946, 0.009244373, 0, 0.1304441, 0.9914557, -0.07086847, -0.9889628, 0.13011612, -7.5612164, 0.080339216, -2.338066)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield24" type="MeshInstance3D" parent="Pieces" unique_id=1656489545]
+[node name="kite_shield24" type="MeshInstance3D" parent="Pieces" unique_id=657325607]
 transform = Transform3D(-0.72528255, -0.67614007, 0.12961435, 0, 0.18826945, 0.9821174, -0.68845135, 0.71231264, -0.13654855, 5.9026203, -0.14841795, -18.476624)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield25" type="MeshInstance3D" parent="Pieces" unique_id=1702950562]
+[node name="kite_shield25" type="MeshInstance3D" parent="Pieces" unique_id=1203923975]
 transform = Transform3D(-0.96509844, -0.2596707, 0.034002323, 0, 0.12983564, 0.99153554, -0.26188743, 0.9569294, -0.12530416, 5.3416615, 0.21673638, 13.918665)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="kite_shield26" type="MeshInstance3D" parent="Pieces" unique_id=1442862710]
+[node name="kite_shield26" type="MeshInstance3D" parent="Pieces" unique_id=562790029]
 transform = Transform3D(-0.505892, -0.85340434, 0.12559606, 0, 0.14560227, 0.9893432, -0.86259687, 0.5005008, -0.07365902, -7.9815044, -0.060222827, 3.4701824)
 mesh = ExtResource("39_yrvf2")
 surface_material_override/0 = ExtResource("40_8wi0c")
 surface_material_override/1 = ExtResource("41_5wm1p")
 
-[node name="Helm" type="MeshInstance3D" parent="Pieces" unique_id=585138212]
+[node name="Helm" type="MeshInstance3D" parent="Pieces" unique_id=1198919646]
 transform = Transform3D(0.25526184, -0.9654177, 0.053009823, 0.47562802, 0.17311437, 0.86244386, -0.8417953, -0.19493607, 0.5033692, 2.7993126, 0.075864226, 9.39341)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm2" type="MeshInstance3D" parent="Pieces" unique_id=2029922934]
+[node name="Helm2" type="MeshInstance3D" parent="Pieces" unique_id=1327787465]
 transform = Transform3D(-0.46361274, 0.8625253, -0.20276432, 0.7721135, 0.28102624, -0.5699693, -0.43463084, -0.42080212, -0.79625475, -7.81983, -0.014681932, -24.162838)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm3" type="MeshInstance3D" parent="Pieces" unique_id=527846073]
+[node name="Helm3" type="MeshInstance3D" parent="Pieces" unique_id=1589441394]
 transform = Transform3D(-0.6668065, 0.29058397, 0.6862435, 0.7451754, 0.27122158, 0.6092228, -0.009093642, 0.9176055, -0.39738834, 9.781338, 0.2763541, -0.12632751)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm4" type="MeshInstance3D" parent="Pieces" unique_id=1328695540]
+[node name="Helm4" type="MeshInstance3D" parent="Pieces" unique_id=1419879626]
 transform = Transform3D(0.6027044, 0.21283205, 0.76905787, 0.72269166, 0.26303816, -0.63916177, -0.33832565, 0.94101727, 0.004722311, 2.6960154, 0.11056926, -19.102173)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm5" type="MeshInstance3D" parent="Pieces" unique_id=1989424587]
+[node name="Helm5" type="MeshInstance3D" parent="Pieces" unique_id=602166672]
 transform = Transform3D(-0.37321, 0.4526266, -0.80984163, 0.9133513, 0.33243257, -0.2351127, 0.16279948, -0.82741636, -0.5374742, 7.361885, 0.16074263, -15.615683)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm6" type="MeshInstance3D" parent="Pieces" unique_id=586703312]
+[node name="Helm6" type="MeshInstance3D" parent="Pieces" unique_id=37569799]
 transform = Transform3D(-0.6396075, 0.28300574, -0.71470976, 0.7678304, 0.27946728, -0.5764847, 0.036589533, -0.9174997, -0.39604977, 1.242876, 0.1783282, 7.3066826)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm7" type="MeshInstance3D" parent="Pieces" unique_id=737255177]
+[node name="Helm7" type="MeshInstance3D" parent="Pieces" unique_id=1046512316]
 transform = Transform3D(0.10398102, -0.9376297, 0.3317206, 0.7798792, 0.2838527, 0.5578674, -0.61723286, 0.2006944, 0.76075315, 3.6368217, 0.11313935, -21.078213)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Helm8" type="MeshInstance3D" parent="Pieces" unique_id=710752904]
+[node name="Helm8" type="MeshInstance3D" parent="Pieces" unique_id=330916220]
 transform = Transform3D(-0.4083538, 0.90199035, -0.14021607, 0.8280435, 0.30138308, -0.47277075, -0.38417593, -0.30916274, -0.8699582, 9.302492, 0.1812936, -2.5887756)
 mesh = ExtResource("42_ydi5v")
 
-[node name="Chest" type="MeshInstance3D" parent="Pieces" unique_id=104020294]
+[node name="Chest" type="MeshInstance3D" parent="Pieces" unique_id=853945270]
 transform = Transform3D(0.49999997, 0.84710073, 0.18005678, 0, 0.20791166, -0.9781476, -0.86602545, 0.48907378, 0.10395582, 2.2, 0.19953679, 3.3)
 mesh = ExtResource("43_gs7op")
 
-[node name="Chest2" type="MeshInstance3D" parent="Pieces" unique_id=941902206]
+[node name="Chest2" type="MeshInstance3D" parent="Pieces" unique_id=1730279553]
 transform = Transform3D(-0.9396926, -0.3345462, -0.07110997, 0, 0.20791166, -0.9781476, 0.34202015, -0.9191581, -0.19537304, -3.2, 0.1587554, 0.6)
 mesh = ExtResource("43_gs7op")
 
-[node name="Chest3" type="MeshInstance3D" parent="Pieces" unique_id=2059803384]
+[node name="Chest3" type="MeshInstance3D" parent="Pieces" unique_id=1530251906]
 transform = Transform3D(0.9396926, 0.33454618, 0.07110997, 0, 0.20791166, -0.9781476, -0.34202012, 0.9191581, 0.19537304, 6, 0.14881662, 5.4)
 mesh = ExtResource("43_gs7op")
 
-[node name="Chest4" type="MeshInstance3D" parent="Pieces" unique_id=783869319]
+[node name="Chest4" type="MeshInstance3D" parent="Pieces" unique_id=1620328728]
 transform = Transform3D(-0.1736482, 0.96328735, 0.20475301, 0, 0.20791166, -0.9781476, -0.9848077, -0.16985357, -0.036103483, -3.9, 0.13884558, -6.8)
 mesh = ExtResource("43_gs7op")
 
-[node name="Castle" type="MeshInstance3D" parent="Pieces" unique_id=2012190059]
+[node name="Castle" type="MeshInstance3D" parent="Pieces" unique_id=1625905488]
 transform = Transform3D(1.237835, 0, -0.17396638, 0, 1.25, 0, 0.17396638, 0, 1.237835, 9, -3, -112)
 material_override = ExtResource("44_6fmon")
 mesh = ExtResource("45_q4tnw")
 surface_material_override/0 = ExtResource("46_en02p")
 
-[node name="arch" type="MeshInstance3D" parent="Pieces" unique_id=277558731]
+[node name="arch" type="MeshInstance3D" parent="Pieces" unique_id=357300747]
 transform = Transform3D(0.4098617, -0.021479944, 1.1276312, 0.06280316, 1.1983554, 0, -1.1260858, 0.059015658, 0.4104242, -7.5, -0.18102004, -13)
 mesh = ExtResource("47_3k6mm")
 surface_material_override/0 = ExtResource("48_uxcy3")
 
-[node name="arch2" type="MeshInstance3D" parent="Pieces" unique_id=144771818]
+[node name="arch2" type="MeshInstance3D" parent="Pieces" unique_id=964021393]
 transform = Transform3D(0.91925335, -0.053806312, -0.7694662, 0, 1.1970769, -0.083707765, 0.77134514, 0.06412387, 0.9170141, 9.5, -0.038443834, -18.5)
 mesh = ExtResource("47_3k6mm")
 surface_material_override/0 = ExtResource("48_uxcy3")
 
-[node name="colossus_head" type="MeshInstance3D" parent="Pieces" unique_id=981139346]
+[node name="colossus_head" type="MeshInstance3D" parent="Pieces" unique_id=1042965097]
 transform = Transform3D(0.4345286, -0.36572883, -0.99996364, 0.4242528, 1.0500625, -0.19969542, 0.9765728, -0.293447, 0.5316901, 9.6, -0.6285766, -5.4)
 mesh = ExtResource("49_u0aep")
 surface_material_override/0 = ExtResource("50_r6hia")
 
-[node name="colossus_hand" type="MeshInstance3D" parent="Pieces" unique_id=1714134471]
+[node name="colossus_hand" type="MeshInstance3D" parent="Pieces" unique_id=1225321449]
 transform = Transform3D(0.20634995, 0.029000597, 1.1817694, -0.16700773, 1.1883217, 0, -1.1702684, -0.16447051, 0.20837788, -9.4, -0.5166495, 1.6)
 mesh = ExtResource("51_sl1tu")
 surface_material_override/0 = ExtResource("50_r6hia")
 
-[node name="statue" type="MeshInstance3D" parent="Pieces" unique_id=177465070]
+[node name="statue" type="MeshInstance3D" parent="Pieces" unique_id=345606180]
 transform = Transform3D(0.5967131, -0.06271708, 1.0392306, 0.12543416, 1.1934264, 0, -1.0335376, 0.108629175, 0.59999996, -10.5, 0.0980323, -19)
 mesh = ExtResource("52_16qj5")
 surface_material_override/0 = ExtResource("53_avcvr")
 
-[node name="statue2" type="MeshInstance3D" parent="Pieces" unique_id=1827046347]
+[node name="statue2" type="MeshInstance3D" parent="Pieces" unique_id=1287459597]
 transform = Transform3D(0.9958577, 0.05829017, -0.83358836, 0, 1.2968333, 0.09068341, 0.8356238, -0.06946752, 0.99343187, 11.5, -0.27803728, -26)
 mesh = ExtResource("52_16qj5")
 surface_material_override/0 = ExtResource("53_avcvr")
 
-[node name="pillar3" type="MeshInstance3D" parent="Pieces" unique_id=2020413892]
+[node name="pillar3" type="MeshInstance3D" parent="Pieces" unique_id=140795461]
 transform = Transform3D(0.52322376, -0.83282965, -0.08753389, 0, 0.10321516, -0.9820271, 0.8374171, 0.5203575, 0.054691754, -4.837928, 0.7021247, 11.314293)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar4" type="MeshInstance3D" parent="Pieces" unique_id=961015928]
+[node name="pillar4" type="MeshInstance3D" parent="Pieces" unique_id=1563783693]
 transform = Transform3D(-0.7964972, -0.053138398, -0.66097283, -0.086023904, 1.0326134, 0.020645896, 0.6575019, 0.07072959, -0.7980008, 18.11224, -0.15592048, 4.3385925)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar5" type="MeshInstance3D" parent="Pieces" unique_id=1192566238]
+[node name="pillar5" type="MeshInstance3D" parent="Pieces" unique_id=1510978964]
 transform = Transform3D(-0.9164898, -0.033788495, 0.8331956, 0.03416067, 1.2354982, 0.08767872, -0.8331805, 0.08782281, -0.9129117, -17.802292, -0.21996623, -23.229225)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar6" type="MeshInstance3D" parent="Pieces" unique_id=1468735564]
+[node name="pillar6" type="MeshInstance3D" parent="Pieces" unique_id=1498423352]
 transform = Transform3D(0.9110726, -0.2298566, -0.024158891, 0, 0.09824954, -0.9347824, 0.2311227, 0.9060817, 0.09523298, 14.161083, 0.41604105, -25.612095)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar7" type="MeshInstance3D" parent="Pieces" unique_id=1381703429]
+[node name="pillar7" type="MeshInstance3D" parent="Pieces" unique_id=1034399118]
 transform = Transform3D(-0.94827956, 0.01656229, 0.63215923, 0.019555353, 1.1396276, -0.0005234459, -0.63207376, 0.010410397, -0.9484239, 17.488125, -0.23225817, -5.405443)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar8" type="MeshInstance3D" parent="Pieces" unique_id=1041205712]
+[node name="pillar8" type="MeshInstance3D" parent="Pieces" unique_id=540006224]
 transform = Transform3D(1.1734982, 0.027409572, -0.44020036, -0.054126218, 1.250714, -0.06641404, 0.43771908, 0.08117381, 1.171938, 5.3441315, -0.2696899, 11.858917)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar9" type="MeshInstance3D" parent="Pieces" unique_id=710154207]
+[node name="pillar9" type="MeshInstance3D" parent="Pieces" unique_id=161088976]
 transform = Transform3D(-0.9437914, -0.09065091, -0.00952779, 0, 0.09911205, -0.9429885, 0.09115023, -0.9386213, -0.09865302, 15.912365, 0.36791468, -24.669874)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar10" type="MeshInstance3D" parent="Pieces" unique_id=676152420]
+[node name="pillar10" type="MeshInstance3D" parent="Pieces" unique_id=769668282]
 transform = Transform3D(-1.2431166, -0.06871642, 0.19355673, -0.08144057, 1.2549433, -0.07752208, -0.1885566, -0.08899603, -1.2425985, -13.822163, -0.504295, -21.54338)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="pillar11" type="MeshInstance3D" parent="Pieces" unique_id=85302335]
+[node name="pillar11" type="MeshInstance3D" parent="Pieces" unique_id=650693899]
 transform = Transform3D(-0.05573221, 0.085452825, 1.0856963, 0.0713182, 1.0850699, -0.08174255, -1.0867163, 0.06682769, -0.061044436, 17.123695, -0.18477847, -3.8723469)
 mesh = ExtResource("27_8qxpu")
 surface_material_override/0 = ExtResource("28_k01xa")
 
-[node name="rubble3" type="MeshInstance3D" parent="Pieces" unique_id=248415695]
+[node name="rubble3" type="MeshInstance3D" parent="Pieces" unique_id=1453264454]
 transform = Transform3D(-1.2731669, 0, 0.06740671, 0, 1.27495, 0, -0.06740671, 0, -1.2731669, -16.590134, -0.29251957, -1.1389217)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble4" type="MeshInstance3D" parent="Pieces" unique_id=1089617869]
+[node name="rubble4" type="MeshInstance3D" parent="Pieces" unique_id=1560312925]
 transform = Transform3D(0.925734, 0, -0.96808124, 0, 1.3394643, 0, 0.96808124, 0, 0.925734, 10.756222, 0.25001255, 1.5764885)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble5" type="MeshInstance3D" parent="Pieces" unique_id=424743784]
+[node name="rubble5" type="MeshInstance3D" parent="Pieces" unique_id=1286597997]
 transform = Transform3D(0.11941775, 0, -1.1349981, 0, 1.141263, 0, 1.1349981, 0, 0.11941775, 9.1189995, -0.15568304, -12.263481)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble6" type="MeshInstance3D" parent="Pieces" unique_id=1989997836]
+[node name="rubble6" type="MeshInstance3D" parent="Pieces" unique_id=625621915]
 transform = Transform3D(-0.17068495, 0, -0.9421289, 0, 0.95746547, 0, 0.9421289, 0, -0.17068495, 16.290451, 0.014115503, 3.475525)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble7" type="MeshInstance3D" parent="Pieces" unique_id=409824393]
+[node name="rubble7" type="MeshInstance3D" parent="Pieces" unique_id=1899104022]
 transform = Transform3D(-0.5260393, 0, 0.88361573, 0, 1.0283453, 0, -0.88361573, 0, -0.5260393, -8.069392, -0.35683447, -26.053062)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble8" type="MeshInstance3D" parent="Pieces" unique_id=516452554]
+[node name="rubble8" type="MeshInstance3D" parent="Pieces" unique_id=1687139152]
 transform = Transform3D(0.80873424, 0, -1.0516818, 0, 1.3266822, 0, 1.0516818, 0, 0.80873424, -12.629955, 0.003266848, -24.846363)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble9" type="MeshInstance3D" parent="Pieces" unique_id=1772480270]
+[node name="rubble9" type="MeshInstance3D" parent="Pieces" unique_id=422654173]
 transform = Transform3D(0.7995856, 0, 0.49813443, 0, 0.9420589, 0, -0.49813443, 0, 0.7995856, -18.518814, -0.1528389, -25.1547)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble10" type="MeshInstance3D" parent="Pieces" unique_id=1278821025]
+[node name="rubble10" type="MeshInstance3D" parent="Pieces" unique_id=160612877]
 transform = Transform3D(-1.6475652, 0, 0.3893215, 0, 1.692939, 0, -0.3893215, 0, -1.6475652, 17.771305, -0.17371207, -26.102573)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble11" type="MeshInstance3D" parent="Pieces" unique_id=805489767]
+[node name="rubble11" type="MeshInstance3D" parent="Pieces" unique_id=1346861352]
 transform = Transform3D(1.2907844, 0, -0.41650635, 0, 1.3563192, 0, 0.41650635, 0, 1.2907844, 17.759808, -0.0077135796, -12.341867)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble12" type="MeshInstance3D" parent="Pieces" unique_id=1941998577]
+[node name="rubble12" type="MeshInstance3D" parent="Pieces" unique_id=1491553318]
 transform = Transform3D(1.2177836, 0, -0.13771507, 0, 1.2255456, 0, 0.13771507, 0, 1.2177836, 17.891727, 0.0073291585, -15.190115)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble13" type="MeshInstance3D" parent="Pieces" unique_id=1245506112]
+[node name="rubble13" type="MeshInstance3D" parent="Pieces" unique_id=1770223897]
 transform = Transform3D(1.3345089, 0, 0.40493816, 0, 1.3945928, 0, -0.40493816, 0, 1.3345089, -7.6238747, -0.17974971, 3.7417145)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="rubble14" type="MeshInstance3D" parent="Pieces" unique_id=1689114282]
+[node name="rubble14" type="MeshInstance3D" parent="Pieces" unique_id=1010861876]
 transform = Transform3D(0.73875743, 0, 0.9647909, 0, 1.2151477, 0, -0.9647909, 0, 0.73875743, 3.0571613, 0.049947932, 16.165089)
 mesh = ExtResource("24_x2lle")
 surface_material_override/0 = ExtResource("25_o1w0m")
 surface_material_override/2 = ExtResource("26_rgu0r")
 
-[node name="wall5" type="MeshInstance3D" parent="Pieces" unique_id=1408962949]
+[node name="wall5" type="MeshInstance3D" parent="Pieces" unique_id=895616532]
 transform = Transform3D(-0.88868093, 0.0112151615, -0.42210883, 0.012415814, 0.9838198, 0, 0.4220752, -0.005326593, -0.88875175, 23.184875, -0.37869424, -14.528772)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall6" type="MeshInstance3D" parent="Pieces" unique_id=1718750651]
+[node name="wall6" type="MeshInstance3D" parent="Pieces" unique_id=756301256]
 transform = Transform3D(0.730576, -0.08520603, -0.6762572, 0.11574633, 0.9924354, 0, 0.6717043, -0.07833991, 0.73552793, -12.270174, -0.5159084, 5.9321365)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall7" type="MeshInstance3D" parent="Pieces" unique_id=585161461]
+[node name="wall7" type="MeshInstance3D" parent="Pieces" unique_id=272957028]
 transform = Transform3D(0.9247194, -0.0675868, 0.3394501, 0.07197391, 0.98474365, 0, -0.33854702, 0.024744058, 0.927186, 23.722092, 0.47940803, -5.4781513)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall8" type="MeshInstance3D" parent="Pieces" unique_id=1721413045]
+[node name="wall8" type="MeshInstance3D" parent="Pieces" unique_id=164921800]
 transform = Transform3D(0.47868702, -0.029588098, 0.9737108, 0.06696284, 1.0833491, 0, -0.971856, 0.06007134, 0.47960058, 16.946255, -0.45503145, -13.108822)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall9" type="MeshInstance3D" parent="Pieces" unique_id=1240956959]
+[node name="wall9" type="MeshInstance3D" parent="Pieces" unique_id=426301957]
 transform = Transform3D(0.4366793, -0.046881188, 1.0243236, 0.118968025, 1.108139, 0, -1.018471, 0.109341405, 0.43918866, 16.292782, -0.7056345, -24.775116)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall10" type="MeshInstance3D" parent="Pieces" unique_id=2046178805]
+[node name="wall10" type="MeshInstance3D" parent="Pieces" unique_id=196683591]
 transform = Transform3D(0.12209506, 0.012953435, -1.2480268, -0.13230366, 1.2470533, 0, 1.2410618, 0.131668, 0.12278027, 11.689671, -0.39238623, -28.334116)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall11" type="MeshInstance3D" parent="Pieces" unique_id=1092349116]
+[node name="wall11" type="MeshInstance3D" parent="Pieces" unique_id=801878344]
 transform = Transform3D(-1.2064333, 0.13681497, 0.085590474, 0.13715447, 1.2094271, 0, -0.08504535, 0.009644525, -1.2141663, 15.813839, -0.4636702, -3.9814663)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall12" type="MeshInstance3D" parent="Pieces" unique_id=930773327]
+[node name="wall12" type="MeshInstance3D" parent="Pieces" unique_id=454926262]
 transform = Transform3D(-0.32350922, 0.031781714, 1.062437, 0.10862757, 1.1057309, 0, -1.0573469, 0.10387431, -0.3250666, 12.811161, -0.353709, 0.4209137)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="wall13" type="MeshInstance3D" parent="Pieces" unique_id=2177268]
+[node name="wall13" type="MeshInstance3D" parent="Pieces" unique_id=1420709793]
 transform = Transform3D(-0.24107309, -0.02953155, -1.0097911, -0.12628354, 1.0308827, 0, 1.0022988, 0.12278201, -0.24287516, -6.0021095, -0.478279, 14.423779)
 mesh = ExtResource("22_prpyi")
 surface_material_override/0 = ExtResource("23_r5rnt")
 
-[node name="rock_moss_set_02_a2" type="MeshInstance3D" parent="Pieces" unique_id=76218878]
+[node name="rock_moss_set_02_a2" type="MeshInstance3D" parent="Pieces" unique_id=156632289]
 transform = Transform3D(-0.52724665, 0, -0.0022850074, 0, 0.5272516, 0, 0.0022850074, 0, -0.52724665, -12.28793, 0.19562736, 11.799662)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c2" type="MeshInstance3D" parent="Pieces" unique_id=1185606195]
+[node name="rock_moss_set_02_c2" type="MeshInstance3D" parent="Pieces" unique_id=1297409354]
 transform = Transform3D(-0.8153805, 0, -0.11752694, 0, 0.823807, 0, 0.11752694, 0, -0.8153805, -7.331255, -0.30659243, 9.887938)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e" type="MeshInstance3D" parent="Pieces" unique_id=856203838]
+[node name="rock_moss_set_02_e" type="MeshInstance3D" parent="Pieces" unique_id=322125166]
 transform = Transform3D(-0.5077856, 0, 0.59835964, 0, 0.7847805, 0, -0.59835964, 0, -0.5077856, -7.408475, -0.33377963, 10.471579)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b" type="MeshInstance3D" parent="Pieces" unique_id=629240496]
+[node name="rock_moss_set_01_b" type="MeshInstance3D" parent="Pieces" unique_id=165660746]
 transform = Transform3D(0.024714306, 0, -0.7060204, 0, 0.70645285, 0, 0.7060204, 0, 0.024714306, -5.417653, -0.12708803, -16.449848)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a3" type="MeshInstance3D" parent="Pieces" unique_id=2141867446]
+[node name="rock_moss_set_02_a3" type="MeshInstance3D" parent="Pieces" unique_id=251417198]
 transform = Transform3D(0.49978623, 0, 0.20117915, 0, 0.5387572, 0, -0.20117915, 0, 0.49978623, -12.254316, 0.14828855, -9.717819)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c3" type="MeshInstance3D" parent="Pieces" unique_id=382703710]
+[node name="rock_moss_set_02_c3" type="MeshInstance3D" parent="Pieces" unique_id=1209356430]
 transform = Transform3D(0.543732, 0, -0.19074441, 0, 0.5762186, 0, 0.19074441, 0, 0.543732, -5.967251, -0.0926593, -3.5224895)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e2" type="MeshInstance3D" parent="Pieces" unique_id=1619283385]
+[node name="rock_moss_set_02_e2" type="MeshInstance3D" parent="Pieces" unique_id=1990130773]
 transform = Transform3D(0.51536727, 0, 0.8012849, 0, 0.9527124, 0, -0.8012849, 0, 0.51536727, -8.1061945, -0.22525463, -15.997383)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b2" type="MeshInstance3D" parent="Pieces" unique_id=1260464543]
+[node name="rock_moss_set_01_b2" type="MeshInstance3D" parent="Pieces" unique_id=119439508]
 transform = Transform3D(0.6820064, 0, 0.26088336, 0, 0.7302006, 0, -0.26088336, 0, 0.6820064, 5.355793, -0.16962452, -15.152142)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a4" type="MeshInstance3D" parent="Pieces" unique_id=949220909]
+[node name="rock_moss_set_02_a4" type="MeshInstance3D" parent="Pieces" unique_id=620572103]
 transform = Transform3D(-0.45206985, 0, -0.5129557, 0, 0.6837329, 0, 0.5129557, 0, -0.45206985, -17.023178, 0.09551964, 3.5082073)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c4" type="MeshInstance3D" parent="Pieces" unique_id=657863995]
+[node name="rock_moss_set_02_c4" type="MeshInstance3D" parent="Pieces" unique_id=327742270]
 transform = Transform3D(0.6314079, 0, -0.6406945, 0, 0.8995362, 0, 0.6406945, 0, 0.6314079, 15.137959, -0.09754943, -5.1554527)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e3" type="MeshInstance3D" parent="Pieces" unique_id=1092576848]
+[node name="rock_moss_set_02_e3" type="MeshInstance3D" parent="Pieces" unique_id=1739001279]
 transform = Transform3D(0.56377596, 0, -0.6579043, 0, 0.8664187, 0, 0.6579043, 0, 0.56377596, 5.04883, -0.070973605, -12.267729)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b3" type="MeshInstance3D" parent="Pieces" unique_id=1626410544]
+[node name="rock_moss_set_01_b3" type="MeshInstance3D" parent="Pieces" unique_id=1365797927]
 transform = Transform3D(-0.39422977, 0, -0.5112468, 0, 0.64559305, 0, 0.5112468, 0, -0.39422977, 16.460686, 0.019726085, -1.7403545)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a5" type="MeshInstance3D" parent="Pieces" unique_id=1213018263]
+[node name="rock_moss_set_02_a5" type="MeshInstance3D" parent="Pieces" unique_id=1979840572]
 transform = Transform3D(0.48877084, 0, -0.50639606, 0, 0.7037996, 0, 0.50639606, 0, 0.48877084, 13.535086, -0.20488052, -13.599338)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c5" type="MeshInstance3D" parent="Pieces" unique_id=1220029837]
+[node name="rock_moss_set_02_c5" type="MeshInstance3D" parent="Pieces" unique_id=1210908951]
 transform = Transform3D(0.9133353, 0, 0.1458322, 0, 0.9249046, 0, -0.1458322, 0, 0.9133353, 15.893814, -0.20616439, -10.70792)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e4" type="MeshInstance3D" parent="Pieces" unique_id=687414243]
+[node name="rock_moss_set_02_e4" type="MeshInstance3D" parent="Pieces" unique_id=607646593]
 transform = Transform3D(0.6492409, 0, -0.2502972, 0, 0.6958178, 0, 0.2502972, 0, 0.6492409, -2.8296175, -0.05729064, 10.5317745)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b4" type="MeshInstance3D" parent="Pieces" unique_id=1916237686]
+[node name="rock_moss_set_01_b4" type="MeshInstance3D" parent="Pieces" unique_id=511082875]
 transform = Transform3D(0.19849804, 0, 0.38023308, 0, 0.42892736, 0, -0.38023308, 0, 0.19849804, -8.295269, -0.1428317, -17.96284)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a6" type="MeshInstance3D" parent="Pieces" unique_id=1182029731]
+[node name="rock_moss_set_02_a6" type="MeshInstance3D" parent="Pieces" unique_id=1272884328]
 transform = Transform3D(-0.7236562, 0, -0.145491, 0, 0.73813677, 0, 0.145491, 0, -0.7236562, 16.501335, 0.04080896, 4.631384)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c6" type="MeshInstance3D" parent="Pieces" unique_id=2060668676]
+[node name="rock_moss_set_02_c6" type="MeshInstance3D" parent="Pieces" unique_id=1240406978]
 transform = Transform3D(-0.45151544, 0, -0.2274755, 0, 0.5055801, 0, 0.2274755, 0, -0.45151544, -15.322103, -0.13893902, 0.87387466)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e5" type="MeshInstance3D" parent="Pieces" unique_id=1420176798]
+[node name="rock_moss_set_02_e5" type="MeshInstance3D" parent="Pieces" unique_id=502576381]
 transform = Transform3D(0.58866173, 0, -0.7472592, 0, 0.95127225, 0, 0.7472592, 0, 0.58866173, 10.552738, -0.020720458, -17.185541)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b5" type="MeshInstance3D" parent="Pieces" unique_id=1137114225]
+[node name="rock_moss_set_01_b5" type="MeshInstance3D" parent="Pieces" unique_id=120428951]
 transform = Transform3D(-0.48385662, 0, -0.089181714, 0, 0.49200672, 0, 0.089181714, 0, -0.48385662, 13.565403, -0.44365686, -7.9910164)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a7" type="MeshInstance3D" parent="Pieces" unique_id=953687713]
+[node name="rock_moss_set_02_a7" type="MeshInstance3D" parent="Pieces" unique_id=200194709]
 transform = Transform3D(0.60828567, 0, -0.24808307, 0, 0.65692973, 0, 0.24808307, 0, 0.60828567, 4.6893806, -0.113621145, -3.8304882)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c7" type="MeshInstance3D" parent="Pieces" unique_id=1845704199]
+[node name="rock_moss_set_02_c7" type="MeshInstance3D" parent="Pieces" unique_id=1062923335]
 transform = Transform3D(-0.6438642, 0, 0.2337086, 0, 0.68496776, 0, -0.2337086, 0, -0.6438642, 8.013826, 0.05336214, -22.708418)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e6" type="MeshInstance3D" parent="Pieces" unique_id=2022671874]
+[node name="rock_moss_set_02_e6" type="MeshInstance3D" parent="Pieces" unique_id=2046399199]
 transform = Transform3D(0.4495574, 0, 0.29742992, 0, 0.5390421, 0, -0.29742992, 0, 0.4495574, 8.665028, -0.09883377, 8.405642)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b6" type="MeshInstance3D" parent="Pieces" unique_id=637165496]
+[node name="rock_moss_set_01_b6" type="MeshInstance3D" parent="Pieces" unique_id=1842193455]
 transform = Transform3D(0.7305689, 0, -0.033625927, 0, 0.7313423, 0, 0.033625927, 0, 0.7305689, -8.881948, -0.130493, -10.022137)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a8" type="MeshInstance3D" parent="Pieces" unique_id=5986794]
+[node name="rock_moss_set_02_a8" type="MeshInstance3D" parent="Pieces" unique_id=250959299]
 transform = Transform3D(0.46375814, 0, 0.42416698, 0, 0.6284817, 0, -0.42416698, 0, 0.46375814, 1.3329353, -0.09395567, 12.855284)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c8" type="MeshInstance3D" parent="Pieces" unique_id=2038016240]
+[node name="rock_moss_set_02_c8" type="MeshInstance3D" parent="Pieces" unique_id=1586570960]
 transform = Transform3D(0.40088356, 0, -0.4747115, 0, 0.62133616, 0, 0.4747115, 0, 0.40088356, -11.416791, -0.22621898, 1.5595264)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_e7" type="MeshInstance3D" parent="Pieces" unique_id=264856482]
+[node name="rock_moss_set_02_e7" type="MeshInstance3D" parent="Pieces" unique_id=1377117126]
 transform = Transform3D(-0.3655367, 0, 0.868326, 0, 0.942129, 0, -0.868326, 0, -0.3655367, 10.730684, -0.30120847, 7.4710293)
 mesh = ExtResource("54_kfusg")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_01_b7" type="MeshInstance3D" parent="Pieces" unique_id=268164276]
+[node name="rock_moss_set_01_b7" type="MeshInstance3D" parent="Pieces" unique_id=473278922]
 transform = Transform3D(0.8253518, 0, 0.017946776, 0, 0.82554686, 0, -0.017946776, 0, 0.8253518, -13.910084, -0.23301794, 4.94351)
 mesh = ExtResource("55_0383b")
 surface_material_override/0 = ExtResource("56_p0o4l")
 
-[node name="rock_moss_set_02_a9" type="MeshInstance3D" parent="Pieces" unique_id=1465316225]
+[node name="rock_moss_set_02_a9" type="MeshInstance3D" parent="Pieces" unique_id=929061277]
 transform = Transform3D(0.47103417, 0, 0.2667947, 0, 0.54134333, 0, -0.2667947, 0, 0.47103417, -13.984608, -0.06442484, 2.1259575)
 mesh = ExtResource("36_lqxf5")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="rock_moss_set_02_c9" type="MeshInstance3D" parent="Pieces" unique_id=927921562]
+[node name="rock_moss_set_02_c9" type="MeshInstance3D" parent="Pieces" unique_id=2063601467]
 transform = Transform3D(0.57574946, 0, 0.07929084, 0, 0.5811837, 0, -0.07929084, 0, 0.57574946, 10.515802, 0.21403229, 1.6096535)
 mesh = ExtResource("34_0ffgb")
 surface_material_override/0 = ExtResource("35_w6nsr")
 
-[node name="dead_tree_a" type="MeshInstance3D" parent="Pieces" unique_id=1234658948]
+[node name="dead_tree_a" type="MeshInstance3D" parent="Pieces" unique_id=497937452]
 transform = Transform3D(0.59697545, 0, 1.0577677, 0, 1.2145996, 0, -1.0577677, 0, 0.59697545, 30.829964, 1.9459097, 0.23768616)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c" type="MeshInstance3D" parent="Pieces" unique_id=1040929872]
+[node name="dead_tree_c" type="MeshInstance3D" parent="Pieces" unique_id=349494112]
 transform = Transform3D(1.1475524, 0, -0.61292833, 0, 1.3009833, 0, 0.61292833, 0, 1.1475524, 0.14831161, 0.06677858, 26.806057)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_b" type="MeshInstance3D" parent="Pieces" unique_id=1712444950]
+[node name="dead_tree_b" type="MeshInstance3D" parent="Pieces" unique_id=1036939100]
 transform = Transform3D(-0.69599336, 0, 0.73838544, 0, 1.0147018, 0, -0.73838544, 0, -0.69599336, 18.66304, -0.062340315, 7.337681)
 mesh = ExtResource("59_hqdwe")
 
-[node name="dead_tree_d" type="MeshInstance3D" parent="Pieces" unique_id=1284436654]
+[node name="dead_tree_d" type="MeshInstance3D" parent="Pieces" unique_id=867991149]
 transform = Transform3D(0.87261957, 0, -0.35167432, 0, 0.94081867, 0, 0.35167432, 0, 0.87261957, -29.507164, 1.2018348, -9.107243)
 mesh = ExtResource("60_r1tan")
 
-[node name="dead_tree_a2" type="MeshInstance3D" parent="Pieces" unique_id=2098981619]
+[node name="dead_tree_a2" type="MeshInstance3D" parent="Pieces" unique_id=27790802]
 transform = Transform3D(0.35298115, 0, 1.2532289, 0, 1.3019902, 0, -1.2532289, 0, 0.35298115, -26.828482, 1.0479065, -11.235935)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c2" type="MeshInstance3D" parent="Pieces" unique_id=670682820]
+[node name="dead_tree_c2" type="MeshInstance3D" parent="Pieces" unique_id=846546627]
 transform = Transform3D(-0.4560393, 0, -0.84465766, 0, 0.9599054, 0, 0.84465766, 0, -0.4560393, -16.773483, -0.13911036, -17.154005)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_d2" type="MeshInstance3D" parent="Pieces" unique_id=1470636302]
+[node name="dead_tree_d2" type="MeshInstance3D" parent="Pieces" unique_id=1506367827]
 transform = Transform3D(-0.96945786, 0, -0.00041936687, 0, 0.969458, 0, 0.00041936687, 0, -0.96945786, 32.36537, 2.9290452, 2.4784775)
 mesh = ExtResource("60_r1tan")
 
-[node name="dead_tree_a3" type="MeshInstance3D" parent="Pieces" unique_id=883520876]
+[node name="dead_tree_a3" type="MeshInstance3D" parent="Pieces" unique_id=1479900193]
 transform = Transform3D(1.0181022, 0, 0.8841061, 0, 1.3483975, 0, -0.8841061, 0, 1.0181022, -30.29974, 0.11488979, 0.2690773)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c3" type="MeshInstance3D" parent="Pieces" unique_id=1664616921]
+[node name="dead_tree_c3" type="MeshInstance3D" parent="Pieces" unique_id=175263261]
 transform = Transform3D(1.0726856, 0, 0.2663821, 0, 1.1052665, 0, -0.2663821, 0, 1.0726856, -33.437386, 0.93564725, -3.1458206)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_b2" type="MeshInstance3D" parent="Pieces" unique_id=5758328]
+[node name="dead_tree_b2" type="MeshInstance3D" parent="Pieces" unique_id=222989691]
 transform = Transform3D(-1.1575476, 0, 0.13890107, 0, 1.1658516, 0, -0.13890107, 0, -1.1575476, -29.37595, 0.81386405, 9.400501)
 mesh = ExtResource("59_hqdwe")
 
-[node name="dead_tree_d3" type="MeshInstance3D" parent="Pieces" unique_id=1198884051]
+[node name="dead_tree_d3" type="MeshInstance3D" parent="Pieces" unique_id=406347024]
 transform = Transform3D(0.6263298, 0, 0.72394663, 0, 0.9572815, 0, -0.72394663, 0, 0.6263298, -26.404005, 1.1542093, -22.501396)
 mesh = ExtResource("60_r1tan")
 
-[node name="dead_tree_a4" type="MeshInstance3D" parent="Pieces" unique_id=264702737]
+[node name="dead_tree_a4" type="MeshInstance3D" parent="Pieces" unique_id=242125013]
 transform = Transform3D(1.1862859, 0, 0.457699, 0, 1.2715198, 0, -0.457699, 0, 1.1862859, -33.434902, 2.3453648, -23.617905)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c4" type="MeshInstance3D" parent="Pieces" unique_id=158059351]
+[node name="dead_tree_c4" type="MeshInstance3D" parent="Pieces" unique_id=22821755]
 transform = Transform3D(-0.85979754, 0, 0.49434647, 0, 0.99178135, 0, -0.49434647, 0, -0.85979754, -30.096941, 2.6845403, -18.656246)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_b3" type="MeshInstance3D" parent="Pieces" unique_id=1157614950]
+[node name="dead_tree_b3" type="MeshInstance3D" parent="Pieces" unique_id=1531182081]
 transform = Transform3D(-1.1371186, 0, 0.34225833, 0, 1.1875098, 0, -0.34225833, 0, -1.1371186, 24.464111, 0.6525445, -19.471172)
 mesh = ExtResource("59_hqdwe")
 
-[node name="dead_tree_c5" type="MeshInstance3D" parent="Pieces" unique_id=1326324951]
+[node name="dead_tree_c5" type="MeshInstance3D" parent="Pieces" unique_id=1195800599]
 transform = Transform3D(-0.89783365, 0, 0.44203225, 0, 1.0007486, 0, -0.44203225, 0, -0.89783365, 15.378864, -0.5042497, -6.6595116)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_b4" type="MeshInstance3D" parent="Pieces" unique_id=1432152291]
+[node name="dead_tree_b4" type="MeshInstance3D" parent="Pieces" unique_id=16076675]
 transform = Transform3D(0.35958368, 0, -0.89101547, 0, 0.9608376, 0, 0.89101547, 0, 0.35958368, -23.176258, 0.19988014, 10.370808)
 mesh = ExtResource("59_hqdwe")
 
-[node name="dead_tree_d4" type="MeshInstance3D" parent="Pieces" unique_id=1607195278]
+[node name="dead_tree_d4" type="MeshInstance3D" parent="Pieces" unique_id=494639160]
 transform = Transform3D(-0.9019909, 0, 0.49772176, 0, 1.0302012, 0, -0.49772176, 0, -0.9019909, -20.953995, 0.33055037, 13.976418)
 mesh = ExtResource("60_r1tan")
 
-[node name="dead_tree_a5" type="MeshInstance3D" parent="Pieces" unique_id=809568975]
+[node name="dead_tree_a5" type="MeshInstance3D" parent="Pieces" unique_id=446356271]
 transform = Transform3D(-0.21934606, 0, -0.8926873, 0, 0.91924065, 0, 0.8926873, 0, -0.21934606, -11.639221, -0.25274643, 18.976662)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c6" type="MeshInstance3D" parent="Pieces" unique_id=160329146]
+[node name="dead_tree_c6" type="MeshInstance3D" parent="Pieces" unique_id=1740393190]
 transform = Transform3D(-0.61219394, 0, 0.85271746, 0, 1.0497183, 0, -0.85271746, 0, -0.61219394, 26.990917, 0.7481089, 11.783356)
 mesh = ExtResource("58_jid0e")
 
-[node name="dead_tree_b5" type="MeshInstance3D" parent="Pieces" unique_id=47531785]
+[node name="dead_tree_b5" type="MeshInstance3D" parent="Pieces" unique_id=289219463]
 transform = Transform3D(1.1678236, 0, 0.46038115, 0, 1.2552938, 0, -0.46038115, 0, 1.1678236, -32.06007, 2.707475, -21.407545)
 mesh = ExtResource("59_hqdwe")
 
-[node name="dead_tree_d5" type="MeshInstance3D" parent="Pieces" unique_id=841730068]
+[node name="dead_tree_d5" type="MeshInstance3D" parent="Pieces" unique_id=115901680]
 transform = Transform3D(1.1855192, 0, -0.08919145, 0, 1.1888696, 0, 0.08919145, 0, 1.1855192, -14.51218, -0.36642715, -10.645239)
 mesh = ExtResource("60_r1tan")
 
-[node name="dead_tree_a6" type="MeshInstance3D" parent="Pieces" unique_id=287375046]
+[node name="dead_tree_a6" type="MeshInstance3D" parent="Pieces" unique_id=1057382020]
 transform = Transform3D(0.40902168, 0, 1.0752228, 0, 1.1503925, 0, -1.0752228, 0, 0.40902168, -21.584196, 0.3500249, 2.463852)
 mesh = ExtResource("57_uqfe7")
 
-[node name="dead_tree_c7" type="MeshInstance3D" parent="Pieces" unique_id=1438001411]
+[node name="dead_tree_c7" type="MeshInstance3D" parent="Pieces" unique_id=1056630207]
 transform = Transform3D(-0.6370932, 0, 0.8573584, 0, 1.0681531, 0, -0.8573584, 0, -0.6370932, -29.326626, 0.9656871, -4.6426926)
 mesh = ExtResource("58_jid0e")
 
-[node name="namaqualand_cliff_01" type="MeshInstance3D" parent="Pieces" unique_id=907850652]
+[node name="namaqualand_cliff_01" type="MeshInstance3D" parent="Pieces" unique_id=899829689]
 transform = Transform3D(-0.48575488, 0, 1.54081, 0, 1.6155659, 0, -1.54081, 0, -0.48575488, 24.939735, -0.20254847, -40.813873)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_01" type="MeshInstance3D" parent="Pieces" unique_id=976966852]
+[node name="rock_face_01" type="MeshInstance3D" parent="Pieces" unique_id=67244786]
 transform = Transform3D(-0.9133838, 0, 1.1793634, 0, 1.4916997, 0, -1.1793634, 0, -0.9133838, 30.017857, 0.23835918, -30.278261)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_02" type="MeshInstance3D" parent="Pieces" unique_id=1601804623]
+[node name="rock_face_02" type="MeshInstance3D" parent="Pieces" unique_id=214219942]
 transform = Transform3D(-1.166439, 0, 1.1020898, 0, 1.6047373, 0, -1.1020898, 0, -1.166439, 32.66411, 3.2761846, -18.261852)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_02" type="MeshInstance3D" parent="Pieces" unique_id=1033244845]
+[node name="namaqualand_cliff_02" type="MeshInstance3D" parent="Pieces" unique_id=433694219]
 transform = Transform3D(0.7539313, 0, 1.1879253, 0, 1.4069752, 0, -1.1879253, 0, 0.7539313, 32.66411, 1.7378076, -5.7381473)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_03" type="MeshInstance3D" parent="Pieces" unique_id=487224746]
+[node name="rock_face_03" type="MeshInstance3D" parent="Pieces" unique_id=860553587]
 transform = Transform3D(0.56531686, 0, -1.4333011, 0, 1.5407579, 0, 1.4333011, 0, 0.56531686, 30.017857, 1.1078619, 6.2782607)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_04" type="MeshInstance3D" parent="Pieces" unique_id=1374778402]
+[node name="rock_face_04" type="MeshInstance3D" parent="Pieces" unique_id=2021783966]
 transform = Transform3D(1.1337953, 0, 0.503431, 0, 1.240538, 0, -0.503431, 0, 1.1337953, 24.939735, 0.87388295, 16.813871)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_03" type="MeshInstance3D" parent="Pieces" unique_id=81758800]
+[node name="namaqualand_cliff_03" type="MeshInstance3D" parent="Pieces" unique_id=33012390]
 transform = Transform3D(-0.9751111, 0, 0.8139665, 0, 1.2701902, 0, -0.8139665, 0, -0.9751111, 17.841146, 0.882092, 25.015156)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_05" type="MeshInstance3D" parent="Pieces" unique_id=2146765846]
+[node name="rock_face_05" type="MeshInstance3D" parent="Pieces" unique_id=423363490]
 transform = Transform3D(-1.0284368, 0, 0.4876511, 0, 1.1381941, 0, -0.4876511, 0, -1.0284368, 9.297174, 2.1049156, 30.217691)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_06" type="MeshInstance3D" parent="Pieces" unique_id=447242312]
+[node name="rock_face_06" type="MeshInstance3D" parent="Pieces" unique_id=133311767]
 transform = Transform3D(1.3895986, 0, 0.58269584, 0, 1.5068241, 0, -0.58269584, 0, 1.3895986, 4.041201e-15, 1.0359242, 32)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_04" type="MeshInstance3D" parent="Pieces" unique_id=1251423094]
+[node name="namaqualand_cliff_04" type="MeshInstance3D" parent="Pieces" unique_id=1077922807]
 transform = Transform3D(-0.96112627, 0, 0.5741235, 0, 1.1195452, 0, -0.5741235, 0, -0.96112627, -9.297174, 2.1083865, 30.217691)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_07" type="MeshInstance3D" parent="Pieces" unique_id=1540610521]
+[node name="rock_face_07" type="MeshInstance3D" parent="Pieces" unique_id=1996731278]
 transform = Transform3D(1.1947579, 0, -0.35541114, 0, 1.2465005, 0, 0.35541114, 0, 1.1947579, -17.841146, 0.64113474, 25.015156)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_08" type="MeshInstance3D" parent="Pieces" unique_id=372993635]
+[node name="rock_face_08" type="MeshInstance3D" parent="Pieces" unique_id=1985426026]
 transform = Transform3D(-1.08778, 0, -0.922829, 0, 1.4264917, 0, 0.922829, 0, -1.08778, -24.939735, -0.39135578, 16.813871)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_05" type="MeshInstance3D" parent="Pieces" unique_id=1975645656]
+[node name="namaqualand_cliff_05" type="MeshInstance3D" parent="Pieces" unique_id=240421880]
 transform = Transform3D(-0.68804944, 0, -1.0419921, 0, 1.2486631, 0, 1.0419921, 0, -0.68804944, -30.017857, 0.93305963, 6.2782607)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_09" type="MeshInstance3D" parent="Pieces" unique_id=1147962676]
+[node name="rock_face_09" type="MeshInstance3D" parent="Pieces" unique_id=1089649224]
 transform = Transform3D(-0.91849524, 0, 1.3692931, 0, 1.6488168, 0, -1.3692931, 0, -0.91849524, -32.66411, 0.20355372, -5.7381473)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_10" type="MeshInstance3D" parent="Pieces" unique_id=959440467]
+[node name="rock_face_10" type="MeshInstance3D" parent="Pieces" unique_id=29911214]
 transform = Transform3D(-0.02085974, 0, 1.5605468, 0, 1.5606862, 0, -1.5605468, 0, -0.02085974, -32.66411, 1.9570376, -18.261852)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_06" type="MeshInstance3D" parent="Pieces" unique_id=1072298973]
+[node name="namaqualand_cliff_06" type="MeshInstance3D" parent="Pieces" unique_id=1220247950]
 transform = Transform3D(-1.3964009, 0, 0.27657068, 0, 1.4235263, 0, -0.27657068, 0, -1.3964009, -30.017857, 2.388167, -30.278261)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="rock_face_11" type="MeshInstance3D" parent="Pieces" unique_id=416929759]
+[node name="rock_face_11" type="MeshInstance3D" parent="Pieces" unique_id=741367574]
 transform = Transform3D(1.2150179, 0, -0.9937145, 0, 1.5696297, 0, 0.9937145, 0, 1.2150179, -24.939735, 1.6968619, -40.813873)
 mesh = ExtResource("63_gf8bg")
 surface_material_override/0 = ExtResource("64_y6vvg")
 
-[node name="rock_face_12" type="MeshInstance3D" parent="Pieces" unique_id=563790261]
+[node name="rock_face_12" type="MeshInstance3D" parent="Pieces" unique_id=288520601]
 transform = Transform3D(0.0125144655, 0, 1.3162674, 0, 1.3163269, 0, -1.3162674, 0, 0.0125144655, -17.841146, 2.2714221, -49.015156)
 mesh = ExtResource("65_vrgxm")
 surface_material_override/0 = ExtResource("66_xk3fu")
 
-[node name="namaqualand_cliff_07" type="MeshInstance3D" parent="Pieces" unique_id=372464116]
+[node name="namaqualand_cliff_07" type="MeshInstance3D" parent="Pieces" unique_id=960256151]
 transform = Transform3D(-0.0072600273, 0, -1.4472709, 0, 1.4472891, 0, 1.4472709, 0, -0.0072600273, -9.297174, 2.0507565, -54.21769)
 mesh = ExtResource("61_4u14n")
 surface_material_override/0 = ExtResource("62_qcr88")
 
-[node name="Banner" type="Node3D" parent="Pieces" unique_id=503386800]
+[node name="Banner" type="Node3D" parent="Pieces" unique_id=47814841]
 transform = Transform3D(0.9049232, -0.051449377, 0.4224535, 0.069729276, 0.99717516, -0.02792164, -0.4198236, 0.054724313, 0.9059544, -3.6, 0.01833722, 11)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner" unique_id=1109301429]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner" unique_id=1683585465]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner" unique_id=1139618078]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner" unique_id=1215666442]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner" unique_id=189837716]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner" unique_id=1773997494]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_shj0h")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner2" type="Node3D" parent="Pieces" unique_id=1162618026]
+[node name="Banner2" type="Node3D" parent="Pieces" unique_id=126654264]
 transform = Transform3D(0.93065214, 0.13110279, -0.3416118, -0.12172385, 0.99136114, 0.04884977, 0.345065, -0.0038798377, 0.93857074, 7.9, -0.11030196, 3.4)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=112175181]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=508148059]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=1376633036]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=1948551189]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=1139078038]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner2" unique_id=1195147513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_aaumj")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner3" type="Node3D" parent="Pieces" unique_id=1074201549]
+[node name="Banner3" type="Node3D" parent="Pieces" unique_id=590841665]
 transform = Transform3D(0.76292706, -0.079971716, 0.6415192, 0.15612578, 0.9857394, -0.06279051, -0.62734926, 0.14806226, 0.7645328, -5.6, 0.052907236, 6.8)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=1591776755]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=1257356541]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=1097538334]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=1056115684]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=2047235942]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner3" unique_id=1375191265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_s3748")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner4" type="Node3D" parent="Pieces" unique_id=1811781658]
+[node name="Banner4" type="Node3D" parent="Pieces" unique_id=1344688010]
 transform = Transform3D(0.812154, -0.10951202, -0.5730733, 0.10443678, 0.9936496, -0.041875653, 0.5740199, -0.025840446, 0.8184335, 6.3, 0.1339963, -8.2)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=950549445]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=840872417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=1935033489]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=1493335228]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=732891046]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner4" unique_id=1491486082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_3v6vt")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner5" type="Node3D" parent="Pieces" unique_id=1295384163]
+[node name="Banner5" type="Node3D" parent="Pieces" unique_id=958941149]
 transform = Transform3D(0.8642508, 0.05809574, 0.49969542, -0.087102644, 0.9955879, 0.034899496, -0.4954632, -0.073686704, 0.8654978, -6.6, 0.089290045, -6.4)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=734370014]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=675017941]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=752528213]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=1840359801]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=2021850516]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner5" unique_id=43211792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_tf3oi")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner6" type="Node3D" parent="Pieces" unique_id=1286092392]
+[node name="Banner6" type="Node3D" parent="Pieces" unique_id=171921953]
 transform = Transform3D(0.93715715, -0.070008695, 0.34181178, 0.087102644, 0.9955879, -0.034899496, -0.3378604, 0.062479023, 0.9391202, -6.4, 0.049957138, -19.2)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=1011193354]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=1924642180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=1491512522]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=2025340612]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=455507575]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner6" unique_id=300349445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_ob3n3")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner7" type="Node3D" parent="Pieces" unique_id=1160214908]
+[node name="Banner7" type="Node3D" parent="Pieces" unique_id=718224633]
 transform = Transform3D(0.85371286, 0.14816657, -0.49922037, -0.1389561, 0.988724, 0.055821504, 0.50186205, 0.021714184, 0.86467505, 7.4, -0.11119196, -14.6)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=1286310923]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=448661443]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=846312076]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=2011805945]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=1438979761]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner7" unique_id=532743750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_wl5ji")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner8" type="Node3D" parent="Pieces" unique_id=758250343]
+[node name="Banner8" type="Node3D" parent="Pieces" unique_id=659172864]
 transform = Transform3D(0.9663084, -0.19054008, 0.17303917, 0.20718253, 0.97471714, -0.08367784, -0.15272026, 0.11670929, 0.9813539, -10.5, 0.09792724, 9)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=498925136]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=851855396]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=1174354567]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=340840574]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=1972471976]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner8" unique_id=2084943231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_pd6o3")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner9" type="Node3D" parent="Pieces" unique_id=1048429495]
+[node name="Banner9" type="Node3D" parent="Pieces" unique_id=1209354175]
 transform = Transform3D(0.9614629, -0.093184255, -0.2586614, 0.087102644, 0.9955879, -0.034899496, 0.26077223, 0.011024483, 0.9653374, 11.5, -0.16140187, 9.5)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=1181010185]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=541586240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=1995863828]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=955799099]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=1845266749]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner9" unique_id=792330017]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_l8ux5")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Banner10" type="Node3D" parent="Pieces" unique_id=552907046]
+[node name="Banner10" type="Node3D" parent="Pieces" unique_id=1775464221]
 transform = Transform3D(0.99111897, 0.100501, 0.08707929, -0.10443678, 0.9936496, 0.041875653, -0.08231775, -0.050598033, 0.9953209, 1.5, -0.07627984, 15.5)
 
-[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=416623174]
+[node name="Pole" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=1518356667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 mesh = SubResource("CylinderMesh_dn3cr")
 
-[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=352557001]
+[node name="Bar" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=505244418]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 4.55, 0.05)
 mesh = SubResource("CylinderMesh_vugwn")
 
-[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=1111692477]
+[node name="Cloth" type="MeshInstance3D" parent="Pieces/Banner10" unique_id=46114217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.54, 0.08)
 material_override = SubResource("ShaderMaterial_36mly")
 extra_cull_margin = 1.0
 mesh = ExtResource("70_aexll")
 
-[node name="Solids" type="StaticBody3D" parent="." unique_id=329374712]
+[node name="Solids" type="StaticBody3D" parent="." unique_id=2040751305]
 collision_layer = 65
 collision_mask = 0
 
-[node name="Furnace" type="CollisionShape3D" parent="Solids" unique_id=1686422327]
+[node name="Furnace" type="CollisionShape3D" parent="Solids" unique_id=177434251]
 transform = Transform3D(0.9846451, 0, 0.17456806, 0, 1, 0, -0.17456806, 0, 0.9846451, -1.6141886, 1.9786279, -27.30329)
 shape = SubResource("BoxShape3D_wnfwt")
 
-[node name="Anvil" type="CollisionShape3D" parent="Solids" unique_id=997043234]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65024424, 1.5, -23.64184)
+[node name="Anvil" type="CollisionShape3D" parent="Solids" unique_id=1560926399]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6090965, 1.5, -23.529116)
 shape = SubResource("CylinderShape3D_i0fht")
 
-[node name="wine_barrel_01" type="CollisionShape3D" parent="Solids" unique_id=1728201604]
+[node name="wine_barrel_01" type="CollisionShape3D" parent="Solids" unique_id=273042251]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1925387, 1.5177156, -25.502926)
 shape = SubResource("CylinderShape3D_i5d6t")
 
-[node name="wooden_crate_01" type="CollisionShape3D" parent="Solids" unique_id=1215470906]
+[node name="wooden_crate_01" type="CollisionShape3D" parent="Solids" unique_id=1851629039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5217302, 1.4841318, -27.284555)
 shape = SubResource("CylinderShape3D_4vqn3")
 
-[node name="wooden_crate_02" type="CollisionShape3D" parent="Solids" unique_id=135530884]
+[node name="wooden_crate_02" type="CollisionShape3D" parent="Solids" unique_id=972573855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1934085, 1.501614, -26.465197)
 shape = SubResource("CylinderShape3D_ccx0g")
 
-[node name="Wall" type="CollisionShape3D" parent="Solids" unique_id=273866814]
+[node name="Wall" type="CollisionShape3D" parent="Solids" unique_id=605189997]
 transform = Transform3D(0.4694716, 0, 0.88294756, 0, 1, 0, -0.88294756, 0, 0.4694716, -3.9, 1.3635043, -27)
 shape = SubResource("BoxShape3D_scyh0")
 
-[node name="Wall2" type="CollisionShape3D" parent="Solids" unique_id=1834195729]
+[node name="Wall2" type="CollisionShape3D" parent="Solids" unique_id=1991189567]
 transform = Transform3D(0.99026805, 0, 0.1391731, 0, 1, 0, -0.1391731, 0, 0.99026805, -1.6, 1.5315415, -28.9)
 shape = SubResource("BoxShape3D_guu40")
 
-[node name="Wall3" type="CollisionShape3D" parent="Solids" unique_id=652936389]
+[node name="Wall3" type="CollisionShape3D" parent="Solids" unique_id=828232253]
 transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, 2.6, 1.2857882, -28.6)
 shape = SubResource("BoxShape3D_36nju")
 
-[node name="Wall4" type="CollisionShape3D" parent="Solids" unique_id=425614563]
+[node name="Wall4" type="CollisionShape3D" parent="Solids" unique_id=11382927]
 transform = Transform3D(0.52991927, 0, -0.8480481, 0, 1, 0, 0.8480481, 0, 0.52991927, 4.6, 1.2138584, -26.4)
 shape = SubResource("BoxShape3D_f1mpl")
 
-[node name="pillar" type="CollisionShape3D" parent="Solids" unique_id=1901108810]
+[node name="pillar" type="CollisionShape3D" parent="Solids" unique_id=377984416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 1.4520574, -23.2)
 shape = SubResource("CylinderShape3D_e1oat")
 
-[node name="Pillar" type="CollisionShape3D" parent="Solids" unique_id=2074176375]
+[node name="Pillar" type="CollisionShape3D" parent="Solids" unique_id=642195755]
 transform = Transform3D(-0.4694716, 0.87811077, 0.09229311, 0, 0.10452842, -0.9945219, -0.8829476, -0.46689978, -0.04907312, 7.004977, 0.90468025, -23.14704)
 shape = SubResource("BoxShape3D_sxbek")
 
-[node name="colossus_head" type="CollisionShape3D" parent="Solids" unique_id=720506561]
+[node name="colossus_head" type="CollisionShape3D" parent="Solids" unique_id=177549721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0.8714234, -5.4)
 shape = SubResource("CylinderShape3D_df7dh")
 
-[node name="colossus_hand" type="CollisionShape3D" parent="Solids" unique_id=396173002]
+[node name="colossus_hand" type="CollisionShape3D" parent="Solids" unique_id=1517653526]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 0.9833505, 1.6)
 shape = SubResource("CylinderShape3D_0wum8")
 
-[node name="statue" type="CollisionShape3D" parent="Solids" unique_id=593358634]
+[node name="statue" type="CollisionShape3D" parent="Solids" unique_id=1625234085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 1.5980324, -19)
 shape = SubResource("CylinderShape3D_j1e3n")
 
-[node name="statue2" type="CollisionShape3D" parent="Solids" unique_id=1850428846]
+[node name="statue2" type="CollisionShape3D" parent="Solids" unique_id=28921848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 1.2219627, -26)
 shape = SubResource("CylinderShape3D_857kv")
 
-[node name="pillar2" type="CollisionShape3D" parent="Solids" unique_id=149275087]
+[node name="pillar2" type="CollisionShape3D" parent="Solids" unique_id=1525548386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.11224, 1.3440795, 4.3385925)
 shape = SubResource("CylinderShape3D_45kt6")
 
-[node name="pillar3" type="CollisionShape3D" parent="Solids" unique_id=535230861]
+[node name="pillar3" type="CollisionShape3D" parent="Solids" unique_id=178279025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.802292, 1.2800338, -23.229225)
 shape = SubResource("CylinderShape3D_1fwuu")
 
-[node name="pillar4" type="CollisionShape3D" parent="Solids" unique_id=672353837]
+[node name="pillar4" type="CollisionShape3D" parent="Solids" unique_id=1358357116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.488125, 1.2677418, -5.405443)
 shape = SubResource("CylinderShape3D_hljwt")
 
-[node name="pillar5" type="CollisionShape3D" parent="Solids" unique_id=272082083]
+[node name="pillar5" type="CollisionShape3D" parent="Solids" unique_id=2082422785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3441315, 1.2303101, 11.858917)
 shape = SubResource("CylinderShape3D_b4f3t")
 
-[node name="pillar6" type="CollisionShape3D" parent="Solids" unique_id=1993477181]
+[node name="pillar6" type="CollisionShape3D" parent="Solids" unique_id=506918170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.822163, 0.995705, -21.54338)
 shape = SubResource("CylinderShape3D_ngsb8")
 
-[node name="pillar7" type="CollisionShape3D" parent="Solids" unique_id=386851189]
+[node name="pillar7" type="CollisionShape3D" parent="Solids" unique_id=946314656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.123695, 1.3152215, -3.8723469)
 shape = SubResource("CylinderShape3D_l6bpr")
 
-[node name="Hearth" type="Marker3D" parent="." unique_id=1357940844]
+[node name="Hearth" type="Marker3D" parent="." unique_id=714504954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4937366, 1.312628, -26.623884)
 
-[node name="FireSmithy" type="OmniLight3D" parent="." unique_id=1608783406]
+[node name="FireSmithy" type="OmniLight3D" parent="." unique_id=366600653]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3331339, 1.5886279, -25.71801)
 light_color = Color(1, 0.56, 0.24, 1)
 light_energy = 7.0
@@ -1795,7 +1796,7 @@ shadow_blur = 1.4
 omni_range = 11.0
 omni_attenuation = 1.2
 
-[node name="FireInside" type="OmniLight3D" parent="." unique_id=752095388]
+[node name="FireInside" type="OmniLight3D" parent="." unique_id=3029873]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5017667, 1.1746279, -26.669178)
 light_color = Color(1, 0.36, 0.1, 1)
 light_energy = 5.0
@@ -1803,7 +1804,7 @@ light_volumetric_fog_energy = 1.8
 omni_range = 2.6
 omni_attenuation = 1.2
 
-[node name="Stain" type="Decal" parent="." unique_id=626294760]
+[node name="Stain" type="Decal" parent="." unique_id=77877063]
 transform = Transform3D(0.11854886, 0, -0.99294823, 0, 1, 0, 0.99294823, 0, 0.11854886, -1.1296656, 0.005206031, -25.830116)
 size = Vector3(3.6, 0.9, 3.6)
 texture_albedo = ExtResource("71_uxa6h")
@@ -1816,7 +1817,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain2" type="Decal" parent="." unique_id=1435020004]
+[node name="Stain2" type="Decal" parent="." unique_id=2025909333]
 transform = Transform3D(0.2817466, 0, 0.95948887, 0, 1, 0, -0.95948887, 0, 0.2817466, -0.6571022, -0.0010448749, -23.660627)
 size = Vector3(2.2, 0.9, 2.2)
 texture_albedo = ExtResource("71_uxa6h")
@@ -1829,7 +1830,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain3" type="Decal" parent="." unique_id=1527095778]
+[node name="Stain3" type="Decal" parent="." unique_id=207123561]
 transform = Transform3D(-0.31241545, 0, -0.94994557, 0, 1, 0, 0.94994557, 0, -0.31241545, 0.9830532, -0.00055798294, -23.833515)
 size = Vector3(2, 0.9, 2)
 texture_albedo = ExtResource("74_n0kjb")
@@ -1842,7 +1843,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain4" type="Decal" parent="." unique_id=481014175]
+[node name="Stain4" type="Decal" parent="." unique_id=233682135]
 transform = Transform3D(-0.6434345, 0, -0.76550114, 0, 1, 0, 0.76550114, 0, -0.6434345, -2.2033205, 0.0033277066, -23.52203)
 size = Vector3(2, 0.9, 2)
 texture_albedo = ExtResource("74_n0kjb")
@@ -1855,7 +1856,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain5" type="Decal" parent="." unique_id=2078718998]
+[node name="Stain5" type="Decal" parent="." unique_id=1948469248]
 transform = Transform3D(0.7633151, 0, -0.6460264, 0, 1, 0, 0.6460264, 0, 0.7633151, 0.26728332, 0.00075796037, -22.29479)
 size = Vector3(2, 0.9, 2)
 texture_albedo = ExtResource("74_n0kjb")
@@ -1868,7 +1869,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain6" type="Decal" parent="." unique_id=1429909610]
+[node name="Stain6" type="Decal" parent="." unique_id=1615150031]
 transform = Transform3D(-0.8040977, 0, -0.59449714, 0, 1, 0, 0.59449714, 0, -0.8040977, 0.35, 0.003505964, -0.45)
 size = Vector3(1.7, 0.9, 1.7)
 texture_albedo = ExtResource("77_03oh8")
@@ -1881,7 +1882,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain7" type="Decal" parent="." unique_id=518186090]
+[node name="Stain7" type="Decal" parent="." unique_id=717307991]
 transform = Transform3D(0.5987432, 0, -0.80094105, 0, 1, 0, 0.80094105, 0, 0.5987432, -0.7, -0.0039978297, 0.35)
 size = Vector3(1.7, 0.9, 1.7)
 texture_albedo = ExtResource("77_03oh8")
@@ -1894,7 +1895,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain8" type="Decal" parent="." unique_id=1958953875]
+[node name="Stain8" type="Decal" parent="." unique_id=904629251]
 transform = Transform3D(-0.39525098, 0, -0.91857314, 0, 1, 0, 0.91857314, 0, -0.39525098, 1.4, -0.0063427663, -4.2)
 size = Vector3(1.7, 0.9, 1.7)
 texture_albedo = ExtResource("74_n0kjb")
@@ -1907,7 +1908,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain9" type="Decal" parent="." unique_id=1501068305]
+[node name="Stain9" type="Decal" parent="." unique_id=21898605]
 transform = Transform3D(-0.7631926, 0, 0.6461711, 0, 1, 0, -0.6461711, 0, -0.7631926, -0.8, -0.0003742246, -7.5)
 size = Vector3(1.7, 0.9, 1.7)
 texture_albedo = ExtResource("74_n0kjb")
@@ -1920,7 +1921,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain10" type="Decal" parent="." unique_id=1662884429]
+[node name="Stain10" type="Decal" parent="." unique_id=1724537686]
 transform = Transform3D(0.942582, 0, -0.33397478, 0, 1, 0, 0.33397478, 0, 0.942582, 5.1096487, -0.009669092, 7.475673)
 size = Vector3(1.692145, 0.9, 1.692145)
 texture_albedo = ExtResource("77_03oh8")
@@ -1933,7 +1934,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain11" type="Decal" parent="." unique_id=1529343053]
+[node name="Stain11" type="Decal" parent="." unique_id=1950827704]
 transform = Transform3D(0.25408936, 0, -0.9671807, 0, 1, 0, 0.9671807, 0, 0.25408936, 3.1114206, -0.190135, 10.195141)
 size = Vector3(1.8051789, 0.9, 1.8051789)
 texture_albedo = ExtResource("77_03oh8")
@@ -1946,7 +1947,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain12" type="Decal" parent="." unique_id=826282667]
+[node name="Stain12" type="Decal" parent="." unique_id=109069982]
 transform = Transform3D(-0.6316811, 0, 0.7752284, 0, 1, 0, -0.7752284, 0, -0.6316811, 7.7815356, 0.09068573, 10.673703)
 size = Vector3(2.1149352, 0.9, 2.1149352)
 texture_albedo = ExtResource("77_03oh8")
@@ -1959,7 +1960,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain13" type="Decal" parent="." unique_id=221245329]
+[node name="Stain13" type="Decal" parent="." unique_id=1313662975]
 transform = Transform3D(-0.8040156, 0, 0.5946082, 0, 1, 0, -0.5946082, 0, -0.8040156, -3.1386013, 0.041121915, 4.6677403)
 size = Vector3(2.0293314, 0.9, 2.0293314)
 texture_albedo = ExtResource("77_03oh8")
@@ -1972,7 +1973,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain14" type="Decal" parent="." unique_id=889937915]
+[node name="Stain14" type="Decal" parent="." unique_id=1330433277]
 transform = Transform3D(0.2514355, 0, 0.96787405, 0, 1, 0, -0.96787405, 0, 0.2514355, -4.4001255, -0.034201812, -2.4028664)
 size = Vector3(2.1252925, 0.9, 2.1252925)
 texture_albedo = ExtResource("77_03oh8")
@@ -1985,7 +1986,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain15" type="Decal" parent="." unique_id=765862941]
+[node name="Stain15" type="Decal" parent="." unique_id=1516053210]
 transform = Transform3D(-0.6494142, 0, -0.76043487, 0, 1, 0, 0.76043487, 0, -0.6494142, -2.4165921, -0.082713895, 8.404796)
 size = Vector3(2.1951838, 0.9, 2.1951838)
 texture_albedo = ExtResource("77_03oh8")
@@ -1998,7 +1999,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain16" type="Decal" parent="." unique_id=422846631]
+[node name="Stain16" type="Decal" parent="." unique_id=791003228]
 transform = Transform3D(-0.32635993, 0, 0.94524556, 0, 1, 0, -0.94524556, 0, -0.32635993, 4.1203465, 0.014719954, 1.8437704)
 size = Vector3(2.0336423, 0.9, 2.0336423)
 texture_albedo = ExtResource("77_03oh8")
@@ -2011,7 +2012,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain17" type="Decal" parent="." unique_id=88012852]
+[node name="Stain17" type="Decal" parent="." unique_id=1904181280]
 transform = Transform3D(-0.3350874, 0, 0.9421871, 0, 1, 0, -0.9421871, 0, -0.3350874, 4.5969234, 0.042562053, -11.222466)
 size = Vector3(1.5625654, 0.9, 1.5625654)
 texture_albedo = ExtResource("77_03oh8")
@@ -2024,7 +2025,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain18" type="Decal" parent="." unique_id=1933695878]
+[node name="Stain18" type="Decal" parent="." unique_id=1151682123]
 transform = Transform3D(0.39485747, 0, 0.91874236, 0, 1, 0, -0.91874236, 0, 0.39485747, -4.4736633, -0.020761356, -10.1595)
 size = Vector3(1.6268482, 0.9, 1.6268482)
 texture_albedo = ExtResource("77_03oh8")
@@ -2037,7 +2038,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain19" type="Decal" parent="." unique_id=1529647438]
+[node name="Stain19" type="Decal" parent="." unique_id=46085816]
 transform = Transform3D(0.54898834, 0, -0.83583, 0, 1, 0, 0.83583, 0, 0.54898834, 13.068274, 0.04659681, -28.223606)
 size = Vector3(2.0434587, 0.9, 2.0434587)
 texture_albedo = ExtResource("77_03oh8")
@@ -2050,7 +2051,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain20" type="Decal" parent="." unique_id=835843086]
+[node name="Stain20" type="Decal" parent="." unique_id=656930752]
 transform = Transform3D(0.84657806, 0, 0.5322646, 0, 1, 0, -0.5322646, 0, 0.84657806, 5.14643, 0.18219663, 13.173458)
 size = Vector3(1.5913937, 0.9, 1.5913937)
 texture_albedo = ExtResource("77_03oh8")
@@ -2063,7 +2064,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain21" type="Decal" parent="." unique_id=493046463]
+[node name="Stain21" type="Decal" parent="." unique_id=1939011195]
 transform = Transform3D(0.5439911, 0, 0.839091, 0, 1, 0, -0.839091, 0, 0.5439911, 12.955093, -0.011129385, -16.641329)
 size = Vector3(1.5351014, 0.9, 1.5351014)
 texture_albedo = ExtResource("77_03oh8")
@@ -2076,7 +2077,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain22" type="Decal" parent="." unique_id=206358033]
+[node name="Stain22" type="Decal" parent="." unique_id=2026962610]
 transform = Transform3D(-0.32820126, 0, -0.9446078, 0, 1, 0, 0.9446078, 0, -0.32820126, -10.461917, -0.08206531, 2.078161)
 size = Vector3(2.2470884, 0.9, 2.2470884)
 texture_albedo = ExtResource("77_03oh8")
@@ -2089,7 +2090,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain23" type="Decal" parent="." unique_id=1211577203]
+[node name="Stain23" type="Decal" parent="." unique_id=1373213570]
 transform = Transform3D(-0.6715098, 0, -0.7409957, 0, 1, 0, 0.7409957, 0, -0.6715098, -15.368059, 0.030008737, 4.6490154)
 size = Vector3(2.3224201, 0.9, 2.3224201)
 texture_albedo = ExtResource("77_03oh8")
@@ -2102,7 +2103,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain24" type="Decal" parent="." unique_id=1151392422]
+[node name="Stain24" type="Decal" parent="." unique_id=1934176011]
 transform = Transform3D(0.7783909, 0, 0.6277799, 0, 1, 0, -0.6277799, 0, 0.7783909, 0.9756069, -0.085732736, 9.31639)
 size = Vector3(2.2908027, 0.9, 2.2908027)
 texture_albedo = ExtResource("77_03oh8")
@@ -2115,7 +2116,7 @@ distance_fade_begin = 22.0
 distance_fade_length = 8.0
 cull_mask = 4
 
-[node name="Stain25" type="Decal" parent="." unique_id=1830221021]
+[node name="Stain25" type="Decal" parent="." unique_id=973631569]
 transform = Transform3D(-0.8456431, 0, -0.5337488, 0, 1, 0, 0.5337488, 0, -0.8456431, -9.223028, -0.06804485, -0.45229137)
 size = Vector3(1.7347214, 0.9, 1.7347214)
 texture_albedo = ExtResource("77_03oh8")

@@ -10,3 +10,5 @@ __pycache__/
 art/map/out/
 modelos_chatgpt/*
 !modelos_chatgpt/.gdignore
+# Temporary guide voice, only on this machine (tools/guide_voice.ps1)
+assets/audio/opening/voice/
