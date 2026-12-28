@@ -24,6 +24,8 @@ uniform float metal = 0.0;
 uniform float rust = 0.0;
 uniform float moss = 0.0;
 uniform float mud = 0.6;
+// furrows of old bark, along the trunk
+uniform float furrows = 0.0;
 uniform float blood = 0.0;
 uniform vec3 moss_color : source_color = vec3(0.17, 0.20, 0.13);
 // Where the furnace is; its smoke blackened what stands around. The field is 1000 m from the kingdom when it is in the game.
@@ -71,6 +73,13 @@ void fragment() {
 	// Over the mean the thing is worn and pale, under it there is dust in the hollows.
 	albedo *= mix(vec3(1.0), clamp(mix(vec3(light), laid, 0.35), 0.25, 2.2), detail_color);
 	albedo *= mix(0.80, 1.25, large);
+	float bark = 0.5;
+	if (furrows > 0.0) {
+		float twist = night_noise(place.xy * 0.9) * 0.5;
+		bark = night_noise(vec2((place.x + twist) * 13.0 + tone * 9.0, (place.z + twist) * 13.0 + place.y * 1.5)) * 0.65
+				+ night_noise(vec2((place.x + twist) * 31.0, (place.z - twist) * 31.0 + place.y * 4.0)) * 0.35;
+		albedo *= mix(1.0, mix(0.22, 1.45, smoothstep(0.30, 0.66, bark)), furrows);
+	}
 	light *= 0.2;
 
 	// relief of the laid material, in the space of the world and then of the lens
@@ -128,6 +137,14 @@ void fragment() {
 	float wet = soaked(place) * mix(0.35, 1.0, clamp(facing.y, 0.0, 1.0)) * (1.0 - cover);
 	ALBEDO = clamp(albedo * mix(1.0, 0.62, wet * (1.0 - shine)), 0.0, 0.9);
 	NORMAL = normalize(formed + mat3(VIEW_MATRIX) * push * relief * mix(1.0, 0.55, wet));
+	if (furrows > 0.0) {
+		// the slope of the furrows, from how they change on the picture
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+		vec3 rx = cross(dy, NORMAL), ry = cross(NORMAL, dx);
+		float face = dot(dx, rx);
+		vec3 climb = sign(face) * (dFdx(bark) * rx + dFdy(bark) * ry) * 0.05;
+		NORMAL = normalize(max(abs(face), 1e-9) * NORMAL - climb);
+	}
 	ROUGHNESS = mix(rough, rough * 0.5, wet * (0.4 + 0.6 * smoothstep(0.6, 0.3, height)));
 	METALLIC = shine;
 	AO = max(orm.r, 0.35) * mix(1.0, hollow, 0.9);

@@ -205,7 +205,7 @@ func _make_mist() -> void:
 ## On the dead, and where they are seen against the sky: place, and to where each one looks.
 func _make_crows() -> void:
 	for data: Array in [[Vector3(5.32, 1.02, 7.22), 2.4], [Vector3(2.7, 0.30, 10.2), 0.6], [Vector3(3.3, 0.24, 10.9), 4.0], [Vector3(7.5, 0.32, 10.4), 2.0],
-			[Vector3(4.55, 0.26, 2.15), 5.2], [Vector3(-3.45, 1.02, 4.75), 1.0], [Vector3(1.25, 0.06, 2.9), 3.4]]:
+			[Vector3(4.55, 0.26, 2.15), 5.2], [Vector3(-3.45, 1.02, 4.75), 1.0], [Vector3(3.3, 0.30, -5.1), 3.4]]:
 		var crow: Crow = Crow.new()
 		crow.position = data[0]
 		crow.rotation.y = data[1]

@@ -38,6 +38,6 @@ void fragment() {
 	float wave = exp(-pow((along - front) / 0.16, 2.0));
 	float trail = smoothstep(front + 0.02, front - 0.05, along) * 0.22;
 	float glow = (vein * (wave * 2.6 + trail) + wave * wave * 0.05) * near * power;
-	ALBEDO = mix(color, vec3(1.0, 0.85, 0.6), wave * vein * 0.6) * glow * 2.4;
+	ALBEDO = mix(color, vec3(1.0, 0.85, 0.6), wave * vein * 0.25) * min(glow, 0.9) * 1.5;
 	ALPHA = clamp(glow, 0.0, 1.0);
 }

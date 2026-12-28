@@ -92,25 +92,36 @@ void fragment() {
 	vec3 albedo = mix(vec3(grey), color.rgb, saturation) * tint;
 	albedo *= 0.70 + 0.55 * large;
 	// water stays in the low places
-	float level = mask.b * 0.72 - color.a * 0.75 - 0.14 * night_noise(p * 1.3);
+	float level = mask.b * 0.72 - color.a * 0.75 - 0.14 * night_noise(p * 1.3) - 0.07;
 	float wet = smoothstep(-0.55, 0.0, level) * step(0.01, mask.b);
-	float pool = smoothstep(0.0, 0.14, level);
+	float pool = smoothstep(0.0, 0.20, level);
 	// Rain that did not dry: it stays in stains, and between the stones more than on top of them.
 	float stain = is_far ? 0.0 : soaked(place) * smoothstep(0.85, 0.35, color.a) * (1.0 - steep);
 	wet = max(wet, stain);
 	albedo *= mix(1.0, 0.52, wet);
-	albedo = mix(albedo, vec3(0.016, 0.018, 0.019), pool * 0.85);
+	// the bottom shows at the rim and is lost in the middle
+	albedo = mix(albedo, albedo * 0.22 + vec3(0.003), smoothstep(0.0, 0.05, level));
+	albedo = mix(albedo, vec3(0.006, 0.007, 0.008), smoothstep(0.03, 0.16, level) * 0.8);
+	// the hills behind the field are wet too, but must not shine like snow
+	float far_off = smoothstep(16.0, 34.0, abs(place.x)) ;
+	albedo *= mix(1.0, 0.42, far_off);
 	vec2 slope = extra.xy * 2.0 - 1.0;
 	vec2 ripple = (vec2(night_noise(p * 5.0 + TIME * 0.35), night_noise(p * 5.0 + 17.0 - TIME * 0.3)) - 0.5) * 0.05;
 	slope = mix(slope, ripple, pool);
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.1;
 	ALBEDO = albedo;
-	ROUGHNESS = mix(mix(max(extra.z, 0.62), 0.34, wet * 0.8), 0.20, pool);
-	SPECULAR = mix(mix(0.30, 0.45, wet * 0.7), 0.22, pool);
+	ROUGHNESS = mix(mix(max(extra.z, 0.72), 0.55, wet * 0.8), 0.14, pool);
+	SPECULAR = mix(mix(0.20, 0.14, wet), 0.10, pool);
 	// still water shows the lighter sky at a low angle
 	float graze = pow(1.0 - clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(ripple.x, 1.0, ripple.y, 0.0)).xyz)), 0.0, 1.0), 3.0);
-	EMISSION = vec3(0.016, 0.020, 0.025) * pool * (0.10 + graze);
+	// the broken clouds, upside down
+	vec3 seen = reflect(-normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(vec3(ripple.x, 1.0, ripple.y)));
+	vec2 cloud = seen.xz / max(seen.y, 0.08);
+	float sky = smoothstep(0.42, 0.80, night_noise(cloud * 1.6 + 3.0) * 0.65 + night_noise(cloud * 5.0) * 0.35);
+	EMISSION = vec3(0.060, 0.070, 0.086) * pool * (0.12 + graze) * (0.08 + sky);
+	ROUGHNESS = mix(ROUGHNESS, 0.95, far_off);
+	SPECULAR = mix(SPECULAR, 0.08, far_off);
 	AO = extra.w;
 	AO_LIGHT_AFFECT = 0.4;
 }

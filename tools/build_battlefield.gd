@@ -110,6 +110,9 @@ func _sky() -> void:
 	moon.light_volumetric_fog_energy = 1.0
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.3
+	# thin blades keep their shadow down to where they enter the ground
+	moon.shadow_bias = 0.03
+	moon.shadow_normal_bias = 0.5
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 55.0
 	var sky: ShaderMaterial = ShaderMaterial.new()
@@ -339,7 +342,7 @@ func _smithy() -> void:
 	heart.position = oven.transform * Vector3(0.0, 1.05, 0.22)
 	# The fire is inside: its light leaves by the mouth, so the piers cut it and the walls to the sides stay to the moon.
 	var fire: SpotLight3D = _add(SpotLight3D.new(), "FireSmithy")
-	fire.look_at_from_position(oven.transform * Vector3(0.0, 1.38, -0.30), oven.transform * Vector3(0.0, 1.05, 2.0))
+	fire.look_at_from_position(oven.transform * Vector3(0.0, 1.30, 0.72), oven.transform * Vector3(0.0, 1.00, 2.6))
 	fire.spot_range = 11.0
 	fire.spot_angle = 60.0
 	fire.spot_angle_attenuation = 0.5
@@ -528,7 +531,7 @@ func _dress(piece: MeshInstance3D, title: String) -> void:
 		if old is ShaderMaterial and (old as ShaderMaterial).get_shader_parameter("color_map") != null:
 			piece.set_surface_override_material(k, _aged(old, detail, marks))
 		elif title.begins_with("dead_tree"):
-			piece.set_surface_override_material(k, _aged(null, "bark", {"tint": Vector3(0.085, 0.074, 0.064), "mud": 0.4, "moss": 0.3}))
+			piece.set_surface_override_material(k, _aged(null, "bark", {"tint": Vector3(0.085, 0.074, 0.064), "mud": 0.4, "moss": 0.3, "detail_size": 0.55, "detail_relief": 1.4, "detail_color": 1.0, "furrows": 1.0}))
 
 
 func _ruins() -> void:
@@ -581,6 +584,7 @@ func _ruins() -> void:
 
 ## Small things that make a floor out of a picture of a floor: stones, dead grass and twigs, in clumps and never in the way of a foot.
 func _litter() -> void:
+	_make_tufts()
 	var dead: ShaderMaterial = ShaderMaterial.new()
 	dead.shader = load("res://scenes/areas/shaders/grass.gdshader")
 	for look: Array in [["root_color", Color(0.10, 0.085, 0.06)], ["tip_color", Color(0.23, 0.205, 0.155)], ["moss_color", Color(0.16, 0.15, 0.115)], ["dry_color", Color(0.29, 0.255, 0.20)]]:
@@ -593,15 +597,34 @@ func _litter() -> void:
 		var clump: float = _noise.get_noise_2dv(at * 9.0 + Vector2(0, 700)) + 0.5 * _noise.get_noise_2dv(at * 31.0)
 		var off: float = from_way(at)
 		var hero: float = at.distance_to(Vector2(-0.15, 0.2))
-		if i % 5 < 3:
-			var size: float = 0.018 + 0.16 * pow(_dice.randf(), 5.0)
-			if clump < -0.05 or (hero < 1.1 and size > 0.035) or (off < 1.0 and size > 0.06) or (smithy < 3.6 and size > 0.05):
+		if i % 5 > 2:
+			continue
+		var size: float = 0.018 + 0.16 * pow(_dice.randf(), 5.0)
+		if clump < -0.05 or (hero < 1.1 and size > 0.035) or (off < 1.0 and size > 0.06) or (smithy < 3.6 and size > 0.05):
+			continue
+		_spot(spots, "Pebble%d" % (i % 4), at, size, size * 0.02, _dice.randf() * TAU, 0.5)
+	# Dead grass: thick at the foot of what stands or lies there, a few islands between, none on the way.
+	var roots: Array[Vector3] = []
+	for piece: Node in _pieces.get_children():
+		var name_of: String = String(piece.name)
+		var spot: Vector3 = (piece as Node3D).position
+		if name_of.begins_with("Dead"):
+			roots.append(Vector3(spot.x, spot.z, 1.0))
+		elif name_of.begins_with("Pier") or name_of.begins_with("Heap") or name_of.begins_with("rock") or name_of.begins_with("dead_tree") or name_of.begins_with("statue"):
+			roots.append(Vector3(spot.x, spot.z, 1.3))
+		elif name_of.begins_with("Gate") or name_of.begins_with("Keep") or name_of.begins_with("Masonry"):
+			for step: float in [-2.0, -1.2, 1.2, 2.0]:
+				var foot: Vector3 = (piece as Node3D).transform * Vector3(step, 0.0, _dice.randf_range(-0.8, 0.8))
+				roots.append(Vector3(foot.x, foot.z, 1.0))
+	for i: int in 46:
+		var island: Vector2 = _free(2.0, 18.0)
+		roots.append(Vector3(island.x, island.y, _dice.randf_range(0.5, 1.6)))
+	for root: Vector3 in roots:
+		for i: int in int(26.0 * root.z):
+			var at: Vector2 = Vector2(root.x, root.y) + Vector2(_dice.randfn(), _dice.randfn()) * 0.55 * root.z
+			if at.distance_to(Vector2(-0.15, 0.2)) < 1.5 or at.distance_to(Vector2(-1.0, -24.6)) < 4.2 or from_way(at) < 0.9 or (absf(at.x) < 3.2 and at.y > -4.2 and at.y < 0.6):
 				continue
-			_spot(spots, "Pebble%d" % (i % 4), at, size, size * 0.02, _dice.randf() * TAU, 0.5)
-		else:
-			if clump > -0.02 or hero < 1.5 or smithy < 4.2 or off < 0.8 or (absf(at.x) < 3.2 and at.y > -4.2 and at.y < 0.6):
-				continue
-			_spot(spots, "grass_%s" % ["a", "b", "c"][i % 3], at, _dice.randf_range(0.35, 0.75), 0.0, _dice.randf() * TAU, 0.0)
+			_spot(spots, "Tuft%d" % (_dice.randi() % 4), at, _dice.randf_range(0.55, 1.25), -0.01, _dice.randf() * TAU, 0.15)
 	for i: int in 70:
 		var at: Vector2 = _free(1.6, 15.0)
 		_spot(spots, "dry_branches_medium_01_%s" % ["a", "b", "c"][i % 3], at, _dice.randf_range(0.5, 1.0), 0.0, _dice.randf() * TAU, 0.0)
@@ -626,10 +649,43 @@ func _litter() -> void:
 		many.custom_aabb = AABB(Vector3(-1.0, -3.0, -1.0), Vector3(CLUMP + 2.0, 8.0, CLUMP + 2.0))
 		many.visibility_range_end = 34.0
 		many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if String(key[0]).begins_with("dry") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if String(key[0]).begins_with("grass"):
+		if String(key[0]).begins_with("Tuft"):
 			many.material_override = dead
 		elif String(key[0]).begins_with("dry"):
 			many.material_override = _aged(null, "bark", {"tint": Vector3(0.10, 0.085, 0.07), "mud": 0.0})
+
+
+## Four tufts of thin dry blades, bent by their own weight and some of them broken.
+func _make_tufts() -> void:
+	for kind: int in 4:
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var high: float = [0.42, 0.30, 0.20, 0.34][kind]
+		for blade: int in [34, 42, 46, 26][kind]:
+			var turn: float = _dice.randf() * TAU
+			var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
+			var side: Vector3 = Vector3(-out.z, 0.0, out.x)
+			var from: Vector3 = Vector3(_dice.randfn(), 0.0, _dice.randfn()) * 0.055
+			var long: float = high * _dice.randf_range(0.45, 1.25)
+			var lean: float = _dice.randf_range(0.05, 0.55)
+			var bow: float = _dice.randf_range(0.3, 1.5)
+			var snap: int = _dice.randi_range(2, 3) if _dice.randf() < 0.25 else 99
+			var wide: float = _dice.randf_range(0.0022, 0.0046)
+			var spine: Array[Vector3] = [from]
+			for k: int in range(1, 6):
+				var angle: float = lean + bow * pow(k / 5.0, 2.0) + (1.5 if k > snap else 0.0)
+				spine.append(spine[k - 1] + (out * sin(angle) + Vector3.UP * cos(angle)) * long / 5.0)
+			for k: int in 5:
+				var a: float = k / 5.0
+				var b: float = (k + 1) / 5.0
+				var wa: Vector3 = side * wide * (1.0 - a * a)
+				var wb: Vector3 = side * wide * (1.0 - b * b)
+				var up: Vector3 = side.cross(spine[k + 1] - spine[k]).normalized()
+				for corner: Array in [[spine[k] - wa, a], [spine[k] + wa, a], [spine[k + 1] + wb, b], [spine[k] - wa, a], [spine[k + 1] + wb, b], [spine[k + 1] - wb, b]]:
+					tool.set_normal(up)
+					tool.set_uv(Vector2(0.5, corner[1]))
+					tool.add_vertex(corner[0])
+		_own["Tuft%d" % kind] = _keep(tool.commit(), "tuft_%d.res" % kind)
 
 
 func _spot(spots: Dictionary, title: String, at: Vector2, size: float, lift: float, turn: float, tilt: float) -> void:
@@ -668,10 +724,10 @@ func _stain_images(title: String, color: Color, rough: float, cover: Callable) -
 
 ## What was spilled and what broke: old blood under the dead, cracks in the slabs of the smithy and soot in front of the furnace.
 func _stains() -> void:
-	var blood: Array[Texture2D] = _stain_images("blood", Color(0.15, 0.022, 0.016), 0.30, func(at: Vector2) -> float:
+	var blood: Array[Texture2D] = _stain_images("blood", Color(0.115, 0.017, 0.012), 0.40, func(at: Vector2) -> float:
 		var edge: float = 0.52 + _noise.get_noise_2dv(at * 22.0 + Vector2(300, 0)) * 0.55
 		var drops: float = smoothstep(0.42, 0.50, _noise.get_noise_2dv(at * 130.0 + Vector2(0, 90)))
-		return maxf(smoothstep(edge, edge - 0.12, at.length()) * (0.75 + 0.25 * smoothstep(0.0, edge, at.length())), drops * 0.9))
+		return maxf(smoothstep(edge, edge - 0.12, at.length()) * (0.45 + 0.30 * smoothstep(0.0, edge, at.length()) + 0.45 * smoothstep(-0.25, 0.30, _noise.get_noise_2dv(at * 48.0 + Vector2(0, 220)))), drops * 0.9))
 	var cracks: Array[Texture2D] = _stain_images("cracks", Color(0.012, 0.011, 0.010), 0.85, func(at: Vector2) -> float:
 		var bent: Vector2 = at + Vector2(_noise.get_noise_2dv(at * 40.0), _noise.get_noise_2dv(at * 40.0 + Vector2(70, 0))) * 0.22
 		var line: float = absf(_noise.get_noise_2dv(bent * 24.0 + Vector2(0, 500)))

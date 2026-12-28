@@ -25,6 +25,7 @@ shader_parameter/metal = 0.6
 shader_parameter/rust = null
 shader_parameter/moss = 0.0
 shader_parameter/mud = 0.4
+shader_parameter/furrows = null
 shader_parameter/blood = null
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null

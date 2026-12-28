@@ -567,7 +567,7 @@ func _run_force() -> void:
 	if t < 30.0:
 		var way: Vector3 = hand.lerp(elbow, clampf(front / 0.55, 0.0, 1.0)).lerp(shoulder, clampf((front - 0.55) / 0.45, 0.0, 1.0))
 		_glow.global_position = way + Vector3(-0.10, 0.16, 0.0)
-		_glow.light_energy = power * 0.16
+		_glow.light_energy = power * 0.055
 	else:
 		_glow.global_position = hand + Vector3(0.02, 0.16, -0.05)
 		_glow.light_energy = heat * 0.07

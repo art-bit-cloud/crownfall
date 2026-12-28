@@ -174,6 +174,8 @@ func clear() -> void:
 
 
 func _write_keys() -> void:
+	# this layer is ready before Main is
+	Opening.add_action()
 	for row: HBoxContainer in [_hint, _next] as Array[HBoxContainer]:
 		for child: Node in row.get_children():
 			row.remove_child(child)
