@@ -19,6 +19,8 @@ var _noise: FastNoiseLite = FastNoiseLite.new()
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Half of the width kept flat for the carpet around x = 0, and the flags already laid: {area, form, high}.
 var _lane: float = 0.0
+## Middle of the lane at this z, when it is not a straight one at x = 0.
+var _bend: Callable = Callable()
 var _laid: Array[Dictionary] = []
 var _tools: Dictionary[String, SurfaceTool] = {}
 var _sheets: Dictionary[String, Material] = {}
@@ -61,6 +63,7 @@ func _open(title: String, born: Vector3) -> void:
 	_title = title
 	_chance.seed = 41
 	_lane = 0.0
+	_bend = Callable()
 	_laid.clear()
 	_root = Node3D.new()
 	_root.name = "Lobby"
@@ -340,7 +343,7 @@ func _flags(area: Rect2, level: float, crater: Vector3 = Vector3.ZERO, size: flo
 				wide = area.end.x - x
 			var middle: Vector2 = Vector2(x + wide * 0.5, z + deep * 0.5)
 			var away: float = middle.distance_to(Vector2(crater.x, crater.y)) - crater.z if crater.z > 0.0 else 99.0
-			var is_lane: bool = _lane > 0.0 and x < _lane and x + wide > -_lane
+			var is_lane: bool = _lane > 0.0 and x < maxf(_middle(z), _middle(z + deep)) + _lane and x + wide > minf(_middle(z), _middle(z + deep)) - _lane
 			var is_there: bool = _chance.randf() > lost
 			if away > 0.0 and (is_there or is_lane):
 				# the fall lifted what was near it
@@ -387,6 +390,10 @@ func _steps(middle: float, start: float, base: float, wide: float, count: int, r
 	_block(form * shape_at, Vector3(wide, 1.0, long + 0.3), turn, _floor, slope)
 
 
+func _middle(z: float) -> float:
+	return _bend.call(z) if _bend.is_valid() else 0.0
+
+
 ## The top of the flags at this place of the lane.
 func _stone_at(at: Vector2, level: float) -> float:
 	for flag: Dictionary in _laid:
@@ -400,28 +407,44 @@ func _stone_at(at: Vector2, level: float) -> float:
 
 ## The carpet, from the door to the altar, laid on the flags and on the steps. crater: x, z and radius of what burnt it.
 func _carpet(from: float, to: float, stairs: Dictionary, crater: Vector3) -> void:
+	var rows: Array[Vector3] = []
+	_flat_rows(rows, from, stairs["start"] + 0.06, 0.0)
+	_step_rows(rows, stairs["start"], 0.0, stairs["count"], stairs["rise"], stairs["run"])
+	_flat_rows(rows, stairs["start"] - stairs["run"] * stairs["count"] - 0.08, to, stairs["rise"] * stairs["count"])
+	_cloth(rows, crater, [[Vector2(-1.9, 18.1), Vector2(0.5, 17.0), 0.20], [Vector2(1.9, 27.6), Vector2(0.9, 27.9), 0.16], [Vector2(-1.8, 34.9), Vector2(-1.0, 35.1), 0.13]],
+		[37.2, 31.7, 24.4, 21.1, 14.6, -7.6, -18.1], [[Vector2(1.1, crater.y + 5.2), Vector2(0.5, -1.0)], [Vector2(1.1, crater.y - 5.1), Vector2(0.55, 1.0)]])
+
+
+## Rows of the cloth are z, height, and 1 on steps (there the height is given; elsewhere it is the level of the flags to ask).
+func _flat_rows(rows: Array[Vector3], from: float, to: float, level: float) -> void:
+	var z: float = from
+	while z > to:
+		rows.append(Vector3(z, level, 0.0))
+		z -= 0.1
+
+
+## Steps that go up to the north from z = start, or that come down to z = start when down.
+func _step_rows(rows: Array[Vector3], start: float, base: float, count: int, rise: float, run: float, down: bool = false) -> void:
+	for k: int in count:
+		var i: int = count - 1 - k if down else k
+		var front: float = start + run * i * (1.0 if down else -1.0)
+		var low: float = base + rise * i + 0.012
+		var high: float = low + rise
+		var points: Array[Vector2] = [Vector2(0.035, low + 0.01), Vector2(0.030, low + 0.10), Vector2(0.030, low + 0.20), Vector2(0.024, high - 0.02), Vector2(0.0, high), Vector2(-0.1, high), Vector2(-0.2, high), Vector2(-0.3, high), Vector2(-0.4, high)]
+		if down:
+			points.reverse()
+		for point: Vector2 in points:
+			rows.append(Vector3(front + point.x * (-1.0 if down else 1.0), point.y, 1.0))
+
+
+## tears: from the rim to the point where each one ends, and its width. creases: z of each. folds: a point and the way out, for tips that turned over.
+func _cloth(rows: Array[Vector3], crater: Vector3, tears: Array[Array], creases: Array[float], folds: Array[Array]) -> void:
 	const HALF: float = 1.5
 	const COLUMNS: int = 32
 	const THICK: float = 0.025
 	const SHEETS: int = 4
-	# Rows: z, height of what is under (or NAN to ask the flags), level, length along the cloth.
-	var rows: Array[Vector3] = []
-	var z: float = from
-	while z > stairs["start"] + 0.06:
-		rows.append(Vector3(z, 0.0, 0.0))
-		z -= 0.1
-	for i: int in stairs["count"] as int:
-		var front: float = stairs["start"] - stairs["run"] * i
-		var low: float = stairs["rise"] * i + 0.012
-		var high: float = low + stairs["rise"]
-		for point: Vector2 in [Vector2(0.035, low + 0.01), Vector2(0.030, low + 0.10), Vector2(0.030, low + 0.20), Vector2(0.024, high - 0.02), Vector2(0.0, high), Vector2(-0.1, high), Vector2(-0.2, high), Vector2(-0.3, high), Vector2(-0.4, high)] as Array[Vector2]:
-			rows.append(Vector3(front + point.x, point.y, 1.0))
-	var top: float = stairs["rise"] * stairs["count"]
-	z = stairs["start"] - stairs["run"] * stairs["count"] - 0.08
-	while z > to:
-		rows.append(Vector3(z, top, 2.0))
-		z -= 0.1
-	var tears: Array[Array] = [[Vector2(-1.9, 18.1), Vector2(0.5, 17.0), 0.20], [Vector2(1.9, 27.6), Vector2(0.9, 27.9), 0.16], [Vector2(-1.8, 34.9), Vector2(-1.0, 35.1), 0.13]]
+	var from: float = rows[0].x
+	var to: float = rows[-1].x
 	var points: PackedVector3Array = []
 	var marks: PackedVector2Array = []
 	var colors: PackedColorArray = []
@@ -433,7 +456,8 @@ func _carpet(from: float, to: float, stairs: Dictionary, crater: Vector3) -> voi
 		for i: int in COLUMNS + 1:
 			var x: float = lerpf(-HALF, HALF, float(i) / COLUMNS)
 			# laid by hand long ago: it is not quite straight
-			var at: Vector2 = Vector2(x + 0.07 * sin(row.x * 0.31) + 0.03 * sin(row.x * 0.83 + 1.0), row.x)
+			var way: Vector2 = Vector2(1.0, (_middle(row.x - 0.2) - _middle(row.x + 0.2)) / 0.4).normalized() if row.z != 1.0 else Vector2.RIGHT
+			var at: Vector2 = Vector2(_middle(row.x) + 0.07 * sin(row.x * 0.31) + 0.03 * sin(row.x * 0.83 + 1.0), row.x) + way * x
 			var base: float = row.y
 			if row.z != 1.0:
 				# over the highest stone that it touches here, so that no edge comes through
@@ -444,7 +468,7 @@ func _carpet(from: float, to: float, stairs: Dictionary, crater: Vector3) -> voi
 			var loose: float = 1.0 if row.z != 1.0 else 0.25
 			var wave: float = maxf(_noise.get_noise_2d(at.x * 9.0, at.y * 7.0), 0.0) * 0.030 + rim * maxf(sin(at.y * 2.3 + 3.0 * _noise.get_noise_1d(at.y * 4.0)), 0.0) * 0.022
 			# some long creases across it
-			for crease: float in [37.2, 31.7, 24.4, 21.1, 14.6, -7.6, -18.1]:
+			for crease: float in creases:
 				wave += 0.020 * exp(-pow((at.y - crease - at.x * 0.25 - 0.15 * sin(at.x * 2.0 + crease)) / 0.07, 2.0)) * (0.5 + 0.5 * sin(at.x * 1.4 + crease))
 			var fringe: float = minf(from - row.x, row.x - to)
 			var burn: float = at.distance_to(Vector2(crater.x, crater.y)) - crater.z
@@ -460,14 +484,8 @@ func _carpet(from: float, to: float, stairs: Dictionary, crater: Vector3) -> voi
 			marks.append(Vector2(float(i) / COLUMNS, -length / 4.5))
 			var is_fringe: bool = fringe < cut
 			colors.append(Color(clampf(0.5 + minf(cut, fringe) * 0.5, 0.0, 1.0), smoothstep(2.6, 0.0, burn), 1.0 if is_fringe else 0.0))
-	var walked: PackedFloat32Array = []
-	for k: int in points.size():
-		if absf(points[k].x) < 1.0 and points[k].z > stairs["start"] + 0.2 and colors[k].r > 0.7:
-			walked.append(points[k].y)
-	walked.sort()
-	print(_title, ": where the feet go (0 m), the carpet is between %.3f and %.3f m, half of it over %.3f" % [walked[0], walked[-1], walked[walked.size() / 2]])
 	# Loose tips that turned over: every point beyond the line goes to the other side of it.
-	for fold: Array in [[Vector2(1.1, crater.y + 5.2), Vector2(0.5, -1.0)], [Vector2(1.1, crater.y - 5.1), Vector2(0.55, 1.0)]]:
+	for fold: Array in folds:
 		var out: Vector2 = (fold[1] as Vector2).normalized()
 		for k: int in points.size():
 			var way: Vector2 = Vector2(points[k].x, points[k].z) - fold[0]

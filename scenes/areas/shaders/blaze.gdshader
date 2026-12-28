@@ -38,12 +38,13 @@ void fragment() {
 	heat -= 1.6 * pow(smoothstep(0.45, 1.0, rim), 1.5) + 1.5 * pow(smoothstep(0.55, 1.0, y), 1.5);
 	heat *= smoothstep(1.0, 0.85, rim) * smoothstep(1.0, 0.85, y);
 	heat = clamp(heat, 0.0, 1.4);
-	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
+	// the empty sky has no depth at all, and would cut the flame
+	float depth = max(textureLod(depth_texture, SCREEN_UV, 0.0).r, 0.00005);
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	float soft = clamp((VERTEX.z - behind.z / behind.w) / 1.6, 0.0, 1.0) * smoothstep(0.6, 3.0, -VERTEX.z);
 	vec3 color = mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.24, 0.025), smoothstep(0.05, 0.45, heat));
-	color = mix(color, vec3(1.0, 0.50, 0.13), smoothstep(0.5, 1.15, heat));
+	color = mix(color, vec3(1.0, 0.42, 0.09), smoothstep(0.6, 1.3, heat));
 	float cover = smoothstep(0.02, 0.42, heat) * soft;
 	ALBEDO = color * cover * power * (0.55 + heat * 0.55);
-	ALPHA = cover * 0.80;
+	ALPHA = cover * 0.72;
 }

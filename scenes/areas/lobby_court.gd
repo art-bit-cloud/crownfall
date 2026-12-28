@@ -2,6 +2,62 @@ class_name LobbyCourt
 extends LobbySketch
 ## The court in steps at the foot of the castle. The tongues of the great fire are already in the scene; here come its sparks and its smoke.
 
+const FAR: Shader = preload("res://scenes/areas/shaders/far_shape.gdshader")
+const WAX: Color = Color(0.40, 0.30, 0.19)
+const WINE: Vector3 = Vector3(0.40, 0.16, 0.24)
+
+## By the old material and the kind of the new one.
+var _changed: Dictionary[String, Material] = {}
+
+
+func _ready() -> void:
+	super()
+	# The things that the court shares with the hunt have here a color of their own: the hunt keeps its own.
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		var piece: MeshInstance3D = node as MeshInstance3D
+		if piece.mesh == null:
+			continue
+		match piece.mesh.resource_path.get_file().get_basename():
+			"candles":
+				var wax: StandardMaterial3D = _own_material(piece, 0, StandardMaterial3D.new())
+				wax.albedo_color = WAX
+				wax.roughness = 0.7
+				var flame: StandardMaterial3D = _own_material(piece, 1, StandardMaterial3D.new())
+				flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				flame.albedo_color = Color(2.6, 1.05, 0.24)
+			"banner":
+				for i: int in piece.mesh.get_surface_count():
+					if piece.mesh.surface_get_material(i) is ShaderMaterial:
+						_shade(piece, i, WINE)
+			"conifer_a", "conifer_c", "rock_face_01", "namaqualand_cliff_01", "dead_tree_c":
+				# only outside: no light, no fog
+				for i: int in piece.mesh.get_surface_count():
+					var shape: ShaderMaterial = ShaderMaterial.new()
+					shape.shader = FAR
+					var old: ShaderMaterial = piece.mesh.surface_get_material(i) as ShaderMaterial
+					if old != null and old.shader.resource_path.ends_with("leaf.gdshader"):
+						shape.set_shader_parameter(&"color_map", old.get_shader_parameter(&"color_map"))
+					_own_material(piece, i, shape)
+			"dead_tree_a":
+				_shade(piece, 0, Vector3(0.22, 0.25, 0.30))
+			"statue", "gothic_statue":
+				for i: int in piece.mesh.get_surface_count():
+					_shade(piece, i, Vector3(0.47, 0.47, 0.50))
+
+
+func _shade(piece: MeshInstance3D, surface: int, tint: Vector3) -> void:
+	(_own_material(piece, surface, piece.mesh.surface_get_material(surface).duplicate()) as ShaderMaterial).set_shader_parameter(&"tint", tint)
+
+
+## One copy for all the pieces that share the same material.
+func _own_material(piece: MeshInstance3D, surface: int, fresh: Material) -> Material:
+	var old: Material = piece.mesh.surface_get_material(surface)
+	var key: String = "%d %s" % [old.get_instance_id(), (fresh as ShaderMaterial).shader.resource_path if fresh is ShaderMaterial else ""]
+	if not _changed.has(key):
+		_changed[key] = fresh
+	piece.set_surface_override_material(surface, _changed[key])
+	return _changed[key]
+
 
 func _feed(heart: Node3D) -> void:
 	var sparks: CPUParticles3D = _cloud(170, 4.2, Vector2(0.10, 0.17), _dot())

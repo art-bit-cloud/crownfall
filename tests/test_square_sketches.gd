@@ -4,6 +4,7 @@ extends "res://tests/test_square.gd"
 const ROADS: Dictionary[String, Array] = {
 	"cathedral": [Vector3(0, 0, 16), Vector3(3.5, 0, 2), Vector3(1, 0, -10), Vector3(0, 3, -18), Vector3(0, 3, -19.9)],
 	"courtyard": [Vector3(3, 0, 13), Vector3(7, 0, 0), Vector3(8.5, 0, -6), Vector3(8.5, 4, -17), Vector3(8.5, 8, -28), Vector3(8.5, 8, -29.9)],
+	"court": [Vector3(3, 0, 13), Vector3(4.5, 0, 2), Vector3(8.5, 0, -6), Vector3(8.5, 4, -17), Vector3(8.5, 8, -28), Vector3(8.5, 8, -29.9)],
 }
 
 
@@ -99,5 +100,37 @@ func test_every_player_has_a_place_and_every_spot_can_be_reached() -> void:
 			var moved: Vector3 = main.player.global_position - where
 			check(Vector2(moved.x, moved.z).length() < 0.15 and absf(moved.y) < 0.4 and main.player.is_on_floor(), "%s: %s is free ground: %s" % [title, main.square.to_local(where), moved])
 		await _close(main)
+	LobbySketch.wanted = ""
+	_finish()
+
+
+## Born over the court, the hero comes down the steps on his feet, and goes up the others without stopping.
+func test_the_steps_of_the_court_do_not_stop_anybody() -> void:
+	LobbySketch.wanted = "court"
+	_empty_folder()
+	var main: Main = await _open_game()
+	main._begin_new(Session.CLASSES[0])
+	await _until(_in_square.bind(main))
+	for road: Array in [[Vector3(-1.5, 3, 24), Vector3(-1.5, 0, 13.5)], [Vector3(9, 3, 24), Vector3(9, 0, 12)], [Vector3(4, 8, -28), Vector3(4, 0, -5)], [Vector3(13, 0, -5), Vector3(13, 8, -28)]] as Array[Array]:
+		main.player.global_position = main.square.to_global((road[0] as Vector3) + Vector3.UP * 0.2)
+		main.player.reset_physics_interpolation()
+		await wait_ticks(20)
+		var goal: Vector3 = main.square.to_global(road[1])
+		var in_air: int = 0
+		var stopped: int = 0
+		for i: int in 600:
+			var way: Vector3 = goal - main.player.global_position
+			way.y = 0.0
+			if way.length() < 0.5:
+				break
+			main.camera_rig._yaw = ViewMath.facing_yaw(way)
+			Input.action_press(&"move_forward", 1.0)
+			var before: Vector3 = main.player.global_position
+			await wait_ticks(1)
+			in_air += 0 if main.player.is_on_floor() else 1
+			stopped += 1 if i > 20 and before.distance_to(main.player.global_position) < 0.01 else 0
+		Input.action_release(&"move_forward")
+		check(main.player.global_position.distance_to(goal) < 1.0 and in_air < 12 and stopped < 5, "%s: ends at %s, %d ticks in the air, %d stopped" % [road, main.square.to_local(main.player.global_position), in_air, stopped])
+	await _close(main)
 	LobbySketch.wanted = ""
 	_finish()
