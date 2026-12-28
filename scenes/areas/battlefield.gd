@@ -11,7 +11,7 @@ const AWAY: Vector3 = Vector3(0.0, 0.0, -1000.0)
 const SMITH: Vector3 = Vector3(-1.0, 0.0, -24.6)
 const SMITH_YAW: float = 0.35
 ## In the space of the smith, who looks to +Z.
-const ANVIL: Vector3 = Vector3(0.0, 0.0, 1.02)
+const ANVIL: Vector3 = Vector3(0.0, 0.0, 1.14)
 const ANVIL_YAW: float = 0.0
 ## Where the hero stands when the player takes him, and to where he looks.
 const HANDOVER: Vector3 = Vector3(0.0, 0.02, -11.0)
