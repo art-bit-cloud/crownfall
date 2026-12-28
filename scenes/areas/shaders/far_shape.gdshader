@@ -6,18 +6,22 @@ uniform sampler2D color_map : source_color, filter_linear_mipmap, repeat_disable
 uniform vec3 dark = vec3(0.0042, 0.0050, 0.0092);
 uniform vec3 mist = vec3(0.017, 0.019, 0.034);
 uniform float mist_top = 16.0;
+// x, z and radius where the plain is open, for what is dug under it. 0 is no hole.
+uniform vec3 hole = vec3(0.0);
 
 varying float high;
 varying float far;
+varying vec3 own;
 
 void vertex() {
+	own = VERTEX;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	high = at.y;
 	far = distance(at, CAMERA_POSITION_WORLD);
 }
 
 void fragment() {
-	if (texture(color_map, UV).a < 0.42) {
+	if (texture(color_map, UV).a < 0.42 || distance(own.xz, hole.xy) < hole.z) {
 		discard;
 	}
 	float low = smoothstep(mist_top, -1.0, high);

@@ -263,6 +263,8 @@ func _dress() -> void:
 	# Fire where the west side was too dark to walk.
 	_brazier(Vector3(-21.6, 0.0, 14.5), 1.15, 3.4)
 	_brazier(Vector3(-20.4, 0.0, -8.0), 1.15, 3.0)
+	_light(Vector3(-23.6, 4.2, 11.2), 12.0, 2.6)
+	_light(Vector3(-15.0, 4.6, 12.6), 12.0, 1.7)
 	# Weeds at the foot of the walls.
 	for spot: Array in [[Vector3(-8.6, 0.0, 17.5), 1.6, 9], [Vector3(14.6, 0.0, 17.6), 1.4, 7], [Vector3(-21.8, 0.0, 14.6), 1.0, 5], [Vector3(-16.0, 0.0, -9.2), 2.4, 9], [Vector3(16.6, 0.0, -8.8), 0.9, 5], [Vector3(-8.7, 3.0, 33.4), 1.2, 7], [Vector3(14.8, 3.0, 33.2), 1.2, 7], [Vector3(-21.0, 8.0, -36.0), 3.0, 9], [Vector3(17.3, 8.0, -37.0), 1.4, 6]]:
 		for i: int in spot[2] as int:
@@ -397,7 +399,11 @@ func _court() -> void:
 	(_root.get_node("WorldEnvironment") as WorldEnvironment).environment.volumetric_fog_density = 0.0048
 	ResourceSaver.save((_root.get_node("WorldEnvironment") as WorldEnvironment).environment, _out + "court_air.tres")
 	_hills()
-	((_root.get_node("Land") as MeshInstance3D).mesh as PlaneMesh).material = ((_root.get_node("Hills") as MeshInstance3D).mesh as ArrayMesh).surface_get_material(0)
+	var plain: ShaderMaterial = ShaderMaterial.new()
+	plain.shader = load("res://scenes/areas/shaders/far_shape.gdshader")
+	# the crater goes deeper than the plain
+	plain.set_shader_parameter("hole", Vector3(-8.0, 0.0, CRATER + 1.0))
+	((_root.get_node("Land") as MeshInstance3D).mesh as PlaneMesh).material = plain
 	_spots()
 	# The carpet comes down from the gate, passes by the crater and goes up to the portal.
 	_lane = 1.95

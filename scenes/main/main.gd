@@ -8,10 +8,10 @@ const MENU_FACING: Vector3 = Vector3.RIGHT
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
-const SKETCH_PITCH: float = -5.0
+const COURT_PITCH: float = -5.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
-const SQUARE: String = "res://scenes/areas/lobby.tscn"
+const SQUARE: String = "res://scenes/areas/lobby_court.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
 @export var starts_in_menu: bool = true
@@ -267,15 +267,15 @@ func _begin() -> void:
 	await _open_curtain()
 
 
-## The square of the game, or the sketch asked for in the command line.
+## The square of the game, or another one asked for in the command line.
 func _square_scene() -> String:
 	var asked: String = LobbySketch.asked()
 	return SQUARE if asked == "" else asked
 
 
-## The sketches are tall: there the camera begins lower, with less floor in the picture.
+## The court is tall: there the camera begins lower, with less floor in the picture.
 func _square_pitch() -> float:
-	return SKETCH_PITCH if square is LobbySketch else SQUARE_PITCH
+	return COURT_PITCH if square is LobbySketch else SQUARE_PITCH
 
 
 ## Behind the curtain.

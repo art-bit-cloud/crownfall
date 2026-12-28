@@ -1,11 +1,12 @@
 class_name LobbySketch
 extends Lobby
-## A sketch of the new square, to be walked in before anything is made for it: the same places and rules as the square, in another drawing.
-## Opened with "-- --square=cathedral" or "-- --square=courtyard". Without it the game goes on with the square it has.
+## A square built by a tool, with its places written in the scene. The court (LobbyCourt) is the one of the game; the others are kept to be looked at:
+## "-- --square=old" is the round square of before, "-- --square=cathedral" and "-- --square=courtyard" are the first sketches.
 
 const SKETCHES: Dictionary[String, String] = {
 	"cathedral": "res://scenes/areas/lobby_cathedral.tscn",
 	"courtyard": "res://scenes/areas/lobby_courtyard.tscn",
+	"old": "res://scenes/areas/lobby.tscn",
 	"court": "res://scenes/areas/lobby_court.tscn",
 }
 const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vector3(1.9, 0.0, 0.4), Vector3(-3.8, 0.0, 1.0), Vector3(3.8, 0.0, 1.0)]
