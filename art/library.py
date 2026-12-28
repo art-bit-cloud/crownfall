@@ -49,8 +49,11 @@ def read(name, height):
     fresh = [o for o in bpy.data.objects if o not in before]
     arm = next(o for o in fresh if o.type == "ARMATURE")
     skin = [np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in fresh if o.type == "MESH" and not o.name.startswith("Ico")]
-    low, high = min(p[:, 2].min() for p in skin), max(p[:, 2].max() for p in skin)
-    middle = (min(p[:, 0].min() for p in skin) + max(p[:, 0].max() for p in skin)) / 2
+    # a movement that comes without its body is on the same skeleton, one metre high and in the middle
+    low, high, middle = 0.0, 1.0, 0.0
+    if skin:
+        low, high = min(p[:, 2].min() for p in skin), max(p[:, 2].max() for p in skin)
+        middle = (min(p[:, 0].min() for p in skin) + max(p[:, 0].max() for p in skin)) / 2
     k = height / (high - low)
     # there he looks at -Y
     back = Matrix.Rotation(math.pi, 3, "Z")

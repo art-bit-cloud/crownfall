@@ -194,3 +194,22 @@ func test_the_awakening_holds_what_it_holds() -> void:
 			t += 0.05
 		check(most < 0.012, "%s moves %.3f m" % [bone, most])
 	visual.free()
+
+
+## The words of the opening are ready before Main is: they have to know the key by themselves.
+func test_the_skip_prompt_names_its_key() -> void:
+	if InputMap.has_action(Opening.SKIP):
+		InputMap.erase_action(Opening.SKIP)
+	var layer: StoryLayer = StoryLayer.new()
+	tree.root.add_child(layer)
+	await tree.process_frame
+	var words: PackedStringArray = []
+	for label: Node in layer._hint.find_children("*", "Label", true, false):
+		words.append((label as Label).text)
+	check(not words.has("?") and words.size() > 0, "the prompt shows a key: %s" % ", ".join(words))
+	var before: bool = Settings.using_controller
+	Settings.using_controller = true
+	check(Settings.prompt(Opening.SKIP) == "A", "the controller shows A")
+	Settings.using_controller = before
+	layer.queue_free()
+	await tree.process_frame

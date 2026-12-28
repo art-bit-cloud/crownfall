@@ -57,6 +57,8 @@ const SHOTS: Array[Array] = [
 		[52.0, Vector3(0.75, 1.45, 2.40), Vector3(0.0, 1.35, -4.4), 52.0, 0.0], [55.0, Vector3(0.25, 1.9, 0.6), Vector3(0.0, 1.35, -9.0), 56.0, 0.0],
 		[59.4, Vector3(0.0, 2.4, -4.0), Vector3(0.0, 1.3, -14.0), 60.0, 0.0]],
 ]
+## Whether the narration is heard. Off until the final voice is in assets (voice/narration_1..4); the words are written either way.
+const HAS_VOICE: bool = false
 ## Text, and the clock at which it is said. The guide voice may be missing; the seconds are how long the line stays.
 const LINES: Array[Array] = [[3.8, 7.0, &"OPENING_1", "narration_1"], [11.2, 8.6, &"OPENING_2", "narration_2"], [36.9, 4.6, &"OPENING_3", "narration_3"], [48.0, 6.2, &"OPENING_4", "narration_4"]]
 ## Clock, file, decibels.
@@ -354,7 +356,7 @@ func _run_noises() -> void:
 		if _passed(line[0]) and not _is_leaving:
 			_layer.say(line[2])
 			var path: String = SOUNDS + "voice/%s.wav" % line[3]
-			if ResourceLoader.exists(path):
+			if HAS_VOICE and ResourceLoader.exists(path):
 				_voice.stream = load(path)
 				_voice.volume_db = 2.0
 				_voice.play()
