@@ -55,7 +55,9 @@ func pool(where: Vector3, radius: float, ticks: int, damage: int, sheet: StringN
 	zone.position = _effects.ground(where + Vector3.UP * 0.4)
 	add_child(zone)
 	if sheet == &"poca":
-		_pools = _pools.filter(func(old: VharogZone) -> bool: return is_instance_valid(old) and not old.is_queued_for_deletion())
+		for i: int in range(_pools.size() - 1, -1, -1):
+			if not is_instance_valid(_pools[i]) or _pools[i].is_queued_for_deletion():
+				_pools.remove_at(i)
 		_pools.append(zone)
 		if _pools.size() > MOST_POOLS:
 			(_pools.pop_front() as VharogZone).queue_free()

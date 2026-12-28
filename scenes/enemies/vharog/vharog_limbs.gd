@@ -7,7 +7,7 @@ signal stepped(side: int, where: Vector3)
 
 const NAMES: Array[String] = ["r", "l"]
 ## A sole that has to go back to its place walks there.
-const REACH: float = 0.985
+const REACH: float = 0.995
 
 ## The blow says when each sole carries weight.
 var down: Array[bool] = [true, true]
@@ -142,11 +142,14 @@ func _plant(skeleton: Skeleton3D, space: Transform3D, side: int, delta: float) -
 	var arm: Vector3 = foot.origin - toe
 	goal.basis = tilt * turned * foot.basis
 	goal.origin = toe + tilt * turned * arm + space.basis.inverse() * (_shift[side] * share) + Vector3.UP * (lift + ground)
-	bend(skeleton, _bones["leg_" + tag], _bones["shin_" + tag], _bones["foot_" + tag], goal)
+	var short: float = bend(skeleton, _bones["leg_" + tag], _bones["shin_" + tag], _bones["foot_" + tag], goal)
+	# The leg does not reach the old place any more: the sole leaves the floor instead of being dragged.
+	if short > 0.004 and _held[side] and _step[side] < 0.0:
+		_step[side] = 0.0
 
 
-## Two bones reach a place, with the joint on the side where it already was.
-static func bend(skeleton: Skeleton3D, upper: int, lower: int, end: int, goal: Transform3D) -> void:
+## Two bones reach a place, with the joint on the side where it already was. Gives back what is missing.
+static func bend(skeleton: Skeleton3D, upper: int, lower: int, end: int, goal: Transform3D) -> float:
 	var a: Transform3D = skeleton.get_bone_global_pose(upper)
 	var b: Transform3D = skeleton.get_bone_global_pose(lower)
 	var c: Transform3D = skeleton.get_bone_global_pose(end)
@@ -168,6 +171,7 @@ static func bend(skeleton: Skeleton3D, upper: int, lower: int, end: int, goal: T
 	skeleton.set_bone_global_pose(upper, a)
 	skeleton.set_bone_global_pose(lower, Transform3D(low, joint))
 	skeleton.set_bone_global_pose(end, Transform3D(goal.basis, tip))
+	return goal.origin.distance_to(tip)
 
 
 static func _arc(from: Vector3, to: Vector3) -> Quaternion:

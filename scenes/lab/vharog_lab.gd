@@ -10,6 +10,23 @@ const RADIUS: float = 17.0
 const WET: Array[Vector3] = [Vector3(-6.0, 0.0, -5.0), Vector3(7.0, 0.0, 1.0), Vector3(-3.0, 0.0, 7.5), Vector3(4.0, 0.0, -9.0)]
 const WET_RADIUS: float = 3.4
 const SOLID: int = 65
+## Shallow water with a soft and crooked border, so that nobody takes it for a danger.
+const WATER: String = """
+shader_type spatial;
+render_mode depth_draw_never, shadows_disabled, specular_disabled;
+varying vec3 where;
+void vertex() {
+	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float crooked = sin(where.x * 2.1 + where.z * 0.7) * 0.05 + sin(where.z * 3.3 - where.x) * 0.04 + sin(where.x * 5.7 + 1.3) * 0.02;
+	float far = length(UV - 0.5) * 2.0 + crooked;
+	ALBEDO = vec3(0.030, 0.038, 0.022);
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.15;
+	ALPHA = (1.0 - smoothstep(0.55, 0.92, far)) * 0.62;
+}
+"""
 
 var boss: Vharog
 var director: EncounterDirector = EncounterDirector.new()
@@ -172,17 +189,15 @@ func _build_swamp() -> void:
 		touch.radius = 0.65
 		touch.height = 7.0
 		_solid(trunk, touch, where + Vector3.UP * 3.2, Vector3(dice.randf_range(-0.08, 0.08), dice.randf() * TAU, dice.randf_range(-0.08, 0.08)))
-	var water: StandardMaterial3D = StandardMaterial3D.new()
-	water.albedo_color = Color(0.035, 0.055, 0.035, 0.80)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = 0.22
-	water.metallic_specular = 0.25
+	var shader: Shader = Shader.new()
+	shader.code = WATER
+	var water: ShaderMaterial = ShaderMaterial.new()
+	water.shader = shader
+	# Under every mark of danger.
+	water.render_priority = -10
 	for spot: Vector3 in WET:
-		var disc: CylinderMesh = CylinderMesh.new()
-		disc.top_radius = WET_RADIUS
-		disc.bottom_radius = WET_RADIUS
-		disc.height = 0.012
-		disc.radial_segments = 40
+		var disc: PlaneMesh = PlaneMesh.new()
+		disc.size = Vector2.ONE * WET_RADIUS * 2.2
 		disc.material = water
 		var puddle: MeshInstance3D = MeshInstance3D.new()
 		puddle.mesh = disc

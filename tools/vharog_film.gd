@@ -79,6 +79,57 @@ func _place(boss: Vector3, hero: Vector3) -> void:
 	_hero.reset_physics_interpolation()
 
 
+## A simple hand: goes near, strikes, and rolls out of the marks most of the times.
+func _fight(ticks: int) -> void:
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 12
+	var roll_at: int = -1
+	var after: int = 0
+	Input.action_press(&"lock")
+	await _go(2)
+	Input.action_release(&"lock")
+	for i: int in ticks:
+		if not is_instance_valid(_boss):
+			break
+		for action: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"attack", &"dodge", &"potion", &"skill_2", &"skill_3", &"skill_4", &"spin"]:
+			if InputMap.has_action(action):
+				Input.action_release(action)
+		if not bool(_boss.call("is_alive")):
+			after += 1
+			if after > 330:
+				break
+			await _go(1)
+			continue
+		var way: Vector3 = _boss.global_position - _hero.global_position
+		var far: float = Vector2(way.x, way.z).length()
+		var rig: Node = _lab.get("rig")
+		var yaw: float = rig.call("get_view_yaw")
+		rig.set("_yaw", lerp_angle(yaw, atan2(-way.x, -way.z), 0.06))
+		rig.set("_pitch", deg_to_rad(-24.0))
+		var attack: Resource = _boss.get("_attack")
+		var t: int = _boss.get("_state_ticks")
+		var strikes: bool = int(_boss.get("state")) == 3
+		if strikes and t == 1:
+			roll_at = int(attack.get("startup_ticks")) - 12 if dice.randf() < 0.75 else -1
+		var is_out: bool = strikes and StringName(attack.get("animation")) in [&"leap", &"wrath", &"spew", &"tide"]
+		if strikes and t == roll_at:
+			Input.action_press(&"move_right" if dice.randf() < 0.5 else &"move_left")
+			Input.action_press(&"dodge")
+		elif strikes and t > roll_at and t < roll_at + 24 and roll_at > 0:
+			Input.action_press(&"move_right")
+		elif is_out and t < int(attack.get("startup_ticks")) and far < 3.6:
+			Input.action_press(&"move_back")
+		elif far > (3.0 if _boss.get("is_king") else 2.4):
+			Input.action_press(&"move_forward")
+		elif i % 260 == 0:
+			Input.action_press([&"spin", &"skill_2", &"skill_3", &"skill_4"][dice.randi() % 4])
+		else:
+			Input.action_press(&"attack")
+		if float((_hero.get("health") as Object).get("health")) < 900.0:
+			Input.action_press(&"potion")
+		await _go(1)
+
+
 func _run() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		var pair: PackedStringArray = option.split("=")
@@ -128,6 +179,13 @@ func _run() -> void:
 				_king()
 			_place(Vector3(0.0, 0.05, -9.0), Vector3(0.0, 0.05, 4.0))
 			await _go(420 if king else 330)
+		if _wants(who + "_slope", title + ": subir a rampa"):
+			if king:
+				_king()
+			_place(Vector3(6.5, 0.05, -7.0), Vector3(13.0, 0.9, -7.0))
+			_angle += PI * 0.5
+			await _go(280)
+			_angle -= PI * 0.5
 		if _wants(who + "_round", title + ": rodear e virar"):
 			if king:
 				_king()
@@ -163,4 +221,10 @@ func _run() -> void:
 		_game_eye = true
 		(_lab.get_node("Gui") as CanvasLayer).visible = true
 		(_lab.get("rig") as Node).get_node("Camera3D").call("make_current")
+		_boss.set("is_awake", false)
+		_boss.set("rests", 40)
+		(_boss.get("health") as Object).call("setup", int(_args.get("life", "14000")))
+		(_hero.get("health") as Object).call("setup", 2400)
+		_hero.set("has_controls", true)
+		await _fight(int(_args.get("ticks", "5400")))
 	quit()

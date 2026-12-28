@@ -35,8 +35,8 @@ void fragment() {
 	float size = born * 0.26;
 	float bubble = smoothstep(size, size - 0.03, fine) * smoothstep(size - 0.11, size - 0.03, fine) * step(0.45, hash(cell + 11.0)) * (1.0 - born);
 	ALBEDO = mix(vec3(0.012, 0.028, 0.004), vec3(0.05, 0.10, 0.012), slow);
-	ROUGHNESS = 0.2;
-	SPECULAR = 0.3;
+	ROUGHNESS = 0.42;
+	SPECULAR = 0.18;
 	EMISSION = vec3(0.30, 0.80, 0.07) * (rim * 0.75 + bubble * 0.7 + slow * slow * 0.10 + pulse * 0.22) * strength;
 	ALPHA = body * strength * 0.88;
 }

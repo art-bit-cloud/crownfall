@@ -75,7 +75,11 @@ def main():
     if "weapons" in words:
         for weapon in ("lance", "mace"):
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            export(weapon, [body.weapon(weapon)], False)
+            thing = body.weapon(weapon)
+            if weapon == "mace":
+                import chain
+                chain.loosen(thing)
+            export(weapon, [thing], False)
     json.dump(clips, open(known, "w"), indent=1)
     made = os.path.join(ROOT, "scenes", "enemies", "vharog")
     os.makedirs(made, exist_ok=True)

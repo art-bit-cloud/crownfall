@@ -764,3 +764,15 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Vharog, Senhor do Pântano (28/12/2026, pedido do dono; só na arena de teste)
+
+- **Onde:** `Crownfall.exe -- --vharog` abre um pântano isolado (`scenes/lab/vharog_lab.tscn`). Nada é salvo e ele não aparece na caçada. R recomeça, F2 leva à metade da vida, F3 a um quinto, Esc sai.
+- **Um chefe, dois corpos:** `Vharog` (`scenes/enemies/vharog`) herda de `Enemy`, não do Rei Migalha, e não chama servos. Vida, alvo, lugar, barra e prêmio são um só. Aos 50% o nobre finca a lança e, em 1,55 s, o Rei Sapo já agachado toma o lugar dele sob o clarão. Não há interpolação de ossos entre os dois. A transformação não fere, não cura e não teleporta. A morte tem prioridade.
+- **Golpes** (preparo/ativo/volta em ticks): estocada 32/6/30, investida 53/16/46, contraguarda 25/10/42 com resposta 18/4/26, semente 44/1/37, salto 84/7/70, língua 43/10/53, regurgitação 64/60/61, Ira do Brejo 57/8/64, maré 96/1/76 (uma vez, a 20% da vida). O dano vem do tick e da área desenhada, em `data/attacks/vharog_*.tres`.
+- **Veneno:** `VharogZone` tem relógio próprio e fere por pulso de 30 ticks, uma dose por vítima mesmo em duas poças. No máximo duas poças comuns. Tudo o que ele deixa no mundo fica em `VharogStage` e sai com ele.
+- **Pés:** os clipes são parados e a física move o corpo. `VharogLimbs` prende cada sola no lugar em que pisou, acompanha rampas e dá um passo quando a perna não alcança. Meta: 3 cm; `tests/test_vharog.gd` mede.
+- **Corrente da maça:** três pontas soltas são pêndulos (`VharogChain`), marcadas na segunda UV por `art/vharog/chain.py`.
+- **Refazer os modelos:** `blender -b --factory-startup --python art/vharog/make.py -- noble king weapons`. Os GLBs que o dono enviou estão em `art/vharog/src`.
+- **Filme:** `tools/vharog_film.gd` (partes, lados e uma luta inteira jogada sozinha).
+- **Falta decidir:** onde ele entra na caçada, prêmio próprio, vida e dano finais, e fala.

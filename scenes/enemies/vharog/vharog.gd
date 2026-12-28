@@ -35,7 +35,8 @@ const RUN_FROM: float = 6.0
 const TURN_RATE: Dictionary[bool, float] = {false: 2.8, true: 1.1}
 ## Ticks to stop: metres per second lost in each second.
 const HALT: Dictionary[bool, float] = {false: 10.0, true: 6.0}
-const BLOCKED_TICKS: int = 8
+## Pushing a wall for longer than this, he gives up on that way.
+const PUSH_TICKS: int = 8
 
 const BURST_TICKS: int = 93
 const RISE_CLIP_TICKS: int = 99
@@ -85,6 +86,7 @@ var _place: Vector3 = Vector3.ZERO
 var _was: Vector3 = Vector3.ZERO
 var _real_speed: float = 0.0
 var _blocked: int = 0
+var _pushing: int = 0
 var _side: float = 1.0
 var _side_ticks: int = 0
 var _pace: String = "guard"
@@ -166,6 +168,10 @@ func _dress(body: CharacterVisual, king: bool) -> void:
 	var weapon: Node3D = WEAPONS[king].instantiate()
 	body.attach("prop", weapon)
 	weapon.transform = Transform3D(body.skeleton().get_bone_global_rest(body.skeleton().find_bone("prop")).basis.inverse(), Vector3.ZERO)
+	if king:
+		var chain: VharogChain = VharogChain.new()
+		weapon.add_child(chain)
+		chain.dress(weapon)
 	var feet: VharogLimbs = VharogLimbs.new()
 	body.skeleton().add_child(feet)
 	feet.patience = 0.16 if king else 0.10
@@ -426,7 +432,9 @@ func _go(clip: String, way: Vector3, delta: float) -> void:
 	var goal: Vector3 = _path_way(way) * speed
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z).move_toward(goal, (9.0 if not is_king else 4.0) * delta)
 	velocity = Vector3(ground.x, velocity.y, ground.z)
-	if is_on_wall() and _real_speed < speed * 0.35 and ground.length() > speed * 0.6:
+	_pushing = _pushing + 1 if is_on_wall() and _real_speed < speed * 0.5 else 0
+	if _pushing > PUSH_TICKS:
+		_pushing = 0
 		_blocked = 40
 		_side = -_side
 		_side_ticks = 160
@@ -912,6 +920,8 @@ func _on_hit_taken(hit: Hit) -> void:
 
 
 func _on_died() -> void:
+	if _last_hit == null:
+		_last_hit = Hit.new(0, -get_facing(), 0.0)
 	super()
 	stage.clean()
 	_wants_change = false
