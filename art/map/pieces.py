@@ -128,9 +128,13 @@ def haven(name):
     export(name, objects, 1024)
 
 
+# pieces cut out of the file of another one
+SOURCES = {"court_pier": "court_wall", "court_castle": "castle"}
+
+
 def tripo(name, build):
     clean()
-    bpy.ops.import_scene.gltf(filepath=os.path.join(TRIPO, name + "_v1.glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(TRIPO, SOURCES.get(name, name) + "_v1.glb"))
     o = join(meshes())
     apply(o)
     # they look to +X: the front goes to -Y
@@ -529,7 +533,7 @@ def weld(o, reach=0.0002):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def crumble(o, line, stone, cell=(0.62, 0.42), rise=0.36):
+def crumble(o, line, stone, cell=(0.62, 0.42), rise=0.36, crumb=1200):
     """Takes down what is over line(x) in metres, stone by stone, and leaves solid broken stones in its place. stone: UV of a piece of plain rock."""
     import bmesh
     from mathutils import noise
@@ -587,7 +591,7 @@ def crumble(o, line, stone, cell=(0.62, 0.42), rise=0.36):
                         left.discard(other)
                         group.append(other)
                         line_up.append(other)
-        if len(group) < 1200:
+        if len(group) < crumb:
             bmesh.ops.delete(bm, geom=group, context="FACES")
     bm.to_mesh(o.data)
     bm.free()
@@ -644,11 +648,84 @@ def court_wall(o):
     return [o] + list(parts.values())
 
 
+
+def keep_only(o, wanted, largest=True):
+    """Leaves the faces chosen by wanted(center), and of them only the largest piece."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[q for q in bm.faces if not wanted(q.calc_center_median())], context="FACES")
+    left, groups = set(bm.faces), []
+    while left:
+        seed = left.pop()
+        group, line_up = [seed], [seed]
+        while line_up:
+            for e in line_up.pop().edges:
+                for other in e.link_faces:
+                    if other in left:
+                        left.discard(other)
+                        group.append(other)
+                        line_up.append(other)
+        groups.append(group)
+    groups.sort(key=len, reverse=True)
+    if largest:
+        for group in groups[1:]:
+            if len(group) < len(groups[0]) * 0.05:
+                bmesh.ops.delete(bm, geom=group, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def court_pier(o):
+    """The pier of the wall standing free: its outer half and the mirror of it. a: whole, 6 m to the top of the head. b: snapped."""
+    import bmesh
+    weld(o)
+    ground(o, 0.0, 10.0, 2)
+    stone = rock_of(o)
+    middle = -3.66
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=(middle, 0, 0), plane_no=(1, 0, 0), clear_outer=True)
+    bm.to_mesh(o.data)
+    bm.free()
+    keep_only(o, lambda c: True)
+    m = o.modifiers.new("m", "MIRROR")
+    hub = bpy.data.objects.new("hub", None)
+    hub.location = (middle, 0, 0)
+    bpy.context.collection.objects.link(hub)
+    m.mirror_object, m.merge_threshold = hub, 0.01
+    pick([o])
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    ground(o, 0.0, 6.0, 2)
+    # deeper than wide as a wall pier; here it is seen from every side
+    o.data.transform(Matrix.Diagonal((1.25, 0.95, 1.0, 1.0)))
+    part = copies(o, "b")["b"]
+    crumble(part, lambda x: 3.3, stone, (0.34, 0.34), 0.24, 120)
+    o.name = "a"
+    lighten(o, 16000)
+    lighten(part, 11000)
+    return [o, part]
+
+
+def court_castle(o):
+    """The castle over the court, 64 m high. a: all of it. b and c: the heads of two of its towers, 14 m high, for towers of their own."""
+    weld(o, 0.00001)
+    ground(o, 0.0, 1.0, 2)
+    parts = copies(o, "bc")
+    keep_only(parts["b"], lambda c: 0.24 < c.x < 0.40 and c.z > 0.50)
+    keep_only(parts["c"], lambda c: -0.26 < c.x < -0.095 and c.z > 0.545)
+    ground(o, 0.0, 64.0, 2)
+    for part in parts.values():
+        ground(part, 0.0, 14.0, 2)
+    o.name = "a"
+    return [o] + list(parts.values())
+
+
 GRAVE_CUTS = [-0.25, -0.108, -0.04, 0.128, 0.298]
 COLOSSUS_CUTS = [-0.13, 0.215]
 TRIPO_PIECES = {
     "arch": whole(16000, 2, 6.4, 0.1), "mausoleum": whole(20000, 2, 9.0, 0.05), "throne": whole(24000, 0, 7.6, 0.02),
-    "graves": graves, "colossus": colossus, "lobby_crown": crown, "court_crown": court_crown, "court_wall": court_wall,
+    "graves": graves, "colossus": colossus, "lobby_crown": crown, "court_crown": court_crown, "court_wall": court_wall, "court_pier": court_pier, "court_castle": court_castle,
     "lobby_merchant": whole(45000, 0, 5.0), "lobby_forge": whole(45000, 0, 6.0), "lobby_board": whole(30000, 0, 4.0), "lobby_portal": whole(50000, 0, 9.0),
 }
 

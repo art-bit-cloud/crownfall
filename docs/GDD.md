@@ -773,6 +773,10 @@ O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos queb
 | Peça | Data | Estimativa |
 |---|---|---|
 | Coroa partida (`court_crown_v1`) | 28/12/2026 | 40 |
+| Parede com janela gótica (`court_wall_v1`) | 28/12/2026 | 40 |
+| Pilar com capitel | 28/12/2026 | recusado: saldo esgotado, nada gasto |
+
+O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilar recortado da parede, arcos de pedra montados por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
 
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
 

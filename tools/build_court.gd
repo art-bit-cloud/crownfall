@@ -8,6 +8,8 @@ const CRATER: float = 8.6
 const BAY: float = 7.75
 const STONE: Dictionary = {"saturation": 0.35, "tint": Vector3(0.86, 0.88, 0.94), "metal": 0.0, "moss": 0.35, "opens": false}
 
+const CASTLE: Dictionary = {"saturation": 0.30, "tint": Vector3(1.15, 1.12, 1.15), "metal": 0.0, "moss": 0.0}
+
 var _walls: Dictionary[String, ArrayMesh] = {}
 
 
@@ -26,6 +28,9 @@ func _own(title: String, part: String, shader: String, values: Dictionary) -> Ar
 	var path: String = _out + "%s_%s.tres" % [title, part]
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = load("res://scenes/areas/shaders/%s.gdshader" % shader)
+	if shader == "castle":
+		material.set_shader_parameter("stone_a", load("res://assets/textures/map/rock_wall_08_a.png"))
+		material.set_shader_parameter("stone_b", load("res://assets/textures/map/rock_wall_08_b.png"))
 	material.set_shader_parameter("color_map", old.albedo_texture)
 	material.set_shader_parameter("normal_map", old.normal_texture)
 	material.set_shader_parameter("orm_map", old.roughness_texture)
@@ -92,6 +97,39 @@ func _masonry(a: Vector2, b: Vector2, base: float, top: float, thick: float, top
 	if body:
 		var high: float = maxf(top, end) + 3.0 - base
 		_block(form * Vector3(long * 0.5, base + high * 0.5, 0.0), Vector3(long, high, thick), turn)
+
+
+## A pointed arch of worked stones in two orders, on heads of piers. from and to: 0 is the left foot, 1 the right one; less than that is what stayed of it.
+func _arch(middle: Vector3, turn: float, half: float, spring: float, apex: float, deep: float, from: float = 0.0, to: float = 1.0) -> void:
+	var form: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), middle)
+	const STONES: int = 30
+	for order: Array in [[0.0, 0.34, 0.62], [0.30, 0.42, 1.0], [0.68, 0.16, 1.14]]:
+		for i: int in STONES:
+			var share: float = (i + 0.5) / STONES
+			if share < from or share > to or ((share - from < 0.06 and from > 0.0 or to - share < 0.06 and to < 1.0) and _chance.randf() < 0.45):
+				continue
+			var ends: Array[Vector2] = []
+			for k: int in 2:
+				var wide: float = half + (order[0] as float)
+				var away: float = -cos(PI * (i + k) / STONES) * wide
+				ends.append(Vector2(away, _point(away, wide, spring, apex + (order[0] as float) * 1.15)))
+			var way: Vector2 = ends[1] - ends[0]
+			var here: Vector2 = (ends[0] + ends[1]) * 0.5 + way.orthogonal().normalized() * -(order[1] as float) * 0.5
+			var lean: Basis = Basis(Vector3.BACK, way.angle() + _chance.randf_range(-0.012, 0.012))
+			_box("flag", form * Transform3D(lean, Vector3(here.x, here.y, _chance.randf_range(-0.02, 0.02))), Vector3(way.length() * 1.04 + (order[1] as float) * 0.10, order[1] as float, deep * (order[2] as float)), _chance.randf_range(0.6, 1.05))
+
+
+## A round tower of courses of stone, with a head cut from the towers of the castle.
+func _tower(at: Vector3, radius: float, height: float, head: String, head_size: float) -> void:
+	const COURSE: float = 0.72
+	for row: int in int(height / COURSE):
+		var count: int = int(TAU * radius / 1.15)
+		for i: int in count:
+			var angle: float = TAU * (i + 0.5 * (row % 2)) / count
+			var out: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, angle)
+			_box("flag", Transform3D(Basis(Vector3.UP, angle), at + out * (radius - 0.3 + _chance.randf_range(-0.04, 0.06)) + Vector3.UP * (row + 0.5) * COURSE), Vector3(0.7, COURSE - 0.04, TAU * radius / count - 0.04), _chance.randf_range(0.5, 0.95))
+	_prism("flag", at, radius - 0.15, height, 14, 0.2)
+	_piece(_own("court_castle", head, "castle", CASTLE).resource_path, at + Vector3.UP * (height - 0.9 * head_size), _chance.randf() * 360.0, Vector3.ONE * head_size)
 
 
 func _great_crown(at: Vector3, size: float, tilt: Vector3, crater: float) -> void:
@@ -222,10 +260,15 @@ func _court() -> void:
 		_bays(Vector2(back, 16.0), Vector2(back, -10.0), 0.4, "aba" if side < 0.0 else "aab", side > 0.0)
 		_flags(Rect2(minf(front, back), -10.0, 7.0, 26.0), 0.4, Vector3.ZERO, 1.3)
 		_block(Vector3(front - side * 0.2, 0.1, 3.0), Vector3(1.6, 0.6, 26.0), 0.0, _floor)
+		# The arcade: some of it stands, the rest is on the ground.
 		for at: float in [11.6, 3.0, -5.6]:
-			_rib(Vector3(front, 0.0, at), 90.0, 4.0, 4.6, 9.6, 0.7, 1.0, 0.0, 1.0 if at > -5.0 else 0.3)
-		for z: float in [16.0, 7.2, -1.2, -10.0]:
-			_pier(Vector3(front - side * 0.1, 0.0, z), 6.0, 0.85)
+			var piece: Vector2 = {11.6: Vector2(0.0, 1.0), 3.0: Vector2(0.0, 1.0) if side > 0.0 else Vector2(0.0, 0.36), -5.6: Vector2(0.62, 1.0) if side > 0.0 else Vector2(0.0, 1.0)}[at]
+			_arch(Vector3(front, 0.3, at), 90.0, 3.45, 6.05, 9.9, 1.1, piece.x, piece.y)
+		for z: float in [15.8, 7.3, -1.3, -9.8]:
+			_piece(_own("court_pier", "a", "prop", STONE).resource_path, Vector3(front, 0.25, z), [0.0, 180.0][_chance.randi() % 2], Vector3(1.25, 1.0, 1.25))
+			_block(Vector3(front, 3.0, z), Vector3(1.5, 6.4, 1.7))
+			_at_box("flag", Vector3(front, 6.2, z), Vector3(1.85, 0.34, 1.85), 0.9)
+			_at_box("flag", Vector3(front, 6.42, z), Vector3(1.55, 0.2, 1.95), 0.75)
 			if z < 9.0 and z > -9.0:
 				_bays(Vector2(front + side * 1.0, z), Vector2(back, z), 0.3, "d", z > 0.0)
 	# The great stairs: two flights, up to the terrace of the portal, eight metres over the court.
@@ -254,15 +297,13 @@ func _court() -> void:
 	_bays(Vector2(STAIR + 8.6, -10.0), Vector2(STAIR + 8.6, -26.4), 4.2, "ab")
 	_portal(Vector3(STAIR, 8.0, -33.5), 1.2)
 	# The castle: the wall behind the terrace, its towers and the keep.
-	_wall(Vector2(-26.0, -40.0), Vector2(24.0, -40.0), 0.0, 25.0, 2.0, [{"at": 34.5, "half": 5.6, "sill": 10.5, "spring": 17.0, "apex": 22.5}, {"at": 10.0, "half": 2.4, "sill": 14.0, "spring": 18.0, "apex": 21.0}, {"at": 19.0, "half": 2.4, "sill": 14.0, "spring": 18.0, "apex": 21.0}], 2.0)
-	for tower: Array in [[Vector3(-26.0, 0.0, -38.0), 5.0, 32.0], [Vector3(21.5, 0.0, -36.0), 4.4, 36.0], [Vector3(-3.0, 0.0, -41.5), 3.2, 34.0], [Vector3(-28.0, 0.0, -10.0), 3.6, 24.0], [Vector3(24.5, 0.0, 16.0), 3.2, 20.0]]:
-		_prism("wall", tower[0], tower[1], tower[2], 10, 0.9)
-		_prism("trim", tower[0] + Vector3.UP * (tower[2] as float), (tower[1] as float) * 1.12, 1.2, 10, 0.8)
-		_prism("wall", tower[0] + Vector3.UP * (tower[2] + 1.2), (tower[1] as float) * 1.05, (tower[1] as float) * 2.6, 10, 0.45, 0.05)
+	_piece(_own("court_castle", "a", "castle", CASTLE).resource_path, Vector3(STAIR - 3.0, 7.2, -55.0))
+	_block(Vector3(-2.0, 14.0, -40.2), Vector3(50.0, 14.0, 1.2))
+	for tower: Array in [[Vector3(-29.5, 0.0, -13.0), 3.6, 21.0, "b", 1.15], [Vector3(27.5, 0.0, -14.0), 3.2, 17.0, "c", 0.95], [Vector3(26.5, 0.0, 18.0), 3.0, 15.0, "b", 0.95]]:
+		_tower(tower[0], tower[1], tower[2], tower[3], tower[4])
 	_bays(Vector2(-24.0, -11.0), Vector2(-24.0, -39.0), 7.9, "aba")
 	_masonry(Vector2(-24.6, -10.0), Vector2(-24.6, -40.0), 0.0, 8.0, 0.6, NAN, 0.0, false)
 	_bays(Vector2(19.0, -25.4), Vector2(19.0, -40.0), 7.9, "ba", true)
-	_piece("castle", Vector3(-6.0, -4.0, -86.0), 0.0, Vector3.ONE * 1.45)
 	_great_crown(Vector3(-8.0, -1.15, 0.0), 1.0, Vector3(-3.0, -20.0, 3.0), CRATER)
 	_place(&"forge", Vector3(-27.6, 0.4, 11.5), 90.0)
 	_place(&"mirror", Vector3(-28.0, 0.4, 3.0), 90.0)
@@ -275,5 +316,5 @@ func _court() -> void:
 	_piece("dead_tree_a", Vector3(-17.0, 8.0, -20.0), 40.0, Vector3.ONE * 0.8)
 	_outside(36, 60.0, 90.0, -5.0)
 	_root.set("views", [["general", Vector3(15.0, 17.0, 30.0), Vector3(-2.0, 3.0, -12.0)], ["above", Vector3(-2.0, 74.0, 26.0), Vector3(-2.0, 0.0, -9.0)],
-		["shops", Vector3(4.0, 3.2, 8.0), Vector3(22.0, 3.0, 6.6)], ["shops_b", Vector3(-13.0, 3.0, 14.0), Vector3(-28.0, 2.8, 6.0)], ["crown", Vector3(4.5, 3.4, 15.0), Vector3(-7.0, 3.4, 1.0)], ["crown_near", Vector3(2.2, 2.2, 14.0), Vector3(-3.4, 1.2, 7.0)], ["crown_gap", Vector3(-19.0, 2.4, 8.5), Vector3(-8.0, 3.0, 0.0)], ["back", Vector3(4.0, 13.0, -14.0), Vector3(-2.0, 2.0, 10.0)]] as Array[Array])
+		["shops", Vector3(4.0, 3.2, 8.0), Vector3(22.0, 3.0, 6.6)], ["shops_b", Vector3(-13.0, 3.0, 14.0), Vector3(-28.0, 2.8, 6.0)], ["crown", Vector3(4.5, 3.4, 15.0), Vector3(-7.0, 3.4, 1.0)], ["crown_near", Vector3(2.2, 2.2, 14.0), Vector3(-3.4, 1.2, 7.0)], ["crown_gap", Vector3(-19.0, 2.4, 8.5), Vector3(-8.0, 3.0, 0.0)], ["castle", Vector3(-3.0, 4.0, 13.5), Vector3(6.0, 14.0, -40.0)], ["back", Vector3(4.0, 13.0, -14.0), Vector3(-2.0, 2.0, 10.0)]] as Array[Array])
 	_close()
