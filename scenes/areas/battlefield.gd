@@ -118,6 +118,10 @@ func scare() -> void:
 		crow.fly()
 
 
+func is_near_smith() -> bool:
+	return _is_near
+
+
 func _physics_process(_delta: float) -> void:
 	if _player == null:
 		return
@@ -173,7 +177,7 @@ func _make_edge() -> void:
 func _make_mist() -> void:
 	for data: Dictionary in [
 		{"at": Vector3(0, 0.8, 4), "size": Vector3(46, 3.0, 40), "height": 1.3, "thick": 0.75},
-		{"at": Vector3(4, 0.8, -36), "size": Vector3(70, 4.0, 40), "height": 2.6, "thick": 0.5},
+		{"at": Vector3(4, 0.8, -36), "size": Vector3(70, 4.0, 40), "height": 2.2, "thick": 0.13},
 	] as Array[Dictionary]:
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = preload("res://scenes/areas/shaders/ground_mist.gdshader")
@@ -233,8 +237,8 @@ func _specks(amount: int, seconds: float, size: float, color: Color, wind: Vecto
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	material.distance_fade_min_distance = 0.7
-	material.distance_fade_max_distance = 2.0
+	material.distance_fade_min_distance = 1.4
+	material.distance_fade_max_distance = 3.6
 	var spot: GradientTexture2D = GradientTexture2D.new()
 	spot.width = 32
 	spot.height = 32

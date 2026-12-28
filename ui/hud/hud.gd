@@ -15,6 +15,8 @@ var _name_time: float = 0.0
 var _shown_skill: int = 0
 ## Without fights: only the hero, the gold and what is near.
 var _is_calm: bool = false
+## What there is to do in a calm place, in place of the objective of the hunt.
+var _goal: StringName = &""
 var _near: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
@@ -88,7 +90,7 @@ func _process(delta: float) -> void:
 	_name_time -= delta
 	_action_name.text = tr(Session.hero.key_of(mini(_shown_skill, skills.size() - 1)) if _name_time > 0.0 else &"POTION_NAME")
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = _arena.objective()
+	_objective.text = _arena.objective() if _goal == &"" else tr(_goal)
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
@@ -103,10 +105,21 @@ func set_calm(calm: bool) -> void:
 	_is_calm = calm
 	for part: Control in [_potion, _dodge, _action_name, _objective, $ObjectiveLine]:
 		part.visible = not calm
+	set_goal(&"")
 	_king = null
 	_speech_time = 0.0
 	_show_skill()
 	show_near(&"", false)
+
+
+func set_goal(goal: StringName) -> void:
+	_goal = goal
+	for part: Control in [_objective, $ObjectiveLine]:
+		part.visible = goal != &"" or not _is_calm
+
+
+func goal() -> StringName:
+	return _goal
 
 
 func say_place(place: StringName) -> void:

@@ -538,3 +538,22 @@ SKILL_ABSENT,Passo Ausente
 SKILL_GATES,Portões Abertos
 SKILL_RETURN,Ida e Volta
 SKILL_SENTENCE,Sentença
+OPENING_1,"Quando a última coroa caiu, a morte perdeu seu propósito."
+OPENING_2,"Os antigos senhores devoraram as almas dos seus súditos… e tornaram-se prisioneiros da própria ambição."
+OPENING_3,"Mas uma alma recusou-se a partir."
+OPENING_4,"Erga-se, condenado. Ainda há coroas a derrubar."
+OPENING_RETURNED,Aquele que retornou da morte.
+OPENING_SKIP,Segure para pular
+NAME_TITLE,Seu nome
+NAME_ABOUT,É assim que você será lembrado.
+NAME_YES,Despertar
+NAME_DEFAULT,Condenado
+PLACE_FIELD,Campo dos Esquecidos
+GOAL_SMITH,Encontre o ferreiro
+TALK_DORNAK,Falar com o ferreiro
+TALK_NEXT,Continuar
+DORNAK_NAME,Dornak
+DORNAK_1,"Outro que a terra se recusou a engolir…"
+DORNAK_2,"Conheço essa marca. Os senhores também a conhecem."
+DORNAK_3,"Traga-me suas almas, condenado. E eu as transformarei em algo que até os deuses aprenderão a temer."
+SQUARE_LOOK_CLOSED,A mudança de aparência está fechada por enquanto

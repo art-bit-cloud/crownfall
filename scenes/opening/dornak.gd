@@ -183,7 +183,8 @@ func _process(delta: float) -> void:
 	if _cracks != null:
 		_cracks.emission_energy_multiplier = 1.3 + 0.5 * beat + 3.0 * _heat
 	_piece.emission_energy_multiplier = 3.6 + 0.6 * beat + 5.0 * _heat
-	_flash.light_energy = 0.6 + 0.15 * beat + 3.4 * _heat * _heat
+	# in the opening he is only a shape against the fire
+	_flash.light_energy = (0.6 + 0.15 * beat + 3.4 * _heat * _heat) * (0.25 if is_steady else 1.0)
 
 
 func _forge() -> void:

@@ -29,6 +29,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# The opening and the choice of the body have their own tests; the others start a match straight in the square.
+	load("res://scenes/opening/opening.gd").set("is_on", false)
+	load("res://scripts/body_look.gd").set("is_choice_open", true)
 	var total: int = 0
 	var failed: int = 0
 	var wanted: String = "".join(OS.get_cmdline_user_args())

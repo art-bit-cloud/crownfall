@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://scripts/music.gd" id="7"]
 [ext_resource type="Script" path="res://ui/screens/class_screen.gd" id="11"]
 
+[ext_resource type="Script" path="res://ui/screens/name_screen.gd" id="13"]
+[ext_resource type="Script" path="res://ui/opening/story_layer.gd" id="14"]
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
 
@@ -62,6 +65,13 @@ script = ExtResource("12")
 [node name="ConfirmScreen" type="Control" parent="GUI/Screens"]
 visible = false
 script = ExtResource("10")
+
+[node name="NameScreen" type="Control" parent="GUI/Screens"]
+visible = false
+script = ExtResource("13")
+
+[node name="Story" type="Control" parent="GUI"]
+script = ExtResource("14")
 
 [node name="Curtain" type="ColorRect" parent="GUI"]
 visible = false

@@ -48,6 +48,11 @@ var wings: GearData
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
+## What the player called him.
+var hero_name: String = ""
+## The opening was seen, or skipped; and the first talk with the smith is over. A save from before them has both.
+var opening_seen: bool = false
+var met_dornak: bool = false
 ## Feathers, mist and glints of the equipment.
 var shows_gear_effects: bool = true
 
@@ -75,6 +80,9 @@ func reset() -> void:
 	body_look = BodyLook.new()
 	wings = null
 	hides_wings = false
+	hero_name = ""
+	opening_seen = false
+	met_dornak = false
 	shows_gear_effects = true
 	inventory = Inventory.new()
 	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
@@ -158,6 +166,7 @@ func to_data() -> Dictionary:
 		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
+		"name": hero_name, "opening_seen": opening_seen, "met_dornak": met_dornak,
 	}
 
 
@@ -185,6 +194,9 @@ func from_data(data: Dictionary) -> void:
 			if item != null and inventory.gain(item) > 0 and inventory.bag.size() < Inventory.BAG_SIZE:
 				inventory.bag.append(item)
 	_load_gear(data)
+	hero_name = str(data.get("name", "")).left(NameScreen.LONGEST)
+	opening_seen = data.get("opening_seen", true) != false
+	met_dornak = data.get("met_dornak", true) != false
 	if data.get("luck") is Dictionary:
 		roller.from_data(data["luck"])
 	stats_changed.emit()

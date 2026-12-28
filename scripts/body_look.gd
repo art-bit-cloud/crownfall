@@ -17,6 +17,10 @@ const MODELS: String = "res://assets/models/"
 ## Sets by the rarity of the armor. Below them the armor is the one of the eagle.
 const SETS: Dictionary[int, String] = {Rarity.EPIC: "set_steel", Rarity.LEGENDARY: "set_lava"}
 
+## The choice of man or woman, hair and helm is closed for now: nobody is asked, and a new hero is the man with his helm on.
+## What was already saved goes on being seen. True opens the screens, the menu and the mirror again.
+static var is_choice_open: bool = false
+
 var sex: StringName = MALE
 var hair: StringName = HAIRS[0]
 var mask: StringName = MASKS[0]

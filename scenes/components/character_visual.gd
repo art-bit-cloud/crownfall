@@ -267,7 +267,8 @@ func flinch(where: Vector3, direction: Vector3, strength: float) -> void:
 
 
 ## Clips made for every body with our bones. The height of the hips follows the size of this one.
-func learn(library: PackedScene) -> void:
+## moving: the bones that also change place in them.
+func learn(library: PackedScene, moving: Array[StringName] = [&"hips"]) -> void:
 	var own: AnimationLibrary = _animation.get_animation_library(&"") if _animation != null else null
 	if own == null or _skeleton == null:
 		return
@@ -283,7 +284,7 @@ func learn(library: PackedScene) -> void:
 		for track: int in range(copy.get_track_count() - 1, -1, -1):
 			var bone: String = copy.track_get_path(track).get_concatenated_subnames()
 			var type: Animation.TrackType = copy.track_get_type(track)
-			if _skeleton.find_bone(bone) < 0 or type == Animation.TYPE_SCALE_3D or (type == Animation.TYPE_POSITION_3D and bone != "hips"):
+			if _skeleton.find_bone(bone) < 0 or type == Animation.TYPE_SCALE_3D or (type == Animation.TYPE_POSITION_3D and not moving.has(StringName(bone))):
 				copy.remove_track(track)
 				continue
 			copy.track_set_path(track, NodePath(path + ":" + bone))

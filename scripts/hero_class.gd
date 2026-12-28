@@ -27,6 +27,8 @@ extends Resource
 @export var shows_weapon: bool = true
 ## Made of pieces: man or woman, hair and helm can be chosen.
 @export var has_body_choice: bool = false
+## How the class wakes on the field of the dead (Opening). Without one, a new hero starts in the square.
+@export_file("*.glb") var awakening_path: String
 ## Color of the blows in the air.
 @export var trail_color: Color = Color(0.62, 0.88, 1.0)
 ## His dodge is a shadow that runs along the ground: same way, same ticks, same protection.
@@ -41,6 +43,9 @@ extends Resource
 var model: PackedScene:
 	get:
 		return load(model_path) as PackedScene if model_path != "" else null
+var awakening: PackedScene:
+	get:
+		return load(awakening_path) as PackedScene if awakening_path != "" else null
 var drop: PackedScene:
 	get:
 		return load(drop_path) as PackedScene if drop_path != "" else null

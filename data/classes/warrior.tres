@@ -34,6 +34,7 @@ looks = Array[ExtResource("3")]([ExtResource("8")])
 has_plain_look = true
 shows_weapon = true
 has_body_choice = true
+awakening_path = "res://assets/models/awakening_warrior.glb"
 weapon_word = "WEAPON"
 trail_color = Color(0.78, 0.90, 1, 1)
 marks = PackedInt32Array(5, 2, 4)

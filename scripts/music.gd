@@ -65,6 +65,19 @@ func play(next: StringName, fade: float = FADE_SECONDS) -> void:
 	_fade(_current, entry[1], fade * 0.5)
 
 
+## Silence, until the next song and the next place.
+func quiet(fade: float = FADE_SECONDS) -> void:
+	_calm.stop()
+	song = &""
+	_place_sound = &""
+	_fade(_current, SILENCE_DB, fade)
+	if _change != null:
+		_change.kill()
+	_change = create_tween()
+	_change.tween_property(_ambience, ^"volume_db", SILENCE_DB, fade)
+	_change.tween_callback(_ambience.stop)
+
+
 func set_ambience(next: StringName) -> void:
 	if _place_sound == next:
 		return

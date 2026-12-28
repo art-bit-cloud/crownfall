@@ -11,6 +11,7 @@ const SQUARE_PITCH: float = -13.0
 const COURT_PITCH: float = -5.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
+const FIELD: String = "res://scenes/areas/battlefield.tscn"
 const SQUARE: String = "res://scenes/areas/lobby_court.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -20,6 +21,10 @@ var is_playing: bool = false
 ## Null until the first match.
 var square: Lobby
 var is_in_square: bool = false
+## Where a new hero wakes. Gone after he met the smith.
+var field: Battlefield
+var opening: Opening
+var is_in_field: bool = false
 
 var _menu_view: Node3D
 var _near: StringName = &""
@@ -39,6 +44,8 @@ var _is_dressing: bool = false
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
+@onready var name_screen: NameScreen = $GUI/Screens/NameScreen
+@onready var story: StoryLayer = $GUI/Story
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 
@@ -49,6 +56,7 @@ func _ready() -> void:
 		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
+	Opening.add_action()
 	HitStop.clear()
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
@@ -62,6 +70,8 @@ func _ready() -> void:
 	hud.setup(player, arena)
 	music.follow(arena)
 	_setup_screens()
+	if OpeningTour.is_wanted():
+		add_child(OpeningTour.new())
 	if Bench.is_wanted():
 		var bench: Bench = Bench.new()
 		bench.arena = arena
@@ -113,7 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and event.is_action_pressed(&"pause"):
 		screens.open(pause_menu)
 		get_viewport().set_input_as_handled()
-	elif screens.top() == null and is_in_square and event.is_action_pressed(&"interact"):
+	elif screens.top() == null and (is_in_square or is_in_field) and event.is_action_pressed(&"interact"):
 		_use_spot()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
@@ -123,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted():
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted() and not OpeningTour.is_wanted():
 		screens.open(pause_menu)
 
 
@@ -141,7 +151,7 @@ func _on_screens_changed() -> void:
 
 ## The camera turns with the mouse, so the game keeps it.
 func _update_mouse() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null and not OpeningTour.is_wanted() else Input.MOUSE_MODE_VISIBLE
 
 
 func _enter_menu() -> void:
@@ -185,11 +195,13 @@ func _make_view(place: Vector3, facing: Vector3) -> Node3D:
 
 
 func _ask_new_game() -> void:
+	if Opening.is_on and not ResourceLoader.has_cached(FIELD):
+		ResourceLoader.load_threaded_request(FIELD)
 	screens.open(class_screen.ask(Session.hero, _on_new_class))
 
 
 func _on_new_class(hero: HeroClass) -> void:
-	if hero.has_body_choice:
+	if hero.has_body_choice and BodyLook.is_choice_open:
 		# the helm starts off, so that the choice is seen
 		screens.open(body_screen.ask(BodyLook.make(BodyLook.MALE, BodyLook.HAIRS[0], false), -1, &"BODY_START", _on_new_body.bind(hero)))
 	else:
@@ -197,14 +209,22 @@ func _on_new_class(hero: HeroClass) -> void:
 
 
 func _on_new_body(look: BodyLook, hero: HeroClass) -> void:
-	if Session.has_save():
-		screens.open(confirm.ask(&"NEW_GAME_TITLE", tr(&"NEW_GAME_BODY"), &"NEW_GAME_YES", _begin_new.bind(hero, look)))
+	if Opening.is_on:
+		screens.open(name_screen.ask(func(hero_name: String) -> void: _on_new_name(hero_name, look, hero)))
 	else:
-		_begin_new(hero, look)
+		_on_new_name("", look, hero)
 
 
-func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
+func _on_new_name(hero_name: String, look: BodyLook, hero: HeroClass) -> void:
+	if Session.has_save():
+		screens.open(confirm.ask(&"NEW_GAME_TITLE", tr(&"NEW_GAME_BODY"), &"NEW_GAME_YES", _begin_new.bind(hero, look, hero_name)))
+	else:
+		_begin_new(hero, look, hero_name)
+
+
+func _begin_new(hero: HeroClass, look: BodyLook = null, hero_name: String = "") -> void:
 	Session.reset()
+	Session.hero_name = hero_name
 	if look != null:
 		Session.body_look = look
 	Session.choose(hero)
@@ -258,6 +278,12 @@ func _begin() -> void:
 	_menu_view.queue_free()
 	camera.current = true
 	arena.ends_in_square = true
+	if not Opening.is_on or Session.hero.awakening_path == "":
+		Session.opening_seen = true
+		Session.met_dornak = true
+	if not Session.opening_seen or not Session.met_dornak:
+		await _wake_in_field()
+		return
 	_enter_square()
 	hud.show()
 	is_playing = true
@@ -265,6 +291,94 @@ func _begin() -> void:
 	Session.save_now()
 	_update_mouse()
 	await _open_curtain()
+
+
+## The first minute of a new hero, or the field again when he left before he met the smith.
+func _wake_in_field() -> void:
+	Session.is_saving = true
+	Session.save_now()
+	_enter_field()
+	if Session.opening_seen:
+		opening.only_wind()
+		_stand_in_field()
+		await _open_curtain()
+		return
+	story.black = 1.0
+	hud.hide()
+	if not OpeningTour.is_wanted():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_curtain.hide()
+	opening.play()
+	await opening.ended
+	Session.opening_seen = true
+	_stand_in_field(true)
+	Session.save_now()
+
+
+## Behind the curtain.
+func _enter_field() -> void:
+	if ResourceLoader.load_threaded_get_status(FIELD) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		field = (load(FIELD) as PackedScene).instantiate()
+	else:
+		field = (ResourceLoader.load_threaded_get(FIELD) as PackedScene).instantiate()
+	$World.add_child(field)
+	field.settle()
+	field.smith_near.connect(func(is_near: bool) -> void: hud.show_near(&"TALK_DORNAK" if is_near else &"", is_near))
+	arena.set_away(true)
+	arena.get_node(^"WorldEnvironment").set(&"environment", field.air())
+	field.wake(player, arena.effects)
+	opening = Opening.new()
+	opening.setup(field, player, camera_rig, story)
+	field.add_child(opening)
+	music.quiet()
+	is_in_field = true
+	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
+	pause_menu.calm_place = &"PLACE_FIELD"
+	player.input.is_peaceful = true
+
+
+## The player takes the hero. From the opening he is already there.
+func _stand_in_field(is_there: bool = false) -> void:
+	if not is_there:
+		player.respawn(field.spawn_point())
+		player.set_armed(false)
+		player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
+	player.has_controls = true
+	player.hush()
+	camera_rig.look_to(Vector3.FORWARD, Opening.PITCH)
+	hud.set_calm(true)
+	hud.set_goal(&"GOAL_SMITH")
+	hud.modulate.a = 0.0
+	hud.show()
+	create_tween().tween_property(hud, ^"modulate:a", 1.0, 0.8)
+	is_playing = true
+	_update_mouse()
+
+
+## The first talk with the smith; then the way to the square.
+func _meet_smith() -> void:
+	_is_moving = true
+	hud.show_near(&"", false)
+	hud.modulate.a = 0.0
+	var talk: SmithTalk = SmithTalk.new()
+	talk.setup(field, opening, player, story, camera)
+	field.add_child(talk)
+	await talk.run()
+	Session.met_dornak = true
+	Session.save_now()
+	opening.leave(FADE_SECONDS)
+	await _fade(1.0)
+	story.clear()
+	talk.stop()
+	is_in_field = false
+	field.sleep()
+	field.queue_free()
+	field = null
+	opening = null
+	_enter_square()
+	hud.modulate.a = 1.0
+	await _open_curtain()
+	_is_moving = false
 
 
 ## The square of the game, or another one asked for in the command line.
@@ -354,6 +468,10 @@ func _on_spot_changed(id: StringName) -> void:
 func _use_spot() -> void:
 	if _is_moving or _is_dressing or not player.has_controls:
 		return
+	if is_in_field:
+		if field.is_near_smith():
+			_meet_smith()
+		return
 	match _near:
 		&"portal":
 			_go_hunting()
@@ -363,8 +481,8 @@ func _use_spot() -> void:
 
 ## The same screen of the menu, with the hero in front of the mirror. The world goes on behind it, so that he breathes.
 func _open_mirror() -> void:
-	if not Session.hero.has_body_choice:
-		hud.say_place(&"SQUARE_NO_LOOK")
+	if not Session.hero.has_body_choice or not BodyLook.is_choice_open:
+		hud.say_place(&"SQUARE_NO_LOOK" if BodyLook.is_choice_open else &"SQUARE_LOOK_CLOSED")
 		return
 	_is_dressing = true
 	is_playing = false

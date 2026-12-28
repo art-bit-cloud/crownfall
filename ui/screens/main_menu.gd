@@ -62,8 +62,8 @@ func opened() -> void:
 	_continue.disabled = not has_save
 	_continue.focus_mode = Control.FOCUS_ALL if has_save else Control.FOCUS_NONE
 	_change.visible = has_save
-	_body.visible = has_save and Session.hero.has_body_choice
-	_class.text = Session.hero.name_key
+	_body.visible = has_save and Session.hero.has_body_choice and BodyLook.is_choice_open
+	_class.text = Session.hero.name_key if Session.hero_name == "" else "%s  ·  %s" % [Session.hero_name, tr(Session.hero.name_key)]
 	_seal.level = Session.level
 	_seal.visible = has_save
 	_class.visible = has_save
