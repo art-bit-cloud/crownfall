@@ -10,6 +10,8 @@ signal smith_near(is_near: bool)
 const AWAY: Vector3 = Vector3(0.0, 0.0, -1000.0)
 const SMITH: Vector3 = Vector3(-1.0, 0.0, -24.6)
 const SMITH_YAW: float = 0.35
+## Layer of the pictures of the smith, so that the fire behind him can be weaker on him.
+const SMITH_LAYER: int = 1 << 10
 ## In the space of the smith, who looks to +Z.
 const ANVIL: Vector3 = Vector3(0.0, 0.0, 1.14)
 const ANVIL_YAW: float = 0.0
@@ -25,7 +27,7 @@ const FLOATING_BOX: Vector3 = Vector3(14.0, 3.5, 14.0)
 var dornak: Dornak
 var crows: Array[Crow] = []
 
-var _flames: Array[OmniLight3D] = []
+var _flames: Array[Light3D] = []
 var _power: PackedFloat32Array = []
 var _time: float = 0.0
 var _player: Player
@@ -37,15 +39,20 @@ var _mist: Array[FogVolume] = []
 
 
 func _ready() -> void:
-	for node: Node in find_children("Fire*", "OmniLight3D", true, false):
-		_flames.append(node as OmniLight3D)
-		_power.append((node as OmniLight3D).light_energy)
+	for node: Node in find_children("Fire*", "Light3D", true, false):
+		_flames.append(node as Light3D)
+		_power.append((node as Light3D).light_energy)
 	var hearth: Node3D = $Hearth
-	var fire: CPUParticles3D = Vfx.flames(26, 0.8, 0.62, 1.1)
-	fire.emission_sphere_radius = 0.30
+	var fire: CPUParticles3D = Vfx.flames(15, 0.75, 0.42, 0.55)
+	fire.emission_sphere_radius = 0.24
+	# Many of them lie over each other: each one is dim, so that the heart of the fire keeps its color.
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, Color(0.95, 0.40, 0.11, 0.75))
+	ramp.set_color(1, Color(0.55, 0.07, 0.01, 0.0))
+	fire.color_ramp = ramp
 	hearth.add_child(fire)
 	var smoke: CPUParticles3D = Vfx.smoke(16, 7.0, 3.6, Color(0.10, 0.10, 0.12, 0.30))
-	smoke.position = Vector3(0.0, 3.9, -0.7)
+	smoke.position = Vector3(0.0, 3.7, -0.3)
 	smoke.gravity = Vector3(0.55, 0.65, 0.15)
 	hearth.add_child(smoke)
 	Sounds.add_loop(hearth, &"fire_loop", 0.0, 16.0)

@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_0h6gh"]
-[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_body_diff_1k.jpg" id="2_nxylv"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_diff_1k.jpg" id="2_nxylv"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="3_04b3u"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="4_r3m4n"]
-[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_body_nor_gl_1k.jpg" id="5_oggyo"]
-[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_body_arm_1k.jpg" id="6_st4qp"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_nor_gl_1k.jpg" id="5_oggyo"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_arm_1k.jpg" id="6_st4qp"]
 
 [resource]
 render_priority = 0

@@ -57,6 +57,7 @@ func _ready() -> void:
 		_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).extra_cull_margin = 1.0
+		(node as MeshInstance3D).layers = Battlefield.SMITH_LAYER
 	var hammer: Node3D = HAMMER.instantiate()
 	var slope: float = deg_to_rad(TILT)
 	# The handle goes ahead and a little down through the fist, with the flat face to the ground.
@@ -80,7 +81,7 @@ func _ready() -> void:
 	add_child(billet)
 	_make_sparks()
 	_flash.position = SPOT + Vector3.UP * 0.25
-	_flash.light_color = Color(1.0, 0.55, 0.22)
+	_flash.light_color = Color(1.0, 0.72, 0.48)
 	_flash.omni_range = 3.2
 	_flash.light_energy = 0.6
 	add_child(_flash)
@@ -186,7 +187,7 @@ func _process(delta: float) -> void:
 		_cracks.emission_energy_multiplier = 1.3 + 0.5 * beat + 3.0 * _heat
 	_piece.emission_energy_multiplier = 3.6 + 0.6 * beat + 5.0 * _heat
 	# in the opening he is only a shape against the fire
-	_flash.light_energy = (0.6 + 0.15 * beat + 3.4 * _heat * _heat) * (0.25 if is_steady else 1.0)
+	_flash.light_energy = (0.26 + 0.06 * beat + 3.4 * _heat * _heat) * (0.25 if is_steady else 1.0)
 
 
 func _forge() -> void:

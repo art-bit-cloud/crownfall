@@ -7,6 +7,8 @@ const OUT: String = "res://assets/map/field/"
 const MESHES: String = "res://assets/map/meshes/"
 const MATERIALS: String = "res://assets/map/materials/"
 const FIELD: String = "res://assets/models/map/field.glb"
+## Walls and furnace of the smithy (art/masonry.py).
+const MASONRY: String = "res://assets/models/map/masonry.glb"
 const HALF: float = 64.0
 const STEP: float = 0.5
 const MASK: int = 512
@@ -226,13 +228,22 @@ func _take_pieces() -> void:
 				if old.resource_name != "glow":
 					looks[title] = _aged(old, "blade", {"tint": Vector3(0.62, 0.57, 0.54), "rust": 0.85, "mud": 0.0, "blood": 0.8})
 		sword.free()
-	var source: Node = (load(FIELD) as PackedScene).instantiate()
-	for node: Node in source.find_children("*", "MeshInstance3D", true, false):
-		var mesh: ArrayMesh = (node as MeshInstance3D).mesh.duplicate()
-		var known: String = mesh.surface_get_material(0).resource_name
-		mesh.surface_set_material(0, looks[known])
-		_own[String(node.name)] = _keep(mesh, String(node.name).to_snake_case() + ".res")
-	source.free()
+	var cut: ShaderMaterial = ShaderMaterial.new()
+	cut.shader = load("res://scenes/areas/shaders/masonry.gdshader")
+	for map: String in ["color", "normal", "arm"]:
+		cut.set_shader_parameter(map + "_map", load("res://assets/textures/map/masonry_%s.jpg" % map))
+	looks["masonry"] = _keep(cut, "masonry.tres")
+	var coals: ShaderMaterial = ShaderMaterial.new()
+	coals.shader = load("res://scenes/areas/shaders/coals.gdshader")
+	looks["coals"] = _keep(coals, "coals.tres")
+	for file: String in [FIELD, MASONRY]:
+		var source: Node = (load(file) as PackedScene).instantiate()
+		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
+			var mesh: ArrayMesh = (node as MeshInstance3D).mesh.duplicate()
+			var known: String = mesh.surface_get_material(0).resource_name
+			mesh.surface_set_material(0, looks[known])
+			_own[String(node.name)] = _keep(mesh, String(node.name).to_snake_case() + ".res")
+		source.free()
 	for title: String in SWORDS:
 		_swords.append(_own["S" + title.substr(1)])
 
@@ -286,15 +297,54 @@ func _light(at: Vector3, reach: float, power: float, title: String, color: Color
 func _smithy() -> void:
 	var place: Transform3D = Transform3D(Basis(Vector3.UP, _place.SMITH_YAW), _place.SMITH)
 	var furnace: Transform3D = place * Transform3D(Basis(Vector3.UP, deg_to_rad(-10.0)), Vector3(0.35, 0.0, -2.75))
-	var oven: MeshInstance3D = _put(_own["Furnace"], "Furnace", furnace.origin.x, furnace.origin.z, rad_to_deg(furnace.basis.get_euler().y), 0.92, 0.04)
-	_box(oven.transform, Vector3(2.5, 4.0, 2.2), "Furnace")
+	var oven: MeshInstance3D = _put(_own["Oven"], "Furnace", furnace.origin.x, furnace.origin.z, rad_to_deg(furnace.basis.get_euler().y), 1.0, 0.04)
+	var coals: MeshInstance3D = _put(_own["Coals"], "Coals", furnace.origin.x, furnace.origin.z)
+	coals.transform = oven.transform
+	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_box(oven.transform, Vector3(2.5, 4.0, 2.0), "Furnace")
 	var heart: Marker3D = _add(Marker3D.new(), "Hearth")
-	heart.position = oven.transform * Vector3(0.0, 1.45, 0.75)
-	var fire: OmniLight3D = _light(oven.transform * Vector3(0.0, 1.75, 1.75), 11.0, 7.0, "FireSmithy")
+	heart.position = oven.transform * Vector3(0.0, 1.05, 0.22)
+	# The fire is inside: its light leaves by the mouth, so the piers cut it and the walls to the sides stay to the moon.
+	var fire: SpotLight3D = _add(SpotLight3D.new(), "FireSmithy")
+	fire.look_at_from_position(oven.transform * Vector3(0.0, 1.38, -0.30), oven.transform * Vector3(0.0, 1.05, 2.0))
+	fire.spot_range = 11.0
+	fire.spot_angle = 60.0
+	fire.spot_angle_attenuation = 0.5
+	fire.spot_attenuation = 1.1
+	fire.light_color = FIRE_LIGHT
+	fire.light_energy = 9.0
+	fire.light_volumetric_fog_energy = 0.8
 	fire.shadow_enabled = true
-	fire.shadow_blur = 1.4
-	fire.light_size = 0.15
-	_light(oven.transform * Vector3(0.0, 1.3, 0.7), 2.6, 5.0, "FireInside", Color(1.0, 0.36, 0.10))
+	fire.shadow_blur = 2.0
+	fire.shadow_bias = 0.06
+	fire.shadow_normal_bias = 2.0
+	fire.light_size = 0.12
+	oven.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	# The smith stands so near that the same light would burn a hole in his arm: he has his own, weaker, only for his edges.
+	var rim: SpotLight3D = fire.duplicate()
+	fire.light_cull_mask &= ~_place.SMITH_LAYER
+	rim.light_cull_mask = _place.SMITH_LAYER
+	rim.light_energy = 1.7
+	rim.light_volumetric_fog_energy = 0.0
+	rim.shadow_enabled = false
+	_add(rim, "FireRim")
+	_light(oven.transform * Vector3(0.0, 1.15, 0.05), 1.5, 1.1, "FireInside", Color(1.0, 0.40, 0.13)).light_volumetric_fog_energy = 0.0
+	# What the ground and the smoke give back of it, weak and without a shape.
+	var back: OmniLight3D = _light(oven.transform * Vector3(0.0, 0.7, 2.3), 5.5, 0.8, "FireBounce", Color(1.0, 0.60, 0.33))
+	back.light_specular = 0.0
+	back.light_volumetric_fog_energy = 0.0
+	# The moon is behind the walls. A cold light from the open side draws their stones and the side of him that the fire does not see.
+	var cold: SpotLight3D = _add(SpotLight3D.new(), "MoonFill")
+	cold.look_at_from_position(place * Vector3(-5.5, 6.0, 6.5), place * Vector3(0.0, 1.2, -1.5))
+	cold.spot_range = 17.0
+	cold.spot_angle = 42.0
+	cold.spot_angle_attenuation = 0.6
+	cold.spot_attenuation = 0.7
+	cold.light_energy = 2.2
+	cold.light_color = Color(0.60, 0.74, 1.0)
+	cold.light_volumetric_fog_energy = 0.15
+	cold.shadow_enabled = true
+	cold.shadow_blur = 1.5
 	var block: Transform3D = place * Transform3D(Basis(Vector3.UP, _place.ANVIL_YAW), _place.ANVIL)
 	for title: String in ["Stump", "Bands"]:
 		var log_piece: MeshInstance3D = _put(_own[title], title, block.origin.x, block.origin.z)
@@ -309,9 +359,9 @@ func _smithy() -> void:
 		var at: Vector3 = place * (item[1] as Vector3)
 		_map(item[0], at.x, at.z, rad_to_deg(_place.SMITH_YAW) + float(item[2]), item[3], 0.0, Vector3.ZERO, item[4])
 	# The walls of a house that is no more, open to the south.
-	for wall: Array in [[-3.9, -27.0, 62.0, 1.0], [-1.6, -28.9, 8.0, 1.15], [2.6, -28.6, -14.0, 1.0], [4.6, -26.4, -58.0, 0.9]]:
-		var piece: MeshInstance3D = _map("wall", wall[0], wall[1], wall[2], wall[3], 0.15)
-		_box(piece.transform, Vector3(4.0, 3.0, 0.8) * float(wall[3]), "Wall")
+	for wall: Array in [["MasonryA", -3.9, -27.0, 62.0], ["MasonryA", -1.9, -28.9, 188.0], ["MasonryA", 2.6, -28.6, -14.0], ["MasonryB", 4.6, -26.4, -58.0]]:
+		var piece: MeshInstance3D = _put(_own[wall[0]], "Wall", wall[1], wall[2], wall[3])
+		_box(piece.transform, Vector3(4.3, 3.0, 0.8), "Wall")
 	_map("rubble", 3.4, -24.4, 30.0, 0.8, 0.05)
 	_map("rubble", -4.4, -24.9, 130.0, 0.9, 0.05)
 	_map("pillar", -5.2, -23.2, 20.0, 1.0, 0.1, Vector3.ZERO, 0.9)

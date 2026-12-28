@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_w2uot"]
-[ext_resource type="Texture2D" path="res://assets/models/map/colossus_Color_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="2_s8nin"]
+[ext_resource type="Texture2D" path="res://assets/models/statue_Color_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="2_s8nin"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_53sno"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_acyf0"]
-[ext_resource type="Texture2D" path="res://assets/models/map/colossus_NormalGL_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="5_6hjwm"]
-[ext_resource type="Texture2D" path="res://assets/models/map/colossus_ORM_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="6_sy1k4"]
+[ext_resource type="Texture2D" path="res://assets/models/statue_NormalGL_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="5_6hjwm"]
+[ext_resource type="Texture2D" path="res://assets/models/statue_ORM_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="6_sy1k4"]
 
 [resource]
 render_priority = 0
@@ -19,7 +19,7 @@ shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
 shader_parameter/detail_size = 1.15
 shader_parameter/detail_color = 0.75
 shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.5
+shader_parameter/saturation = 0.6
 shader_parameter/tint = null
 shader_parameter/metal = 0.0
 shader_parameter/rust = null

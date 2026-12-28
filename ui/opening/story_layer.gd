@@ -80,8 +80,10 @@ func _ready() -> void:
 	add_child(_title)
 	var words: VBoxContainer = VBoxContainer.new()
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Inside the safe area at any size of window; more lines go up, never out of the picture.
 	words.anchor_top = 0.80
-	words.anchor_bottom = 0.99
+	words.anchor_bottom = 0.975
+	words.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	words.anchor_left = 0.12
 	words.anchor_right = 0.88
 	words.alignment = BoxContainer.ALIGNMENT_END

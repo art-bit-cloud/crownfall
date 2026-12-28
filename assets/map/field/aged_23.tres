@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_je634"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_Color_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="2_wuv6o"]
+[ext_resource type="Texture2D" path="res://assets/models/wall_Color_01a2ae5f-2cae-7bf6-a7e4-a0d63cd47ebf.png" id="2_wuv6o"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_6b2wp"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_3gesv"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_NormalGL_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="5_ecibi"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_ORM_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="6_k6gde"]
+[ext_resource type="Texture2D" path="res://assets/models/wall_NormalGL_01a2ae5f-2cae-7bf6-a7e4-a0d63cd47ebf.png" id="5_ecibi"]
+[ext_resource type="Texture2D" path="res://assets/models/wall_ORM_01a2ae5f-2cae-7bf6-a7e4-a0d63cd47ebf.png" id="6_k6gde"]
 
 [resource]
 render_priority = 0
@@ -19,7 +19,7 @@ shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
 shader_parameter/detail_size = 1.15
 shader_parameter/detail_color = 0.75
 shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.6
+shader_parameter/saturation = 0.5
 shader_parameter/tint = null
 shader_parameter/metal = 0.0
 shader_parameter/rust = null

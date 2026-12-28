@@ -7,6 +7,11 @@ func _ready() -> void:
 		Session.store.folder = "user://film_saves"
 		var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 		get_tree().root.add_child(main)
+		for argument: String in OS.get_cmdline_user_args():
+			if argument.begins_with("--size="):
+				var sides: PackedStringArray = argument.trim_prefix("--size=").split("x")
+				get_window().mode = Window.MODE_WINDOWED
+				get_window().size = Vector2i(int(sides[0]), int(sides[1]))
 		for i: int in 30: await get_tree().process_frame
 		main._begin_new(Session.CLASSES[0], null, "Arthur")
 		while main.opening == null or not main.opening._is_running: await get_tree().process_frame
@@ -24,6 +29,8 @@ func _ready() -> void:
 			number += 1
 			await _take(number)
 			var bones: Skeleton3D = main.field.dornak._skeleton
+			if number == 1 and "--wall" in OS.get_cmdline_user_args(): await _wall(main)
+			if number == 1 and "--parts" in OS.get_cmdline_user_args(): await _parts(main)
 			print("HEAD ", main.field.dornak.to_local(bones.to_global(bones.get_bone_global_pose(bones.find_bone(&"head")).origin)))
 			for node: Node in main.field.get_children():
 				if node is SmithTalk: (node as SmithTalk)._can_answer = false
@@ -33,3 +40,34 @@ func _ready() -> void:
 func _take(number: int) -> void:
 	await RenderingServer.frame_post_draw
 	get_tree().root.get_texture().get_image().save_jpg("res://build/captures/open_talk_%d.jpg" % number, 0.92)
+
+
+## The same picture without one light at a time, to find from where a stain comes.
+func _parts(main: Main) -> void:
+	var lights: Array[Node] = main.field.find_children("*", "Light3D", true, false)
+	for node: Node in lights:
+		print("LIGHT ", node.name, " ", (node as Light3D).light_energy, " ", main.field.dornak.to_local((node as Node3D).global_position))
+	for i: int in lights.size():
+		for other: Node in lights: (other as Light3D).visible = other == lights[i]
+		for wait: int in 12: await get_tree().process_frame
+		await _take(100 + i)
+	for other: Node in lights: (other as Light3D).visible = true
+
+
+## The wall from near, without the bars.
+func _wall(main: Main) -> void:
+	var eye: Camera3D = Camera3D.new()
+	main.field.add_child(eye)
+	var before: Camera3D = get_viewport().get_camera_3d()
+	var smith: Node3D = main.field.dornak
+	eye.fov = 42.0
+	eye.look_at_from_position(smith.to_global(Vector3(-1.0, 1.55, -0.9)), smith.to_global(Vector3(-2.6, 1.15, -4.0)))
+	eye.make_current()
+	main.story.hide()
+	smith.hide()
+	for i: int in 20: await get_tree().process_frame
+	await _take(9)
+	smith.show()
+	main.story.show()
+	before.make_current()
+	eye.queue_free()

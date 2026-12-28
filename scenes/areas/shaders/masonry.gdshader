@@ -1,0 +1,60 @@
+shader_type spatial;
+// Cut stones of art/masonry.py. Each block shows one whole stone of a photo at its real size; no pattern is laid over it.
+// Vertex color: r = tone of the block, g = soot, b = mortar.
+#include "night.gdshaderinc"
+
+uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D arm_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float saturation = 0.72;
+uniform vec3 tint = vec3(1.32, 1.36, 1.28);
+uniform float relief = 1.5;
+uniform vec3 moss_color : source_color = vec3(0.17, 0.20, 0.11);
+
+varying vec3 place;
+varying vec3 side;
+varying float foot;
+
+void vertex() {
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	side = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	foot = place.y - MODEL_MATRIX[3].y;
+}
+
+void fragment() {
+	vec3 image = texture(color_map, UV).rgb;
+	vec3 arm = texture(arm_map, UV).rgb;
+	vec3 fine = texture(color_map, UV * 5.3 + 0.21).rgb;
+	float grain = dot(fine, vec3(0.33)) / 0.105;
+	float large = night_noise(place.xz * 0.8 + place.y * 1.1);
+	float small = night_noise(place.xy * 6.0 + place.z * 5.0);
+	vec3 albedo = mix(vec3(dot(image, vec3(0.30, 0.59, 0.11))), image, saturation) * tint;
+	// one stone is not of the same color as the next
+	albedo *= mix(0.48, 1.42, COLOR.r) * mix(vec3(1.12, 1.0, 0.84), vec3(0.92, 1.0, 1.06), fract(COLOR.r * 7.3));
+	albedo *= mix(0.85, 1.18, large) * mix(1.0, clamp(grain, 0.5, 1.6), 0.28);
+	float rough = clamp(arm.g * 0.95 + (small - 0.5) * 0.12, 0.45, 1.0);
+
+	// water runs down from the joints and leaves dark lines
+	float run = smoothstep(0.55, 0.85, night_noise(vec2((place.x + place.z) * 5.0, place.y * 0.35))) * (1.0 - abs(side.y));
+	albedo *= 1.0 - 0.38 * run;
+	albedo = mix(albedo, albedo * vec3(0.52, 0.47, 0.42), COLOR.b);
+
+	float cover = smoothstep(0.35, 0.9, side.y * 0.8 + (large - 0.5) * 1.3 + (small - 0.5) * 0.7) * (1.0 - COLOR.g) * 0.75;
+	albedo = mix(albedo, moss_color * (0.35 + 0.5 * grain * 0.6), cover);
+	float splash = smoothstep(0.50, 0.0, foot + (small - 0.5) * 0.45);
+	albedo = mix(albedo, vec3(0.050, 0.041, 0.032), splash * 0.7);
+	// smoke and years: darker to the ground and in large stains
+	albedo *= mix(0.50, 1.0, smoothstep(0.0, 1.5, foot + (large - 0.5) * 1.2)) * mix(0.62, 1.12, smoothstep(0.25, 0.65, night_noise(place.xy * 1.3 + place.z * 1.7 + 9.0)));
+	float soot = clamp(COLOR.g * (0.75 + 0.6 * small), 0.0, 1.0);
+	albedo = mix(albedo, vec3(0.009, 0.008, 0.0075) * (0.5 + 0.7 * grain), soot * 0.97);
+
+	float wet = soaked(place) * mix(0.30, 1.0, clamp(side.y, 0.0, 1.0)) * (1.0 - soot) * (1.0 - cover);
+	ALBEDO = albedo * mix(1.0, 0.70, wet);
+	NORMAL_MAP = texture(normal_map, UV).rgb;
+	NORMAL_MAP_DEPTH = relief;
+	ROUGHNESS = mix(mix(rough, 0.95, max(cover, soot)), rough * 0.55, wet * 0.7);
+	METALLIC = 0.0;
+	SPECULAR = 0.4;
+	AO = arm.r;
+	AO_LIGHT_AFFECT = 0.35;
+}

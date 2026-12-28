@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_mfykd"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_Color_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="2_tqtvi"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_Color_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="2_tqtvi"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_1j5eh"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_1h51q"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_NormalGL_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="5_orrsp"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_ORM_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="6_v6bd8"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_NormalGL_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="5_orrsp"]
+[ext_resource type="Texture2D" path="res://assets/models/map/colossus_ORM_01a2aecc-af84-764d-9273-2d05428704e2.jpg" id="6_v6bd8"]
 
 [resource]
 render_priority = 0

@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_phbtd"]
-[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_color.png" id="2_aype3"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_color.png" id="2_aype3"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_r184q"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_fl2ed"]
-[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_normal.png" id="5_3ppvr"]
-[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_rough.png" id="6_yssjs"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_normal.png" id="5_3ppvr"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_stone_rough.png" id="6_yssjs"]
 
 [resource]
 render_priority = 0

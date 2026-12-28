@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/coals.gdshader" id="1_q40ky"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q40ky")
+shader_parameter/heat = null
+shader_parameter/power = null

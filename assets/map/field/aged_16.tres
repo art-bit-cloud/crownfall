@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_08ci1"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_Color_01a2ae61-4174-7b71-b116-547a263fb956.png" id="2_wm3y4"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_diff_1k.jpg" id="2_wm3y4"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_0idw1"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_apa20"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_NormalGL_01a2ae61-4174-7b71-b116-547a263fb956.png" id="5_wmtg2"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_ORM_01a2ae61-4174-7b71-b116-547a263fb956.png" id="6_2i0bj"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_nor_gl_1k.jpg" id="5_wmtg2"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_rough_1k.jpg" id="6_2i0bj"]
 
 [resource]
 render_priority = 0
@@ -16,15 +16,15 @@ shader_parameter/orm_map = ExtResource("6_2i0bj")
 shader_parameter/detail_a = ExtResource("3_0idw1")
 shader_parameter/detail_b = ExtResource("4_apa20")
 shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.15
-shader_parameter/detail_color = 0.75
-shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.55
+shader_parameter/detail_size = 1.4
+shader_parameter/detail_color = 0.4
+shader_parameter/detail_relief = 0.35
+shader_parameter/saturation = 0.3
 shader_parameter/tint = null
 shader_parameter/metal = 0.0
 shader_parameter/rust = null
-shader_parameter/moss = 0.55
-shader_parameter/mud = 0.9
+shader_parameter/moss = 0.4
+shader_parameter/mud = 0.7
 shader_parameter/blood = null
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null
