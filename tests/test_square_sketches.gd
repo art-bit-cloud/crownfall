@@ -144,3 +144,45 @@ func _to_the_shops(square: LobbySketch) -> Array[Array]:
 		var start: Vector3 = place + square.to_local(square.global_position + square.spot_view(id)) * 5.0
 		roads.append([Vector3(start.x, 0.0, start.z), place])
 	return roads
+
+
+## From the birth, step by step in every direction: all that the feet can reach in the court has a floor, and no gap in the walls lets anybody out.
+func test_the_court_is_closed() -> void:
+	const STEP: float = 0.25
+	var court: Node3D = (load(LobbySketch.SKETCHES["court"]) as PackedScene).instantiate()
+	var stands: Dictionary = court.get("stands")
+	court.set_script(null)
+	tree.root.add_child(court)
+	await wait_ticks(4)
+	var space: PhysicsDirectSpaceState3D = court.get_world_3d().direct_space_state
+	var body: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 0.34
+	body.shape = ball
+	body.collision_mask = 1
+	var seen: Dictionary[Vector3i, bool] = {}
+	var open: Array[Vector3] = [Vector3(3.0, 3.0, 26.0)]
+	var holes: Array[Vector3] = []
+	while not open.is_empty():
+		var here: Vector3 = open.pop_back()
+		var key: Vector3i = Vector3i(roundi(here.x / STEP), roundi(here.y * 2.0), roundi(here.z / STEP))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] as Array[Vector3]:
+			var next: Vector3 = here + way * STEP
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(next + Vector3.UP * 0.5, next + Vector3.DOWN * 12.0, 1))
+			var floor_at: float = here.y if hit.is_empty() else (hit["position"] as Vector3).y
+			body.transform = Transform3D(Basis.IDENTITY, Vector3(next.x, maxf(floor_at, here.y) + 0.9, next.z))
+			if floor_at - here.y > 0.3 or not space.intersect_shape(body, 1).is_empty():
+				continue
+			if hit.is_empty():
+				holes.append(next)
+				continue
+			open.append(Vector3(next.x, floor_at, next.z))
+	check(holes.is_empty(), "ways out: %s" % [holes])
+	for id: StringName in stands:
+		var place: Vector3 = stands[id]
+		check(seen.keys().any(func(key: Vector3i) -> bool: return Vector3(key.x * STEP, key.y * 0.5, key.z * STEP).distance_to(place) < 0.7), "%s can be reached" % id)
+	court.queue_free()
+	await wait_ticks(2)

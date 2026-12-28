@@ -332,13 +332,15 @@ func _crater(at: Vector3, crater: float) -> void:
 	for j: int in RINGS:
 		for i: int in SIDES:
 			var k: int = j * (SIDES + 1) + i
-			for index: int in [k, k + SIDES + 1, k + SIDES + 2, k, k + SIDES + 2, k + 1]:
+			for index: int in [k, k + SIDES + 2, k + SIDES + 1, k, k + 1, k + SIDES + 2]:
 				tool.add_index(index)
 	tool.generate_normals()
 	var hole: ArrayMesh = tool.commit()
 	var sheet: ShaderMaterial = ShaderMaterial.new()
 	sheet.shader = load("res://scenes/areas/shaders/embers.gdshader")
 	sheet.set_shader_parameter("radius", crater)
+	sheet.set_shader_parameter("earth_a", load("res://assets/textures/map/brown_mud_02_a.png"))
+	sheet.set_shader_parameter("earth_b", load("res://assets/textures/map/brown_mud_02_b.png"))
 	hole.surface_set_material(0, sheet)
 	var bed: MeshInstance3D = _add(MeshInstance3D.new(), "Crater")
 	bed.mesh = hole
