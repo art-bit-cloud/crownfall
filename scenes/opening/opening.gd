@@ -60,10 +60,10 @@ const SHOTS: Array[Array] = [
 ## Text, and the clock at which it is said. The guide voice may be missing; the seconds are how long the line stays.
 const LINES: Array[Array] = [[3.8, 7.0, &"OPENING_1", "narration_1"], [11.2, 8.6, &"OPENING_2", "narration_2"], [36.9, 4.6, &"OPENING_3", "narration_3"], [48.0, 6.2, &"OPENING_4", "narration_4"]]
 ## Clock, file, decibels.
-const NOISES: Array[Array] = [[0.7, "bell", -2.0], [2.2, "crown_fall", 0.0], [4.6, "bell", -6.0], [22.3, "force", -4.0], [24.75, "breath", 0.0], [24.95, "crows", -3.0], [26.1, "rise_1", -3.0],
+const NOISES: Array[Array] = [[0.7, "bell", -2.0], [2.2, "crown_fall", 0.0], [4.6, "bell", -6.0], [22.3, "force", -4.0], [24.75, "breath", 0.0], [24.95, "crows", -3.0], [25.9, "rise_1", -3.0],
 	[28.5, "rise_2", -2.0], [31.3, "rise_3", -2.0], [33.5, "breath", -8.0], [36.1, "mark", -1.0], [40.0, "anvil_far", -2.0], [41.6, "anvil_far", 0.0], [47.35, "sword_out", -1.0]]
 ## Clock, and where the earth is moved.
-const DUST: Array[Array] = [[26.2, Vector3(-0.33, 0.05, -0.2), 3], [28.7, Vector3(0.14, 0.05, 0.35), 5], [29.0, Vector3(-0.15, 0.05, 0.0), 3], [33.3, Vector3(0.16, 0.05, 0.15), 4], [47.5, Vector3(0.25, 0.05, -0.55), 9]]
+const DUST: Array[Array] = [[25.92, Vector3(-0.35, 0.05, 0.0), 2], [26.06, Vector3(0.38, 0.05, 0.0), 2], [28.7, Vector3(0.14, 0.05, 0.35), 5], [29.0, Vector3(-0.15, 0.05, 0.0), 3], [31.95, Vector3(0.16, 0.05, 0.15), 4], [47.5, Vector3(0.25, 0.05, -0.55), 9]]
 
 ## Off, a new hero goes straight to the square: for the tests and the tools that look at something else.
 static var is_on: bool = true

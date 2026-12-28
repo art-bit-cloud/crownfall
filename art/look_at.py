@@ -55,7 +55,7 @@ def run(own, folder, wanted):
         tilt = Matrix.Rotation(math.radians(own["TILT"]), 4, "X")
         # glTF tool in Blender: handle along +Z, flat face at -X
         lie = Matrix(((0, -1, 0, 0), (0, 0, -1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))
-        holder.matrix_world = made["grip_r"] @ Matrix.Translation(at["grip_r"]) @ tilt @ lie
+        holder.matrix_world = made["grip_r"] @ Matrix.Translation(at["grip_r"]) @ tilt @ Matrix.Translation((0, own["SLIP"], 0)) @ lie
         ahead = Matrix.Rotation(math.pi, 4, "Z")
         pieces["Tongs"].matrix_world = made["grip_l"] @ Matrix.Translation(at["grip_l"] + V((0, -own["SLIDE"], 0))) @ ahead
         way = own["SPOT"] - own["LEFT_GRIP"]

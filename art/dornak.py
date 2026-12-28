@@ -10,6 +10,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import library
 import limbs
 from limbs import Curve, turn
 
@@ -178,7 +179,11 @@ SPOT = V((0.02, -1.14, FACE + 0.026))
 # how far the tongs go through the iron fist
 SLIDE = 0.12
 FACE_DOWN = 0.196
-REACH = 0.855
+# the head of the hammer is so far from the fist: with one hand he holds it nearer to the head than the leather (SLIP), as a smith does
+SLIP = 0.17
+REACH = 0.855 - SLIP
+# he stands this much nearer to the anvil than the model
+NEAR = V((0, -0.15, 0))
 TILT = 20.0
 FEET = {"r": (AT["foot_r"] + V((-0.02, 0.10, 0)), turn(z=-8), V((-0.25, -1, 0)), 0.0), "l": (AT["foot_l"] + V((-0.01, -0.13, 0)), turn(z=4), V((0.20, -1, 0)), 0.0)}
 
@@ -210,11 +215,11 @@ lift, lift_turn = hammer(SPOT + V((0, 0.01, 0.085)), 6.0, 27.0)
 bounce, bounce_turn = hammer(SPOT + V((0, 0.0, 0.060)), 7.0, 27.0)
 laid, laid_turn = hammer(V((-0.235, -1.15, FACE + 0.002)), 0.0, 10.0)
 top = V((-0.470, -0.060, 1.985))
-top_turn = (Matrix.Rotation(math.radians(14), 3, "Z") @ Matrix.Rotation(math.radians(-128), 3, "X")).to_quaternion()
+top_turn = (Matrix.Rotation(math.radians(16), 3, "Z") @ Matrix.Rotation(math.radians(-150), 3, "X")).to_quaternion()
 half = V((-0.490, -0.440, 1.640))
-half_turn = (Matrix.Rotation(math.radians(22), 3, "Z") @ Matrix.Rotation(math.radians(-72), 3, "X")).to_quaternion()
+half_turn = (Matrix.Rotation(math.radians(22), 3, "Z") @ Matrix.Rotation(math.radians(-66), 3, "X")).to_quaternion()
 fall = V((-0.430, -0.520, 1.700))
-fall_turn = (Matrix.Rotation(math.radians(24), 3, "Z") @ Matrix.Rotation(math.radians(-82), 3, "X")).to_quaternion()
+fall_turn = (Matrix.Rotation(math.radians(24), 3, "Z") @ Matrix.Rotation(math.radians(-108), 3, "X")).to_quaternion()
 OUT_R, DOWN_R = V((-0.75, 0.65, -0.25)), V((-0.45, 0.85, -0.25))
 
 
@@ -269,6 +274,46 @@ FREE = {"forge": Curve([(0, 0.0)]), "settle": Curve([(0.25, 0.0), (1.1, 1.0)]), 
 LOOPS = ("forge", "rest", "listen", "speak")
 
 
+# --- the blow of the library ("chop", art/tripo/blows_moves.glb): hips, trunk, head and the way of the hand. There he strikes over his left
+# side and looks to +Y; here it is mirrored for the right arm. The anvil is higher than a log, so he bends less.
+CHOP = library.read("blows", 2.20)["chop"]
+# second of the clip: second of the blow there
+WHEN = Curve([(-0.45, 0.85), (0.0, 1.08), (0.10, 1.14), (0.42, 1.42), (0.76, 1.78), (0.90, 1.93), (1.04, 2.17), (1.12, 2.24), (1.35, 2.42), (1.6, 2.55)])
+AGAIN = Curve([(1.10, 0.0), (1.6, 1.0)])
+DEEP = 0.50
+CHOPPED = {"forge": Curve([(0, 1.0)]), "settle": Curve([(0, 1.0), (0.85, 0.0)]), "rest": Curve([(0, 0.0)]), "look_up": Curve([(0, 0.0)]), "listen": Curve([(0, 0.0)]), "speak": Curve([(0, 0.0)])}
+LOOSE = Curve([(0, 0.0), (0.08, 0.0), (0.40, 1.0), (0.84, 1.0), (1.01, 0.0), (1.6, 0.0)])
+
+
+def seen(q, share=1.0):
+    q = Quaternion((q.w, -q.x, q.y, -q.z))
+    if q.w < 0:
+        q.negate()
+    return Quaternion().slerp(q, share)
+
+
+def chop_at(t):
+    f = WHEN.at(t) * FPS
+    hip, trunk, face = (seen(CHOP.turn(n, f), k) for n, k in (("hips", 0.55), ("spine", DEEP), ("head", DEEP)))
+    move = CHOP.place("hips", f) - CHOP.rest["hips"]
+    bend = Quaternion().slerp(hip.inverted() @ trunk, 0.5)
+    # the eyes stay on the piece, and the legs never get quite straight
+    return V((move.x, -move.y, move.z)) * 0.75 + V((0, 0, -0.028)), hip, bend, bend, trunk.inverted() @ face @ turn(x=15.0)
+
+
+def chop(t):
+    now, again = chop_at(t), AGAIN.at(t)
+    if again <= 0:
+        return now
+    return tuple(a.lerp(b, again) if isinstance(a, V) else a.slerp(b, again) for a, b in zip(now, chop_at(t - 1.6)))
+
+
+def chop_hand(t):
+    f = WHEN.at(t) * FPS
+    way = CHOP.place("hand_l", f) - CHOP.place("shoulder_l", f)
+    return V((way.x, -way.y, way.z)) * 1.06
+
+
 def pose_at(clip, t):
     seconds, tracks = CLIPS[clip]
     get = lambda name, when: tracks[name].at(when % seconds if clip in LOOPS else min(max(when, 0.0), seconds))
@@ -291,7 +336,20 @@ def pose_at(clip, t):
         hang = turn(x=min(max(-fall * 0.2 + swing, -46.0), 0.0) - 2.0)
     extra = {"chest": chest, "braid_r": hang, "braid_l": hang, "grip_r": Quaternion(), "grip_l": Quaternion(),
              "curl_r": turn(y=CURL["r"][0]), "tip_r": turn(y=CURL["r"][1]), "curl_l": turn(y=-CURL["l"][0]), "tip_l": turn(y=-CURL["l"][1])}
-    made = rig.pose(get("hips", t), turn(x=lean * 0.12, z=twist * 0.15), trunk, turn(x=nod, z=look), {"r": right, "l": left}, FEET, extra)
+    hips_at, hips_turn, head = get("hips", t), turn(x=lean * 0.12, z=twist * 0.15), turn(x=nod, z=look)
+    share = CHOPPED[clip].at(t)
+    if share > 0:
+        at, at_turn, low, high, face = chop(t)
+        hips_at, hips_turn, head = hips_at.lerp(at, share), hips_turn.slerp(at_turn, share), head.slerp(face, share)
+        trunk, extra["chest"] = trunk.slerp(low, share), chest.slerp(high, share)
+    feet = {s: (at + NEAR, *more) for s, (at, *more) in FEET.items()}
+    made = rig.pose(hips_at + NEAR, hips_turn, trunk, head, {"r": right, "l": left}, feet, extra)
+    free_arm = LOOSE.at(t) if clip == "forge" else 0.0
+    if free_arm > 0:
+        # away from the iron the arm goes where the library takes it, and the body carries it
+        shoulder = made["arm_r"] @ AT["arm_r"]
+        hand = right[0].lerp(shoulder + chop_hand(t), free_arm)
+        made = rig.pose(hips_at + NEAR, hips_turn, trunk, head, {"r": (hand, *right[1:]), "l": left}, feet, extra)
     return made
 
 

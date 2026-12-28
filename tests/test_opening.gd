@@ -180,7 +180,7 @@ func test_the_awakening_holds_what_it_holds() -> void:
 	visual.learn(Session.CLASSES[0].awakening, [&"hips", &"grip_r"])
 	var clips: AnimationPlayer = visual.find_children("*", "AnimationPlayer", true, false)[0]
 	clips.play(&"awaken")
-	var spots: Dictionary[String, Array] = {"grip_r": [0.0, 27.0], "foot_l": [9.05, 29.3], "foot_r": [13.4, 29.3], "hand_l": [0.0, 7.0]}
+	var spots: Dictionary[String, Array] = {"grip_r": [0.0, 27.0], "foot_l": [9.05, 29.3], "foot_r": [12.05, 29.3], "hand_l": [5.95, 7.25]}
 	for bone: String in spots:
 		var first: Vector3 = Vector3.INF
 		var most: float = 0.0

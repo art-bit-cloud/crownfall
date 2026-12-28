@@ -12,6 +12,7 @@ from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gauntlet
+import library
 import limbs
 from limbs import Curve, turn
 
@@ -113,18 +114,18 @@ T = dict(
            (12.7, turn(-12, 0, -4)), (13.3, turn(-16, 0, -4)), (14.3, turn(-13, 0, -3)), (15.0, turn(-14, 0, -2)), (17.5, turn(-11, 0, 4)), (20.0, turn(-12, 0, 2)), (22.0, turn(-5, 0, 0)), (26.5, turn(-5, 0, 0)), (27.3, turn(-9, 0, -6)), (28.05, turn(6, 0, 8)), (28.8, turn(-4, 0, 0)), (29.4, turn(-4, 0, 0))],
     head=[(0, turn(16, 34, 30)), (4.7, turn(16, 34, 30)), (5.2, turn(30, 22, 18)), (5.8, turn(20, 20, 16)), (6.6, turn(30, 8, 4)), (7.4, turn(40, 0, -6)), (8.2, turn(38, 0, -14)), (9.0, turn(6, 0, -10)), (10.1, turn(-24, 0, 0)), (10.55, turn(-18, 0, 0)), (11.0, turn(-22, 0, 0)), (11.8, turn(20, 0, 0)),
           (12.7, turn(28, 0, 0)), (13.3, turn(10, 0, 0)), (14.3, turn(-6, 0, 0)), (15.0, turn(-12, 0, 6)), (16.0, turn(-24, 0, 20)), (19.4, turn(-22, 0, 19)), (20.4, turn(-10, 0, 8)), (21.6, turn(9, 0, -3)), (22.5, turn(8, 0, 0)), (26.5, turn(6, 0, 0)), (27.3, turn(-2, 0, -8)), (28.05, turn(2, 0, -2)), (28.8, turn(6, 0, 0)), (29.4, turn(6, 0, 0))],
-    left=[(0, V((-0.330, 0.130, 0.034))), (7.15, V((-0.330, 0.130, 0.034))), (7.65, V((-0.325, 0.080, 0.150))), (8.3, V((-0.300, 0.060, 0.480))), (9.2, V((-0.185, 0.105, 0.655))), (10.1, V((-0.180, 0.110, 0.640))), (11.4, V((-0.180, 0.110, 0.640))), (12.0, V((-0.190, 0.100, 0.680))), (12.7, V((-0.260, 0.050, 0.800))),
+    left=[(0, V((-0.330, 0.130, 0.034))), (5.35, V((-0.330, 0.130, 0.034))), (5.62, V((-0.345, 0.040, 0.085))), (5.90, V((-0.350, -0.060, 0.034))), (7.35, V((-0.350, -0.060, 0.034))), (7.75, V((-0.335, 0.000, 0.170))), (8.3, V((-0.300, 0.060, 0.480))), (9.2, V((-0.185, 0.105, 0.655))), (10.1, V((-0.180, 0.110, 0.640))), (11.4, V((-0.180, 0.110, 0.640))), (12.0, V((-0.190, 0.100, 0.680))), (12.7, V((-0.260, 0.050, 0.800))),
           (13.4, V((-0.360, 0.060, 0.860))), (14.3, V((-0.330, 0.050, 0.860))), (15.0, V((-0.300, 0.120, 0.930))), (16.0, V((-0.215, 0.330, 1.200))), (17.7, V((-0.210, 0.335, 1.210))), (19.5, V((-0.215, 0.330, 1.200))), (20.7, V((-0.280, 0.150, 0.980))), (21.8, V((-0.335, -0.030, 0.890))), (26.5, V((-0.335, -0.030, 0.890))),
           (27.3, V((-0.370, 0.040, 0.910))), (28.05, V((-0.380, -0.100, 0.930))), (28.8, V((-0.345, -0.030, 0.905))), (29.4, V((-0.340, -0.030, 0.905)))],
     left_turn=[(0, FLAT), (7.15, FLAT), (9.0, KNEE), (11.8, KNEE), (13.4, SIDE_L), (14.5, SIDE_L), (16.0, READ), (19.5, READ), (21.5, SIDE_L), (29.4, SIDE_L)],
     left_bend=[(0, V((-1, -0.3, 0.45))), (7.4, V((-1, -0.7, 0.5))), (9.2, V((-0.8, -0.5, -0.2))), (13.4, V((-0.6, -1, 0))), (16.0, V((-0.85, -0.25, -0.75))), (19.5, V((-0.85, -0.25, -0.75))), (21.6, V((-0.35, -1, 0))), (29.4, V((-0.35, -1, 0)))],
-    right=[(0, V((0.400, 0.020, 0.070))), (4.9, V((0.400, 0.020, 0.070))), (6.3, V((0.390, 0.060, 0.075))), (7.0, V((0.400, 0.170, 0.170))), (7.7, V((0.400, 0.240, 0.720))), (8.25, fist_on(STAFF_HIGH, STAFF)), (22.5, fist_on(STAFF_HIGH, STAFF))],
-    right_turn=[(0, FIST_DOWN), (6.3, FIST_DOWN), (7.0, hand("r", V((-0.15, 1, 0.45)), V((-0.7, 0, -0.7)))), (7.8, STAFF), (22.5, STAFF)],
-    right_bend=[(0, V((1, -0.4, 0.35))), (6.3, V((1, -0.6, 0.5))), (7.6, V((1, -0.3, -0.3))), (9.0, V((0.75, -0.25, -0.75))), (12.7, V((0.85, -0.5, 0.1))), (14.4, V((0.65, -0.6, -0.6))), (22.5, V((0.65, -0.6, -0.6)))],
-    foot_l=[(0, V((-0.150, -1.500, 0.115))), (6.6, V((-0.150, -1.500, 0.115))), (7.4, V((-0.165, -1.150, 0.170))), (8.2, V((-0.200, -0.450, 0.240))), (8.8, V((-0.160, -0.040, 0.150))), (9.0, V((-0.155, -0.030, 0.130))), (29.4, V((-0.155, -0.030, 0.130)))],
-    foot_l_turn=[(0, foot(V((-0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (6.6, foot(V((-0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (7.5, foot(V((-0.05, -0.05, -1)), V((0, -1, 0)))), (8.3, foot(V((-0.08, 0.9, -0.42)))), (8.9, foot(V((-0.12, 1, 0.0)))), (29.4, foot(V((-0.12, 1, 0))))],
-    foot_r=[(0, V((0.150, -1.480, 0.115))), (6.9, V((0.150, -1.480, 0.115))), (7.9, V((0.160, -1.080, 0.150))), (8.8, V((0.165, -0.800, 0.140))), (11.6, V((0.165, -0.800, 0.140))), (12.2, V((0.165, -0.780, 0.150))), (12.75, V((0.170, -0.500, 0.235))), (13.25, V((0.165, -0.190, 0.140))), (13.35, V((0.165, -0.180, 0.130))), (29.4, V((0.165, -0.180, 0.130)))],
-    foot_r_turn=[(0, foot(V((0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (6.9, foot(V((0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (8.0, foot(V((0.04, 0.35, -0.94)), V((0, -0.94, -0.35)))), (8.8, foot(V((0.04, 0.42, -0.91)), V((0, -0.91, -0.42)))), (11.6, foot(V((0.04, 0.42, -0.91)), V((0, -0.91, -0.42)))), (12.2, foot(V((0.05, 0.62, -0.78)))), (12.75, foot(V((0.08, 0.9, -0.40)))), (13.3, foot(V((0.16, 1, 0)))), (29.4, foot(V((0.16, 1, 0))))],
+    right=[(0, V((0.400, 0.020, 0.070))), (5.55, V((0.400, 0.020, 0.070))), (5.80, V((0.395, -0.030, 0.105))), (6.05, V((0.385, -0.070, 0.060))), (7.30, V((0.385, -0.070, 0.060))), (7.60, V((0.420, 0.120, 0.330))), (7.95, V((0.400, 0.240, 0.850))), (8.25, fist_on(STAFF_HIGH, STAFF)), (22.5, fist_on(STAFF_HIGH, STAFF))],
+    right_turn=[(0, FIST_DOWN), (7.25, FIST_DOWN), (7.6, hand("r", V((-0.15, 1, 0.45)), V((-0.7, 0, -0.7)))), (8.0, STAFF), (22.5, STAFF)],
+    right_bend=[(0, V((1, -0.4, 0.35))), (7.2, V((1, -0.6, 0.5))), (7.8, V((1, -0.3, -0.3))), (9.0, V((0.75, -0.25, -0.75))), (12.7, V((0.85, -0.5, 0.1))), (14.4, V((0.65, -0.6, -0.6))), (22.5, V((0.65, -0.6, -0.6)))],
+    foot_l=[(0, V((-0.150, -1.500, 0.115))), (5.6, V((-0.150, -1.500, 0.115))), (6.1, V((-0.155, -1.470, 0.175))), (7.2, V((-0.155, -1.470, 0.180))), (7.6, V((-0.175, -1.080, 0.240))), (8.2, V((-0.200, -0.450, 0.240))), (8.8, V((-0.160, -0.040, 0.150))), (9.0, V((-0.155, -0.030, 0.130))), (29.4, V((-0.155, -0.030, 0.130)))],
+    foot_l_turn=[(0, foot(V((-0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (5.6, foot(V((-0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (6.1, foot(V((-0.05, -0.22, -1)), V((0, -1, 0.22)))), (7.2, foot(V((-0.05, -0.22, -1)), V((0, -1, 0.22)))), (7.6, foot(V((-0.05, -0.05, -1)), V((0, -1, 0)))), (8.3, foot(V((-0.08, 0.9, -0.42)))), (8.9, foot(V((-0.12, 1, 0.0)))), (29.4, foot(V((-0.12, 1, 0))))],
+    foot_r=[(0, V((0.150, -1.480, 0.115))), (5.7, V((0.150, -1.480, 0.115))), (6.2, V((0.155, -1.460, 0.175))), (7.5, V((0.155, -1.450, 0.175))), (8.1, V((0.160, -1.080, 0.165))), (8.8, V((0.165, -0.800, 0.140))), (11.0, V((0.165, -0.800, 0.140))), (11.45, V((0.190, -0.560, 0.220))), (11.90, V((0.170, -0.195, 0.145))), (12.0, V((0.165, -0.180, 0.130))), (29.4, V((0.165, -0.180, 0.130)))],
+    foot_r_turn=[(0, foot(V((0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (5.7, foot(V((0.10, -0.90, -0.42)), V((0, -0.42, 0.90)))), (6.2, foot(V((0.05, -0.22, -1)), V((0, -1, 0.22)))), (7.5, foot(V((0.05, -0.22, -1)), V((0, -1, 0.22)))), (8.1, foot(V((0.04, 0.35, -0.94)), V((0, -0.94, -0.35)))), (8.8, foot(V((0.04, 0.42, -0.91)), V((0, -0.91, -0.42)))), (11.0, foot(V((0.04, 0.42, -0.91)), V((0, -0.91, -0.42)))), (11.45, foot(V((0.08, 0.85, -0.50)))), (11.95, foot(V((0.16, 1, 0)))), (29.4, foot(V((0.16, 1, 0))))],
     knees=[(0, V((0, 0.25, -1))), (6.6, V((0, 0.3, -1))), (8.2, V((0, 1, -0.3))), (9.0, V((0, 1, 0.1))), (29.4, V((0, 1, 0)))],
     # the pulled sword: its grip and its turn after TAKE
     sword=[(0, PLANT), (27.25, PLANT), (27.45, PLANT + V((0, 0, 0.03))), (28.05, PLANT + V((0.02, -0.10, 0.62))), (28.45, V((0.430, 0.200, 1.42))), (28.85, V((0.360, 0.150, 0.98))), (29.4, V((0.340, 0.060, 0.905)))],
@@ -132,6 +133,67 @@ T = dict(
     pull_bend=[(26.0, V((0.9, -0.7, -0.5))), (28.05, V((1, -0.6, -0.3))), (28.6, V((0.7, -1, 0))), (29.4, V((0.35, -1, 0)))],
 )
 TRACKS = {k: Curve(v) for k, v in T.items()}
+
+# --- the library of Tripo carries the body where his weight is moved (art/tripo/rise_moves.glb, classes_moves.glb) ----------------------------
+# "press-up": off the ground; "lift_heavy": from the deep crouch to his feet; "wait": how a standing body is never quite still.
+_rise = library.read("rise", 1.8)
+PRESS, LIFT = library.fit(_rise["press-up"], rig), library.fit(_rise["lift_heavy"], rig)
+WAIT = library.fit(library.read("classes", 1.8)["wait"], rig)
+# second of our clip: second there. Each push fails once before it holds.
+PRESS_AT = Curve([(5.2, 0.05), (5.9, 0.22), (6.45, 0.62), (6.72, 0.50), (7.30, 0.75), (8.2, 0.90)])
+PRESS_ON = Curve([(5.2, 0.0), (6.1, 1.0), (7.25, 1.0), (8.15, 0.0)])
+LIFT_AT = Curve([(11.0, 3.55), (11.9, 3.95), (12.6, 4.30), (12.95, 4.24), (13.6, 4.56), (14.3, 4.84), (15.2, 5.25)])
+LIFT_ON = Curve([(11.05, 0.0), (11.95, 1.0), (14.2, 1.0), (15.3, 0.0)])
+ALIVE = Curve([(14.6, 0.0), (16.0, 1.0), (25.6, 1.0), (26.8, 0.0)])
+ON_KNEE = Curve([(10.9, 0.0), (11.5, 1.0), (13.1, 1.0), (13.9, 0.0)])
+
+
+def parts(take, f, yaw=0.0):
+    """Hips, spine and head of a movement, the last two inside of their parent."""
+    a, b, c = (turn(z=yaw) @ take.turn(n, f) for n in ("hips", "spine", "head"))
+    return a, a.inverted() @ b, b.inverted() @ c
+
+
+def off_ground(t):
+    f = PRESS_AT.at(t) * FPS
+    a, b, c = parts(PRESS, f)
+    at = PRESS.place("hips", f)
+    # our armour is thicker than the body there
+    high = at.z + 0.105 - 0.065 * min(max((at.z - 0.08) / 0.37, 0.0), 1.0)
+    return V((at.x, at.y - 0.605, high)) - HIPS, a, b, c
+
+
+def to_his_feet(t):
+    f = LIFT_AT.at(t) * FPS
+    a, b, c = parts(LIFT, f, -87.0)
+    at = LIFT.place("hips", f)
+    deep = min(max((0.94 - at.z) / 0.5, 0.0), 1.0)
+    # the sword stands in the way of the head: he goes down more upright than there, and behind the line of his feet
+    a = Quaternion().slerp(a, 0.80)
+    b = Quaternion().slerp(b, 0.55)
+    look = turn(x=min(math.degrees(c.to_euler().x), 60.0) * 0.72)
+    return V((-0.01 - 0.02 * deep, -0.085 - 0.10 * deep, at.z + 0.02)) - HIPS, a, b, look
+
+
+def _mean(take, name):
+    turns = take.turns[name]
+    total = [sum(q[i] for q in turns) for i in range(4)]
+    return Quaternion(total).normalized()
+
+
+WAIT_TURN = {n: _mean(WAIT, n) for n in ("hips", "spine")}
+WAIT_HIPS = sum(WAIT.places["hips"], V((0, 0, 0))) / len(WAIT.places["hips"])
+
+
+def alive(t):
+    """How far the standing body is from its middle now. It goes there and back, so it has no seam."""
+    f = WAIT.frames * (0.5 - 0.5 * math.cos(math.pi * (t - 14.6) / (WAIT.frames / FPS)))
+    a, b = (WAIT_TURN[n].inverted() @ WAIT.turn(n, f) for n in ("hips", "spine"))
+    return WAIT.place("hips", f) - WAIT_HIPS, a, a.inverted() @ b
+
+
+def mix(one, other, s):
+    return tuple(a.lerp(b, s) if isinstance(a, V) else a.slerp(b, s) for a, b in zip(one, other))
 
 # the fingers of the left hand: seconds -> how closed (degrees at the three joints) for all, and what each one adds by itself
 CLOSED = Curve([(0, 9.0), (1.15, 9.0), (1.45, 17.0), (1.7, 11.0), (2.15, 14.0), (2.7, 34.0), (3.4, 26.0), (4.2, 30.0), (4.9, 52.0), (5.6, 20.0), (6.3, 6.0), (8.0, 5.0), (8.5, 24.0), (9.2, 20.0), (11.5, 24.0), (12.6, 36.0), (14.8, 34.0), (15.9, 11.0), (17.2, 7.0), (18.4, 12.0), (19.3, 18.0), (20.0, 62.0), (21.5, 48.0), (29.4, 45.0)])
@@ -154,10 +216,18 @@ def shiver(t, t0, t1, force):
 
 def pose_at(t):
     get = {k: c.at(t) for k, c in TRACKS.items()}
-    hips_at = get["hips"].copy()
-    hips_at.z += shiver(t, 6.3, 7.6, 0.0022) + shiver(t, 11.8, 14.0, 0.0028)
+    body = (get["hips"], get["hips_turn"].normalized(), get["spine"].normalized(), get["head"].normalized())
+    for much, where in ((PRESS_ON.at(t), off_ground), (LIFT_ON.at(t), to_his_feet)):
+        if much > 0:
+            body = mix(body, where(t), much)
+    if ALIVE.at(t) > 0:
+        move, one, two = alive(t)
+        much = ALIVE.at(t)
+        body = (body[0] + move * much, body[1] @ Quaternion().slerp(one, much), body[2] @ Quaternion().slerp(two, much), body[3])
+    hips_at = body[0].copy()
+    hips_at.z += shiver(t, 6.2, 7.4, 0.0022) + shiver(t, 12.0, 14.2, 0.0026)
     breath = math.sin((t - 5.0) * 2.4) * (1.6 if 5.6 < t < 15 else 0.9) * min(max((t - 5.6) / 1.5, 0), 1)
-    spine = get["spine"].normalized() @ turn(x=breath + shiver(t, 6.3, 7.6, 0.5) + shiver(t, 11.8, 14.0, 0.5))
+    spine = body[2] @ turn(x=breath + shiver(t, 6.3, 7.6, 0.5) + shiver(t, 11.8, 14.0, 0.5))
     palm = get["left_turn"].normalized()
     left = get["left"] + V((shiver(t, 15.6, 19.6, 0.0018), 0, shiver(t + 0.3, 15.9, 19.9, 0.0016)))
     if t < TAKE:
@@ -181,7 +251,12 @@ def pose_at(t):
         for name in OWN:
             if name != "thumb":
                 extra[name + "_0"] = Quaternion(gauntlet.hinge(name), math.radians(-(close + OWN[name].at(t)) * 0.62))
-    made = rig.pose(hips_at, get["hips_turn"].normalized(), spine, get["head"].normalized(), hands, feet, extra)
+    made = rig.pose(hips_at, body[1], spine, body[3], hands, feet, extra)
+    if ON_KNEE.at(t) > 0:
+        # he pushes himself up on his own knee
+        knee = made["shin_l"] @ AT["shin_l"]
+        hands["l"] = (left.lerp(knee + V((0.01, -0.085, 0.125)), ON_KNEE.at(t)), *hands["l"][1:])
+        made = rig.pose(hips_at, body[1], spine, body[3], hands, feet, extra)
     cloth(made)
     return made
 

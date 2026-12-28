@@ -19,6 +19,8 @@ const STRIKES: Array[AudioStream] = [preload("res://assets/audio/opening/anvil_1
 const CONTACT: float = 1.04
 const TILT: float = 20.0
 const SLIDE: float = 0.12
+## How much nearer to the head than the leather he holds the hammer.
+const SLIP: float = 0.17
 const SPOT: Vector3 = Vector3(0.02, 0.962, 1.14)
 const HOLD: Vector3 = Vector3(0.345, 1.105, 0.540)
 const LOOPS: Array[StringName] = [&"forge", &"rest", &"listen", &"speak"]
@@ -58,7 +60,7 @@ func _ready() -> void:
 	var hammer: Node3D = HAMMER.instantiate()
 	var slope: float = deg_to_rad(TILT)
 	# The handle goes ahead and a little down through the fist, with the flat face to the ground.
-	_hold(&"grip_r", hammer, Transform3D(Basis(Vector3(0.0, cos(slope), sin(slope)), Vector3(0.0, -sin(slope), cos(slope)), Vector3.RIGHT), Vector3.ZERO))
+	_hold(&"grip_r", hammer, Transform3D(Basis(Vector3(0.0, cos(slope), sin(slope)), Vector3(0.0, -sin(slope), cos(slope)), Vector3.RIGHT), Vector3(0.0, sin(slope), -cos(slope)) * SLIP))
 	var tongs: MeshInstance3D = MeshInstance3D.new()
 	tongs.mesh = TONGS
 	_hold(&"grip_l", tongs, Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, SLIDE)))
