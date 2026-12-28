@@ -15,6 +15,9 @@ uniform float saturation = 1.0;
 uniform float night = 0.0;
 uniform vec3 haze = vec3(0.012, 0.016, 0.026);
 
+// How much of the red of the painting turns into cold dusk. 0 leaves it as it is.
+uniform float calm = 0.0;
+
 varying vec3 direction;
 
 float hash(vec2 p) {
@@ -41,6 +44,8 @@ void fragment() {
 	vec2 push = vec2(noise(p * 2.0 + TIME * 0.012), noise(p * 2.0 + 31.0 - TIME * 0.010)) - 0.5;
 	uv += push * vec2(0.012, 0.008);
 	vec3 sky = textureLod(panorama, uv, 0.0).rgb;
+	float red = clamp((sky.r - max(sky.g, sky.b)) * 3.0, 0.0, 1.0) * calm;
+	sky = mix(sky, vec3(0.30, 0.13, 0.20) * dot(sky, vec3(0.5)), red);
 	// Finer grain than the image has.
 	float detail = noise(p * 14.0 + push * 6.0) * 0.5 + noise(p * 33.0 + push * 9.0) * 0.3 + noise(p * 71.0) * 0.2;
 	float light = dot(sky, vec3(0.33));

@@ -752,6 +752,36 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Pose parada com a espada na mão (aprovada pelo dono em 27/12/2026, a partir de fotos dele):** duas mãos no cabo na altura da barriga, esquerda em cima, perto da guarda; lâmina para cima, 25° à frente, ao lado do rosto; respiração lenta. `art/sword_stance.py` grava a pose no `idle` e no começo e no fim dos golpes: na saída a mão esquerda escorrega para baixo, onde os golpes a têm. Entre as duas pontas os movimentos não mudaram, então tempo, alcance e impacto são os mesmos. O cotovelo abre um valor por armadura (`RestingArms.GUARD`, medido por `art/guard_elbows.py`). Para voltar à guarda anterior: etiqueta `guarda-a-frente`, com `git checkout guarda-a-frente -- assets/models/hero.glb` e `RestingArms.GUARD` zerado.
 - **Como refazer:** `art/bodies.py` (corpos e armaduras), `art/hairs.py` e `art/masks.py`; `art/check_fit.py` e `art/check_hair.py` medem o que atravessa. Só o Guerreiro tem peças separadas; as outras classes ficam para depois.
 
+## Lobby novo: duas maquetes em avaliação (28/12/2026, pedido do dono)
+
+O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do jogo até ele escolher; a etiqueta `lobby-praca-da-coroa` guarda o ponto de partida.
+
+- **Como abrir:** `-- --square=cathedral` (catedral sem teto) ou `-- --square=courtyard` (pátio em degraus). Sem isso, abre a praça de sempre.
+- **Regras iguais às da praça:** nascer, espelho, portal, caçada e volta (`LobbySketch`, `tests/test_square_sketches.gd`). A câmera começa mais baixa, para mostrar menos chão.
+- **Provisório:** paredes, pilares, arcos, escadas, torres e lajes são formas simples de `tools/build_sketches.gd`. Coroa, portal, banca, forja, quadro, espelho, estátuas, braseiros e castelo são peças que já existiam.
+- **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
+- **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
+
+## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
+
+O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.
+
+- **Coroa:** uns 13 m, aro rompido, uma ponta caída, uma sem a parte de cima e duas tortas; cravada numa cratera em brasa.
+- **Fogo:** línguas em pé a distâncias diferentes (`blaze.gdshader`), fagulhas e fumaça (`LobbyCourt`).
+- **Créditos do Tripo (uma geração por peça; teto de 280, estimativa de 40 cada, o Tripo não mostra o saldo):**
+
+| Peça | Data | Estimativa |
+|---|---|---|
+| Coroa partida (`court_crown_v1`) | 28/12/2026 | 40 |
+| Parede com janela gótica (`court_wall_v1`) | 28/12/2026 | 40 |
+| Pilar com capitel | 28/12/2026 | recusado: saldo esgotado, nada gasto |
+
+Como ficou: nasce-se num patamar três metros acima do pátio, e o tapete desce a escada, passa queimado junto da cratera e sobe até o portal, no terraço ao pé do castelo. À esquerda ficam a forja, o espelho e uma arcada desabada; à direita, o mercador, o quadro e um memorial ao rei que caiu. Cada loja tem luz própria. As arcadas têm um degrau com rampa: o herói não sobe 40 cm sozinho. Fora dos muros só há silhuetas, sem luz nem névoa, para que o fundo nunca fique mais claro que a noite.
+
+Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. É o lobby do jogo desde 28/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
+
+O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos montados pedra por pedra por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
+
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
 
 - **Caminho:** menu → classe → aparência (só o Guerreiro) → nasce na praça → portal → caçada → praça. "Continuar" também entra pela praça. O save não mudou de formato: os antigos abrem.

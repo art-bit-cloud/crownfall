@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/castle.gdshader" id="1_vd67r"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_castle_Color_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.jpg" id="2_4qnv4"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_castle_NormalGL_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.jpg" id="3_wwq18"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_castle_ORM_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.jpg" id="4_86mpw"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="5_5b2w4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="6_qsl6s"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_vd67r")
+shader_parameter/color_map = ExtResource("2_4qnv4")
+shader_parameter/normal_map = ExtResource("3_wwq18")
+shader_parameter/orm_map = ExtResource("4_86mpw")
+shader_parameter/saturation = 0.3
+shader_parameter/tint = Vector3(1.15, 1.12, 1.15)
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/stone_a = ExtResource("5_5b2w4")
+shader_parameter/stone_b = ExtResource("6_qsl6s")
+shader_parameter/stone_scale = null
+shader_parameter/glow = null
+shader_parameter/opens = null
