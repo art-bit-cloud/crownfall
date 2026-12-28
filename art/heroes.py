@@ -596,75 +596,30 @@ def ninja(mm):
     change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**hips, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
     motion.brake(mover, "stop", *braked(mover, ready, plain))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
-    lively(mover, ready, relaxed, guard, walking, running, calm="look_around", run="flee_01", dash="flee_01", steady=0.3, room=8)
+    fight = lively(mover, ready, relaxed, guard, walking, running, calm="look_around", run="flee_01", dash="flee_01", steady=0.3, room=8)
     right, left = (0.150, 0.200, -4, 0, 10), (-0.200, -0.230, 48, 0, 20)
-    swing = library.fit(library.read("blows", BODIES["algoz"]["height"])["golf"], mover)
-
-    def fierce(keys, *plain):
-        """The same cut with more of the hips and of the legs. plain: frames that belong to another clip."""
-        out = {}
-        for frame, pose in keys.items():
-            if frame in plain or pose is rest:
-                out[frame] = pose
-                continue
-            (side, front, lost), hips, spine = pose["base"], pose["hips"], pose["spine"]
-            hips = (hips[0] * 1.4, hips[1], hips[2] * 1.7)
-            out[frame] = {**pose, "base": (side, front * 1.45, lost * 1.35), "hips": hips, "head": (-(hips[0] + spine[0]) * 0.75, 0, -(hips[2] + spine[2]) * 0.92)}
-        return out
-
-    def hipped(keys, side):
-        """Hips and trunk of the swing of the library under the blades."""
-        body = struggle(swing, {2: (462, -30, 0, 0.13), 5: (500, -14, -16, 0.18), 7: (522, 14, -26, 0.22), 11: (556, 14, -22, 0.19)}, 1.0, side)
-        return {frame: {**pose, **{k: v for k, v in body.get(frame, {}).items() if k != "base"}, **({"base": (pose["base"][0], pose["base"][1] * 1.45, body[frame]["base"][2])} if frame in body else {})} for frame, pose in keys.items()}
-    tucked = (44, 0.30, 1.12, -40, 44, 0)
-    # Right blade down to the left.
-    after = {"base": (0.02, 0.06, 0.13), "hips": (-3, 0, 18), "spine": (-14, 0, 34), "head": (8, 0, -42), "blade_r": (58, 0.40, 0.92, 118, -14, 90), "blade_l": (62, 0.34, 1.16, 96, 26, 60)}
-    first = hipped({
-        0: rest,
-        2: {"base": (-0.02, -0.02, 0.13), "hips": (0, 0, -16), "spine": (-6, 0, -36), "head": (4, 0, 44), "blade_r": (-68, 0.40, 1.46, -112, 42, 50), "blade_l": tucked},
-        5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, 6), "spine": (-14, 4, -4), "head": (8, 0, 4), "blade_r": (-18, 0.56, 1.28, -26, 12, 70), "blade_l": tucked},
-        7: {"base": (0.03, 0.12, 0.15), "hips": (-6, 0, 24), "spine": (-18, 4, 36), "head": (12, 0, -46), "blade_r": (36, 0.52, 1.02, 66, -12, 84), "blade_l": (58, 0.34, 1.14, 40, 30, 30)},
-        11: after, 17: rest}, 1)
-    after = first[11]
-    act(mover, "attack_1", first, lunge(right, left, "r", (1, 6, 11, 17)), advance=(0.4, 5))
-    # Left blade down to the right.
-    after_left = {"base": (-0.02, 0.06, 0.13), "hips": (-3, 0, -18), "spine": (-14, 0, -34), "head": (8, 0, 42), "blade_l": (-58, 0.40, 0.92, -118, -14, -90), "blade_r": (-62, 0.36, 1.10, -96, 16, 0)}
-    second = hipped({
-        0: after,
-        2: {"base": (0.02, -0.01, 0.13), "hips": (0, 0, 18), "spine": (-6, 0, 38), "head": (4, 0, -46), "blade_l": (68, 0.40, 1.46, 112, 42, -50), "blade_r": (30, 0.36, 1.0, 60, 6, 60)},
-        5: {"base": (0.0, 0.08, 0.13), "hips": (-5, 0, -6), "spine": (-14, -4, 4), "head": (8, 0, -4), "blade_l": (18, 0.56, 1.28, 26, 12, -70), "blade_r": (-30, 0.36, 1.0, -20, 10, 20)},
-        7: {"base": (-0.03, 0.12, 0.15), "hips": (-6, 0, -24), "spine": (-18, -4, -36), "head": (12, 0, 46), "blade_l": (-36, 0.52, 1.02, -66, -12, -84), "blade_r": (-58, 0.36, 1.08, -70, 14, 0)},
-        11: after_left, 17: rest}, -1)
-    after_left = second[11]
-    act(mover, "attack_2", second, {
-        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (1, -0.195, -0.340, 30, -14, 18, 0), (6, -0.150, 0.640, 6, 0, 6, 0.08), (11, -0.150, 0.640, 10, 0, 8, 0), (17, -0.195, 0.180, 36, 0, 26, 0.05)],
-        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (9, 0.165, 0.240, -30, -26, 12, 0), (11, 0.165, 0.240, -30, -12, 14, 0), (17, 0.200, 0.550, -10, 0, 16, 0.05)]}, advance=(0.4, 5))
-    # The two blades cross ahead, one higher and further than the other.
-    crossed = {"base": (0.0, 0.14, 0.17), "hips": (-10, 0, 4), "spine": (-26, 0, 6), "head": (26, 0, -8), "blade_r": (30, 0.56, 1.10, 58, -12, 56), "blade_l": (-34, 0.42, 0.92, -62, -20, -50)}
-    act(mover, "attack_3", fierce({
-        0: after_left,
-        4: {"base": (0.0, 0.02, 0.09), "hips": (4, 0, -4), "spine": (8, 0, -8), "head": (-6, 0, 10), "blade_r": (-40, 0.34, 1.72, -40, 112, 0), "blade_l": (52, 0.36, 1.50, 60, 80, 0)},
-        7: {"base": (0.0, 0.11, 0.12), "hips": (-5, 0, 0), "spine": (-14, 0, 0), "head": (10, 0, 0), "blade_r": (-14, 0.58, 1.44, -16, 26, 30), "blade_l": (16, 0.50, 1.24, 18, 12, -30)},
-        10: crossed, 14: crossed, 22: rest}, 0), lunge(right, left, "r", (1, 8, 14, 22)), advance=(0.4, 7))
-    # A whole turn on the point of the foot, and both hands open to the outside.
-    opened = {"base": (0.0, 0.08, 0.14), "hips": (-3, 0, 20), "spine": (-6, 0, 30), "head": (6, 0, -40), "blade_r": (-60, 0.58, 1.24, -92, 6, -88), "blade_l": (74, 0.56, 1.10, 112, -4, 88)}
-    act(mover, "attack_4", fierce({
-        0: crossed,
-        5: {"base": (0.0, 0.04, 0.18), "hips": (-6, 0, -18), "spine": (-22, 0, -30), "head": (18, 0, 44), "blade_r": (44, 0.32, 1.22, 104, 6, -80), "blade_l": (-40, 0.36, 1.10, -96, 0, 80)},
-        9: {"base": (0.0, 0.09, 0.14), "hips": (-4, 0, 4), "spine": (-10, 0, 6), "head": (8, 0, -8), "blade_r": (-8, 0.58, 1.24, -4, 4, -88), "blade_l": (18, 0.56, 1.10, 22, -2, 88)},
-        12: opened, 17: opened, 26: rest}, 0), {
-        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (15, 0.150, 0.240, -6, 0, 6, 0), (26, 0.200, 0.150, -10, 0, 16, 0.05)],
-        "l": [(0, -0.195, -0.340, 30, -8, 18, 0), (2, -0.195, -0.340, 30, -14, 18, 0), (9, -0.210, 0.060, 34, 0, 20, 0.05), (17, -0.210, 0.060, 36, 0, 20, 0), (26, -0.195, -0.220, 36, 0, 26, 0.03)]},
-        turn=[(0, 0), (4, 40), (8, 235), (10, 325), (12, 362), (15, 360), (26, 360)])
-    # A diagonal step, two cuts that draw an X and a pause low on the ground.
-    low_cross = {"base": (0.02, 0.18, 0.24), "hips": (-12, 0, -8), "spine": (-30, 0, -16), "head": (32, 0, 22), "blade_r": (66, 0.44, 0.86, 130, -16, 80), "blade_l": (-52, 0.52, 0.84, -112, -16, -80)}
-    act(mover, "spin", fierce({
-        0: rest,
-        6: {"base": (0.04, -0.04, 0.18), "hips": (0, 0, -22), "spine": (-4, 0, -36), "head": (2, 0, 52), "blade_r": (-74, 0.40, 1.56, -128, 48, 50), "blade_l": (46, 0.34, 1.42, 40, 78, 0)},
-        12: {"base": (0.0, 0.10, 0.14), "hips": (-6, 0, 8), "spine": (-16, 3, 8), "head": (10, 0, -10), "blade_r": (-4, 0.60, 1.28, -4, 8, 66), "blade_l": (62, 0.38, 1.54, 84, 56, -30)},
-        14: {"base": (0.01, 0.15, 0.18), "hips": (-9, 0, 16), "spine": (-22, 4, 28), "head": (18, 0, -40), "blade_r": (48, 0.50, 0.98, 86, -14, 80), "blade_l": (54, 0.46, 1.48, 60, 36, -50)},
-        16: {"base": (0.02, 0.17, 0.21), "hips": (-11, 0, 2), "spine": (-26, 0, 4), "head": (26, 0, -4), "blade_r": (60, 0.46, 0.90, 116, -16, 80), "blade_l": (0, 0.60, 1.20, 2, 4, -70)},
-        19: low_cross, 26: low_cross, 34: rest}), lunge(right, left, "r", (3, 14, 26, 34)), advance=(0.4, 12))
+    taken = lambda name: library.fit(next(iter(library.read(name, BODIES["algoz"]["height"]).values())), mover)
+    cuts, scythe = taken("cuts"), taken("scythe")
+    # One blade from above to the other side, and the other blade back: the same cut of the library, each to its side.
+    slash = [(0, 156), (4, 162), (8, 169), (11, 176), (14, 184), (18, 192), (22, 196), (34, 199)]
+    long = [(0, 0, 0), (7, 10, 0.03), (11, 0, 0.12), (15, 0, 0.10), (34, 0, 0)]
+    weight = [(0, 0.0, 0), (5, 0.08, 2), (11, 0.14, 16), (17, 0.15, 18), (24, 0.08, 8), (34, 0, 0)]
+    first = library.strike(mover, "attack_1", library.mirrored(cuts), slash, long, fight, (178, 0.0, 0.10), advance=(0.4, 11), enter=5, leave=22, until=20,
+                           steps={"r": (1, 9), "l": (10, 18)}, weight=weight, pair=0.9)
+    second = library.strike(mover, "attack_2", cuts, slash, long, fight, (178, 0.0, 0.10), advance=(0.4, 11), enter=5, leave=22, until=20, begin=first,
+                            steps={"l": (1, 9), "r": (10, 18)}, weight=weight, pair=0.9)
+    # She winds herself up behind the left shoulder and lets go: the right blade crosses in front of the other.
+    third = library.strike(mover, "attack_3", cuts, [(0, 424), (6, 431), (10, 440), (14, 452), (17, 462), (20, 470), (24, 476), (30, 480), (44, 484)],
+                           [(0, 0, 0), (12, 6, 0), (17, 0, 0.12), (24, 0, 0.10), (44, 0, 0)], fight, (462, 0.0, 0.10), advance=(0.4, 15), enter=5, leave=30, until=28, begin=second,
+                           steps={"r": (4, 14), "l": (14, 22)}, weight=[(0, 0.08, 6), (10, 0.12, 8), (17, 0.13, 16), (24, 0.12, 14), (44, 0, 0)], pair=0.9)
+    # A whole turn on the feet with the two blades open.
+    library.strike(mover, "attack_4", scythe, [(0, 404), (6, 412), (12, 424), (18, 440), (23, 455), (28, 468), (34, 476), (52, 482)],
+                   [(0, 0, 0), (52, 0, 0)], fight, (440, 0.0, 0.0), advance=(0.4, 18), enter=5, leave=35, begin=third, gaze=0.0, steps={"r": (3, 14), "l": (16, 26)},
+                   weight=[(0, 0.06, 6), (18, 0.08, 6), (30, 0.10, 6), (52, 0, 0)], pair=0.9)
+    # The two blades over the head, and the whole body falls after them.
+    library.strike(mover, "spin", scythe, [(0, 586), (8, 597), (16, 610), (21, 625), (24, 638), (26, 648), (28, 654), (30, 658), (36, 661), (46, 663), (68, 664)],
+                   [(0, 0, 0), (16, 0, 0.08), (24, 0, 0.08), (28, 0, 0.14), (44, 0, 0.12, 0), (52, 30, 0.10, 70), (68, 30, 0, 90)], fight, (655, 0.0, 0.20), turn=-14.0, advance=(0.4, 26), enter=7, leave=48,
+                   drop=-0.07, pair=0.9)
     motion.struck(mover, plain, right, left, act)
     dart(mover, rest, right, left)
     return arm
@@ -685,22 +640,6 @@ def twirl(mover, rest, right, left, frames, out, name="spin", lost=0.10, turns=2
         "l": [(0, *left, 0), (f(3), *left, 0), (f(8), -0.060, -0.080, 10, -14, 10, 0.02), (f(15), -0.060, -0.080, 10, -14, 10, 0), (f(20), -0.170, -0.240, 30, 0, 20, 0.01), (frames, *left, 0)],
         "r": [(0, *right, 0), (f(4), *right, 0), (f(9), 0.270, -0.200, -16, -34, 14, 0.05), (f(14), 0.270, -0.200, -16, -34, 14, 0), (f(19), 0.200, 0.200, -8, 0, 12, 0.05), (frames, *right, 0)]},
         turn=[(0, 0), (f(4), -30), (f(9), 170 * turns / 2), (f(14), 540 * turns / 2), (f(19), 360 * turns - 12), (f(22), 360 * turns + 2), (frames, 360 * turns)])
-
-
-def struggle(take, frames, sway=1.0, side=1, gaze=0.92):
-    """Hips and trunk of a movement of the library for act(). frames: {frame of ours: (frame there, degrees that the chest stays behind, degrees that it leans, height lost)}.
-    side -1: the same movement to the other side. The head looks for the enemy."""
-    keys = {}
-    for frame, (there, late, lean, lost) in frames.items():
-        hips, chest = take.turn("hips", there), take.turn("spine", there)
-        a, b = ([math.degrees(v) for v in q.to_euler()] for q in (hips, hips.inverted() @ chest))
-        base = take.place("hips", there) - take.rest["hips"]
-        a[0] = a[0] * 0.55 + lean * 0.4
-        b[0] = b[0] * 0.55 + lean * 0.6
-        b[2] += late
-        keys[frame] = {"base": (base.x * sway * side, base.y * sway, lost + max(0.0, -base.z)), "hips": (a[0], a[1] * 0.6 * side, a[2] * side), "spine": (b[0], b[1] * side, b[2] * side),
-                       "head": (-(a[0] + b[0]) * 0.75, 0, -(a[2] + b[2]) * gaze * side)}
-    return keys
 
 
 def reaper(mm):

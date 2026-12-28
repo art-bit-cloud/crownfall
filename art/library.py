@@ -137,6 +137,14 @@ def wrist(fore, hand, way, most=22.0):
     return fore @ Quaternion().slerp(bend, min(1.0, math.radians(most) / max(bend.angle, 1e-4)))
 
 
+def mirrored(take):
+    """The same movement to the other side."""
+    other = lambda n: n[:-1] + {"r": "l", "l": "r"}[n[-1]] if n.endswith(("_r", "_l")) else n
+    across = lambda v: Vector((-v.x, v.y, v.z))
+    return Take(take.frames, {other(n): [Quaternion((q.w, q.x, -q.y, -q.z)) for q in all_of] for n, all_of in take.turns.items()},
+                {other(n): [across(v) for v in all_of] for n, all_of in take.places.items()}, {other(n): across(v) for n, v in take.rest.items()})
+
+
 def moment(take, at, speed=0.0, middle=0.0):
     """speed: metres in a frame that the body travels there, which here stay out."""
     here = Vector((middle, speed * at, 0))
@@ -360,7 +368,7 @@ def within(mover, base, chest, at, blade, sides="rl"):
                 if front < need:
                     at = at + ahead * (need - front) * 0.6
         for s in sides:
-            along = 0.0 if s == "r" else mover.handle
+            along = mover.handle if s == "l" and "r" in sides else 0.0
             arm, fore, hand = (mover.at[part + s] for part in ("arm_", "fore_", "hand_"))
             shoulder = spine + chest.chest @ (arm - mover.at["spine"])
             way = at - blade @ Vector((0, along, 0)) - shoulder
@@ -370,7 +378,7 @@ def within(mover, base, chest, at, blade, sides="rl"):
     return at
 
 
-def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0):
+def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0, pair=None):
     """A blow with the whole movement of the library: hips, trunk, steps and the way of the two hands. Ours is only the weapon between the hands.
     beats: [(frame of ours, frame there)]. shaft: [(frame, pitch up, yaw to the left, lean of the plane of the cut, metres that the arms stretch ahead)], past 90 it is behind the head.
     stood: (Stance, feet, knees, arms) where it begins and ends. spot: (frame there, side, front): where the hips are then.
@@ -380,7 +388,9 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
     begin: what another strike returned, where this one starts. steps: {side: (first, last frame in the air)}, for a movement that stays in its
     place there while the code of the game carries the hero here. Returns the pose of the frame `until`.
     weight: [(frame, metres that the hips go down, degrees that the trunk leans ahead)], added to the movement.
-    drop: metres that the hands go lower than there."""
+    drop: metres that the hands go lower than there.
+    pair: one blade in each hand, each one in the line of its own arm, with the edge to where it goes: shaft is then
+    [(frame, degrees that the points rise, metres that the arms stretch more, degrees that the points open)], and pair the length of the blades."""
     kept = {}
     length = beats[-1][0]
     spin = motion.rot(0, 0, turn)
@@ -392,6 +402,23 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
 
     def world(point, moved):
         return spin @ (point - centre) + Vector((side, front - moved, 0))
+
+    def armed(frame, s):
+        """Where the hand is there and where its blade points."""
+        at = motion.through(beats, min(max(frame, 0), length))
+        hand, elbow, shoulder = (world(take.place(n + s, at), 0.0) for n in ("hand_", "elbow_", "shoulder_"))
+        rise, more, out = (motion.through([(key[0], (*key, 0)[i]) for key in shaft], min(max(frame, 0), length)) for i in (1, 2, 3))
+        points = motion.rot(0, 0, out if s == "l" else -out) @ (hand - elbow).normalized()
+        points = (points + Vector((0, 0, math.sin(math.radians(rise))))).normalized()
+        return hand + (hand - shoulder).normalized() * more, points
+
+    def edge(frame, s):
+        total = Vector((0, 0, -0.0005))
+        for f in range(frame - 3, frame + 7):
+            (a, p), (b, q) = armed(f - 0.5, s), armed(f + 0.5, s)
+            go = b + q * pair - a - p * pair
+            total += go * go.length_squared / (1 + 0.12 * abs(f - frame))
+        return total
 
     def poses(frame):
         at = motion.through(beats, frame)
@@ -425,26 +452,36 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
                 ankle = ankle + Vector((0, advance[0] * gone - carried, 0))
             rest = rest + Vector((0, advance[0] * gone - carried, 0))
             feet[s] = (rest.lerp(ankle, mine) + Vector((0, 0, up)), flat.to_quaternion().slerp(foot.to_quaternion(), mine).to_matrix() @ motion.rot(-120 * up))
-        hands = world((take.place("hand_r", at) + take.place("hand_l", at)) / 2, moved)
-        pitch, yaw, lean, push = (motion.through([(key[0], key[i]) for key in shaft], frame) for i in (1, 2, 3, 4))
-        if alone:
-            line = spin @ (take.place("hand_r", at) - take.place("hand_l", at))
-            yaw += math.degrees(math.atan2(-line.x, line.y))
-        heading = motion.rot(0, 0, yaw)
-        # the edge looks to where the weapon goes
-        across = Vector((math.sin(math.radians(lean)), 0, wide * math.cos(math.radians(lean)))) if wide else motion.rot(0, lean) @ Vector((1, 0, 0))
-        blade = aim(heading @ motion.rot(pitch) @ Vector((0, 1, 0)), heading @ across)
-        hold = world(take.place("hand_r", at), moved) if alone else hands + blade @ Vector((0, mover.handle / 2, 0))
-        hold = hold - Vector((0, 0, down + drop)) + (heading if wide else motion.IDENTITY) @ Vector((0, push, 0))
         mixed = stand.to(Stance(now.hips, now.chest, now.head, {n: now.limbs[n] for n in stand.limbs}, now.base, {s: now.feet[s] for s in stand.feet}), share)
         base = mover.at["hips"] + mixed.base
-        first, still_blade = placed(mover, mover.at["hips"] + stand.base, stand_arms["blade_r"])
-        hold = first.lerp(hold, share)
-        blade = still_blade.to_quaternion().slerp(blade.to_quaternion(), share).to_matrix()
         bent = {s: stand_knees[s] + (knees[s] - stand_knees[s]) * share for s in "rl"}
-        if alone:
-            hold = within(mover, base, mixed, hold, blade, "r")
-        arms = {"blade_r": held(mover, base, hold, blade), "shaft": (1.0 - share if alone else 1.0, 0, 0)}
+        if pair:
+            arms = {}
+            for s in "rl":
+                hold, points = armed(frame, s)
+                hold = hold - Vector((0, moved, down + drop))
+                blade = aim(points, edge(frame, s).cross(points))
+                first, still_blade = placed(mover, mover.at["hips"] + stand.base, stand_arms["blade_" + s])
+                blade = still_blade.to_quaternion().slerp(blade.to_quaternion(), share).to_matrix()
+                arms["blade_" + s] = held(mover, base, within(mover, base, mixed, first.lerp(hold, share), blade, s), blade)
+        else:
+            hands = world((take.place("hand_r", at) + take.place("hand_l", at)) / 2, moved)
+            pitch, yaw, lean, push = (motion.through([(key[0], key[i]) for key in shaft], frame) for i in (1, 2, 3, 4))
+            if alone:
+                line = spin @ (take.place("hand_r", at) - take.place("hand_l", at))
+                yaw += math.degrees(math.atan2(-line.x, line.y))
+            heading = motion.rot(0, 0, yaw)
+            # the edge looks to where the weapon goes
+            across = Vector((math.sin(math.radians(lean)), 0, wide * math.cos(math.radians(lean)))) if wide else motion.rot(0, lean) @ Vector((1, 0, 0))
+            blade = aim(heading @ motion.rot(pitch) @ Vector((0, 1, 0)), heading @ across)
+            hold = world(take.place("hand_r", at), moved) if alone else hands + blade @ Vector((0, mover.handle / 2, 0))
+            hold = hold - Vector((0, 0, down + drop)) + (heading if wide else motion.IDENTITY) @ Vector((0, push, 0))
+            first, still_blade = placed(mover, mover.at["hips"] + stand.base, stand_arms["blade_r"])
+            hold = first.lerp(hold, share)
+            blade = still_blade.to_quaternion().slerp(blade.to_quaternion(), share).to_matrix()
+            if alone:
+                hold = within(mover, base, mixed, hold, blade, "r")
+            arms = {"blade_r": held(mover, base, hold, blade), "shaft": (1.0 - share if alone else 1.0, 0, 0)}
         if frame == until:
             kept["pose"] = mixed, dict(feet), bent, dict(arms)
         return apply(mover, mixed, feet, bent, arms)
