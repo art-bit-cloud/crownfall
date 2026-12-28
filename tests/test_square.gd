@@ -161,6 +161,8 @@ func test_an_old_save_enters_through_the_square() -> void:
 
 ## From the middle of the square to every side: walls, pieces and the portal hold the hero, and he never falls.
 func test_nobody_leaves_the_square() -> void:
+	# The round square, kept in the project. The court has its own test, in test_square_sketches.gd.
+	LobbySketch.wanted = "old"
 	_empty_folder()
 	var main: Main = await _open_game()
 	main._begin_new(Session.CLASSES[0])
@@ -179,6 +181,7 @@ func test_nobody_leaves_the_square() -> void:
 		check(Vector2(eye.x, eye.z).length() < Lobby.EDGE + 0.2 and eye.y > 0.0, "%d degrees: the camera is at %s" % [roundi(rad_to_deg(around)), eye])
 	Input.action_release(&"move_forward")
 	await _close(main)
+	LobbySketch.wanted = ""
 	_finish()
 
 

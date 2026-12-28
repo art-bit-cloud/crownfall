@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/ruin.gdshader" id="1_shqpf"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_Color_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="2_5sw7d"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_NormalGL_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="3_j6qr6"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_ORM_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="4_6fq17"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="5_a034m"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="6_kw6xb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shqpf")
+shader_parameter/color_map = ExtResource("2_5sw7d")
+shader_parameter/normal_map = ExtResource("3_j6qr6")
+shader_parameter/orm_map = ExtResource("4_6fq17")
+shader_parameter/stone_a = ExtResource("5_a034m")
+shader_parameter/stone_b = ExtResource("6_kw6xb")
+shader_parameter/scale = null
+shader_parameter/tint = Vector3(0.88, 0.89, 0.95)
+shader_parameter/moss = 0.35
+shader_parameter/own_relief = null
+shader_parameter/relief = null

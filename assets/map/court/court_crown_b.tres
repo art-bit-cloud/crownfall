@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/crown.gdshader" id="1_c030d"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_crown_Color_01a2bd84-5fcd-78d5-b58d-4e6b612d2be5.jpg" id="2_8sbfg"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_crown_NormalGL_01a2bd84-5fcd-78d5-b58d-4e6b612d2be5.jpg" id="3_2f85j"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_crown_ORM_01a2bd84-5fcd-78d5-b58d-4e6b612d2be5.jpg" id="4_g13n0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_c030d")
+shader_parameter/color_map = ExtResource("2_8sbfg")
+shader_parameter/normal_map = ExtResource("3_2f85j")
+shader_parameter/orm_map = ExtResource("4_g13n0")
+shader_parameter/saturation = 0.7
+shader_parameter/tint = Vector3(0.95, 0.88, 0.82)
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.6
+shader_parameter/moss_color = null
+shader_parameter/hot_height = 0.02
+shader_parameter/opens = null
