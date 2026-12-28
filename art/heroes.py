@@ -601,62 +601,114 @@ def twirl(mover, rest, right, left, frames, out, name="spin", lost=0.10, turns=2
         turn=[(0, 0), (f(4), -30), (f(9), 170 * turns / 2), (f(14), 540 * turns / 2), (f(19), 360 * turns - 12), (f(22), 360 * turns + 2), (frames, 360 * turns)])
 
 
+def struggle(take, frames, sway=1.0, side=1, gaze=0.92):
+    """Hips and trunk of a movement of the library for act(). frames: {frame of ours: (frame there, degrees that the chest stays behind, degrees that it leans, height lost)}.
+    side -1: the same movement to the other side. The head looks for the enemy."""
+    keys = {}
+    for frame, (there, late, lean, lost) in frames.items():
+        hips, chest = take.turn("hips", there), take.turn("spine", there)
+        a, b = ([math.degrees(v) for v in q.to_euler()] for q in (hips, hips.inverted() @ chest))
+        base = take.place("hips", there) - take.rest["hips"]
+        a[0] = a[0] * 0.55 + lean * 0.4
+        b[0] = b[0] * 0.55 + lean * 0.6
+        b[2] += late
+        keys[frame] = {"base": (base.x * sway * side, base.y * sway, lost + max(0.0, -base.z)), "hips": (a[0], a[1] * 0.6 * side, a[2] * side), "spine": (b[0], b[1] * side, b[2] * side),
+                       "head": (-(a[0] + b[0]) * 0.75, 0, -(a[2] + b[2]) * gaze * side)}
+    return keys
+
+
 def reaper(mm):
-    """Wide and slow: the two scythes go around him in the same way."""
+    """One scythe longer than himself. He drags it behind as if it weighed nothing, and every blow comes from the hips."""
     mover, arm, body = build(mm, "reaper")
+    mover.handle = 0.40
     act = monsters.act
-    ready = ((0.0, 0.010, 0.070), (0.020, 0.012), (-3, 0, 10, -10, 0, 4), (6, 0, -2, 8), {"r": (0.210, 0.130, -10, 14), "l": (-0.215, -0.190, 34, 24)})
+    ready = ((0.0, 0.015, 0.060), (0.020, 0.012), (3, 0, -16, 1, 0, -14), (-2, 0, 14, 8), {"r": (0.235, -0.170, -34, 22), "l": (-0.205, 0.190, 12, 14)})
     relaxed = motion.RELAXED
-    guard = {"blade_r": (-52, 0.42, 1.00, -8, 10, 20), "blade_l": (52, 0.42, 1.06, 8, 30, -20)}
+    drag = (-76, 0.35, 1.03, -152, 9, 48)
+    guard = {"blade_r": drag, "arm_l": (-2, 12, -8), "fore_l": (24, 0, 0), "hand_l": STILL}
     loose = {"arm_r": (-4, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-4, 13, -8), "fore_l": (16, 0, 0), "hand_l": STILL}
 
     def walking(t):
         s = motion.wave(t, 0.06)
-        return {"blade_r": (-60 - 9 * s, 0.38, 1.00 + 0.02 * s, -12, 2 + 4 * s, 10), "blade_l": (60 - 9 * s, 0.38, 1.00 - 0.02 * s, 12, 2 - 4 * s, -10)}
+        return {"blade_r": (-78 - 4 * s, 0.34, 1.02 + 0.012 * s, -158 - 3 * s, 9 + 2 * s, 50)}
 
     def running(t):
-        return motion.paced(t, 25, 56, 21, -38)
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-88 - 4 * s, 0.38, 1.02 + 0.02 * s, -166 - 3 * s, 7 + 3 * s, 62)}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
     fists = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
-    back = reached(mover, (-4, 0, 0), **pair((-66, 0.30, 1.66, -10, 96, 0)))
-    wide = reached(mover, (0, 0, 0), **pair((-64, 0.50, 1.30, -40, 26, 0)))
+    hang = {bone: value for bone, value in loose.items() if bone.endswith("_l")}
+    back = {**reached(mover, (-4, 0, 0), blade_r=(-62, 0.28, 1.62, -20, 100, 0)), **hang}
+    wide = {**reached(mover, (0, 0, 0), blade_r=(-72, 0.48, 1.34, -84, 34, 40)), **hang}
     change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 9: {**back, "head": STILL}, 15: {**wide, "head": STILL}, 22: {**fists, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
     change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
-    motion.brake(mover, "stop", *braked(mover, ready, plain))
+    # the scythe goes on a little when he stops, and the free hand opens
+    r, l = ready[4]["r"], ready[4]["l"]
+    act(mover, "stop", {
+        0: {**rest, "base": (0.0, 0.0, 0.115), "hips": (-7, 0, 8), "spine": (-14, 0, -12), "head": (14, 0, 4), "blade_r": (-88, 0.38, 1.02, -166, 8, 60), "arm_l": (12, 22, -14), "fore_l": (60, 0, 0)},
+        5: {"base": (0.01, -0.10, 0.125), "hips": (5, 0, 4), "spine": (-6, 0, -12), "head": (2, 0, 6), "blade_r": (-70, 0.40, 1.06, -136, 7, 66), "arm_l": (20, 26, -10), "fore_l": (46, 0, 0)},
+        11: {"base": (0.01, -0.01, 0.125), "hips": (0, 0, -6), "spine": (-8, 0, -14), "head": (6, 0, 12), "blade_r": (-80, 0.36, 1.03, -160, 8, 54), "arm_l": (8, 18, -8), "fore_l": (34, 0, 0)},
+        22: rest}, {
+        "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03), (22, r[0], r[1] + 0.22, r[2], 0, r[3], 0)],
+        "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, advance=(0.22, 4), weight=0.6)
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
-    lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.3)
-    right, left = (0.210, 0.130, -10, 0, 14), (-0.215, -0.190, 34, 0, 24)
-    # Both go around to the left: the right one cuts and the left one opens the way.
-    after = {"base": (0.03, 0.05, 0.10), "hips": (-3, 0, 20), "spine": (-12, 0, 44), "head": (6, 0, -50), "blade_r": (66, 0.42, 1.10, 132, 0, 90), "blade_l": (88, 0.46, 1.22, 150, 12, 90)}
-    act(mover, "attack_1", {
-        0: rest,
-        6: {"base": (-0.03, -0.04, 0.12), "hips": (2, 0, -22), "spine": (0, -5, -46), "head": (0, 0, 56), "blade_r": (-92, 0.50, 1.28, -138, 16, 80), "blade_l": (-4, 0.38, 1.16, -50, 6, 90)},
-        10: {"base": (0.0, 0.05, 0.11), "hips": (-3, 0, 0), "spine": (-10, 0, -18), "head": (4, 0, 20), "blade_r": (-52, 0.58, 1.22, -72, 4, 90), "blade_l": (34, 0.50, 1.20, 20, 4, 90)},
-        13: {"base": (0.03, 0.10, 0.13), "hips": (-6, 0, 24), "spine": (-16, 5, 32), "head": (10, 0, -40), "blade_r": (22, 0.60, 1.14, 44, -4, 90), "blade_l": (78, 0.56, 1.20, 104, 4, 90)},
-        17: {"base": (0.03, 0.10, 0.13), "hips": (-5, 0, 28), "spine": (-15, 4, 52), "head": (9, 0, -60), "blade_r": (60, 0.48, 1.12, 112, -2, 90), "blade_l": (92, 0.50, 1.24, 146, 8, 90)},
-        23: after, 31: rest}, lunge(right, left, "r", (2, 11, 23, 31)), advance=(0.4, 10))
-    after_left = {key: mirrored(after["blade_l" if key == "blade_r" else "blade_r"]) if key.startswith("blade") else ((-value[0], *value[1:]) if key == "base" else (value[0], -value[1], -value[2])) for key, value in after.items()}
-    flip = lambda pose: {("blade_l" if key == "blade_r" else "blade_r" if key == "blade_l" else key): mirrored(value) if key.startswith("blade") else ((-value[0], *value[1:]) if key == "base" else (value[0], -value[1], -value[2])) for key, value in pose.items()}
-    act(mover, "attack_2", {
-        0: after,
-        6: flip({"base": (-0.03, -0.02, 0.12), "hips": (2, 0, -22), "spine": (0, -5, -46), "head": (0, 0, 56), "blade_r": (-92, 0.50, 1.28, -138, 16, 80), "blade_l": (-4, 0.38, 1.16, -50, 6, 90)}),
-        10: flip({"base": (0.0, 0.05, 0.11), "hips": (-3, 0, 0), "spine": (-10, 0, -18), "head": (4, 0, 20), "blade_r": (-52, 0.58, 1.22, -72, 4, 90), "blade_l": (34, 0.50, 1.20, 20, 4, 90)}),
-        13: flip({"base": (0.03, 0.10, 0.13), "hips": (-6, 0, 24), "spine": (-16, 5, 32), "head": (10, 0, -40), "blade_r": (22, 0.60, 1.14, 44, -4, 90), "blade_l": (78, 0.56, 1.20, 104, 4, 90)}),
-        17: flip({"base": (0.03, 0.10, 0.13), "hips": (-5, 0, 28), "spine": (-15, 4, 52), "head": (9, 0, -60), "blade_r": (60, 0.48, 1.12, 112, -2, 90), "blade_l": (92, 0.50, 1.24, 146, 8, 90)}),
-        23: after_left, 31: rest}, {
-        "l": [(0, -0.215, -0.340, 30, -8, 18, 0), (2, -0.215, -0.340, 30, -14, 18, 0), (11, -0.150, 0.640, 6, 0, 6, 0.09), (23, -0.150, 0.640, 10, 0, 8, 0), (31, -0.215, 0.210, 34, 0, 24, 0.05)],
-        "r": [(0, 0.150, 0.240, -4, 0, 6, 0), (13, 0.165, 0.240, -30, -26, 12, 0), (23, 0.165, 0.240, -30, -12, 14, 0), (31, 0.210, 0.530, -10, 0, 14, 0.05)]}, advance=(0.4, 10))
-    # The harvest: arms wide open, and both points close ahead.
-    act(mover, "attack_3", {
-        0: after_left,
-        9: {"base": (0.0, -0.02, 0.06), "hips": (6, 0, 0), "spine": (14, 0, 0), "head": (-6, 0, 0), **pair((-96, 0.52, 1.50, -128, 30, 70))},
-        12: {"base": (0.0, 0.08, 0.10), "hips": (-2, 0, 0), "spine": (-6, 0, 0), "head": (4, 0, 0), **pair((-60, 0.58, 1.36, -76, 12, 84))},
-        16: {"base": (0.0, 0.17, 0.20), "hips": (-12, 0, 0), "spine": (-30, 0, 0), "head": (30, 0, 0), **pair((6, 0.54, 1.06, 26, -8, 90))},
-        24: {"base": (0.0, 0.16, 0.19), "hips": (-11, 0, 0), "spine": (-28, 0, 0), "head": (28, 0, 0), **pair((26, 0.44, 1.02, 64, -4, 90))},
-        38: rest}, lunge(right, left, "r", (3, 14, 25, 38)), advance=(0.4, 12))
-    twirl(mover, rest, right, left, 44, {"blade_r": (-84, 0.60, 1.26, -92, 4, 90), "blade_l": (84, 0.60, 1.18, 76, 0, 90)}, lost=0.13, turns=1)
+    lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.25)
+
+    # The guard holds the scythe in one hand, the blows in two: "shaft" is how much of the free hand is on it.
+    free = {bone: guard[bone] for bone in ("arm_l", "fore_l", "hand_l")}
+
+    def blow(name, keys, feet, **more):
+        told = {}
+        for frame, pose in keys.items():
+            told[frame] = {**free, "shaft": (0.0,), **pose}
+            if "blade" in pose:
+                told[frame].update({"blade_r": told[frame].pop("blade"), "shaft": pose.get("shaft", (1.0,))})
+        act(mover, name, told, feet, **more)
+    takes = {name: library.fit(take, mover) for name, take in library.read("blows", BODIES["algoz"]["height"]).items()}
+    right, left = (0.235, -0.170, -34, 0, 22), (-0.205, 0.190, 12, 0, 14)
+
+    # The swing of a golfer, laid flat: the hips turn a hundred degrees, the chest comes after them and the scythe last.
+    wind = {5: (430, -6, -4, 0.06), 10: (446, -26, 2, 0.10), 12: (480, -44, -8, 0.13), 14: (498, -30, -22, 0.16), 16: (512, 0, -28, 0.18), 19: (530, 18, -26, 0.17), 25: (556, 20, -18, 0.13)}
+    way = {5: (-72, 0.40, 1.10, -156, 6, 78), 10: (-84, 0.42, 1.24, -170, 10, 84), 12: (-62, 0.48, 1.22, -132, 6, 88), 14: (-22, 0.54, 1.12, -48, 0, 90),
+           16: (16, 0.54, 1.02, 38, -4, 90), 19: (48, 0.44, 1.04, 104, 0, 88), 25: (58, 0.40, 1.10, 130, 3, 84)}
+    # to the other side the hand that is ahead on the shaft has less room
+    cut = {5: (56, 0.38, 1.12, 146, 5, 0), 10: (54, 0.35, 1.20, 162, 9, -84), 12: (42, 0.40, 1.20, 122, 6, -88), 14: (12, 0.50, 1.12, 40, 1, -90),
+           16: (-24, 0.54, 1.02, -44, -4, -90), 19: (-60, 0.48, 1.04, -112, 0, -88), 25: (-78, 0.40, 1.12, -148, 6, -80)}
+
+    def swing(side, path):
+        return {frame: {**pose, "blade": path[frame]} for frame, pose in struggle(takes["golf"], wind, 1.0, side).items()}
+    first, second = swing(1, way), swing(-1, cut)
+    # so far to the left the free hand lets go, and comes back to push
+    for frame, share in {5: 0.0, 10: 0.0, 12: 0.7}.items():
+        second[frame]["shaft"] = (share,)
+    blow("attack_1", {0: rest, **first, 38: rest}, {
+        "r": [(0, *right, 0), (6, *right, 0), (13, 0.190, 0.520, -2, 0, 12, 0.10), (25, 0.190, 0.520, -2, 0, 14, 0), (37, right[0], right[1] + 0.40, *right[2:], 0.04), (38, right[0], right[1] + 0.40, *right[2:], 0)],
+        "l": [(0, *left, 0), (12, *left, 0), (18, -0.215, 0.150, 30, -18, 16, 0.02), (25, -0.215, 0.150, 32, -14, 18, 0), (35, left[0], left[1] + 0.40, *left[2:], 0.04), (38, left[0], left[1] + 0.40, *left[2:], 0)]}, advance=(0.4, 13))
+    blow("attack_2", {0: {**first[25]}, **second, 38: rest}, {
+        "r": [(0, 0.190, 0.120, -2, 0, 14, 0), (12, 0.190, 0.120, -10, 0, 14, 0), (18, 0.200, 0.120, -30, -18, 16, 0.02), (25, 0.200, 0.120, -32, -14, 18, 0), (36, right[0], right[1] + 0.40, *right[2:], 0.04), (38, right[0], right[1] + 0.40, *right[2:], 0)],
+        "l": [(0, -0.215, -0.250, 32, -14, 18, 0), (5, -0.215, -0.250, 32, -20, 18, 0), (13, -0.190, 0.560, 2, 0, 12, 0.10), (27, -0.190, 0.560, 4, 0, 14, 0), (34, left[0], left[1] + 0.40, *left[2:], 0.03), (38, left[0], left[1] + 0.40, *left[2:], 0)]}, advance=(0.4, 13))
+    # The harvest: from over the head to the ground, with the whole trunk going down after the blade.
+    fall = struggle(takes["slash"], {8: (88, 0, 0, 0), 14: (107, 0, 0, 0), 17: (114, 0, 0, 0), 19: (121, 0, 0, 0), 21: (130, 0, 0, 0), 29: (142, 0, 0, 0)}, gaze=0.8)
+    for frame, extra in {8: 6, 14: 26, 17: 10, 19: -6, 21: -8, 29: -8}.items():
+        pose = fall[frame]
+        pose["spine"] = (pose["spine"][0] + extra, *pose["spine"][1:])
+        pose["head"] = (-(pose["hips"][0] + pose["spine"][0]) * 0.8, *pose["head"][1:])
+    drop = {8: (-44, 0.40, 1.52, -60, 70, 30), 14: (-14, 0.22, 1.84, -14, 146, 0), 17: (-6, 0.40, 1.84, -6, 104, 0), 19: (0, 0.62, 1.52, 0, 42, 0), 21: (0, 0.62, 1.12, 0, 6, 0), 29: (0, 0.61, 1.11, 0, 5, 0)}
+    low = {14: 0.06, 17: 0.12, 19: 0.23, 21: 0.33, 29: 0.32}
+    for frame, pose in fall.items():
+        side, front, lost = pose["base"]
+        pose["base"] = (side * 0.5, {8: -0.05, 14: -0.04, 17: 0.05, 19: 0.15, 21: 0.19, 29: 0.18}[frame], low.get(frame, 0.03))
+        pose["blade"] = drop[frame]
+    blow("attack_3", {0: second[25], **fall, 44: rest}, {
+        "l": [(0, -0.190, 0.160, 4, 0, 14, 0), (8, -0.190, 0.160, 4, 0, 14, 0), (19, -0.200, 0.560, 6, 0, 12, 0.16), (31, -0.200, 0.560, 6, 0, 12, 0), (41, left[0], left[1] + 0.40, *left[2:], 0.03), (44, left[0], left[1] + 0.40, *left[2:], 0)],
+        "r": [(0, 0.200, -0.280, -32, -14, 18, 0), (14, 0.200, -0.280, -32, -10, 18, 0), (21, 0.205, -0.200, -30, -34, 14, 0.02), (31, 0.205, -0.200, -30, -28, 14, 0), (40, right[0], right[1] + 0.40, *right[2:], 0.04), (44, right[0], right[1] + 0.40, *right[2:], 0)]}, advance=(0.4, 18))
+    # The storm: two turns with the scythe at the end of the arms.
+    out = {"blade": (-30, 0.50, 1.10, -78, -1, 90)}
+    real, monsters.act = monsters.act, lambda m, name, keys, feet, **more: blow(name, keys, feet, **more)
+    twirl(mover, rest, right, left, 50, out, lost=0.15, turns=2)
+    monsters.act = real
     motion.struck(mover, plain, right, left, act)
     sweep(mover, rest, right, left)
     return arm
@@ -965,9 +1017,10 @@ def weave(mover, rest, right, left):
 
 
 def sweep(mover, rest, right, left):
-    """Ceifador: he folds over the ground with the scythes open, and the cloth covers him."""
-    low = {"base": (0.0, 0.12, 0.32), "hips": (-22, 0, 0), "spine": (-34, 0, 6), "head": (42, 0, -6), "blade_r": (-96, 0.56, 0.92, -140, 0, 90), "blade_l": (96, 0.56, 0.92, 140, 0, 90)}
-    up = {"base": (0.0, 0.04, 0.15), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (12, 0, -4), "blade_r": (-70, 0.54, 1.04, -96, 4, 90), "blade_l": (70, 0.54, 1.04, 96, 4, 90)}
+    """Ceifador: he folds over the ground with the scythe dragging behind, and the cloth covers him."""
+    free = {"arm_l": (34, 18, -8), "fore_l": (58, 0, 0), "hand_l": STILL}
+    low = {"base": (0.0, 0.12, 0.32), "hips": (-22, 0, 0), "spine": (-34, 0, 6), "head": (42, 0, -6), "blade_r": (-98, 0.42, 1.02, -168, 12, 92), **free}
+    up = {"base": (0.0, 0.04, 0.15), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (12, 0, -4), "blade_r": (-84, 0.40, 1.02, -158, 10, 64), **free}
     slide(mover, rest, right, left, low, up)
 
 

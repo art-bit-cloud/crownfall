@@ -715,6 +715,10 @@ func _draw_trail() -> void:
 		AttackData.Trail.CROSS:
 			for turned: bool in [false, true]:
 				effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, turned, false, hero.trail_color, power * 0.7)
+		AttackData.Trail.REAP:
+			effects.reap(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, hero.trail_color)
+		AttackData.Trail.FELL:
+			effects.fell(global_position, _direction, _attack.radius * _reach, hero.trail_color)
 		AttackData.Trail.BOLT:
 			var point: Node3D = visual.tip()
 			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, 0.6, hero.trail_color)
@@ -757,6 +761,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
 			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
+		if attack.trail in [AttackData.Trail.REAP, AttackData.Trail.FELL] and order < 4:
+			effects.cleave(where, 3.0 if attack.hit_stop > 4 else 2.4, PI * 0.5 if attack.trail == AttackData.Trail.FELL else (0.35 if hero.combo.find(attack) % 2 == 1 else -0.35), hero.trail_color)
 		if critical:
 			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter", &"algoz"] else where, 1.9)
 			effects.glow(hero.id, where, 1.4, 0.2)

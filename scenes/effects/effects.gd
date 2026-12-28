@@ -146,6 +146,28 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color, power)
 
 
+## The dark cut of the great scythe.
+func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, color: Color) -> void:
+	_vfx.reap(where, direction, radius, arc_deg, left_to_right, false, color, Settings.effects_power, Settings.amount(26 if arc_deg < 300.0 else 44))
+	if arc_deg >= 300.0:
+		_vfx.ring(ground(where), radius, color, 0.4, 1.1)
+		_vfx.shadow_puff(where, Settings.amount(10))
+		shook.emit(0.22)
+
+
+## The great scythe falls and its beak breaks the floor.
+func fell(where: Vector3, direction: Vector3, radius: float, color: Color) -> void:
+	_vfx.reap(where, direction, radius, 170.0, false, true, color, Settings.effects_power, Settings.amount(20))
+	var hole: Vector3 = ground(where + direction * radius * 0.62)
+	quake(hole, 1.7, &"brute_slam", color)
+	_burst(hole + Vector3.UP * 0.1, Vector3.UP - direction * 0.2, 22, Vfx.EMBER, 7.5, 50.0)
+	_vfx.shadow_puff(hole, Settings.amount(8))
+
+
+func cleave(where: Vector3, size: float, lean: float, color: Color) -> void:
+	_vfx.cleave(where, size, lean, color, Settings.effects_power)
+
+
 ## The air that a fist or a foot pushes.
 func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = Vfx.ICE) -> void:
 	_vfx.punch(where, direction, heavy, color)

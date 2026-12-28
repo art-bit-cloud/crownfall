@@ -3,6 +3,7 @@ extends SceneTree
 ## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2] [combo]
 ## dodge: the dodge to the side and through an enemy.
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
+## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -135,6 +136,10 @@ func _run() -> void:
 	if not _hero.get("is_armed"):
 		_hero.call("_toggle_stance")
 	await _go(40)
+	if OS.get_cmdline_user_args().has("show"):
+		await _show()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("combo"):
 		await _combo(stills)
 	if OS.get_cmdline_user_args().has("dodge"):
@@ -173,6 +178,44 @@ func _dodges(stills: bool) -> void:
 		Input.action_release(&"move_forward")
 		_every = 0
 		await _go(60)
+
+
+func _show() -> void:
+	var title: String = _label.text
+	_hero.call("_toggle_stance")
+	await _go(110)
+	_hero.call("_toggle_stance")
+	await _go(110)
+	_label.text = title + "  corrida"
+	_hero.global_position = START - Vector3(6.0, 0.0, 0.0)
+	_hero.reset_physics_interpolation()
+	await _go(95, -90.0, 1.0)
+	await _go(50)
+	_label.text = title + "  combo"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.3)
+		for repeat: int in 2:
+			for blow: int in (_hero.get("hero").get("combo") as Array).size():
+				await _tap(&"attack")
+				await _go(30)
+			await _go(26)
+		await _go(30)
+	_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 0))]
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.6)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"spin")
+		await _go(95)
+
+
+## Three that stand and take it.
+func _dummies(away: float) -> void:
+	await _enemies(3, away)
+	for enemy: Node in _pack:
+		(enemy.get("health") as Node).call("setup", 99999)
+	(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
 
 
 func _combo(stills: bool) -> void:

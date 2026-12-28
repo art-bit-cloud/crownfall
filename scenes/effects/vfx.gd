@@ -22,7 +22,12 @@ const GOLD: Color = Color(1.0, 0.80, 0.35)
 const MARGIN: float = 1.08
 const CRACK_SECONDS: float = 2.6
 
+const REAP_SHADER: Shader = preload("res://scenes/effects/reap.gdshader")
+const CLEAVE_SHADER: Shader = preload("res://scenes/effects/cleave.gdshader")
+const EMBER: Color = Color(1.0, 0.30, 0.10)
+
 static var _flame_mesh: QuadMesh
+static var _shard_mesh: QuadMesh
 static var _smoke_mesh: QuadMesh
 static var _shadow_mesh: QuadMesh
 
@@ -57,6 +62,87 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 		tween.parallel().tween_property(arc, ^"rotation:y", arc.rotation.y + PI * 1.5, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		ring(where, radius, color, 0.34, 1.3)
 	tween.tween_callback(arc.queue_free)
+
+
+## The cut of the great scythe. steep: it falls from the top instead of going around. shards: splinters that the point throws ahead.
+func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, steep: bool, color: Color, power: float, shards: int) -> void:
+	var is_full: bool = arc_deg >= 300.0
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = REAP_SHADER
+	material.set_shader_parameter(&"noise", SMOKE)
+	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
+	material.set_shader_parameter(&"power", power)
+	material.set_shader_parameter(&"around_length", deg_to_rad(arc_deg) * radius)
+	material.set_shader_parameter(&"full", 1.0 if is_full else 0.0)
+	material.set_shader_parameter(&"turned", 0.0 if left_to_right else 1.0)
+	var arc: MeshInstance3D = fan(radius * 0.92, arc_deg, material)
+	add_child(arc)
+	arc.global_position = where + Vector3.UP * (1.25 if steep else 1.05)
+	arc.rotation.y = ViewMath.facing_yaw(direction)
+	if steep:
+		arc.rotate_object_local(Vector3.BACK, PI * 0.5)
+	elif not is_full:
+		arc.rotate_object_local(Vector3.BACK, 0.20 if left_to_right else -0.20)
+	_throw_shards(arc, radius, arc_deg, left_to_right, shards)
+	var seconds: float = 0.46 if is_full else 0.40
+	arc.scale = Vector3.ONE * 0.90
+	var tween: Tween = arc.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.06, 1.0, seconds)
+	tween.parallel().tween_property(arc, ^"scale", Vector3.ONE * 1.08, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_callback(arc.queue_free)
+
+
+## Embers that leave the edge in the way of the blade.
+func _throw_shards(arc: Node3D, radius: float, arc_deg: float, left_to_right: bool, amount: int) -> void:
+	if amount <= 0:
+		return
+	if _shard_mesh == null:
+		_shard_mesh = _particle_mesh(STAR, true)
+		_shard_mesh.material.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		_shard_mesh.size = Vector2(0.05, 0.42)
+	var points: PackedVector3Array = []
+	var ways: PackedVector3Array = []
+	var side: float = -1.0 if left_to_right else 1.0
+	for i: int in 24:
+		var angle: float = deg_to_rad(arc_deg) * (i / 23.0 - 0.5)
+		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, angle)
+		points.append(arc.global_transform * (out * radius * 0.9))
+		ways.append((arc.global_basis * (out.rotated(Vector3.UP, PI * 0.5 * side) + out * 0.35)).normalized())
+	var embers: CPUParticles3D = _particles(_shard_mesh, amount, 0.42, 1.0)
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
+	embers.emission_points = points
+	embers.emission_normals = ways
+	embers.particle_flag_align_y = true
+	embers.spread = 12.0
+	embers.initial_velocity_min = 3.0
+	embers.initial_velocity_max = 8.5
+	embers.damping_min = 6.0
+	embers.damping_max = 12.0
+	embers.gravity = Vector3.DOWN * 3.0
+	embers.color_ramp = _fade(Color(EMBER.r * 3.0, EMBER.g * 3.0, EMBER.b * 3.0, 1.0), Color(0.6, 0.05, 0.25, 0.0))
+	_once(embers, Vector3.ZERO)
+
+
+## The line of the cut over whoever was hit, in the lean of the blow.
+func cleave(where: Vector3, size: float, lean: float, color: Color, power: float) -> void:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(size, size * 0.34)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = CLEAVE_SHADER
+	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
+	material.set_shader_parameter(&"power", power)
+	var line: MeshInstance3D = MeshInstance3D.new()
+	line.mesh = quad
+	line.material_override = material
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
+	line.global_position = where
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null:
+		line.global_basis = camera.global_basis.rotated(camera.global_basis.z.normalized(), lean)
+	var tween: Tween = line.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.1, 1.0, 0.24)
+	tween.tween_callback(line.queue_free)
 
 
 ## A ring of air across the way of the fist, that opens as it goes.
