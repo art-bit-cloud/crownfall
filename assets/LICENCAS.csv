@@ -60,3 +60,4 @@ assets/models/mask_scarf_*.glb,"Lenço feito para o projeto com art/masks.py (Bl
 art/tripo/algoz_moves.glb,"Parado, relaxado, andar e correr da biblioteca de movimentos do Tripo",Tripo,"Do usuário pelo plano do Tripo; confirmar o plano antes de vender",2026-12-27
 assets/ui/icons/absent.png; assets/ui/icons/gates.png; assets/ui/icons/return.png; assets/ui/icons/sentence.png,"Desenhos do HUD feitos com art/hud_icons.py a partir do modelo do Algoz",Projeto,"Do projeto; o modelo segue a linha dele",2026-12-27
 assets/fx/algoz/*.png,"Folhas de sombra e cinza desenhadas neste projeto a partir de ruído, com art/shadow_fx.py",Projeto,"Do projeto",2026-12-27
+assets/textures/map/carpet_*.png; assets/map/sketch/*.res,"Tapete e formas provisórias do lobby novo, desenhados para este projeto com art/carpet.py e tools/build_sketches.gd",Projeto,"Do projeto",2026-12-28

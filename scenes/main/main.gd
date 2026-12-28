@@ -8,6 +8,7 @@ const MENU_FACING: Vector3 = Vector3.RIGHT
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
+const SKETCH_PITCH: float = -5.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
 const SQUARE: String = "res://scenes/areas/lobby.tscn"
@@ -66,7 +67,7 @@ func _ready() -> void:
 		bench.arena = arena
 		add_child(bench)
 	if starts_in_menu and not Bench.is_wanted():
-		ResourceLoader.load_threaded_request(SQUARE)
+		ResourceLoader.load_threaded_request(_square_scene())
 		_enter_menu()
 	else:
 		is_playing = true
@@ -266,10 +267,21 @@ func _begin() -> void:
 	await _open_curtain()
 
 
+## The square of the game, or the sketch asked for in the command line.
+func _square_scene() -> String:
+	var asked: String = LobbySketch.asked()
+	return SQUARE if asked == "" else asked
+
+
+## The sketches are tall: there the camera begins lower, with less floor in the picture.
+func _square_pitch() -> float:
+	return SKETCH_PITCH if square is LobbySketch else SQUARE_PITCH
+
+
 ## Behind the curtain.
 func _enter_square() -> void:
 	if square == null:
-		square = (ResourceLoader.load_threaded_get(SQUARE) as PackedScene).instantiate()
+		square = (ResourceLoader.load_threaded_get(_square_scene()) as PackedScene).instantiate()
 		$World.add_child(square)
 		square.settle()
 		square.spot_changed.connect(_on_spot_changed)
@@ -328,7 +340,7 @@ func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
 	player.has_controls = true
 	player.hush()
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to_open(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else camera_rig.start_pitch)
 
 
 func _on_spot_changed(id: StringName) -> void:
@@ -383,7 +395,7 @@ func _end_mirror() -> void:
 	player.hush()
 	var ahead: Vector3 = square.spot_view(&"mirror")
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to_open(ahead, SQUARE_PITCH if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else camera_rig.start_pitch)
 	hud.show()
 	_update_mouse()
 

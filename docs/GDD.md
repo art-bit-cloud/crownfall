@@ -752,6 +752,16 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Pose parada com a espada na mão (aprovada pelo dono em 27/12/2026, a partir de fotos dele):** duas mãos no cabo na altura da barriga, esquerda em cima, perto da guarda; lâmina para cima, 25° à frente, ao lado do rosto; respiração lenta. `art/sword_stance.py` grava a pose no `idle` e no começo e no fim dos golpes: na saída a mão esquerda escorrega para baixo, onde os golpes a têm. Entre as duas pontas os movimentos não mudaram, então tempo, alcance e impacto são os mesmos. O cotovelo abre um valor por armadura (`RestingArms.GUARD`, medido por `art/guard_elbows.py`). Para voltar à guarda anterior: etiqueta `guarda-a-frente`, com `git checkout guarda-a-frente -- assets/models/hero.glb` e `RestingArms.GUARD` zerado.
 - **Como refazer:** `art/bodies.py` (corpos e armaduras), `art/hairs.py` e `art/masks.py`; `art/check_fit.py` e `art/check_hair.py` medem o que atravessa. Só o Guerreiro tem peças separadas; as outras classes ficam para depois.
 
+## Lobby novo: duas maquetes em avaliação (28/12/2026, pedido do dono)
+
+O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do jogo até ele escolher; a etiqueta `lobby-praca-da-coroa` guarda o ponto de partida.
+
+- **Como abrir:** `-- --square=cathedral` (catedral sem teto) ou `-- --square=courtyard` (pátio em degraus). Sem isso, abre a praça de sempre.
+- **Regras iguais às da praça:** nascer, espelho, portal, caçada e volta (`LobbySketch`, `tests/test_square_sketches.gd`). A câmera começa mais baixa, para mostrar menos chão.
+- **Provisório:** paredes, pilares, arcos, escadas, torres e lajes são formas simples de `tools/build_sketches.gd`. Coroa, portal, banca, forja, quadro, espelho, estátuas, braseiros e castelo são peças que já existiam.
+- **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
+- **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
+
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
 
 - **Caminho:** menu → classe → aparência (só o Guerreiro) → nasce na praça → portal → caçada → praça. "Continuar" também entra pela praça. O save não mudou de formato: os antigos abrem.
