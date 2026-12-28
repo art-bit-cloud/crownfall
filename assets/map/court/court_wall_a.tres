@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/prop.gdshader" id="1_gjlfu"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_Color_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="2_tnq8m"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_NormalGL_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="3_shqpf"]
+[ext_resource type="Texture2D" path="res://assets/models/map/court_wall_ORM_01a2bd8c-501a-702b-8da1-49c7de92d133.jpg" id="4_5sw7d"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gjlfu")
+shader_parameter/color_map = ExtResource("2_tnq8m")
+shader_parameter/normal_map = ExtResource("3_shqpf")
+shader_parameter/orm_map = ExtResource("4_5sw7d")
+shader_parameter/saturation = 0.35
+shader_parameter/tint = Vector3(0.86, 0.88, 0.94)
+shader_parameter/moss = 0.35
+shader_parameter/metal = 0.0
+shader_parameter/moss_color = null
+shader_parameter/glow = null
+shader_parameter/opens = false

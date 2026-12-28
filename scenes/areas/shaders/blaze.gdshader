@@ -27,20 +27,23 @@ void fragment() {
 	float y = 1.0 - UV.y;
 	float t = TIME * (0.85 + 0.25 * fract(seed));
 	// the whole tongue sways, and the more the higher
-	x += (fbm(vec2(seed, y * 1.3 - t * 0.75)) - 0.5) * 1.15 * y;
+	x += (fbm(vec2(seed, y * 1.3 - t * 0.75)) - 0.5) * 0.85 * y;
 	float grain = fbm(vec2(x * 2.6 + seed, y * 2.3 - t * 1.5));
 	float fine = fbm(vec2(x * 6.5 - seed, y * 4.6 - t * 2.4));
 	float wide = mix(0.62, 0.10, pow(y, 0.75)) * smoothstep(-0.05, 0.12, y);
 	float body = 1.0 - abs(x) / wide;
 	float heat = body * 0.75 + (grain - 0.5) * 2.1 + (fine - 0.5) * 0.9 - y * 0.55 + 0.12;
-	heat *= smoothstep(1.0, 0.72, y) * smoothstep(1.0, 0.8, abs(UV.x * 2.0 - 1.0));
+	// nothing reaches the edges of the card, whatever the wind does
+	float rim = abs(UV.x * 2.0 - 1.0);
+	heat -= 1.6 * pow(smoothstep(0.45, 1.0, rim), 1.5) + 1.5 * pow(smoothstep(0.55, 1.0, y), 1.5);
+	heat *= smoothstep(1.0, 0.85, rim) * smoothstep(1.0, 0.85, y);
 	heat = clamp(heat, 0.0, 1.4);
 	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	float soft = clamp((VERTEX.z - behind.z / behind.w) / 0.9, 0.0, 1.0) * smoothstep(0.6, 3.0, -VERTEX.z);
+	float soft = clamp((VERTEX.z - behind.z / behind.w) / 1.6, 0.0, 1.0) * smoothstep(0.6, 3.0, -VERTEX.z);
 	vec3 color = mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.24, 0.025), smoothstep(0.05, 0.45, heat));
-	color = mix(color, vec3(1.0, 0.62, 0.20), smoothstep(0.45, 1.05, heat));
+	color = mix(color, vec3(1.0, 0.50, 0.13), smoothstep(0.5, 1.15, heat));
 	float cover = smoothstep(0.02, 0.42, heat) * soft;
-	ALBEDO = color * cover * power * (0.9 + heat);
-	ALPHA = cover * 0.55;
+	ALBEDO = color * cover * power * (0.55 + heat * 0.55);
+	ALPHA = cover * 0.80;
 }

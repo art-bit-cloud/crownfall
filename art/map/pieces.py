@@ -135,7 +135,7 @@ def tripo(name, build):
     apply(o)
     # they look to +X: the front goes to -Y
     o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
-    export(name, build(o), 4096 if name == "court_crown" else 2048)
+    export(name, build(o), 4096 if name in ("court_crown", "court_wall") else 2048)
 
 
 def split(o, cuts):
@@ -360,26 +360,59 @@ def around(o):
     return points - middle
 
 
-def tear(o, goes, dark):
-    """Takes away the faces chosen by goes(center) and closes the holes with the darkest metal of the image."""
+def tear(o, goes, dark, plug=0.0):
+    """Takes away the faces chosen by goes(center). plug: how far the torn metal that closes the wound comes out (+Z or -Z)."""
     import bmesh
+    from mathutils import noise
+    from mathutils.geometry import convex_hull_2d
     bm = bmesh.new()
     bm.from_mesh(o.data)
     before = {e for e in bm.edges if e.is_boundary}
     bmesh.ops.delete(bm, geom=[q for q in bm.faces if goes(q.calc_center_median())], context="FACES")
-    made = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary and e not in before], sides=0)["faces"]
-    made = bmesh.ops.triangulate(bm, faces=made)["faces"]
+    wound = [e for e in bm.edges if e.is_boundary and e not in before]
     uv = bm.loops.layers.uv.active
+    made = []
+    if plug:
+        points = list({v for e in wound for v in e.verts})
+        points = [v.co.copy() for v in points if math.degrees(math.atan2(v.co.y, v.co.x)) % 360 > 200 and v.co.z > 0.3]
+        flat = [(q.x, q.y) for q in points]
+        hull = [flat[i] for i in convex_hull_2d(flat)]
+        middle = Vector((sum(q[0] for q in hull) / len(hull), sum(q[1] for q in hull) / len(hull)))
+        high = sum(q.z for q in points) / len(points)
+        # the outline, walked in even steps
+        ring = []
+        for i in range(len(hull)):
+            here, there = Vector(hull[i]), Vector(hull[(i + 1) % len(hull)])
+            count = max(1, round((there - here).length / 0.006))
+            ring += [here.lerp(there, k / count) for k in range(count)]
+        rows = []
+        for share in (1.0, 1.0, 0.92, 0.78, 0.6, 0.4, 0.2):
+            row = []
+            for q in ring:
+                at = middle + (q - middle) * share * 0.93
+                rough = noise.noise(Vector((at.x, at.y, 1.0)) * 60.0) + 0.5 * noise.noise(Vector((at.x, at.y, 5.0)) * 150.0)
+                lift = -0.35 if not rows else 0.2 + 0.7 * (1.0 - share) + 1.7 * rough
+                row.append(bm.verts.new((at.x, at.y, high + plug * lift)))
+            rows.append(row)
+        for low, up in zip(rows, rows[1:]):
+            for i in range(len(ring)):
+                k = (i + 1) % len(ring)
+                made.append(bm.faces.new((low[i], low[k], up[k], up[i])))
+        made.append(bm.faces.new(rows[-1]))
+        bmesh.ops.recalc_face_normals(bm, faces=made)
+        made = bmesh.ops.triangulate(bm, faces=made)["faces"]
+    else:
+        made = bmesh.ops.triangulate(bm, faces=bmesh.ops.holes_fill(bm, edges=wound, sides=0)["faces"])["faces"]
     for q in made:
         q.smooth = False
         for loop in q.loops:
-            loop[uv].uv = (dark[0] + loop.vert.co.x * 0.004, dark[1] + loop.vert.co.y * 0.004)
+            loop[uv].uv = (dark[0] + loop.vert.co.x * 0.05, dark[1] + loop.vert.co.y * 0.05)
     bm.to_mesh(o.data)
     bm.free()
 
 
 def court_crown(o):
-    """The great crown of the court. One spire is snapped and lies apart (b), another lost its point, two are bent, and the ends of the ring opened."""
+    """The great crown of the court. Five spires still stand; one is snapped and lies apart (b), and the ends of the ring opened a little."""
     from mathutils import noise
     pick([o])
     bpy.ops.object.mode_set(mode="EDIT")
@@ -407,7 +440,7 @@ def court_crown(o):
         return math.degrees(math.atan2(c.y, c.x)) % 360, math.hypot(c.x, c.y)
 
     def rough(c):
-        return 0.045 * noise.noise(c * 38.0) + 0.02 * noise.noise(c * 90.0)
+        return 0.010 * noise.noise(c * 38.0)
 
     def snapped(c, spire, high):
         return abs((at(c)[0] - spire + 180) % 360 - 180) < 14 and c.z > high + rough(c) and at(c)[1] > 0.30
@@ -415,9 +448,10 @@ def court_crown(o):
     fallen = o.copy()
     fallen.data = o.data.copy()
     bpy.context.collection.objects.link(fallen)
-    tear(fallen, lambda c: not snapped(c, 230, 0.44), dark)
+    tear(fallen, lambda c: not snapped(c, 230, 0.40), dark, -0.022)
     # and without the point that grew out of the side of the band
-    tear(o, lambda c: snapped(c, 230, 0.44) or snapped(c, 131, 0.60) or (at(c)[1] > 0.405 and c.z < 0.27), dark)
+    tear(o, lambda c: at(c)[1] > 0.405 and c.z < 0.27, dark)
+    tear(o, lambda c: snapped(c, 230, 0.40), dark, 0.022)
     n = len(o.data.vertices)
     p = np.empty(n * 3, np.float64)
     o.data.vertices.foreach_get("co", p)
@@ -435,13 +469,25 @@ def court_crown(o):
             turn = math.radians(degrees) * (share * share * (3.0 - 2.0 * share))
             p[:] += np.outer(high * np.sin(turn), direction) - np.outer(high * (1.0 - np.cos(turn)), (0, 0, 1))
 
-    bend(341, 0.49, 0.57, 52, -24)
-    bend(49, 0.55, 0.62, -14, 58)
-    bend(88, 0.30, 0.50, 7, -6)
-    bend(180, 0.30, 0.45, 13, 5)
+    # The spires came out thin: each one grows around its own line.
+    for spire in (49, 88, 131, 180, 230, 341):
+        near = np.abs((angle - spire + 180) % 360 - 180) < 15
+        near &= (p[:, 2] > 0.28) & (np.hypot(p[:, 0], p[:, 1]) > 0.29)
+        body = near & (p[:, 2] > 0.36)
+        fit = [np.polyfit(p[body, 2], p[body, k], 1) for k in (0, 1)]
+        grow = 1.0 + 0.28 * np.clip((p[near, 2] - 0.28) / 0.14, 0.0, 1.0)
+        for k in (0, 1):
+            line = np.polyval(fit[k], p[near, 2])
+            p[near, k] = line + (p[near, k] - line) * grow
+
+    bend(341, 0.52, 0.62, 13, -9)
+    bend(49, 0.56, 0.66, -5, 17)
+    bend(88, 0.30, 0.50, 4, -4)
+    bend(180, 0.30, 0.45, 6, 3)
+
     # The fall opened the ring at the front: one end went out and down, the other was pushed in and up.
     away = (angle - 270 + 180) % 360 - 180
-    for sign, out, up, reach in ((1.0, 0.150, -0.055, 85.0), (-1.0, -0.055, 0.060, 60.0)):
+    for sign, out, up, reach in ((1.0, 0.075, -0.040, 70.0), (-1.0, -0.035, 0.045, 55.0)):
         share = np.where(away * sign >= 0, np.clip(1.0 - np.abs(away) / reach, 0.0, 1.0), 0.0) ** 1.7
         r = np.hypot(p[:, 0], p[:, 1])
         p[:, 0] += p[:, 0] / r * out * share
@@ -469,16 +515,140 @@ def court_crown(o):
     fallen.data.update()
     ground(fallen)
     lighten(o, 120000)
-    lighten(fallen, 14000)
+    lighten(fallen, 16000)
     o.name, fallen.name = "a", "b"
     return [o, fallen]
+
+
+
+def weld(o, reach=0.0002):
+    pick([o])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=reach)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def crumble(o, line, stone, cell=(0.62, 0.42), rise=0.36):
+    """Takes down what is over line(x) in metres, stone by stone, and leaves solid broken stones in its place. stone: UV of a piece of plain rock."""
+    import bmesh
+    from mathutils import noise
+    from mathutils.bvhtree import BVHTree
+
+    def height(x, y):
+        bend = noise.noise(Vector((x * 1.7, y * 1.7, 2.0))) * 0.16
+        i, j = math.floor((x + bend) / cell[0]), math.floor((y + bend) / cell[1])
+        fell = noise.cell_vector(Vector((i + 0.5, j + 0.5, 0.5)))
+        base = line((i + 0.5) * cell[0]) + 1.5 * noise.noise(Vector((x * 0.4, 3.0, 0.0)))
+        return round((base + (fell.x - 0.5) * 0.85) / rise) * rise + 0.12 * noise.noise(Vector((x * 2.3, y * 2.3, 7.0))) + 0.09 * noise.noise(Vector((x * 6.0, y * 6.0, 3.0))) + 0.10 * (fell.y - 0.5) + (x * 0.05 * (fell.z - 0.5))
+
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    tree = BVHTree.FromBMesh(bm)
+    uv = bm.loops.layers.uv.active
+    bmesh.ops.delete(bm, geom=[q for q in bm.faces if q.calc_center_median().z > height(q.calc_center_median().x, q.calc_center_median().y)], context="FACES")
+    # The broken faces: the part of the cut that is inside the stone.
+    step = 0.07
+    box = [v.co for v in o.data.vertices]
+    low = [min(c[i] for c in box) - 0.1 for i in range(2)]
+    count = [int((max(c[i] for c in box) + 0.1 - low[i]) / step) for i in range(2)]
+    grid = {}
+    inside = {}
+    for j in range(count[1] + 1):
+        for i in range(count[0] + 1):
+            at = Vector((low[0] + i * step, low[1] + j * step, 0.0))
+            at.z = height(at.x, at.y)
+            grid[i, j] = at
+            # stone on both sides of it (the model is hollow, so that its own normals say little)
+            inside[i, j] = all(tree.ray_cast(at, way)[0] is not None for way in (Vector((0, 1, 0)), Vector((0, -1, 0))))
+    made = {}
+    for j in range(count[1]):
+        for i in range(count[0]):
+            corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if sum(inside[k] for k in corners) < 2:
+                continue
+            for k in corners:
+                if k not in made:
+                    made[k] = bm.verts.new(grid[k])
+            q = bm.faces.new([made[k] for k in corners])
+            q.smooth = False
+            for loop in q.loops:
+                c = loop.vert.co
+                loop[uv].uv = (stone[0] + abs((c.x + c.z * 0.6) * 0.016 % 0.05 - 0.025), stone[1] + abs((c.y + c.z * 0.4) * 0.016 % 0.05 - 0.025))
+    # crumbs that hang in the air
+    left = set(bm.faces)
+    while left:
+        seed = left.pop()
+        group, line_up = [seed], [seed]
+        while line_up:
+            for e in line_up.pop().edges:
+                for other in e.link_faces:
+                    if other in left:
+                        left.discard(other)
+                        group.append(other)
+                        line_up.append(other)
+        if len(group) < 1200:
+            bmesh.ops.delete(bm, geom=group, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def copies(o, names):
+    result = {}
+    for name in names:
+        part = o.copy()
+        part.data = o.data.copy()
+        bpy.context.collection.objects.link(part)
+        part.name = name
+        result[name] = part
+    return result
+
+
+def rock_of(o):
+    """Middle of a patch of the image with plain grey rock, for the broken faces."""
+    layer = o.data.uv_layers.active.data
+    image = next(i for i in bpy.data.images if i.name.startswith("Color"))
+    size = image.size[0]
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)[::4, ::4, :3]
+    size //= 4
+    best, found = 1e9, (0.5, 0.5)
+    for q in list(o.data.polygons)[::max(1, len(o.data.polygons) // 1500)]:
+        u, v = layer[q.loop_start].uv
+        x, y, r = int(u * size), int(v * size), int(0.028 * size)
+        if min(x, y) < r or max(x, y) > size - r:
+            continue
+        patch = pixels[y - r:y + r, x - r:x + r]
+        mean = patch.mean((0, 1))
+        # grey, neither black nor white, and with no empty places of the image
+        worth = abs(mean[1] - mean[2]) * 6.0 + abs(mean.mean() - 0.22) * 3.0 + (patch.sum(2) < 0.05).mean() * 8.0
+        if worth < best:
+            best, found = worth, (u, v)
+    return found
+
+
+def court_wall(o):
+    """A bay of the walls of the court, 10 m high. a: as it came. b: the top went down on one side. c: only the foot and one side stand. d: a low stump."""
+    weld(o)
+    lighten(o, 160000)
+    ground(o, 0.0, 10.0, 2)
+    stone = rock_of(o)
+    parts = copies(o, "bcd")
+    crumble(parts["b"], lambda x: 9.4 - 4.6 * max(0.0, min(1.0, (x + 0.5) / 4.6)), stone)
+    crumble(parts["c"], lambda x: 7.6 if x < -2.6 else 7.6 - 5.2 * min(1.0, (x + 2.6) / 1.6), stone)
+    crumble(parts["d"], lambda x: 1.7, stone)
+    o.name = "a"
+    for part, target in ((o, 34000), (parts["b"], 30000), (parts["c"], 22000), (parts["d"], 14000)):
+        lighten(part, target)
+    return [o] + list(parts.values())
 
 
 GRAVE_CUTS = [-0.25, -0.108, -0.04, 0.128, 0.298]
 COLOSSUS_CUTS = [-0.13, 0.215]
 TRIPO_PIECES = {
     "arch": whole(16000, 2, 6.4, 0.1), "mausoleum": whole(20000, 2, 9.0, 0.05), "throne": whole(24000, 0, 7.6, 0.02),
-    "graves": graves, "colossus": colossus, "lobby_crown": crown, "court_crown": court_crown,
+    "graves": graves, "colossus": colossus, "lobby_crown": crown, "court_crown": court_crown, "court_wall": court_wall,
     "lobby_merchant": whole(45000, 0, 5.0), "lobby_forge": whole(45000, 0, 6.0), "lobby_board": whole(30000, 0, 4.0), "lobby_portal": whole(50000, 0, 9.0),
 }
 
