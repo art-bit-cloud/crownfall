@@ -111,7 +111,7 @@ void fragment() {
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.1;
 	ALBEDO = albedo;
-	ROUGHNESS = mix(mix(max(extra.z, 0.72), 0.55, wet * 0.8), 0.14, pool);
+	ROUGHNESS = mix(mix(max(extra.z, 0.72), 0.55, wet * 0.8), 0.30, pool);
 	SPECULAR = mix(mix(0.20, 0.14, wet), 0.10, pool);
 	// still water shows the lighter sky at a low angle
 	float graze = pow(1.0 - clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(ripple.x, 1.0, ripple.y, 0.0)).xyz)), 0.0, 1.0), 3.0);
