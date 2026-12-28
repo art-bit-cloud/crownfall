@@ -762,6 +762,18 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 - **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
 - **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
 
+## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
+
+O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.
+
+- **Coroa:** uns 13 m, aro rompido, uma ponta caída, uma sem a parte de cima e duas tortas; cravada numa cratera em brasa.
+- **Fogo:** línguas em pé a distâncias diferentes (`blaze.gdshader`), fagulhas e fumaça (`LobbyCourt`).
+- **Créditos do Tripo (uma geração por peça; teto de 280, estimativa de 40 cada, o Tripo não mostra o saldo):**
+
+| Peça | Data | Estimativa |
+|---|---|---|
+| Coroa partida (`court_crown_v1`) | 28/12/2026 | 40 |
+
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
 
 - **Caminho:** menu → classe → aparência (só o Guerreiro) → nasce na praça → portal → caçada → praça. "Continuar" também entra pela praça. O save não mudou de formato: os antigos abrem.

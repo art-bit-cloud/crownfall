@@ -135,7 +135,7 @@ def tripo(name, build):
     apply(o)
     # they look to +X: the front goes to -Y
     o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
-    export(name, build(o), 2048)
+    export(name, build(o), 4096 if name == "court_crown" else 2048)
 
 
 def split(o, cuts):
@@ -349,11 +349,136 @@ def crown(o):
     return [o]
 
 
+def around(o):
+    """Angle (degrees), distance and height of every vertex around the middle of a ring."""
+    points = np.empty(len(o.data.vertices) * 3, np.float64)
+    o.data.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3)
+    points[:, 2] -= points[:, 2].min()
+    band = points[(points[:, 2] < 0.25) & (points[:, 2] > 0.02)]
+    middle = np.array([np.percentile(band[:, 0], [1, 99]).mean(), np.percentile(band[:, 1], [1, 99]).mean(), 0.0])
+    return points - middle
+
+
+def tear(o, goes, dark):
+    """Takes away the faces chosen by goes(center) and closes the holes with the darkest metal of the image."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    before = {e for e in bm.edges if e.is_boundary}
+    bmesh.ops.delete(bm, geom=[q for q in bm.faces if goes(q.calc_center_median())], context="FACES")
+    made = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary and e not in before], sides=0)["faces"]
+    made = bmesh.ops.triangulate(bm, faces=made)["faces"]
+    uv = bm.loops.layers.uv.active
+    for q in made:
+        q.smooth = False
+        for loop in q.loops:
+            loop[uv].uv = (dark[0] + loop.vert.co.x * 0.004, dark[1] + loop.vert.co.y * 0.004)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def court_crown(o):
+    """The great crown of the court. One spire is snapped and lies apart (b), another lost its point, two are bent, and the ends of the ring opened."""
+    from mathutils import noise
+    pick([o])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.00002)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    p = around(o)
+    o.data.vertices.foreach_set("co", p.ravel())
+    o.data.update()
+    # the UV of the blackest place among some of the spires, for what is torn
+    layer = o.data.uv_layers.active.data
+    image = next(i for i in bpy.data.images if i.name.startswith("Color"))
+    pixels = np.empty(image.size[0] * image.size[1] * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(image.size[1], image.size[0], 4)[:, :, :3].sum(2)
+
+    def light(uv):
+        x, y = int(uv[0] * image.size[0]), int(uv[1] * image.size[1])
+        return pixels[max(y - 40, 0):y + 40, max(x - 40, 0):x + 40].max()
+
+    places = [tuple(layer[q.loop_start].uv) for q in list(o.data.polygons)[::400] if 0.4 < q.center.z < 0.6]
+    dark = min(places, key=light)
+
+    def at(c):
+        return math.degrees(math.atan2(c.y, c.x)) % 360, math.hypot(c.x, c.y)
+
+    def rough(c):
+        return 0.045 * noise.noise(c * 38.0) + 0.02 * noise.noise(c * 90.0)
+
+    def snapped(c, spire, high):
+        return abs((at(c)[0] - spire + 180) % 360 - 180) < 14 and c.z > high + rough(c) and at(c)[1] > 0.30
+
+    fallen = o.copy()
+    fallen.data = o.data.copy()
+    bpy.context.collection.objects.link(fallen)
+    tear(fallen, lambda c: not snapped(c, 230, 0.44), dark)
+    # and without the point that grew out of the side of the band
+    tear(o, lambda c: snapped(c, 230, 0.44) or snapped(c, 131, 0.60) or (at(c)[1] > 0.405 and c.z < 0.27), dark)
+    n = len(o.data.vertices)
+    p = np.empty(n * 3, np.float64)
+    o.data.vertices.foreach_get("co", p)
+    p = p.reshape(-1, 3)
+    angle = np.degrees(np.arctan2(p[:, 1], p[:, 0])) % 360
+
+    def bend(spire, foot, top, out, side):
+        """Bends a spire at one place, between foot and top: out and side are the degrees of what is over it."""
+        near = np.abs((angle - spire + 180) % 360 - 180) < 17
+        share = np.clip((p[:, 2] - foot) / (top - foot), 0.0, 1.0) * near
+        way = np.array([math.cos(math.radians(spire)), math.sin(math.radians(spire)), 0.0])
+        cross = np.array([-way[1], way[0], 0.0])
+        high = np.maximum(p[:, 2] - foot, 0.0)
+        for direction, degrees in ((way, out), (cross, side)):
+            turn = math.radians(degrees) * (share * share * (3.0 - 2.0 * share))
+            p[:] += np.outer(high * np.sin(turn), direction) - np.outer(high * (1.0 - np.cos(turn)), (0, 0, 1))
+
+    bend(341, 0.49, 0.57, 52, -24)
+    bend(49, 0.55, 0.62, -14, 58)
+    bend(88, 0.30, 0.50, 7, -6)
+    bend(180, 0.30, 0.45, 13, 5)
+    # The fall opened the ring at the front: one end went out and down, the other was pushed in and up.
+    away = (angle - 270 + 180) % 360 - 180
+    for sign, out, up, reach in ((1.0, 0.150, -0.055, 85.0), (-1.0, -0.055, 0.060, 60.0)):
+        share = np.where(away * sign >= 0, np.clip(1.0 - np.abs(away) / reach, 0.0, 1.0), 0.0) ** 1.7
+        r = np.hypot(p[:, 0], p[:, 1])
+        p[:, 0] += p[:, 0] / r * out * share
+        p[:, 1] += p[:, 1] / r * out * share
+        p[:, 2] += up * share
+    # dents
+    r = np.hypot(p[:, 0], p[:, 1])
+    for where, high, deep in ((205, 0.14, 0.035), (20, 0.20, 0.04), (110, 0.10, 0.03)):
+        push = deep * np.exp(-(((angle - where + 180) % 360 - 180) / 11.0) ** 2 - ((p[:, 2] - high) / 0.11) ** 2)
+        p[:, 0] -= p[:, 0] / r * push
+        p[:, 1] -= p[:, 1] / r * push
+    size = 16.6
+    o.data.vertices.foreach_set("co", (p * size).ravel())
+    o.data.update()
+    # The snapped spire lies along X, on its side.
+    q = np.empty(len(fallen.data.vertices) * 3, np.float64)
+    fallen.data.vertices.foreach_get("co", q)
+    q = q.reshape(-1, 3)
+    q -= q.mean(0)
+    axes = np.linalg.svd(q[::7], full_matrices=False)[2]
+    if np.linalg.det(axes) < 0:
+        axes[2] *= -1
+    q = q @ axes.T
+    fallen.data.vertices.foreach_set("co", (q * size).ravel())
+    fallen.data.update()
+    ground(fallen)
+    lighten(o, 120000)
+    lighten(fallen, 14000)
+    o.name, fallen.name = "a", "b"
+    return [o, fallen]
+
+
 GRAVE_CUTS = [-0.25, -0.108, -0.04, 0.128, 0.298]
 COLOSSUS_CUTS = [-0.13, 0.215]
 TRIPO_PIECES = {
     "arch": whole(16000, 2, 6.4, 0.1), "mausoleum": whole(20000, 2, 9.0, 0.05), "throne": whole(24000, 0, 7.6, 0.02),
-    "graves": graves, "colossus": colossus, "lobby_crown": crown,
+    "graves": graves, "colossus": colossus, "lobby_crown": crown, "court_crown": court_crown,
     "lobby_merchant": whole(45000, 0, 5.0), "lobby_forge": whole(45000, 0, 6.0), "lobby_board": whole(30000, 0, 4.0), "lobby_portal": whole(50000, 0, 9.0),
 }
 

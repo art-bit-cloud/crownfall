@@ -2,12 +2,14 @@ extends SceneTree
 ## Builds the two sketches of the new square, only with pieces that the game already has and provisional stone.
 ## Usage: godot --headless --path . -s res://tools/build_sketches.gd
 
-const OUT: String = "res://assets/map/sketch/"
 const MESHES: String = "res://assets/map/meshes/"
 const OWN: String = "res://assets/map/lobby/"
 const FIRE_LIGHT: Color = Color(1.0, 0.56, 0.25)
 const COLUMN: float = 0.5
 
+## Where the meshes of this drawing go.
+var _out: String = "res://assets/map/sketch/"
+var _script: String = "res://scenes/areas/lobby_sketch.gd"
 var _root: Node3D
 var _title: String
 var _pieces: Node3D
@@ -27,7 +29,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	DirAccess.make_dir_recursive_absolute(OUT)
+	DirAccess.make_dir_recursive_absolute(_out)
 	_noise.seed = 7
 	_noise.frequency = 0.09
 	_sheets = {
@@ -35,9 +37,13 @@ func _run() -> void:
 		"trim": _stone("rock_wall_08", 0.55, Vector3(0.80, 0.79, 0.80), 0.20, 0.45),
 		"flag": _stone("brown_mud_02", 0.34, Vector3(0.62, 0.64, 0.70), 0.30, 0.7),
 	}
+	_build()
+	quit()
+
+
+func _build() -> void:
 	_cathedral()
 	_courtyard()
-	quit()
 
 
 # --- what both share ---
@@ -58,7 +64,7 @@ func _open(title: String, born: Vector3) -> void:
 	_laid.clear()
 	_root = Node3D.new()
 	_root.name = "Lobby"
-	_root.set_script(load("res://scenes/areas/lobby_sketch.gd"))
+	_root.set_script(load(_script))
 	_root.set("born", born)
 	_pieces = _add(Node3D.new(), "Pieces")
 	_solids = _add(StaticBody3D.new(), "Solids")
@@ -79,7 +85,7 @@ func _close() -> void:
 		if mesh.get_surface_count() == 0:
 			continue
 		mesh.surface_set_material(0, _sheets[key])
-		var path: String = OUT + "%s_%s.res" % [_title, key]
+		var path: String = _out + "%s_%s.res" % [_title, key]
 		ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 		mesh.take_over_path(path)
 		(_add(MeshInstance3D.new(), key.capitalize()) as MeshInstance3D).mesh = mesh
@@ -106,8 +112,8 @@ func _sky(to_moon: Vector3, haze: Color, near: float, far: float, power: float) 
 	air.ambient_light_color = Color(0.42, 0.47, 0.62)
 	air.ambient_light_energy = 0.95
 	air.volumetric_fog_density = 0.0075
-	ResourceSaver.save(air, OUT + _title + "_air.tres")
-	air.take_over_path(OUT + _title + "_air.tres")
+	ResourceSaver.save(air, _out + _title + "_air.tres")
+	air.take_over_path(_out + _title + "_air.tres")
 	world.environment = air
 	var finish: Node3D = _add(Node3D.new(), "Finish")
 	finish.set_script(load("res://scenes/areas/night_finish.gd"))
@@ -505,7 +511,7 @@ func _carpet(from: float, to: float, stairs: Dictionary, crater: Vector3) -> voi
 	sheet_of.set_shader_parameter("map_a", load("res://assets/textures/map/carpet_a.png"))
 	sheet_of.set_shader_parameter("map_b", load("res://assets/textures/map/carpet_b.png"))
 	mesh.surface_set_material(0, sheet_of)
-	var path: String = OUT + _title + "_carpet.res"
+	var path: String = _out + _title + "_carpet.res"
 	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 	mesh.take_over_path(path)
 	(_add(MeshInstance3D.new(), "Carpet") as MeshInstance3D).mesh = mesh

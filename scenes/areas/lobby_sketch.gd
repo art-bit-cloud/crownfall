@@ -6,6 +6,7 @@ extends Lobby
 const SKETCHES: Dictionary[String, String] = {
 	"cathedral": "res://scenes/areas/lobby_cathedral.tscn",
 	"courtyard": "res://scenes/areas/lobby_courtyard.tscn",
+	"court": "res://scenes/areas/lobby_court.tscn",
 }
 const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vector3(1.9, 0.0, 0.4), Vector3(-3.8, 0.0, 1.0), Vector3(3.8, 0.0, 1.0)]
 
@@ -38,6 +39,19 @@ func _ready() -> void:
 		_flames.append(node as OmniLight3D)
 		_power.append((node as OmniLight3D).light_energy)
 	var heart: Node3D = $Heart
+	_feed(heart)
+	Sounds.add_loop(heart, &"fire_loop", 1.0, 30.0)
+	for fire: Node in get_tree().get_nodes_in_group(&"fires"):
+		if is_ancestor_of(fire):
+			Sounds.add_loop(fire as Node3D, &"fire_loop", 1.2, 9.0)
+	_make_mirror()
+	($Mirror as Node3D).position = stands[&"mirror"] - spot_view(&"mirror") * 1.9
+	($Mirror as Node3D).rotation_degrees.y = turns[&"mirror"]
+	_close_pieces()
+
+
+## The fire of the crown.
+func _feed(heart: Node3D) -> void:
 	_burn(heart, 70, 1.3, 3.6, 2.6, crown_radius)
 	_burn(heart, 46, 1.5, 6.0, 5.2, crown_radius * 0.45)
 	var sparks: CPUParticles3D = Vfx.flames(90, 5.0, 0.13, 3.6)
@@ -49,14 +63,6 @@ func _ready() -> void:
 	smoke.position.y = 8.0
 	smoke.gravity = Vector3(0.3, 1.0, 0.0)
 	heart.add_child(smoke)
-	Sounds.add_loop(heart, &"fire_loop", 1.0, 30.0)
-	for fire: Node in get_tree().get_nodes_in_group(&"fires"):
-		if is_ancestor_of(fire):
-			Sounds.add_loop(fire as Node3D, &"fire_loop", 1.2, 9.0)
-	_make_mirror()
-	($Mirror as Node3D).position = stands[&"mirror"] - spot_view(&"mirror") * 1.9
-	($Mirror as Node3D).rotation_degrees.y = turns[&"mirror"]
-	_close_pieces()
 
 
 func settle() -> void:
