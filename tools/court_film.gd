@@ -23,7 +23,7 @@ func _run() -> void:
 		await _bench()
 		get_tree().quit()
 		return
-	print("SQUARE begins at frame %d" % Engine.get_process_frames())
+	print("SQUARE begins at frame %d" % Engine.get_frames_drawn())
 	await _wait(1.6)
 	await _walk([Vector3(0.5, 0, 15.0), Vector3(-1.0, 0, 11.6), Vector3(-10.0, 0, 11.6), Vector3(-19.5, 0, 11.0)])
 	await _look(Vector3(-28.0, 0.0, 11.0), 1.3)

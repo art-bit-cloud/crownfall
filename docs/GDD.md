@@ -776,7 +776,11 @@ O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos queb
 | Parede com janela gótica (`court_wall_v1`) | 28/12/2026 | 40 |
 | Pilar com capitel | 28/12/2026 | recusado: saldo esgotado, nada gasto |
 
-O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilar recortado da parede, arcos de pedra montados por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
+Como ficou: nasce-se num patamar três metros acima do pátio, e o tapete desce a escada, passa queimado junto da cratera e sobe até o portal, no terraço ao pé do castelo. À esquerda ficam a forja, o espelho e uma arcada desabada; à direita, o mercador, o quadro e um memorial ao rei que caiu. Cada loja tem luz própria. As arcadas têm um degrau com rampa: o herói não sobe 40 cm sozinho. Fora dos muros só há silhuetas, sem luz nem névoa, para que o fundo nunca fique mais claro que a noite.
+
+Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. Abre com `-- --square=court`; sem isso o jogo segue com a praça de sempre.
+
+O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos montados pedra por pedra por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
 
 ## Praça da Coroa: o lobby (27/12/2026, pedido do dono)
 

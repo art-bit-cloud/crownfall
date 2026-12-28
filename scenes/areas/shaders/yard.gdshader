@@ -66,7 +66,7 @@ void fragment() {
 		}
 	}
 	float cover = max(moss * smoothstep(0.55, 0.95, n.y + (a.a - 0.5) * 0.4) * large, there.y * smoothstep(0.30, 0.62, a.a * 0.45 + ragged * 0.75) * 0.9);
-	albedo = mix(albedo, vec3(0.085, 0.105, 0.060) * (0.4 + grey * 1.6), cover);
+	albedo = mix(albedo, vec3(0.055, 0.064, 0.040) * (0.25 + grey * 2.6), cover * 0.85);
 	float split = 0.0;
 	if (there.w > 0.0) {
 		split = there.w * (1.0 - smoothstep(0.012, 0.045, cracks(own.xz * 1.15)));

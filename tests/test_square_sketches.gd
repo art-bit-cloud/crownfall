@@ -111,7 +111,7 @@ func test_the_steps_of_the_court_do_not_stop_anybody() -> void:
 	var main: Main = await _open_game()
 	main._begin_new(Session.CLASSES[0])
 	await _until(_in_square.bind(main))
-	for road: Array in [[Vector3(-1.5, 3, 24), Vector3(-1.5, 0, 13.5)], [Vector3(9, 3, 24), Vector3(9, 0, 12)], [Vector3(4, 8, -28), Vector3(4, 0, -5)], [Vector3(13, 0, -5), Vector3(13, 8, -28)]] as Array[Array]:
+	for road: Array in [[Vector3(-1.5, 3, 24), Vector3(-1.5, 0, 13.5)], [Vector3(9, 3, 24), Vector3(9, 0, 12)], [Vector3(4, 8, -28), Vector3(4, 0, -5)], [Vector3(13, 0, -5), Vector3(13, 8, -28)]] as Array[Array] + _to_the_shops(main.square):
 		main.player.global_position = main.square.to_global((road[0] as Vector3) + Vector3.UP * 0.2)
 		main.player.reset_physics_interpolation()
 		await wait_ticks(20)
@@ -134,3 +134,13 @@ func test_the_steps_of_the_court_do_not_stop_anybody() -> void:
 	await _close(main)
 	LobbySketch.wanted = ""
 	_finish()
+
+
+## From the middle of the court to each keeper, up the step of the arcade.
+func _to_the_shops(square: LobbySketch) -> Array[Array]:
+	var roads: Array[Array] = []
+	for id: StringName in [&"forge", &"mirror", &"merchant", &"board"] as Array[StringName]:
+		var place: Vector3 = square.stands[id]
+		var start: Vector3 = place + square.to_local(square.global_position + square.spot_view(id)) * 5.0
+		roads.append([Vector3(start.x, 0.0, start.z), place])
+	return roads

@@ -260,6 +260,9 @@ func _dress() -> void:
 	_brazier(Vector3(-6.5, 8.0, -33.0), 1.3, 3.0)
 	for side: float in [-1.0, 1.0]:
 		_lantern(Vector3(3.0 + side * 3.6, 3.0, 32.6), 1.7, 1.6)
+	# Fire where the west side was too dark to walk.
+	_brazier(Vector3(-21.6, 0.0, 14.5), 1.15, 3.4)
+	_brazier(Vector3(-20.4, 0.0, -8.0), 1.15, 3.0)
 	# Weeds at the foot of the walls.
 	for spot: Array in [[Vector3(-8.6, 0.0, 17.5), 1.6, 9], [Vector3(14.6, 0.0, 17.6), 1.4, 7], [Vector3(-21.8, 0.0, 14.6), 1.0, 5], [Vector3(-16.0, 0.0, -9.2), 2.4, 9], [Vector3(16.6, 0.0, -8.8), 0.9, 5], [Vector3(-8.7, 3.0, 33.4), 1.2, 7], [Vector3(14.8, 3.0, 33.2), 1.2, 7], [Vector3(-21.0, 8.0, -36.0), 3.0, 9], [Vector3(17.3, 8.0, -37.0), 1.4, 6]]:
 		for i: int in spot[2] as int:
@@ -427,7 +430,12 @@ func _court() -> void:
 		var back: float = front + side * 7.0
 		_bays(Vector2(back, 16.0), Vector2(back, -10.0), 0.4, "aba" if side < 0.0 else "aab", side > 0.0)
 		_flags(Rect2(minf(front, back), -10.0, 7.0, 26.0), 0.4, Vector3.ZERO, 1.3)
-		_block(Vector3(front - side * 0.2, 0.1, 3.0), Vector3(1.6, 0.6, 26.0), 0.0, _floor)
+		# One low step in front, and a ramp over both for the feet.
+		for i: int in 17:
+			var long: float = 26.0 / 17.0
+			_at_box("flag", Vector3(front - side * 0.42, 0.05, -10.0 + long * (i + 0.5)), Vector3(0.86, 0.32 + _chance.randf_range(-0.02, 0.01), long - 0.04), _chance.randf_range(0.6, 1.0))
+		var slope: float = atan2(0.4, 1.5)
+		_block(Vector3(front - side * 0.75, 0.2, 3.0) - Vector3(-side * sin(slope), cos(slope), 0.0) * 0.5, Vector3(26.0, 1.0, 1.56), -90.0 * side, _floor, slope)
 		# The arcade: some of it stands, the rest is on the ground.
 		for at: float in [11.6, 3.0, -5.6]:
 			var piece: Vector2 = {11.6: Vector2(0.0, 1.0), 3.0: Vector2(0.0, 1.0) if side > 0.0 else Vector2(0.0, 0.36), -5.6: Vector2(0.62, 1.0) if side > 0.0 else Vector2(0.0, 1.0)}[at]
@@ -461,6 +469,8 @@ func _court() -> void:
 		_block(Vector3(x, 3.0, -6.9), Vector3(1.8, 6.0, 1.8))
 		_brazier(Vector3(STAIR + side * 5.4, 4.0, -17.6), 1.2, 2.6)
 		_brazier(Vector3(STAIR + side * 7.4, 8.0, -28.0), 1.4, 3.0)
+	# what holds the terrace beside the stairs
+	_masonry(Vector2(1.0, -11.4), Vector2(1.0, -26.0), 0.0, 8.0, 0.7, NAN, 0.0, false)
 	_masonry(Vector2(STAIR + 8.3, -10.0), Vector2(STAIR + 8.3, -26.0), 0.0, 4.6, 1.0, 8.0, 0.0, false)
 	_bays(Vector2(STAIR + 8.6, -10.0), Vector2(STAIR + 8.6, -26.4), 4.2, "ab")
 	_portal(Vector3(STAIR, 8.0, -33.5), 1.2)
@@ -494,5 +504,5 @@ func _court() -> void:
 	_flat_rows(rows, -25.58, -30.4, 8.0)
 	_cloth(rows, Vector3(-8.0, 0.0, 11.5), [[Vector2(1.2, 12.6), Vector2(3.0, 12.0), 0.17], [Vector2(5.0, 23.4), Vector2(3.8, 23.7), 0.14]], [29.0, 24.6, 13.4, 9.8, -3.4, -16.6, -27.8], [])
 	_root.set("views", [["general", Vector3(15.0, 17.0, 30.0), Vector3(-2.0, 3.0, -12.0)], ["above", Vector3(-2.0, 74.0, 26.0), Vector3(-2.0, 0.0, -9.0)],
-		["shops", Vector3(4.0, 3.2, 8.0), Vector3(22.0, 3.0, 6.6)], ["shops_b", Vector3(-13.0, 3.0, 14.0), Vector3(-28.0, 2.8, 6.0)], ["crown", Vector3(4.5, 3.4, 15.0), Vector3(-7.0, 3.4, 1.0)], ["crown_near", Vector3(2.2, 2.2, 14.0), Vector3(-3.4, 1.2, 7.0)], ["crown_gap", Vector3(-19.0, 2.4, 8.5), Vector3(-8.0, 3.0, 0.0)], ["castle", Vector3(-3.0, 4.0, 13.5), Vector3(6.0, 14.0, -40.0)], ["mirror", Vector3(-22.0, 2.4, 3.6), Vector3(-29.0, 1.8, 2.6)], ["ruin", Vector3(-17.5, 2.4, -2.0), Vector3(-28.0, 2.2, -6.5)], ["shrine", Vector3(14.5, 2.4, -4.0), Vector3(24.0, 2.0, -5.8)], ["merchant", Vector3(16.5, 2.4, 11.0), Vector3(24.0, 1.8, 10.5)], ["terrace", Vector3(4.0, 10.2, -24.0), Vector3(-22.0, 9.0, -30.0)], ["terrace_east", Vector3(4.0, 10.2, -30.0), Vector3(24.0, 10.0, -22.0)], ["down", Vector3(8.5, 11.0, -29.0), Vector3(0.0, 2.0, 12.0)], ["landing", Vector3(2.0, 5.4, 22.0), Vector3(6.0, 5.4, 35.0)], ["back", Vector3(4.0, 13.0, -14.0), Vector3(-2.0, 2.0, 10.0)]] as Array[Array])
+		["shops", Vector3(4.0, 3.2, 8.0), Vector3(22.0, 3.0, 6.6)], ["shops_b", Vector3(-13.0, 3.0, 14.0), Vector3(-28.0, 2.8, 6.0)], ["crown", Vector3(4.5, 3.4, 15.0), Vector3(-7.0, 3.4, 1.0)], ["crown_near", Vector3(2.2, 2.2, 14.0), Vector3(-3.4, 1.2, 7.0)], ["crown_gap", Vector3(-19.0, 2.4, 8.5), Vector3(-8.0, 3.0, 0.0)], ["castle", Vector3(-3.0, 4.0, 13.5), Vector3(6.0, 14.0, -40.0)], ["mirror", Vector3(-22.0, 2.4, 3.6), Vector3(-29.0, 1.8, 2.6)], ["ruin", Vector3(-17.5, 2.4, -2.0), Vector3(-28.0, 2.2, -6.5)], ["shrine", Vector3(14.5, 2.4, -4.0), Vector3(24.0, 2.0, -5.8)], ["merchant", Vector3(16.5, 2.4, 11.0), Vector3(24.0, 1.8, 10.5)], ["terrace", Vector3(4.0, 10.2, -24.0), Vector3(-22.0, 9.0, -30.0)], ["terrace_east", Vector3(4.0, 10.2, -30.0), Vector3(24.0, 10.0, -22.0)], ["stairs", Vector3(12.0, 6.6, -14.8), Vector3(0.0, 6.0, -19.0)], ["down", Vector3(8.5, 11.0, -29.0), Vector3(0.0, 2.0, 12.0)], ["landing", Vector3(2.0, 5.4, 22.0), Vector3(6.0, 5.4, 35.0)], ["back", Vector3(4.0, 13.0, -14.0), Vector3(-2.0, 2.0, 10.0)]] as Array[Array])
 	_close()
