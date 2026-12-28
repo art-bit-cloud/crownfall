@@ -10,7 +10,7 @@ script = ExtResource("2")
 part = &"Right"
 bone = &"grip_r"
 rest_bone = &"spine"
-rest_grip = Vector3(-0.14, 0.98, 0.27)
+rest_grip = Vector3(-0.25, 0.694, 0.27)
 rest_way = Vector3(0.36, 0.93, 0)
 rest_edge = Vector3(-0.93, 0.36, 0)
 

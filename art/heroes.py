@@ -742,50 +742,27 @@ def reaper(mm):
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
     fight = lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.25)
 
-    # The guard holds the scythe in one hand, the blows in two: "shaft" is how much of the free hand is on it.
-    free = {bone: plain[bone] for bone in ("arm_l", "fore_l", "hand_l")}
-
-    def blow(name, keys, feet, **more):
-        told = {}
-        for frame, pose in keys.items():
-            told[frame] = {**free, "shaft": (0.0, 0, 0), **pose}
-            if "blade" in pose:
-                told[frame].update({"blade_r": told[frame].pop("blade"), "shaft": pose.get("shaft", (1.0, 0, 0))})
-        act(mover, name, told, feet, **more)
-    takes = {name: library.fit(take, mover) for name, take in library.read("blows", BODIES["algoz"]["height"]).items()}
     right, left = (0.235, -0.170, -34, 0, 22), (-0.205, 0.190, 12, 0, 14)
-
-    # The swing of a golfer, laid flat: the hips turn a hundred degrees, the chest comes after them and the scythe last.
-    wind = {5: (430, -6, -4, 0.06), 10: (446, -26, 2, 0.10), 12: (480, -44, -8, 0.13), 14: (498, -30, -22, 0.16), 16: (512, 0, -28, 0.18), 19: (530, 18, -26, 0.17), 25: (556, 20, -18, 0.13)}
-    way = {5: (-72, 0.40, 1.10, -156, 6, 78), 10: (-84, 0.42, 1.24, -170, 10, 84), 12: (-62, 0.48, 1.22, -132, 6, 88), 14: (-22, 0.54, 1.12, -48, 0, 90),
-           16: (16, 0.54, 1.02, 38, -4, 90), 19: (48, 0.44, 1.04, 104, 0, 88), 25: (58, 0.40, 1.10, 130, 3, 84)}
-    # to the other side the hand that is ahead on the shaft has less room
-    cut = {5: (56, 0.38, 1.12, 146, 5, 0), 10: (54, 0.35, 1.20, 162, 9, -84), 12: (42, 0.40, 1.20, 122, 6, -88), 14: (12, 0.50, 1.12, 40, 1, -90),
-           16: (-24, 0.54, 1.02, -44, -4, -90), 19: (-60, 0.48, 1.04, -112, 0, -88), 25: (-78, 0.40, 1.12, -148, 6, -80)}
-
-    def swing(side, path):
-        return {frame: {**pose, "blade": path[frame]} for frame, pose in struggle(takes["golf"], wind, 1.0, side).items()}
-    first, second = swing(1, way), swing(-1, cut)
-    # so far to the left the free hand lets go, and comes back to push
-    for frame, share in {5: 0.0, 10: 0.0, 12: 0.7}.items():
-        second[frame]["shaft"] = (share, 0, 0)
-    blow("attack_1", {0: rest, **first, 38: rest}, {
-        "r": [(0, *right, 0), (6, *right, 0), (13, 0.190, 0.520, -2, 0, 12, 0.10), (25, 0.190, 0.520, -2, 0, 14, 0), (37, right[0], right[1] + 0.40, *right[2:], 0.04), (38, right[0], right[1] + 0.40, *right[2:], 0)],
-        "l": [(0, *left, 0), (12, *left, 0), (18, -0.215, 0.150, 30, -18, 16, 0.02), (25, -0.215, 0.150, 32, -14, 18, 0), (35, left[0], left[1] + 0.40, *left[2:], 0.04), (38, left[0], left[1] + 0.40, *left[2:], 0)]}, advance=(0.4, 13))
-    blow("attack_2", {0: {**first[25]}, **second, 38: rest}, {
-        "r": [(0, 0.190, 0.120, -2, 0, 14, 0), (12, 0.190, 0.120, -10, 0, 14, 0), (18, 0.200, 0.120, -30, -18, 16, 0.02), (25, 0.200, 0.120, -32, -14, 18, 0), (36, right[0], right[1] + 0.40, *right[2:], 0.04), (38, right[0], right[1] + 0.40, *right[2:], 0)],
-        "l": [(0, -0.215, -0.250, 32, -14, 18, 0), (5, -0.215, -0.250, 32, -20, 18, 0), (13, -0.190, 0.560, 2, 0, 12, 0.10), (27, -0.190, 0.560, 4, 0, 14, 0), (34, left[0], left[1] + 0.40, *left[2:], 0.03), (38, left[0], left[1] + 0.40, *left[2:], 0)]}, advance=(0.4, 13))
+    # Two cuts at the height of the neck, there and back, of someone that swings a heavy hammer. The feet step while the game carries him.
+    reap = library.fit(next(iter(library.read("reap", BODIES["algoz"]["height"]).values())), mover)
+    first = library.strike(mover, "attack_1", reap, [(0, 196), (7, 212), (10, 222), (13, 238), (16, 251), (19, 260), (24, 265), (38, 268)],
+                           [(0, 40, -60, 0, 0), (4, 32, -95, 0, 0.1), (7, 26, -118, 0, 0.12), (10, 16, -108, 0, 0.12), (13, 2, -62, 0, 0.15), (15, -10, 0, 0, 0.25), (17, -14, 55, 0, 0.2), (20, -12, 102, 0, 0.1), (25, -4, 124, 0, 0), (38, 0, 128, 0, 0)],
+                           fight, (250, 0.0, 0.06), advance=(0.4, 13), wide=-1, steps={"l": (3, 12), "r": (15, 24)},
+                           weight=[(0, 0.02, 0), (8, 0.06, -4), (12, 0.12, 10), (16, 0.18, 24), (22, 0.18, 24), (28, 0.13, 14), (38, 0.02, 0)], drop=0.18)
+    second = library.strike(mover, "attack_2", reap, [(0, 264), (7, 268), (10, 276), (13, 289), (16, 302), (19, 313), (24, 322), (38, 326)],
+                            [(0, -2, 122, 0, 0.05), (7, 4, 130, 0, 0.1), (10, 2, 114, 0, 0.12), (13, -2, 62, 0, 0.15), (15, -5, 0, 0, 0.25), (17, -4, -55, 0, 0.2), (20, 2, -102, 0, 0.1), (25, 14, -112, 0, 0.1), (38, 20, -112, 0, 0.1)],
+                            fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, begin=first, wide=1, steps={"r": (3, 12), "l": (15, 24)},
+                            weight=[(0, 0.13, 14), (8, 0.14, 8), (12, 0.15, 14), (16, 0.17, 22), (22, 0.15, 18), (28, 0.10, 8), (38, 0.02, 0)])
     # The harvest: a long step with the scythe over the head and the whole body falls after the blade.
     scythe = library.fit(next(iter(library.read("scythe", BODIES["algoz"]["height"]).values())), mover)
     library.strike(mover, "attack_3", scythe, [(0, 586), (5, 597), (10, 610), (14, 625), (16, 638), (18, 648), (20, 654), (22, 658), (26, 661), (32, 663), (44, 664)],
                    [(0, 55, -20, 0, 0), (5, 78, 0, 0, 0), (10, 112, 0, 0, 0), (14, 142, 0, 0, 0), (16, 146, 0, 0, 0), (18, 112, 0, 0, 0.05), (19, 78, 0, 0, 0.15), (20, 42, 0, 0, 0.25), (21, 12, 0, 0, 0.25), (23, -4, 0, 0, 0.2),
                     (28, -3, 0, 0, 0.15), (44, 0, 0, 0, 0)],
-                   fight, (655, 0.0, 0.20), turn=-14.0)
-    # The storm: two turns with the scythe at the end of the arms.
-    out = {"blade": (-30, 0.50, 1.10, -78, -1, 90)}
-    real, monsters.act = monsters.act, lambda m, name, keys, feet, **more: blow(name, keys, feet, **more)
-    twirl(mover, rest, right, left, 50, out, lost=0.15, turns=2)
-    monsters.act = real
+                   fight, (655, 0.0, 0.20), turn=-14.0, begin=second)
+    # The storm: one whole turn on the feet with the scythe at the end of the arm.
+    library.strike(mover, "spin", scythe, [(0, 404), (7, 412), (12, 423), (17, 437), (22, 452), (27, 464), (32, 472), (38, 478), (50, 482)],
+                   [(0, 10, 0, 0, 0), (12, 0, 0, 0, 0.1), (24, -4, 0, 0, 0.1), (34, 6, 0, 0, 0), (50, 20, 0, 0, 0)],
+                   fight, (440, 0.0, 0.0), advance=(0.0, 1), enter=8, leave=33, gaze=0.0, wide=1, alone=True)
     motion.struck(mover, plain, right, left, act)
     sweep(mover, rest, right, left)
     return arm

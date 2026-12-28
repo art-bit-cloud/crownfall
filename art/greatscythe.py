@@ -11,7 +11,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 LENGTH = 2.20
 # all in the file of Tripo, that is one metre high
-GRIP = -0.17
+# near the end of the shaft: what is left behind the hands would go through the body when the arms stretch
+GRIP = -0.31
 NECK = 0.415
 OPENS = 26.0
 FACES = 14000
