@@ -287,6 +287,57 @@ def steps(mover, guard, loose, ready, relaxed, armed, armed_run):
     monsters.travel(mover, motion.RUN_FRAMES, motion.RUN_SPEED, motion.RUN, pump, "run_relax", 0.6)
 
 
+# movements of the library: the frame where the stride starts and between which lengths it repeats; the first and the last frame of a stand
+STRIDES = {"walk": (20, (60, 78)), "swagger": (76, (64, 80)), "run": (12, (34, 42)), "flee_01": (56, (36, 48))}
+STANDS = {"standing_relax": (40, 1040), "idle": (30, 240), "wait": (10, 350), "look_around": (20, 920)}
+
+
+def lively(mover, ready, relaxed, guard, walking=None, running=None, calm="standing_relax", alert="idle", walk="walk", stroll="walk", run="run", dash="run",
+           breath=1.0, steady=0.0, base=-0.016):
+    """Standing, walking and running from the library of Tripo, in the place of the ones made by hand. The arms that hold a weapon stay ours.
+    walk and run: with the weapon in the hand; stroll and dash: with it on the back or at the belt. steady: how much of the turning of the trunk
+    the weight of the weapon takes away. alert None: the guard stays as it was."""
+    # an action with the name of one that exists would come with another name
+    for name in ("relax", "walk", "walk_relax", "run", "run_relax") + (("idle",) if alert else ()):
+        bpy.data.actions.remove(bpy.data.actions[name])
+    takes = {name: library.fit(take, mover) for file in ("algoz", "classes") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
+    k = mover.size
+
+    def ground(stance):
+        return {s: (x * k, y * k, turn, out) for s, (x, y, turn, out) in stance[4].items()}
+
+    def around(stance):
+        hips, sway, trunk, look, feet = stance
+        turn = lambda *angles: motion.rot(*angles).to_quaternion()
+        return library.Stance(turn(trunk[0] * 0.2, trunk[1], trunk[2]), turn(*trunk[3:]), turn(*look[:3]), {}, Vector((hips[0], hips[1], -hips[2])) * k, {})
+
+    def held(share):
+        """The guard breathes."""
+        late, slow = motion.wave(share, 0.33, 2) * breath, motion.wave(share, 0.10) * breath
+        found = {}
+        for bone, value in guard.items():
+            if bone.startswith("blade"):
+                around_, far, high, yaw, pitch, roll = value
+                found[bone] = (around_, far, high + 0.007 * late, yaw + 0.8 * slow, pitch + 1.2 * late, roll)
+            else:
+                found[bone] = (value[0] + (1.6 * late if bone.startswith("fore") else 0.0), *value[1:])
+        return found
+    stood = library.still(mover, "relax", takes[calm], *STANDS[calm], ground(relaxed), base=(0, 0, base))
+    if alert:
+        fight = library.still(mover, "idle", takes[alert], *STANDS[alert], ground(ready), 30, around=around(ready), led=held)
+    for name, take, arms, still in (("walk", walk, walking, steady), ("walk_relax", stroll, None, 0.0)):
+        library.stride(mover, (name,), takes[take], *STRIDES[take], 55, motion.WALK_SPEED, 0.38, sink=0.022, led=arms, steady=still)
+    for name, take, arms, still in (("run", run, running, steady), ("run_relax", dash, None, 0.0)):
+        library.stride(mover, (name,), takes[take], *STRIDES[take], 31, motion.RUN_SPEED, 0.6, sink=0.02, led=arms, steady=still)
+    library.settle(mover, "draw", stood, 0, 9)
+    library.settle(mover, "sheathe", stood, 15)
+    library.settle(mover, "stop_relax", stood, 8)
+    if alert:
+        library.settle(mover, "draw", fight, 15)
+        library.settle(mover, "sheathe", fight, 0, 8)
+        library.settle(mover, "stop", fight, 13)
+
+
 def change(mover, name, frames, before, after, keys, feet):
     k = mover.size
 
@@ -658,6 +709,7 @@ def warrior(mm, arm, body, loose, reach, raised):
         "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03)],
         "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, (0.22, 4), 0.5)
     motion.brake(mover, "stop_relax", relaxed, motion.first(relaxed, loose, 1.3, 0.8), False)
+    lively(mover, ready, relaxed, guard, walking, running, alert=None, walk="swagger", steady=0.55)
     right, left = (0.200, -0.200, -34, 0, 22), (-0.185, 0.130, 8, 0, 12)
     # Down across the front from over the right shoulder. The hips open first, the arms are straight when the steel arrives
     # and stay straight while its weight pulls the body to the left.

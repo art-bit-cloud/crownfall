@@ -17,7 +17,7 @@ SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tripo")
 SAME = {"hips": "Pelvis", "spine": "Spine02", "head": "Head", "arm_r": "R_Upperarm", "fore_r": "R_Forearm", "hand_r": "R_Hand", "foot_r": "R_Foot",
         "arm_l": "L_Upperarm", "fore_l": "L_Forearm", "hand_l": "L_Hand", "foot_l": "L_Foot"}
 PLACES = {"hips": "Pelvis", "foot_r": "R_Foot", "foot_l": "L_Foot", "toe_r": "R_ToeBase", "toe_l": "L_ToeBase", "knee_r": "R_Calf", "knee_l": "L_Calf", "hip_r": "R_Thigh", "hip_l": "L_Thigh",
-          "elbow_r": "R_Forearm", "elbow_l": "L_Forearm", "hand_r": "R_Hand", "hand_l": "L_Hand"}
+          "elbow_r": "R_Forearm", "elbow_l": "L_Forearm", "hand_r": "R_Hand", "hand_l": "L_Hand", "shoulder_r": "R_Upperarm", "shoulder_l": "L_Upperarm"}
 
 
 class Take:
@@ -87,6 +87,28 @@ def read(name, height):
     return takes
 
 
+def fit(take, mover):
+    """The same movement for another body. The turns count from a rest pose, so the arms, that each body has open in its own way, first go to
+    where they were there. The places grow with the legs, and the feet keep the width that they had there."""
+    at, rest = mover.at, take.rest
+    k = ((at["leg_r"] - at["shin_r"]).length + (at["shin_r"] - at["foot_r"]).length) / ((rest["hip_r"] - rest["knee_r"]).length + (rest["knee_r"] - rest["foot_r"]).length)
+    turns = {n: take.turns[n] for n in ("hips", "spine", "head", "foot_r", "foot_l")}
+    for s in "rl":
+        for bone, end, a, b in (("arm_", "fore_", "shoulder_", "elbow_"), ("fore_", "hand_", "elbow_", "hand_")):
+            opened = (at[end + s] - at[bone + s]).rotation_difference(rest[b + s] - rest[a + s])
+            turns[bone + s] = [q @ opened for q in take.turns[bone + s]]
+            for before, after in zip(turns[bone + s], turns[bone + s][1:]):
+                if before.dot(after) < 0:
+                    after.negate()
+    centre = at["hips"].y - rest["hips"].y * k
+    places, still = {}, {}
+    for n, track in take.places.items():
+        high = at[n].z - rest[n].z * k if n in at else 0.0
+        places[n] = [Vector((p.x * k, p.y * k + centre, p.z * k + high)) for p in track]
+        still[n] = at[n].copy() if n in ("hips", "foot_r", "foot_l") else rest[n] * k
+    return Take(take.frames, turns, places, still)
+
+
 class Stance:
     """One moment, in the terms of Mover.pose(). Feet: {side: (ankle, turn)}."""
 
@@ -117,25 +139,29 @@ def moment(take, at, speed=0.0, middle=0.0):
     """speed: metres in a frame that the body travels there, which here stay out."""
     here = Vector((middle, speed * at, 0))
     # a leg of our skeleton begins a little higher: what counts is how far the ankle went from where it rests
-    limbs = {n: take.turn(n, at) for n in SAME if n.startswith(("arm", "fore"))}
-    for s in "rl":
+    limbs = {n: take.turn(n, at) for n in take.turns if n.startswith(("arm", "fore"))}
+    for s in "rl" if "hand_r" in take.turns else "":
         limbs["hand_" + s] = wrist(limbs["fore_" + s], take.turn("hand_" + s, at), (take.rest["hand_" + s] - take.rest["elbow_" + s]).normalized())
     return Stance(take.turn("hips", at), take.turn("spine", at), take.turn("head", at), limbs,
                   take.place("hips", at) - take.rest["hips"] - here,
                   {s: (take.place("foot_" + s, at) - take.rest["foot_" + s] - here, take.turn("foot_" + s, at)) for s in "rl"})
 
 
-def apply(mover, stance, feet, knees, free=1.0):
-    """The local turns of every bone. feet: {side: (ankle in the model, turn)}."""
+def apply(mover, stance, feet, knees, led=None):
+    """The local turns of every bone. feet: {side: (ankle in the model, turn)}. led: arms that do not follow the movement, as Mover.pose() takes
+    them, because they hold a weapon."""
     hips, chest, head = stance.hips.to_matrix(), stance.chest.to_matrix(), stance.head.to_matrix()
     degrees = lambda m: tuple(math.degrees(a) for a in m.to_euler())
     straight = lambda n: motion.STRAIGHT.get(n, motion.IDENTITY)
     arms = {}
     for s in "rl":
-        arm, fore, hand = (stance.limbs[part + s].to_matrix() for part in ("arm_", "fore_", "hand_"))
+        arm, fore = (stance.limbs[part + s].to_matrix() for part in ("arm_", "fore_"))
         arms["arm_" + s] = degrees(chest.transposed() @ arm @ straight("arm_" + s).transposed())
         arms["fore_" + s] = degrees(straight("arm_" + s) @ arm.transposed() @ fore @ straight("fore_" + s).transposed())
-        arms["hand_" + s] = degrees(straight("fore_" + s) @ fore.transposed() @ hand @ straight("hand_" + s).transposed())
+        if "hand_" + s in stance.limbs:
+            hand = stance.limbs["hand_" + s].to_matrix()
+            arms["hand_" + s] = degrees(straight("fore_" + s) @ fore.transposed() @ hand @ straight("hand_" + s).transposed())
+    arms.update(led or {})
     base = mover.at["hips"] + stance.base
     return mover.pose(hips, base, chest, head, {s: (at, turn, knees[s]) for s, (at, turn) in feet.items()}, arms)
 
@@ -178,8 +204,10 @@ def edges(ankle, turn, high):
     return [ankle + turn @ Vector((0, y, -high)) for y in (motion.HEEL, motion.BALL)]
 
 
-def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sink=0.0):
-    """Walk or run in place, at `speed` metres in a second in `frames`. lands: share of the clip where the left foot touches the ground."""
+def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sink=0.0, led=None, steady=0.0):
+    """Walk or run in place, at `speed` metres in a second in `frames`. lands: share of the clip where the left foot touches the ground.
+    led: function of the share of the stride, 0 when the right foot touches the ground, to the arms that hold a weapon.
+    steady: how much of the turning of the trunk goes away."""
     period = period_of(take, *cycle, start)
     travel = (take.places["hips"][start + period] - take.places["hips"][start]).y / period
     middle = sum(take.places["hips"][f].x for f in range(start, start + period)) / period
@@ -193,6 +221,11 @@ def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sin
         if u > 1 - window:
             now = now.to(moment(take, start + (u - 1) * period, travel, middle), motion.ease(1 - window, 1, u))
         raw.append(now)
+    if steady:
+        usual = {n: mean([getattr(p, n) for p in raw]) for n in ("chest", "head")}
+        for p in raw:
+            for n, middle_turn in usual.items():
+                setattr(p, n, getattr(p, n).slerp(middle_turn, steady * (1.0 if n == "chest" else 0.5)))
     centre = sum(p.base.y for p in raw) / frames
     for p in raw:
         p.base = p.base - Vector((0, centre, sink))
@@ -240,13 +273,14 @@ def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sin
 
     def poses(share):
         i = round((share - lands + touch) % 1.0 * frames) % frames
-        return apply(mover, raw[i], {s: feet[s][i] for s in "rl"}, knees)
+        return apply(mover, raw[i], {s: feet[s][i] for s in "rl"}, knees, led((share - lands + 0.5) % 1.0) if led else None)
     for name in names:
         mover.bake(name, frames, poses)
 
 
-def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0)):
-    """Standing on feet that do not leave their place. feet: {side: (x, y, turn, knee out)}. Returns the first pose."""
+def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0), around=None, led=None):
+    """Standing on feet that do not leave their place. feet: {side: (x, y, turn, knee out)}. Returns the first pose.
+    around: the Stance that takes the place of the middle pose, so that only the life of the movement comes. led: function of the share to arms."""
     frames = last - first
     middle = sum((take.places["foot_r"][f] + take.places["foot_l"][f]).x for f in range(first, last)) / 2 / frames
     ours = (feet["r"][0] + feet["l"][0]) / 2
@@ -259,13 +293,33 @@ def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0)):
             now = now.to(moment(take, first + i - frames), motion.ease(frames - window, frames, i))
         now.base = now.base + Vector((ours - middle, 0, 0)) + Vector(base)
         return now
-    mover.bake(name, frames, lambda share: apply(mover, at(round(share * frames)), ground, knees))
-    return at(0), ground, knees
+    if around:
+        poses = [at(i) for i in range(frames)]
+        usual = {n: mean([getattr(p, n) for p in poses]).inverted() for n in ("hips", "chest", "head")}
+        centre = sum((p.base for p in poses), Vector()) / frames
+        plain = at
+
+        def at(i):
+            now = plain(i)
+            for n, back in usual.items():
+                setattr(now, n, getattr(now, n) @ back @ getattr(around, n))
+            now.base = now.base - centre + around.base
+            return now
+    arms = led or (lambda share: None)
+    mover.bake(name, frames, lambda share: apply(mover, at(round(share * frames)), ground, knees, arms(share)))
+    return at(0), ground, knees, arms(0.0)
+
+
+def mean(turns):
+    total = Quaternion((0, 0, 0, 0))
+    for q in turns:
+        total = total + (q if q.dot(turns[0]) >= 0 else -q)
+    return total.normalized()
 
 
 def between(mover, name, frames, before, after, steps):
     """From one way of standing to the other. steps: {side: (first, last frame in the air)}."""
-    (a, ground_a, knees_a), (b, ground_b, knees_b) = before, after
+    (a, ground_a, knees_a), (b, ground_b, knees_b) = before[:3], after[:3]
 
     def poses(frame):
         s = motion.ease(0, frames, frame)
@@ -282,17 +336,18 @@ def between(mover, name, frames, before, after, steps):
     mover.bake(name, frames, poses, False)
 
 
-def settle(mover, name, stood, since):
-    """The end of a clip made by hand goes to the first pose of a movement of the library, from the frame `since` on."""
+def settle(mover, name, stood, since, until=None):
+    """The end of a clip made by hand goes to the first pose of a movement of the library, from the frame `since` on.
+    With `until`, it is the beginning that comes from there, up to that frame."""
     arm = mover.arm
     action = bpy.data.actions[name]
     arm.animation_data.action = action
     arm.animation_data.action_slot = action.slots[0]
     last = round(action.frame_range[1])
     local, shift = apply(mover, *stood)
-    for frame in range(since, last + 1):
+    for frame in range(since, last + 1) if until is None else range(until):
         bpy.context.scene.frame_set(frame)
-        s = motion.ease(since, last, frame)
+        s = motion.ease(since, last, frame) if until is None else 1 - motion.ease(0, until, frame)
         for bone in arm.pose.bones:
             rest = bone.bone.matrix_local.to_3x3()
             goal = (rest.inverted() @ motion.straighten(bone.name, mover.parent[bone.name], local.get(bone.name, motion.IDENTITY)) @ rest).to_quaternion()
