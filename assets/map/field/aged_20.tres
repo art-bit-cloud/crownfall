@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_rhjrn"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_Color_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="2_h60me"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_2mubr"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_fcthc"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_NormalGL_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="5_2u4f6"]
-[ext_resource type="Texture2D" path="res://assets/models/map/arch_ORM_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="6_ciqe3"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_02_rock_face_02_diff_1k.jpg" id="2_h60me"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cut_stone_a.png" id="3_2mubr"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cut_stone_b.png" id="4_fcthc"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_02_rock_face_02_nor_gl_1k.jpg" id="5_2u4f6"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_02_rock_face_02_arm_1k.jpg" id="6_ciqe3"]
 
 [resource]
 render_priority = 0
@@ -15,16 +15,16 @@ shader_parameter/normal_map = ExtResource("5_2u4f6")
 shader_parameter/orm_map = ExtResource("6_ciqe3")
 shader_parameter/detail_a = ExtResource("3_2mubr")
 shader_parameter/detail_b = ExtResource("4_fcthc")
-shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.15
-shader_parameter/detail_color = 0.75
-shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.5
+shader_parameter/detail_mean = Vector4(0.124, 0.105, 0.085, 0.51)
+shader_parameter/detail_size = 0.9
+shader_parameter/detail_color = 0.55
+shader_parameter/detail_relief = 0.6
+shader_parameter/saturation = 0.16
 shader_parameter/tint = null
 shader_parameter/metal = 0.0
 shader_parameter/rust = null
-shader_parameter/moss = 0.55
-shader_parameter/mud = 0.9
+shader_parameter/moss = 0.4
+shader_parameter/mud = 0.7
 shader_parameter/blood = null
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null

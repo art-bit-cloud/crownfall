@@ -2,8 +2,8 @@
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_5ca2u"]
 [ext_resource type="Texture2D" path="res://assets/models/map/lobby_forge_Color_01a2b1bb-d4e1-7d14-a3fc-2a533df2dc43.jpg" id="2_gksmw"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_h0rod"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_a5nth"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cut_stone_a.png" id="3_h0rod"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cut_stone_b.png" id="4_a5nth"]
 [ext_resource type="Texture2D" path="res://assets/models/map/lobby_forge_NormalGL_01a2b1bb-d4e1-7d14-a3fc-2a533df2dc43.jpg" id="5_0ojlp"]
 [ext_resource type="Texture2D" path="res://assets/models/map/lobby_forge_ORM_01a2b1bb-d4e1-7d14-a3fc-2a533df2dc43.jpg" id="6_fc37c"]
 
@@ -15,10 +15,10 @@ shader_parameter/normal_map = ExtResource("5_0ojlp")
 shader_parameter/orm_map = ExtResource("6_fc37c")
 shader_parameter/detail_a = ExtResource("3_h0rod")
 shader_parameter/detail_b = ExtResource("4_a5nth")
-shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.15
-shader_parameter/detail_color = 0.75
-shader_parameter/detail_relief = 0.55
+shader_parameter/detail_mean = Vector4(0.124, 0.105, 0.085, 0.51)
+shader_parameter/detail_size = 0.75
+shader_parameter/detail_color = 0.9
+shader_parameter/detail_relief = 0.9
 shader_parameter/saturation = 0.3
 shader_parameter/tint = Vector3(0.86, 0.84, 0.84)
 shader_parameter/metal = 0.6

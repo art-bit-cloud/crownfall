@@ -12,14 +12,19 @@ const MASONRY: String = "res://assets/models/map/masonry.glb"
 const HALF: float = 64.0
 const STEP: float = 0.5
 const MASK: int = 512
+## People get no farther than this from the way (Battlefield.EDGE), so nothing behind it needs a body.
+const EDGE_REACH: float = 17.0
+## Side of the squares in which small things are drawn together.
+const CLUMP: float = 10.0
 const FIRE_LIGHT: Color = Color(1.0, 0.56, 0.24)
 ## Image, turns in a meter, share of its color and strength of its relief. All of them are already in the game (Poly Haven, CC0).
 const DETAILS: Dictionary[String, Array] = {
-	"stone": ["rock_wall_08", 1.15, 0.75, 0.55], "scan": ["rock_wall_08", 1.4, 0.40, 0.35], "wood": ["medieval_wood", 0.8, 0.9, 0.9], "wood_scan": ["medieval_wood", 1.3, 0.35, 0.35],
+	"stone": ["cut_stone", 0.75, 0.90, 0.9], "scan": ["cut_stone", 0.9, 0.55, 0.6], "wood": ["medieval_wood", 0.8, 0.9, 0.9], "wood_scan": ["medieval_wood", 1.3, 0.35, 0.35],
 	"feather": ["bark_willow_02", 5.5, 0.9, 0.55], "bark": ["bark_willow_02", 0.9, 0.6, 0.6], "iron": ["mud_forest", 2.6, 0.55, 0.30], "blade": ["mud_forest", 3.4, 0.50, 0.16],
 }
 ## Mean color and height of each image.
 const MEANS: Dictionary[String, Vector4] = {
+	"cut_stone": Vector4(0.124, 0.105, 0.085, 0.51),
 	"rock_wall_08": Vector4(0.086, 0.073, 0.058, 0.81), "medieval_wood": Vector4(0.189, 0.153, 0.121, 0.55), "bark_willow_02": Vector4(0.246, 0.194, 0.152, 0.51), "mud_forest": Vector4(0.043, 0.022, 0.008, 0.53),
 }
 const SWORDS: Array[String] = ["sword_balanced", "sword_broad", "sword_light"]
@@ -30,6 +35,7 @@ var _place: Variant
 var _pieces: Node3D
 var _solids: StaticBody3D
 var _noise: FastNoiseLite = FastNoiseLite.new()
+var _old_stone: ShaderMaterial
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _own: Dictionary[String, ArrayMesh] = {}
 var _swords: Array[ArrayMesh] = []
@@ -61,6 +67,7 @@ func _run() -> void:
 	_ruins()
 	_banners()
 	_stains()
+	_litter()
 	for child: Node in _field.find_children("*", "", true, false):
 		child.owner = _field
 	var packed: PackedScene = PackedScene.new()
@@ -85,11 +92,11 @@ func _keep(what: Resource, file: String) -> Resource:
 func _sky() -> void:
 	var world: WorldEnvironment = _add(WorldEnvironment.new(), "WorldEnvironment")
 	var air: Environment = (load("res://scenes/areas/kingdom_environment.tres") as Environment).duplicate()
-	air.fog_light_color = Color(0.034, 0.040, 0.054)
+	air.fog_light_color = Color(0.037, 0.041, 0.050)
 	air.fog_depth_begin = 16.0
 	air.fog_depth_end = 190.0
 	air.fog_density = 0.90
-	air.ambient_light_color = Color(0.46, 0.52, 0.66)
+	air.ambient_light_color = Color(0.50, 0.53, 0.61)
 	air.ambient_light_energy = 0.42
 	air.volumetric_fog_density = 0.004
 	world.environment = _keep(air, "air.tres")
@@ -98,7 +105,7 @@ func _sky() -> void:
 	# The moon hangs over the castle, so that everything that stands has a pale edge and a long shadow to the lens.
 	var moon: DirectionalLight3D = _add(DirectionalLight3D.new(), "Moon")
 	moon.basis = Basis.looking_at(Vector3(-0.42, -0.60, 0.68))
-	moon.light_color = Color(0.74, 0.83, 1.0)
+	moon.light_color = Color(0.80, 0.87, 1.0)
 	moon.light_energy = 1.35
 	moon.light_volumetric_fog_energy = 1.0
 	moon.shadow_enabled = true
@@ -154,6 +161,7 @@ func _ground() -> void:
 	masks.generate_mipmaps()
 	var picture: ImageTexture = _keep(ImageTexture.create_from_image(masks), "masks.res")
 	var material: ShaderMaterial = (load(MATERIALS + "ground.tres") as ShaderMaterial).duplicate()
+	material.shader = load("res://scenes/areas/shaders/field_ground.gdshader")
 	material.set_shader_parameter("masks", picture)
 	material.set_shader_parameter("area", Vector4(-HALF, -HALF, HALF * 2.0, HALF * 2.0))
 	material.set_shader_parameter("tint", Vector3(0.80, 0.80, 0.84))
@@ -233,6 +241,10 @@ func _take_pieces() -> void:
 	for map: String in ["color", "normal", "arm"]:
 		cut.set_shader_parameter(map + "_map", load("res://assets/textures/map/masonry_%s.jpg" % map))
 	looks["masonry"] = _keep(cut, "masonry.tres")
+	# the ruins of the field are older and wetter than the smithy, and must not shine behind the hero
+	_old_stone = _keep(cut.duplicate(), "masonry_old.tres")
+	_old_stone.set_shader_parameter("tint", Vector3(0.66, 0.68, 0.67))
+	ResourceSaver.save(_old_stone, OUT + "masonry_old.tres")
 	var coals: ShaderMaterial = ShaderMaterial.new()
 	coals.shader = load("res://scenes/areas/shaders/coals.gdshader")
 	looks["coals"] = _keep(coals, "coals.tres")
@@ -280,6 +292,27 @@ func _map(piece: String, x: float, z: float, turn: float = 0.0, size: float = 1.
 	if solid > 0.0:
 		_post(put.position, solid, piece)
 	return put
+
+
+## A ruin of art/masonry.py, with a wall for who walks.
+func _ruin(kind: String, x: float, z: float, turn: float = 0.0, size: float = 1.0, sink: float = 0.0, tilt: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var piece: MeshInstance3D = _put(_own[kind], kind, x, z, turn, size, sink, tilt)
+	if Vector2(x, z).distance_to(Vector2(-1.0, -24.6)) > 6.5:
+		piece.material_override = _old_stone
+	if from_way(Vector2(x, z)) < EDGE_REACH:
+		match kind:
+			"PierA", "PierB":
+				_post(piece.position, 0.75 * size, kind)
+			"Gate":
+				for side: float in [-1.8, 1.8]:
+					_box(piece.transform * Transform3D(Basis.IDENTITY, Vector3(side, 0.0, 0.0)), Vector3(1.35, 3.5, 1.0) * size, kind)
+			"MasonryA", "MasonryB":
+				_box(piece.transform, Vector3(4.3, 3.0, 0.8) * size, kind)
+			"Keep":
+				_box(piece.transform, Vector3(6.4, 4.0, 1.1) * size, kind)
+			"Heap":
+				_post(piece.position, 0.8 * size, kind)
+	return piece
 
 
 func _light(at: Vector3, reach: float, power: float, title: String, color: Color = FIRE_LIGHT) -> OmniLight3D:
@@ -362,11 +395,15 @@ func _smithy() -> void:
 	for wall: Array in [["MasonryA", -3.9, -27.0, 62.0], ["MasonryA", -1.9, -28.9, 188.0], ["MasonryA", 2.6, -28.6, -14.0], ["MasonryB", 4.6, -26.4, -58.0]]:
 		var piece: MeshInstance3D = _put(_own[wall[0]], "Wall", wall[1], wall[2], wall[3])
 		_box(piece.transform, Vector3(4.3, 3.0, 0.8), "Wall")
-	_map("rubble", 3.4, -24.4, 30.0, 0.8, 0.05)
-	_map("rubble", -4.4, -24.9, 130.0, 0.9, 0.05)
-	_map("pillar", -5.2, -23.2, 20.0, 1.0, 0.1, Vector3.ZERO, 0.9)
-	var fallen: MeshInstance3D = _map("pillar", 5.6, -22.4, 118.0, 0.95, -0.62, Vector3(84.0, 0.0, 0.0))
-	_box(Transform3D(fallen.basis, fallen.position), Vector3(1.6, 3.2, 1.6), "Pillar")
+	_ruin("Heap", 3.6, -24.2, 30.0, 0.8)
+	_ruin("Heap", -4.6, -24.7, 130.0, 0.9)
+	_ruin("PierA", -5.3, -23.0, 20.0)
+	_ruin("PierB", 5.7, -22.4, 118.0)
+	# What is seen over the walls and through their gaps.
+	_ruin("Keep", 7.6, -31.0, -32.0, 1.0, 0.3)
+	_ruin("Keep", -7.0, -31.5, 40.0, 0.85, 0.3)
+	_ruin("Keep", 0.0, -32.6, 14.0, 0.95, 0.3)
+	_ruin("PierA", 5.4, -29.2, 8.0, 1.1)
 
 
 ## x and z of a place on the field, that is not on the way nor over the hero.
@@ -477,6 +514,8 @@ func _dress(piece: MeshInstance3D, title: String) -> void:
 		marks["mud"] = 0.5
 	elif title.begins_with("dead_tree"):
 		detail = "bark"
+		marks["tint"] = Vector3(0.27, 0.25, 0.23)
+		marks["fire_reach"] = 0.0
 	elif title == "kite_shield":
 		detail = "iron"
 		marks = {"tint": Vector3(0.36, 0.32, 0.30), "rust": 0.8, "mud": 1.0, "blood": 0.8, "metal": 1.0}
@@ -486,6 +525,8 @@ func _dress(piece: MeshInstance3D, title: String) -> void:
 		var old: Material = piece.mesh.surface_get_material(k)
 		if old is ShaderMaterial and (old as ShaderMaterial).get_shader_parameter("color_map") != null:
 			piece.set_surface_override_material(k, _aged(old, detail, marks))
+		elif title.begins_with("dead_tree"):
+			piece.set_surface_override_material(k, _aged(null, "bark", {"tint": Vector3(0.085, 0.074, 0.064), "mud": 0.4, "moss": 0.3}))
 
 
 func _ruins() -> void:
@@ -500,22 +541,23 @@ func _ruins() -> void:
 	castle.material_override = _keep(broken, "castle.tres")
 	castle.name = "Castle"
 	castle.position.y = -3.0
-	_map("arch", -7.5, -13.0, 70.0, 1.2, 0.2, Vector3(0, 0, 3.0))
-	_map("arch", 9.5, -18.5, -40.0, 1.2, 0.3, Vector3(4.0, 0, 0.0))
+	broken.set_shader_parameter("embers", 0.4)
+	_ruin("Gate", -7.5, -13.0, 62.0, 1.1, 0.1)
+	_ruin("Gate", 8.6, -18.0, -40.0, 1.05, 0.1)
 	_map("colossus_head", 9.6, -5.4, -62.0, 1.15, 0.7, Vector3(10.0, 0.0, 22.0), 2.0)
-	_map("colossus_hand", -9.4, 1.6, 80.0, 1.2, 0.4, Vector3(0.0, 0.0, -8.0), 1.6)
-	_map("statue", -10.5, -19.0, 60.0, 1.2, 0.2, Vector3(0.0, 0.0, 6.0), 1.0)
-	_map("statue", 11.5, -26.0, -40.0, 1.3, 0.2, Vector3(-4.0, 0.0, 0.0), 1.0)
+	_ruin("Keep", -11.5, 3.5, 74.0, 1.05, 0.2)
+	_ruin("Keep", 1.5, 21.0, 176.0, 1.1, 0.2)
+	_ruin("Gate", 15.0, 3.0, -70.0, 1.0, 0.2)
 	for i: int in 9:
 		var at: Vector2 = _free(9.0, 19.0)
 		var down: bool = i % 3 == 0
-		_map("pillar", at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.9, 1.3), -0.6 if down else 0.3, Vector3(84.0, 0.0, 0.0) if down else Vector3(_dice.randf_range(-5.0, 5.0), 0.0, _dice.randf_range(-5.0, 5.0)), 0.0 if down else 1.1)
-	for i: int in 12:
-		var at: Vector2 = _free(8.0, 19.0)
-		_map("rubble", at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.9, 1.7), 0.1)
+		_ruin("PierB" if down else "PierA", at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.9, 1.25), 0.1, Vector3(_dice.randf_range(-5.0, 5.0), 0.0, _dice.randf_range(-5.0, 5.0)))
+	for i: int in 14:
+		var at: Vector2 = _free(6.5, 19.0)
+		_ruin("Heap", at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.8, 1.6))
 	for i: int in 9:
 		var at: Vector2 = _free(12.0, 24.0)
-		_map("wall", at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.9, 1.3), 0.5, Vector3(0.0, 0.0, _dice.randf_range(-7.0, 7.0)))
+		_ruin(["MasonryA", "Keep", "MasonryB"][i % 3], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.9, 1.2), 0.25, Vector3(0.0, 0.0, _dice.randf_range(-3.0, 3.0)))
 	for i: int in 30:
 		var at: Vector2 = _free(4.5, 18.0)
 		_map(["rock_moss_set_02_a", "rock_moss_set_02_c", "rock_moss_set_02_e", "rock_moss_set_01_b"][i % 4], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.4, 1.0), 0.12)
@@ -530,9 +572,74 @@ func _ruins() -> void:
 	for i: int in 22:
 		var angle: float = i / 22.0 * TAU
 		var at: Vector2 = Vector2(sin(angle) * 33.0, -12.0 - cos(angle) * 44.0)
-		if absf(at.x - 5.0) < 13.0 and at.y < -20.0:
+		if absf(at.x - 3.0) < 19.0 and at.y < -20.0:
 			continue
-		_map(["namaqualand_cliff_01", "rock_face_01", "rock_face_02"][i % 3], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(1.0, 1.7), 0.9)
+		_map(["rock_face_01", "rock_face_02"][i % 2], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(0.7, 1.1), 0.9)
+
+
+## Small things that make a floor out of a picture of a floor: stones, dead grass and twigs, in clumps and never in the way of a foot.
+func _litter() -> void:
+	var dead: ShaderMaterial = ShaderMaterial.new()
+	dead.shader = load("res://scenes/areas/shaders/grass.gdshader")
+	for look: Array in [["root_color", Color(0.10, 0.085, 0.06)], ["tip_color", Color(0.23, 0.205, 0.155)], ["moss_color", Color(0.16, 0.15, 0.115)], ["dry_color", Color(0.29, 0.255, 0.20)]]:
+		dead.set_shader_parameter(look[0], look[1])
+	dead = _keep(dead, "dead_grass.tres")
+	var spots: Dictionary = {}
+	for i: int in 26000:
+		var at: Vector2 = Vector2(_dice.randf_range(-20.0, 20.0), _dice.randf_range(-36.0, 24.0))
+		var smithy: float = (at - Vector2(-1.0, -24.6)).length()
+		var clump: float = _noise.get_noise_2dv(at * 9.0 + Vector2(0, 700)) + 0.5 * _noise.get_noise_2dv(at * 31.0)
+		var off: float = from_way(at)
+		var hero: float = at.distance_to(Vector2(-0.15, 0.2))
+		if i % 5 < 3:
+			var size: float = 0.018 + 0.16 * pow(_dice.randf(), 5.0)
+			if clump < -0.05 or (hero < 1.1 and size > 0.035) or (off < 1.0 and size > 0.06) or (smithy < 3.6 and size > 0.05):
+				continue
+			_spot(spots, "Pebble%d" % (i % 4), at, size, size * 0.02, _dice.randf() * TAU, 0.5)
+		else:
+			if clump > -0.02 or hero < 1.5 or smithy < 4.2 or off < 0.8 or (absf(at.x) < 3.2 and at.y > -4.2 and at.y < 0.6):
+				continue
+			_spot(spots, "grass_%s" % ["a", "b", "c"][i % 3], at, _dice.randf_range(0.35, 0.75), 0.0, _dice.randf() * TAU, 0.0)
+	for i: int in 70:
+		var at: Vector2 = _free(1.6, 15.0)
+		_spot(spots, "dry_branches_medium_01_%s" % ["a", "b", "c"][i % 3], at, _dice.randf_range(0.5, 1.0), 0.0, _dice.randf() * TAU, 0.0)
+	# The lens lies on the ground beside his hand.
+	for i: int in 1500:
+		var at: Vector2 = Vector2(_dice.randf_range(-2.6, 1.4), _dice.randf_range(-3.0, 1.0))
+		if _noise.get_noise_2dv(at * 60.0) < -0.1:
+			continue
+		var size: float = 0.005 + 0.026 * pow(_dice.randf(), 3.0)
+		_spot(spots, "Pebble%d" % (i % 4), at, size, size * 0.12, _dice.randf() * TAU, 0.6)
+	var folder: Node3D = _add(Node3D.new(), "Litter")
+	for key: Array in spots:
+		var buffer: PackedFloat32Array = spots[key]
+		var multi: MultiMesh = MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = _own[key[0]] if _own.has(key[0]) else load(MESHES + key[0] + ".res")
+		multi.instance_count = buffer.size() / 12
+		multi.buffer = buffer
+		var many: MultiMeshInstance3D = _add(MultiMeshInstance3D.new(), "Litter", folder)
+		many.multimesh = multi
+		many.position = Vector3(key[1] * CLUMP, 0.0, key[2] * CLUMP)
+		many.custom_aabb = AABB(Vector3(-1.0, -3.0, -1.0), Vector3(CLUMP + 2.0, 8.0, CLUMP + 2.0))
+		many.visibility_range_end = 34.0
+		many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if String(key[0]).begins_with("dry") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if String(key[0]).begins_with("grass"):
+			many.material_override = dead
+		elif String(key[0]).begins_with("dry"):
+			many.material_override = _aged(null, "bark", {"tint": Vector3(0.10, 0.085, 0.07), "mud": 0.0})
+
+
+func _spot(spots: Dictionary, title: String, at: Vector2, size: float, lift: float, turn: float, tilt: float) -> void:
+	var key: Array = [title, floori(at.x / CLUMP), floori(at.y / CLUMP)]
+	if not spots.has(key):
+		spots[key] = PackedFloat32Array()
+	var spin: Basis = (Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _dice.randf_range(-tilt, tilt))).scaled(Vector3.ONE * size)
+	var where: Vector3 = Vector3(at.x - float(key[1]) * CLUMP, _height(at) + lift, at.y - float(key[2]) * CLUMP)
+	var buffer: PackedFloat32Array = spots[key]
+	for row: int in 3:
+		buffer.append_array([spin.x[row], spin.y[row], spin.z[row], where[row]])
+	spots[key] = buffer
 
 
 ## A picture of its own for a stain: height says how much of each place it covers, from 0 to 1, with x and y from -1 to 1.

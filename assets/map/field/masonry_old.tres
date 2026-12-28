@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/masonry.gdshader" id="1_qxke4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_arm.jpg" id="2_2gbcm"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_color.jpg" id="3_snw8c"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_normal.jpg" id="4_ptngb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qxke4")
+shader_parameter/color_map = ExtResource("3_snw8c")
+shader_parameter/normal_map = ExtResource("4_ptngb")
+shader_parameter/arm_map = ExtResource("2_2gbcm")
+shader_parameter/saturation = null
+shader_parameter/tint = Vector3(0.66, 0.68, 0.67)
+shader_parameter/relief = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null

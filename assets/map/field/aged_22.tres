@@ -1,31 +1,25 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_w2uot"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_Color_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="2_s8nin"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_53sno"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_acyf0"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_NormalGL_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="5_6hjwm"]
-[ext_resource type="Texture2D" path="res://assets/models/statue_ORM_01a2ae61-b62c-7f2a-886d-f8f8324c820d.png" id="6_sy1k4"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_k0tob"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_a.png" id="2_q0qyv"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_b.png" id="3_onp3i"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_w2uot")
-shader_parameter/color_map = ExtResource("2_s8nin")
-shader_parameter/normal_map = ExtResource("5_6hjwm")
-shader_parameter/orm_map = ExtResource("6_sy1k4")
-shader_parameter/detail_a = ExtResource("3_53sno")
-shader_parameter/detail_b = ExtResource("4_acyf0")
-shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.15
-shader_parameter/detail_color = 0.75
-shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.6
-shader_parameter/tint = null
-shader_parameter/metal = 0.0
+shader = ExtResource("1_k0tob")
+shader_parameter/detail_a = ExtResource("2_q0qyv")
+shader_parameter/detail_b = ExtResource("3_onp3i")
+shader_parameter/detail_mean = Vector4(0.189, 0.153, 0.121, 0.55)
+shader_parameter/detail_size = 0.8
+shader_parameter/detail_color = 0.9
+shader_parameter/detail_relief = 0.9
+shader_parameter/saturation = null
+shader_parameter/tint = Vector3(0.22, 0.18, 0.145)
+shader_parameter/metal = null
 shader_parameter/rust = null
-shader_parameter/moss = 0.55
-shader_parameter/mud = 0.9
+shader_parameter/moss = null
+shader_parameter/mud = 0.8
 shader_parameter/blood = null
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null
-shader_parameter/fire_reach = 3.6
+shader_parameter/fire_reach = null

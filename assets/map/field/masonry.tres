@@ -15,3 +15,4 @@ shader_parameter/saturation = null
 shader_parameter/tint = null
 shader_parameter/relief = null
 shader_parameter/moss_color = null
+shader_parameter/fire_place = null

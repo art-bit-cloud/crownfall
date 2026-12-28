@@ -11,6 +11,9 @@ uniform vec3 tint = vec3(1.32, 1.36, 1.28);
 uniform float relief = 1.5;
 uniform vec3 moss_color : source_color = vec3(0.17, 0.20, 0.11);
 
+// Where the furnace is: near it the stones stay dry and bare. The field is 1000 m from the kingdom when it is in the game.
+uniform vec3 fire_place = vec3(-1.9, 1.5, -26.5);
+
 varying vec3 place;
 varying vec3 side;
 varying float foot;
@@ -39,7 +42,9 @@ void fragment() {
 	albedo *= 1.0 - 0.38 * run;
 	albedo = mix(albedo, albedo * vec3(0.52, 0.47, 0.42), COLOR.b);
 
-	float cover = smoothstep(0.35, 0.9, side.y * 0.8 + (large - 0.5) * 1.3 + (small - 0.5) * 0.7) * (1.0 - COLOR.g) * 0.75;
+	float cover = smoothstep(0.35, 0.9, side.y * 0.8 + (large - 0.5) * 1.3 + (small - 0.5) * 0.7) * (1.0 - COLOR.g) * 0.85;
+	float dry = 1.0 - smoothstep(2.0, 5.5, length(vec3(place.x, place.y, mod(place.z + 500.0, 1000.0) - 500.0) - fire_place));
+	cover *= 1.0 - dry;
 	albedo = mix(albedo, moss_color * (0.35 + 0.5 * grain * 0.6), cover);
 	float splash = smoothstep(0.50, 0.0, foot + (small - 0.5) * 0.45);
 	albedo = mix(albedo, vec3(0.050, 0.041, 0.032), splash * 0.7);
@@ -48,7 +53,7 @@ void fragment() {
 	float soot = clamp(COLOR.g * (0.75 + 0.6 * small), 0.0, 1.0);
 	albedo = mix(albedo, vec3(0.009, 0.008, 0.0075) * (0.5 + 0.7 * grain), soot * 0.97);
 
-	float wet = soaked(place) * mix(0.30, 1.0, clamp(side.y, 0.0, 1.0)) * (1.0 - soot) * (1.0 - cover);
+	float wet = soaked(place) * (1.0 - dry) * mix(0.30, 1.0, clamp(side.y, 0.0, 1.0)) * (1.0 - soot) * (1.0 - cover);
 	ALBEDO = albedo * mix(1.0, 0.70, wet);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	NORMAL_MAP_DEPTH = relief;

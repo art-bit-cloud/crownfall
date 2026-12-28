@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_usb1s"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_Color_01a2ae61-4174-7b71-b116-547a263fb956.png" id="2_ao1fx"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_g6w16"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_6xw8v"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_NormalGL_01a2ae61-4174-7b71-b116-547a263fb956.png" id="5_8pcq7"]
-[ext_resource type="Texture2D" path="res://assets/models/pillar_ORM_01a2ae61-4174-7b71-b116-547a263fb956.png" id="6_rxhs4"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_diff_1k.jpg" id="2_ao1fx"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="3_g6w16"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="4_6xw8v"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_nor_gl_1k.jpg" id="5_8pcq7"]
+[ext_resource type="Texture2D" path="res://assets/models/map/kite_shield_kite_shield_clamps_trim_arm_1k.jpg" id="6_rxhs4"]
 
 [resource]
 render_priority = 0
@@ -15,17 +15,17 @@ shader_parameter/normal_map = ExtResource("5_8pcq7")
 shader_parameter/orm_map = ExtResource("6_rxhs4")
 shader_parameter/detail_a = ExtResource("3_g6w16")
 shader_parameter/detail_b = ExtResource("4_6xw8v")
-shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.15
-shader_parameter/detail_color = 0.75
-shader_parameter/detail_relief = 0.55
-shader_parameter/saturation = 0.55
-shader_parameter/tint = null
-shader_parameter/metal = 0.0
-shader_parameter/rust = null
-shader_parameter/moss = 0.55
-shader_parameter/mud = 0.9
-shader_parameter/blood = null
+shader_parameter/detail_mean = Vector4(0.043, 0.022, 0.008, 0.53)
+shader_parameter/detail_size = 2.6
+shader_parameter/detail_color = 0.55
+shader_parameter/detail_relief = 0.3
+shader_parameter/saturation = 0.6
+shader_parameter/tint = Vector3(0.36, 0.32, 0.3)
+shader_parameter/metal = 1.0
+shader_parameter/rust = 0.8
+shader_parameter/moss = 0.0
+shader_parameter/mud = 1.0
+shader_parameter/blood = 0.8
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null
-shader_parameter/fire_reach = 3.6
+shader_parameter/fire_reach = null

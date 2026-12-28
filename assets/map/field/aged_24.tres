@@ -1,31 +1,25 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_r8vcg"]
-[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_01_rock_moss_set_01_diff_1k.jpg" id="2_x4med"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_uto7g"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_cfsds"]
-[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_01_rock_moss_set_01_nor_gl_1k.jpg" id="5_ac2aa"]
-[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_01_rock_moss_set_01_rough_1k.jpg" id="6_f2q6b"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_r5slf"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_a.png" id="2_cev2u"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_b.png" id="3_b4d5q"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_r8vcg")
-shader_parameter/color_map = ExtResource("2_x4med")
-shader_parameter/normal_map = ExtResource("5_ac2aa")
-shader_parameter/orm_map = ExtResource("6_f2q6b")
-shader_parameter/detail_a = ExtResource("3_uto7g")
-shader_parameter/detail_b = ExtResource("4_cfsds")
-shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
-shader_parameter/detail_size = 1.4
-shader_parameter/detail_color = 0.4
-shader_parameter/detail_relief = 0.35
-shader_parameter/saturation = 0.3
-shader_parameter/tint = null
-shader_parameter/metal = 0.0
+shader = ExtResource("1_r5slf")
+shader_parameter/detail_a = ExtResource("2_cev2u")
+shader_parameter/detail_b = ExtResource("3_b4d5q")
+shader_parameter/detail_mean = Vector4(0.246, 0.194, 0.152, 0.51)
+shader_parameter/detail_size = 0.9
+shader_parameter/detail_color = 0.6
+shader_parameter/detail_relief = 0.6
+shader_parameter/saturation = null
+shader_parameter/tint = Vector3(0.24, 0.2, 0.16)
+shader_parameter/metal = null
 shader_parameter/rust = null
-shader_parameter/moss = 0.4
-shader_parameter/mud = 0.7
+shader_parameter/moss = null
+shader_parameter/mud = 0.0
 shader_parameter/blood = null
 shader_parameter/moss_color = null
 shader_parameter/fire_place = null
-shader_parameter/fire_reach = 3.6
+shader_parameter/fire_reach = null

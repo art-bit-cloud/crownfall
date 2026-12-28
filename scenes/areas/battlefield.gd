@@ -183,7 +183,7 @@ func _make_edge() -> void:
 ## Low mist, that leaves the swords standing out of it.
 func _make_mist() -> void:
 	for data: Dictionary in [
-		{"at": Vector3(0, 0.8, 4), "size": Vector3(46, 3.0, 40), "height": 1.3, "thick": 0.75},
+		{"at": Vector3(0, 0.8, 4), "size": Vector3(46, 3.0, 40), "height": 1.0, "thick": 0.50},
 		{"at": Vector3(4, 0.8, -36), "size": Vector3(70, 4.0, 40), "height": 2.2, "thick": 0.13},
 	] as Array[Dictionary]:
 		var material: ShaderMaterial = ShaderMaterial.new()

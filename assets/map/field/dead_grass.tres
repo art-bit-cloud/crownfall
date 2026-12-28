@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/grass.gdshader" id="1_vra4x"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_vra4x")
+shader_parameter/root_color = Color(0.1, 0.085, 0.06, 1)
+shader_parameter/tip_color = Color(0.23, 0.205, 0.155, 1)
+shader_parameter/moss_color = Color(0.16, 0.15, 0.115, 1)
+shader_parameter/dry_color = Color(0.29, 0.255, 0.2, 1)
