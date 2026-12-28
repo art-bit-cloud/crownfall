@@ -165,6 +165,9 @@ def apply(mover, stance, feet, knees, led=None):
             arms["hand_" + s] = degrees(straight("fore_" + s) @ fore.transposed() @ hand @ straight("hand_" + s).transposed())
     arms.update(led or {})
     base = mover.at["hips"] + stance.base
+    if arms.get("shaft", (0.0,))[0] > 0.99:
+        at, blade = placed(mover, base, arms["blade_r"])
+        arms["blade_r"] = held(mover, base, within(mover, base, stance, at, blade), blade)
     return mover.pose(hips, base, chest, head, {s: (at, turn, knees[s]) for s, (at, turn) in feet.items()}, arms)
 
 
@@ -310,6 +313,97 @@ def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0), aroun
     arms = led or (lambda share: None)
     mover.bake(name, frames, lambda share: apply(mover, at(round(share * frames)), ground, knees, arms(share)))
     return at(0), ground, knees, arms(0.0)
+
+
+def aim(points, across):
+    """The turn of a weapon that points to `points`, with the edge ahead when it falls around `across`, the axis to the right."""
+    points = points.normalized()
+    across = (across - points * across.dot(points)).normalized()
+    return Matrix((across, points, across.cross(points))).transposed()
+
+
+def held(mover, base, at, blade):
+    """The place and the turn of a weapon in the world, told as the "blade_r" of Mover.armed()."""
+    points = blade @ Vector((0, 1, 0))
+    yaw, pitch = math.atan2(-points.x, points.y), math.asin(min(max(points.z, -1.0), 1.0))
+    left = (motion.rot(0, 0, math.degrees(yaw)) @ motion.rot(math.degrees(pitch))).transposed() @ blade
+    side, front = at.x - base.x, at.y - base.y
+    return (math.degrees(math.atan2(-side, front)), math.hypot(side, front), at.z + mover.at["hips"].z - base.z,
+            math.degrees(yaw), math.degrees(pitch), math.degrees(math.atan2(left[0][2], left[0][0])))
+
+
+def placed(mover, base, blade_r):
+    """The opposite of held()."""
+    around, far, high, yaw, pitch, roll = blade_r
+    at = Vector((base.x - math.sin(math.radians(around)) * far, base.y + math.cos(math.radians(around)) * far, high - mover.at["hips"].z + base.z))
+    return at, motion.rot(0, 0, yaw) @ motion.rot(pitch) @ motion.rot(0, roll)
+
+
+def within(mover, base, chest, at, blade):
+    """The nearest place for the weapon where both arms get to the shaft."""
+    spine = base + chest.hips @ (mover.at["spine"] - mover.at["hips"])
+    for _ in range(24):
+        for s, along in (("r", 0.0), ("l", mover.handle)):
+            arm, fore, hand = (mover.at[part + s] for part in ("arm_", "fore_", "hand_"))
+            shoulder = spine + chest.chest @ (arm - mover.at["spine"])
+            way = at - blade @ Vector((0, along, 0)) - shoulder
+            most = (fore - arm).length + (hand - fore).length + 0.03
+            if way.length > most:
+                at = at - way * (1 - most / way.length)
+    return at
+
+
+def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r")):
+    """A blow with the whole movement of the library: hips, trunk, steps and the way of the two hands. Ours is only the weapon between the hands.
+    beats: [(frame of ours, frame there)]. shaft: [(frame, pitch up, yaw to the left, lean of the plane of the cut, metres that the arms stretch ahead)], past 90 it is behind the head.
+    stood: (Stance, feet, knees, arms) where it begins and ends. spot: (frame there, side, front): where the hips are then.
+    turn: degrees that the whole movement turns to face the enemy. gaze: how much the head rises to look ahead. step: the feet that go back, in order."""
+    length = beats[-1][0]
+    spin = motion.rot(0, 0, turn)
+    whole = spin.to_quaternion()
+    there, side, front = spot
+    centre = take.place("hips", there)
+    centre = Vector((centre.x, centre.y, 0))
+    knees = knees_of(take, beats[0][1], beats[-1][1])
+    calm, ground, calm_knees, calm_arms = stood
+
+    def world(point, moved):
+        return spin @ (point - centre) + Vector((side, front - moved, 0))
+
+    def poses(frame):
+        at = motion.through(beats, frame)
+        moved = advance[0] * min(frame / advance[1], 1.0) - advance[0]
+        now = moment(take, at)
+        now.hips, now.chest, now.head = (whole @ q for q in (now.hips, now.chest, now.head))
+        now.head = now.head.slerp(whole.slerp(Quaternion(), 0.5), gaze)
+        now.limbs = {n: whole @ q for n, q in now.limbs.items()}
+        now.base = world(take.place("hips", at), moved) - mover.at["hips"]
+        share = min(motion.ease(0, enter, frame), 1 - motion.ease(leave, length, frame))
+        feet = {}
+        for i, s in enumerate(step):
+            ankle, foot = world(take.place("foot_" + s, at), moved), (whole @ take.turn("foot_" + s, at)).to_matrix()
+            low = min(e.z for e in edges(ankle, foot, mover.high))
+            ankle.z -= min(low, 0.0)
+            rest, flat = ground[s]
+            # before the code of the game carries him, the foot is behind where it will be
+            rest = rest - Vector((0, moved, 0)) - Vector((0, advance[0], 0))
+            half = (length - leave) * 0.55
+            back = motion.ease(leave + i * (length - leave - half), leave + i * (length - leave - half) + half, frame)
+            mine = min(motion.ease(0, enter, frame), 1 - back)
+            up = 0.05 * math.sin(math.pi * back)
+            feet[s] = (rest.lerp(ankle, mine) + Vector((0, 0, up)), flat.to_quaternion().slerp(foot.to_quaternion(), mine).to_matrix() @ motion.rot(-120 * up))
+        hands = world((take.place("hand_r", at) + take.place("hand_l", at)) / 2, moved)
+        pitch, yaw, lean, push = (motion.through([(key[0], key[i]) for key in shaft], frame) for i in (1, 2, 3, 4))
+        blade = aim(motion.rot(0, 0, yaw) @ motion.rot(pitch) @ Vector((0, 1, 0)), motion.rot(0, 0, yaw) @ motion.rot(0, lean) @ Vector((1, 0, 0)))
+        hold = hands + blade @ Vector((0, mover.handle / 2, 0)) + Vector((0, push, 0))
+        mixed = calm.to(Stance(now.hips, now.chest, now.head, {n: now.limbs[n] for n in calm.limbs}, now.base, {s: now.feet[s] for s in calm.feet}), share)
+        base = mover.at["hips"] + mixed.base
+        first, still_blade = placed(mover, mover.at["hips"] + calm.base, calm_arms["blade_r"])
+        hold = first.lerp(hold, share)
+        blade = still_blade.to_quaternion().slerp(blade.to_quaternion(), share).to_matrix()
+        bent = {s: calm_knees[s] + (knees[s] - calm_knees[s]) * share for s in "rl"}
+        return apply(mover, mixed, feet, bent, {"blade_r": held(mover, base, hold, blade), "shaft": (1.0, 0, 0)})
+    mover.bake(name, length, poses, False)
 
 
 def mean(turns):
