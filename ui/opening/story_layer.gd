@@ -82,8 +82,8 @@ func _ready() -> void:
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	words.anchor_top = 0.80
 	words.anchor_bottom = 0.99
-	words.anchor_left = 0.16
-	words.anchor_right = 0.84
+	words.anchor_left = 0.12
+	words.anchor_right = 0.88
 	words.alignment = BoxContainer.ALIGNMENT_END
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,7 +91,7 @@ func _ready() -> void:
 	_speaker.add_theme_color_override(&"font_color", GOLD)
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_line.add_theme_font_size_override(&"font_size", 30)
+	_line.add_theme_font_size_override(&"font_size", 28)
 	for label: Label in [_speaker, _line] as Array[Label]:
 		_shade(label)
 		words.add_child(label)

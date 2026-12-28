@@ -362,12 +362,28 @@ func _run_noises() -> void:
 			_layer.hush()
 	for puff: Array in DUST:
 		if _passed(puff[0]):
-			_player.effects.dust(_field.to_global(puff[1]), Vector3.UP, puff[2])
+			_puff(puff[1], puff[2])
 	if _passed(24.95):
 		_field.scare()
 	if _passed(FIRST_BLOW - Dornak.CONTACT):
 		_field.dornak.process_mode = Node.PROCESS_MODE_INHERIT
 		_field.dornak.work(0.0)
+
+
+## Dark earth, low and thin: the dust of the fights is light, and here it would cover him.
+func _puff(where: Vector3, amount: int) -> void:
+	var puff: CPUParticles3D = Vfx.smoke(amount + 2, 1.3, 0.42, Color(0.085, 0.085, 0.105, 0.16))
+	puff.one_shot = true
+	puff.explosiveness = 0.85
+	puff.emission_sphere_radius = 0.12
+	puff.direction = Vector3.UP
+	puff.spread = 85.0
+	puff.initial_velocity_max = 0.55
+	puff.gravity = Vector3.UP * 0.04
+	puff.position = where
+	puff.finished.connect(puff.queue_free)
+	add_child(puff)
+	puff.emitting = true
 
 
 func _sound(file: String, softer: float) -> void:
@@ -475,9 +491,10 @@ func _make_glove() -> void:
 	var relief: NoiseTexture2D = _noise(0.022, true)
 	_palm.shader = preload("res://scenes/opening/mark.gdshader")
 	_palm.set_shader_parameter(&"grain", grain)
+	_palm.set_shader_parameter(&"leather", Color(0.135, 0.092, 0.066))
 	_palm.set_shader_parameter(&"grain_normal", relief)
 	var looks: Dictionary[String, Material] = {
-		"glove": _surface(Color(0.085, 0.058, 0.042), 0.0, 0.72, grain, relief, 0.9),
+		"glove": _surface(Color(0.135, 0.092, 0.066), 0.0, 0.72, grain, relief, 0.9),
 		"plate": _surface(Color(0.21, 0.205, 0.215), 0.88, 0.52, grain, relief, 0.35),
 		"trim": _surface(Color(0.50, 0.35, 0.15), 0.9, 0.46, grain, relief, 0.3),
 		"palm": _palm,

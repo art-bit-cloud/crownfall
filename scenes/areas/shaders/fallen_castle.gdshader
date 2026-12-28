@@ -54,8 +54,8 @@ void fragment() {
 	AO = relief.w;
 	SPECULAR = 0.25;
 	// a few places still burn inside
-	float fire = smoothstep(0.62, 0.84, hole) * smoothstep(0.35, 0.85, night_noise(own.xy * 2.6 + own.z)) * smoothstep(24.0, 6.0, own.y);
+	float fire = smoothstep(0.70, 0.86, hole) * smoothstep(0.45, 0.85, night_noise(own.xy * 5.5 + own.z)) * smoothstep(24.0, 6.0, own.y);
 	float low = exp(-own.y * 0.055);
 	ALBEDO *= 1.0 - low * 0.8;
-	EMISSION = haze * low + rim * 0.42 * grey + vec3(1.0, 0.30, 0.06) * fire * embers * (0.75 + 0.25 * sin(TIME * 3.0 + own.x)) * 0.55;
+	EMISSION = haze * low + rim * 0.42 * grey + vec3(1.0, 0.30, 0.06) * fire * embers * (0.75 + 0.25 * sin(TIME * 3.0 + own.x)) * 0.38;
 }
