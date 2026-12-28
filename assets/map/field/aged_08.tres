@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_4mn2v"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wine_barrel_01_wine_barrel_01_diff_1k.jpg" id="2_jxwxy"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_a.png" id="3_elxwd"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_b.png" id="4_37d5w"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wine_barrel_01_wine_barrel_01_nor_gl_1k.jpg" id="5_wounc"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wine_barrel_01_wine_barrel_01_arm_1k.jpg" id="6_7s1u4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4mn2v")
+shader_parameter/color_map = ExtResource("2_jxwxy")
+shader_parameter/normal_map = ExtResource("5_wounc")
+shader_parameter/orm_map = ExtResource("6_7s1u4")
+shader_parameter/detail_a = ExtResource("3_elxwd")
+shader_parameter/detail_b = ExtResource("4_37d5w")
+shader_parameter/detail_mean = Vector4(0.189, 0.153, 0.121, 0.55)
+shader_parameter/detail_size = 1.3
+shader_parameter/detail_color = 0.35
+shader_parameter/detail_relief = 0.35
+shader_parameter/saturation = 0.26
+shader_parameter/tint = null
+shader_parameter/metal = 1.0
+shader_parameter/rust = 0.7
+shader_parameter/moss = 0.0
+shader_parameter/mud = 0.5
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = 3.6

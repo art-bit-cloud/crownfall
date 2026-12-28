@@ -11,6 +11,15 @@ const HALF: float = 64.0
 const STEP: float = 0.5
 const MASK: int = 512
 const FIRE_LIGHT: Color = Color(1.0, 0.56, 0.24)
+## Image, turns in a meter, share of its color and strength of its relief. All of them are already in the game (Poly Haven, CC0).
+const DETAILS: Dictionary[String, Array] = {
+	"stone": ["rock_wall_08", 1.15, 0.75, 0.55], "scan": ["rock_wall_08", 1.4, 0.40, 0.35], "wood": ["medieval_wood", 0.8, 0.9, 0.9], "wood_scan": ["medieval_wood", 1.3, 0.35, 0.35],
+	"feather": ["bark_willow_02", 5.5, 0.9, 0.55], "bark": ["bark_willow_02", 0.9, 0.6, 0.6], "iron": ["mud_forest", 2.6, 0.55, 0.30], "blade": ["mud_forest", 3.4, 0.50, 0.16],
+}
+## Mean color and height of each image.
+const MEANS: Dictionary[String, Vector4] = {
+	"rock_wall_08": Vector4(0.086, 0.073, 0.058, 0.81), "medieval_wood": Vector4(0.189, 0.153, 0.121, 0.55), "bark_willow_02": Vector4(0.246, 0.194, 0.152, 0.51), "mud_forest": Vector4(0.043, 0.022, 0.008, 0.53),
+}
 const SWORDS: Array[String] = ["sword_balanced", "sword_broad", "sword_light"]
 
 var _field: Node3D
@@ -22,7 +31,7 @@ var _noise: FastNoiseLite = FastNoiseLite.new()
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _own: Dictionary[String, ArrayMesh] = {}
 var _swords: Array[ArrayMesh] = []
-var _dirt: Dictionary[Material, Material] = {}
+var _made: Dictionary[String, Material] = {}
 
 
 func _initialize() -> void:
@@ -49,6 +58,7 @@ func _run() -> void:
 	_army()
 	_ruins()
 	_banners()
+	_stains()
 	for child: Node in _field.find_children("*", "", true, false):
 		child.owner = _field
 	var packed: PackedScene = PackedScene.new()
@@ -79,7 +89,7 @@ func _sky() -> void:
 	air.fog_density = 0.90
 	air.ambient_light_color = Color(0.46, 0.52, 0.66)
 	air.ambient_light_energy = 0.42
-	air.volumetric_fog_density = 0.010
+	air.volumetric_fog_density = 0.004
 	world.environment = _keep(air, "air.tres")
 	var finish: Node3D = _add(Node3D.new(), "Finish")
 	finish.set_script(load("res://scenes/areas/night_finish.gd"))
@@ -170,7 +180,9 @@ func _ground() -> void:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, material)
-	(_add(MeshInstance3D.new(), "Ground") as MeshInstance3D).mesh = _keep(mesh, "ground.res")
+	var ground: MeshInstance3D = _add(MeshInstance3D.new(), "Ground")
+	ground.mesh = _keep(mesh, "ground.res")
+	ground.layers = 1 | 1 << 2
 	var map: HeightMapShape3D = HeightMapShape3D.new()
 	map.map_width = int(HALF * 2.0) + 1
 	map.map_depth = map.map_width
@@ -180,50 +192,26 @@ func _ground() -> void:
 	(_add(CollisionShape3D.new(), "Shape", body) as CollisionShape3D).shape = map
 
 
-func _iron(tint: Color, rough: float) -> StandardMaterial3D:
-	var iron: StandardMaterial3D = StandardMaterial3D.new()
-	iron.albedo_color = tint
-	iron.metallic = 0.85
-	iron.roughness = rough
-	iron.uv1_triplanar = true
-	iron.uv1_scale = Vector3.ONE * 1.7
-	iron.normal_enabled = true
-	iron.normal_texture = load("res://assets/textures/stone_normal.png")
-	iron.normal_scale = 0.35
-	return iron
-
-
 ## The meshes of art/battlefield.py with the materials of the game.
 func _take_pieces() -> void:
 	var looks: Dictionary[String, Material] = {}
-	var stone: ShaderMaterial = (load("res://assets/map/lobby/forge.tres") as ShaderMaterial).duplicate()
-	stone.set_shader_parameter("opens", false)
-	stone.set_shader_parameter("saturation", 0.30)
-	stone.set_shader_parameter("tint", Vector3(0.86, 0.84, 0.84))
-	looks["forge"] = _keep(stone, "furnace.tres")
-	looks["iron_worn"] = _keep(_iron(Color(0.17, 0.165, 0.165), 0.42), "iron.tres")
-	looks["wood"] = load(MATERIALS + "wood.tres")
+	looks["forge"] = _aged(load("res://assets/map/lobby/forge.tres"), "stone", {"saturation": 0.30, "tint": Vector3(0.86, 0.84, 0.84), "fire_reach": 2.6, "mud": 0.4})
+	looks["iron_worn"] = _aged(null, "iron", {"tint": Vector3(0.17, 0.165, 0.16), "metal": 1.0, "rust": 0.55, "mud": 0.0})
+	looks["wood"] = _aged(null, "wood", {"tint": Vector3(0.22, 0.18, 0.145), "mud": 0.8, "fire_reach": 3.0})
 	var hot: StandardMaterial3D = StandardMaterial3D.new()
 	hot.albedo_color = Color(0.10, 0.04, 0.02)
 	hot.emission_enabled = true
 	hot.emission = Color(1.0, 0.30, 0.05)
 	hot.emission_energy_multiplier = 5.0
 	looks["hot"] = _keep(hot, "hot.tres")
-	var feather: StandardMaterial3D = StandardMaterial3D.new()
-	feather.albedo_color = Color(0.012, 0.013, 0.018)
-	feather.roughness = 0.62
-	feather.metallic_specular = 0.35
-	looks["feather"] = _keep(feather, "feather.tres")
+	looks["feather"] = _aged(null, "feather", {"tint": Vector3(0.016, 0.017, 0.023), "mud": 0.0})
 	var beak: StandardMaterial3D = StandardMaterial3D.new()
 	beak.albedo_color = Color(0.03, 0.03, 0.03)
 	beak.roughness = 0.5
 	looks["beak"] = _keep(beak, "beak.tres")
 	var armor: Node = (load("res://assets/models/set_steel_male.glb") as PackedScene).instantiate()
-	var steel: BaseMaterial3D = (armor.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0).duplicate()
-	steel.albedo_color = Color(0.46, 0.43, 0.42)
-	steel.roughness = 1.0
-	steel.metallic = minf(steel.metallic, 0.8)
-	looks["set_steel_male"] = _keep(steel, "dead.tres")
+	var steel: Material = (armor.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0)
+	looks["set_steel_male"] = _aged(steel, "iron", {"tint": Vector3(0.75, 0.72, 0.70), "rust": 0.5, "mud": 0.45, "blood": 0.45})
 	armor.free()
 	var cloth: ShaderMaterial = ShaderMaterial.new()
 	cloth.shader = load("res://scenes/areas/shaders/torn_cloth.gdshader")
@@ -236,10 +224,7 @@ func _take_pieces() -> void:
 			for i: int in mesh.get_surface_count():
 				var old: BaseMaterial3D = mesh.surface_get_material(i) as BaseMaterial3D
 				if old.resource_name != "glow":
-					var rust: BaseMaterial3D = old.duplicate()
-					rust.albedo_color = Color(0.55, 0.48, 0.44)
-					rust.emission_enabled = false
-					looks[title] = _keep(rust, title + ".tres")
+					looks[title] = _aged(old, "blade", {"tint": Vector3(0.62, 0.57, 0.54), "rust": 0.85, "mud": 0.0, "blood": 0.8})
 		sword.free()
 	var source: Node = (load(FIELD) as PackedScene).instantiate()
 	for node: Node in source.find_children("*", "MeshInstance3D", true, false):
@@ -280,6 +265,7 @@ func _put(mesh: Mesh, title: String, x: float, z: float, turn: float = 0.0, size
 
 func _map(piece: String, x: float, z: float, turn: float = 0.0, size: float = 1.0, sink: float = 0.0, tilt: Vector3 = Vector3.ZERO, solid: float = 0.0) -> MeshInstance3D:
 	var put: MeshInstance3D = _put(load(MESHES + piece + ".res"), piece, x, z, turn, size, sink, tilt)
+	_dress(put, piece)
 	if solid > 0.0:
 		_post(put.position, solid, piece)
 	return put
@@ -382,9 +368,7 @@ func _army() -> void:
 		_sword(_dice.randi() % 3, at.x, at.y, _dice.randf_range(0.05, 0.45), _dice.randf() * TAU, _dice.randf_range(0.28, 0.62))
 	for i: int in 26:
 		var at: Vector2 = _free(3.0, 17.0)
-		var shield: MeshInstance3D = _map("kite_shield", at.x, at.y, _dice.randf() * 360.0, 1.0, 0.0, Vector3(-82.0 + _dice.randf_range(-6.0, 6.0), 0.0, 0.0))
-		for k: int in shield.mesh.get_surface_count():
-			shield.set_surface_override_material(k, _dirty(shield.mesh.surface_get_material(k)))
+		_map("kite_shield", at.x, at.y, _dice.randf() * 360.0, 1.0, 0.0, Vector3(-82.0 + _dice.randf_range(-6.0, 6.0), 0.0, 0.0))
 	for i: int in 8:
 		var at: Vector2 = _free(2.6, 11.0)
 		_put(_own["Loose_Helm"], "Helm", at.x, at.y, _dice.randf() * 360.0, 1.0, -0.12, Vector3(_dice.randf_range(-70.0, 70.0), 0.0, 70.0))
@@ -392,13 +376,66 @@ func _army() -> void:
 		_put(_own["Loose_Chest"], "Chest", place[0], place[1], place[2], 1.0, -0.17, Vector3(78.0, 0.0, 0.0))
 
 
-## The same material with the dirt of years on it.
-func _dirty(clean: Material) -> Material:
-	if not _dirt.has(clean):
-		var old: ShaderMaterial = clean.duplicate()
-		old.set_shader_parameter("tint", Vector3(0.34, 0.31, 0.29))
-		_dirt[clean] = _keep(old, "shield_%d.tres" % _dirt.size())
-	return _dirt[clean]
+## A material of the game as aged.gdshader. detail: the real material that is laid over it, with its size (turns in a meter), how much it
+## changes the color and the relief. marks: what the place did to it.
+func _aged(old: Material, detail: String, marks: Dictionary) -> Material:
+	var key: String = "%d %s %s" % [old.get_instance_id() if old != null else 0, detail, marks]
+	if not _made.has(key):
+		var own: ShaderMaterial = ShaderMaterial.new()
+		own.shader = load("res://scenes/areas/shaders/aged.gdshader")
+		if old is ShaderMaterial and (old as ShaderMaterial).get_shader_parameter("color_map") != null:
+			for title: String in ["color_map", "normal_map", "orm_map", "saturation", "tint", "moss", "metal"]:
+				var value: Variant = (old as ShaderMaterial).get_shader_parameter(title)
+				if value != null:
+					own.set_shader_parameter(title, value)
+		elif old is BaseMaterial3D:
+			var base: BaseMaterial3D = old
+			own.set_shader_parameter("color_map", base.albedo_texture)
+			own.set_shader_parameter("normal_map", base.normal_texture)
+			own.set_shader_parameter("orm_map", base.roughness_texture)
+			own.set_shader_parameter("metal", base.metallic)
+			own.set_shader_parameter("saturation", 0.6)
+		var laid: Array = DETAILS[detail]
+		own.set_shader_parameter("detail_a", load("res://assets/textures/map/%s_a.png" % laid[0]))
+		own.set_shader_parameter("detail_b", load("res://assets/textures/map/%s_b.png" % laid[0]))
+		own.set_shader_parameter("detail_mean", MEANS[laid[0]])
+		own.set_shader_parameter("detail_size", laid[1])
+		own.set_shader_parameter("detail_color", laid[2])
+		own.set_shader_parameter("detail_relief", laid[3])
+		for title: String in marks:
+			own.set_shader_parameter(title, marks[title])
+		_made[key] = _keep(own, "aged_%02d.tres" % _made.size())
+	return _made[key]
+
+
+## What each piece of the map is made of.
+func _dress(piece: MeshInstance3D, title: String) -> void:
+	var detail: String = "scan"
+	var marks: Dictionary = {"mud": 0.7, "fire_reach": 3.6}
+	if title in ["wall", "pillar", "arch", "statue", "colossus_head", "colossus_hand"]:
+		detail = "stone"
+		marks["moss"] = 0.55
+		marks["mud"] = 0.9
+	elif title.begins_with("rubble"):
+		detail = "stone"
+		marks["moss"] = 0.35
+	elif title.begins_with("wooden") or title.begins_with("wine"):
+		detail = "wood_scan"
+		marks["metal"] = 1.0
+		marks["saturation"] = 0.26
+		marks["rust"] = 0.7
+		marks["mud"] = 0.5
+	elif title.begins_with("dead_tree"):
+		detail = "bark"
+	elif title == "kite_shield":
+		detail = "iron"
+		marks = {"tint": Vector3(0.36, 0.32, 0.30), "rust": 0.8, "mud": 1.0, "blood": 0.8, "metal": 1.0}
+	elif title.begins_with("rock") or title.begins_with("nama"):
+		marks["moss"] = 0.4
+	for k: int in piece.mesh.get_surface_count():
+		var old: Material = piece.mesh.surface_get_material(k)
+		if old is ShaderMaterial and (old as ShaderMaterial).get_shader_parameter("color_map") != null:
+			piece.set_surface_override_material(k, _aged(old, detail, marks))
 
 
 func _ruins() -> void:
@@ -408,6 +445,8 @@ func _ruins() -> void:
 	broken.shader = load("res://scenes/areas/shaders/fallen_castle.gdshader")
 	broken.set_shader_parameter("color_map", old.get_shader_parameter("color_map"))
 	broken.set_shader_parameter("normal_map", old.get_shader_parameter("normal_map"))
+	broken.set_shader_parameter("detail_a", load("res://assets/textures/map/rock_wall_08_a.png"))
+	broken.set_shader_parameter("detail_b", load("res://assets/textures/map/rock_wall_08_b.png"))
 	castle.material_override = _keep(broken, "castle.tres")
 	castle.name = "Castle"
 	castle.position.y = -3.0
@@ -443,18 +482,71 @@ func _ruins() -> void:
 		var at: Vector2 = Vector2(sin(angle) * 33.0, -12.0 - cos(angle) * 44.0)
 		if absf(at.x - 5.0) < 13.0 and at.y < -20.0:
 			continue
-		var cliff: MeshInstance3D = _map(["namaqualand_cliff_01", "rock_face_01", "rock_face_02"][i % 3], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(1.0, 1.7), 0.9)
-		for k: int in cliff.mesh.get_surface_count():
-			cliff.set_surface_override_material(k, _whole(cliff.mesh.surface_get_material(k)))
+		_map(["namaqualand_cliff_01", "rock_face_01", "rock_face_02"][i % 3], at.x, at.y, _dice.randf() * 360.0, _dice.randf_range(1.0, 1.7), 0.9)
 
 
-## The cliffs were scanned from the front only: here their back is seen too.
-func _whole(front: Material) -> Material:
-	if not _dirt.has(front):
-		var own: ShaderMaterial = front.duplicate()
-		own.shader = load("res://scenes/areas/shaders/prop_both_sides.gdshader")
-		_dirt[front] = _keep(own, "cliff_%d.tres" % _dirt.size())
-	return _dirt[front]
+## A picture of its own for a stain: height says how much of each place it covers, from 0 to 1, with x and y from -1 to 1.
+func _stain_images(title: String, color: Color, rough: float, cover: Callable) -> Array[Texture2D]:
+	var side: int = 256
+	var colors: Image = Image.create(side, side, true, Image.FORMAT_RGBA8)
+	var orm: Image = Image.create(side, side, true, Image.FORMAT_RGBA8)
+	var heights: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y: int in side:
+		for x: int in side:
+			var at: Vector2 = Vector2(x + 0.5, y + 0.5) / side * 2.0 - Vector2.ONE
+			var much: float = clampf(cover.call(at), 0.0, 1.0) * smoothstep(1.0, 0.82, at.length())
+			var grain: float = _noise.get_noise_2dv(at * 260.0) * 0.5 + 0.5
+			colors.set_pixel(x, y, Color(color.r * (0.6 + 0.8 * grain), color.g * (0.6 + 0.8 * grain), color.b * (0.6 + 0.8 * grain), much))
+			orm.set_pixel(x, y, Color(1.0 - much * 0.4, lerpf(rough + 0.3, rough, much) + grain * 0.15, 0.0, much))
+			heights.set_pixel(x, y, Color(much, much, much))
+	heights.bump_map_to_normal_map(6.0)
+	var made: Array[Texture2D] = []
+	for image: Image in [colors, heights, orm] as Array[Image]:
+		image.generate_mipmaps()
+		made.append(_keep(ImageTexture.create_from_image(image), "%s_%d.res" % [title, made.size()]))
+	return made
+
+
+## What was spilled and what broke: old blood under the dead, cracks in the slabs of the smithy and soot in front of the furnace.
+func _stains() -> void:
+	var blood: Array[Texture2D] = _stain_images("blood", Color(0.15, 0.022, 0.016), 0.30, func(at: Vector2) -> float:
+		var edge: float = 0.52 + _noise.get_noise_2dv(at * 22.0 + Vector2(300, 0)) * 0.55
+		var drops: float = smoothstep(0.42, 0.50, _noise.get_noise_2dv(at * 130.0 + Vector2(0, 90)))
+		return maxf(smoothstep(edge, edge - 0.12, at.length()) * (0.75 + 0.25 * smoothstep(0.0, edge, at.length())), drops * 0.9))
+	var cracks: Array[Texture2D] = _stain_images("cracks", Color(0.012, 0.011, 0.010), 0.85, func(at: Vector2) -> float:
+		var bent: Vector2 = at + Vector2(_noise.get_noise_2dv(at * 40.0), _noise.get_noise_2dv(at * 40.0 + Vector2(70, 0))) * 0.22
+		var line: float = absf(_noise.get_noise_2dv(bent * 24.0 + Vector2(0, 500)))
+		return smoothstep(0.022 * (1.2 - at.length()), 0.004, line))
+	var soot: Array[Texture2D] = _stain_images("soot", Color(0.014, 0.012, 0.011), 0.82, func(at: Vector2) -> float:
+		return smoothstep(0.95, 0.15, at.length() + _noise.get_noise_2dv(at * 30.0) * 0.6) * 0.85)
+	var place: Transform3D = Transform3D(Basis(Vector3.UP, _place.SMITH_YAW), _place.SMITH)
+	_stain(soot, place * Vector3(0.3, 0, -1.2), 3.6)
+	_stain(soot, place * Vector3(0.0, 0, 1.0), 2.2)
+	for at: Vector3 in [Vector3(1.6, 0, 1.4), Vector3(-1.5, 0, 0.6), Vector3(0.4, 0, 2.6)] as Array[Vector3]:
+		_stain(cracks, place * at, 2.0)
+	for spot: Vector3 in [Vector3(0.35, 0, -0.45), Vector3(-0.7, 0, 0.35), Vector3(1.4, 0, -4.2), Vector3(-0.8, 0, -7.5)] as Array[Vector3]:
+		_stain(cracks if spot.z < -4.0 else blood, spot, 1.7)
+	for piece: Node in _pieces.get_children():
+		if String(piece.name).begins_with("Dead") and _dice.randf() < 0.75:
+			_stain(blood, (piece as Node3D).position + Vector3(_dice.randf_range(-0.3, 0.3), 0.0, _dice.randf_range(-0.3, 0.3)), _dice.randf_range(1.5, 2.4))
+
+
+func _stain(images: Array[Texture2D], at: Vector3, wide: float) -> void:
+	var stain: Decal = Decal.new()
+	stain.size = Vector3(wide, 0.9, wide)
+	stain.texture_albedo = images[0]
+	stain.texture_normal = images[1]
+	stain.texture_orm = images[2]
+	stain.position = Vector3(at.x, _height(Vector2(at.x, at.z)), at.z)
+	stain.rotation.y = _dice.randf() * TAU
+	stain.normal_fade = 0.4
+	stain.upper_fade = 0.6
+	stain.distance_fade_enabled = true
+	stain.distance_fade_begin = 22.0
+	stain.distance_fade_length = 8.0
+	# only on the ground (layer 3 of the picture), not on who walks over it
+	stain.cull_mask = 1 << 2
+	_add(stain, "Stain")
 
 
 func _banners() -> void:
@@ -463,7 +555,7 @@ func _banners() -> void:
 	pole.bottom_radius = 0.05
 	pole.height = 5.2
 	pole.radial_segments = 10
-	pole.material = load(MATERIALS + "wood.tres")
+	pole.material = _aged(null, "wood", {"tint": Vector3(0.22, 0.18, 0.145), "mud": 0.8})
 	var bar: CylinderMesh = CylinderMesh.new()
 	bar.top_radius = 0.028
 	bar.bottom_radius = 0.028

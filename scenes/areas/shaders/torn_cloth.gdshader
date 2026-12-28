@@ -35,8 +35,19 @@ void fragment() {
 	vec3 color = texture(color_map, UV * vec2(1.0, 0.98)).rgb * tint;
 	float dirt = night_noise(UV * vec2(4.0, 6.0) + seed);
 	color *= mix(1.0, 0.35, smoothstep(0.35, 0.9, UV.y * 0.6 + dirt * 0.6));
-	ALBEDO = color;
-	BACKLIGHT = color * 0.7;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.1;
+	// The threads of thick wool, that fade out before they are smaller than a pixel, and the creases of a cloth that was rained on.
+	vec2 threads = UV * vec2(190.0, 460.0);
+	float seen = clamp(1.0 - max(fwidth(threads.x), fwidth(threads.y)) * 0.9, 0.0, 1.0);
+	float over = step(0.5, fract(floor(threads.x) * 0.5 + floor(threads.y) * 0.5));
+	vec2 bend = cos(threads * 3.14159) * vec2(over, 1.0 - over) * 0.55 * seen;
+	float height = abs(sin(threads.x * 3.14159)) * over + abs(sin(threads.y * 3.14159)) * (1.0 - over);
+	vec2 c = UV * vec2(7.0, 5.0) + seed * 3.0;
+	vec2 crease = vec2(night_noise(c + vec2(0.06, 0.0)) - night_noise(c - vec2(0.06, 0.0)), night_noise(c * 1.6 + vec2(0.0, 0.06)) - night_noise(c * 1.6 - vec2(0.0, 0.06))) * 2.6;
+	float soiled = smoothstep(0.35, 0.9, UV.y * 0.6 + dirt * 0.6);
+	NORMAL_MAP = vec3(clamp(vec2(0.5) + (bend + crease) * 0.35, 0.0, 1.0), 1.0);
+	ALBEDO = color * mix(1.0, 0.55 + 0.75 * height, seen);
+	BACKLIGHT = color * 0.55;
+	AO = mix(1.0, 0.55 + 0.45 * height, seen) * mix(1.0, 0.75, rough);
+	ROUGHNESS = mix(0.86, 0.68, soiled) + 0.14 * dirt;
+	SPECULAR = 0.2;
 }

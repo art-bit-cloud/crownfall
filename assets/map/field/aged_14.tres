@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_phbtd"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_color.png" id="2_aype3"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_r184q"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_fl2ed"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_normal.png" id="5_3ppvr"]
+[ext_resource type="Texture2D" path="res://assets/models/rubble_metal_rough.png" id="6_yssjs"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_phbtd")
+shader_parameter/color_map = ExtResource("2_aype3")
+shader_parameter/normal_map = ExtResource("5_3ppvr")
+shader_parameter/orm_map = ExtResource("6_yssjs")
+shader_parameter/detail_a = ExtResource("3_r184q")
+shader_parameter/detail_b = ExtResource("4_fl2ed")
+shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
+shader_parameter/detail_size = 1.15
+shader_parameter/detail_color = 0.75
+shader_parameter/detail_relief = 0.55
+shader_parameter/saturation = 0.5
+shader_parameter/tint = null
+shader_parameter/metal = 0.0
+shader_parameter/rust = null
+shader_parameter/moss = 0.35
+shader_parameter/mud = 0.7
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = 3.6

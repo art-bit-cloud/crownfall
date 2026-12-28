@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_mfykd"]
+[ext_resource type="Texture2D" path="res://assets/models/map/arch_Color_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="2_tqtvi"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_1j5eh"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_1h51q"]
+[ext_resource type="Texture2D" path="res://assets/models/map/arch_NormalGL_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="5_orrsp"]
+[ext_resource type="Texture2D" path="res://assets/models/map/arch_ORM_01a2aec8-3413-74ad-a74a-e84c8432407a.jpg" id="6_v6bd8"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mfykd")
+shader_parameter/color_map = ExtResource("2_tqtvi")
+shader_parameter/normal_map = ExtResource("5_orrsp")
+shader_parameter/orm_map = ExtResource("6_v6bd8")
+shader_parameter/detail_a = ExtResource("3_1j5eh")
+shader_parameter/detail_b = ExtResource("4_1h51q")
+shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
+shader_parameter/detail_size = 1.15
+shader_parameter/detail_color = 0.75
+shader_parameter/detail_relief = 0.55
+shader_parameter/saturation = 0.5
+shader_parameter/tint = null
+shader_parameter/metal = 0.0
+shader_parameter/rust = null
+shader_parameter/moss = 0.55
+shader_parameter/mud = 0.9
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = 3.6

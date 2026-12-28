@@ -1,14 +1,18 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/fallen_castle.gdshader" id="1_ibhcv"]
-[ext_resource type="Texture2D" path="res://assets/models/castle_Color_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="2_sfav5"]
-[ext_resource type="Texture2D" path="res://assets/models/castle_NormalGL_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="3_l3khb"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/fallen_castle.gdshader" id="1_l3khb"]
+[ext_resource type="Texture2D" path="res://assets/models/castle_Color_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="2_bpiea"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_j5yow"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_3msrf"]
+[ext_resource type="Texture2D" path="res://assets/models/castle_NormalGL_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="5_qugr5"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_ibhcv")
-shader_parameter/color_map = ExtResource("2_sfav5")
-shader_parameter/normal_map = ExtResource("3_l3khb")
+shader = ExtResource("1_l3khb")
+shader_parameter/color_map = ExtResource("2_bpiea")
+shader_parameter/normal_map = ExtResource("5_qugr5")
+shader_parameter/detail_a = ExtResource("3_j5yow")
+shader_parameter/detail_b = ExtResource("4_3msrf")
 shader_parameter/tint = null
 shader_parameter/stands = null
 shader_parameter/uneven = null

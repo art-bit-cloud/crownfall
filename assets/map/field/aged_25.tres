@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_4yhfe"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_diff_1k.jpg" id="2_67kpj"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="3_woay2"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="4_fa8j5"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_nor_gl_1k.jpg" id="5_v8qlp"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_arm_1k.jpg" id="6_hi3gu"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4yhfe")
+shader_parameter/color_map = ExtResource("2_67kpj")
+shader_parameter/normal_map = ExtResource("5_v8qlp")
+shader_parameter/orm_map = ExtResource("6_hi3gu")
+shader_parameter/detail_a = ExtResource("3_woay2")
+shader_parameter/detail_b = ExtResource("4_fa8j5")
+shader_parameter/detail_mean = Vector4(0.086, 0.073, 0.058, 0.81)
+shader_parameter/detail_size = 1.4
+shader_parameter/detail_color = 0.4
+shader_parameter/detail_relief = 0.35
+shader_parameter/saturation = 0.12
+shader_parameter/tint = null
+shader_parameter/metal = 0.0
+shader_parameter/rust = null
+shader_parameter/moss = 0.4
+shader_parameter/mud = 0.7
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = 3.6

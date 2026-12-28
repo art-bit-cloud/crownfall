@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_dplid"]
+[ext_resource type="Texture2D" path="res://assets/models/set_steel_male_Color_01a2b19e-ac33-795e-9b48-da108a43a880.png" id="2_hqeo1"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="3_snvlw"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="4_e2tce"]
+[ext_resource type="Texture2D" path="res://assets/models/set_steel_male_NormalGL_01a2b19e-ac33-795e-9b48-da108a43a880.png" id="5_10t2d"]
+[ext_resource type="Texture2D" path="res://assets/models/set_steel_male_ORM_01a2b19e-ac33-795e-9b48-da108a43a880.png" id="6_w1rxy"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dplid")
+shader_parameter/color_map = ExtResource("2_hqeo1")
+shader_parameter/normal_map = ExtResource("5_10t2d")
+shader_parameter/orm_map = ExtResource("6_w1rxy")
+shader_parameter/detail_a = ExtResource("3_snvlw")
+shader_parameter/detail_b = ExtResource("4_e2tce")
+shader_parameter/detail_mean = Vector4(0.043, 0.022, 0.008, 0.53)
+shader_parameter/detail_size = 2.6
+shader_parameter/detail_color = 0.55
+shader_parameter/detail_relief = 0.3
+shader_parameter/saturation = 0.6
+shader_parameter/tint = Vector3(0.75, 0.72, 0.7)
+shader_parameter/metal = 1.0
+shader_parameter/rust = 0.5
+shader_parameter/moss = null
+shader_parameter/mud = 0.45
+shader_parameter/blood = 0.45
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = null

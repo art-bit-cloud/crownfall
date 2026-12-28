@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_yxju0"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_crate_02_wooden_crate_02_diff_1k.jpg" id="2_sypro"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_a.png" id="3_ngyve"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_b.png" id="4_c0f1k"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_crate_02_wooden_crate_02_nor_gl_1k.jpg" id="5_i4snh"]
+[ext_resource type="Texture2D" path="res://assets/models/map/wooden_crate_02_wooden_crate_02_arm_1k.jpg" id="6_8fodn"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_yxju0")
+shader_parameter/color_map = ExtResource("2_sypro")
+shader_parameter/normal_map = ExtResource("5_i4snh")
+shader_parameter/orm_map = ExtResource("6_8fodn")
+shader_parameter/detail_a = ExtResource("3_ngyve")
+shader_parameter/detail_b = ExtResource("4_c0f1k")
+shader_parameter/detail_mean = Vector4(0.189, 0.153, 0.121, 0.55)
+shader_parameter/detail_size = 1.3
+shader_parameter/detail_color = 0.35
+shader_parameter/detail_relief = 0.35
+shader_parameter/saturation = 0.26
+shader_parameter/tint = null
+shader_parameter/metal = 1.0
+shader_parameter/rust = 0.7
+shader_parameter/moss = 0.0
+shader_parameter/mud = 0.5
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = 3.6
