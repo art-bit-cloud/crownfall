@@ -516,6 +516,17 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
+### Abertura: "O despertar dos condenados" (pedido do usuário em 28/12/2026)
+
+Um minuto em tempo real, só para personagem novo, no Campo dos Esquecidos (`scenes/areas/battlefield.tscn`, montado por `tools/build_battlefield.gd`). `scenes/opening/opening.gd` segue um relógio único: `SHOTS` são as câmeras, `LINES` as falas, `NOISES` os sons. Assistir e pular passam pela mesma função, `finish()`, e por isso deixam o mesmo estado. Segurar Espaço ou A por 1 s pula.
+
+- **Por classe só muda o despertar:** o clipe `awaken` de `HeroClass.awakening_path`, com 29,4 s, que começa no segundo 20. Hoje só o Guerreiro tem (`art/awakening.py` e a manopla com dedos de `art/gauntlet.py`). Classe sem despertar começa direto na praça.
+- **Save:** `name`, `opening_seen` e `met_dornak`. Save antigo conta os dois últimos como verdadeiros. Quem sai antes de falar com o Dornak volta ao campo, sem a cutscene.
+- **Dornak:** `scenes/opening/dornak.gd` e `smith_talk.gd`. Depois das três falas o jogador vai para a praça.
+- **Aparência:** a escolha está fechada por `BodyLook.is_choice_open`; o sistema e os dados continuam.
+- **Voz:** guia provisória fora do git. Trocar é pôr `narration_1..4.wav` e `dornak_1..3.wav` em `assets/audio/opening/voice/`; sem elas ficam as legendas.
+- **Conferir sozinho:** `Crownfall.exe -- --tour=film`, `--tour=skip:30`, `--tour=again` ou `--tour=bench` (com `--pad` usa o controle).
+
 ## 11. Interface e acessibilidade
 
 - **HUD fixo:** vida, poção e habilidades embaixo à esquerda; XP embaixo ao centro; ouro e objetivo em cima à direita; cartão de item à direita; vida do chefe em cima; números de dano no mundo.
