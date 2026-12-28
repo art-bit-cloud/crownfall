@@ -775,4 +775,5 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Corrente da maça:** três pontas soltas são pêndulos (`VharogChain`), marcadas na segunda UV por `art/vharog/chain.py`.
 - **Refazer os modelos:** `blender -b --factory-startup --python art/vharog/make.py -- noble king weapons`. Os GLBs que o dono enviou estão em `art/vharog/src`.
 - **Filme:** `tools/vharog_film.gd` (partes, lados e uma luta inteira jogada sozinha).
+- **Pântano:** `scenes/lab/vharog_swamp.gd` monta a ilha de lama, a água, as ruínas, as árvores e o ídolo. As oito peças vieram do Tripo (`art/tripo/swamp_*_v1.glb`, com crédito autorizado pelo dono) e `art/vharog/swamp.py` as prepara. O chão de luta é plano e livre; as peças ficam na borda. As poças do cenário não brilham, para não parecerem veneno.
 - **Falta decidir:** onde ele entra na caçada, prêmio próprio, vida e dano finais, e fala.

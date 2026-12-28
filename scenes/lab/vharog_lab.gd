@@ -6,27 +6,7 @@ extends Node3D
 const BOSS: PackedScene = preload("res://scenes/enemies/vharog/vharog.tscn")
 const HERO_PLACE: Vector3 = Vector3(0.0, 0.05, 9.0)
 const BOSS_PLACE: Vector3 = Vector3(0.0, 0.05, -3.0)
-const RADIUS: float = 17.0
-const WET: Array[Vector3] = [Vector3(-6.0, 0.0, -5.0), Vector3(7.0, 0.0, 1.0), Vector3(-3.0, 0.0, 7.5), Vector3(4.0, 0.0, -9.0)]
-const WET_RADIUS: float = 3.4
 const SOLID: int = 65
-## Shallow water with a soft and crooked border, so that nobody takes it for a danger.
-const WATER: String = """
-shader_type spatial;
-render_mode depth_draw_never, shadows_disabled, specular_disabled;
-varying vec3 where;
-void vertex() {
-	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	float crooked = sin(where.x * 2.1 + where.z * 0.7) * 0.05 + sin(where.z * 3.3 - where.x) * 0.04 + sin(where.x * 5.7 + 1.3) * 0.02;
-	float far = length(UV - 0.5) * 2.0 + crooked;
-	ALBEDO = vec3(0.030, 0.038, 0.022);
-	ROUGHNESS = 0.6;
-	SPECULAR = 0.15;
-	ALPHA = (1.0 - smoothstep(0.55, 0.92, far)) * 0.62;
-}
-"""
 
 var boss: Vharog
 var director: EncounterDirector = EncounterDirector.new()
@@ -59,7 +39,8 @@ func _ready() -> void:
 	rig.follow(player)
 	effects.shook.connect(rig.shake)
 	player.was_hit.connect(func(heavy: bool) -> void: rig.shake(0.35 if heavy else 0.2))
-	_build_swamp()
+	add_child(VharogSwamp.new())
+	_darken()
 	_build_bars()
 	player.become(Session.hero)
 	player.set_armed(true)
@@ -81,15 +62,8 @@ func restart() -> void:
 	boss.position = BOSS_PLACE
 	add_child(boss)
 	boss.visual.rotation.y = PI
-	boss.is_wet = is_wet
+	boss.is_wet = VharogSwamp.is_wet
 	boss.died.connect(func(_who: Enemy) -> void: prizes += 1)
-
-
-func is_wet(where: Vector3) -> bool:
-	for spot: Vector3 in WET:
-		if Vector2(where.x - spot.x, where.z - spot.z).length() < WET_RADIUS:
-			return true
-	return false
 
 
 func _physics_process(_delta: float) -> void:
@@ -129,15 +103,20 @@ func bring_to(share: float) -> void:
 
 # --- the place ---------------------------------------------------------------
 
-func _paint(texture: String, size: float, tint: Color) -> StandardMaterial3D:
-	var paint: StandardMaterial3D = StandardMaterial3D.new()
-	paint.albedo_texture = load("res://assets/textures/map/%s_a.png" % texture)
-	paint.albedo_color = tint
-	paint.roughness = 0.85
-	paint.uv1_triplanar = true
-	paint.uv1_world_triplanar = true
-	paint.uv1_scale = Vector3.ONE / size
-	return paint
+## The common air of the arena, greener, thicker and later in the day.
+func _darken() -> void:
+	var world: WorldEnvironment = $Environment
+	var air: Environment = world.environment.duplicate(true) as Environment
+	var sky: ProceduralSkyMaterial = air.sky.sky_material as ProceduralSkyMaterial
+	if sky != null:
+		sky.sky_top_color = Color(0.05, 0.065, 0.075)
+		sky.sky_horizon_color = Color(0.27, 0.30, 0.28)
+		sky.ground_horizon_color = Color(0.17, 0.19, 0.17)
+		sky.ground_bottom_color = Color(0.03, 0.04, 0.03)
+	air.ambient_light_energy = 1.15
+	air.volumetric_fog_density = 0.014
+	air.volumetric_fog_albedo = Color(0.60, 0.66, 0.62)
+	world.environment = air
 
 
 func _solid(mesh: Mesh, shape: Shape3D, where: Vector3, turn: Vector3 = Vector3.ZERO) -> StaticBody3D:
@@ -163,73 +142,6 @@ func _box(size: Vector3, where: Vector3, turn: Vector3, paint: Material) -> Stat
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = size
 	return _solid(mesh, shape, where, turn)
-
-
-func _build_swamp() -> void:
-	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
-	dice.seed = 7
-	var mud: StandardMaterial3D = _paint("mud_forest", 3.2, Color(0.62, 0.66, 0.58))
-	var stone: StandardMaterial3D = _paint("rock_wall_08", 2.4, Color(0.50, 0.55, 0.50))
-	var bark: StandardMaterial3D = _paint("bark_willow_02", 1.6, Color(0.55, 0.55, 0.48))
-	_box(Vector3(90.0, 1.0, 90.0), Vector3(0.0, -0.5, 0.0), Vector3.ZERO, mud)
-	# A gentle ramp, to see the soles follow the slope.
-	_box(Vector3(6.0, 1.0, 6.0), Vector3(11.5, -0.27, -7.0), Vector3(0.0, 0.0, deg_to_rad(7.0)), mud)
-	var sides: int = 28
-	for i: int in sides:
-		var angle: float = TAU * i / sides
-		var high: float = dice.randf_range(2.6, 4.2)
-		_box(Vector3(4.2, high, 1.4), Vector3(sin(angle), 0.0, cos(angle)) * (RADIUS + 0.7) + Vector3.UP * (high * 0.5 - 0.3), Vector3(0.0, angle + dice.randf_range(-0.07, 0.07), 0.0), stone)
-	for where: Vector3 in [Vector3(-10.5, 0.0, 3.0), Vector3(9.0, 0.0, 9.0), Vector3(-7.0, 0.0, -11.5)]:
-		var trunk: CylinderMesh = CylinderMesh.new()
-		trunk.top_radius = 0.42
-		trunk.bottom_radius = 0.75
-		trunk.height = 7.0
-		trunk.material = bark
-		var touch: CylinderShape3D = CylinderShape3D.new()
-		touch.radius = 0.65
-		touch.height = 7.0
-		_solid(trunk, touch, where + Vector3.UP * 3.2, Vector3(dice.randf_range(-0.08, 0.08), dice.randf() * TAU, dice.randf_range(-0.08, 0.08)))
-	var shader: Shader = Shader.new()
-	shader.code = WATER
-	var water: ShaderMaterial = ShaderMaterial.new()
-	water.shader = shader
-	# Under every mark of danger.
-	water.render_priority = -10
-	for spot: Vector3 in WET:
-		var disc: PlaneMesh = PlaneMesh.new()
-		disc.size = Vector2.ONE * WET_RADIUS * 2.2
-		disc.material = water
-		var puddle: MeshInstance3D = MeshInstance3D.new()
-		puddle.mesh = disc
-		puddle.position = spot + Vector3.UP * 0.008
-		puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(puddle)
-	_plant_reeds(dice)
-
-
-func _plant_reeds(dice: RandomNumberGenerator) -> void:
-	var blade: CylinderMesh = CylinderMesh.new()
-	blade.top_radius = 0.004
-	blade.bottom_radius = 0.018
-	blade.height = 1.0
-	blade.radial_segments = 4
-	blade.rings = 1
-	var paint: StandardMaterial3D = StandardMaterial3D.new()
-	paint.albedo_color = Color(0.16, 0.20, 0.09)
-	blade.material = paint
-	var many: MultiMesh = MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = blade
-	many.instance_count = 900
-	for i: int in many.instance_count:
-		var angle: float = floorf(dice.randf() * 26.0) / 26.0 * TAU + dice.randf_range(-0.06, 0.06)
-		var place: Vector3 = Vector3(sin(angle), 0.0, cos(angle)) * dice.randf_range(RADIUS - 2.0, RADIUS - 0.2)
-		var tall: float = dice.randf_range(0.7, 1.9)
-		var lean: Basis = Basis.from_euler(Vector3(dice.randf_range(-0.22, 0.22), dice.randf() * TAU, dice.randf_range(-0.22, 0.22)))
-		many.set_instance_transform(i, Transform3D(lean * Basis.from_scale(Vector3(1.0, tall, 1.0)), place + Vector3.UP * tall * 0.5))
-	var reeds: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	reeds.multimesh = many
-	add_child(reeds)
 
 
 func _build_bars() -> void:
