@@ -293,14 +293,14 @@ STANDS = {"standing_relax": (40, 1040), "idle": (30, 240), "wait": (10, 350), "l
 
 
 def lively(mover, ready, relaxed, guard, walking=None, running=None, calm="standing_relax", alert="idle", walk="walk", stroll="walk", run="run", dash="run",
-           breath=1.0, steady=0.0, base=-0.016):
+           breath=1.0, steady=0.0, base=-0.016, room=0.0):
     """Standing, walking and running from the library of Tripo, in the place of the ones made by hand. The arms that hold a weapon stay ours.
     walk and run: with the weapon in the hand; stroll and dash: with it on the back or at the belt. steady: how much of the turning of the trunk
     the weight of the weapon takes away. alert None: the guard stays as it was."""
     # an action with the name of one that exists would come with another name
     for name in ("relax", "walk", "walk_relax", "run", "run_relax") + (("idle",) if alert else ()):
         bpy.data.actions.remove(bpy.data.actions[name])
-    takes = {name: library.fit(take, mover) for file in ("algoz", "classes") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
+    takes = {name: library.fit(take, mover, room) for file in ("algoz", "classes") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
     k = mover.size
 
     def ground(stance):
@@ -326,9 +326,9 @@ def lively(mover, ready, relaxed, guard, walking=None, running=None, calm="stand
     if alert:
         fight = library.still(mover, "idle", takes[alert], *STANDS[alert], ground(ready), 30, around=around(ready), led=held)
     for name, take, arms, still in (("walk", walk, walking, steady), ("walk_relax", stroll, None, 0.0)):
-        library.stride(mover, (name,), takes[take], *STRIDES[take], 55, motion.WALK_SPEED, 0.38, sink=0.022, led=arms, steady=still)
+        library.stride(mover, (name,), takes[take], *STRIDES[take], 55, motion.WALK_SPEED, 0.38, sink=0.022, led=arms, steady=still if arms else 0.0)
     for name, take, arms, still in (("run", run, running, steady), ("run_relax", dash, None, 0.0)):
-        library.stride(mover, (name,), takes[take], *STRIDES[take], 31, motion.RUN_SPEED, 0.6, sink=0.02, led=arms, steady=still)
+        library.stride(mover, (name,), takes[take], *STRIDES[take], 31, motion.RUN_SPEED, 0.6, sink=0.02, led=arms, steady=still if arms else 0.0)
     library.settle(mover, "draw", stood, 0, 9)
     library.settle(mover, "sheathe", stood, 15)
     library.settle(mover, "stop_relax", stood, 8)
@@ -388,6 +388,7 @@ def fighter(mm):
     right, left = (0.190, -0.215, -36, 0, 22), (-0.180, 0.150, 6, 0, 10)
     motion.brake(mover, "stop", *braked(mover, ready, rest))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    lively(mover, ready, relaxed, guard, bob, None, calm="wait", walk="swagger", steady=0.4)
     act = monsters.act
     guard_r = {"arm_r": (40, -4, 22), "fore_r": (122, 0, 0)}
     guard_l = {"arm_l": (46, 4, -20), "fore_l": (118, 0, 0)}
@@ -532,6 +533,7 @@ def ninja(mm):
     change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**hips, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
     motion.brake(mover, "stop", *braked(mover, ready, plain))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    lively(mover, ready, relaxed, guard, walking, running, calm="look_around", run="flee_01", dash="flee_01", steady=0.3, room=8)
     right, left = (0.200, 0.150, -10, 0, 16), (-0.195, -0.220, 36, 0, 26)
     tucked = (44, 0.30, 1.12, -40, 44, 0)
     # Right blade down to the left.
@@ -624,6 +626,7 @@ def reaper(mm):
     change(mover, "sheathe", 26, ready, relaxed, {0: {**fists, **FLAT}, 8: {**wide, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
     motion.brake(mover, "stop", *braked(mover, ready, plain))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.3)
     right, left = (0.210, 0.130, -10, 0, 14), (-0.215, -0.190, 34, 0, 24)
     # Both go around to the left: the right one cuts and the left one opens the way.
     after = {"base": (0.03, 0.05, 0.10), "hips": (-3, 0, 20), "spine": (-12, 0, 44), "head": (6, 0, -50), "blade_r": (66, 0.42, 1.10, 132, 0, 90), "blade_l": (88, 0.46, 1.22, 150, 12, 90)}
@@ -877,7 +880,7 @@ def necromancer(mm):
 
     def running(t):
         s = motion.wave(t, 0.1)
-        return {"blade_r": (-76 - 6 * s, 0.42, 1.02 + 0.02 * s, 6, 34 + 4 * s, 0), "arm_l": (-24 - 9 * s, 26, -6), "fore_l": (34, 0, 0), "hand_l": (-10, 0, 0)}
+        return {"blade_r": (-82 - 6 * s, 0.44, 1.02 + 0.02 * s, -16, 34 + 4 * s, 0), "arm_l": (-24 - 9 * s, 26, -6), "fore_l": (34, 0, 0), "hand_l": (-10, 0, 0)}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -889,6 +892,7 @@ def necromancer(mm):
     change(mover, "sheathe", 26, ready, relaxed, {0: {**held, **FLAT}, 8: {**ahead, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
     motion.brake(mover, "stop", *braked(mover, ready, plain))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    lively(mover, ready, relaxed, guard, walking, running, calm="idle", steady=0.4)
     right, left = (0.165, 0.095, -4, 0, 12), (-0.150, -0.150, 26, 0, 18)
     planted = lambda end, side=0.0: {"r": [(0, *right, 0), (end, *right, 0)], "l": [(0, *left, 0), (end, *left, 0)]}
 

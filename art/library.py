@@ -87,16 +87,18 @@ def read(name, height):
     return takes
 
 
-def fit(take, mover):
+def fit(take, mover, room=0.0):
     """The same movement for another body. The turns count from a rest pose, so the arms, that each body has open in its own way, first go to
-    where they were there. The places grow with the legs, and the feet keep the width that they had there."""
+    where they were there. The places grow with the legs, and the feet keep the width that they had there.
+    room: degrees that the arms leave the body, for what hangs at the hips."""
     at, rest = mover.at, take.rest
     k = ((at["leg_r"] - at["shin_r"]).length + (at["shin_r"] - at["foot_r"]).length) / ((rest["hip_r"] - rest["knee_r"]).length + (rest["knee_r"] - rest["foot_r"]).length)
     turns = {n: take.turns[n] for n in ("hips", "spine", "head", "foot_r", "foot_l")}
     for s in "rl":
         for bone, end, a, b in (("arm_", "fore_", "shoulder_", "elbow_"), ("fore_", "hand_", "elbow_", "hand_")):
             opened = (at[end + s] - at[bone + s]).rotation_difference(rest[b + s] - rest[a + s])
-            turns[bone + s] = [q @ opened for q in take.turns[bone + s]]
+            aside = motion.rot(0, room if s == "l" else -room, 0).to_quaternion()
+            turns[bone + s] = [chest @ aside @ chest.inverted() @ q @ opened for q, chest in zip(take.turns[bone + s], take.turns["spine"])]
             for before, after in zip(turns[bone + s], turns[bone + s][1:]):
                 if before.dot(after) < 0:
                     after.negate()
