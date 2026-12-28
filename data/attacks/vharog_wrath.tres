@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"wrath"
+startup_ticks = 57
+active_ticks = 8
+recovery_ticks = 64
+aim_share = 0.45
+damage = 240.0
+radius = 2.3
+arc_deg = 360.0
+knockback = 10.0
+min_range = 0.0
+max_range = 3.9
+reach = 0.0
+shape = 0
+heavy = true
+cooldown_ticks = 60
+cost = 2
