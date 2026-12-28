@@ -1,5 +1,6 @@
 extends Node
 ## Pictures of the opening at some seconds, as the player sees it, or of the talk with "talk".
+## With "bench:21" the frames of the two seconds from there are measured instead.
 ## Usage: godot --path . --windowed --resolution 1600x900 -s res://tools/play.gd -- opening_shots <tag> 3.5 8 21 ... [free:x,y,z>x,y,z,fov]
 
 const FOLDER: String = "user://film_saves"
@@ -36,6 +37,9 @@ func _run() -> void:
 			free.look_at_from_position(main.field.to_global(Vector3(a[0], a[1], a[2])), main.field.to_global(Vector3(b[0], b[1], b[2])))
 			free.make_current()
 			continue
+		if args[i].begins_with("bench:"):
+			await _bench(main, float(args[i].trim_prefix("bench:")))
+			continue
 		main.opening.jump(float(args[i]) - 0.35)
 		while main.opening.clock < float(args[i]) and not main.opening.is_done:
 			await get_tree().process_frame
@@ -43,3 +47,21 @@ func _run() -> void:
 		get_tree().root.get_texture().get_image().save_jpg("res://build/captures/open_%s_%d.jpg" % [args[1], number], 0.92)
 		number += 1
 	get_tree().quit()
+
+
+func _bench(main: Main, from: float) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	main.opening.jump(from)
+	for i: int in 20:
+		await get_tree().process_frame
+	var times: PackedFloat32Array = []
+	var last: int = Time.get_ticks_usec()
+	while main.opening.clock < from + 2.0:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		last = now
+	times.sort()
+	var count: int = times.size()
+	print("BENCH %.0f s, quality %d, %s: median %.2f ms, p99 %.2f ms, worst %.2f ms, %d draw calls, %.1f M triangles" % [from, Settings.graphics_quality, get_tree().root.size, times[count / 2], times[count * 99 / 100], times[-1], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0])
