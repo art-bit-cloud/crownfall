@@ -372,7 +372,7 @@ func _run_noises() -> void:
 
 ## Dark earth, low and thin: the dust of the fights is light, and here it would cover him.
 func _puff(where: Vector3, amount: int) -> void:
-	var puff: CPUParticles3D = Vfx.smoke(amount + 2, 1.3, 0.42, Color(0.085, 0.085, 0.105, 0.16))
+	var puff: CPUParticles3D = Vfx.smoke(amount + 2, 1.3, 0.42, Color(0.17, 0.17, 0.20, 0.10))
 	puff.one_shot = true
 	puff.explosiveness = 0.85
 	puff.emission_sphere_radius = 0.12
