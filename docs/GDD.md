@@ -521,6 +521,8 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 Um minuto em tempo real, só para personagem novo, no Campo dos Esquecidos (`scenes/areas/battlefield.tscn`, montado por `tools/build_battlefield.gd`). `scenes/opening/opening.gd` segue um relógio único: `SHOTS` são as câmeras, `LINES` as falas, `NOISES` os sons. Assistir e pular passam pela mesma função, `finish()`, e por isso deixam o mesmo estado. Segurar Espaço ou A por 1 s pula.
 
 - **Por classe só muda o despertar:** o clipe `awaken` de `HeroClass.awakening_path`, com 29,4 s, que começa no segundo 20. Hoje só o Guerreiro tem (`art/awakening.py` e a manopla com dedos de `art/gauntlet.py`). Classe sem despertar começa direto na praça.
+- **Cenário (28/12/2026):** ruínas, forja e pilares montados pedra por pedra em `art/masonry.py`; pedra lisa de `art/plain_stone.py` no lugar de `rock_wall_08`; capim, pedras e galhos em `_litter()` de `tools/build_battlefield.gd`; castelo com janelas em `fallen_castle.gdshader`. Medido no executável, 1080p, RTX 5070: mediana 3,7 ms, p99 4,7 ms.
+- **Voz:** desligada em `HAS_VOICE` (`scenes/opening/opening.gd`) até a voz final; as legendas ficam.
 - **Save:** `name`, `opening_seen` e `met_dornak`. Save antigo conta os dois últimos como verdadeiros. Quem sai antes de falar com o Dornak volta ao campo, sem a cutscene.
 - **Dornak:** `scenes/opening/dornak.gd` e `smith_talk.gd`. Depois das três falas o jogador vai para a praça.
 - **Aparência:** a escolha está fechada por `BodyLook.is_choice_open`; o sistema e os dados continuam.
