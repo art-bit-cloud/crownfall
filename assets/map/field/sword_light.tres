@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/sword_light_Color_01a2ae66-0a16-77c2-80df-916b909e5a6c.png" id="1_iaxs2"]
+[ext_resource type="Texture2D" path="res://assets/models/sword_light_ORM_01a2ae66-0a16-77c2-80df-916b909e5a6c.png" id="2_8cp7h"]
+[ext_resource type="Texture2D" path="res://assets/models/sword_light_NormalGL_01a2ae66-0a16-77c2-80df-916b909e5a6c.png" id="3_h47qb"]
+
+[resource]
+resource_name = "tripo_material_01a2ae66-0a16-77c2-80df-916b909e5a6c"
+albedo_color = Color(0.55, 0.48, 0.44, 1)
+albedo_texture = ExtResource("1_iaxs2")
+metallic = 1.0
+metallic_texture = ExtResource("2_8cp7h")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_8cp7h")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_h47qb")
+metadata/_gltf_primary_texture_coord = 0

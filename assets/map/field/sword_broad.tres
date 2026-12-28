@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/sword_broad_Color_01a2ae66-11a2-7b62-bd19-353a1798020c.png" id="1_gkkgc"]
+[ext_resource type="Texture2D" path="res://assets/models/sword_broad_ORM_01a2ae66-11a2-7b62-bd19-353a1798020c.png" id="2_kr4uw"]
+[ext_resource type="Texture2D" path="res://assets/models/sword_broad_NormalGL_01a2ae66-11a2-7b62-bd19-353a1798020c.png" id="3_arca8"]
+
+[resource]
+resource_name = "tripo_material_01a2ae66-11a2-7b62-bd19-353a1798020c"
+albedo_color = Color(0.55, 0.48, 0.44, 1)
+albedo_texture = ExtResource("1_gkkgc")
+metallic = 1.0
+metallic_texture = ExtResource("2_kr4uw")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_kr4uw")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_arca8")
+metadata/_gltf_primary_texture_coord = 0

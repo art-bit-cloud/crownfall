@@ -9,6 +9,8 @@ uniform float moon_radius = 0.105;
 // Turn of the painting where its own moonlit clouds meet the moon.
 uniform float turn = 0.0;
 uniform float brightness = 1.0;
+// Less than 1 takes the wine out of the clouds, but not out of the moon.
+uniform float saturation = 1.0;
 // A closed night: the foot of the sky is the haze that hides what is far, and the clouds go down. 0 leaves the painting as it is.
 uniform float night = 0.0;
 uniform vec3 haze = vec3(0.012, 0.016, 0.026);
@@ -42,6 +44,7 @@ void fragment() {
 	// Finer grain than the image has.
 	float detail = noise(p * 14.0 + push * 6.0) * 0.5 + noise(p * 33.0 + push * 9.0) * 0.3 + noise(p * 71.0) * 0.2;
 	float light = dot(sky, vec3(0.33));
+	sky = mix(vec3(dot(sky, vec3(0.30, 0.59, 0.11))) * vec3(0.94, 1.0, 1.12), sky, saturation);
 	sky *= 0.80 + 0.42 * detail;
 	vec3 m = normalize(moon_direction);
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), m));
