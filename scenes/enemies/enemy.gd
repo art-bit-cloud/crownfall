@@ -389,6 +389,9 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 			_path = PackedVector3Array([goal])
 		else:
 			_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true)
+			# where nobody made a map of the ground, straight ahead
+			if _path.is_empty() or _path[0].distance_to(global_position) > 5.0:
+				_path = PackedVector3Array([goal])
 		_path_index = 0
 	var direction: Vector3 = Vector3.ZERO
 	while _path_index < _path.size():

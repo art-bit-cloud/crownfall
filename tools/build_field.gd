@@ -70,6 +70,8 @@ func _run() -> void:
 	_castle()
 	_pines()
 	_rocks()
+	_cart()
+	_waystone()
 	_mist()
 	_light()
 	_own(_world)
@@ -494,7 +496,7 @@ func _rocks() -> void:
 	_rock(folder, "rock_moss_set_01_c", Vector2(-1.35, -2.5), 0.56, 80.0)
 	for i: int in 170:
 		var p: Vector2 = Vector2(_chance.randf_range(-330, 400), _chance.randf_range(-470, 120))
-		if p.length() < 14.0 or p.distance_to(CASTLE) < 55.0 or _near_road(p) < 4.0:
+		if p.length() < 14.0 or p.distance_to(Vector2(28.5, -55.5)) < 8.0 or p.distance_to(CASTLE) < 55.0 or _near_road(p) < 4.0:
 			continue
 		_rock(folder, kinds[_chance.randi() % kinds.size()], p, _chance.randf_range(0.7, 2.8), _chance.randf() * 360.0)
 
@@ -525,6 +527,132 @@ func _rock(folder: Node3D, kind: String, p: Vector2, size: float, turn: float) -
 		body.add_child(shape)
 		body.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), node.position)
 		folder.add_child(body)
+
+
+## The cart that broke on the road: it lies on the side where the wheel came off, with the wheel on the ground beside it.
+func _cart() -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# bed: boards with gaps, one of them gone
+	for i: int in 7:
+		if i != 4:
+			_board(tool, Vector3(-0.60 + i * 0.20, 0.72, 0.0), Vector3(0.185, 0.045, 2.5 - 0.12 * (i % 3)), Basis())
+	for z: float in [-0.95, 0.0, 0.95]:
+		_board(tool, Vector3(0, 0.66, z), Vector3(1.34, 0.08, 0.10), Basis())
+	# sides, front and the shafts for the horse
+	for side: float in [-1.0, 1.0]:
+		for k: int in 3:
+			if side > 0.0 and k == 2:
+				continue
+			_board(tool, Vector3(side * 0.70, 0.86 + k * 0.17, 0.02 * k), Vector3(0.035, 0.150, 2.46), Basis(Vector3.BACK, -side * 0.10))
+		for z: float in [-1.12, -0.38, 0.38, 1.12]:
+			_board(tool, Vector3(side * 0.745, 0.98, z), Vector3(0.055, 0.66, 0.065), Basis(Vector3.BACK, -side * 0.10))
+		_board(tool, Vector3(side * 0.48, 0.60, -2.05), Vector3(0.075, 0.085, 2.1), Basis(Vector3.RIGHT, -0.10 + side * 0.03))
+	for k: int in 3:
+		_board(tool, Vector3(0, 0.86 + k * 0.17, -1.20), Vector3(1.36, 0.150, 0.035), Basis())
+	_board(tool, Vector3(0, 0.50, 0.15), Vector3(1.72, 0.10, 0.10), Basis())
+	_wheel(tool, Transform3D(Basis(), Vector3(-0.86, 0.50, 0.15)))
+	var folder: Node3D = _folder("Cart")
+	var place: Vector2 = Vector2(28.5, -55.5)
+	var tilt: Basis = Basis(Vector3.UP, 0.62) * Basis(Vector3.BACK, -0.27) * Basis(Vector3.RIGHT, 0.05)
+	folder.position = Vector3(place.x, _high(place) - 0.13, place.y)
+	var wood: ShaderMaterial = _shader("field_wood", "field_thing", {"tint": Vector3(0.36, 0.27, 0.19), "stone_scale": 0.62, "moss": 0.10}, {"stone_a": TEXTURES + "medieval_wood_a.png", "stone_b": TEXTURES + "medieval_wood_b.png"})
+	tool.generate_normals()
+	tool.generate_tangents()
+	tool.set_material(wood)
+	var body: MeshInstance3D = _stand(folder, _saved(tool.commit(), "cart"), "Body")
+	body.basis = tilt
+	var loose: SurfaceTool = SurfaceTool.new()
+	loose.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_wheel(loose, Transform3D())
+	loose.generate_normals()
+	loose.generate_tangents()
+	loose.set_material(wood)
+	var wheel: MeshInstance3D = _stand(folder, _saved(loose.commit(), "cart_wheel"), "Wheel")
+	var spot: Vector2 = Vector2(1.55, -0.95)
+	wheel.transform = Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, 1.38), Vector3(spot.x, _high(place + spot) - folder.position.y + 0.10, spot.y))
+	var solid: StaticBody3D = StaticBody3D.new()
+	solid.collision_layer = 1 | CAMERA_LAYER
+	solid.collision_mask = 0
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(1.6, 1.3, 2.6)
+	shape.shape = box
+	shape.position.y = 0.65
+	solid.add_child(shape)
+	solid.basis = Basis(Vector3.UP, 0.62)
+	folder.add_child(solid)
+
+
+func _board(tool: SurfaceTool, middle: Vector3, size: Vector3, turn: Basis) -> void:
+	for face: Array in [[Vector3.RIGHT, Vector3.UP], [Vector3.LEFT, Vector3.UP], [Vector3.UP, Vector3.BACK], [Vector3.DOWN, Vector3.BACK], [Vector3.BACK, Vector3.UP], [Vector3.FORWARD, Vector3.UP]]:
+		var out: Vector3 = face[0]
+		var up: Vector3 = face[1]
+		var side: Vector3 = up.cross(out)
+		var corners: Array[Vector3] = [out - side - up, out - side + up, out + side + up, out + side - up]
+		for c: int in [0, 1, 2, 0, 2, 3]:
+			tool.set_smooth_group(-1)
+			tool.set_uv(Vector2([0, 0, 1, 1][c], [1, 0, 0, 1][c]))
+			tool.add_vertex(middle + turn * (corners[c] * size * 0.5))
+
+
+## A wheel of 1 m whose axle is X: rim in twelve pieces, eight spokes and the hub.
+func _wheel(tool: SurfaceTool, at: Transform3D) -> void:
+	for i: int in 14:
+		var turn: Basis = Basis(Vector3.RIGHT, TAU * i / 14.0)
+		_board(tool, at * (turn * Vector3(0, 0.455, 0)), Vector3(0.075, 0.085, 0.222), at.basis * turn)
+	for i: int in 8:
+		var turn: Basis = Basis(Vector3.RIGHT, TAU * i / 8.0)
+		_board(tool, at * (turn * Vector3(0, 0.24, 0)), Vector3(0.045, 0.40, 0.050), at.basis * turn)
+	for i: int in 3:
+		_board(tool, at.origin, Vector3(0.24, 0.17, 0.17), at.basis * Basis(Vector3.RIGHT, i * PI / 6.0))
+
+
+## A standing stone of the old guard, worn and a little crooked, with a flat face for the rune. The journey puts it in its places.
+func _waystone() -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rough: FastNoiseLite = FastNoiseLite.new()
+	rough.seed = 7
+	rough.frequency = 1.6
+	var around: int = 40
+	var levels: int = 34
+	var dots: PackedVector3Array = []
+	for j: int in levels + 1:
+		var t: float = float(j) / levels
+		var top: float = smoothstep(0.80, 1.0, t)
+		var wide: float = lerpf(0.56, 0.44, t) * sqrt(maxf(1.0 - top * top, 0.0))
+		var deep: float = lerpf(0.25, 0.20, t) * sqrt(maxf(1.0 - top * top * 0.92, 0.0))
+		for i: int in around:
+			var a: float = TAU * i / around
+			var c: float = cos(a)
+			var s: float = sin(a)
+			# a box with round corners
+			var x: float = signf(c) * pow(absf(c), 0.42) * wide
+			var z: float = signf(s) * pow(absf(s), 0.42) * deep
+			var p: Vector3 = Vector3(x, t * 2.15 - 0.15, z)
+			var bump: float = rough.get_noise_3d(p.x * 1.4, p.y, p.z * 1.4 + 5.0) * 0.16 + rough.get_noise_3d(p.x * 5.0, p.y * 5.0, p.z * 5.0) * 0.045
+			# the face of the rune stays flat
+			var face: float = smoothstep(0.10, 0.16, z) * smoothstep(0.42, 0.26, absf(x)) * smoothstep(0.7, 0.9, p.y) * smoothstep(1.85, 1.65, p.y)
+			p.x += c * bump * (1.0 - face)
+			p.z = lerpf(p.z + s * bump, 0.195, face)
+			p.y += top * rough.get_noise_2d(x * 3.0, 9.0) * 0.22
+			dots.append(p)
+	for j: int in levels:
+		for i: int in around:
+			var n: int = (i + 1) % around
+			for k: int in [j * around + i, (j + 1) * around + i, (j + 1) * around + n, j * around + i, (j + 1) * around + n, j * around + n]:
+				tool.set_smooth_group(0)
+				tool.set_uv(Vector2(dots[k].x, dots[k].y))
+				tool.add_vertex(dots[k])
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	tool.set_material(_shader("field_waystone", "field_thing", {"tint": Vector3(0.40, 0.40, 0.39), "saturation": 0.6, "stone_scale": 0.42, "moss": 0.55}, {
+		"stone_a": TEXTURES + "grey_stone_path_a.png", "stone_b": TEXTURES + "grey_stone_path_b.png"}))
+	_saved(tool.commit(), "waystone")
+	# the chest of the kingdom, by day
+	_by_day((load(MESHES + "gothic_chest.res") as Mesh).surface_get_material(0), {"tint": Vector3(1.9, 1.75, 1.5), "saturation": 0.9, "moss": 0.0})
 
 
 ## Sheets of mist in the low ground and in front of the mountains: x, height over the ground, z, width, height, how thick.

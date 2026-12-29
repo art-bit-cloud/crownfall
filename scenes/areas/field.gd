@@ -22,6 +22,7 @@ const KINDS: Array[Dictionary] = [
 
 var _air: Environment
 var _heights: Image
+var _masks: Image
 var _hero: Node3D
 var _beds: Array[Bed] = []
 
@@ -37,6 +38,7 @@ class Bed:
 
 func _ready() -> void:
 	_heights = (load(FIELD + "height.res") as Texture2D).get_image()
+	_masks = (load(FIELD + "mask.res") as Texture2D).get_image()
 	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
 	chance.seed = 3
 	for data: Dictionary in KINDS:
@@ -94,6 +96,12 @@ func height(x: float, z: float) -> float:
 ## A place of the field in the world, on the ground.
 func ground_point(x: float, z: float) -> Vector3:
 	return to_global(Vector3(x, height(x, z), z))
+
+
+## What the feet touch, by the place in the world.
+func surface_at(where: Vector3) -> StringName:
+	var at: Vector2i = Vector2i(Vector2(where.x - global_position.x, where.z - global_position.z) + Vector2.ONE * HALF).clampi(0, int(HALF) * 2 - 1)
+	return &"dirt" if _masks.get_pixelv(at).r > 0.4 else &"grass"
 
 
 ## The colours are drawn by the place in the field, so each material has to know where it is.

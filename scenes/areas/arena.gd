@@ -100,7 +100,7 @@ func set_away(away: bool) -> void:
 		_hidden.clear()
 		return
 	spawns_waves = false
-	_clear_enemies()
+	clear_enemies()
 	for child: Node in get_children():
 		var piece: Node3D = child as Node3D
 		if piece != null and piece.visible and not piece in [player, effects, _enemies, _pickups]:
@@ -326,21 +326,24 @@ func _attract_all() -> void:
 
 
 func _on_player_died() -> void:
+	player_fell.emit()
+	# in the field, the journey says where he stands up
+	if _is_away:
+		return
 	_end_ticks = 0
 	_respawn_ticks = RESPAWN_TICKS
-	player_fell.emit()
 
 
 ## Dying costs time only: what is on the ground is collected and the same wave starts again.
 func _restart_wave() -> void:
-	_clear_enemies()
+	clear_enemies()
 	player.respawn(_start)
 	collect_all()
 	_is_fighting = false
 	_wait_ticks = FIRST_WAIT_TICKS
 
 
-func _clear_enemies() -> void:
+func clear_enemies() -> void:
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()

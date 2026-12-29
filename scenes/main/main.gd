@@ -6,11 +6,15 @@ extends Node3D
 ## The hero of the title stands with his back to the castle.
 const MENU_FACING: Vector3 = Vector3.BACK
 const MENU_TURN: float = -0.22
+## From the start of the road the mountains are far.
+const FIELD_SIGHT: float = 6000.0
 const FIELD: String = "res://scenes/areas/field.tscn"
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
 const COURT_PITCH: float = -5.0
+## Enough sky to see the castle.
+const FIELD_PITCH: float = -9.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
 const SQUARE: String = "res://scenes/areas/lobby_court.tscn"
@@ -22,14 +26,18 @@ var is_playing: bool = false
 ## Null until the first match.
 var square: Lobby
 var is_in_square: bool = false
-## Null until the first menu.
+## The one of the title, and of the beginning of a new match. Null in the rest of the game.
 var field: Field
+var journey: Journey
+## Tools and tests that want the square at once turn it off.
+var begins_in_field: bool = true
 
 var _menu_view: Node3D
 var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
 var _is_moving: bool = false
 var _is_dressing: bool = false
+var _sight: float
 
 @onready var arena: Arena = $World/Arena
 @onready var player: Player = $World/Arena/Player
@@ -57,6 +65,7 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
 	get_tree().auto_accept_quit = false
+	_sight = camera.far
 	arena.set_camera(camera)
 	camera_rig.follow(player)
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
@@ -182,7 +191,7 @@ func _make_title_view() -> Node3D:
 	var view: Node3D = Node3D.new()
 	var eye: Camera3D = Camera3D.new()
 	eye.fov = 38.0
-	eye.far = 6000.0
+	eye.far = FIELD_SIGHT
 	var foot: Vector3 = field.ground_point(0.0, 0.0)
 	eye.position = foot + Vector3(-0.93, 1.80, 4.50)
 	eye.basis = Basis.looking_at(Vector3(0.0, -0.45, -4.45))
@@ -232,7 +241,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 	if look != null:
 		Session.body_look = look
 	Session.choose(hero)
-	_begin()
+	_begin(begins_in_field)
 
 
 ## The same saved match, with another face.
@@ -274,24 +283,62 @@ func _change_class(hero: HeroClass) -> void:
 	screens.back()
 
 
-## From the menu to the square, behind a short dark curtain.
-func _begin() -> void:
+## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
+func _begin(in_field: bool = false) -> void:
 	screens.has_root = false
 	screens.close_all()
 	await _fade(1.0)
 	_menu_view.queue_free()
-	field.sleep()
-	field.queue_free()
-	field = null
 	camera.current = true
 	arena.ends_in_square = true
-	_enter_square()
+	if in_field:
+		_start_journey()
+	else:
+		_leave_field()
+		_enter_square()
 	hud.show()
 	is_playing = true
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
 	await _open_curtain()
+
+
+## The hero of the title turns to the castle and the person takes him from there.
+func _start_journey() -> void:
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_FIELD"
+	_put_hero(field.ground_point(0.0, 0.0), Vector3(0.42, 0.0, -1.0).normalized(), false)
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_FIELD")
+	journey = Journey.new()
+	$World.add_child(journey)
+	journey.arrived.connect(_on_arrived)
+	journey.begin(field, player, arena, hud)
+
+
+func _on_arrived() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	_leave_field()
+	_enter_square()
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+func _leave_field() -> void:
+	arena.clear_enemies()
+	if journey != null:
+		journey.queue_free()
+		journey = null
+	field.sleep()
+	field.queue_free()
+	field = null
+	camera.far = _sight
 
 
 ## The square of the game, or another one asked for in the command line.
@@ -367,7 +414,7 @@ func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
 	player.has_controls = true
 	player.hush()
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else (FIELD_PITCH if field != null else camera_rig.start_pitch))
 
 
 func _on_spot_changed(id: StringName) -> void:
