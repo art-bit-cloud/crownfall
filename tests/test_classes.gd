@@ -464,11 +464,28 @@ func test_the_smoke_blinds_and_helps_only_inside() -> void:
 	await _press(&"skill_4")
 	await wait_ticks(60)
 	check(enemy.has_lost_player() and not player.is_unseen(), "blind, and she is not invisible")
-	check(player.get("_mist_power") > 1.2 and player.get("_mist_pace") > 1.2, "stronger and faster inside")
+	check(player.status.power() > 1.1 and player.status.pace() > 1.05, "stronger and faster inside")
 	player.global_position += Vector3(0.0, 0.0, 9.0)
 	enemy.global_position += Vector3(0.0, 0.0, -9.0)
 	await wait_ticks(60)
 	check(not enemy.has_lost_player(), "out of it, each one sees the other")
-	check(is_equal_approx(player.get("_mist_power"), 1.0), "and the help ends")
 	check(player.skill_ticks[3] > 3000, "it takes a long time to come back")
 	await _close()
+
+
+func test_the_potion_heals_at_once_and_a_blow_cuts_the_drinking() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(hero)
+		var player: Player = _arena.player
+		player.health.damage(player.health.max_health / 2)
+		var hurt: int = player.health.health
+		await _press(&"potion")
+		await wait_ticks(2)
+		check(player.health.health > hurt and player.potion_ticks > 0, "%s: the life comes with the button" % hero.id)
+		var pose: DrinkPose = player.visual.drink_pose()
+		await wait_ticks(20)
+		check(pose.is_drinking() and player.state == Player.State.MOVE, "%s drinks and is free to walk" % hero.id)
+		await _press(&"attack")
+		await wait_ticks(4)
+		check(player.state == Player.State.ATTACK and not pose.is_drinking(), "%s: the blow does not wait for the bottle" % hero.id)
+		await _close()

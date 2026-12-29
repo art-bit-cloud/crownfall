@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/minotaur_punch.tres" id="40"]
+[ext_resource type="Resource" path="res://data/attacks/minotaur_backhand.tres" id="41"]
+[ext_resource type="Resource" path="res://data/attacks/minotaur_gore.tres" id="42"]
+[ext_resource type="Resource" path="res://data/attacks/minotaur_stomp.tres" id="43"]
+[ext_resource type="Resource" path="res://data/attacks/minotaur_charge.tres" id="44"]
+
+[ext_resource type="Resource" path="res://data/impact/minotaur.tres" id="77"]
+
+[ext_resource type="Resource" path="res://data/tempers/minotaur.tres" id="78"]
+
+[resource]
+script = ExtResource("1")
+max_health = 980
+speed = 4.4
+clip_walk_speed = 4.4
+clip_side_speed = 2.4
+height = 2.25
+mass = 1.8
+preferred_range = 3.8
+xp = 26
+attacks = Array[ExtResource("2")]([ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44")])
+varies = true
+drops = ExtResource("3")
+impact = ExtResource("77")
+temper = ExtResource("78")
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"

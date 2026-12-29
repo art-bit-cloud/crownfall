@@ -81,9 +81,16 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Dança das Lâminas:** o corpo se teleporta a até 5 inimigos, corta cada um, volta ao ponto de partida e o corte final joga todos para longe.
 - **Véu da Noite:** 10 s sem ser vista por inimigo ou chefe; eles procuram no último lugar em que a viram. O golpe que sai do véu dá o triplo e acaba com ele.
 - **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
-- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem está dentro corre 25% mais e bate 30% mais; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s. O bônus dos aliados usa o `StatusComponent` do combate em grupo quando ele existir no jogo; até lá vale só para a Ninja.
+- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem entra nela ganha Força e Pressa (combate em grupo), e de novo quando acabam; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s.
 
 **Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+**Lutador, suporte agressivo:** ele ajuda o grupo batendo. O chão que ele quebra fica no mapa por até dois minutos (`GroundScars`; no máximo 8 buracos, e um golpe bem maior engole o buraco pequeno).
+
+- **Abalo:** fecha a Brecha. O chão fica em brasa por 8 s, e cada aliado que pisa nele recebe Força uma vez.
+- **Pedrada:** arranca um pedaço do chão e joga até 13 m. Quem é atingido fica com Brecha. Tirada de terreno já quebrado, a pedra é 35% maior e mais forte.
+- **Investida:** corre 7,5 m de ombro levando os leves junto e termina num impacto que fecha a Brecha e dá Escudo ao grupo. Recarga de 11 s.
+- **Grito de Guerra:** quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
@@ -156,7 +163,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - **Pausa de impacto:** 2 ticks nos golpes 1 e 2; 4 no golpe 3, nas habilidades e no crítico. Uma vez por ataque, com contador próprio.
 - **Câmera lenta:** só na morte do chefe (0,5 s). É o único uso de `Engine.time_scale`.
 - **Dano recebido:** o jogador fica invencível por 20 ticks. Só golpe pesado derruba.
-- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento.
+- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento. O herói leva um frasco à boca e joga o vidro fora; é só a pose, a vida vem na hora do botão, e golpe ou esquiva a interrompe.
 
 ### Mira assistida
 
@@ -421,7 +428,8 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 - Concluir L1, L2 ou L3 abre a saída, solta o cofre e acende um selo no portão B. O terceiro selo abre P e B.
 - C2 e C3 também são encontros com saída fechada, mas sem cofre nem selo.
 - Inimigos só voltam em nova volta, pelo totem ou pela fogueira. Nunca por tempo.
-- Inimigo comum: 1 em cada 3 é Lança-Brasa, nunca mais de 3 por onda. A trilha só tem Ossadas.
+- Cada lugar tem três bandos prontos, com Ossadas, Zumbis, Minotauros, Lança-Brasas e Devoradores (`PACKS` em `scenes/areas/arena.gd`). O bando nunca é o mesmo da volta anterior e continua igual depois de uma queda. A trilha só tem Ossadas e Zumbis.
+- Quem tem vários golpes não repete o último e evita o que o bando usou há menos de 150 ticks.
 - Três composições prontas por clareira, sem repetir a anterior.
 - Após 6 s com até 2 inimigos vivos, uma seta aponta para eles.
 - Corredor de luta com pelo menos 8 m; clareira com 20 x 20 m livres; sem queda e sem pulo.
@@ -439,8 +447,19 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Campo | Valor |
 |---|---|
 | Vida / velocidade | 460 / 4,0 m/s |
-| Pancada | Alcance 1,8 m, começa a até 2,0 m do jogador; aviso 36, ativo 7, recuperação 40 ticks; dano 95 |
+| Ataques | Machadada 88, varrida 68, estocada 72, giro 80, salto com pancada 100; aviso de 34 a 52 ticks |
+| Defesa | Depois de 2 golpes comuns, 45% de chance de erguer a guarda por 48 ticks; quem bate nela leva o contra-ataque (76). 40% de chance de rolar para fora de habilidade. Pune golpe errado |
 | Reação | Interrompida por golpe comum só nos primeiros 40% do aviso; depois, só por habilidade; arremessada na morte |
+
+### Zumbi (comum, corpo a corpo)
+
+Pedido do usuário em 29/12/2026. Vida 760, 2,1 m/s, lento e não rola. Garra 96, pancada 136, bote com mordida 104, vômito 88 e agarrão. **Mordida em dupla:** um agarra e chama o parceiro, que morde pela frente (260); sozinho, morde ele mesmo (130). Preso, o jogador não faz nada: a defesa é manter distância. Depois da mordida os dois descansam 110 ticks, e o bando espera 480 para agarrar de novo. Regras em `scenes/enemies/grapple.gd`.
+
+### Minotauro (comum pesado)
+
+Pedido do usuário em 29/12/2026. Vida 980, 4,4 m/s, rola (30%). Soco 72, revés 90, chifrada 115, pisão 100 em volta de 2,9 m, investida com os chifres 125 em linha de 7 m.
+
+Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e quem decide é `scenes/enemies/enemy_wits.gd`. Filme: `tools/beast_film.gd`.
 
 ### Lança-Brasa (comum, à distância)
 
@@ -510,7 +529,7 @@ Os dois grandes não têm contorno dourado: o tamanho e a barra já os distingue
 | Pancada | 2 | Círculo de 5 m | 78 / 12 / 120 | 250 |
 
 - **Fase 1:** um ataque por vez, 60 ticks de intervalo; o mesmo ataque não sai três vezes seguidas.
-- **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 5 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
+- **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 4 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
 - **Fase 2:** soma a Pancada, intervalo de 42 ticks. Os avisos não encurtam.
 - **Morte:** câmera lenta curta, chuva de loot, capangas caem junto.
 
@@ -814,6 +833,28 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Combate em grupo: Brecha e buffs (29/12/2026, escolhido pelo dono)
+
+**Brecha:** uma habilidade abre, outra fecha. Dura 5 s e reabrir só renova o tempo. Fechar a própria dá +25% de dano no golpe; fechar a de um aliado dá +50% e adianta 15% das recargas que faltam aos dois. Depois de fechada, o inimigo fica 4 s sem aceitar outra. Golpe comum não abre nem fecha, e uma habilidade nunca fecha a que acabou de abrir. Vale no chefe.
+
+| Classe | Abre | Fecha | Escudo |
+|---|---|---|---|
+| Guerreiro | Golpe Atordoante, Empalar | Redemoinho, Queda da Coroa | Empalar |
+| Algoz | Passo Ausente, Portões Abertos | Ida e Volta, Sentença | Portões Abertos |
+
+**Buffs** (`data/buffs/`, `StatusComponent`): chegam a quem usou e aos aliados em 12 m, só se o golpe acertar. O mesmo buff não soma: fica o mais forte e o tempo renova.
+
+| Buff | Efeito | Tempo |
+|---|---|---|
+| Escudo | absorve 15% da vida máxima | 5 s, depois 10 s sem aceitar outro |
+| Força | +15% de dano | 8 s |
+| Pressa | habilidades 1 a 3 recarregam 20% mais rápido, andar +10% | 6 s |
+| Cura | até 12% da vida, teto de 30% a cada 20 s | na hora |
+
+**Números que mudaram para caber a Brecha:** Portões Abertos empurra cerca de 1,8 m (`launch` 9,0 para 2,4; `lift` 2,6 para 2,0) e Passo Ausente cerca de 2 m (`launch` 10,0 para 2,4; `lift` 2,6 para 2,0), para o inimigo ficar ao alcance de quem fecha.
+
+**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F9 Força, F10 Pressa e F11 Cura nos dois, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.
 
 ## Peças de cenário para repetir (29/12/2026, pedido do dono)
 

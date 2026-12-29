@@ -85,7 +85,12 @@ func _ready() -> void:
 		var bench: Bench = Bench.new()
 		bench.arena = arena
 		add_child(bench)
-	if starts_in_menu and not Bench.is_wanted():
+	if GroupTrial.is_wanted():
+		var trial: GroupTrial = GroupTrial.new()
+		trial.arena = arena
+		trial.hud = hud
+		add_child(trial)
+	if starts_in_menu and not Bench.is_wanted() and not GroupTrial.is_wanted():
 		ResourceLoader.load_threaded_request(_square_scene())
 		_enter_menu()
 	else:
@@ -142,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted():
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted() and not OS.get_cmdline_user_args().has("--film"):
 		screens.open(pause_menu)
 
 

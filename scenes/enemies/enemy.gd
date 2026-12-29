@@ -5,7 +5,7 @@ extends CharacterBody3D
 signal died(enemy: Enemy)
 signal spoke(voice: String, line: StringName)
 
-enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR, DOWN, RISE, HELD }
+enum State { SPAWN, CHASE, WAIT, ATTACK, HURT, DEAD, ROAR, DOWN, RISE, HELD, GUARD, ROLL, GRIP, FEAST }
 
 const GET_UP: PackedScene = preload("res://assets/models/get_up.glb")
 
@@ -38,8 +38,16 @@ const BOSS_STUN: float = 0.35
 ## Ways of standing, moving and striking of the common skeletons (art/pack.py), and the speeds of their clips.
 const WAYS: int = 3
 const BLOWS: int = 4
-const CLIP_SIDE_SPEED: Dictionary[bool, float] = {false: 2.4, true: 2.0}
-const CLIP_WALK_SPEED: Dictionary[bool, float] = {false: 4.0, true: 3.0}
+## The liquid leaves the mouth this many ticks before it reaches somebody.
+const SPEW_LEAD: int = 12
+## The light of who is on guard, and how hard the blow comes back.
+const GUARD_LIGHT: Color = Color(0.62, 0.86, 1.0)
+const PARRY_PUSH: float = 5.5
+const PARRY_STOP: int = 5
+## Rolls away from the player, more to a side than back.
+const ROLL_SIDE: float = 0.9
+## Neighbours closer than this around the player, in radians, make room for each other.
+const ELBOW_ROOM: float = 0.75
 ## Ticks before another way of walking, so that the legs do not hesitate.
 const STRIDE_TICKS: int = 14
 
@@ -89,6 +97,19 @@ var _blind_ticks: int = 0
 var _blind_at: Vector3 = Vector3.ZERO
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
+## Null for who only walks and strikes.
+var _wits: EnemyWits
+var _roll_way: Vector3 = Vector3.ZERO
+var _roll_clip: StringName = &""
+var _retreat_ticks: int = 0
+## After the bite of two: does not ask for a turn.
+var _sated_ticks: int = 0
+## The hold in which this one takes part, by who grabbed.
+var grapple: Grapple
+var _prowl_phase: float = randf() * TAU
+
+## The crack that the abilities open and close.
+var breach: Breach = Breach.new()
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -110,11 +131,17 @@ func _ready() -> void:
 	_receiver.name = "ImpactReceiver"
 	_receiver.setup(data.impact, data.mass)
 	add_child(_receiver)
+	breach.name = "Breach"
+	add_child(breach)
+	add_child(BreachMark.new(self))
 	if data.impact.can_be_downed or data.impact.limp_from_ticks == 0:
 		visual.learn(GET_UP)
 	health.setup(roundi(data.max_health * health_mult))
 	hurtbox.hit_taken.connect(_on_hit_taken)
 	health.died.connect(_on_died)
+	if data.temper != null:
+		_wits = EnemyWits.new(self, data.temper)
+		hurtbox.guard = _parries
 	visual.position.y = -data.height
 	if visual.has_clip(&"idle_0"):
 		# One of each, so that a pack is always mixed.
@@ -138,6 +165,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if grapple != null:
+		grapple.leave(self)
 	RagdollManager.remove_corpse(self)
 	if director != null:
 		director.release(self)
@@ -150,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	_blind_ticks = maxi(_blind_ticks - 1, 0)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
+	if _wits != null:
+		_answer(_wits.think())
 	match state:
 		State.SPAWN:
 			visual.position.y = lerpf(-data.height, 0.0, minf(float(_state_ticks) / SPAWN_TICKS, 1.0))
@@ -167,6 +198,17 @@ func _physics_process(delta: float) -> void:
 				_change_state(State.CHASE)
 		State.ROAR:
 			_roar_tick(delta)
+		State.GUARD:
+			_guard_tick(delta)
+		State.ROLL:
+			_roll_tick()
+		State.GRIP:
+			grapple.tick(delta)
+		State.FEAST:
+			if grapple == null:
+				_change_state(State.CHASE)
+			else:
+				grapple.feast(delta)
 		State.DOWN:
 			_down_tick()
 			return
@@ -214,11 +256,17 @@ func _change_state(new_state: State) -> void:
 		_is_dizzy = false
 		visual.rotation.x = 0.0
 		visual.rotation.z = 0.0
+	if grapple != null and new_state not in [State.GRIP, State.FEAST]:
+		grapple.leave(self)
 	if state == State.ATTACK or new_state in [State.HURT, State.DOWN, State.DEAD, State.HELD]:
 		_give_slot_back()
 		if _warning != null:
 			_warning.queue_free()
 			_warning = null
+	if state == State.GUARD:
+		_show_guard(false)
+	elif state == State.ROLL:
+		hurtbox.invulnerable = false
 	state = new_state
 	_state_ticks = 0
 	match state:
@@ -237,6 +285,15 @@ func _change_state(new_state: State) -> void:
 			visual.play(_blow_clip(), _attack.total_ticks(), 0.08 if _way < 0 else 0.14)
 			_warning = _warn()
 			effects.play_at(data.sound_windup, global_position)
+		State.GUARD:
+			visual.position.y = 0.0
+			velocity = Vector3.ZERO
+			visual.play(_way_clip(&"guard"), data.temper.guard_ticks, 0.09)
+			_show_guard(true)
+		State.ROLL:
+			visual.position.y = 0.0
+			visual.play(_roll_clip, data.temper.roll_ticks, 0.07)
+			effects.dust(global_position, -_roll_way, 6)
 		State.HURT:
 			visual.position.y = 0.0
 			visual.play(_hurt_clip(), _hurt_ticks, 0.02 if _way < 0 else 0.05)
@@ -271,10 +328,31 @@ func _warn() -> Node3D:
 
 ## The first attack that fits the distance, or null.
 func _choose(distance: float) -> AttackData:
+	if data.varies:
+		return _choose_any(distance)
 	for attack: AttackData in data.attacks:
-		if distance >= attack.min_range and distance <= attack.max_range and _cooldowns.get(attack, 0) == 0 and (not attack.when_angry or health.health * 2 <= health.max_health):
+		if distance >= attack.min_range and distance <= attack.max_range and _is_ready(attack):
 			return attack
 	return null
+
+
+## Any that fits, and another one than the last when there is a choice.
+func _choose_any(distance: float) -> AttackData:
+	var fit: Array[AttackData] = []
+	for attack: AttackData in data.attacks:
+		if distance >= attack.min_range and distance <= attack.max_range and _is_ready(attack):
+			fit.append(attack)
+	if fit.size() > 1:
+		fit.erase(_attack)
+	var fresh: Array[AttackData] = fit.filter(func(attack: AttackData) -> bool: return not director.was_just_used(attack))
+	if not fresh.is_empty():
+		fit = fresh
+	return null if fit.is_empty() else fit.pick_random()
+
+
+func _is_ready(attack: AttackData) -> bool:
+	return _cooldowns.get(attack, 0) == 0 and (not attack.when_angry or health.health * 2 <= health.max_health) \
+			and (attack.shape != AttackData.Shape.GRAB or Grapple.is_free(player))
 
 
 func _longest_range() -> float:
@@ -343,20 +421,22 @@ func _approach(delta: float) -> void:
 		_brake(delta, 20.0)
 		_stand(0.25)
 		return
+	_sated_ticks = maxi(_sated_ticks - 1, 0)
 	if _slot_ticks > 0:
 		_slot_ticks -= 1
 		if _slot_ticks == 0:
 			director.release(self)
-	elif distance < _longest_range() and (not data.is_ranged or _choose(distance) != null) and director.request(self, data.attacks[0].cost):
+	elif _sated_ticks == 0 and distance < _longest_range() and (not data.is_ranged or _choose(distance) != null) and director.request(self, data.attacks[0].cost, _wits != null and _wits.is_punishing):
 		_slot_ticks = SLOT_TICKS
 	if _slot_ticks > 0:
 		var next: AttackData = _choose(distance)
-		if next != null and director.is_on_screen(self) and _can_see_player():
+		if next != null and director.is_on_screen(self) and _can_see_player() and director.fits(self, next.cost):
 			_attack = next
+			director.note(next)
 			_face(toward, TAU)
 			_change_state(State.ATTACK)
 			return
-		_walk_to(player.global_position, data.speed, delta)
+		_walk_to(player.global_position, data.speed * (data.temper.hurry if _wits != null else 1.0), delta)
 		_face(toward, 10.0 * delta)
 		_roam()
 		return
@@ -373,9 +453,15 @@ func _approach(delta: float) -> void:
 		visual.play(&"walk")
 	# Goes around the player to its own side, then keeps circling slowly, so nobody stands still.
 	seat += _strafe * 0.3 * delta
+	var ring: float = data.preferred_range
+	if _wits != null:
+		_make_room(delta)
+		_retreat_ticks = maxi(_retreat_ticks - 1, 0)
+		_prowl_phase += delta * 1.7
+		ring += 1.2 if _retreat_ticks > 0 else sin(_prowl_phase) * data.temper.prowl
 	var now: float = atan2(-toward.z, -toward.x)
 	var next: float = now + clampf(angle_difference(now, seat), -0.8, 0.8)
-	_walk_to(player.global_position + Vector3(cos(next), 0.0, sin(next)) * data.preferred_range, data.speed * (0.7 if is_waiting else 1.0), delta)
+	_walk_to(player.global_position + Vector3(cos(next), 0.0, sin(next)) * ring, data.speed * (0.7 if is_waiting and _retreat_ticks == 0 else 1.0), delta)
 	_face(toward, 8.0 * delta)
 	_roam()
 	if is_waiting and is_on_wall():
@@ -407,16 +493,19 @@ func _roam() -> void:
 			clip = next
 	var pace: float = _tempo
 	if clip.begins_with("walk_"):
-		pace = clampf(speed / CLIP_WALK_SPEED[data.is_ranged], 0.45, 1.35) * (-1.0 if ahead < 0.0 else 1.0)
+		pace = clampf(speed / data.clip_walk_speed, 0.45, 1.35) * (-1.0 if ahead < 0.0 else 1.0)
 	elif not clip.begins_with("idle_"):
-		pace = clampf(speed / CLIP_SIDE_SPEED[data.is_ranged], 0.5, 1.4)
+		pace = clampf(speed / data.clip_side_speed, 0.5, 1.4)
 	visual.roam(StringName(clip), pace, 0.2)
 
 
 ## Another blow each time. The rules are the same for all of them.
 func _blow_clip() -> StringName:
-	if _way < 0:
+	if _way < 0 or visual.has_clip(_attack.animation):
 		return _attack.animation
+	var own: StringName = StringName("%s_%d" % [_attack.animation, _way])
+	if visual.has_clip(own):
+		return own
 	_last_blow = randi() % BLOWS if _last_blow < 0 else (_last_blow + 1 + randi() % (BLOWS - 1)) % BLOWS
 	return StringName("%s_%d_%d" % [_attack.animation, _last_blow, _way])
 
@@ -472,17 +561,25 @@ func _attack_tick(delta: float) -> void:
 		_face(Vector3(offset.x, 0.0, offset.z).normalized(), 5.0 * delta)
 	if _state_ticks == attack.startup_ticks + 1 - Sounds.lead_ticks(data.sound_swing):
 		effects.play_at(data.sound_swing, global_position)
+	if attack.spews and _state_ticks == attack.startup_ticks - SPEW_LEAD:
+		effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD)
 	if _state_ticks == attack.startup_ticks + 1:
 		if attack.shape == AttackData.Shape.SHOT:
 			_throw(attack)
-		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0:
+		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0 or attack.quakes:
 			effects.quake(global_position, attack.radius, data.sound_slam)
 	if _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
-		if attack.shape != AttackData.Shape.SHOT:
+		if attack.shape == AttackData.Shape.GRAB:
+			if Grapple.try_hold(self, attack):
+				return
+		elif attack.shape != AttackData.Shape.SHOT:
 			_strike(attack)
 	elif _state_ticks == attack.startup_ticks + attack.active_ticks + 1:
 		_give_slot_back()
 	if _state_ticks >= attack.total_ticks():
+		if _wits != null:
+			_retreat_ticks = data.temper.retreat_ticks
+			_wits.calm()
 		_change_state(State.CHASE)
 
 
@@ -494,8 +591,17 @@ func _move_in_attack(attack: AttackData, delta: float) -> void:
 	elif attack.shape == AttackData.Shape.LANE and _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
 		var run: Vector3 = get_facing() * attack.reach * 60.0 / attack.active_ticks
 		velocity = Vector3(run.x, velocity.y, run.z)
+	elif not attack.path.is_empty():
+		_follow(attack.path, get_facing())
 	else:
 		_brake(delta, 60.0)
+
+
+## The way that the movement of the clip does, so that the feet do not slide.
+func _follow(path: PackedFloat32Array, way: Vector3) -> void:
+	var now: int = mini(_state_ticks, path.size() - 1)
+	var pace: float = (path[now] - path[maxi(now - 1, 0)]) * 60.0
+	velocity = Vector3(way.x * pace, velocity.y, way.z * pace)
 
 
 func _throw(attack: AttackData) -> void:
@@ -575,6 +681,11 @@ func _on_hit_taken(hit: Hit) -> void:
 		return
 	if state in [State.DOWN, State.RISE]:
 		return
+	if state == State.GRIP and (hit.attack == null or hit.attack.stun_ticks == 0):
+		# A friend of the held one frees him.
+		_hurt_ticks = data.impact.broken_ticks
+		_change_state(State.HURT)
+		return
 	if hit.attack != null and hit.attack.stun_ticks > 0:
 		stun(hit.attack.stun_ticks, not hit.attack.is_starless)
 		velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
@@ -585,11 +696,118 @@ func _on_hit_taken(hit: Hit) -> void:
 			return
 		if _is_committed() and not hit.skill:
 			return
+	if _wits != null and not breaks and _wits.learns(hit):
+		_face(-hit.direction, TAU)
+		_change_state(State.GUARD)
+		return
 	effects.play_at(data.sound_hurt, global_position)
 	_face(-hit.direction, TAU)
 	_hurt_ticks = data.impact.broken_ticks if breaks else HURT_TICKS
 	_change_state(State.HURT)
 	velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
+
+
+func _answer(answer: EnemyWits.Answer) -> void:
+	# Who already strikes goes on: the warning on the floor never lies.
+	if answer == EnemyWits.Answer.NOTHING or state not in [State.CHASE, State.WAIT, State.HURT] or _is_dizzy:
+		return
+	if answer == EnemyWits.Answer.GUARD:
+		if state != State.HURT:
+			_face(_toward_player(), TAU)
+			_change_state(State.GUARD)
+	else:
+		_roll_away()
+
+
+func _toward_player() -> Vector3:
+	var offset: Vector3 = player.global_position - global_position
+	offset.y = 0.0
+	return offset.normalized() if offset.length() > 0.01 else get_facing()
+
+
+func _show_guard(is_up: bool) -> void:
+	if is_up:
+		_wits.guarded()
+		visual.outline(GUARD_LIGHT)
+	else:
+		visual.outline(Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT)
+
+
+## Follows the player slowly, so that going around it works.
+func _guard_tick(delta: float) -> void:
+	_brake(delta, 30.0)
+	_face(_toward_player(), 1.6 * delta)
+	if _state_ticks >= data.temper.guard_ticks:
+		_change_state(State.CHASE)
+
+
+## Called by the hurtbox before a blow counts. True when the guard stops it.
+func _parries(hit: Hit) -> bool:
+	if state != State.GUARD or hit.skill or hit.heavy:
+		return false
+	var from: Vector3 = Vector3(-hit.direction.x, 0.0, -hit.direction.z).normalized()
+	if get_facing().dot(from) < cos(deg_to_rad(data.temper.guard_arc_deg * 0.5)):
+		return false
+	var where: Vector3 = global_position + get_facing() * 0.55 + Vector3.UP * data.height * 0.68
+	effects.hit_burst(where, from, true, true)
+	effects.play_at(&"hit_armor", where, 1.25)
+	effects.shake(0.25)
+	HitStop.request(PARRY_STOP)
+	player.parried(global_position, PARRY_PUSH)
+	_face(_toward_player(), TAU)
+	if data.temper.counter == null:
+		_change_state(State.CHASE)
+		return true
+	director.claim(self, data.temper.counter.cost)
+	_attack = data.temper.counter
+	_change_state(State.ATTACK)
+	return true
+
+
+## To the freer side, a little back. Nothing hurts it in the first half.
+func _roll_away() -> void:
+	var toward: Vector3 = _toward_player()
+	var side: Vector3 = toward.cross(Vector3.UP)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for sign_of: float in ([1.0, -1.0] if randf() < 0.5 else [-1.0, 1.0]):
+		var way: Vector3 = (side * sign_of * ROLL_SIDE - toward * 0.6).normalized()
+		var goal: Vector3 = global_position + way * data.temper.roll_path[-1]
+		if not HitQuery.is_clear(space, global_position, goal) or not _has_floor(space, goal):
+			continue
+		_roll_way = way
+		_roll_clip = _way_clip(&"roll")
+		_wits.rolled()
+		_change_state(State.ROLL)
+		return
+
+
+func _has_floor(space: PhysicsDirectSpaceState3D, where: Vector3) -> bool:
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP, where + Vector3.DOWN * 1.2, HitQuery.WORLD_MASK)).is_empty()
+
+
+func _roll_tick() -> void:
+	var ticks: int = data.temper.roll_ticks
+	hurtbox.invulnerable = _state_ticks > 2 and _state_ticks <= 2 + data.temper.roll_safe_ticks
+	_face(_roll_way, 0.5)
+	_follow(data.temper.roll_path, _roll_way)
+	if _state_ticks >= ticks:
+		_face(_toward_player(), 0.8)
+		_change_state(State.CHASE)
+
+
+## Each one looks for its own side of the player, so that the pack closes around him.
+func _make_room(delta: float) -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var other: Enemy = node as Enemy
+		if other == self or other._wits == null or other.data.is_ranged != data.is_ranged:
+			continue
+		var gap: float = angle_difference(other.seat, seat)
+		if absf(gap) < ELBOW_ROOM:
+			seat += (signf(gap) if gap != 0.0 else _strafe) * (ELBOW_ROOM - absf(gap)) * 1.8 * delta
+
+
+func _way_clip(clip: StringName) -> StringName:
+	return clip if _way < 0 or visual.has_clip(clip) else StringName("%s_%d" % [clip, _way])
 
 
 ## Dizzy: stops whatever it was doing and only sways.
@@ -613,6 +831,12 @@ func _sway() -> void:
 	var fades: float = clampf((_hurt_ticks - _state_ticks) / 14.0, 0.0, 1.0) * clampf(_state_ticks / 14.0, 0.0, 1.0)
 	visual.rotation.x = (0.13 + sin(_state_ticks * 0.075) * 0.05) * -fades
 	visual.rotation.z = sin(_state_ticks * 0.11) * 0.10 * fades
+
+
+## The middle of the body, also while it lies loose on the ground.
+func breast() -> Vector3:
+	var loose: PhysicalBone3D = _ragdoll.body(&"spine") if visual.is_limp() and is_instance_valid(_ragdoll) else null
+	return loose.global_position if loose != null else visual.bone_point(&"spine")
 
 
 ## Light and on its feet: a blade can take it from the ground.
@@ -776,6 +1000,8 @@ func hurry_away() -> void:
 func _on_died() -> void:
 	var was_down: bool = state == State.DOWN
 	_change_state(State.DEAD)
+	# The blow that kills may be the one that closes it.
+	breach.forget.call_deferred()
 	remove_from_group(&"enemies")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)

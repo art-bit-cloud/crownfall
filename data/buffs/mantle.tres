@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://scripts/group/buff_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/group/bell.svg" id="2"]
+[ext_resource type="Resource" path="res://data/buffs/looks/mantle.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+icon = ExtResource("2")
+look = ExtResource("3")
+kind = 0
+name_key = &"BUFF_MANTLE"
+amount = 0.25
+ticks = 360
+rest_ticks = 600

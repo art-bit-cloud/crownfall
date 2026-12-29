@@ -37,3 +37,15 @@ A ferramenta não mostra a cobrança. Pelos preços públicos, 1 esqueleto e 4 m
 Refazer: `make_models.py hero`, `guard_ahead.py`, `sword_stance.py` e `graft.py` com `attack_1,attack_2,attack_3,spin,skill_2,skill_3_heavy,skill_4` por cima do `hero.glb` anterior. A guarda aprovada não muda.
 
 Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, constantes HEAVY_*) e a ligação entre poses (`scenes/components/pose_bridge.gd`).
+
+## Zumbi, Minotauro e esqueletos (29/12/2026)
+
+Modelos: `zombie_v1.glb` e `beastman_v1.glb` em `art/tripo/`. Movimentos: `gore_moves.glb` (0-215 chifrada, 228-345 revés, 360-460 dois punhos, sem uso), `minotaur_moves.glb` (tomada 1, 365-460 pisão) e `bones_moves.glb` (tomada 0, 258-356 rolamento). A corrida do Minotauro é a do Algoz e o soco é `box_01`, os dois já pagos. Golpes montados em `art/pack.py`; depois de refazer o modelo, rodar `art/paths.py`, que grava nos `.tres` o quanto cada golpe anda.
+
+## Lutador (29/12/2026)
+
+`boxing_moves.glb` (combo), `quake_moves.glb` (esquiva e Abalo) e `support_moves.glb`: na primeira gravação, 24-135 agachar e arrancar a pedra e 318-508 corrida de guarda alta (virada 180 graus); na segunda, 32-90 levar as mãos acima da cabeça e jogar. `library.join()` emenda duas gravações: a Pedrada usa três (arrancar, erguer, e a marretada do Guerreiro para o arremesso), e o Grito usa duas.
+
+## Poção (29/12/2026, aprovada pelo usuário)
+
+`potion_moves.glb` (238 quadros: frasco à boca, cabeça para trás). Não vira clipe de cada classe: `art/drink.py` grava só os giros do braço esquerdo, da cabeça e do tronco em relação ao peito (`data/drink_take.tres`), e `scenes/components/drink_pose.gd` os aplica por cima do clipe que estiver tocando. Por isso vale para todo corpo com os nossos ossos, parado ou correndo, e uma classe nova não precisa de nada. A cura continua na hora do botão; golpe, esquiva ou dano cortam só a pose. Arma na mão esquerda espera no lugar de descanso. Filme: `tools/skill_film.gd -- "Guerreiro" class=0 drink`.

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"maul"
+startup_ticks = 34
+active_ticks = 4
+recovery_ticks = 44
+damage = 260.0
+radius = 1.5

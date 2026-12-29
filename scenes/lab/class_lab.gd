@@ -28,7 +28,7 @@ var _kind: PackedScene = preload("res://scenes/enemies/thief.tscn")
 class LabDirector:
 	extends EncounterDirector
 
-	func request(_enemy: Enemy, _cost: int = 1) -> bool:
+	func request(_enemy: Enemy, _cost: int = 1, _is_urgent: bool = false) -> bool:
 		return false
 
 

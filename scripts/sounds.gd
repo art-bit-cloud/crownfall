@@ -56,11 +56,12 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 
 
 ## A sound that comes from a place: the player hears who is behind the camera.
-func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
 	var voice: AudioStreamPlayer3D = _take(sound, &"Space") as AudioStreamPlayer3D
 	if voice == null:
 		return
 	voice.pitch_scale = pitch * randf_range(0.95, 1.05)
+	voice.volume_db += louder_db
 	voice.global_position = where
 	voice.play(from)
 
@@ -103,7 +104,7 @@ func _take(sound: StringName, ring_name: StringName) -> Node:
 	if now - _last_played.get(sound, -1000) < REPEAT_MSEC:
 		return null
 	_last_played[sound] = now
-	var variations: Array = SoundBank.EFFECTS[sound]
+	var variations: Array = GroupSounds.EFFECTS[sound] if GroupSounds.EFFECTS.has(sound) else SoundBank.EFFECTS[sound]
 	var pick: int = randi() % variations.size()
 	if pick == _last_variation.get(sound, -1):
 		pick = (pick + 1) % variations.size()
