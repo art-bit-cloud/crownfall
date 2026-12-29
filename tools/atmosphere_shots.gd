@@ -1,6 +1,6 @@
 extends SceneTree
 ## The same places, angles and enemies on every run, to compare the light of the kingdom.
-## Usage: godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 -s res://tools/atmosphere_shots.gd -- <tag> [--plain] [--quality=0..3] [--only=trail,camp] [--fight]
+## Usage: godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 -s res://tools/atmosphere_shots.gd -- <tag> [--plain] [--quality=0..3] [--only=trail,camp] [--fight] [--bare]
 ## --fight: a live fight in the throne hall instead, with skills, warnings and the king.
 ## Pictures: build/atmosfera/<tag>/<view>.png
 
@@ -21,6 +21,13 @@ const VIEWS: Array[Array] = [
 	["fire_20", Vector3(0.5, 0.1, 20.0), Vector3(0.0, 0.0, -1.0), -0.24, 0],
 	["fire_12", Vector3(0.5, 0.1, 12.0), Vector3(0.0, 0.0, -1.0), -0.24, 0],
 	["throne", Vector3(-30.0, 0.1, 0.0), Vector3(-1.0, 0.0, 0.0), -0.26, 3],
+	["camp_north", Vector3(1.0, 0.1, -3.6), Vector3(0.0, 0.0, -1.0), -0.16, 0],
+	["ruins_west", Vector3(-10.0, 3.1, -44.0), Vector3(-1.0, 0.0, 0.1), -0.18, 0],
+	["ruins_north", Vector3(-5.0, 3.1, -46.0), Vector3(0.0, 0.0, -1.0), -0.18, 0],
+	["mausoleum", Vector3(38.0, 3.1, -47.0), Vector3(0.0, 0.0, -1.0), -0.16, 0],
+	["hall_in", Vector3(-17.0, 0.1, 0.0), Vector3(-1.0, 0.0, 0.0), -0.18, 0],
+	["hall_side", Vector3(-38.0, 0.1, -9.0), Vector3(-0.5, 0.0, -1.0), -0.16, 0],
+	["treasure", Vector3(-49.5, 0.1, 9.0), Vector3(-1.0, 0.0, 0.1), -0.20, 0],
 ]
 
 
@@ -29,7 +36,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	create_timer(240.0).timeout.connect(quit)
+	create_timer(400.0).timeout.connect(quit)
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	var tag: String = words[0]
 	var only: PackedStringArray = []
@@ -65,6 +72,9 @@ func _run() -> void:
 		print("SHOTS_DONE %s" % tag)
 		quit()
 		return
+	if words.has("--bare"):
+		# without the props of tools/place_props.gd
+		(arena.get_node("World/Props") as Node3D).hide()
 	for view: Array in VIEWS:
 		if not only.is_empty() and not only.has(view[0]):
 			continue

@@ -504,6 +504,8 @@ func _court() -> void:
 	_piece("dead_tree_a", Vector3(-17.0, 8.0, -20.0), 40.0, Vector3.ONE * 0.8)
 	_dress()
 	_wild(70)
+	# the props of tools/place_props.gd
+	_add((load("res://scenes/areas/props_court.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE), "Props")
 	var rows: Array[Vector3] = []
 	_flat_rows(rows, 32.0, 21.02, 3.0)
 	_step_rows(rows, 16.0, 0.0, 10, 0.3, 0.5, true)

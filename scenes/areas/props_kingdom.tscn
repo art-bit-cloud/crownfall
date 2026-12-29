@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/lantern_post.tscn" id="1_kt73y"]
+[ext_resource type="PackedScene" path="res://scenes/props/broken_crate.tscn" id="2_mvk1k"]
+[ext_resource type="PackedScene" path="res://scenes/props/old_barrel.tscn" id="3_0825o"]
+[ext_resource type="PackedScene" path="res://scenes/props/banner_stand.tscn" id="4_ykleg"]
+[ext_resource type="PackedScene" path="res://scenes/props/old_crates.tscn" id="5_4ai3j"]
+[ext_resource type="PackedScene" path="res://scenes/props/gothic_chest.tscn" id="6_i8nfb"]
+[ext_resource type="PackedScene" path="res://scenes/props/broken_knight.tscn" id="7_efd2b"]
+[ext_resource type="PackedScene" path="res://scenes/props/column_fallen.tscn" id="8_s3fas"]
+[ext_resource type="PackedScene" path="res://scenes/props/candelabrum.tscn" id="9_wjcg0"]
+[ext_resource type="PackedScene" path="res://scenes/props/column_broken.tscn" id="10_teelo"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_torch.tscn" id="11_kk4nc"]
+
+[node name="Props" type="Node3D" unique_id=1164201369]
+
+[node name="LanternPost" parent="." unique_id=1358329275 instance=ExtResource("1_kt73y")]
+transform = Transform3D(-0.554257, 0, 0.95015746, 0, 1.1, 0, -0.95015746, 0, -0.554257, -3.849519, -2.3841858e-07, 31.375)
+collision_layer = 1
+
+[node name="BrokenCrate" parent="." unique_id=643576786 instance=ExtResource("2_mvk1k")]
+transform = Transform3D(0.110431716, 0, 0.9938837, 0, 1, 0, -0.9938837, 0, 0.110431716, -5.4660254, -2.3841858e-07, 17.9)
+collision_layer = 1
+
+[node name="OldBarrel" parent="." unique_id=988492390 instance=ExtResource("3_0825o")]
+transform = Transform3D(-0.1302371, 0, -1.0418917, 0, 1.05, 0, 1.0418917, 0, -0.1302371, 3.6999998, -2.3841858e-07, 18.466026)
+collision_layer = 1
+
+[node name="BannerStand" parent="." unique_id=2035287803 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -5.2, 0, -10)
+collision_layer = 1
+
+[node name="BannerStand2" parent="." unique_id=1597259675 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.1445845, 0, 0.111472405, 0, 1.15, 0, -0.111472405, 0, 1.1445845, 5.075, -2.3841858e-07, -9.783494)
+collision_layer = 1
+
+[node name="BannerStand3" parent="." unique_id=1143684412 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.1162466, 0, -0.2765745, 0, 1.15, 0, 0.2765745, 0, 1.1162466, -10.753553, 0, 5.553553)
+collision_layer = 1
+
+[node name="OldCrates" parent="." unique_id=574508368 instance=ExtResource("5_4ai3j")]
+transform = Transform3D(-0.3320389, 0, 0.99611753, 0, 1.05, 0, -0.99611753, 0, -0.3320389, 10.6, 2.3841858e-07, 5.1)
+collision_layer = 1
+
+[node name="GothicChest" parent="." unique_id=2055084786 instance=ExtResource("6_i8nfb")]
+transform = Transform3D(0.8087358, 0, 0.58817214, 0, 1, 0, -0.58817214, 0, 0.8087358, 10.4, 0, -5.6000004)
+collision_layer = 1
+
+[node name="OldBarrel2" parent="." unique_id=7457121 instance=ExtResource("3_0825o")]
+transform = Transform3D(-0.9116554, 0, -0.5209456, 0, 1.05, 0, 0.5209456, 0, -0.9116554, 4.025, -2.3841858e-07, 12.482532)
+collision_layer = 1
+
+[node name="LanternPost2" parent="." unique_id=1003920182 instance=ExtResource("1_kt73y")]
+transform = Transform3D(-0.70420265, 0, 0.8450436, 0, 1.1, 0, -0.8450436, 0, -0.70420265, -5.6488886, -2.3841858e-07, 11.588228)
+collision_layer = 1
+
+[node name="LanternPost3" parent="." unique_id=1913821213 instance=ExtResource("1_kt73y")]
+transform = Transform3D(0.84504414, 0, 0.704202, 0, 1.1, 0, -0.704202, 0, 0.84504414, 23.87059, 2.3841858e-07, -4.482963)
+collision_layer = 1
+
+[node name="BrokenCrate2" parent="." unique_id=269131510 instance=ExtResource("2_mvk1k")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 40.828426, 0, 13.6284275)
+collision_layer = 1
+
+[node name="BrokenKnight" parent="." unique_id=42685351 instance=ExtResource("7_efd2b")]
+transform = Transform3D(0.2546621, 0, -1.0186496, 0, 1.05, 0, 1.0186496, 0, 0.2546621, 51.69037, 2.3841858e-07, 2.5470667)
+
+[node name="ColumnFallen" parent="." unique_id=801594475 instance=ExtResource("8_s3fas")]
+transform = Transform3D(0.7808689, 0, 0.62469494, 0, 1, 0, -0.62469494, 0, 0.7808689, 25.75, 2.3841858e-07, -11)
+
+[node name="OldBarrel3" parent="." unique_id=774904443 instance=ExtResource("3_0825o")]
+transform = Transform3D(-0.6585068, 0, -0.7525748, 0, 1, 0, 0.7525748, 0, -0.6585068, 52, -2.3841858e-07, 9)
+collision_layer = 1
+
+[node name="LanternPost4" parent="." unique_id=45131763 instance=ExtResource("1_kt73y")]
+transform = Transform3D(0.29636142, 0, -1.0593252, 0, 1.1, 0, 1.0593252, 0, 0.29636142, 41.75, 0.56200314, -17)
+collision_layer = 1
+
+[node name="BrokenKnight2" parent="." unique_id=1263166766 instance=ExtResource("7_efd2b")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 35.53033, 2.9999998, -56.46967)
+
+[node name="Candelabrum" parent="." unique_id=646515199 instance=ExtResource("9_wjcg0")]
+transform = Transform3D(-4.5896957e-08, 0, -1.05, 0, 1.05, 0, 1.05, 0, -4.5896957e-08, 35.1, 3, -54)
+collision_layer = 1
+
+[node name="Candelabrum2" parent="." unique_id=1365775201 instance=ExtResource("9_wjcg0")]
+transform = Transform3D(-4.5896957e-08, 0, 1.05, 0, 1.05, 0, -1.05, 0, -4.5896957e-08, 41.183495, 2.9999998, -54.125)
+collision_layer = 1
+
+[node name="OldCrates2" parent="." unique_id=1841165257 instance=ExtResource("5_4ai3j")]
+transform = Transform3D(-0.8320503, 0, -0.5547002, 0, 1, 0, 0.5547002, 0, -0.8320503, 50.447086, 2.9999998, -38.204445)
+collision_layer = 1
+
+[node name="BannerStand4" parent="." unique_id=937238115 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 24.194115, 2.9999998, -36.724445)
+collision_layer = 1
+
+[node name="BrokenKnight3" parent="." unique_id=41612343 instance=ExtResource("7_efd2b")]
+transform = Transform3D(-4.8082526e-08, 0, 1.1, 0, 1.1, 0, -1.1, 0, -4.8082526e-08, -19.064705, 2.9999998, -37.04148)
+
+[node name="BrokenKnight4" parent="." unique_id=513504671 instance=ExtResource("7_efd2b")]
+transform = Transform3D(-4.8082526e-08, 0, 1.1, 0, 1.1, 0, -1.1, 0, -4.8082526e-08, -19.064705, 3, -51.641483)
+
+[node name="BannerStand5" parent="." unique_id=928523291 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -3.0464468, 2.9999998, -56.753555)
+collision_layer = 1
+
+[node name="BannerStand6" parent="." unique_id=80921122 instance=ExtResource("4_ykleg")]
+transform = Transform3D(1.109942, 0, 0.45610204, 0, 1.2, 0, -0.45610204, 0, 1.109942, -8.547067, 2.9999998, -54.709633)
+collision_layer = 1
+
+[node name="ColumnBroken" parent="." unique_id=1207679906 instance=ExtResource("10_teelo")]
+transform = Transform3D(1, 0, 4.7683716e-07, 0, 1, 0, -4.7683716e-07, 0, 1, 5.6, 2.9999998, -57.25)
+
+[node name="OldCrates3" parent="." unique_id=490174923 instance=ExtResource("5_4ai3j")]
+transform = Transform3D(-1.05, 0, -9.1793915e-08, 0, 1.05, 0, 9.1793915e-08, 0, -1.05, -12.375, 2.9999998, -31.15048)
+collision_layer = 1
+
+[node name="BrokenCrate3" parent="." unique_id=277834235 instance=ExtResource("2_mvk1k")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -14.194115, 2.9999998, -31.075554)
+collision_layer = 1
+
+[node name="OldBarrel4" parent="." unique_id=1169618731 instance=ExtResource("3_0825o")]
+transform = Transform3D(-0.7424621, 0, -0.7424621, 0, 1.05, 0, 0.7424621, 0, -0.7424621, 3.299038, 2.9999998, -31.05)
+collision_layer = 1
+
+[node name="Candelabrum3" parent="." unique_id=272929998 instance=ExtResource("9_wjcg0")]
+transform = Transform3D(-5.2453668e-08, 0, 1.2, 0, 1.2, 0, -1.2, 0, -5.2453668e-08, -56.44889, 0, -8.388228)
+collision_layer = 1
+
+[node name="Candelabrum4" parent="." unique_id=1058402570 instance=ExtResource("9_wjcg0")]
+transform = Transform3D(-1.4829651e-06, 0, 1.2, 0, 1.2, 0, -1.2, 0, -1.4829651e-06, -56.44889, -2.3841858e-07, 7.611771)
+collision_layer = 1
+
+[node name="BannerStand7" parent="." unique_id=913354801 instance=ExtResource("4_ykleg")]
+transform = Transform3D(-5.9010375e-08, 0, 1.35, 0, 1.35, 0, -1.35, 0, -5.9010375e-08, -56.525, -2.3841858e-07, -4.6165066)
+collision_layer = 1
+
+[node name="BannerStand8" parent="." unique_id=1079007864 instance=ExtResource("4_ykleg")]
+transform = Transform3D(0.18719138, 0, 1.336959, 0, 1.35, 0, -1.336959, 0, 0.18719138, -56.525, -2.3841858e-07, 4.1834936)
+collision_layer = 1
+
+[node name="GothicChest2" parent="." unique_id=1633248437 instance=ExtResource("6_i8nfb")]
+transform = Transform3D(-5.2453668e-08, 0, 1.2, 0, 1.2, 0, -1.2, 0, -5.2453668e-08, -56.724445, 0, -10.3941145)
+collision_layer = 1
+
+[node name="GothicChest3" parent="." unique_id=666872905 instance=ExtResource("6_i8nfb")]
+transform = Transform3D(-5.2453668e-08, 0, 1.2, 0, 1.2, 0, -1.2, 0, -5.2453668e-08, -56.724445, -2.3841858e-07, 10.005885)
+collision_layer = 1
+
+[node name="BrokenKnight5" parent="." unique_id=1469329027 instance=ExtResource("7_efd2b")]
+transform = Transform3D(-1.1497606, 0, -0.02346326, 0, 1.15, 0, 0.02346326, 0, -1.1497606, -31.8, -2.3841858e-07, 16.9)
+
+[node name="BrokenKnight6" parent="." unique_id=1494140678 instance=ExtResource("7_efd2b")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -45.74118, 0, -17.365925)
+
+[node name="OldBarrel5" parent="." unique_id=1519242553 instance=ExtResource("3_0825o")]
+transform = Transform3D(-4.8082526e-08, 0, -1.1, 0, 1.1, 0, 1.1, 0, -4.8082526e-08, -23.4, 0, -11)
+collision_layer = 1
+
+[node name="BrokenCrate4" parent="." unique_id=1579592118 instance=ExtResource("2_mvk1k")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -23.05, -2.3841858e-07, 10.4)
+collision_layer = 1
+
+[node name="BannerStand9" parent="." unique_id=1321629768 instance=ExtResource("4_ykleg")]
+transform = Transform3D(-5.4639237e-08, 0, -1.25, 0, 1.25, 0, 1.25, 0, -5.4639237e-08, -23.15, 0, -6.6)
+collision_layer = 1
+
+[node name="BannerStand10" parent="." unique_id=1617676766 instance=ExtResource("4_ykleg")]
+transform = Transform3D(-5.4639237e-08, 0, -1.25, 0, 1.25, 0, 1.25, 0, -5.4639237e-08, -22.9, -2.3841858e-07, 6.6)
+collision_layer = 1
+
+[node name="WallTorch" parent="." unique_id=1339087689 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(-1.15, 0, 1.0053619e-07, 0, 1.15, 0, -1.0053619e-07, 0, -1.15, -17.5, 1.6999999, 4.512497)
+
+[node name="WallTorch2" parent="." unique_id=153381822 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -17.5, 1.6999999, -4.5225863)
+
+[node name="WallTorch3" parent="." unique_id=1714231412 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(-1.15, 0, 1.0053619e-07, 0, 1.15, 0, -1.0053619e-07, 0, -1.15, -40, 1.9999999, 17.540407)
+
+[node name="WallTorch4" parent="." unique_id=171357737 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -33, 1.9999999, -17.5649)
+
+[node name="WallTorch5" parent="." unique_id=393897580 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -47.5, 1.9999999, -17.652258)
+
+[node name="WallTorch6" parent="." unique_id=2071662536 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(-5.0268095e-08, 0, 1.15, 0, 1.15, 0, -1.15, 0, -5.0268095e-08, -19.044884, 4.6, -36.5)
+
+[node name="WallTorch7" parent="." unique_id=425850572 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(-1.15, 0, 1.0053619e-07, 0, 1.15, 0, -1.0053619e-07, 0, -1.15, -12, 4.6, -30.574356)
+
+[node name="WallTorch8" parent="." unique_id=1506168272 instance=ExtResource("11_kk4nc")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -15, 4.6, -53.36538)
