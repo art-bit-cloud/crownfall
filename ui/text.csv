@@ -542,3 +542,7 @@ SKILL_VEIL,Rasga-Véu
 SKILL_HOOK,Gancho dos Mortos
 SKILL_SOULS,Colheita
 SKILL_POSSESSION,Possessão
+BOSS_BISHOP,Bispo de Cera
+BOSS_DUELIST,Duelista de Espelhos
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
