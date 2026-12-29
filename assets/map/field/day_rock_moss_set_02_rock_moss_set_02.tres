@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_wjbt7"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_diff_1k.jpg" id="2_2la2b"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="3_ioqri"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="4_aqxcc"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_nor_gl_1k.jpg" id="5_j8ss8"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_moss_set_02_rock_moss_set_02_rough_1k.jpg" id="6_4cbeg"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_wjbt7")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_ioqri")
+shader_parameter/mask_map = ExtResource("4_aqxcc")
+shader_parameter/color_map = ExtResource("2_2la2b")
+shader_parameter/normal_map = ExtResource("5_j8ss8")
+shader_parameter/orm_map = ExtResource("6_4cbeg")
+shader_parameter/tint = Vector3(2.5, 2.45, 2.35)
+shader_parameter/saturation = 0.35
+shader_parameter/moss = 0.25
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0
