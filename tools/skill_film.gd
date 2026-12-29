@@ -63,6 +63,10 @@ func _title(text: String) -> void:
 	root.add_child(layer)
 
 
+var _still: Vector3 = Vector3.ZERO
+var _still_at: Vector3 = Vector3.ZERO
+
+
 func _aim() -> void:
 	if _hero == null:
 		return
@@ -73,6 +77,9 @@ func _aim() -> void:
 	var ahead: Vector3 = -(_hero.get("visual") as Node3D).global_basis.z
 	var right: Vector3 = ahead.cross(Vector3.UP)
 	_front.fov = 46.0
+	if _still != Vector3.ZERO:
+		_front.look_at_from_position(_still, _still_at)
+		return
 	if _is_behind:
 		_front.look_at_from_position(at - ahead * 1.9 - right * 1.1 + Vector3.UP * 1.9, at + Vector3.UP * 1.35)
 		return
@@ -153,6 +160,10 @@ func _run() -> void:
 		return
 	if OS.get_cmdline_user_args().has("hair"):
 		await _hair()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("ninja"):
+		await _ninja(only)
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("kit"):
@@ -273,6 +284,62 @@ func _kit(only: int) -> void:
 			_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", i))]
 			await _tap([&"spin", &"skill_2", &"skill_3", &"skill_4"][i])
 			await _go(skills[i].total_ticks() + 40)
+
+
+## Only one picture at a time, over the whole screen: the camera of the game, or one that stands still at the side.
+func _screen(is_game: bool, from: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.ZERO) -> void:
+	for camera: Camera3D in [_game, _front] as Array[Camera3D]:
+		var view: SubViewport = camera.get_parent()
+		var box: SubViewportContainer = view.get_parent()
+		box.visible = (camera == _game) == is_game
+		box.position = Vector2.ZERO
+		box.size = Vector2(1920, 1080)
+		view.size = Vector2i(1920, 1080)
+	_still = from
+	_still_at = at
+
+
+func _ninja(only: int) -> void:
+	var title: String = _label.text
+	if only in [-2, 0]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 0))]
+		for turn: int in 3:
+			await _screen(true)
+			await _enemies(4 if turn < 2 else 1, 3.6, "" if turn < 2 else "guardian")
+			(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"spin")
+			await _go(230)
+	if only in [-2, 1]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 1))]
+		for turn: int in 2:
+			await _screen(true)
+			await _enemies(3 if turn == 0 else 1, 4.2, "" if turn == 0 else "guardian")
+			await _go(20)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"skill_2")
+			await _go(50)
+			# round them, while they look for her where she was
+			await _go(28, -10.0, 1.0)
+			await _go(36, -90.0, 1.0)
+			await _go(16, -150.0, 1.0)
+			await _go(60, 110.0)
+			while _hero.global_position.distance_to(_pack[0].global_position) > 2.2 and _hero.get("veil_ticks") > 0:
+				var gap: Vector3 = _pack[0].global_position - _hero.global_position
+				await _go(1, rad_to_deg(atan2(-gap.x, -gap.z)), 0.7)
+			await _tap(&"attack")
+			await _go(100, 100.0)
+	if only in [-2, 2]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 2))]
+		for turn: int in 3:
+			await _screen(true)
+			await _enemies(3 if turn != 1 else 1, 6.0, "" if turn != 1 else "guardian")
+			(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"skill_3")
+			await _go(62)
+			await _tap(&"skill_3")
+			await _go(110)
 
 
 ## The pose, the pace, the dash and the first blow.

@@ -11,6 +11,8 @@ const CAMERA_RADIUS: float = 0.25
 ## Meters per second to move away again after a wall. Coming near is immediate.
 const BACK_OFF_SPEED: float = 4.0
 ## How fast it comes near when something is about to cover the hero, with soft_radius.
+## How fast it goes after a hero that appeared in another place.
+const SLIP_RATE: float = 5.0
 const SOFT_RATE: float = 9.0
 ## Nearer than this, only a real touch counts.
 const SOFT_NEAREST: float = 1.6
@@ -64,6 +66,7 @@ func _process(delta: float) -> void:
 		_turn_to_lock(delta)
 	var lift: float = _needed_lift()
 	_lift = lerpf(_lift, lift, 1.0 - exp(-(LIFT_RATE if lift > _lift else LIFT_BACK_RATE) * delta))
+	target.camera_slip *= exp(-SLIP_RATE * delta)
 	_place()
 	var free: float = _free_distance()
 	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
@@ -144,7 +147,7 @@ func _place() -> void:
 	rotation = Vector3(maxf(_pitch - _lift, minf(_pitch, STEEPEST)), _yaw, 0.0)
 	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD
 	if target.is_inside_tree():
-		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT
+		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT + target.camera_slip
 
 
 ## How much higher the camera has to be to keep its room. Zero in the open.
