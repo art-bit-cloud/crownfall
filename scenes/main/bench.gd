@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs] [--only=0..3]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs] [--only=0..3] [--compare]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
@@ -19,6 +19,14 @@ var arena: Arena
 
 var _place: Vector3 = PLACE
 var _times: PackedFloat32Array = []
+## Milliseconds of the graphics card, of the drawing in the processor and of the scripts.
+var _card_times: PackedFloat32Array = []
+var _draw_times: PackedFloat32Array = []
+var _script_times: PackedFloat32Array = []
+## With --compare the buffs come and go in the same run, so what else the computer does weighs the same on both.
+var _is_comparing: bool = OS.get_cmdline_user_args().has("--compare")
+var _with: PackedFloat32Array = []
+var _without: PackedFloat32Array = []
 var _frame: int = 0
 var _horde: int = 0
 var _most_limp: int = 0
@@ -53,6 +61,7 @@ func _ready() -> void:
 			_call_party.call_deferred()
 		elif word == "--no-effects":
 			Settings.shows_effects = false
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	arena.spawns_waves = false
 	arena.player.global_position = _place
 	arena.player.reset_physics_interpolation()
@@ -91,14 +100,23 @@ func _move_party() -> void:
 	Input.action_release(&"move_right" if _frame % 120 < 60 else &"move_left")
 	for one: Player in _party:
 		one.health.heal(1000)
-	if _frame % BUFFS_EVERY == 20 and not OS.get_cmdline_user_args().has("--no-buffs"):
-		for i: int in BUFFS.size():
+	if _is_comparing:
+		if _frame % FALL_EVERY == 0:
 			for one: Player in _party:
 				one.status.clear()
-				one.health.health = one.health.max_health / 2
-		for i: int in BUFFS.size():
-			if _only < 0 or _only == i:
-				_party[i].status.share(BUFFS[i])
+		if _frame % (FALL_EVERY * 2) == 0:
+			_give_buffs()
+	elif _frame % BUFFS_EVERY == 20 and not OS.get_cmdline_user_args().has("--no-buffs"):
+		_give_buffs()
+
+
+func _give_buffs() -> void:
+	for one: Player in _party:
+		one.status.clear()
+		one.health.health = one.health.max_health / 2
+	for i: int in BUFFS.size():
+		if _only < 0 or _only == i:
+			_party[i].status.share(BUFFS[i])
 
 
 func _process(delta: float) -> void:
@@ -123,15 +141,33 @@ func _process(delta: float) -> void:
 	if _frame <= WARM_UP_FRAMES:
 		return
 	_times.append(delta * 1000.0)
+	# The first frames of each half still have the end of the other.
+	if _is_comparing and _frame % FALL_EVERY > 40:
+		if _frame % (FALL_EVERY * 2) < FALL_EVERY:
+			_with.append(delta * 1000.0)
+		else:
+			_without.append(delta * 1000.0)
+	var view: RID = get_viewport().get_viewport_rid()
+	_card_times.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+	_draw_times.append(RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu())
+	_script_times.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	if delta > 0.022:
 		print("BENCH slow frame %d: %.1f ms, %d limp bodies, %d enemies, %d pipelines" % [_frame, delta * 1000.0, RagdollManager.count(), arena.alive_enemies(),
 				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)])
-	if _times.size() < FRAMES:
+	if _times.size() < (FRAMES if not _is_comparing else FALL_EVERY * 8):
 		return
+	if _is_comparing:
+		_with.sort()
+		_without.sort()
+		print("BENCH with buffs: median %.2f, p95 %.2f. Without: median %.2f, p95 %.2f" % [_with[_with.size() / 2], _with[_with.size() * 95 / 100], _without[_without.size() / 2], _without[_without.size() * 95 / 100]])
 	_times.sort()
+	for part: Array in [["card", _card_times], ["drawing", _draw_times], ["scripts", _script_times]]:
+		var sorted: PackedFloat32Array = part[1]
+		sorted.sort()
+		print("BENCH part %s: median %.2f, p95 %.2f" % [part[0], sorted[sorted.size() / 2], sorted[sorted.size() * 95 / 100]])
 	print("BENCH horde %d, at most %d limp bodies at once, %d corpses now" % [_horde, _most_limp, RagdollManager.corpses()])
 	print("BENCH %s at %s, graphics %d, effects quality %d, effects %s, %s, %s: median %.2f ms, p95 %.2f ms, worst %.2f ms, %d draw calls, %d thousand triangles, %d MB of video memory" % [
-			Session.hero.id, PLACES.find_key(_place), Settings.graphics_quality, Settings.effects_quality, Settings.shows_effects, RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size, _times[FRAMES / 2], _times[FRAMES * 95 / 100], _times[-1],
+			Session.hero.id, PLACES.find_key(_place), Settings.graphics_quality, Settings.effects_quality, Settings.shows_effects, RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size, _times[_times.size() / 2], _times[_times.size() * 95 / 100], _times[-1],
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
 	get_tree().quit()
