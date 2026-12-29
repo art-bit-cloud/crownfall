@@ -5,6 +5,10 @@ extends Resource
 ## The light, and the one that a hero of the shadows gives.
 @export var tint: Color = Color(0.74, 0.86, 1.0)
 @export var shadow_tint: Color = Color(0.55, 0.60, 0.75)
+## Only GUARD: a bell of bronze around the body in the place of the plates.
+@export var is_bell: bool = false
+## Only MEND: a small one, that comes many times.
+@export var is_quiet: bool = false
 @export_group("Light")
 ## Strength in the birth and while nothing happens.
 @export_range(0.0, 4.0) var birth_light: float = 1.0

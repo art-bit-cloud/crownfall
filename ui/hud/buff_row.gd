@@ -7,6 +7,7 @@ const BACK: Color = Color(0.045, 0.048, 0.056, 0.82)
 const COLORS: Dictionary[BuffData.Kind, Color] = {
 	BuffData.Kind.GUARD: Color(0.78, 0.88, 1.0), BuffData.Kind.MIGHT: Color(1.0, 0.97, 0.90),
 	BuffData.Kind.HASTE: Color(0.45, 0.95, 1.0), BuffData.Kind.MEND: Color(0.50, 1.0, 0.62),
+	BuffData.Kind.WARD: Color(1.0, 0.80, 0.38),
 }
 const NEW_SECONDS: float = 0.3
 

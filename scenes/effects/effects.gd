@@ -215,8 +215,8 @@ func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void
 
 
 ## Runes under whoever arrives.
-func arrival(where: Vector3, radius: float) -> void:
-	_vfx.circle(where, radius, Vfx.SPIRIT, 1.1)
+func arrival(where: Vector3, radius: float, color: Color = Vfx.SPIRIT) -> void:
+	_vfx.circle(where, radius, color, 1.1)
 
 
 ## Follows the enemy. The caller frees it if the attack is interrupted.

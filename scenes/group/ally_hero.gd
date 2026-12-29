@@ -57,6 +57,7 @@ func _think() -> void:
 			_fallen = 0
 			respawn(global_position)
 		return
+	_fallen = 0
 	_wait = maxi(_wait - 1, 0)
 	if state != State.MOVE:
 		return

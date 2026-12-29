@@ -231,3 +231,29 @@ save("souls", over(strokes([([(x, y), (0.5 + (x - 0.5) * 0.55 + dx, 0.5 + (y - 0
 # Possessao: he rises out of the wound, with the blades around him
 save("possession", over(strokes([(arc(0.5, 0.5, 0.44, a, a + 62, 0.95), 0.06, 0.9, 10) for a in range(0, 360, 72)], 24),
                         tone(shot(scene(REAPER, "skill_4", 66), (0.7, -1, -0.10), zoom=1.30), 1.15, 0.9)))
+
+# Sineira. Badalada: the bell and the sound that leaves it to one side
+BELL = "assets/gear/bellstaff.glb"
+
+
+def bell_alone():
+    meshes = scene(BELL)
+    for ob in meshes:
+        if ob.name != "Bell":
+            ob.hide_render = True
+    return [ob for ob in meshes if ob.name == "Bell"]
+
+
+save("toll", over(strokes([(arc(0.30, 0.5, r, -52, 52), 0.045, tone_of, 8) for r, tone_of in ((0.34, 0.95), (0.47, 0.8), (0.60, 0.62))], 31),
+                  tone(shot(bell_alone(), (1, -0.15, 0), up=(0, 1, 0), roll=-38, zoom=1.75, shift=(0.20, 0.0)), 1.15, 0.9)))
+
+# Manto de Bronze: the bell over the body, and the ground that takes it
+save("mantle", over(strokes([(arc(0.5, 0.80, 0.46, 175, 365, 0.24), 0.04, 0.8, 8), (arc(0.5, 0.82, 0.38, 5, 175, 0.24), 0.04, 0.7, 7), ([(0.08, 0.10), (0.08, 0.34), (0.08, 0.62)], 0.03, 0.7, 4), ([(0.92, 0.10), (0.92, 0.34), (0.92, 0.62)], 0.03, 0.7, 4)], 32),
+                    tone(shot(bell_alone(), (1, -0.15, 0), up=(0, 1, 0), zoom=1.30), 1.15, 0.9)))
+
+# Vigilia: the candles inside the circle
+save("vigil", over(strokes([(arc(0.5, 0.74, 0.46, 0, 360, 0.36), 0.04, 0.85, 12)], 33), tone(shot(scene("assets/models/candles.glb"), (0.2, 1, -0.25), zoom=1.45, shift=(0, -0.02)), 1.3, 0.85)))
+
+# Ultimo Toque: the great bell with the light behind
+save("last_toll", over(strokes([([(0.5 + math.cos(a) * 0.30, 0.46 + math.sin(a) * 0.30), (0.5 + math.cos(a) * 0.40, 0.46 + math.sin(a) * 0.40), (0.5 + math.cos(a) * 0.50, 0.46 + math.sin(a) * 0.50)], 0.035, 0.85, 5) for a in np.radians(np.arange(0, 360, 30))], 34),
+                       tone(shot(bell_alone(), (1, -0.15, 0), up=(0, 1, 0), roll=14, zoom=1.70), 1.2, 0.9)))

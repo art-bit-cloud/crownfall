@@ -3,6 +3,8 @@ BUFF_GUARD,Escudo
 BUFF_MIGHT,Força
 BUFF_HASTE,Pressa
 BUFF_MEND,Cura
+BUFF_MANTLE,Manto de Bronze
+BUFF_WARD,Último Toque
 TRIAL_TITLE,Teste de grupo
 TRIAL_CLASS,F1  Trocar de classe (agora: %s)
 TRIAL_FOES,F2  Trocar inimigos (agora: %s)

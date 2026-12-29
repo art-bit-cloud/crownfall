@@ -2,8 +2,8 @@ class_name BuffData
 extends Resource
 ## What a blow gives to whoever used it and to the allies around. Times in ticks of 1/60 s.
 
-## GUARD takes the damage. MIGHT hits harder. HASTE recharges and walks faster. MEND heals at once.
-enum Kind { GUARD, MIGHT, HASTE, MEND }
+## GUARD takes the damage. MIGHT hits harder. HASTE recharges and walks faster. MEND heals at once. WARD does not let anybody die.
+enum Kind { GUARD, MIGHT, HASTE, MEND, WARD }
 
 @export var kind: Kind = Kind.GUARD
 @export var name_key: StringName

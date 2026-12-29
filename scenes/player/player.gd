@@ -318,6 +318,19 @@ func respawn(where: Vector3) -> void:
 	_hurt_safe = 60
 
 
+## On the feet again where he fell, with this share of the health. The abilities still wait what they had to wait.
+func rise_again(part: float) -> void:
+	if not is_dead():
+		return
+	var waits: Array[int] = skill_ticks.duplicate()
+	var potion: int = potion_ticks
+	respawn(global_position)
+	skill_ticks.assign(waits)
+	potion_ticks = potion
+	health.health = maxi(roundi(health.max_health * part), 1)
+	health.changed.emit(health.health, health.max_health)
+
+
 func _change_state(new_state: State) -> void:
 	_leave_shoulder()
 	# Who haunts keeps the steel on the shoulder the whole way.

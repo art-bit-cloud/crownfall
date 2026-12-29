@@ -81,6 +81,16 @@ func allies_near(reach: float = REACH) -> Array[StatusComponent]:
 	return near
 
 
+## The ones around that fell and are still there.
+func fallen_near(reach: float = REACH) -> Array[StatusComponent]:
+	var near: Array[StatusComponent] = []
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var ally: StatusComponent = node as StatusComponent
+		if ally != self and not ally.is_alive() and ally.body().global_position.distance_to(body().global_position) <= reach:
+			near.append(ally)
+	return near
+
+
 ## To this one and to every ally around.
 func share(buff: BuffData) -> void:
 	for ally: StatusComponent in allies_near():
@@ -106,6 +116,8 @@ func take(buff: BuffData, from: StatusComponent) -> bool:
 	if buff.kind == BuffData.Kind.GUARD:
 		slot.points = maxi(slot.points, roundi(health.max_health * buff.amount))
 		slot.full_points = maxi(slot.points, 1)
+	elif buff.kind == BuffData.Kind.WARD:
+		health.least = 1
 	received.emit(buff, from, 0)
 	return true
 
@@ -166,6 +178,8 @@ func _amount(kind: BuffData.Kind) -> float:
 func _end(kind: BuffData.Kind, is_broken: bool) -> void:
 	var buff: BuffData = _slots[kind].buff
 	_slots.erase(kind)
+	if kind == BuffData.Kind.WARD:
+		health.least = 0
 	if buff.rest_ticks > 0:
 		_rests[kind] = buff.rest_ticks
 	ended.emit(buff, is_broken)

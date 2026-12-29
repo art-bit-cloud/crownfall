@@ -220,6 +220,33 @@ const choir = (notes, s, rise) => filter(filter(horn(notes, s, rise), 'low', 900
   { drive: 1.4, middle: 0.15, s: 1.8 })]);
 [1, 2, 3].forEach(v => S['mend_land_' + v] = [-8, finish(room(mix(
   [beat, 0.9, 0.0], [beat, 0.6, 0.27], [choir([146.8, 220], 1.0, 0.12), 0.40], [bells([[293.7, 440], [370, 440], [293.7, 587.3]][v - 1], 1.0, 0.36, 0.05), 0.6, 0.02]), 0.6), { drive: 1.3, middle: 0.15, s: 1.2 })]);
+// The Sineira: a church bell of bronze. The partials of a real one, that do not agree, and a hum that stays.
+function tower(hz, s, gone, hard = 1) {
+  const y = new Float64Array(secs(s));
+  for (const [ratio, part, life] of [[0.5, 0.75, 1.6], [0.502, 0.4, 1.5], [1, 1, 1], [1.003, 0.6, 1], [1.19, 0.75, 0.75], [1.5, 0.45, 0.55], [2, 0.8, 0.5], [2.006, 0.4, 0.5], [2.52, 0.28 * hard, 0.3], [2.66, 0.26 * hard, 0.28], [3.01, 0.30 * hard, 0.25], [4.17, 0.22 * hard, 0.15], [5.43, 0.16 * hard, 0.10], [6.8, 0.10 * hard, 0.07]]) {
+    const turn = rnd() * 6.28;
+    for (let i = 0; i < y.length; i++) { const t = i / SR; y[i] += Math.sin(2 * Math.PI * hz * ratio * t + turn) * Math.exp(-t / (gone * life)) * Math.min(t / 0.002, 1) * part; }
+  }
+  return y;
+}
+[1, 2].forEach(v => S['toll_' + v] = [-2.5, finish(room(mix(
+  [tower(v === 1 ? 196 : 185, 2.0, 0.55), 1], [cut(speed(read('hit_armor_' + v), 0.5), 0.3), 0.35], [body(150, 50, 0.05, 0.16, 0.7), 0.7, 0.004], [cut(speed(read('swing_heavy_' + v), 0.6), 0.5), 0.30, 0.02]), 0.6), { drive: 1.6, middle: 0.2, s: 2.0 })]);
+S.toll_soft = [-9, finish(room(mix([tower(147, 1.9, 0.6, 0.4), 1]), 0.7), { drive: 1.2, middle: 0.1, s: 1.9 })];
+[1, 2].forEach(v => S['bronze_rise_' + v] = [-3.5, finish(room(mix(
+  [back(cut(speed(read('swing_heavy_' + v), 0.6), 0.3, 0.8)), 0.4], [tower(110, 1.8, 0.45), 1, 0.30], [body(130, 45, 0.06, 0.2, 0.8), 0.9, 0.30], [cut(speed(read('brute_slam_' + v), 0.8), 0.5), 0.5, 0.30], [cut(speed(read('hit_armor_' + (v + 1)), 0.45), 0.5), 0.35, 0.30]), 0.5), { drive: 1.6, middle: 0.2, s: 1.8 })]);
+[1, 2].forEach(v => S['bronze_land_' + v] = [-9, finish(room(mix([tower(147, 1.2, 0.3), 1, 0.28], [body(140, 52, 0.05, 0.14, 0.5), 0.6, 0.28], [cut(speed(read('hit_armor_' + v), 0.5), 0.4), 0.4, 0.28]), 0.4), { drive: 1.4, middle: 0.2, s: 1.2 })]);
+[1, 2, 3].forEach(v => S['bronze_hit_' + v] = [-3.5, finish(room(mix([blow('hit_armor_' + v, 'hit_heavy_' + v, 'swing_' + v, 'hit_armor_' + (v + 1)), 0.8], [tower([220, 233, 208][v - 1], 0.9, 0.2), 0.9, 0.004]), 0.3), { drive: 1.7, s: 0.9 })]);
+[1, 2].forEach(v => S['bronze_break_' + v] = [-1, finish(room(mix(
+  [blow('hit_heavy_' + v, 'brute_slam_' + v, 'swing_heavy_' + v, 'hit_armor_' + v, 1.3), 1], [tower(98, 1.4, 0.28), 0.75, 0.004], [cut(speed(read('hit_wall_' + v), 0.7), 0.5), 0.5, 0.01],
+  ...[0.09, 0.19, 0.27, 0.40, 0.52].map((t, i) => [cut(speed(read('hit_armor_' + (i % 4 + 1)), 0.8 + i * 0.12), 0.3), 0.32 - i * 0.04, t])), 0.45), { drive: 2.0, middle: 0.35, s: 1.4 })]);
+S.vigil_rise = [-6, finish(room(mix(...Array.from({ length: 12 }, (_, i) => [filter(cut(speed(read('ember_throw_' + (i % 3 + 1)), 1.3), 0.16), 'high', 700), 0.16, i * 0.034]),
+  [choir([146.8, 220, 293.7], 1.8, 0.5), 0.5, 0.1], [tower(293.7, 1.6, 0.5, 0.3), 0.55, 0.40]), 0.7), { drive: 1.3, middle: 0.1, s: 2.0 })];
+[1, 2].forEach(v => S['vigil_pulse_' + v] = [-13, finish(room(mix([bells(v === 1 ? [293.7, 440] : [370, 440], 1.0, 0.36, 0.05), 0.7], [beat, 0.5]), 0.6), { drive: 1.2, middle: 0.1, s: 1.1 })]);
+S.vigil_out = [-11, finish(room(mix([filter(back(cut(speed(read('swing_heavy_2'), 0.7), 0.4)), 'low', 2400), 0.5], [bells([440, 293.7, 220], 1.0, 0.3, 0.09), 0.6, 0.05]), 0.6), { drive: 1.1, middle: 0.1, s: 1.2 })];
+S.last_rise = [-7, finish(room(mix([back(tower(98, 0.75, 0.3, 0.4)), 0.7], [choir([98, 146.8, 196], 1.1, 0.7), 0.7]), 0.5), { drive: 1.4, middle: 0.1, s: 1.2 })];
+S.last_toll = [0, finish(room(mix([tower(73.4, 3.4, 1.1), 1], [tower(146.8, 2.4, 0.6, 0.6), 0.35, 0.006], [body(110, 36, 0.10, 0.35, 1.2), 0.9, 0.004], [cut(speed(read('king_slam_1'), 0.7), 0.8), 0.55], [choir([146.8, 220, 293.7, 440], 2.6, 0.25), 0.35, 0.1]), 0.8), { drive: 1.9, middle: 0.2, s: 3.6 })];
+[1, 2].forEach(v => S['ward_hold_' + v] = [-3, finish(room(mix([tower(v === 1 ? 294 : 330, 1.2, 0.3), 1], [body(150, 55, 0.05, 0.14, 0.5), 0.8], [glass(10, 0.7, 1800, 5000, 0.2), 0.14]), 0.5), { drive: 1.7, middle: 0.2, s: 1.2 })]);
+S.ward_fade = [-12, finish(room(mix([bells([587.3, 440, 293.7], 1.0, 0.26, 0.1), 0.7], [back(cut(speed(read('swing_heavy_2'), 0.6), 0.45)), 0.3]), 0.6), { drive: 1.1, middle: 0.1, s: 1.1 })];
 
 fs.mkdirSync(TO, { recursive: true });
 const bank = {};
