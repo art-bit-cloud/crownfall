@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/group/buff_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tint = Color(0.74, 0.86, 1, 1)
+shadow_tint = Color(0.55, 0.6, 0.75, 1)
+birth_light = 1.0
+calm_light = 0.24
+lamp = 1.8
+birth_seconds = 0.42
+settle = 4.5
+end_seconds = 0.55

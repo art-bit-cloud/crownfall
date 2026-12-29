@@ -802,6 +802,28 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
 
+## Combate em grupo: Brecha e buffs (29/12/2026, escolhido pelo dono)
+
+**Brecha:** uma habilidade abre, outra fecha. Dura 5 s e reabrir só renova o tempo. Fechar a própria dá +25% de dano no golpe; fechar a de um aliado dá +50% e adianta 15% das recargas que faltam aos dois. Depois de fechada, o inimigo fica 4 s sem aceitar outra. Golpe comum não abre nem fecha, e uma habilidade nunca fecha a que acabou de abrir. Vale no chefe.
+
+| Classe | Abre | Fecha | Escudo |
+|---|---|---|---|
+| Guerreiro | Golpe Atordoante, Empalar | Redemoinho, Queda da Coroa | Empalar |
+| Algoz | Passo Ausente, Portões Abertos | Ida e Volta, Sentença | Portões Abertos |
+
+**Buffs** (`data/buffs/`, `StatusComponent`): chegam a quem usou e aos aliados em 12 m, só se o golpe acertar. O mesmo buff não soma: fica o mais forte e o tempo renova.
+
+| Buff | Efeito | Tempo |
+|---|---|---|
+| Escudo | absorve 15% da vida máxima | 5 s, depois 10 s sem aceitar outro |
+| Força | +15% de dano | 8 s |
+| Pressa | habilidades 1 a 3 recarregam 20% mais rápido, andar +10% | 6 s |
+| Cura | até 12% da vida, teto de 30% a cada 20 s | na hora |
+
+**Números que mudaram para caber a Brecha:** Portões Abertos empurra cerca de 1,8 m (`launch` 9,0 para 2,4; `lift` 2,6 para 2,0) e Passo Ausente cerca de 2 m (`launch` 10,0 para 2,4; `lift` 2,6 para 2,0), para o inimigo ficar ao alcance de quem fecha.
+
+**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F9 Força, F10 Pressa e F11 Cura nos dois, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.
+
 ## Peças de cenário para repetir (29/12/2026, pedido do dono)
 
 O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 13 peças. Custo estimado de 210 a 340 créditos (o Tripo não mostra o saldo); as três colunas saíram de um pedido só. **O dono reclamou de pilares demais: não gerar mais nenhum, e perguntar antes de qualquer geração nova.**

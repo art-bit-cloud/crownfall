@@ -21,3 +21,4 @@ lift = 1.6
 tumble = 4.0
 poise = 90.0
 strike_height = 0.7
+breach = 2
