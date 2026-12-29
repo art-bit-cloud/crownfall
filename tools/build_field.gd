@@ -191,6 +191,10 @@ func _paint_masks() -> void:
 			# around the hero of the title: tall, but not in front of him
 			high = lerpf(0.88, high, smoothstep(9.0, 26.0, p.length()))
 			high *= smoothstep(0.8, 3.4, Vector2(p.x, p.y if p.y < 0.0 else p.y * 0.45).length())
+			# inside the walls and in the passage the grass is short and thin
+			var in_castle: Vector2 = (p - CASTLE).rotated(deg_to_rad(-14.0))
+			var walled: float = maxf(absf(in_castle.x) / 23.5, absf(in_castle.y) / 17.5)
+			high *= maxf(smoothstep(0.98, 1.05, walled), 0.10) * lerpf(0.05, 1.0, maxf(smoothstep(2.6, 4.2, absf(in_castle.x)), smoothstep(20.0, 25.0, in_castle.y)))
 			var flowers: float = smoothstep(0.24, 0.55, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75
 			# and in bunches along both sides of the road
 			flowers = maxf(flowers, smoothstep(-0.02, 0.34, tall.get_noise_2dv(p * 1.7 + Vector2(300, 0))) * smoothstep(1.7, 2.8, near[i]) * (1.0 - smoothstep(4.5, 8.5, near[i])) * 0.7)
@@ -325,77 +329,180 @@ func _by_day(old: Material, values: Dictionary) -> Material:
 	return _shader(title, "field_thing", values, pictures)
 
 
-## The castle of the title: a grey keep with one tall square tower, turrets at the corners and a broken wall around the yard.
+## The castle: a gatehouse with two towers, a wall around the yard and a grey keep with one tall square tower. One work for who is near and a plain one for the hills.
 func _castle() -> void:
 	var folder: Node3D = _folder("Castle")
 	folder.position = Vector3(CASTLE.x, CASTLE_HIGH, CASTLE.y)
 	# the gate looks to where the road comes from
 	folder.rotation_degrees.y = -14.0
-	folder.scale = Vector3.ONE * 0.68
-	var stone: SurfaceTool = SurfaceTool.new()
-	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dark: SurfaceTool = SurfaceTool.new()
-	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# hall
-	_tower(stone, Vector3(0, -3, -6), Vector3(30, 18, 15), 1.3, false)
-	for x: float in [-11.5, -7.0, -2.5, 2.5, 7.0, 11.5]:
-		_block(stone, Vector3(x + 2.25, -3, 1.9), Vector3(1.0, 14.0, 1.6), 0.55)
-		_window(dark, Vector3(x, 4.2, 1.56), 1.35, 6.2)
-	# the tall tower, and a lesser one
-	_tower(stone, Vector3(-3.5, -3, -8), Vector3(9.5, 37, 9.5), 1.5, true)
-	for x: float in [-5.4, -1.6]:
-		_window(dark, Vector3(x, 22.5, -3.2), 1.3, 7.2)
-	_window(dark, Vector3(-3.5, 15.6, -3.2), 1.0, 3.2)
-	_tower(stone, Vector3(8.5, -3, -9), Vector3(6.6, 26, 6.6), 1.2, true)
-	_window(dark, Vector3(8.5, 16.0, -5.65), 1.1, 4.6)
-	for at: Vector3 in [Vector3(-15.5, -3, 1), Vector3(15.5, -3, 1), Vector3(-15.5, -3, -13), Vector3(15.5, -3, -13)]:
-		_tower(stone, at, Vector3(4.6, _chance.randf_range(21.0, 23.5), 4.6), 1.0, true)
-		_window(dark, at + Vector3(0, 13.5, 2.35), 0.7, 3.2)
-	# the wall of the yard, with pieces that fell
-	var corners: Array[Vector3] = [Vector3(-28, 0, 24), Vector3(-5, 0, 28), Vector3(5, 0, 28), Vector3(28, 0, 24), Vector3(31, 0, -20), Vector3(-31, 0, -20), Vector3(-28, 0, 24)]
-	for i: int in corners.size() - 1:
-		if i == 1:
-			continue
-		var from: Vector3 = corners[i]
-		var way: Vector3 = corners[i + 1] - from
-		var parts: int = ceili(way.length() / 3.6)
-		for k: int in parts:
-			var fallen: float = clampf(sin(k * 0.9 + i * 2.0) * 3.4 - 1.4, 0.0, 6.0) + _chance.randf() * 0.5
-			var at: Vector3 = from + way * (k + 0.5) / parts
-			_block(stone, at + Vector3.DOWN * 5, Vector3(way.length() / parts, 12.0 - fallen, 1.8), 1.0, atan2(-way.z, way.x))
-			if fallen < 1.0:
-				_block(stone, at + Vector3.UP * (7.0 - fallen), Vector3(1.7, 1.2, 1.8), 1.0, atan2(-way.z, way.x))
-	for i: int in corners.size() - 1:
-		_tower(stone, corners[i] + Vector3.DOWN * 5, Vector3(5.2, 16.0 if i in [1, 2] else 13.5, 5.2), 1.0, i in [1, 2])
-	# over the gate
-	_block(stone, Vector3(0, 6.0, 28), Vector3(6, 4.0, 2.4), 1.0)
-	_window(dark, Vector3(-3.5, 31.2, -3.2), 0.6, 1.2)
-	stone.generate_normals()
-	stone.generate_tangents()
-	dark.generate_normals()
-	stone.set_material(_shader("field_castle", "field_thing", {"tint": Vector3(0.50, 0.485, 0.46), "saturation": 0.6, "stone_scale": 0.16, "moss": 0.35}, {
-		"stone_a": TEXTURES + "rock_wall_08_a.png", "stone_b": TEXTURES + "rock_wall_08_b.png"}))
-	var mesh: ArrayMesh = stone.commit()
+	var stone: ShaderMaterial = _shader("field_castle", "field_castle", {}, {"wall_a": OUT + "castle_wall_a.png", "wall_b": OUT + "castle_wall_b.png",
+		"cut_a": OUT + "castle_cut_a.png", "cut_b": OUT + "castle_cut_b.png", "rain_map": OUT + "castle_rain.png"})
+	var hollow: StandardMaterial3D = StandardMaterial3D.new()
+	hollow.albedo_color = Color(0.012, 0.013, 0.016)
+	hollow.roughness = 1.0
+	hollow.metallic_specular = 0.1
+	hollow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for fine: bool in [true, false]:
+		var pieces: Dictionary[String, CastleMason] = {}
+		for title: String in ["Gatehouse", "Yard", "Keep"]:
+			pieces[title] = CastleMason.new(fine)
+		_gatehouse(pieces["Gatehouse"])
+		_yard(pieces["Yard"])
+		_keep(pieces["Keep"])
+		for title: String in pieces:
+			var mesh: ArrayMesh = pieces[title].finish(stone, hollow)
+			var count: int = 0
+			for s: int in mesh.get_surface_count():
+				count += mesh.surface_get_array_len(s) / 3
+			print("CASTLE %s fine %s: %d triangles" % [title, fine, count])
+			var node: MeshInstance3D = _stand(folder, _saved(mesh, "castle_" + title.to_lower() + ("" if fine else "_far")), title + ("" if fine else "Far"))
+			if fine:
+				node.visibility_range_end = 150.0
+			else:
+				node.visibility_range_begin = 150.0
+				if title != "Gatehouse":
+					var body: StaticBody3D = StaticBody3D.new()
+					body.name = title + "Walls"
+					body.collision_layer = 1 | CAMERA_LAYER
+					body.collision_mask = 0
+					var solid: CollisionShape3D = CollisionShape3D.new()
+					solid.shape = mesh.create_trimesh_shape()
+					body.add_child(solid)
+					folder.add_child(body)
+	_gate_body(folder)
+	_doors(folder)
+	var pole: MeshInstance3D = _stand(folder, CylinderMesh.new(), "Pole")
+	(pole.mesh as CylinderMesh).height = 6.0
+	(pole.mesh as CylinderMesh).top_radius = 0.05
+	(pole.mesh as CylinderMesh).bottom_radius = 0.1
+	pole.position = Vector3(-2.4, 28.0, -5.4)
+
+
+const FOOT: float = -3.5
+## The passage of the gate: half of its width, where the arch starts and its top.
+const PASSAGE: Vector3 = Vector3(2.1, 3.7, 5.9)
+
+
+func _gatehouse(work: CastleMason) -> void:
+	var front: float = 19.4
+	var gate: Dictionary = {"x": 2.9, "half": PASSAGE.x, "foot": FOOT, "spring": PASSAGE.y, "apex": PASSAGE.z, "deep": 5.6, "back": false, "frame": 0.5}
+	var over: Array[Dictionary] = [gate]
+	work.wall(Vector3(-2.9, 0, front), Vector3.RIGHT, 5.8, FOOT, 10.4, over)
+	# a second ring of stones, and two narrow windows over the arch
+	var ring: Dictionary = gate.duplicate()
+	ring.half = 2.55
+	ring.spring = 3.7
+	ring.apex = 6.55
+	ring.foot = 0.0
+	ring.frame = 0.34
+	work.frame(Vector3(0, 0, front - 0.06), Vector3.RIGHT, ring)
+	work.course(Vector3(-2.9, 0, front), Vector3.RIGHT, 5.8, 7.4, Vector2(0.12, 0.2))
+	work.battlements(Vector3(-2.7, 0, front), Vector3.RIGHT, 5.4, 10.4, 0.5, 0.25)
+	work.lid(Vector3(-2.9, 10.56, front + 0.5), Vector3.RIGHT, 5.8, 6.1)
+	var back: Array[Dictionary] = [gate.duplicate()]
+	back[0].deep = 0.05
+	work.wall(Vector3(2.9, 0, front - 5.6), Vector3.LEFT, 5.8, FOOT, 10.4, back)
+	for side: float in [-1.0, 1.0]:
+		var south: Array[Dictionary] = [CastleMason.slit(2.8, 3.4), CastleMason.window(2.8, 0.42, 8.3, 2.3)]
+		var other: Array[Dictionary] = [CastleMason.slit(3.3, 4.0), CastleMason.slit(3.3, 8.6)]
+		# only one opening for each stretch of a wall: the slits are pieces of the stones
+		work.tower(Vector3(side * 5.6, 0, 18.2), 5.6, 6.6, FOOT, 12.6, 0.52, 0.16, [[south[1]], [other[0]] if side > 0.0 else [], [], [other[0]] if side < 0.0 else []])
+		var at: Vector3 = Vector3(side * 5.6, 0, 21.5)
+		work.blind_slit(at, Vector3.RIGHT, 3.4)
+
+
+func _yard(work: CastleMason) -> void:
+	var corners: Array[Vector3] = [Vector3(-20.5, 0, 15.5), Vector3(20.5, 0, 15.5), Vector3(20.5, 0, -14.5), Vector3(-20.5, 0, -14.5)]
+	work.curtain(Vector3(-20.5, 0, 16.6), Vector3(-7.0, 0, 18.2), FOOT, 7.2, 1.7, 0.30, 3)
+	work.curtain(Vector3(7.0, 0, 18.2), Vector3(20.5, 0, 16.6), FOOT, 7.2, 1.7, 0.22, 3)
+	work.curtain(Vector3(21.6, 0, 15.5), Vector3(21.6, 0, -14.5), FOOT, 7.0, 1.7, 0.35, 4)
+	work.curtain(Vector3(20.5, 0, -15.6), Vector3(-20.5, 0, -15.6), FOOT, 7.0, 1.7, 0.35, 4)
+	work.curtain(Vector3(-21.6, 0, -14.5), Vector3(-21.6, 0, 15.5), FOOT, 7.0, 1.7, 0.30, 4)
+	for i: int in 4:
+		var hole: Array[Dictionary] = [CastleMason.slit(2.5, 5.6)]
+		work.tower(corners[i], 5.0, 5.0, FOOT, [10.6, 9.4, 10.2, 11.2][i], 0.45, [0.18, 0.55, 0.3, 0.2][i], [hole.duplicate(true), hole.duplicate(true), hole.duplicate(true), hole.duplicate(true)])
+
+
+func _keep(work: CastleMason) -> void:
+	# the hall
+	var windows: Array[Dictionary] = []
+	for i: int in 6:
+		windows.append(CastleMason.window(2.35 + i * 3.06, 0.62, 3.0, 5.6))
+	var side: Array[Dictionary] = [CastleMason.window(5.0, 0.62, 4.0, 4.6)]
+	work.tower(Vector3(0, 0, -4.1), 20.0, 10.0, FOOT, 11.2, 0.4, 0.15, [windows, side, [], side.duplicate(true)])
+	for i: int in 5:
+		work.buttress(Vector3(-6.12 + i * 3.06, 0, 0.9), Vector3.RIGHT, FOOT, 9.0)
+	# the tall tower, a lesser one and the corners
+	work.tower(Vector3(-2.4, 0, -5.4), 6.6, 6.6, 8.0, 24.6, 0.55, 0.10, [[CastleMason.window(2.0, 0.5, 15.8, 4.6), CastleMason.window(4.6, 0.5, 15.8, 4.6)], [CastleMason.window(3.3, 0.5, 16.2, 4.0)], [], [CastleMason.window(3.3, 0.5, 16.2, 4.0)]], 2.7)
+	work.tower(Vector3(5.8, 0, -6.0), 4.7, 4.7, 8.0, 17.0, 0.42, 0.2, [[CastleMason.window(2.35, 0.42, 12.4, 3.0)], [CastleMason.slit(2.35, 12.8)], [], []], 1.9)
+	for at: Vector3 in [Vector3(-10.4, 0, 0.6), Vector3(10.4, 0, 0.6), Vector3(-10.4, 0, -8.8), Vector3(10.4, 0, -8.8)]:
+		work.tower(at, 3.4, 3.4, FOOT, 13.4 if at.x < 0.0 else 14.6, 0.36, 0.2, [[CastleMason.slit(1.7, 8.8)], [CastleMason.slit(1.7, 6.0)], [], [CastleMason.slit(1.7, 6.0)]], 1.4)
+
+
+## Boxes for the gatehouse: its passage stays open, and the doors close it.
+func _gate_body(folder: Node3D) -> void:
 	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "Walls"
+	body.name = "GateWalls"
 	body.collision_layer = 1 | CAMERA_LAYER
 	body.collision_mask = 0
-	var solid: CollisionShape3D = CollisionShape3D.new()
-	solid.shape = mesh.create_trimesh_shape()
-	body.add_child(solid)
 	folder.add_child(body)
-	var hollow: StandardMaterial3D = StandardMaterial3D.new()
-	hollow.albedo_color = Color(0.018, 0.020, 0.026)
-	hollow.roughness = 1.0
-	hollow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	dark.set_material(hollow)
-	dark.commit(mesh)
-	_stand(folder, _saved(mesh, "castle_of_title"), "Keep")
-	var pole: MeshInstance3D = _stand(folder, CylinderMesh.new(), "Pole")
-	(pole.mesh as CylinderMesh).height = 9.0
-	(pole.mesh as CylinderMesh).top_radius = 0.08
-	(pole.mesh as CylinderMesh).bottom_radius = 0.16
-	pole.position = Vector3(-3.5, 38.5, -8)
+	for data: Array in [[Vector3(-5.35, 5, 18.2), Vector3(6.5, 20, 7.2)], [Vector3(5.35, 5, 18.2), Vector3(6.5, 20, 7.2)], [Vector3(0, 10.0, 16.6), Vector3(6, 8.4, 5.6)]]:
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = data[1]
+		shape.shape = box
+		shape.position = data[0]
+		body.add_child(shape)
+
+
+## The two leaves of the gate, each turning on its hinge, and the iron that hangs over them.
+func _doors(folder: Node3D) -> void:
+	var file: GLTFDocument = GLTFDocument.new()
+	var state: GLTFState = GLTFState.new()
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes("res://art/castle/door.glb")
+	file.append_from_buffer(bytes, "", state)
+	var scene: Node = file.generate_scene(state)
+	var wood: ShaderMaterial = _shader("castle_door", "field_thing", {"tint": Vector3(0.95, 0.88, 0.80), "saturation": 0.75}, {
+		"color_map": OUT + "castle_door_diff.png", "normal_map": OUT + "castle_door_nor_gl.png", "orm_map": OUT + "castle_door_arm.png"})
+	for side: String in ["left", "right"]:
+		var found: MeshInstance3D = scene.find_child("*" + side + "*", true, false)
+		var mesh: ArrayMesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, found.mesh.surface_get_arrays(0))
+		mesh.surface_set_material(0, wood)
+		var hinge: AnimatableBody3D = AnimatableBody3D.new()
+		hinge.name = "Door" + side.capitalize()
+		hinge.collision_layer = 1 | CAMERA_LAYER
+		hinge.collision_mask = 0
+		hinge.sync_to_physics = false
+		folder.add_child(hinge)
+		var way: float = -1.0 if side == "left" else 1.0
+		hinge.position = Vector3(way * 2.12, 0.0, 17.2)
+		var box: AABB = mesh.get_aabb()
+		var size: Vector3 = Vector3(2.12 / box.size.x, 6.0 / box.size.y, 2.0)
+		var leaf: MeshInstance3D = _stand(hinge, _saved(mesh, "castle_door_" + side), "Leaf")
+		leaf.scale = size
+		leaf.position = Vector3(-(box.position.x if way < 0.0 else box.end.x) * size.x, -box.position.y * size.y, 0.0)
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var solid: BoxShape3D = BoxShape3D.new()
+		solid.size = Vector3(2.12, 6.0, 0.3)
+		shape.shape = solid
+		shape.position = Vector3(-way * 1.06, 3.0, 0.0)
+		hinge.add_child(shape)
+	scene.free()
+	var bars: SurfaceTool = SurfaceTool.new()
+	bars.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 9:
+		_block(bars, Vector3(-2.0 + i * 0.5, 0.35, 0), Vector3(0.09, 6.0, 0.09), 1.0)
+		_block(bars, Vector3(-2.0 + i * 0.5, 0.35, 0), Vector3(0.09, -0.35, 0.09), 0.05)
+	for i: int in 9:
+		_block(bars, Vector3(0, 0.7 + i * 0.62, 0.02), Vector3(4.2, 0.10, 0.06), 1.0)
+	bars.generate_normals()
+	var iron: StandardMaterial3D = StandardMaterial3D.new()
+	iron.albedo_color = Color(0.075, 0.066, 0.060)
+	iron.metallic = 0.55
+	iron.roughness = 0.72
+	bars.set_material(iron)
+	_stand(folder, _saved(bars.commit(), "castle_bars"), "Portcullis").position = Vector3(0, 4.3, 18.6)
 
 
 ## A block of worked stone standing on a place. above: share of its width at the top.
@@ -411,38 +518,6 @@ func _block(tool: SurfaceTool, at: Vector3, size: Vector3, above: float, turn: f
 			tool.set_smooth_group(-1)
 			tool.set_uv(Vector2([0, 1, 1, 0][c], [1, 1, 0, 0][c]))
 			tool.add_vertex(points[side[c]])
-
-
-## Four walls with a cornice, teeth on the top, some of them broken, and points at the corners.
-func _tower(tool: SurfaceTool, at: Vector3, size: Vector3, tooth: float, points: bool) -> void:
-	_block(tool, at, size, 0.985)
-	_block(tool, at, Vector3(size.x + 1.0, 4.6, size.z + 1.0), 0.93)
-	var top: Vector3 = at + Vector3.UP * size.y
-	_block(tool, top + Vector3.DOWN * 0.5, Vector3(size.x + 0.7, 0.7, size.z + 0.7), 1.0)
-	if points:
-		_block(tool, at + Vector3.UP * size.y * 0.62, Vector3(size.x + 0.4, 0.45, size.z + 0.4), 1.0)
-	for turn: int in 4:
-		var long: float = size.x if turn % 2 == 0 else size.z
-		var deep: float = size.z if turn % 2 == 0 else size.x
-		var many: int = maxi(roundi(long / (tooth * 2.0)), 2)
-		for i: int in many:
-			var high: float = tooth * 1.25 * (_chance.randf_range(0.15, 0.6) if _chance.randf() < 0.22 else 1.0)
-			var place: Vector3 = Vector3((i + 0.5) / many * long - long * 0.5, 0.2, deep * 0.5 + 0.05).rotated(Vector3.UP, turn * PI * 0.5)
-			_block(tool, top + place, Vector3(tooth, high, 0.6), 1.0, turn * PI * 0.5)
-	if points:
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var foot: Vector3 = top + Vector3(corner.x * size.x * 0.5, -1.6, corner.y * size.z * 0.5)
-			var wide: float = size.x * 0.19
-			_block(tool, foot, Vector3(wide, size.x * 0.42 + 1.6, wide), 1.0)
-			_block(tool, foot + Vector3.UP * (size.x * 0.42 + 1.6), Vector3(wide * 1.25, size.x * 0.42, wide * 1.25), 0.05)
-
-
-## A dark opening with a pointed top, in front of a wall that looks to the south.
-func _window(tool: SurfaceTool, at: Vector3, wide: float, high: float) -> void:
-	var rim: Array[Vector3] = [Vector3(-wide * 0.5, 0, 0), Vector3(wide * 0.5, 0, 0), Vector3(wide * 0.5, high - wide, 0), Vector3(wide * 0.3, high - wide * 0.4, 0), Vector3(0, high, 0), Vector3(-wide * 0.3, high - wide * 0.4, 0), Vector3(-wide * 0.5, high - wide, 0)]
-	for i: int in range(1, rim.size() - 1):
-		for corner: Vector3 in [rim[0], rim[i], rim[i + 1]]:
-			tool.add_vertex(at + corner)
 
 
 ## Groves of pines on the sides of the valley, never on the road nor between the lens of the title and the castle.
