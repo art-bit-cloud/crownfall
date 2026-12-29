@@ -805,10 +805,27 @@ def ninja(mm):
     library.strike(mover, "attack_4", scythe, [(0, 404), (6, 412), (12, 424), (18, 440), (23, 455), (28, 468), (34, 476), (52, 482)],
                    [(0, 0, 0), (52, 0, 0)], fight, (440, 0.0, 0.0), advance=(0.4, 18), enter=5, leave=35, begin=third, gaze=0.0, steps={"r": (3, 14), "l": (16, 26)},
                    weight=[(0, 0.06, 6), (18, 0.08, 6), (30, 0.10, 6), (52, 0, 0)], pair=0.9)
-    # The two blades over the head, and the whole body falls after them.
-    library.strike(mover, "spin", scythe, [(0, 586), (8, 597), (16, 610), (21, 625), (24, 638), (26, 648), (28, 654), (30, 658), (36, 661), (46, 663), (68, 664)],
-                   [(0, 0, 0), (16, 0, 0.08), (24, 0, 0.08), (28, 0, 0.14), (44, 0, 0.12, 0), (52, 30, 0.10, 70), (68, 30, 0, 90)], fight, (655, 0.0, 0.20), turn=-14.0, advance=(0.4, 26), enter=7, leave=48,
-                   drop=-0.07, pair=0.9)
+    # Danca das Laminas: she winds herself up low and is gone at 9. She is back at 39, at the end of a cut, almost on the ground, and straightens up slowly.
+    library.strike(mover, "spin", cuts, [(0, 156), (5, 162), (9, 169), (38, 190), (39, 192), (46, 196), (76, 199)],
+                   [(0, 0, 0), (9, 6, 0), (38, 0, 0.12), (46, -10, 0.12, 14), (54, -8, 0.06, 10), (76, 0, 0)], fight, (178, 0.0, 0.10), advance=(0.0, 1), enter=4, leave=54,
+                   coil=[(0, 0, 0), (9, 12, 24), (38, -14, -22), (46, -20, -34), (56, -10, -16), (76, 0, 0)],
+                   weight=[(0, 0, 0), (9, 0.20, 24), (38, 0.27, 26), (46, 0.25, 20), (56, 0.16, 10), (76, 0, 0)], pair=0.9)
+    # Veu da Noite: she draws the two blades across herself, low, and closes the night with them.
+    library.strike(mover, "skill_2", cuts, [(0, 156), (8, 166), (14, 180), (20, 188), (32, 199)], [(0, 0, 0), (8, 20, 0), (14, 10, 0.02, -20), (20, 0, 0.02, -14), (32, 0, 0)],
+                   fight, (178, 0.0, 0.10), advance=(0.0, 1), enter=4, leave=22, coil=[(0, 0, 0), (8, 8, 14), (14, -6, -10), (22, -4, -8), (32, 0, 0)],
+                   weight=[(0, 0, 0), (8, 0.10, 10), (14, 0.20, 24), (21, 0.17, 18), (32, 0, 0)], pair=0.9)
+    # Meia-Lua: the arm goes back with the hips and throws from the shoulder.
+    library.strike(mover, "skill_3", cuts, [(0, 424), (6, 434), (10, 446), (13, 460), (16, 470), (21, 478), (34, 484)], [(0, 0, 0), (13, 0, 0.12), (20, 0, 0.10), (34, 0, 0)],
+                   fight, (462, 0.0, 0.10), advance=(0.0, 1), enter=4, leave=24, coil=[(0, 0, 0), (6, 12, 20), (9, 10, 18), (13, -8, -8), (18, -12, -18), (26, -4, -8), (34, 0, 0)],
+                   weight=[(0, 0.04, 2), (8, 0.10, 2), (13, 0.14, 16), (20, 0.12, 14), (34, 0, 0)], pair=0.9)
+    # The second part: she comes out of the air over its back with the two blades already falling.
+    library.strike(mover, "skill_3_back", scythe, [(0, 600), (4, 612), (8, 628), (11, 642), (14, 655), (18, 661), (26, 663), (39, 664)],
+                   [(0, 0, 0), (8, 0, 0.08), (14, 0, 0.14), (24, 0, 0.12, 0), (30, 30, 0.08, 60), (39, 30, 0, 80)], fight, (655, 0.0, 0.20), turn=-14.0, advance=(0.0, 1), enter=2, leave=26,
+                   rise=leap(0, 7, 14, 0.55), tuck=(0.18, 0.10), drop=-0.07, pair=0.9)
+    # Cortina da Noite: she rises with the two blades over the head and drives them down into the smoke.
+    library.strike(mover, "skill_4", scythe, [(0, 588), (9, 612), (15, 630), (19, 645), (23, 656), (30, 661), (42, 663), (54, 664)],
+                   [(0, 0, 0), (15, 0, 0.08), (23, 0, 0.12), (34, 0, 0.10, 0), (42, 30, 0.06, 60), (54, 30, 0, 80)], fight, (655, 0.0, 0.10), turn=-14.0, advance=(0.0, 1), enter=4, leave=36,
+                   weight=[(0, 0, 0), (13, -0.02, -6), (23, 0.24, 26), (33, 0.22, 22), (44, 0.10, 8), (54, 0, 0)], pair=0.9)
     motion.struck(mover, plain, right, left, act)
     dart(mover, rest, right, left)
     return arm

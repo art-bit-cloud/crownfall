@@ -51,6 +51,9 @@ func _approach(delta: float) -> void:
 		_brake(delta, 20.0)
 		visual.play(&"idle")
 		return
+	if has_lost_player():
+		_search(delta)
+		return
 	var toward: Vector3 = offset / distance if distance > 0.01 else get_facing()
 	_face(toward, TURN_SPEED * delta)
 	_rest_ticks -= 1

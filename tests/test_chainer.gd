@@ -151,7 +151,23 @@ func test_falls_limp_with_the_new_bones() -> void:
 	await _wait_state(boss, Enemy.State.CHASE, 120)
 	boss.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 2.0))
 	await wait_ticks(boss.data.impact.limp_from_ticks + 100)
-	check(is_instance_valid(boss) and boss._ragdoll != null, "limp")
-	if boss._ragdoll != null:
-		check(boss._ragdoll.center().distance_to(boss.global_position) < 4.0 and boss._ragdoll.center().y < 1.2, "lies near, at %v" % boss._ragdoll.center())
+	# The physics lets go of the body as soon as it lies still, so what counts is that it fell and where it is.
+	check(boss._ragdoll_began, "limp")
+	var hips: Vector3 = boss.visual.bone_point(&"hips")
+	check(hips.distance_to(boss.global_position) < 4.0 and hips.y < 1.2, "lies near, at %v" % hips)
+	await _close()
+
+
+func test_loses_who_is_hidden() -> void:
+	var boss: Chainer = await _open()
+	await _wait_state(boss, Enemy.State.CHASE, 120)
+	boss.guard_chance = 1.0
+	boss.more_blows = Vector2i(2, 2)
+	boss.blind(400, _arena.player.global_position)
+	var struck: bool = false
+	for i: int in 150:
+		await wait_ticks(1)
+		struck = struck or boss.state == Enemy.State.ATTACK or boss.act() != Chainer.Act.NONE
+	check(not struck, "neither strikes nor guards")
+	check(boss.global_position.distance_to(_arena.player.global_position) < 8.0, "looks around the last place")
 	await _close()

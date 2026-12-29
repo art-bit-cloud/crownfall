@@ -574,6 +574,11 @@ LESSON_OPEN,Chegue perto para abrir
 ABOUT_CHEST,Baús guardam ouro e equipamento melhor
 LESSON_BAG,Troca de item
 ABOUT_BAG,O que é mais forte vai para a bolsa. O resto vira ouro sozinho
+SKILL_DANCE,Dança das Lâminas
+SKILL_NIGHT,Véu da Noite
+SKILL_MOON,Meia-Lua
+HIT_AMBUSH,Emboscada!
+SKILL_SMOKE,Cortina da Noite
 BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
 BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"

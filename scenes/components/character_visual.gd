@@ -429,6 +429,17 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
 
 
+## A piece of a clip at once, with nothing between it and the pose of before. from and to in frames of 1/60 s.
+func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
+	_contact_ticks = 0
+	if not has_clip(clip):
+		return
+	_animation.stop(true)
+	_animation.play(clip, 0.0)
+	_animation.seek(from / 60.0, true)
+	_animation.speed_scale = (to - from) / maxi(ticks, 1)
+
+
 ## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
 func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> void:
 	if _animation.current_animation != clip:

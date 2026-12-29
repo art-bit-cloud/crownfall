@@ -4,7 +4,7 @@ extends Node
 ## film: with --write-movie and --fixed-fps 60. fight: goes on until the guard falls and the hero enters.
 
 const FOLDER: String = "user://journey_saves"
-const MOMENTS: Array[float] = [1.2, 6.6, 9.2, 11.8, 13.4, 14.6, 15.6, 16.2, 17.8, 19.2, 20.6, 22.8, 23.9, 25.3, 27.0, 28.4]
+const MOMENTS: Array[float] = [13.0, 14.0, 15.0, 15.8, 15.95, 16.3, 16.8, 17.3, 17.9, 18.4, 19.0, 19.6, 20.5, 21.6, 22.4, 23.1]
 
 var _main: Main
 

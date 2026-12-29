@@ -174,9 +174,15 @@ func _roam() -> void:
 
 
 func _flat_to_player() -> Vector3:
-	var offset: Vector3 = player.global_position - global_position
+	var offset: Vector3 = _where_player_is() - global_position
 	offset.y = 0.0
 	return offset
+
+
+## His steps keep the pace of the ground while he looks for who is hidden.
+func _search(delta: float) -> void:
+	super(delta)
+	_roam()
 
 
 ## Reads the start of each blow of the hero.
@@ -184,7 +190,7 @@ func _reacts() -> bool:
 	var strikes: bool = player.state == Player.State.ATTACK
 	var is_new: bool = strikes and not _hero_struck
 	_hero_struck = strikes
-	if not is_new:
+	if not is_new or has_lost_player():
 		return false
 	var offset: Vector3 = _flat_to_player()
 	var distance: float = offset.length()
@@ -223,7 +229,7 @@ func _act_tick(delta: float) -> void:
 			_brake(delta, 40.0)
 			_face(toward, 10.0 * delta)
 			if _act_ticks >= PARRY_TICKS:
-				if counter != null and _flat_to_player().length() < counter.radius + 1.2 and not player.is_dead():
+				if counter != null and _flat_to_player().length() < counter.radius + 1.2 and not player.is_dead() and not has_lost_player():
 					_strike_with(counter, 0)
 				else:
 					_end_act()
@@ -262,7 +268,7 @@ func _attack_tick(delta: float) -> void:
 		return
 	# The pull always ends with the fists. The others go on while there are blows left.
 	var goes_on: bool = _attack_landed if now.shape == AttackData.Shape.LASH else _blows_left > 0
-	if goes_on and not player.is_dead() and _flat_to_player().length() < now.follow.max_range + 1.4:
+	if goes_on and not player.is_dead() and not has_lost_player() and _flat_to_player().length() < now.follow.max_range + 1.4:
 		_strike_with(now.follow, _blows_left - 1)
 
 

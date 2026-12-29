@@ -20,8 +20,8 @@ const DARKEN: float = 7.0
 const BARS_UP: float = 10.6
 const DOORS: float = 11.4
 const COMES: float = 12.4
-## From here on it is his own clip, which walks two metres more, pulls the chains and roars.
-const PULLS: float = 15.8
+## From here on it is his own clip, which walks on, stops, pulls the chains and roars.
+const PULLS: float = 15.88
 const BARS_FALL: float = 18.1
 const DRAW: float = 23.5
 const TITLE: float = 24.6
@@ -31,6 +31,8 @@ const END: float = 28.9
 ## Where he begins to walk, in the dark of the passage, and metres in a second.
 const DEEP: float = 10.0
 const PACE: float = 2.22
+## Metres between the beginning of his clip and its end.
+const BEHIND: float = 5.78
 const BARS_HIGH: float = 4.3
 ## How strong the guard is here, beside the one of the hunts: the hero has only just begun.
 const HEALTH: float = 0.42
@@ -42,9 +44,9 @@ const SHOTS: Array[Array] = [
 	# the crows on the tower of the gate
 	[[7.0, Vector3(1.9, 15.6, 29.5), Vector3(-5.4, 14.4, 20.5), 40.0], [10.4, Vector3(2.9, 14.6, 31.0), Vector3(-5.8, 16.6, 18.0), 44.0]],
 	# the gate, from the ground
-	[[10.4, Vector3(0.7, 0.55, 30.0), Vector3(0.0, 3.1, 18.0), 46.0], [15.8, Vector3(0.45, 0.60, 26.6), Vector3(0.0, 2.1, 17.0), 40.0]],
+	[[10.4, Vector3(0.7, 0.55, 30.0), Vector3(0.0, 3.1, 18.0), 46.0], [15.88, Vector3(0.45, 0.60, 26.6), Vector3(0.0, 2.1, 17.0), 40.0]],
 	# he comes out
-	[[15.8, Vector3(-3.0, 0.6, 27.4), Vector3(0.1, 1.5, 21.2), 40.0], [19.4, Vector3(-2.5, 0.9, 29.2), Vector3(0.0, 1.7, 22.6), 42.0]],
+	[[15.88, Vector3(-3.0, 0.6, 27.4), Vector3(0.1, 1.5, 19.2), 40.0], [19.4, Vector3(-2.5, 0.9, 29.2), Vector3(0.0, 1.7, 22.6), 42.0]],
 	# and roars
 	[[19.4, Vector3(1.9, 1.0, 28.2), Vector3(0.0, 2.0, 23.2), 40.0], [23.2, Vector3(1.4, 1.2, 27.0), Vector3(0.0, 2.3, 23.3), 37.0]],
 	# the hero answers
@@ -261,8 +263,8 @@ func _run_world() -> void:
 	if _passed(PULLS):
 		var from: Vector3 = guard.global_position
 		guard.global_position = _ground(GUARD.x, GUARD.z) + Vector3.UP * 0.05
-		# his clip begins two metres behind the place where it ends
-		_carry_chains(guard.global_position - from - _castle.global_basis.z * 1.9)
+		# his clip begins behind the place where it ends
+		_carry_chains(guard.global_position - from - _castle.global_basis.z * BEHIND)
 		guard.reset_physics_interpolation()
 		guard.set_physics_process(true)
 		(guard as Chainer).arrive()
