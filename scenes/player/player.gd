@@ -267,7 +267,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(hero.is_heavy)
-	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite):
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
 	_dress()
@@ -348,6 +348,10 @@ func _change_state(new_state: State) -> void:
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.step != "":
+				var step: Node = _own_script(hero.step).new()
+				effects.add_child(step)
+				step.call(&"begin", self, _direction)
 			elif hero.haunts:
 				effects.haunt(self, _direction, float(HAUNT_BACK) / Engine.physics_ticks_per_second, hero.trail_color)
 			elif hero.darts:
@@ -640,7 +644,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if (hero.melts or hero.haunts) and state == State.DODGE:
+	if (hero.melts or hero.haunts or hero.step != "") and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:

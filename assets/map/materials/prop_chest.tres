@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/forged.gdshader" id="1_2txes"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_Color_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="2_7805b"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_NormalGL_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="3_vknbw"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_ORM_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="4_llhda"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2txes")
+shader_parameter/color_map = ExtResource("2_7805b")
+shader_parameter/normal_map = ExtResource("3_vknbw")
+shader_parameter/orm_map = ExtResource("4_llhda")
+shader_parameter/tint = Vector3(1.45, 1.22, 1.02)
+shader_parameter/saturation = null
+shader_parameter/metal = 0.7
+shader_parameter/rough_from = 0.6
+shader_parameter/relief = null
+shader_parameter/moss = null
+shader_parameter/grain = 0.6
+shader_parameter/damp_share = 0.4
+shader_parameter/ember = null
+shader_parameter/glass = null
+shader_parameter/opens = null

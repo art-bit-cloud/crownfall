@@ -369,6 +369,7 @@ func _fire(at: Vector3, radius: float) -> void:
 	card.center_offset = Vector3(0.0, 0.5, 0.0)
 	var burn: ShaderMaterial = ShaderMaterial.new()
 	burn.shader = load("res://scenes/areas/shaders/blaze.gdshader")
+	burn.set_shader_parameter("sheet", load("res://assets/map/textures/fire_sheet.png"))
 	card.material = burn
 	for ring: Array in [[0.0, 1, 14.5, 10.5], [0.36, 4, 11.0, 7.4], [0.7, 7, 6.8, 5.6], [1.0, 11, 3.2, 3.8]]:
 		for i: int in ring[1] as int:
@@ -473,7 +474,8 @@ func _court() -> void:
 		_masonry(Vector2(x, -14.5), Vector2(x, -19.0), 0.0, 5.2, 1.1, NAN, 0.02, false)
 		_masonry(Vector2(x, -19.0), Vector2(x, -25.6), 0.0, 5.4, 1.1, 9.2, 0.02, false)
 		_block(Vector3(x, 6.0, -17.0), Vector3(1.1, 16.0, 18.4))
-		_piece("statue", Vector3(x, 0.0, -6.9), 0.0, Vector3.ONE * 1.35)
+		# facing who comes from the gate
+		_piece("statue", Vector3(x, 0.0, -6.9), 180.0, Vector3.ONE * 1.35)
 		_block(Vector3(x, 3.0, -6.9), Vector3(1.8, 6.0, 1.8))
 		_brazier(Vector3(STAIR + side * 5.4, 4.0, -17.6), 1.2, 2.6)
 		_brazier(Vector3(STAIR + side * 7.4, 8.0, -28.0), 1.4, 3.0)
