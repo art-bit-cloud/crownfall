@@ -33,6 +33,8 @@ extends Resource
 @export var melts: bool = false
 ## The dodge is one gust: almost the whole way in the first ticks, and she lands at once. Same distance, same protection.
 @export var darts: bool = false
+## A node with begin(player, way) that shows the dodge. The way, the ticks and the protection stay the same.
+@export_file("*.gd") var step: String = ""
 ## The body has weight: it leans into the start, brakes before it turns, and goes from one blow to the next without a cut.
 @export var is_heavy: bool = false
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.

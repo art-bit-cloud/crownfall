@@ -160,8 +160,12 @@ def grounded(blade, high):
     points, most = blade @ Vector((0, 1, 0)), high / STAFF
     if points.z <= most:
         return blade
-    flat = Vector((points.x + 0.1, points.y, 0)).normalized()
-    return points.rotation_difference(flat * math.sqrt(1 - most * most) + Vector((0, 0, most))).to_matrix() @ blade
+    # A staff that only touches the ground stays as it is. The side to which it falls when it is upright comes little by little, with how
+    # much it has to lean: all at once, the least error of the numbers makes it tremble in the hand while he rests on it.
+    lean = math.sqrt(1 - most * most)
+    aside = 0.1 * min(1.0, max(0.0, lean - math.hypot(points.x, points.y)) / 0.05)
+    flat = Vector((points.x + aside, points.y, 0)).normalized()
+    return points.rotation_difference(flat * lean + Vector((0, 0, most))).to_matrix() @ blade
 
 
 def throw(mover, name, take, beats, shaft, stood, steps, hips, chest, travel, enter, leave, bow=(), gaze=0.7, free=0.0, hand=None, near=False, turn=0.0, calm=0.0):

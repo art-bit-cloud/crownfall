@@ -9,6 +9,12 @@
 [ext_resource type="Resource" path="res://data/attacks/necro_seal.tres" id="7"]
 [ext_resource type="Resource" path="res://data/attacks/necro_spiral.tres" id="8"]
 [ext_resource type="Resource" path="res://data/attacks/necro_circle.tres" id="9"]
+[ext_resource type="Resource" path="res://data/attacks/necro_cortege.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/attacks/necro_spine.tres" id="s3"]
+[ext_resource type="Resource" path="res://data/attacks/necro_king.tres" id="s4"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/cortege.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/great_spine.png" id="i3"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/buried_king.png" id="i4"]
 [ext_resource type="Texture2D" path="res://assets/icons/gear/staff.png" id="icon"]
 
 [resource]
@@ -21,6 +27,10 @@ combo = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource
 skill = ExtResource("9")
 skill_icon = ExtResource("icon")
 skill_key = &"SKILL_CIRCLE"
+more_skills = Array[ExtResource("2")]([ExtResource("s2"), ExtResource("s3"), ExtResource("s4")])
+more_icons = Array[Texture2D]([ExtResource("i2"), ExtResource("i3"), ExtResource("i4")])
+more_keys = Array[StringName]([&"SKILL_CORTEGE", &"SKILL_SPINE", &"SKILL_KING"])
+step = "res://scenes/player/necro/soul_step.gd"
 looks = Array[ExtResource("3")]([ExtResource("4")])
 shows_weapon = false
 weapon_word = "STAFF"

@@ -86,6 +86,7 @@ const PITCH_LIMIT: float = 0.13
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+var _own_scripts: Dictionary[String, GDScript] = {}
 ## Main sets it every tick.
 var view_yaw: float = 0.0
 ## Enemy that holds the camera and the blows. Ask has_lock() before using it.
@@ -254,6 +255,9 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(hero.is_heavy)
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
+		if path != "":
+			_own_script(path)
 	_dress()
 
 
@@ -329,6 +333,10 @@ func _change_state(new_state: State) -> void:
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.step != "":
+				var step: Node = _own_script(hero.step).new()
+				effects.add_child(step)
+				step.call(&"begin", self, _direction)
 			elif hero.darts:
 				effects.gust(self, _direction, float(DART_TO) / Engine.physics_ticks_per_second)
 			else:
@@ -551,9 +559,13 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
+		if _attack.rite != "":
+			var rite: Rite = _own_script(_attack.rite).new()
+			effects.add_child(rite)
+			rite.begin(self, _attack, _spot, _direction)
 		if _attack.calls_thunder:
 			effects.thunder(_spot, hero.trail_color)
-	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
+	if _attack.rite == "" and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
 		_follow_tick()
@@ -599,7 +611,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if hero.melts and state == State.DODGE:
+	if (hero.melts or hero.step != "") and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:
@@ -813,6 +825,22 @@ func _strike() -> void:
 		_land(target, _attack, push.normalized() if push.length() > 0.05 else _direction, 1.0, _already_hit.size() - 1)
 		if _attack.follow != null:
 			_pierce(target)
+
+
+## What only this class has. It stays loaded, so that the game does not stop when it is used for the first time.
+func _own_script(path: String) -> GDScript:
+	if not _own_scripts.has(path):
+		_own_scripts[path] = load(path) as GDScript
+	return _own_scripts[path]
+
+
+## A blow that a rite lands by itself, from its own place.
+func strike_from(target: Hurtbox, attack: AttackData, push: Vector3, from: Vector3, order: int) -> void:
+	var before: Vector3 = _spot
+	_spot = from
+	_stopped_time = _stopped_time and order > 0
+	_land(target, attack, push, 1.0, order)
+	_spot = before
 
 
 ## One blow on one body: damage, pause, shake, picture and sound, each of them once in an attack.

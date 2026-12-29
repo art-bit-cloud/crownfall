@@ -110,6 +110,9 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_subgroup("")
 ## Light from the sky when the blow lands.
 @export var calls_thunder: bool = false
+## A script of the class Rite, that does the blow by itself from the first tick that counts. The hero does not strike.
+## It is a path because the rites know the hero, and the hero knows the classes with their attacks.
+@export_file("*.gd") var rite: String = ""
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

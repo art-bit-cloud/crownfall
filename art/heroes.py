@@ -947,8 +947,8 @@ def necromancer(mm):
 
     # He rests on the staff, that stands on the ground beside him.
     k = mover.size
-    takes = {("pitch" if "pitch" in name else "spells" if file == "spells" else "casts" if name.startswith("A person") else name): library.fit(take, mover)
-             for file in ("algoz", "casts", "spells") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
+    takes = {("pitch" if "pitch" in name else file if file in ("spells", "rites") else "casts" if name.startswith("A person") else name): library.fit(take, mover)
+             for file in ("algoz", "casts", "spells", "rites") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
     turn = lambda *angles: motion.rot(*angles).to_quaternion()
     leaning = library.Stance(turn(0, 2.5, 8), turn(-3, 3.0, 2), turn(-1, 0, -8), {}, Vector((0.022, -0.005, -0.048)) * k, {})
     bpy.data.actions.remove(bpy.data.actions["idle"])
@@ -993,6 +993,27 @@ def necromancer(mm):
                   hips=(1, 1), chest=(1, 1), turn=-32.0, calm=0.62, travel=[(0, 0.0, 0.0, 0.03), (8, 0.0, -0.02, 0.07), (18, 0.0, -0.03, 0.0), (22, 0.0, -0.02, 0.0), (26, 0.0, 0.06, 0.22), (30, 0.0, 0.05, 0.26), (40, 0.0, 0.05, 0.23), (60, 0.0, 0.0, 0.03)],
                   enter=8, leave=42, gaze=0.7,
                   near=True, hand=[(0, 0.14, 0.34, 1.31), (8, 0.10, 0.36, 1.52), (17, 0.08, 0.34, 1.88), (22, 0.08, 0.34, 1.90), (26, 0.10, 0.42, 1.24), (29, 0.10, 0.42, 1.18), (42, 0.12, 0.40, 1.22), (60, 0.14, 0.34, 1.31)])
+    # Cortejo: the free hand goes into the ground, closes, and drags the dead out of it with the back.
+    rites = takes["rites"]
+    casting.throw(mover, "skill_2", rites, [(0, 14), (6, 38), (12, 60), (17, 72), (22, 80), (27, 94), (33, 112), (40, 132), (46, 146), (56, 160)], [(0, 88, 0), (12, 84, -4), (22, 84, -4), (36, 94, 0), (56, 88, 0)], fight, {
+                      "l": foot("l", (0, None, 0), (4, None, 0), (11, (-0.170, 0.230, 14, 0, 18), 0.05), (13, (-0.170, 0.240, 14, 0, 18), 0), (42, (-0.170, 0.240, 14, 0, 18), 0), (54, None, 0.04), (56, None, 0)),
+                      "r": foot("r", (0, None, 0), (6, None, 0), (14, (0.165, 0.060, -8, -26, 14), 0), (26, (0.165, 0.060, -8, -26, 14), 0), (36, None, 0), (56, None, 0))},
+                  hips=(0.8, 0.8), chest=(0.85, 0.7), travel=[(0, 0.0, 0.0, 0.03), (7, 0.0, 0.05, 0.14), (15, 0.0, 0.10, 0.34), (21, 0.0, 0.09, 0.35), (30, 0.0, 0.05, 0.16), (38, 0.0, 0.02, 0.05), (56, 0.0, 0.0, 0.03)],
+                  enter=6, leave=40, gaze=0.6, near=True, hand=[(0, 0.14, 0.34, 1.31), (8, 0.19, 0.35, 1.20), (16, 0.24, 0.35, 1.04), (22, 0.24, 0.35, 1.03), (32, 0.18, 0.35, 1.24), (40, 0.14, 0.34, 1.34), (56, 0.14, 0.34, 1.31)])
+    # Espinhaco: the point of the staff goes into the ground and the whole body rips it open to the front.
+    casting.throw(mover, "skill_3", rites, [(0, 306), (6, 300), (12, 294), (16, 287), (19, 278), (22, 267), (25, 261), (34, 257), (46, 252), (62, 246)], [(0, 88, 0), (5, 50, 0), (11, -40, 0), (17, -46, 0), (20, -10, 0), (23, 32, 0), (27, 46, 0), (38, 48, 0), (62, 88, 0)], fight, {
+                      "r": foot("r", (0, None, 0), (14, None, 0), (21, (0.150, 0.420, -4, 0, 10), 0.09), (23, (0.150, 0.440, -4, 0, 10), 0), (42, (0.150, 0.440, -4, 0, 10), 0), (58, None, 0.05), (62, None, 0)),
+                      "l": foot("l", (0, None, 0), (18, None, 0), (24, (-0.150, -0.150, 26, -28, 14), 0), (42, (-0.150, -0.150, 26, -22, 14), 0), (56, None, 0), (62, None, 0))},
+                  hips=(0.6, 0.6), chest=(0.6, 0.5), travel=[(0, 0.0, 0.0, 0.03), (7, 0.0, -0.06, 0.14), (13, 0.0, -0.04, 0.26), (17, 0.0, 0.0, 0.26), (22, 0.0, 0.19, 0.16), (27, 0.0, 0.21, 0.12), (40, 0.0, 0.17, 0.10), (62, 0.0, 0.0, 0.03)],
+                  enter=7, leave=42, gaze=0.8)
+    # O Rei Enterrado: he opens the arms and holds the weight of the giant up, trembling. Both fall together.
+    casting.throw(mover, "skill_4", rites, [(0, 520), (8, 492), (18, 464), (28, 446), (48, 436), (62, 426), (68, 416), (73, 384), (77, 356), (81, 344), (92, 338), (112, 330)],
+                  [(0, 88, 0), (18, 92, 0), (30, 96, 0), (64, 100, 0), (70, 100, 0), (76, 90, 0), (92, 90, 0), (112, 88, 0)], fight, {
+                      "r": foot("r", (0, None, 0), (8, None, 0), (16, (0.210, 0.060, -8, 0, 20), 0.04), (18, (0.210, 0.060, -8, 0, 20), 0), (92, (0.210, 0.060, -8, 0, 20), 0), (108, None, 0.03), (112, None, 0)),
+                      "l": foot("l", (0, None, 0), (68, None, 0), (75, (-0.170, 0.240, 16, 0, 18), 0.09), (77, (-0.170, 0.280, 16, 0, 18), 0), (94, (-0.170, 0.280, 16, 0, 18), 0), (110, None, 0.04), (112, None, 0))},
+                  hips=(0.7, 0.7), chest=(0.8, 0.7), travel=[(0, 0.0, 0.0, 0.03), (10, 0.0, 0.0, 0.10), (28, 0.0, -0.05, 0.03), (64, 0.0, -0.07, 0.02), (70, 0.0, -0.04, 0.02), (76, 0.0, 0.09, 0.24), (82, 0.0, 0.09, 0.28), (94, 0.0, 0.07, 0.22), (112, 0.0, 0.0, 0.03)],
+                  bow=[(0, 0), (14, -20), (28, -42), (66, -48), (70, -40), (76, 14), (81, 30), (94, 20), (112, 0)],
+                  enter=10, leave=92, gaze=0.6, near=True, hand=[(0, 0.14, 0.34, 1.31), (12, 0.10, 0.36, 1.50), (28, 0.08, 0.34, 1.86), (66, 0.08, 0.34, 1.90), (70, 0.08, 0.34, 1.90), (76, 0.10, 0.42, 1.24), (81, 0.10, 0.42, 1.18), (94, 0.12, 0.40, 1.22), (112, 0.14, 0.34, 1.31)])
     motion.struck(mover, plain, right, left, act)
     glide(mover, rest, right, left)
     library.settle(mover, "dodge", fight, 21)

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_4"
+startup_ticks = 24
+active_ticks = 54
+recovery_ticks = 34
+chain_from = 18
+damage = 7.5
+radius = 5.6
+arc_deg = 360.0
+knockback = 9.0
+hit_stop = 8
+cooldown_ticks = 2700
+trail = 6
+aim_range = 9.0
+at_target = true
+fx_cast = &"spin"
+fx_place = 3
+fx_size = 9.0
+fx_hit = &"attack_4"
+fx_hit_size = 2.2
+launch = 8.0
+lift = 5.5
+tumble = 3.0
+poise = 200.0
+strike_height = 0.4
+is_radial = true
+is_safe = true
+rite = "res://scenes/player/necro/buried_king.gd"

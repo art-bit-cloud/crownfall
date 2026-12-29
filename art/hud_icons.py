@@ -192,3 +192,23 @@ save("return", strokes([(arc(0.5, 0.42, 0.40, 185, 350, 0.55), 0.10, 0.9, 20), (
 save("sentence", over(strokes([([(0.5, 0.80), (0.5 + dx * 0.6, 0.80 + dy * 0.6), (0.5 + dx, 0.80 + dy)], 0.03, 0.8, 4) for dx, dy in ((-0.47, 0.0), (-0.38, 0.14), (-0.12, 0.18), (0.18, 0.18), (0.40, 0.13), (0.47, 0.0))]
                               + [([(x, 0.0), (x, 0.18), (x, 0.40)], 0.025, 0.7, 4) for x in (0.24, 0.40, 0.60, 0.76)], 14),
                       tone(shot(scene(ALGOZ, "skill_4", 24), (0.8, -1, -0.12), zoom=1.12, shift=(0, -0.04)), 1.15, 0.9)))
+
+# Necromante. Cortejo: the dead that leave the ground
+SKELETON = "assets/models/skeleton.glb"
+risen = tone(shot(scene(SKELETON, "attack_1_0", 8), (0.45, -1, -0.08), zoom=0.92, shift=(0, 0.14)), 1.2, 0.9)
+risen[:, :, 3] *= np.clip((0.88 - np.arange(SIZE) / SIZE) * 6.0, 0, 1)[:, None]
+save("cortege", over(risen, strokes([(arc(0.5, 0.90, 0.45, 185, 355, 0.30), 0.05, 0.75, 9), ([(0.10, 0.94), (0.10, 0.70), (0.14, 0.44)], 0.03, 0.7, 4), ([(0.90, 0.94), (0.90, 0.70), (0.86, 0.44)], 0.03, 0.7, 4)], 15)))
+
+# Espinhaco: the bones that tear the ground
+spikes = scene("assets/models/great_spine.glb")
+for i, spike in enumerate(sorted(spikes, key=lambda o: o.name)):
+    spike.location = (0, 0, -9) if spike.name.startswith("Rib") else ((i - 2) * 1.45, 0, 0)
+    spike.scale = [0.7 + 0.25 * i] * 3
+spikes = [s for s in spikes if not s.name.startswith("Rib")]
+bpy.context.view_layer.update()
+save("great_spine", over(tone(shot(spikes, (0.35, -1, -0.12), zoom=1.10, shift=(0, -0.05)), 1.3, 0.85), strokes([([(0.02, 0.86), (0.35, 0.83), (0.98, 0.90)], 0.06, 0.8, 9)], 16)))
+
+# O Rei Enterrado: the two hands over the head
+king = tone(shot(scene("assets/models/buried_king.glb", "smite", 40), (0.12, -1, 0.10), zoom=0.80, shift=(0, 0.17)), 1.2, 0.9)
+king[:, :, 3] *= np.clip((0.95 - np.arange(SIZE) / SIZE) * 6.0, 0, 1)[:, None]
+save("buried_king", king)
