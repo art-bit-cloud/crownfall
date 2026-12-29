@@ -20,6 +20,8 @@ const FAR_HALF: int = 4096
 const ROAD: Array[Vector2] = [Vector2(-10, 26), Vector2(-2, 9), Vector2(1, 0), Vector2(8, -22), Vector2(30, -58), Vector2(34, -98), Vector2(12, -140), Vector2(14, -186), Vector2(58, -226), Vector2(112, -240), Vector2(150, -266), Vector2(140, -298), Vector2(166, -322), Vector2(196, -344), Vector2(205, -374)]
 ## Where the flowers of the title are: x, z and how wide.
 const TITLE_FLOWERS: Array[Vector3] = [Vector3(2.0, -0.3, 0.8), Vector3(1.5, 1.8, 0.6), Vector3(-1.75, -0.1, 0.55), Vector3(-1.3, -4.6, 0.9), Vector3(-0.7, -2.2, 0.6), Vector3(3.9, -3.2, 0.9)]
+## Where the journey teaches or fights: no tree there.
+const KEPT: Array[Vector2] = [Vector2(16.6, -28.4), Vector2(28.5, -55.5), Vector2(37.6, -86.0), Vector2(25.5, -114.0), Vector2(17.0, -152.0), Vector2(14.0, -181.0), Vector2(36.5, -201.0), Vector2(108.0, -235.6), Vector2(147.0, -274.0)]
 const CASTLE: Vector2 = Vector2(212.0, -402.0)
 const CASTLE_HIGH: float = 22.0
 ## The hero of the title looks over the valley.
@@ -69,6 +71,7 @@ func _run() -> void:
 	_far_hills()
 	_castle()
 	_pines()
+	_broad_trees()
 	_rocks()
 	_cart()
 	_waystone()
@@ -189,6 +192,8 @@ func _paint_masks() -> void:
 			high = lerpf(0.88, high, smoothstep(9.0, 26.0, p.length()))
 			high *= smoothstep(0.8, 3.4, Vector2(p.x, p.y if p.y < 0.0 else p.y * 0.45).length())
 			var flowers: float = smoothstep(0.24, 0.55, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75
+			# and in bunches along both sides of the road
+			flowers = maxf(flowers, smoothstep(-0.02, 0.34, tall.get_noise_2dv(p * 1.7 + Vector2(300, 0))) * smoothstep(1.7, 2.8, near[i]) * (1.0 - smoothstep(4.5, 8.5, near[i])) * 0.7)
 			flowers *= smoothstep(7.0, 14.0, p.length())
 			for spot: Vector3 in TITLE_FLOWERS:
 				flowers = maxf(flowers, 1.0 - smoothstep(spot.z * 0.4, spot.z, p.distance_to(Vector2(spot.x, spot.y))))
@@ -486,6 +491,124 @@ func _pines() -> void:
 			folder.add_child(node)
 
 
+## Trees with leaves, near the road all the way and alone here and there: never in the picture of the title, nor where somebody fights.
+func _broad_trees() -> void:
+	var folder: Node3D = _folder("Trees")
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Trunks"
+	body.collision_layer = 1 | CAMERA_LAYER
+	body.collision_mask = 0
+	folder.add_child(body)
+	var kinds: Array[Array] = []
+	for data: Array in [["dead_tree_a", 0.80, 250], ["dead_tree_b", 0.95, 210], ["dead_tree_c", 0.66, 300]]:
+		kinds.append([_leafy(data[0], data[2]), data[1]])
+	var spots: PackedVector2Array = []
+	var side: float = 1.0
+	var gone: float = 0.0
+	var next: float = 20.0
+	for i: int in range(1, _road_at.size()):
+		gone += _road_at[i].distance_to(_road_at[i - 1])
+		if gone < next:
+			continue
+		next = gone + _chance.randf_range(10.0, 19.0)
+		side = -side if _chance.randf() < 0.75 else side
+		var way: Vector2 = (_road_at[i] - _road_at[i - 1]).normalized().orthogonal() * side
+		for k: int in 1 + int(_chance.randf() < 0.35):
+			spots.append(_road_at[i] + way * (_chance.randf_range(6.5, 12.0) + k * 6.0) + Vector2(_chance.randf_range(-2, 2), _chance.randf_range(-2, 2)))
+	for i: int in 70:
+		spots.append(Vector2(_chance.randf_range(-160, 280), _chance.randf_range(-380, 90)))
+	var taken: PackedVector2Array = []
+	for p: Vector2 in spots:
+		if not _has_room(p, taken):
+			continue
+		taken.append(p)
+		var kind: Array = kinds[_chance.randi() % kinds.size()]
+		var size: float = float(kind[1]) * _chance.randf_range(0.85, 1.2)
+		var node: Node3D = Node3D.new()
+		node.name = "Tree%d" % taken.size()
+		folder.add_child(node)
+		node.position = Vector3(p.x, _high(p) - 0.12, p.y)
+		node.rotation.y = _chance.randf() * TAU
+		node.scale = Vector3.ONE * size
+		_stand(node, kind[0][0], "Wood")
+		_stand(node, kind[0][1], "Leaves")
+		var trunk: CollisionShape3D = CollisionShape3D.new()
+		var pole: CylinderShape3D = CylinderShape3D.new()
+		pole.radius = 0.36 * size
+		pole.height = 4.0
+		trunk.shape = pole
+		trunk.position = Vector3(p.x, _high(p) + 1.8, p.y)
+		body.add_child(trunk)
+	print("TREES ", taken.size())
+
+
+func _has_room(p: Vector2, taken: PackedVector2Array) -> bool:
+	if _near_road(p) < 5.5 or p.distance_to(CASTLE) < 60.0 or (p.distance_to(CASTLE) < 150.0 and _near_road(p) > 14.0) or p.length() < 16.0:
+		return false
+	# the lens of the title looks to the north, and the castle stays clear from the first steps
+	if p.y < 0.0 and p.y > -105.0 and absf(p.x) < -p.y * 0.80 + 4.0:
+		return false
+	if absf(p.x + p.y * CASTLE.x / -CASTLE.y) < 9.0 and p.y < 0.0:
+		return false
+	for place: Vector2 in KEPT:
+		if p.distance_to(place) < 9.0:
+			return false
+	for other: Vector2 in taken:
+		if p.distance_to(other) < 5.5:
+			return false
+	return true
+
+
+## A crown on one of the bare trees: twigs of leaves at the ends of its branches. The normals come out of the crown, so that the light turns around it.
+func _leafy(kind: String, twigs: int) -> Array[Mesh]:
+	var bare: Mesh = load(MESHES + kind + ".res")
+	var box: AABB = bare.get_aabb()
+	var arrays: Array = bare.surface_get_arrays(0)
+	var wood: ImporterMesh = ImporterMesh.new()
+	wood.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _shader("field_bark", "field_thing", {"tint": Vector3(0.34, 0.29, 0.23), "saturation": 0.8, "stone_scale": 0.55, "moss": 0.25}, {
+		"stone_a": TEXTURES + "bark_willow_02_a.png", "stone_b": TEXTURES + "bark_willow_02_b.png"}))
+	wood.generate_lods(25.0, 60.0, [])
+	var dots: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var heart: Vector3 = Vector3.ZERO
+	var tops: PackedVector3Array = []
+	for dot: Vector3 in dots:
+		if dot.y > box.position.y + box.size.y * 0.36 and Vector2(dot.x, dot.z).length() > box.size.x * 0.10:
+			tops.append(dot)
+			heart += dot
+	heart = heart / tops.size() - Vector3.UP * box.size.y * 0.10
+	var chosen: PackedVector3Array = []
+	var room: float = 0.85
+	for attempt: int in 12000:
+		if chosen.size() >= twigs:
+			break
+		var dot: Vector3 = tops[_chance.randi() % tops.size()]
+		var is_free: bool = true
+		for other: Vector3 in chosen:
+			if dot.distance_squared_to(other) < room * room:
+				is_free = false
+				break
+		if is_free:
+			chosen.append(dot)
+		elif attempt % 400 == 399:
+			room *= 0.93
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for dot: Vector3 in chosen:
+		var out: Vector3 = (dot - heart).normalized()
+		for k: int in 3:
+			var up: Vector3 = (out + Vector3(_chance.randf_range(-0.8, 0.8), _chance.randf_range(-0.35, 0.75), _chance.randf_range(-0.8, 0.8))).normalized()
+			var across: Vector3 = up.cross(Vector3(_chance.randf_range(-1, 1), _chance.randf_range(-1, 1), _chance.randf_range(-1, 1))).normalized()
+			var size: float = _chance.randf_range(1.35, 2.05)
+			var foot: Vector3 = dot - up * size * 0.22
+			var corners: Array[Vector3] = [foot - across * size * 0.5, foot + across * size * 0.5, foot + across * size * 0.5 + up * size, foot - across * size * 0.5 + up * size]
+			for c: int in [0, 1, 2, 0, 2, 3]:
+				tool.set_normal((corners[c] - heart).normalized())
+				tool.set_uv(Vector2([0, 1, 1, 0][c], [1, 1, 0, 0][c]))
+				tool.add_vertex(corners[c])
+	tool.set_material(_shader("field_crown", "field_leaf", {"tint": Vector3(0.78, 0.92, 0.50), "wind": 0.13, "flutter": 0.05, "cut": 0.45}, {"color_map": OUT + "leaf_card.png"}))
+	return [_saved(wood.get_mesh(), "tree_" + kind.right(1) + "_wood"), _saved(tool.commit(), "tree_" + kind.right(1) + "_crown")]
+
+
 ## The two rocks of the title, and others over the field.
 func _rocks() -> void:
 	var folder: Node3D = _folder("Rocks")
@@ -723,6 +846,14 @@ func _light() -> void:
 	air.fog_sky_affect = 0.0
 	air.fog_height = 1.0
 	air.fog_height_density = 0.045
+	# the air is lit too: shafts of sun through the crowns
+	air.volumetric_fog_enabled = true
+	air.volumetric_fog_density = 0.0032
+	air.volumetric_fog_albedo = Color(1.0, 0.95, 0.86)
+	air.volumetric_fog_anisotropy = 0.72
+	air.volumetric_fog_length = 90.0
+	air.volumetric_fog_ambient_inject = 0.0
+	air.volumetric_fog_sky_affect = 0.0
 	air.adjustment_enabled = true
 	air.adjustment_contrast = 1.06
 	air.adjustment_saturation = 1.10

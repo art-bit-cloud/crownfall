@@ -12,11 +12,12 @@ const STEP: float = 2.0
 const COUNT: int = 513
 ## The kinds of grass: side of its squares in metres, tufts in each one, where it begins, is full, begins to end and ends, its mesh and
 ## how tall it is. The far ones have fewer and wider blades.
+const GRASS_SHARE: Array[float] = [0.35, 0.6, 0.9, 1.0]
 const KINDS: Array[Dictionary] = [
-	{"side": 6.0, "count": 2600, "reach": Vector4(-2.0, -1.0, 15.0, 22.0), "blades": 6, "joints": 3, "wide": 0.0085, "spread": 0.10, "tall": 0.52, "kind": 0},
-	{"side": 14.0, "count": 3000, "reach": Vector4(13.0, 19.0, 52.0, 66.0), "blades": 5, "joints": 2, "wide": 0.021, "spread": 0.24, "tall": 0.50, "kind": 0, "soft": 0.35},
-	{"side": 36.0, "count": 3000, "reach": Vector4(48.0, 62.0, 170.0, 215.0), "blades": 4, "joints": 1, "wide": 0.085, "spread": 0.60, "tall": 0.52, "kind": 0, "soft": 0.9},
-	{"side": 10.0, "count": 420, "reach": Vector4(0.6, 1.2, 40.0, 56.0), "blades": 3, "joints": 4, "wide": 0.0044, "spread": 0.09, "tall": 0.98, "kind": 1},
+	{"side": 6.0, "count": 2600, "reach": Vector4(-2.0, -1.0, 14.0, 20.0), "blades": 6, "joints": 2, "wide": 0.0085, "spread": 0.10, "tall": 0.52, "kind": 0},
+	{"side": 14.0, "count": 3000, "reach": Vector4(12.0, 17.0, 46.0, 58.0), "blades": 5, "joints": 1, "wide": 0.023, "spread": 0.24, "tall": 0.50, "kind": 0, "soft": 0.35},
+	{"side": 36.0, "count": 2400, "reach": Vector4(42.0, 54.0, 150.0, 190.0), "blades": 4, "joints": 0, "wide": 0.125, "spread": 0.60, "tall": 0.52, "kind": 0, "soft": 0.9},
+	{"side": 10.0, "count": 420, "reach": Vector4(0.6, 1.2, 34.0, 48.0), "blades": 3, "joints": 4, "wide": 0.0044, "spread": 0.09, "tall": 0.98, "kind": 1},
 	{"side": 10.0, "count": 620, "reach": Vector4(0.6, 1.2, 24.0, 32.0), "blades": 4, "joints": 1, "wide": 0.0036, "spread": 0.13, "tall": 0.62, "kind": 2},
 ]
 
@@ -25,6 +26,7 @@ var _heights: Image
 var _masks: Image
 var _hero: Node3D
 var _beds: Array[Bed] = []
+var _loose: GPUParticles3D
 
 
 ## The squares of one kind of grass.
@@ -33,6 +35,7 @@ class Bed:
 	var end: float
 	var around: int
 	var nodes: Array[MultiMeshInstance3D] = []
+	var many: MultiMesh
 	var middle: Vector2i = Vector2i(999999, 0)
 
 
@@ -43,6 +46,17 @@ func _ready() -> void:
 	chance.seed = 3
 	for data: Dictionary in KINDS:
 		_beds.append(_make_bed(data, chance))
+	_loose = _loose_leaves()
+	add_child(_loose)
+	Settings.graphics_changed.connect(_thin_out)
+	_thin_out()
+
+
+## Weaker cards draw fewer tufts. They are in no order, so none of the ground is left bald.
+func _thin_out() -> void:
+	for bed: Bed in _beds:
+		bed.many.visible_instance_count = roundi(bed.many.instance_count * GRASS_SHARE[Settings.graphics_quality])
+	_loose.amount_ratio = GRASS_SHARE[Settings.graphics_quality]
 
 
 ## Takes its place in a world that already has air: from here on the air is only lent.
@@ -131,6 +145,7 @@ func _process(_delta: float) -> void:
 	if _hero != null:
 		RenderingServer.global_shader_parameter_set(&"hero_place", _hero.get_global_transform_interpolated().origin + Vector3.UP)
 	var from: Vector3 = to_local(eye.global_position)
+	_loose.global_position = eye.global_position - eye.global_basis.z * 7.0
 	for bed: Bed in _beds:
 		_lay(bed, Vector2(from.x, from.z))
 
@@ -176,10 +191,17 @@ func _make_bed(data: Dictionary, chance: RandomNumberGenerator) -> Bed:
 	many.instance_count = data["count"]
 	# one in each small square, so that there are no bald places
 	var line: int = ceili(sqrt(float(data["count"])))
+	var order: Array = range(many.instance_count)
+	for i: int in range(order.size() - 1, 0, -1):
+		var j: int = chance.randi_range(0, i)
+		var kept: int = order[i]
+		order[i] = order[j]
+		order[j] = kept
 	for i: int in many.instance_count:
 		var at: Vector2 = (Vector2(i % line, i / line) + Vector2(chance.randf(), chance.randf())) / line * bed.side
 		var size: float = chance.randf_range(0.8, 1.2)
-		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, chance.randf() * TAU).scaled(Vector3(size, 1.0, size)), Vector3(at.x, 0.0, at.y)))
+		many.set_instance_transform(order[i], Transform3D(Basis(Vector3.UP, chance.randf() * TAU).scaled(Vector3(size, 1.0, size)), Vector3(at.x, 0.0, at.y)))
+	bed.many = many
 	var folder: Node3D = Node3D.new()
 	folder.name = "Grass%d" % _beds.size()
 	add_child(folder)
@@ -195,6 +217,51 @@ func _make_bed(data: Dictionary, chance: RandomNumberGenerator) -> Bed:
 		folder.add_child(node)
 		bed.nodes.append(node)
 	return bed
+
+
+## Leaves that the same wind carries around the camera.
+func _loose_leaves() -> GPUParticles3D:
+	var way: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	way.emission_box_extents = Vector3(13.0, 3.5, 13.0)
+	way.direction = Vector3(0.944, -0.12, 0.330)
+	way.spread = 14.0
+	way.initial_velocity_min = 1.6
+	way.initial_velocity_max = 3.6
+	way.gravity = Vector3(0.0, -0.22, 0.0)
+	way.angle_min = -180.0
+	way.angle_max = 180.0
+	way.angular_velocity_min = -160.0
+	way.angular_velocity_max = 160.0
+	way.turbulence_enabled = true
+	way.turbulence_noise_strength = 1.1
+	way.turbulence_noise_scale = 3.2
+	way.turbulence_influence_min = 0.05
+	way.turbulence_influence_max = 0.16
+	way.scale_min = 0.6
+	way.scale_max = 1.3
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.albedo_texture = load(FIELD + "leaf_one.png")
+	paint.albedo_color = Color(1.0, 0.86, 0.50)
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.backlight_enabled = true
+	paint.backlight = Color(0.3, 0.26, 0.1)
+	var leaf: QuadMesh = QuadMesh.new()
+	leaf.size = Vector2(0.10, 0.10)
+	leaf.material = paint
+	var leaves: GPUParticles3D = GPUParticles3D.new()
+	leaves.name = "Leaves"
+	leaves.amount = 34
+	leaves.lifetime = 7.0
+	leaves.preprocess = 7.0
+	leaves.process_material = way
+	leaves.draw_pass_1 = leaf
+	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	leaves.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	leaves.visibility_aabb = AABB(Vector3(-40, -15, -40), Vector3(80, 30, 80))
+	return leaves
 
 
 ## Some blades from one root, 1 m tall: the shader gives the height. UV.y goes from the root to the tip.
