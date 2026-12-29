@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = &"crown"
+part = 2
+animation = &"low_toll"
+startup_ticks = 58
+active_ticks = 20
+recovery_ticks = 58
+damage = 150.0
+radius = 3.7
+arc_deg = 360.0
+knockback = 10.0
+max_range = 3.9
+aim_share = 0.3
+heavy = true
+cooldown_ticks = 240
+cost = 2

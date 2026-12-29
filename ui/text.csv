@@ -555,3 +555,7 @@ SKILL_NIGHT,Véu da Noite
 SKILL_MOON,Meia-Lua
 HIT_AMBUSH,Emboscada!
 SKILL_SMOKE,Cortina da Noite
+BOSS_BISHOP,Bispo de Cera
+BOSS_DUELIST,Duelista de Espelhos
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
