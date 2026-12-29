@@ -13,19 +13,24 @@ const SKIP_SECONDS: float = 0.8
 const HERO_FROM: float = 58.5
 const HERO_AT: float = 47.0
 const WALK_END: float = 6.6
-const GUARD: Vector3 = Vector3(0.0, 0.0, 28.5)
+const GUARD: Vector3 = Vector3(0.0, 0.0, 23.5)
 ## Clock at which things happen.
 const CROWS_FLY: float = 7.2
 const DARKEN: float = 7.0
 const BARS_UP: float = 10.6
-const DOORS: float = 11.8
-const COMES: float = 13.4
-const BARS_FALL: float = 19.0
-const DRAW: float = 22.0
-const TITLE: float = 23.2
-const TITLE_END: float = 26.2
-const HOME: float = 24.0
-const END: float = 27.4
+const DOORS: float = 11.4
+const COMES: float = 12.4
+## From here on it is his own clip, which walks two metres more, pulls the chains and roars.
+const PULLS: float = 15.8
+const BARS_FALL: float = 18.1
+const DRAW: float = 23.5
+const TITLE: float = 24.6
+const TITLE_END: float = 27.7
+const HOME: float = 25.5
+const END: float = 28.9
+## Where he begins to walk, in the dark of the passage, and metres in a second.
+const DEEP: float = 9.5
+const PACE: float = 2.4
 const BARS_HIGH: float = 4.3
 ## How strong the guard is here, beside the one of the hunts: the hero has only just begun.
 const HEALTH: float = 0.42
@@ -37,13 +42,13 @@ const SHOTS: Array[Array] = [
 	# the crows on the tower of the gate
 	[[7.0, Vector3(1.9, 15.6, 29.5), Vector3(-5.4, 14.4, 20.5), 40.0], [10.4, Vector3(2.9, 14.6, 31.0), Vector3(-5.8, 16.6, 18.0), 44.0]],
 	# the gate, from the ground
-	[[10.4, Vector3(0.7, 0.55, 30.0), Vector3(0.0, 3.1, 18.0), 46.0], [14.0, Vector3(0.45, 0.65, 28.6), Vector3(0.0, 2.7, 18.0), 42.0]],
+	[[10.4, Vector3(0.7, 0.55, 30.0), Vector3(0.0, 3.1, 18.0), 46.0], [15.8, Vector3(0.45, 0.60, 26.6), Vector3(0.0, 2.1, 17.0), 40.0]],
 	# he comes out
-	[[14.0, Vector3(-3.4, 0.7, 32.0), Vector3(0.1, 1.9, 20.5), 40.0], [18.4, Vector3(-2.7, 1.0, 34.6), Vector3(0.0, 1.8, 27.0), 42.0]],
+	[[15.8, Vector3(-3.0, 0.6, 27.4), Vector3(0.1, 1.5, 21.2), 40.0], [19.4, Vector3(-2.5, 0.9, 29.2), Vector3(0.0, 1.7, 22.6), 42.0]],
 	# and roars
-	[[18.4, Vector3(1.8, 1.0, 33.0), Vector3(0.0, 2.1, 28.0), 40.0], [21.6, Vector3(1.4, 1.2, 32.0), Vector3(0.0, 2.35, 28.2), 36.0]],
+	[[19.4, Vector3(1.9, 1.0, 28.2), Vector3(0.0, 2.0, 23.2), 40.0], [23.2, Vector3(1.4, 1.2, 27.0), Vector3(0.0, 2.3, 23.3), 37.0]],
 	# the hero answers
-	[[21.6, Vector3(-1.25, 0.55, 43.7), Vector3(0.05, 0.95, 47.2), 40.0], [24.0, Vector3(-1.05, 0.65, 44.0), Vector3(0.05, 1.05, 47.2), 38.0]],
+	[[23.2, Vector3(-1.25, 0.55, 43.7), Vector3(0.05, 0.95, 47.2), 40.0], [25.5, Vector3(-1.05, 0.65, 44.0), Vector3(0.05, 1.05, 47.2), 38.0]],
 ]
 ## Clock, sound, decibels, where.
 const NOISES: Array[Array] = [
@@ -67,6 +72,7 @@ var _layer: StoryBars
 var _bars: Node3D
 var _leaves: Array[Node3D] = []
 var _block: CollisionShape3D = CollisionShape3D.new()
+var _fires: Array[OmniLight3D] = []
 var _crows: Array[Crow] = []
 var _eye: Camera3D = Camera3D.new()
 var _before: float = -0.001
@@ -90,6 +96,7 @@ func setup(field: Field, player: Player, arena: Arena, rig: CameraRig, layer: St
 	_castle = field.get_node(^"Castle")
 	_bars = _castle.get_node(^"Portcullis")
 	_leaves = [_castle.get_node(^"DoorLeft"), _castle.get_node(^"DoorRight")]
+	_fires = [_castle.get_node(^"FireLeft/Fire"), _castle.get_node(^"FireRight/Fire")]
 	_sun = field.get_node(^"Sun")
 	_sun_energy = _sun.light_energy
 	_air = field.air()
@@ -200,6 +207,8 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if is_running and not is_done and clock < WALK_END + 0.1:
 		_place_hero(clock)
+	if is_running and not is_done and clock < PULLS:
+		guard.global_position = _ground(0.0, DEEP + maxf(clock - COMES, 0.0) * PACE)
 
 
 func _passed(moment: float) -> bool:
@@ -226,21 +235,27 @@ func _run_world() -> void:
 		_bars.position.y = BARS_HIGH * (1.0 - pow(clampf((clock - BARS_FALL + 0.32) / 0.32, 0.0, 1.0), 2.0))
 	if clock > BARS_UP and clock < BARS_UP + 1.7:
 		_shaken = maxf(_shaken, 0.05)
-	_turn_doors(smoothstep(DOORS, DOORS + 2.4, clock))
+	_turn_doors(smoothstep(DOORS, DOORS + 2.0, clock))
 	if _passed(COMES):
 		guard.show()
 		guard.process_mode = Node.PROCESS_MODE_INHERIT
 		guard.reset_physics_interpolation()
-		if guard is Chainer:
-			(guard as Chainer).arrive()
-	if clock > COMES + Chainer.ARRIVE_TICKS / 60.0 - 0.05 and guard.is_physics_processing():
+		guard.set_physics_process(false)
+		guard.visual.position.y = 0.0
+		guard.visual.roam(&"walk", PACE / Chainer.CLIP_WALK, 0.0)
+	if _passed(PULLS):
+		guard.global_position = _ground(GUARD.x, GUARD.z) + Vector3.UP * 0.05
+		guard.reset_physics_interpolation()
+		guard.set_physics_process(true)
+		(guard as Chainer).arrive()
+	if clock > PULLS + Chainer.ARRIVE_TICKS / 60.0 - 0.05 and guard.is_physics_processing():
 		# he waits for the hero to be ready
 		guard.set_physics_process(false)
 		guard.visual.play(&"idle_0", 0, 0.3)
 	if _passed(BARS_FALL):
 		_shaken = 0.30
 		_arena.effects.dust(_castle.to_global(Vector3(0.0, 0.1, 18.8)), _castle.global_basis.z, 14)
-	if clock > 19.6 and clock < 20.9:
+	if clock > PULLS + 6.2 and clock < PULLS + 7.4:
 		_shaken = maxf(_shaken, 0.14)
 	if _passed(DRAW):
 		_player.set_physics_process(true)
@@ -253,6 +268,8 @@ func _run_world() -> void:
 ## 0 is the clear day, 1 the sky that closed.
 func _shade(amount: float) -> void:
 	_sun.light_energy = _sun_energy * lerpf(1.0, 0.36, amount)
+	for fire: OmniLight3D in _fires:
+		fire.light_energy = lerpf(1.6, 3.2, amount)
 	_air.background_energy_multiplier = _air_was[&"background_energy_multiplier"] * lerpf(1.0, 0.38, amount)
 	_air.ambient_light_energy = _air_was[&"ambient_light_energy"] * lerpf(1.0, 0.95, amount)
 	_air.fog_light_energy = _air_was[&"fog_light_energy"] * lerpf(1.0, 0.5, amount)

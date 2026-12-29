@@ -381,8 +381,8 @@ func _castle() -> void:
 		fire.position = Vector3(side * 4.9, 0.0, 24.6)
 		fire.scale = Vector3.ONE * 1.35
 		var light: OmniLight3D = fire.get_node(^"Fire")
-		light.light_energy = 5.0
-		light.omni_range = 15.0
+		light.light_energy = 1.6
+		light.omni_range = 13.0
 		light.distance_fade_begin = 90.0
 		_world.set_editable_instance(fire, true)
 	var pole: MeshInstance3D = _stand(folder, CylinderMesh.new(), "Pole")
