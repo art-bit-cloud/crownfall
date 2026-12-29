@@ -24,6 +24,8 @@ func _ready() -> void:
 	# The line of keys stays below the list.
 	box.offset_bottom = -92
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Seven classes and what each one is have to fit above the keys.
+	box.add_theme_constant_override(&"separation", 2)
 	add_child(box)
 	box.add_child(make_label(&"CLASS_TITLE", &"TitleLabel"))
 	box.add_child(HSeparator.new())
@@ -32,12 +34,13 @@ func _ready() -> void:
 		if not hero.is_ready:
 			option.text = "%s  (%s)" % [tr(hero.name_key), tr(&"CLASS_SOON")]
 			option.modulate.a = 0.6
+		option.add_theme_font_size_override(&"font_size", 34)
 		option.focus_entered.connect(_show.bind(hero))
 		_options.append(option)
 		box.add_child(option)
 	box.add_child(HSeparator.new())
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_about.custom_minimum_size = Vector2(0, 104)
+	_about.custom_minimum_size = Vector2(0, 88)
 	box.add_child(_about)
 	box.add_child(_skill)
 	for key: StringName in MARKS:
