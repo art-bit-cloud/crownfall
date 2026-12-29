@@ -13,6 +13,12 @@ Feito primeiro no Algoz (27/12/2026). Parado, relaxado, andar e correr vêm da b
 6. **Gerar.** `blender -b --factory-startup --python art/make_models.py -- <classe>`, depois `godot --headless --path . --import`.
 7. **Conferir.** `tools/moves_film.gd` filma o antes e o depois lado a lado, sobre um piso quadriculado. `art/pose_sheet.py` mostra quadro a quadro.
 
+## Golpes com arma (28/12/2026)
+
+A lista pronta não tem corte de duas mãos nem de duas espadas. Os golpes vêm de `tripo_text_to_motion` (descrever uma pessoa e o caminho dos braços, sem citar a arma), depois `tripo_retarget_model` com `motion_source` `user_generated` e exportar como acima. Arquivos: `scythe_moves.glb`, `reap_moves.glb` e `cuts_moves.glb` em `art/tripo/`.
+
+`library.strike()` passa o trecho escolhido para o golpe: `beats` liga os quadros nossos aos de lá, e o quadro do acerto tem de cair em `contact` do ataque. Com uma arma de duas mãos, `shaft` diz para onde o cabo aponta e `within` põe a arma onde os braços alcançam, sem o cabo passar pelo tronco. Com `pair`, cada lâmina segue o próprio braço e o fio vira para onde ela vai. `library.mirrored()` faz o mesmo corte para o outro lado.
+
 ## O que deu trabalho
 
 - O Tripo entende mal a mão fechada e torce o pulso: `library.wrist` faz a mão seguir o antebraço.

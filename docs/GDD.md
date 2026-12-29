@@ -63,8 +63,8 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 |---|---|---|---|
 | Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
-| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: passo diagonal e corte em X, 12/4/18 (1,8) | Jogável |
-| Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Tempestade de Foices: um giro, 16/6/22 (2,4) | Jogável |
+| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: as duas lâminas acima da cabeça e a queda em X, 12/4/18 (1,8) | Jogável |
+| Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Tempestade da Foice: um giro inteiro com a foice na ponta do braço, 16/6/22 (2,4) | Jogável |
 | Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
 
@@ -72,7 +72,9 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 
 **Espadona do Guerreiro (pedido do usuário em 26/12/2026):** andando e correndo, a lâmina fica deitada no ombro direito, presa ao tronco (`carry` em `art/motion.py`), e a mão direita segura o cabo na frente. Ao frear, ela passa por cima da cabeça e cai na guarda. Os golpes são um corte de cima para baixo, um de baixo para cima e um esmagamento, com os braços esticados no tick do acerto e o corpo levado pelo peso depois. O rastro de luz sai da própria lâmina; o arco fixo dos dois primeiros golpes foi desligado (`trail = 6`). Dano, alcance e tempos não mudaram. Filme de comparação: `tools/greatsword_film.gd`.
 
-As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), deslize diagonal (Ninja), dobra com as foices abertas (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
+**Ceifador e Ninja (pedido do usuário em 28/12/2026):** o Ceifador tem corpo novo (`art/tripo/reaper_v2.glb`) e uma foice só, maior que ele (`art/greatscythe.py`), segura com as duas mãos e com o fio para a frente. Os golpes das duas classes usam o movimento inteiro do Tripo (quadril, tronco, passos e mãos) por `strike()` em `art/library.py`; receita em `docs/BIBLIOTECA_TRIPO.md`. O primeiro golpe refeito assim (a colheita) foi aprovado pelo usuário.
+
+As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
 ### Equipamento visual (pedido do usuário em 25/12/2026)
 
