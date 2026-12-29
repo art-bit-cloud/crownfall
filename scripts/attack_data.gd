@@ -3,7 +3,8 @@ extends Resource
 ## Timing in ticks of 1/60 s. For the player, damage multiplies Attack; for enemies it is the damage.
 
 ## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws. LASH: a chain that flies ahead and pulls.
-enum Shape { ARC, LEAP, LANE, SHOT, LASH }
+## GRAB: holds the player from behind, and another one of the kind comes to bite (Grapple).
+enum Shape { ARC, LEAP, LANE, SHOT, LASH, GRAB }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
 ## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
@@ -47,6 +48,19 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var at_target: bool = false
 ## Souls that leave the point of the staff and look for a target. They carry the damage, except in an ability with a circle.
 @export var shots: int = 0
+## Metres ahead at each tick of the clip, for an enemy whose movement carries the body (art/paths.py writes it). The feet stay on the ground.
+@export var path: PackedFloat32Array = []
+@export_subgroup("Grab")
+## The bite of the one that comes to the front, and the weaker one of who holds when nobody comes. They count at startup_ticks.
+@export var pair_bite: AttackData
+@export var own_bite: AttackData
+## Longest wait for the other one, and how far it may be when it is called.
+@export var hold_ticks: int = 80
+@export var call_range: float = 7.0
+## Nobody of the pack grabs again before this long.
+@export var pack_wait: int = 480
+## Ticks in which the ones who held and bit step back and do not strike, so that he can leave.
+@export var sated_ticks: int = 110
 @export_group("Picture")
 ## Names in FxCatalog.
 @export var fx_cast: StringName

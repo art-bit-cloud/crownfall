@@ -6,7 +6,12 @@ signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
 signal died
 
-enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD }
+enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT }
+
+## Struggles of who is held, on the bones that every class shares (art/caught.py).
+const CAUGHT: PackedScene = preload("res://assets/models/caught.glb")
+## Nothing hurts him for this long after they let him go.
+const CAUGHT_SAFE_TICKS: int = 50
 
 const BUFFER_TICKS: int = 10
 const COMBO_MEMORY_TICKS: int = 24
@@ -112,7 +117,11 @@ var input: HeroInput = HeroInput.new()
 ## Off in the menus: the hero only breathes.
 var has_controls: bool = true
 
+## Grows with each blow or ability that starts, so that the enemies see a new one.
+var blow_count: int = 0
+
 var _stance_ticks: int = 0
+var _caught_yaw: float = 0.0
 var _state_ticks: int = 0
 var _buffered: StringName = &""
 var _buffer_ticks: int = 0
@@ -197,7 +206,7 @@ func _physics_process(delta: float) -> void:
 	_count_down()
 	_update_lock()
 	var direction: Vector3 = ViewMath.ground_direction(input.way() if has_controls else Vector2.ZERO, view_yaw)
-	if state != State.DEAD and state != State.KNOCKDOWN:
+	if state not in [State.DEAD, State.KNOCKDOWN, State.CAUGHT]:
 		_use_buffer(direction)
 	match state:
 		State.MOVE:
@@ -224,6 +233,9 @@ func _physics_process(delta: float) -> void:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
 			if _state_ticks >= KNOCKDOWN_TICKS:
 				_change_state(State.MOVE)
+		State.CAUGHT:
+			velocity = Vector3(0.0, velocity.y, 0.0)
+			visual.rotation.y = rotate_toward(visual.rotation.y, _caught_yaw, 14.0 * delta)
 		State.DEAD:
 			_move(Vector3.ZERO, 1.0, delta)
 	hurtbox.invulnerable = is_invulnerable()
@@ -282,12 +294,60 @@ func get_dodge_cooldown() -> int:
 	return _dodge_cooldown
 
 
+## The blow or ability of this moment, or null.
+func current_attack() -> AttackData:
+	return _attack if state == State.ATTACK else null
+
+
+func is_using_skill() -> bool:
+	return state == State.ATTACK and _is_skill(_attack)
+
+
+## His blow stopped on a guard: the steel shakes and he slides back.
+func parried(from: Vector3, push: float) -> void:
+	var away: Vector3 = global_position - from
+	away.y = 0.0
+	velocity = away.normalized() * push + Vector3.UP * velocity.y
+
+
+## Held from behind by who grabbed him: he looks to `facing` and can do nothing. False when he slipped away.
+func catch_him(facing: Vector3) -> bool:
+	if state == State.CAUGHT or is_invulnerable():
+		return false
+	_buffered = &""
+	_caught_yaw = ViewMath.facing_yaw(facing)
+	_change_state(State.CAUGHT)
+	return true
+
+
+func is_caught() -> bool:
+	return state == State.CAUGHT
+
+
+## The teeth: the only thing that hurts him while he is held.
+func bitten(hit: Hit) -> void:
+	if state != State.CAUGHT:
+		return
+	hurtbox.invulnerable = false
+	hurtbox.take(hit)
+	if state == State.CAUGHT and visual.has_clip(&"caught_bite"):
+		visual.play(&"caught_bite", 0, 0.06)
+
+
+func let_him_go(push: Vector3) -> void:
+	if state != State.CAUGHT:
+		return
+	_change_state(State.MOVE)
+	_hurt_safe = CAUGHT_SAFE_TICKS
+	velocity = push
+
+
 func is_dead() -> bool:
 	return state == State.DEAD
 
 
 func is_invulnerable() -> bool:
-	return state == State.DEAD or state == State.KNOCKDOWN or _hurt_safe > 0 \
+	return state == State.DEAD or state == State.KNOCKDOWN or state == State.CAUGHT or _hurt_safe > 0 \
 			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow() or _is_gone
 
 
@@ -358,6 +418,9 @@ func _change_state(new_state: State) -> void:
 			_arm_now()
 		State.KNOCKDOWN:
 			visual.play(&"hurt", KNOCKDOWN_TICKS, 0.03)
+		State.CAUGHT:
+			visual.learn(CAUGHT)
+			visual.play(&"caught", 0, 0.1)
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
 			effects.play(&"player_death")
@@ -498,6 +561,7 @@ func _is_skill(attack: AttackData) -> bool:
 
 func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_attack = attack
+	blow_count += 1
 	var pace: float = 1.0
 	_reach = 1.0
 	_blade_damage = 1.0

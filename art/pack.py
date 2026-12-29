@@ -1,12 +1,14 @@
 """The moves of the common skeletons, Ossada Ladra and Lança-Brasa. Each one has three ways of being, so that a pack is not one skeleton
 copied: every clip ends in _0, _1 or _2 and the game gives one way to each enemy that is born.
-Authored by hand: key poses, feet decided first and hands led by the weapon (motion.py). Nothing here is motion capture.
-The blows hit in the tick that the rules say (data/attacks): thief 36 + 7 + 40, ember 48 + 3 + 90."""
+Standing, walking and the throw of the ember are authored by hand (motion.py). The blows, the guard and the rolls come from the library of
+Tripo (whole.py). They hit in the tick that the rules say (data/attacks)."""
 import math
 
 from mathutils import Vector
 
+import library
 import motion
+import whole
 from motion import curve, ease, rot, wave
 
 STYLES = 3
@@ -160,6 +162,30 @@ def blows(mover, style, rest, stance, times, flavor, room=1.0, left=None):
         motion.act(mover, "attack_%d_%d" % (i, style), keys, feet)
 
 
+def takes_of(mover, *names):
+    """The movements of the files of the library, on this body, in the order in which they came."""
+    return {name: [library.fit(take, mover) for take in library.read(name, 1.98).values()] for name in names}
+
+
+def roll(mover, style, take, rest, ticks, grip):
+    a, b = take.place("hips", 262), take.place("hips", 352)
+    turn = math.degrees(math.atan2(b.x - a.x, b.y - a.y))
+    whole.move(mover, "roll_%d" % style, take, [(0, 258), (ticks, 356)], rest, turn, 5, ticks - 8, grip, share_of=1.25, low=0.17)
+
+
+def blade_moves(mover, style, takes, rest):
+    """What the thief does with the cleaver. The ticks are the ones of data/attacks/thief_*.tres."""
+    cuts, thrust, leap, bones = (takes[name][0] for name in ("cuts", "thrust", "leap", "bones"))
+    go = lambda name, take, beats, leave, **more: whole.move(mover, "%s_%d" % (name, style), take, beats, rest, leave=leave, **more)
+    go("attack_chop", thrust, [(0, 216), (22, 243), (29, 251), (37, 260), (43, 264), (52, 270), (83, 296)], 54, grip=((0, 60), (28, 75), (37, 30), (50, 40)))
+    go("attack_sweep", cuts, [(0, 30), (16, 41), (26, 47), (35, 63), (41, 74), (50, 85), (78, 104)], 50, grip=((0, 60), (24, 70), (35, 28), (50, 35)))
+    go("attack_thrust", thrust, [(0, 0), (20, 16), (30, 22), (36, 35), (40, 42), (56, 60), (80, 86)], 54, grip=((0, 60), (10, 88), (28, 80), (37, -6), (56, -4)))
+    go("attack_spin", leap, [(0, 16), (24, 32), (38, 41), (62, 104), (76, 121), (102, 134)], 72, grip=((0, 60), (34, 60), (44, 28), (66, 30)))
+    go("attack_leap", leap, [(0, 340), (20, 368), (24, 376), (31, 386), (44, 402), (52, 412), (58, 418), (74, 426), (100, 456)], 74, travel=lambda f: 0.0, grip=((0, 60), (44, 75), (53, 30), (74, 40)))
+    go("riposte", cuts, [(0, 418), (12, 434), (19, 442), (27, 458), (32, 465), (42, 472), (70, 490)], 42, enter=4, grip=((0, 60), (20, 70), (27, 28), (42, 35)))
+    go("guard", bones, [(0, 48), (8, 80), (40, 128), (48, 138)], 38, enter=4, grip=((0, 60), (8, 85)))
+
+
 def shaken(mover, style, rest, stance, lead):
     """Blows taken on one side and on the other: the chest goes first, then the head and the arms, and a foot catches the weight."""
     r, l = spots(stance)
@@ -213,7 +239,7 @@ def thief(arm):
         {"lean": -9, "chin": 5, "twist": 8, "shift": 0.04, "drop": 6},
         {"lean": -19, "chin": 8, "bank": 9, "tilt": -12, "twist": 17, "sink": 0.125}]
     lame = (0.0, 0.0, 1.0)
-    flavor = [(0.03, 1.0, 0), (0.0, 1.08, 0), (0.02, 0.92, -9)]
+    takes = takes_of(mover, "cuts", "thrust", "leap", "bones")
     for style in range(STYLES):
         frames, breaths, deep, hang = breath[style]
         motion.stand(mover, "idle_%d" % style, frames, breaths, stances[style], arms[style], deep, hang)
@@ -222,8 +248,72 @@ def thief(arm):
         for name, sign in (("right", 1), ("left", -1)):
             plan = {**SIDE, **{k: v for k, v in ways[style].items() if k not in ("sink", "lean", "twist", "face")}, "lean": ways[style]["lean"] * 0.7, "bank": ways[style].get("bank", 0) + 3 * sign}
             stride(mover, "%s_%d" % (name, style), 26, (2.4 * sign, 0.0), plan, lambda t: swing(style, t, 0.4), lame[style] * 0.6)
-        blows(mover, style, rest, stances[style], (29, 36, 83), flavor[style])
+        standing = whole.stood(mover, rest, stances[style])
+        blade_moves(mover, style, takes, standing)
+        roll(mover, style, takes["bones"][0], standing, 40, ((0, 60), (20, 40)))
         shaken(mover, style, rest, stances[style], True)
+    whole.keep("thief")
+    limp(mover)
+
+
+# the dead of the village: (hips, trunk: hips 3 and chest 3, look), feet (x, y, turn, knee out)
+DEAD_WAYS = [
+    ((0.0, 0.0, 0.04), (-3, 2, -6, -14, 3, -8), (10, 9, 4), {"r": (0.20, -0.08, -14, 8), "l": (-0.20, 0.10, 10, 8)}),
+    ((0.02, 0.0, 0.03), (-2, -3, 8, -9, -5, 10), (4, -14, -6), {"r": (0.21, 0.08, -10, 8), "l": (-0.20, -0.10, 16, 8)}),
+    ((-0.01, 0.0, 0.06), (-5, 0, 0, -20, 0, 2), (18, 5, 0), {"r": (0.22, -0.02, -16, 10), "l": (-0.22, 0.0, 18, 10)})]
+
+
+# (tick, frame of art/tripo/lunge_moves.glb): the head goes back and is thrown ahead; the belly is held and it all comes out
+LUNGE = [(0, 30), (30, 66), (40, 84), (48, 104), (54, 112), (70, 124), (100, 144)]
+VOMIT = [(0, 170), (34, 214), (54, 246), (66, 280), (94, 340), (140, 380)]
+MAUL = [(0, 30), (24, 72), (36, 108), (48, 114), (82, 140)]
+
+
+def lives(mover, style, way, take, first, last, room=0.0):
+    """Standing with the life of a movement of the library around a pose of its own. Returns what whole.at_rest() does, and the table of the feet."""
+    hips, trunk, look, feet = way
+    turn = lambda *a: rot(*a).to_quaternion()
+    pelvis, chest = turn(*trunk[:3]), turn(*trunk[3:])
+    around = library.Stance(pelvis, chest, turn(*look), {}, Vector((hips[0], hips[1], -hips[2])), {})
+    still = library.still(mover, "idle_%d" % style, take, first, last, feet, 40, around=around)
+    return (*whole.at_rest(mover, still), (hips, None, trunk, look, feet))
+
+
+def sideways(mover, style, pose, table, frames, speed, plan):
+    """Steps to the sides, with the arms of the pose."""
+    arms = {k: v for k, v in pose.items() if k.startswith(("arm", "fore", "hand"))}
+
+    def swing(t):
+        return {k: (v[0] + (7 if k.endswith("r") else -7) * wave(t, 0.08) * (k[0] != "h"), *v[1:]) for k, v in arms.items()}
+    for name, sign in (("right", 1), ("left", -1)):
+        stride(mover, "%s_%d" % (name, style), frames, (speed * sign, 0.0), {**SIDE, **plan, "bank": 3 * sign}, swing, 0.3)
+
+
+def zombie(arm):
+    """The dead of the village: slow, heavy and with long arms. The ticks are the ones of data/attacks/zombie_*.tres."""
+    motion.STRAIGHT.clear()
+    motion.HEEL, motion.BALL = -0.08, 0.20
+    mover = motion.Mover(arm)
+    takes = takes_of(mover, "zombie", "cuts", "lunge")
+    calm = library.fit(library.read("algoz", 1.98)["standing_relax"], mover, 6.0) if "standing_relax" in library.read("algoz", 1.98) else None
+    hold, shamble = takes["zombie"]
+    cuts, lunge = takes["cuts"][0], takes["lunge"][0]
+    for style in range(STYLES):
+        rest, pose, table = lives(mover, style, DEAD_WAYS[style], calm, 40 + 60 * style, 300 + 60 * style)
+        library.stride(mover, ["walk_%d" % style], shamble, (90, 200, 270)[style], (34, 48), 46, 1.7, 0.38, wide=0.02, sink=0.02)
+        sideways(mover, style, pose, table, 36, 1.4, {"lean": -14, "chin": 8, "sink": 0.09})
+        go = lambda name, take, beats, leave, **more: whole.move(mover, "%s_%d" % (name, style), take, beats, rest, leave=leave, grip=None, **more)
+        go("attack_claw", cuts, [(0, 30), (22, 41), (36, 47), (45, 63), (52, 74), (64, 86), (96, 104)], 62, enter=10, share_of=1.4)
+        go("attack_slam", shamble, [(0, 500), (30, 540), (43, 550), (51, 566), (59, 578), (78, 600), (112, 612)], 78, enter=12)
+        go("attack_bite", lunge, LUNGE, 66, enter=10, share_of=1.2, gaze=0.45)
+        go("attack_vomit", lunge, VOMIT, 104, enter=12)
+        go("attack_grab", hold, [(0, 60), (28, 90), (46, 122), (60, 140), (72, 150), (104, 170)], 74, enter=20, share_of=2.4, twin="l", clasp=((0.27, 0.40, 1.30), [(0, 0), (34, 0), (50, 1), (66, 1), (84, 0), (104, 0)]), gaze=0.6)
+        shaken(mover, style, pose, table, False)
+    whole.move(mover, "hold", hold, [(0, 230), (60, 310), (120, 230)], rest, enter=0, grip=None, travel=lambda f: 0.0, twin="l", clasp=((0.27, 0.40, 1.30), [(0, 1), (120, 1)]), gaze=0.6)
+    whole.move(mover, "hold_bite", hold, [(0, 230), (74, 316)], rest, enter=0, grip=None, travel=lambda f: 0.0, twin="l", gaze=0.6,
+               clasp=((0.27, 0.40, 1.30), [(0, 1), (74, 1)]), nod=[(0, 0), (24, 14), (35, -20), (48, -14), (74, 0)])
+    whole.move(mover, "maul", lunge, MAUL, rest, enter=10, leave=62, gaze=0.45, grip=None, travel=lambda f: 0.0)
+    whole.keep("zombie")
     limp(mover)
 
 
@@ -273,6 +363,7 @@ def ember(arm):
         return found
     ways = [{"face": -8}, {"lean": -21, "chin": 13, "bank": 4, "tilt": -7, "sink": 0.115, "twist": 14}, {"lean": 1, "chin": 4, "twist": 7, "sink": 0.085}]
     lame = (0.0, 0.6, 0.0)
+    takes = takes_of(mover, "bones")
     flavor = [(0.02, 1.0, 0), (0.035, 1.0, -6), (0.0, 0.95, 0)]
 
     def reach(i, keys, load, fall, hit, over):
@@ -292,6 +383,8 @@ def ember(arm):
         # the hand of the rest told as a place, so that the throw leaves from there
         blows(mover, style, handed(mover, rest), stances[style], (41, 48, 141), flavor[style], 1.14, reach)
         shaken(mover, style, rest, stances[style], False)
+        roll(mover, style, takes["bones"][0], whole.stood(mover, rest, stances[style]), 40, None)
+    whole.keep("ember")
     limp(mover)
 
 

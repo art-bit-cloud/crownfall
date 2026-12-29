@@ -6,11 +6,18 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 
 @export var max_health: int = 300
 @export var speed: float = 4.0
+## Speeds of the feet in the clips of walking ahead and to the side, in metres per second.
+@export var clip_walk_speed: float = 4.0
+@export var clip_side_speed: float = 2.4
 ## Distance kept while waiting for an attack slot.
 @export var preferred_range: float = 3.4
 @export var xp: int = 10
 ## The first one that fits the distance is used.
 @export var attacks: Array[AttackData]
+## Any attack that fits the distance, not the same one twice in a row, in place of the first one.
+@export var varies: bool = false
+## Parry, roll and punish. Null does none of it.
+@export var temper: Temper
 @export var stagger: Stagger = Stagger.ALWAYS
 ## Shoots from afar: it does not walk into the pack.
 @export var is_ranged: bool = false

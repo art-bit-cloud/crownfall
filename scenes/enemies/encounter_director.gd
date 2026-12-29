@@ -17,10 +17,11 @@ func _physics_process(_delta: float) -> void:
 		_wait_ticks = maxi(_wait_ticks - 1, 0)
 
 
-func request(enemy: Enemy, cost: int) -> bool:
+## is_urgent: does not wait for the start of the last one, but still needs a place.
+func request(enemy: Enemy, cost: int, is_urgent: bool = false) -> bool:
 	if _holders.has(enemy):
 		return true
-	if _wait_ticks > 0 or used() + cost > CAPACITY or not is_on_screen(enemy):
+	if (_wait_ticks > 0 and not is_urgent) or used() + cost > CAPACITY or not is_on_screen(enemy):
 		return false
 	_holders[enemy] = cost
 	_wait_ticks = TICKS_BETWEEN_STARTS

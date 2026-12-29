@@ -192,13 +192,21 @@ func test_common_skeletons_are_not_copies() -> void:
 			var enemy: Enemy = _arena.spawn_enemy(Vector3(i * 1.5, 0.05, 6.0), scene)
 			ways[enemy._way] = true
 			var clips: Array[String] = ["idle", "walk", "left", "right", "hurt_0", "hurt_1"]
-			for blow: int in Enemy.BLOWS:
-				clips.append("attack_%d" % blow)
+			if enemy.data.varies:
+				for attack: AttackData in enemy.data.attacks:
+					clips.append(attack.animation)
+				clips.append_array(["guard", "riposte"])
+			else:
+				for blow: int in Enemy.BLOWS:
+					clips.append("attack_%d" % blow)
+			clips.append("roll")
 			for clip: String in clips:
 				check(enemy.visual.has_clip(StringName("%s_%d" % [clip, enemy._way])), "%s has %s" % [enemy.data.resource_path, clip])
 			check(enemy.visual.has_clip(&"held"), "hangs from a blade")
 			var last: StringName = &""
 			for turn: int in 12:
+				if enemy.data.varies:
+					enemy._attack = enemy._choose(1.7)
 				var blow: StringName = enemy._blow_clip()
 				check(blow != last, "another blow each time")
 				last = blow

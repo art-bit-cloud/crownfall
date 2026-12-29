@@ -168,7 +168,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
     hinge: the forearm follows the turn of the arm and then only straightens, so that the elbow is not twisted."""
     p = coords(ob)
     w = weigh(p, joints, tabard)
-    j = {k: Vector(v) for k, v in joints.items()}
+    j = {k: Vector(v) for k, v in joints.items() if k != "gap"}
     out = np.zeros_like(p)
     placed = {}
 
