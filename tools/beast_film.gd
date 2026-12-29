@@ -82,6 +82,12 @@ func _run() -> void:
 	layer.add_child(_label)
 	root.add_child(layer)
 	_hero = _main.get("player") as Node3D
+	if _word("class", "") != "":
+		await _go(10)
+		var session: Node = root.get_node("Session")
+		var chosen: Resource = session.get("CLASSES")[int(_word("class", "0"))]
+		session.call("choose", chosen)
+		_hero.call("become", chosen)
 	_hero.get("health").call("setup", 100000000)
 	_place_hero(START + Vector3(-2.2, 0.0, 0.0))
 	await _go(30)
@@ -147,7 +153,7 @@ func _guard() -> void:
 ## The first one closes the hands and the other one comes from the side. The second time there is nobody else.
 func _pair() -> void:
 	_eye.make_current()
-	for time: int in 2:
+	for time: int in int(_word("times", "2")):
 		load("res://scenes/enemies/grapple.gd").call("forget")
 		if time == 1:
 			_label.text = "Sozinho, agarra e morde mais fraco"
