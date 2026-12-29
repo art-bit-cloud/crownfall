@@ -163,7 +163,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - **Pausa de impacto:** 2 ticks nos golpes 1 e 2; 4 no golpe 3, nas habilidades e no crítico. Uma vez por ataque, com contador próprio.
 - **Câmera lenta:** só na morte do chefe (0,5 s). É o único uso de `Engine.time_scale`.
 - **Dano recebido:** o jogador fica invencível por 20 ticks. Só golpe pesado derruba.
-- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento.
+- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento. O herói leva um frasco à boca e joga o vidro fora; é só a pose, a vida vem na hora do botão, e golpe ou esquiva a interrompe.
 
 ### Mira assistida
 

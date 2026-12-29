@@ -41,3 +41,7 @@ Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, 
 ## Lutador (29/12/2026)
 
 `boxing_moves.glb` (combo), `quake_moves.glb` (esquiva e Abalo) e `support_moves.glb`: na primeira gravação, 24-135 agachar e arrancar a pedra e 318-508 corrida de guarda alta (virada 180 graus); na segunda, 32-90 levar as mãos acima da cabeça e jogar. `library.join()` emenda duas gravações: a Pedrada usa três (arrancar, erguer, e a marretada do Guerreiro para o arremesso), e o Grito usa duas.
+
+## Poção (29/12/2026, aprovada pelo usuário)
+
+`potion_moves.glb` (238 quadros: frasco à boca, cabeça para trás). Não vira clipe de cada classe: `art/drink.py` grava só os giros do braço esquerdo, da cabeça e do tronco em relação ao peito (`data/drink_take.tres`), e `scenes/components/drink_pose.gd` os aplica por cima do clipe que estiver tocando. Por isso vale para todo corpo com os nossos ossos, parado ou correndo, e uma classe nova não precisa de nada. A cura continua na hora do botão; golpe, esquiva ou dano cortam só a pose. Arma na mão esquerda espera no lugar de descanso. Filme: `tools/skill_film.gd -- "Guerreiro" class=0 drink`.
