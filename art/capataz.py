@@ -245,6 +245,11 @@ class Maker:
         way = P["hips"][:, :2] - P["hips"][0, :2]
         jerk = np.abs(np.diff(hand, 2)).max()
         still = max((len(x) for x in "".join("x" if h < .25 else " " for h in hand).split()), default=0)
+        soles = np.stack([P[b] + G[b] @ (np.asarray(q) - self.rig.head[b]) for b, q in self.soles])
+        slide = np.linalg.norm(np.diff(soles[..., :2], axis=1), axis=2) * 60; low = soles[:, 1:, 2] < soles[..., 2].min(0)[1:] + .015
+        slide = np.where(low, slide, 9).min(0)
+        if name in ("arrive", "step"):
+            print("INFO feet slide each 20 ticks", np.round([slide[i:i + 20].mean() for i in range(0, len(slide), 20)], 2), "| ahead", np.round(np.diff(-P["hips"][::20, 1]) * 3, 2))
         print("INFO measure %-9s hips %3d deg fastest %3d | chest %3d deg fastest %3d | hand %4.1f m/s fastest %3d | hips go %.2f m, down %.2f | jump %.1f | hand still for %d ticks" % (
             name, np.ptp(hip), a.argmax(), np.ptp(chest), b.argmax(), hand.max(), hand.argmax(), np.ptp(way, axis=0).max(), np.ptp(P["hips"][:, 2]), jerk, still))
 
@@ -286,6 +291,7 @@ class Maker:
         for b, w in (("leg_l", 1), ("shin_l", 1), ("leg_r", -1), ("shin_r", -1)):
             out[b] = turn((0, 1, 0), -5 * w) @ out[b]
         m = self.bow(Move(out, m.hips), 15)
+        self.stride = m, go
         print("walk", a, n, round(far, 2), "travel", np.round(go, 2))
         self.finish("walk", m, True, go, flow=.8)
 
@@ -408,16 +414,39 @@ class Maker:
         self.finish("death", self.home(m, 8, 0), soft=5, floor=self.lying)
 
     def arrive(self):
-        """Comes dragging the chains, stops, pulls them to his side and roars. The first 150 ticks walk: go is what he walked."""
-        s = self.src["moves_1"]
-        m = s.time(rows((640, 940, 230), (940, 1010, 36), (1010, 1130, 50), (1130, 1200, 26)))
+        """Comes with the same stride as in the fight, dragging the chain behind, slows down, stops, pulls the chains to his side and roars."""
+        drag = self.src["moves_1"]
+        stride, go = self.stride; turn_of = len(stride) - 1
+        # looks for the chain behind him, takes it and heaves with the legs
+        pull = self.play("moves_3", 24, (276, 300, 46), (300, 312, 18), (312, 336, 17), (336, 420, 84), walk=.7, corners=False)
+        n = len(pull)
+        pull = self.coil(pull, self.keys(n, (0, 0), (42, -34), (56, -38), (84, 16), (104, 12), (n - 1, 0)), hips=.35)
+        pull = self.bow(pull, self.keys(n, (0, 6), (44, 14), (58, 14), (82, -10), (100, -8), (n - 1, 4)))
+        # he stops on the step that looks most like the pose where the pull begins
+        legs = ("leg_l", "shin_l", "leg_r", "shin_r")
+        end = int(np.argmin(sum(np.abs(stride.turns[b][:-1] - pull.turns[b][:1]).sum((1, 2)) for b in legs)))
+        fast, slow = 130, 62
+        t = np.arange(fast + slow + 1.0); u = np.clip((t - fast) / slow, 0, 1)
+        gone = np.minimum(t, fast) + slow * (u - u ** 3 + u ** 4 / 2)
+        phase = end + gone - gone[-1]; at = phase % turn_of
+        m = stride.time(at); m.hips = m.hips + np.outer(np.floor(phase / turn_of), go)
+        # the arm of the chain stays behind, as in the walk that drags
+        far, a, k = best_loop(drag, 640, 930, 100, 150)
+        hung = drag.time(a + (phase % turn_of) / turn_of * k)
+        for b in ("arm_r", "fore_r", "hand_r"):
+            own = m.turns["chest"] @ np.swapaxes(hung.turns["chest"], 1, 2) @ hung.turns[b]
+            m.turns[b] = mix(m.turns[b], own, .65)
+        walked = len(m); m = m.join(pull, 16)
         m.hips = m.hips - [m.hips[-1, 0], m.hips[-1, 1], 0]
-        n = len(m); m = self.bow(m, self.keys(n, (0, 14), (230, 14), (280, 4)))
-        d = self.keys(n, (0, 0), (245, 0), (290, 40), (n - 1, 92))
-        m = Move({k: turn((0, 0, 1), d) @ v for k, v in m.turns.items()}, m.hips)
-        cry = self.play("angry", 0, (4, 40, 40), (40, 52, 40), (52, 64, 9), (64, 90, 40), (90, 98, 20))
-        m = m.join(cry, 24)
-        self.finish("arrive", self.home(m, 0, 30), soft=7, flow=.8)
+        cry = self.play("angry", 0, (4, 40, 40), (40, 52, 40), (52, 64, 9), (64, 90, 40), (90, 98, 20), corners=False)
+        m = m.join(cry, 24); n = len(m); t = np.arange(n)
+        beat = np.concatenate([phase, np.full(n - walked, phase[-1])]) / turn_of * 4 * np.pi
+        heavy = 1 - smooth(t, fast, walked)
+        print("INFO arrive starts %.2f m behind, stops at %d, step %d, pull until %d" % (-(m.hips[0, 1] * self.leg) * -1, walked, end, n - 125))
+        down = -.03 * heavy * (1 + np.cos(beat)) + self.keys(n, (walked - 20, 0), (walked + 4, -.10), (walked + 26, -.05), (walked + 44, -.14), (walked + 70, -.24), (walked + 92, -.18), (n - 140, 0))
+        ahead = self.keys(n, (walked - 20, 0), (walked + 2, .10), (walked + 24, 0), (walked + 44, .14), (walked + 72, -.24), (walked + 94, -.20), (n - 140, 0))
+        side = .035 * heavy * np.sin(beat / 2)
+        self.finish("arrive", self.home(m, 0, 30), soft=7, flow=.8, weight=np.stack([side, -ahead, down], 1))
 
     def all(self, only=()):
         for f in (self.idle, self.walk, self.guard, self.lash, self.back, self.slam, self.hook, self.pound, self.whirl, self.kick, self.parry, self.aside, self.roar, self.hurt, self.broken, self.death, self.arrive):

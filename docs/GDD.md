@@ -490,7 +490,7 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Passo de lado | A outra resposta ao golpe do herói, 42 ticks |
 | Fúria | Na metade da vida: urro e pisada (raio 4,4 m, dano 140). Depois, 25% mais rápido, avisos 16% mais curtos, descansa menos e emenda mais golpes |
 | Tonteio | Cada um dura menos: 100%, 60%, 30%, e então nenhum, até passar 540 ticks |
-| Chegada | `Chainer.arrive()`, 468 ticks: entra arrastando as correntes, puxa e urra; serve para a cutscene |
+| Chegada | `Chainer.arrive()`, 468 ticks: começa 5,8 m atrás no ritmo do andar (2,22 m/s), freia do tick 130 ao 192, puxa as correntes e urra; serve para a cutscene |
 
 Os números da luta ficam no topo de `scenes/enemies/chainer.gd` e em `data/attacks/chainer_*.tres`. Os movimentos vêm da biblioteca e do texto para movimento do Tripo (`art/capataz.py`, fontes em `art/tripo/chainer_*`).
 
