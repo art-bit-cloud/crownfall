@@ -32,8 +32,8 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 	_sounds.play(sound, softer_db)
 
 
-func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
-	_sounds.play_at(sound, where, pitch, from)
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
+	_sounds.play_at(sound, where, pitch, from, louder_db)
 
 
 func set_heartbeat(on: bool) -> void:

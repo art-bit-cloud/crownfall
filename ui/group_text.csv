@@ -9,6 +9,7 @@ TRIAL_FOES,F2  Trocar inimigos (agora: %s)
 TRIAL_ALLY,F3  Aliado abre Brecha agora
 TRIAL_ALONE,F4  Aliado: %s
 TRIAL_GUARD,F5  Dar Escudo aos dois
+TRIAL_MIGHT,F9  Dar Força aos dois
 TRIAL_CALM,F6  Inimigos atacam: %s
 TRIAL_READY,F7  Zerar as recargas
 TRIAL_HIDE,F8  Esconder esta lista

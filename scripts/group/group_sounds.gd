@@ -38,4 +38,16 @@ const EFFECTS: Dictionary[StringName, Array] = {
 		[preload("res://assets/audio/group/breach_duo_1.wav"), 0.0],
 		[preload("res://assets/audio/group/breach_duo_2.wav"), 0.0],
 	],
+	&"might_rise": [
+		[preload("res://assets/audio/group/might_rise_1.wav"), -3.5],
+		[preload("res://assets/audio/group/might_rise_2.wav"), -3.5],
+	],
+	&"might_land": [
+		[preload("res://assets/audio/group/might_land_1.wav"), -7.0],
+		[preload("res://assets/audio/group/might_land_2.wav"), -7.0],
+		[preload("res://assets/audio/group/might_land_3.wav"), -7.0],
+	],
+	&"might_fade": [
+		[preload("res://assets/audio/group/might_fade.wav"), -12.0],
+	],
 }

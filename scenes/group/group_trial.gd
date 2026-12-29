@@ -8,6 +8,7 @@ enum Foes { PACK, HEAVY, BOSS }
 const HEROES: Array[int] = [0, 5]
 const LIFE: Dictionary[Foes, float] = {Foes.PACK: 7.0, Foes.HEAVY: 3.0, Foes.BOSS: 1.0}
 const GUARD: BuffData = preload("res://data/buffs/guard.tres")
+const MIGHT: BuffData = preload("res://data/buffs/might.tres")
 const RETURN_TICKS: int = 150
 ## The open floor of the hall.
 const PLACE: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -125,6 +126,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			call_foes()
 		KEY_F7:
 			arena.player.skill_ticks.fill(0)
+		KEY_F9:
+			arena.player.status.share(MIGHT)
 		KEY_F8:
 			_list.visible = not _list.visible
 	_write()
@@ -135,5 +138,5 @@ func _write() -> void:
 	_list.text = "\n".join([
 		tr(&"TRIAL_TITLE"), tr(&"TRIAL_ALGOZ" if is_algoz else &"TRIAL_WARRIOR"), "",
 		tr(&"TRIAL_CLASS") % tr(Session.hero.name_key), tr(&"TRIAL_FOES") % tr([&"TRIAL_PACK", &"TRIAL_HEAVY", &"TRIAL_BOSS"][foes]),
-		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"),
+		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"), tr(&"TRIAL_MIGHT"),
 		tr(&"TRIAL_CALM") % tr(&"TRIAL_YES" if foes_strike else &"TRIAL_NO"), tr(&"TRIAL_READY"), tr(&"TRIAL_HIDE")])

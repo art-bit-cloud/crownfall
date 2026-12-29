@@ -199,6 +199,37 @@ func draw_trails(on: bool) -> void:
 		trail.draw_on(on)
 
 
+## Another light over their own one: how much stronger, and how much of the color it takes.
+func heat_trails(strong: float, tint: Color, share: float) -> void:
+	for trail: BladeTrail in _trails:
+		trail.heat(strong, tint, share)
+
+
+func skeleton_place() -> Transform3D:
+	return _skeleton.global_transform if _skeleton != null else global_transform
+
+
+## What covers the forearms now. A body of one piece gives all of it.
+func arm_meshes() -> Array[MeshInstance3D]:
+	var arms: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.visible and mesh.skin != null and mesh.name in [&"Arms", &"SetArms", &"Body"]:
+			arms.append(mesh)
+	return arms
+
+
+## The pieces of the weapon that are seen, in the hand or at rest.
+func weapon_meshes() -> Array[MeshInstance3D]:
+	var pieces: Array[MeshInstance3D] = []
+	for held: Held in _held:
+		for node: Node in [held.node] + held.node.find_children("*", "MeshInstance3D", true, false):
+			var piece: MeshInstance3D = node as MeshInstance3D
+			# What shines over the weapon has no owner of its own, and it is not the weapon.
+			if piece != null and piece.visible and piece.mesh != null and piece.material_override == null:
+				pieces.append(piece)
+	return pieces
+
+
 func has_trails() -> bool:
 	return not _trails.is_empty()
 

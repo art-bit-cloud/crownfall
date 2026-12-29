@@ -122,6 +122,19 @@ func _run() -> void:
 		await _begin("fade", "O tempo acaba", 1)
 		await _tap(guard)
 		await _go(390)
+	if _wants("might"):
+		await _begin("might", "Força: a arma e os braços incandescem", 1)
+		(_hero.get("status") as Node).call("share", load("res://data/buffs/might.tres"))
+		await _go(110)
+		_label.text = "Os golpes deixam um rastro mais forte"
+		for blow: int in 5:
+			await _tap(&"attack")
+			await _go(26)
+		await _go(30)
+		await _tap(closer)
+		await _go(100)
+		_label.text = "O tempo acaba"
+		await _go(240)
 	if _wants("alone"):
 		await _begin("alone", "Abrir e fechar sozinho", 0)
 		await _tap(opener)

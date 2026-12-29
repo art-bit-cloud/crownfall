@@ -814,6 +814,9 @@ func _soul_strike(target: Hurtbox, attack: AttackData, way: Vector3) -> void:
 func _draw_trail() -> void:
 	# The blade already leaves its own light behind.
 	var power: float = 0.45 if visual.has_trails() else 1.0
+	var might: StatusComponent.Slot = status.slot_of(BuffData.Kind.MIGHT)
+	if might != null and might.buff.look != null:
+		power *= might.buff.look.trail_light
 	match _attack.trail:
 		AttackData.Trail.SLASH:
 			effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, _attack.hit_stop > 2, hero.trail_color, power)

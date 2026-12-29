@@ -303,3 +303,22 @@ func test_a_blow_that_kills_still_closes() -> void:
 	await _use(&"spin", 20)
 	check(not enemy.is_alive() and closed == [false], "closed by the last blow")
 	await _close()
+
+
+func test_the_strength_shines_and_leaves_nothing_behind() -> void:
+	await _open()
+	var hero: Player = _arena.player
+	var count: Callable = func() -> int: return hero.visual.find_children("*", "MeshInstance3D", true, false).size()
+	var before: int = count.call()
+	hero.status.take(MIGHT, hero.status)
+	await wait_ticks(20)
+	check(count.call() > before, "the arms and the weapon have a hot copy")
+	# Again: the time starts again, without a second copy.
+	var once: int = count.call()
+	hero.status.take(MIGHT, hero.status)
+	await wait_ticks(5)
+	check(count.call() == once, "the same strength twice has one light")
+	hero.status.clear()
+	await wait_ticks(60)
+	check(count.call() == before, "nothing stays when it ends")
+	await _close()

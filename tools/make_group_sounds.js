@@ -95,6 +95,19 @@ function bells(notes, s, gone, step = 0.0) {
   });
   return y;
 }
+/// War horns, low and rough: many partials that open and close again. notes in Hz.
+function horn(notes, s, rise) {
+  const y = new Float64Array(secs(s));
+  for (const hz of notes) for (const off of [0.996, 1.004]) for (let k = 1; k <= 14; k++) {
+    const turn = rnd() * 6.28;
+    for (let i = 0; i < y.length; i++) {
+      const t = i / SR, open = Math.min(t / rise, 1) * Math.pow(Math.max(1 - t / s, 0), 1.3);
+      // The high partials come later and go first.
+      y[i] += Math.sin(2 * Math.PI * hz * off * k * t + turn) / k * open * Math.exp(-(k - 1) * 0.55 * (1.15 - open));
+    }
+  }
+  return y;
+}
 /// A small stone hall.
 function room(x, wet, s = 0.5) {
   const y = new Float64Array(x.length + secs(s));
@@ -175,6 +188,20 @@ S.guard_fade = [-11, finish(room(mix([back(cut(speed(read('sword_draw'), 0.8), 0
   [blow('hit_heavy_' + v, 'king_slam_' + v, 'swing_heavy_' + v, 'hit_armor_' + v, 1.4), 1], [blow('hit_heavy_3', 'brute_slam_3', 'swing_heavy_3', 'hit_armor_4', 0.8), 0.6, 0.07],
   [cut(speed(read('hit_wall_' + v), 0.7), 0.6), 0.55, 0.01], [body(120, 41, 0.09, 0.26, 1.0), 0.8, 0.02], [glass(70, 1.2, 1100, 7200, 0.5), 0.46, 0.015],
   [bells([146.8, 220, 293.7, 370], 1.4, 0.40), 0.32, 0.05]), 0.55), { drive: 2.1, middle: 0.4, s: 1.6 })]);
+// What comes later goes at the end: the chance of the ones above stays the same.
+// Strength: the blade is drawn and the air is pulled in, then two beats of a big drum and a low horn under a hot ring of steel.
+[1, 2].forEach(v => {
+  const drum = mix([cut(speed(read('brute_slam_' + v), 0.72), 0.55), 0.9], [body(165, 48, 0.05, 0.19, 0.8), 1.0, 0.004], [cut(speed(read('hit_heavy_' + v), 0.72), 0.4), 0.6]);
+  S['might_rise_' + v] = [-3.5, finish(room(mix(
+    [back(cut(speed(read('swing_heavy_' + v), 0.55), 0.32, 0.8)), 0.55], [cut(speed(read('sword_draw'), v === 1 ? 0.92 : 1.0), 0.5), 0.34, 0.03],
+    [drum, 0.62, 0.17], [drum, 1.0, 0.33], [cut(speed(read('hit_armor_' + (v + 1)), 0.55), 0.5), 0.36, 0.33],
+    [horn([73.4, 110, 146.8], 1.15, 0.10), 0.62, 0.30], [bells([440, 587.3], 0.9, 0.30), 0.16, 0.34]), 0.45), { drive: 1.9, middle: 0.3, s: 1.45 })];
+});
+[1, 2, 3].forEach(v => S['might_land_' + v] = [-7, finish(room(mix(
+  [cut(speed(read('swing_heavy_' + v), 0.95), 0.22), 0.40], [cut(speed(read('hit_heavy_' + v), 0.75), 0.4), 0.8, 0.03], [body(160, 52, 0.045, 0.15, 0.6), 0.95, 0.035],
+  [cut(speed(read('hit_armor_' + v), 0.6), 0.4), 0.34, 0.03], [horn([110, 146.8], 0.6, 0.05), 0.42, 0.03]), 0.4), { drive: 1.7, middle: 0.3, s: 0.85 })]);
+S.might_fade = [-12, finish(room(mix([back(cut(speed(read('swing_heavy_2'), 0.6), 0.5)), 0.4], [horn([110, 73.4], 0.7, 0.12), 0.6, 0.05],
+  [cut(speed(read('sword_sheathe'), 0.7), 0.5), 0.35, 0.15], [body(90, 45, 0.10, 0.18, 0.6), 0.6, 0.22]), 0.5), { drive: 1.2, middle: 0.1, s: 1.0 })];
 
 fs.mkdirSync(TO, { recursive: true });
 const bank = {};

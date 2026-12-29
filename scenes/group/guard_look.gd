@@ -8,11 +8,7 @@ const PLATES: int = 5
 const RADIUS: float = 1.0
 const HEIGHT: float = 1.02
 const MIDDLE: float = 1.12
-const BIRTH_SECONDS: float = 0.42
-## What is seen between two blows: enough to know that it is there.
-const CALM: float = 0.24
-const UNDONE_SECONDS: float = 0.55
-const STEEL: Color = Color(0.74, 0.86, 1.0)
+const STYLE: BuffStyle = preload("res://data/buffs/looks/guard.tres")
 
 static var _plates: ArrayMesh
 
@@ -40,7 +36,7 @@ func _init() -> void:
 	_paint.render_priority = -1
 	_paint.set_shader_parameter(&"eagle", EAGLE)
 	_paint.set_shader_parameter(&"noise", Vfx.NOISE)
-	_paint.set_shader_parameter(&"tint", Vector3(STEEL.r, STEEL.g, STEEL.b))
+	_paint.set_shader_parameter(&"tint", Vector3(STYLE.tint.r, STYLE.tint.g, STYLE.tint.b))
 	_paint.set_shader_parameter(&"radius", RADIUS)
 	material_override = _paint
 	hide()
@@ -112,13 +108,13 @@ func _process(delta: float) -> void:
 	if _late > 0.0:
 		_late -= delta
 		return
-	_birth = minf(_birth + delta / BIRTH_SECONDS, 1.0)
+	_birth = minf(_birth + delta / STYLE.birth_seconds, 1.0)
 	_spin = fmod(_spin + delta * 0.55, TAU)
 	_flash = move_toward(_flash, 0.0, delta * 3.2)
 	if _birth >= 1.0:
-		_calm = lerpf(_calm, CALM, 1.0 - exp(-4.5 * delta))
+		_calm = lerpf(_calm, STYLE.calm_light, 1.0 - exp(-STYLE.settle * delta))
 	if _is_leaving:
-		_undone += delta / UNDONE_SECONDS
+		_undone += delta / STYLE.end_seconds
 		if _undone >= 1.0:
 			hide()
 	_write()
@@ -130,7 +126,7 @@ func _write() -> void:
 	_paint.set_shader_parameter(&"flash", _flash * _flash)
 	_paint.set_shader_parameter(&"undone", clampf(_undone, 0.0, 1.0))
 	_paint.set_shader_parameter(&"spin", _spin)
-	_paint.set_shader_parameter(&"power", Settings.effects_power)
+	_paint.set_shader_parameter(&"power", Settings.effects_power * STYLE.birth_light)
 
 
 static func _wide() -> float:

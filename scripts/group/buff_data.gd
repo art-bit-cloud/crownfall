@@ -8,6 +8,7 @@ enum Kind { GUARD, MIGHT, HASTE, MEND }
 @export var kind: Kind = Kind.GUARD
 @export var name_key: StringName
 @export var icon: Texture2D
+@export var look: BuffStyle
 ## Share of the full health for GUARD and MEND, and of the damage for MIGHT.
 @export_range(0.0, 1.0) var amount: float = 0.15
 ## Only HASTE: share of speed gained on the ground. The amount is the share gained in the recharge.
