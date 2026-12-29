@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/map/meshes/banner_stand.res" id="1_5vmm7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4pkdk"]
+size = Vector3(0.7, 0.4, 0.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jhncg"]
+size = Vector3(0.3, 3, 0.3)
+
+[node name="BannerStand" type="StaticBody3D" unique_id=2035287803]
+collision_layer = 65
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1123770178]
+mesh = ExtResource("1_5vmm7")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=307759392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("BoxShape3D_4pkdk")
+
+[node name="Shape2" type="CollisionShape3D" parent="." unique_id=749870729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+shape = SubResource("BoxShape3D_jhncg")

@@ -79,7 +79,7 @@ func prompt(action: StringName) -> String:
 		if using_controller and event is InputEventJoypadButton:
 			return PAD_NAMES.get((event as InputEventJoypadButton).button_index, "?")
 		if using_controller and event is InputEventJoypadMotion:
-			return "RT"
+			return "LT" if (event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT else "RT"
 		if not using_controller and event is InputEventKey:
 			var code: Key = (event as InputEventKey).physical_keycode
 			return tr(&"KEY_SPACE") if code == KEY_SPACE else ("Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code))
@@ -95,6 +95,15 @@ func key_or_button(action: StringName) -> String:
 			if event is InputEventKey:
 				return OS.get_keycode_string((event as InputEventKey).physical_keycode)
 	return prompt(action)
+
+
+## Text with the actions between braces, such as {potion}, showing the button of each one.
+func with_prompts(text: String) -> String:
+	var names: Dictionary[String, String] = {}
+	for action: StringName in InputMap.get_actions():
+		if text.contains("{%s}" % action):
+			names[String(action)] = key_or_button(action)
+	return text.format(names)
 
 
 const PAD_NAMES: Dictionary[int, String] = {

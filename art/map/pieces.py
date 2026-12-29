@@ -92,7 +92,7 @@ def shrink_textures(size):
             image.scale(size, size)
 
 
-def export(name, objects, texture=1024):
+def export(name, objects, texture=1024, **more):
     shrink_textures(texture)
     for o in list(bpy.data.objects):
         if o not in objects:
@@ -100,7 +100,7 @@ def export(name, objects, texture=1024):
     pick(objects)
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), use_selection=True, export_yup=True,
-                              export_animations=False, export_image_format="JPEG", export_jpeg_quality=88, export_tangents=False)
+                              export_animations=False, export_image_format="JPEG", export_jpeg_quality=88, export_tangents=False, **more)
     for o in objects:
         d = o.dimensions
         print("PIECE %s/%s %d tri  %.2f x %.2f x %.2f" % (name, o.name, count(o), d.x, d.y, d.z))

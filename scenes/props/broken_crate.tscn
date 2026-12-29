@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/map/meshes/broken_crate.res" id="1_qdfds"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_aow8v"]
+size = Vector3(0.95, 0.8, 1.3)
+
+[node name="BrokenCrate" type="StaticBody3D" unique_id=643576786]
+collision_layer = 65
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=565210807]
+mesh = ExtResource("1_qdfds")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1193484145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("BoxShape3D_aow8v")

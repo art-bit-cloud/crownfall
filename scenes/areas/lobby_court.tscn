@@ -66,6 +66,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="64_e2yqx"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_crown_b.res" id="65_5ndij"]
 [ext_resource type="Shader" path="res://scenes/areas/shaders/blaze.gdshader" id="66_plibw"]
+[ext_resource type="Texture2D" path="res://assets/map/textures/fire_sheet.png" id="70_fires"]
+[ext_resource type="PackedScene" path="res://scenes/areas/props_court.tscn" id="71_props"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_carpet.res" id="67_ay7xw"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_trim.res" id="68_a2h3v"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_flag.res" id="69_m4ngk"]
@@ -419,6 +421,7 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k2sur"]
 render_priority = 0
 shader = ExtResource("66_plibw")
+shader_parameter/sheet = ExtResource("70_fires")
 shader_parameter/power = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_i6dl2"]
@@ -577,7 +580,7 @@ transform = Transform3D(1.088172, 0, 0, 0, 1.088172, 0, 0, 0, 1.088172, -2.91666
 mesh = ExtResource("3_464a0")
 
 [node name="statue3" type="MeshInstance3D" parent="Pieces" unique_id=1036515992]
-transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 1.5, 0, -6.9)
+transform = Transform3D(-1.35, 0, 0, 0, 1.35, 0, 0, 0, -1.35, 1.5, 0, -6.9)
 mesh = ExtResource("2_0pnxu")
 
 [node name="brazier4" type="MeshInstance3D" parent="Pieces" unique_id=730002876 groups=["fires"]]
@@ -599,7 +602,7 @@ lod_bias = 128.0
 mesh = ExtResource("8_obbct")
 
 [node name="statue4" type="MeshInstance3D" parent="Pieces" unique_id=1612971372]
-transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 15.5, 0, -6.9)
+transform = Transform3D(-1.35, 0, 0, 0, 1.35, 0, 0, 0, -1.35, 15.5, 0, -6.9)
 mesh = ExtResource("2_0pnxu")
 
 [node name="brazier8" type="MeshInstance3D" parent="Pieces" unique_id=1550160727 groups=["fires"]]
@@ -2617,3 +2620,5 @@ mesh = ExtResource("68_a2h3v")
 
 [node name="Flag" type="MeshInstance3D" parent="." unique_id=1898322776]
 mesh = ExtResource("69_m4ngk")
+
+[node name="Props" parent="." instance=ExtResource("71_props")]

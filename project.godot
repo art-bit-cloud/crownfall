@@ -348,7 +348,7 @@ spin={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 49,
+"physical_keycode": 81,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -405,7 +405,7 @@ potion={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 82,
+"physical_keycode": 49,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -434,7 +434,7 @@ interact={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 69,
+"physical_keycode": 71,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -463,7 +463,7 @@ equip={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 70,
+"physical_keycode": 86,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -720,7 +720,7 @@ skill_2={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 50,
+"physical_keycode": 69,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -749,7 +749,7 @@ skill_3={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 51,
+"physical_keycode": 70,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -777,7 +777,7 @@ skill_4={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 52,
+"physical_keycode": 82,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -808,6 +808,11 @@ locale/fallback="pt_BR"
 3d_physics/layer_5="enemy_hurtbox"
 3d_physics/layer_7="camera"
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+
 [shader_globals]
 
 hero_place={
@@ -826,8 +831,3 @@ ink_width={
 "type": "float",
 "value": 1.8
 }
-
-[physics]
-
-3d/physics_engine="Jolt Physics"
-common/physics_interpolation=true
