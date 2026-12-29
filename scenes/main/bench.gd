@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--mix]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
@@ -17,6 +17,8 @@ var arena: Arena
 var _place: Vector3 = PLACE
 var _times: PackedFloat32Array = []
 var _frame: int = 0
+## The three races of the hunt in place of only Ossadas.
+var _is_mixed: bool = false
 var _horde: int = 0
 var _most_limp: int = 0
 
@@ -41,6 +43,8 @@ func _ready() -> void:
 			_place = PLACES.get(word.get_slice("=", 1), PLACE)
 		elif word.begins_with("--horde="):
 			_horde = int(word.get_slice("=", 1))
+		elif word == "--mix":
+			_is_mixed = true
 		elif word == "--no-effects":
 			Settings.shows_effects = false
 	arena.spawns_waves = false
@@ -73,7 +77,8 @@ func _process(delta: float) -> void:
 	if _horde > 0:
 		_keep_horde()
 	while _horde == 0 and arena.alive_enemies() < Arena.MAX_ACTIVE:
-		arena.spawn_enemy(_place + Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(-6.0, 6.0)))
+		var scene: PackedScene = [Arena.THIEF, Arena.ZOMBIE, Arena.MINOTAUR][arena.alive_enemies() % 3] if _is_mixed else Arena.THIEF
+		arena.spawn_enemy(_place + Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(-6.0, 6.0)), scene)
 	if _frame % 240 == 30:
 		Input.action_press(&"attack")
 	elif _frame % 240 == 200:

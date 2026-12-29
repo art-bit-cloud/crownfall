@@ -421,7 +421,8 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 - Concluir L1, L2 ou L3 abre a saída, solta o cofre e acende um selo no portão B. O terceiro selo abre P e B.
 - C2 e C3 também são encontros com saída fechada, mas sem cofre nem selo.
 - Inimigos só voltam em nova volta, pelo totem ou pela fogueira. Nunca por tempo.
-- Inimigo comum: 1 em cada 3 é Lança-Brasa, nunca mais de 3 por onda. A trilha só tem Ossadas.
+- Cada lugar tem três bandos prontos, com Ossadas, Zumbis, Minotauros, Lança-Brasas e Devoradores (`PACKS` em `scenes/areas/arena.gd`). O bando nunca é o mesmo da volta anterior e continua igual depois de uma queda. A trilha só tem Ossadas e Zumbis.
+- Quem tem vários golpes não repete o último e evita o que o bando usou há menos de 150 ticks.
 - Três composições prontas por clareira, sem repetir a anterior.
 - Após 6 s com até 2 inimigos vivos, uma seta aponta para eles.
 - Corredor de luta com pelo menos 8 m; clareira com 20 x 20 m livres; sem queda e sem pulo.
@@ -443,13 +444,13 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Defesa | Depois de 2 golpes comuns, 45% de chance de erguer a guarda por 48 ticks; quem bate nela leva o contra-ataque (76). 40% de chance de rolar para fora de habilidade. Pune golpe errado |
 | Reação | Interrompida por golpe comum só nos primeiros 40% do aviso; depois, só por habilidade; arremessada na morte |
 
-### Zumbi (comum, corpo a corpo; só na versão de teste, ainda fora da caçada)
+### Zumbi (comum, corpo a corpo)
 
-Pedido do usuário em 29/12/2026. Vida 760, 2,1 m/s, lento e não rola. Garra, pancada, bote com mordida, vômito e agarrão. **Mordida em dupla:** um agarra e chama o parceiro, que morde pela frente (260); sozinho, morde ele mesmo (130). Preso, o jogador não faz nada: a defesa é manter distância. Depois da mordida os dois descansam 110 ticks, e o bando espera 480 para agarrar de novo. Regras em `scenes/enemies/grapple.gd`.
+Pedido do usuário em 29/12/2026. Vida 760, 2,1 m/s, lento e não rola. Garra 96, pancada 136, bote com mordida 104, vômito 88 e agarrão. **Mordida em dupla:** um agarra e chama o parceiro, que morde pela frente (260); sozinho, morde ele mesmo (130). Preso, o jogador não faz nada: a defesa é manter distância. Depois da mordida os dois descansam 110 ticks, e o bando espera 480 para agarrar de novo. Regras em `scenes/enemies/grapple.gd`.
 
-### Minotauro (comum pesado; só na versão de teste, ainda fora da caçada)
+### Minotauro (comum pesado)
 
-Pedido do usuário em 29/12/2026. Vida 980, 4,4 m/s, rola (30%). Soco 90, revés 115, chifrada 150, pisão 130 em volta de 2,9 m, investida com os chifres 160 em linha de 7 m.
+Pedido do usuário em 29/12/2026. Vida 980, 4,4 m/s, rola (30%). Soco 72, revés 90, chifrada 115, pisão 100 em volta de 2,9 m, investida com os chifres 125 em linha de 7 m.
 
 Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e quem decide é `scenes/enemies/enemy_wits.gd`. Filme: `tools/beast_film.gd`.
 

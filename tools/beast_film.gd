@@ -47,8 +47,8 @@ func _go(ticks: int) -> void:
 		await physics_frame
 
 
-func _spawn(where: Vector3) -> Node3D:
-	var enemy: Node3D = _arena.call("spawn_enemy", _arena.get("effects").call("ground", where + Vector3.UP * 0.5), load("res://scenes/enemies/%s.tscn" % _kind))
+func _spawn(where: Vector3, kind: String = "") -> Node3D:
+	var enemy: Node3D = _arena.call("spawn_enemy", _arena.get("effects").call("ground", where + Vector3.UP * 0.5), load("res://scenes/enemies/%s.tscn" % (_kind if kind == "" else kind)))
 	_pack.append(enemy)
 	return enemy
 
@@ -99,7 +99,7 @@ func _run() -> void:
 		await _pair()
 	if _begin("roll", "Rola para fora da habilidade"):
 		await _roll()
-	if _begin("fight", "Luta de verdade, com o herói jogando sozinho"):
+	if _begin("fight", "Luta de verdade: bando com esqueletos, zumbis e Minotauros"):
 		await _fight()
 	quit()
 
@@ -206,7 +206,8 @@ func _fight() -> void:
 	var count: int = int(_word("count", "4"))
 	for i: int in count:
 		load("res://scenes/enemies/grapple.gd").call("forget")
-		_spawn(START + Vector3(0.0, 0.0, -6.0).rotated(Vector3.UP, (i - (count - 1) * 0.5) * 0.35))
+		var kind: String = ["minotaur", "zombie", "thief", "zombie", "ember", "minotaur", "thief"][i % 7] if _kind == "mix" else _kind
+		_spawn(START + Vector3(0.0, 0.0, -6.0).rotated(Vector3.UP, (i - (count - 1) * 0.5) * 0.24), kind)
 	for i: int in int(_word("ticks", "1500")):
 		_hero.get("health").call("heal", 100000000) if _hero.get("health").has_method("heal") else _hero.get("health").call("setup", 100000000)
 		if get_nodes_in_group(&"enemies").is_empty():
