@@ -13,6 +13,12 @@ Feito primeiro no Algoz (27/12/2026). Parado, relaxado, andar e correr vêm da b
 6. **Gerar.** `blender -b --factory-startup --python art/make_models.py -- <classe>`, depois `godot --headless --path . --import`.
 7. **Conferir.** `tools/moves_film.gd` filma o antes e o depois lado a lado, sobre um piso quadriculado. `art/pose_sheet.py` mostra quadro a quadro.
 
+## Golpes com arma (28/12/2026)
+
+A lista pronta não tem corte de duas mãos nem de duas espadas. Os golpes vêm de `tripo_text_to_motion` (descrever uma pessoa e o caminho dos braços, sem citar a arma), depois `tripo_retarget_model` com `motion_source` `user_generated` e exportar como acima. Arquivos: `scythe_moves.glb`, `reap_moves.glb` e `cuts_moves.glb` em `art/tripo/`.
+
+`library.strike()` passa o trecho escolhido para o golpe: `beats` liga os quadros nossos aos de lá, e o quadro do acerto tem de cair em `contact` do ataque. Com uma arma de duas mãos, `shaft` diz para onde o cabo aponta e `within` põe a arma onde os braços alcançam, sem o cabo passar pelo tronco. Com `pair`, cada lâmina segue o próprio braço e o fio vira para onde ela vai. `library.mirrored()` faz o mesmo corte para o outro lado.
+
 ## O que deu trabalho
 
 - O Tripo entende mal a mão fechada e torce o pulso: `library.wrist` faz a mão seguir o antebraço.
@@ -23,3 +29,11 @@ Feito primeiro no Algoz (27/12/2026). Parado, relaxado, andar e correr vêm da b
 ## Custo
 
 A ferramenta não mostra a cobrança. Pelos preços públicos, 1 esqueleto e 4 movimentos dão cerca de 60 a 65 créditos, talvez até 105. Conferir no painel do Tripo.
+
+## Guerreiro (29/12/2026)
+
+`sledge_moves.glb` (156-224 corte do ombro direito ao quadril esquerdo, 252-326 marretada no chão), `thrust_moves.glb` (0-96 estocada com o corpo todo, virada 55 graus para a esquerda) e `leap_moves.glb` (22-130 giro inteiro). O pedido que funciona fala em marreta ou lança pesada; citar cavaleiro e espada de duas mãos devolve alguém quase parado. O arremesso no fim do Empalar (`skill_3`) ainda é feito à mão: a biblioteca não devolveu nada que servisse.
+
+Refazer: `make_models.py hero`, `guard_ahead.py`, `sword_stance.py` e `graft.py` com `attack_1,attack_2,attack_3,spin,skill_2,skill_3_heavy,skill_4` por cima do `hero.glb` anterior. A guarda aprovada não muda.
+
+Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, constantes HEAVY_*) e a ligação entre poses (`scenes/components/pose_bridge.gd`).

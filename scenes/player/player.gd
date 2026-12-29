@@ -19,12 +19,19 @@ const DODGE_PUSH: float = 1.42
 ## From this tick the hero is on his feet: an attack may come out.
 const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
+## Who darts leaves after the push of the first tick and arrives at the second.
+const DART_FROM: int = 1
+const DART_TO: int = 13
 ## Who melts is in the ground from the first to the second of these ticks, and stands again at the third.
 const MELT_GONE: int = 5
 const MELT_BACK: int = 16
 const MELT_UP: int = 22
 const MELT_DEPTH: float = 2.1
 const MELT_COLOR: Color = Color(0.008, 0.008, 0.014, 0.94)
+## Who haunts is not seen from the first to the second of these ticks, and leaves a shade at each of the others.
+const HAUNT_GONE: int = 4
+const HAUNT_BACK: int = 14
+const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 ## Share of the brakes that is left while falling back.
@@ -58,15 +65,32 @@ const WALK_CLIP_SPEED: float = 1.6
 const RUN_CLIP_SPEED: float = 6.0
 ## Only the picture of the end of a run. Any command interrupts it.
 const STOP_TICKS: int = 22
+## A sword as heavy as the hero rests on his shoulder (the clip "shoulder"). After a fight it stays in the guard for a moment and goes up.
+const GUARD_TICKS: int = 34
+const HOIST_TICKS: int = 42
 ## The body leans into a turn: radians for each radian per second, and the limit.
 const LEAN: float = 0.022
 const LEAN_LIMIT: float = 0.14
+## Who has weight: how fast the body turns when it walks and when it runs, and how fast that turn begins (radians per second).
+const HEAVY_TURN: Vector2 = Vector2(6.0, 9.5)
+const HEAVY_TWIST: float = 75.0
+## Metres per second gained and lost in a second.
+const HEAVY_START: float = 26.0
+const HEAVY_BRAKE: float = 38.0
+## Seconds to turn to a blow, and the bridge between two poses.
+const HEAVY_AIM: float = 0.07
+const HEAVY_BRIDGE: float = 0.13
+const HEAVY_DODGE_BRIDGE: float = 0.07
+## The trunk goes ahead of the feet at the start and stays behind in the brake: radians for each metre per second squared, and the limit.
+const PITCH: float = 0.0045
+const PITCH_LIMIT: float = 0.13
 
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+var _own_scripts: Dictionary[String, GDScript] = {}
 ## Main sets it every tick.
 var view_yaw: float = 0.0
 ## Enemy that holds the camera and the blows. Ask has_lock() before using it.
@@ -108,8 +132,17 @@ var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
 var _was_running: bool = false
+var _is_shouldered: bool = true
+var _guard_ticks: int = 0
+var _hoist_ticks: int = 0
 var _stop_ticks: int = 0
 var _last_yaw: float = 0.0
+## Radians per second of the turn, for who has weight.
+var _twist: float = 0.0
+## Where a blow began to look from, and how much of the turn is left.
+var _aim_yaw: float = 0.0
+var _aim_left: float = 0.0
+var _last_pace: float = 0.0
 var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
@@ -125,6 +158,7 @@ var _toss_way: Vector3 = Vector3.FORWARD
 var _toss_reach: float = 0.0
 ## Between the two ticks of a vanish: nobody sees him.
 var _is_gone: bool = false
+var _gone_to: Vector3
 var _gone_from: Vector3 = Vector3.ZERO
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
@@ -170,7 +204,7 @@ func _physics_process(delta: float) -> void:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
 			_move(direction, 1.0, delta)
-			_play_steps(direction.length())
+			_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
 				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
 		State.ATTACK:
@@ -179,10 +213,12 @@ func _physics_process(delta: float) -> void:
 			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
 			if hero.melts:
 				_melt_tick()
-			elif _state_ticks == DODGE_LAND:
+			elif hero.haunts:
+				_haunt_tick()
+			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
-				velocity = Vector3.ZERO if hero.melts else _direction * speed
+				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
@@ -194,6 +230,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
 
@@ -209,6 +246,7 @@ func hush() -> void:
 ## Changes the stance at once, without the gesture.
 func set_armed(armed: bool) -> void:
 	is_armed = armed
+	_is_shouldered = true
 	_stance_ticks = 0
 	visual.sheathe(not armed)
 	visual.play(_clip(&"idle"))
@@ -223,6 +261,10 @@ func become(p_hero: HeroClass) -> void:
 		visual.embody(hero.model)
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
+	visual.bridge_poses(hero.is_heavy)
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite):
+		if path != "":
+			_own_script(path)
 	_dress()
 
 
@@ -265,11 +307,15 @@ func respawn(where: Vector3) -> void:
 	global_position = where
 	reset_physics_interpolation()
 	health.setup(Session.get_max_health())
+	_is_shouldered = true
 	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
 
 
 func _change_state(new_state: State) -> void:
+	_leave_shoulder()
+	# Who haunts keeps the steel on the shoulder the whole way.
+	_is_shouldered = hero.haunts and (new_state == State.DODGE or (state == State.DODGE and new_state == State.MOVE))
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
@@ -282,17 +328,24 @@ func _change_state(new_state: State) -> void:
 	state = new_state
 	_state_ticks = 0
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
+	_twist = 0.0
+	if state != State.ATTACK:
+		_aim_left = 0.0
 	match state:
 		State.DODGE:
 			_state_ticks = 1
 			_dodge_cooldown = DODGE_COOLDOWN
-			visual.play(&"dodge", DODGE_TICKS, 0.03)
+			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else 0.03)
 			effects.play(&"dodge")
 			if hero.melts:
 				visual.flash(MELT_COLOR, MELT_GONE + 1, true)
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.haunts:
+				effects.haunt(self, _direction, float(HAUNT_BACK) / Engine.physics_ticks_per_second, hero.trail_color)
+			elif hero.darts:
+				effects.gust(self, _direction, float(DART_TO) / Engine.physics_ticks_per_second)
 			else:
 				effects.dust(global_position, -_direction, 10)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP * 0.9, 1.8)
@@ -310,6 +363,7 @@ func _change_state(new_state: State) -> void:
 ## The hand moves first and the sword changes place when it gets there.
 func _toggle_stance() -> void:
 	is_armed = not is_armed
+	_leave_shoulder()
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
 	if not hero.id in [&"fighter", &"algoz"]:
@@ -323,9 +377,33 @@ func _arm_now() -> void:
 	visual.sheathe(false)
 
 
+func _leave_shoulder() -> void:
+	_is_shouldered = false
+	_guard_ticks = GUARD_TICKS
+	_hoist_ticks = HOIST_TICKS
+
+
+func _rests_on_shoulder() -> bool:
+	return is_armed and visual.has_clip(&"shoulder")
+
+
+## Standing. Only what is seen: a blow leaves from any of these poses at once.
+func _stand_still() -> void:
+	if not _rests_on_shoulder() or _is_shouldered:
+		visual.play(_clip(&"idle"), 0, 0.18)
+	elif _guard_ticks > 0:
+		_guard_ticks -= 1
+		visual.play(&"idle", 0, 0.18)
+	else:
+		if _hoist_ticks == HOIST_TICKS:
+			visual.play(&"hoist", HOIST_TICKS, 0.15)
+		_hoist_ticks -= 1
+		_is_shouldered = _hoist_ticks <= 0
+
+
 func _clip(clip: StringName) -> StringName:
 	if is_armed:
-		return clip
+		return &"shoulder" if clip == &"idle" and _is_shouldered and visual.has_clip(&"shoulder") else clip
 	return {&"idle": &"relax", &"walk": &"walk_relax", &"run": &"run_relax"}[clip]
 
 
@@ -448,9 +526,16 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		# To the target, or half of the way when there is nobody.
 		var way: float = clampf(target_distance - attack.stand_off - maxf((_target.hurtbox.body_radius if _target != null else 0.0) - 0.4, 0.0), 0.0, attack.travel) if target_distance >= 0.0 else attack.travel * 0.5
 		_travel_speed = way * 60.0 / maxi(_startup - attack.travel_from, 1)
+	var before: float = visual.rotation.y
 	_face(_direction)
+	var from_shoulder: StringName = StringName("%s_shoulder" % attack.animation)
+	var clip: StringName = from_shoulder if _is_shouldered and _rests_on_shoulder() and visual.has_clip(from_shoulder) else attack.animation
 	_change_state(State.ATTACK)
-	visual.play(attack.animation, _startup + _active + _recovery, 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
+	if hero.is_heavy:
+		_aim_yaw = angle_difference(visual.rotation.y, before)
+		_aim_left = 1.0
+		visual.rotation.y = before
+	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
 	if is_skill:
 		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
 
@@ -481,9 +566,13 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
+		if _attack.rite != "" and _attack.rite_from == 0:
+			_call_rite()
 		if _attack.calls_thunder:
 			effects.thunder(_spot, hero.trail_color)
-	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
+	if _attack.rite != "" and _attack.rite_from > 0 and _state_ticks == _attack.rite_from + 1:
+		_call_rite()
+	if _attack.rite == "" and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
 		_follow_tick()
@@ -503,6 +592,17 @@ func _melt_tick() -> void:
 	visual.position.y = -MELT_DEPTH * deep
 
 
+## The body goes ahead unseen. The shades that stay run through the clip of the dodge, so each one is a moment of it.
+func _haunt_tick() -> void:
+	if HAUNT_SHADES.has(_state_ticks):
+		effects.shade(visual, hero.trail_color, 0.5, 0.05)
+	if _state_ticks == HAUNT_BACK:
+		visual.flash(MELT_COLOR, 7, true)
+		effects.shadow_puff(global_position, 9)
+		effects.glow(hero.id, global_position + Vector3.UP, 0.8, 0.2)
+	visual.visible = _state_ticks < HAUNT_GONE or _state_ticks >= HAUNT_BACK
+
+
 ## Gone, he crosses to the other side of the target. The camera goes along, so the way is smooth.
 func _vanish_tick() -> void:
 	if _state_ticks == _attack.vanish_from:
@@ -513,8 +613,10 @@ func _vanish_tick() -> void:
 		_leave_shadow()
 	if not _is_gone:
 		return
-	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi(_attack.vanish_until - _attack.vanish_from - 1, 1), 0.0, 1.0)
-	var goal: Vector3 = _way_out()
+	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi((_attack.enters_in if _attack.enters_in > 0 else _attack.vanish_until - _attack.vanish_from) - 1, 1), 0.0, 1.0)
+	# Who is already there does not follow the body any more.
+	var goal: Vector3 = _gone_to if _attack.enters_in > 0 and _state_ticks > _attack.vanish_from + _attack.enters_in else _way_out()
+	_gone_to = goal
 	global_position = _gone_from.lerp(goal, smoothstep(0.0, 1.0, share))
 	if _state_ticks < _attack.vanish_until:
 		return
@@ -529,7 +631,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if hero.melts and state == State.DODGE:
+	if (hero.melts or hero.haunts) and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:
@@ -715,6 +817,16 @@ func _draw_trail() -> void:
 		AttackData.Trail.CROSS:
 			for turned: bool in [false, true]:
 				effects.slash(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, turned, false, hero.trail_color, power * 0.7)
+		AttackData.Trail.REAP:
+			effects.reap(global_position, _direction, _attack.radius * _reach, _attack.arc_deg, hero.combo.find(_attack) % 2 == 1, hero.trail_color)
+		AttackData.Trail.FELL:
+			effects.fell(global_position, _direction, _attack.radius * _reach, hero.trail_color)
+		AttackData.Trail.RAZOR:
+			var is_left: bool = hero.combo.find(_attack) % 2 == 1
+			effects.razor(global_position, _direction, _attack.radius * _reach, _attack.arc_deg + 30.0, is_left, 0.42 if is_left else -0.42, hero.trail_color)
+		AttackData.Trail.RAZOR_CROSS:
+			for turned: bool in [false, true]:
+				effects.razor(global_position, _direction, _attack.radius * _reach, _attack.arc_deg + 20.0, turned, 0.62 if turned else -0.62, hero.trail_color)
 		AttackData.Trail.BOLT:
 			var point: Node3D = visual.tip()
 			effects.bolt(point.global_position if point != null else global_position + Vector3.UP * 1.4, _direction, 0.6, hero.trail_color)
@@ -733,6 +845,28 @@ func _strike() -> void:
 		_land(target, _attack, push.normalized() if push.length() > 0.05 else _direction, 1.0, _already_hit.size() - 1)
 		if _attack.follow != null:
 			_pierce(target)
+
+
+func _call_rite() -> void:
+	var rite: Rite = _own_script(_attack.rite).new()
+	effects.add_child(rite)
+	rite.begin(self, _attack, _spot, _direction)
+
+
+## What only this class has. It stays loaded, so that the game does not stop when it is used for the first time.
+func _own_script(path: String) -> GDScript:
+	if not _own_scripts.has(path):
+		_own_scripts[path] = load(path) as GDScript
+	return _own_scripts[path]
+
+
+## A blow that a rite lands by itself, from its own place.
+func strike_from(target: Hurtbox, attack: AttackData, push: Vector3, from: Vector3, order: int) -> void:
+	var before: Vector3 = _spot
+	_spot = from
+	_stopped_time = _stopped_time and order > 0
+	_land(target, attack, push, 1.0, order)
+	_spot = before
 
 
 ## One blow on one body: damage, pause, shake, picture and sound, each of them once in an attack.
@@ -757,6 +891,13 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
 			effects.card(hero.id, attack.fx_hit, where - push * 0.25, attack.fx_hit_size, randf() * TAU)
+		if attack.trail in [AttackData.Trail.REAP, AttackData.Trail.FELL] and order < 4:
+			effects.cleave(where, 3.0 if attack.hit_stop > 4 else 2.4, PI * 0.5 if attack.trail == AttackData.Trail.FELL else (0.35 if hero.combo.find(attack) % 2 == 1 else -0.35), hero.trail_color)
+		elif attack.trail in [AttackData.Trail.RAZOR, AttackData.Trail.RAZOR_CROSS] and order < 3:
+			var lean: float = 0.6 if hero.combo.find(attack) % 2 == 1 else -0.6
+			effects.cleave(where, 1.7, lean, hero.trail_color)
+			if attack.trail == AttackData.Trail.RAZOR_CROSS:
+				effects.cleave(where, 2.1, -lean, hero.trail_color)
 		if critical:
 			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter", &"algoz"] else where, 1.9)
 			effects.glow(hero.id, where, 1.4, 0.2)
@@ -776,6 +917,10 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 func _dodge_path(tick: int) -> float:
 	if hero.melts:
 		return DODGE_DISTANCE * smoothstep(MELT_GONE - 2, DODGE_SAFE_TICKS, tick)
+	if hero.haunts:
+		return DODGE_DISTANCE * smoothstep(0.0, HAUNT_BACK + 2, tick)
+	if hero.darts:
+		return DODGE_DISTANCE * (1.0 - pow(1.0 - clampf(float(tick - DART_FROM) / (DART_TO - DART_FROM), 0.0, 1.0), 1.7))
 	var share: float = float(tick) / DODGE_TICKS
 	return DODGE_DISTANCE * share * (DODGE_PUSH + (1.0 - DODGE_PUSH) * share)
 
@@ -918,9 +1063,10 @@ func _play_steps(push: float) -> void:
 			return
 		if _was_running:
 			_stop_ticks = STOP_TICKS
-			visual.play(&"stop" if is_armed else &"stop_relax", STOP_TICKS, 0.07)
+			var stop: StringName = &"stop_shoulder" if _rests_on_shoulder() else &"stop"
+			visual.play(stop if is_armed else &"stop_relax", STOP_TICKS, HEAVY_BRIDGE if hero.is_heavy else 0.07)
 		elif _stop_ticks == 0:
-			visual.play(_clip(&"idle"), 0, 0.18)
+			_stand_still()
 		_was_running = false
 	elif push <= WALK_LIMIT:
 		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
@@ -929,6 +1075,17 @@ func _play_steps(push: float) -> void:
 	_was_running = push > WALK_LIMIT
 	if push > 0.0:
 		_stop_ticks = 0
+		# walking and running carry it there too
+		_is_shouldered = true
+
+
+## What the feet do: they follow the ground, and when the body turns almost on the spot they step around.
+func _steps_of(direction: Vector3) -> float:
+	var push: float = direction.length()
+	if not hero.is_heavy or is_zero_approx(push):
+		return push
+	var pace: float = Vector2(velocity.x, velocity.z).length() / speed
+	return clampf(maxf(pace, absf(_twist) * 0.045), minf(push, WALK_FACTOR * 0.6), push)
 
 
 func _lean(delta: float) -> void:
@@ -937,14 +1094,55 @@ func _lean(delta: float) -> void:
 	var share: float = clampf(Vector2(velocity.x, velocity.z).length() / speed, 0.0, 1.0) if state == State.MOVE else 0.0
 	var wanted: float = clampf(turning * LEAN * share, -LEAN_LIMIT, LEAN_LIMIT)
 	visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
+	if hero.is_heavy:
+		var pace: float = velocity.dot(get_facing())
+		var pushed: float = (pace - _last_pace) / delta if state == State.MOVE else 0.0
+		_last_pace = pace
+		visual.rotation.x = lerpf(visual.rotation.x, clampf(-pushed * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), 1.0 - exp(-11.0 * delta))
+	elif visual.rotation.x != 0.0:
+		visual.rotation.x = 0.0
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:
+	if hero.is_heavy and turn and not direction.is_zero_approx():
+		_move_heavy(direction, factor, delta)
+		return
+	_twist = 0.0
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	ground = ground.move_toward(direction * speed * factor, acceleration * delta)
+	ground = ground.move_toward(direction * speed * factor, (HEAVY_BRAKE if hero.is_heavy else acceleration) * delta)
 	velocity = Vector3(ground.x, velocity.y, ground.z)
 	if turn and not direction.is_zero_approx():
 		visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(direction), turn_speed * delta)
+
+
+## The feet push where the body looks: to go back he brakes, turns over the planted foot and starts again.
+func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
+	var push: float = direction.length()
+	var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(direction))
+	var fastest: float = lerpf(HEAVY_TURN.x, HEAVY_TURN.y, smoothstep(WALK_FACTOR, 1.0, push))
+	# The turn begins and ends softly.
+	var wanted: float = signf(left) * minf(fastest, sqrt(2.0 * HEAVY_TWIST * absf(left)))
+	_twist = move_toward(_twist, wanted, HEAVY_TWIST * delta)
+	var step: float = _twist * delta
+	if absf(step) >= absf(left) and signf(step) == signf(left):
+		step = left
+		_twist = 0.0
+	visual.rotation.y += step
+	left -= step
+	var way: Vector3 = get_facing().rotated(Vector3.UP, left * 0.5) if absf(left) < 2.6 else get_facing()
+	var goal: Vector3 = way * push * speed * factor * smoothstep(-0.25, 0.85, cos(left))
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var is_braking: bool = goal.length_squared() < ground.length_squared() or goal.dot(ground) < 0.0
+	ground = ground.move_toward(goal, (HEAVY_BRAKE if is_braking else HEAVY_START) * delta)
+	velocity = Vector3(ground.x, velocity.y, ground.z)
+
+
+## The rules aim at once; the body gets there in the first ticks of the blow.
+func _turn_to_blow(delta: float) -> void:
+	if _aim_left <= 0.0:
+		return
+	_aim_left = maxf(_aim_left - delta / HEAVY_AIM, 0.0)
+	visual.rotation.y = ViewMath.facing_yaw(_direction) + _aim_yaw * smoothstep(0.0, 1.0, _aim_left)
 
 
 func _face(direction: Vector3) -> void:

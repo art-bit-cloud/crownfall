@@ -23,7 +23,7 @@ CLASS_FIGHTER_ABOUT,"Manoplas de ferro. Encosta no inimigo e não para: jab, dir
 CLASS_NINJA,Ninja
 CLASS_NINJA_ABOUT,"Duas katanas, uma em cada mão. Cortes curtos, alternados e muito rápidos."
 CLASS_REAPER,Ceifador
-CLASS_REAPER_ABOUT,Duas foices que giram em volta do corpo. Cortes largos que alcançam todo mundo.
+CLASS_REAPER_ABOUT,Uma foice maior do que ele. Cortes largos e pesados que alcançam todo mundo.
 CLASS_TITLE,Escolha a sua classe
 CLASS_SOON,em breve
 CLASS_NOT_READY,Indisponível: ainda está sendo criado
@@ -373,13 +373,13 @@ ITEM_SCYTHE_LEGENDARY_5,Pacto do Abismo
 ITEM_SCYTHE_LEGENDARY_5_STORY,O fogo nas frestas é a parte do acordo que falta pagar.
 CLASS_NECROMANCER,Necromante
 SKILL_TWIRL,Redemoinho
-SKILL_HARVEST,Tempestade de Foices
+SKILL_HARVEST,Tempestade da Foice
 GEAR_RUIN,Ruína dos Reis
 GEAR_RUIN_ABOUT,Espada colossal de duas mãos.
 GEAR_KATANA,Katanas Gêmeas
 GEAR_KATANA_ABOUT,Uma em cada mão.
-GEAR_SCYTHE,Foices do Abismo
-GEAR_SCYTHE_ABOUT,Uma em cada mão.
+GEAR_SCYTHE,Foice do Abismo
+GEAR_SCYTHE_ABOUT,Grande demais para uma mão. Ele arrasta com uma só.
 GEAR_FISTS,Manoplas do Leão
 GEAR_FISTS_ABOUT,Ferro da ponta dos dedos ao punho.
 GEAR_STAFF,Cajado do Sepulcro
@@ -538,3 +538,7 @@ SKILL_ABSENT,Passo Ausente
 SKILL_GATES,Portões Abertos
 SKILL_RETURN,Ida e Volta
 SKILL_SENTENCE,Sentença
+SKILL_VEIL,Rasga-Véu
+SKILL_HOOK,Gancho dos Mortos
+SKILL_SOULS,Colheita
+SKILL_POSSESSION,Possessão

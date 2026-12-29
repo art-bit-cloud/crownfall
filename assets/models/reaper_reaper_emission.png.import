@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cafrdwa2yju8c"
-path="res://.godot/imported/scythe_Crownfall_Foice_normal.png-6c420a86041936c416795a5a05ae6f98.ctex"
+uid="uid://drx4a746j42co"
+path="res://.godot/imported/reaper_reaper_emission.png-bbedfdf357ca0c33dd5c967b431332e3.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "eb152c212c5ce3fb896fc19e99d2a6c4"
+"md5": "dae82322e3738865de9567664f24e91a"
 }
 
 [deps]
 
-source_file="res://assets/gear/scythe_Crownfall_Foice_normal.png"
-dest_files=["res://.godot/imported/scythe_Crownfall_Foice_normal.png-6c420a86041936c416795a5a05ae6f98.ctex"]
+source_file="res://assets/models/reaper_reaper_emission.png"
+dest_files=["res://.godot/imported/reaper_reaper_emission.png-bbedfdf357ca0c33dd5c967b431332e3.ctex"]
 
 [params]
 

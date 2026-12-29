@@ -192,3 +192,22 @@ save("return", strokes([(arc(0.5, 0.42, 0.40, 185, 350, 0.55), 0.10, 0.9, 20), (
 save("sentence", over(strokes([([(0.5, 0.80), (0.5 + dx * 0.6, 0.80 + dy * 0.6), (0.5 + dx, 0.80 + dy)], 0.03, 0.8, 4) for dx, dy in ((-0.47, 0.0), (-0.38, 0.14), (-0.12, 0.18), (0.18, 0.18), (0.40, 0.13), (0.47, 0.0))]
                               + [([(x, 0.0), (x, 0.18), (x, 0.40)], 0.025, 0.7, 4) for x in (0.24, 0.40, 0.60, 0.76)], 14),
                       tone(shot(scene(ALGOZ, "skill_4", 24), (0.8, -1, -0.12), zoom=1.12, shift=(0, -0.04)), 1.15, 0.9)))
+
+# Ceifador. Rasga-Veu: the cut in the middle and the runner that already left it
+REAPER = "assets/models/reaper.glb"
+SCYTHE = "assets/gear/scythe.glb"
+past = tone(shot(scene(REAPER, "run", 17), (-1, 0.35, -0.05), roll=-6, zoom=1.25, shift=(-0.14, 0.0)), 1.15, 0.9)
+past[:, :, 3] *= np.clip((np.arange(SIZE) / SIZE - 0.34) * 3.4, 0, 1)
+save("veil", over(strokes([([(0.02, 0.92), (0.46, 0.52), (0.98, 0.06)], 0.07, 0.95, 16), ([(0.0, 0.52), (0.26, 0.48), (0.5, 0.52)], 0.04, 0.6, 6), ([(0.0, 0.70), (0.2, 0.67), (0.36, 0.70)], 0.04, 0.6, 6)], 21), past))
+
+# Gancho dos Mortos: the giant blade and the ground that it opens
+save("hook", over(strokes([([(0.10, 0.86), (0.36, 0.93), (0.66, 0.86)], 0.05, 0.8, 8), ([(0.66, 0.70), (0.44, 0.78), (0.16, 0.70)], 0.04, 0.7, 6), ([(0.28, 0.62), (0.14, 0.70), (0.28, 0.80)], 0.04, 0.9, 5)], 22),
+                  tone(shot(scene(SCYTHE), (-1, 0.0, 0.0), roll=-28, zoom=1.02), 1.0, 1.1)))
+
+# Colheita: the souls come to the blade from every side
+save("souls", over(strokes([([(x, y), (0.5 + (x - 0.5) * 0.55 + dx, 0.5 + (y - 0.5) * 0.55), (0.5, 0.46)], 0.07, 0.85, 12) for x, y, dx in ((0.04, 0.16, 0.10), (0.02, 0.62, 0.05), (0.26, 0.97, -0.10), (0.76, 0.96, -0.12), (0.98, 0.58, -0.05), (0.94, 0.12, 0.10))], 23),
+                   tone(shot(scene(SCYTHE), (-1, 0.0, 0.0), roll=40, zoom=1.25), 1.0, 1.1)))
+
+# Possessao: he rises out of the wound, with the blades around him
+save("possession", over(strokes([(arc(0.5, 0.5, 0.44, a, a + 62, 0.95), 0.06, 0.9, 10) for a in range(0, 360, 72)], 24),
+                        tone(shot(scene(REAPER, "skill_4", 66), (0.7, -1, -0.10), zoom=1.30), 1.15, 0.9)))

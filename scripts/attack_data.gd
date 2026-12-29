@@ -7,8 +7,8 @@ enum Shape { ARC, LEAP, LANE, SHOT, LASH }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
 ## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
-## NONE: only the picture below.
-enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE }
+## RAZOR and RAZOR_CROSS: the thin line of a katana, one or two that cross. NONE: only the picture below. REAP: the dark crescent of the great scythe. FELL: the same from the top to the floor, that breaks.
+enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL, RAZOR, RAZOR_CROSS }
 
 ## Where the picture of the class appears when the blow starts to count.
 enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }
@@ -75,6 +75,8 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_group("Ability")
 ## Whoever is hit stays dizzy for this long. The big ones shake it off sooner.
 @export var stun_ticks: int = 0
+## The body only loses its footing for that time, without the stars over the head.
+@export var is_starless: bool = false
 ## Centre of the blow, in metres ahead of the player.
 @export var ahead: float = 0.0
 ## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
@@ -107,9 +109,16 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 ## Whoever is held flies in an arc until the second blow: metres ahead and height of the top. Zero stays on the blade.
 @export var toss_reach: float = 0.0
 @export var toss_height: float = 0.0
+## Ticks that he takes to get there, when he stays unseen for longer than the way. Zero takes the whole time.
+@export var enters_in: int = 0
 @export_subgroup("")
 ## Light from the sky when the blow lands.
 @export var calls_thunder: bool = false
+## A script of the class Rite, that does the blow by itself from the first tick that counts. The hero does not strike.
+## It is a path because the rites know the hero, and the hero knows the classes with their attacks.
+@export_file("*.gd") var rite: String = ""
+## The rite starts in this tick of the attack instead, and strikes when startup_ticks have passed. Zero waits for the first tick that counts.
+@export var rite_from: int = 0
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

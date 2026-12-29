@@ -146,6 +146,49 @@ func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, le
 	_vfx.slash(where, direction, radius, arc_deg, left_to_right, heavy, color, power)
 
 
+## The wind behind a dash, while it moves.
+func gust(who: Node3D, direction: Vector3, seconds: float) -> void:
+	_vfx.gust(who, direction, seconds, Settings.effects_power, Settings.amount(22))
+
+
+## He leaves as smoke with violet fire in it.
+func haunt(who: Node3D, direction: Vector3, seconds: float, color: Color) -> void:
+	_vfx.gust(who, direction, seconds, Settings.effects_power * 0.2, 0, color)
+	_vfx.shadow_puff(who.global_position + Vector3.UP * 0.4, Settings.amount(18))
+	shadow_run(who, seconds)
+
+
+func shade(visual: CharacterVisual, color: Color, seconds: float, late: float = 0.0) -> void:
+	_vfx.shade(visual, color, seconds, Settings.effects_power, late)
+
+
+## The dark cut of the great scythe.
+func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, color: Color) -> void:
+	_vfx.reap(where, direction, radius, arc_deg, left_to_right, false, color, Settings.effects_power, Settings.amount(26 if arc_deg < 300.0 else 44))
+	if arc_deg >= 300.0:
+		_vfx.ring(ground(where), radius, color, 0.4, 1.1)
+		_vfx.shadow_puff(where, Settings.amount(10))
+		shook.emit(0.22)
+
+
+## The thin cut of a katana.
+func razor(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, lean: float, color: Color) -> void:
+	_vfx.razor(where, direction, radius, arc_deg, left_to_right, lean, color, Settings.effects_power)
+
+
+## The great scythe falls and its beak breaks the floor.
+func fell(where: Vector3, direction: Vector3, radius: float, color: Color) -> void:
+	_vfx.reap(where, direction, radius, 170.0, false, true, color, Settings.effects_power, Settings.amount(20))
+	var hole: Vector3 = ground(where + direction * radius * 0.62)
+	quake(hole, 1.7, &"brute_slam", color)
+	_burst(hole + Vector3.UP * 0.1, Vector3.UP - direction * 0.2, 22, Vfx.EMBER, 7.5, 50.0)
+	_vfx.shadow_puff(hole, Settings.amount(8))
+
+
+func cleave(where: Vector3, size: float, lean: float, color: Color) -> void:
+	_vfx.cleave(where, size, lean, color, Settings.effects_power)
+
+
 ## The air that a fist or a foot pushes.
 func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = Vfx.ICE) -> void:
 	_vfx.punch(where, direction, heavy, color)

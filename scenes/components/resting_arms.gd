@@ -1,19 +1,19 @@
 class_name RestingArms
 extends SkeletonModifier3D
-## The clips hold the arms away from the body. At rest they come down beside it, over whatever clip plays: closer to the trunk,
-## with the elbows a little bent and the fists turned in. In the pose with the sword up only the elbows open, to leave the plates of the
+## The clips at rest are the same for every set (art/library.py), and the thicker plates need more room. The arms leave the body as much
+## as the set asks, with the fists turned in. In the pose with the sword up only the elbows open, to leave the plates of the
 ## chest, and the fists stay on the handle. The blows stay as they were, and so do the clips.
 
 const CLIPS: Array[StringName] = [&"relax", &"walk_relax", &"stop_relax"]
 ## Degrees for each set, as near as its plates allow standing and walking (art/resting_arms.py measures it):
-## the arm to the trunk, the forearm to the trunk, the elbow, the fist inwards.
+## the arm to the trunk (below zero, away from it), the forearm to the trunk, the elbow, the fist inwards.
 const SETS: Dictionary[String, Vector4] = {
-	"set_eagle_female": Vector4(10.0, 4.0, 16.0, 20.0),
-	"set_steel_female": Vector4(12.0, 0.0, 18.0, 20.0),
-	"set_lava_female": Vector4(8.0, 0.0, 16.0, 20.0),
-	"set_eagle_male": Vector4(12.0, 0.0, 18.0, 20.0),
-	"set_steel_male": Vector4(7.0, 0.0, 20.0, 20.0),
-	"set_lava_male": Vector4(4.0, 0.0, 24.0, 20.0),
+	"set_eagle_female": Vector4(0.0, 0.0, 0.0, 20.0),
+	"set_steel_female": Vector4(-3.0, 0.0, 0.0, 10.0),
+	"set_lava_female": Vector4(-5.0, 0.0, 0.0, 10.0),
+	"set_eagle_male": Vector4(0.0, 0.0, 0.0, 10.0),
+	"set_steel_male": Vector4(-4.0, 0.0, 4.0, 10.0),
+	"set_lava_male": Vector4(-8.0, 3.0, 4.0, 10.0),
 }
 ## Degrees that the left and the right elbow open around the line from the shoulder to the fist (art/guard_elbows.py measures it).
 const GUARD: Dictionary[String, Vector2] = {
