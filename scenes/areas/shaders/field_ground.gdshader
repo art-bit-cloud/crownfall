@@ -16,6 +16,9 @@ uniform sampler2D path_a : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D path_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D slab_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D slab_b : filter_linear_mipmap_anisotropic, repeat_enable;
+// turns in a meter: the photos cover 1.3 m and 2.0 m
+const float MUD = 0.62;
+const float DIRT = 0.42;
 uniform vec4 area = vec4(-80.0, -94.0, 160.0, 160.0);
 uniform bool is_far = false;
 uniform float saturation = 0.85;
@@ -38,17 +41,22 @@ void fragment() {
 	vec4 a[5];
 	vec4 b[5];
 	a[0] = texture(leaves_a, p * 0.27); b[0] = texture(leaves_b, p * 0.27);
-	a[1] = texture(mud_a, p * 0.31); b[1] = texture(mud_b, p * 0.31);
+	// scans of real ground (Poly Haven) nearly at their own size; far from the lens two sizes of each hide that they repeat
+	float spread = is_far ? 1.0 : smoothstep(5.0, 14.0, length(VERTEX));
+	vec2 q = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * p;
+	a[1] = texture(mud_a, p * MUD); b[1] = texture(mud_b, p * MUD);
+	a[1] = mix(a[1], texture(mud_a, q * 0.23), spread * 0.6); b[1] = mix(b[1], texture(mud_b, q * 0.23), spread * 0.6);
 	// steep banks: earth projected from the sides
 	float steep = smoothstep(0.80, 0.55, up.y);
 	vec2 wall = abs(up.x) > abs(up.z) ? place.zy : place.xy;
-	vec2 dirt_uv = mix(p, wall, step(0.5, steep)) * 0.36;
+	vec2 dirt_uv = mix(p, wall, step(0.5, steep)) * DIRT;
 	a[2] = texture(dirt_a, dirt_uv); b[2] = texture(dirt_b, dirt_uv);
-	a[3] = texture(path_a, p * 0.30); b[3] = texture(path_b, p * 0.30);
-	a[4] = texture(slab_a, p * 0.40); b[4] = texture(slab_b, p * 0.40);
+	vec2 other = mix(q, wall, step(0.5, steep)) * 0.17 + 0.37;
+	a[2] = mix(a[2], texture(dirt_a, other), spread * 0.6); b[2] = mix(b[2], texture(dirt_b, other), spread * 0.6);
+	a[3] = texture(path_a, p * 0.38); b[3] = texture(path_b, p * 0.38);
+	a[4] = texture(slab_a, p * 0.42); b[4] = texture(slab_b, p * 0.42);
 	// brings all of them to a similar brightness
 	a[0].rgb = mix(a[0].rgb, vec3(0.13, 0.11, 0.08), 0.35) * 0.9;
-	a[1].rgb *= 1.35;
 	// old stone, not chalk: darker, with earth and a little moss in it
 	float aged = night_noise(p * 0.45 + 9.0) * 0.6 + night_noise(p * 2.1) * 0.4;
 	vec3 age = mix(vec3(0.62, 0.60, 0.54), vec3(0.54, 0.555, 0.49), smoothstep(0.35, 0.70, aged));
@@ -59,7 +67,7 @@ void fragment() {
 	w[0] = mask.a * bare * (1.0 - steep);
 	w[1] = (1.0 - mask.a) * smoothstep(0.35, 0.6, large) * bare * (1.0 - steep);
 	w[2] = (1.0 - mask.a) * smoothstep(0.65, 0.4, large) * bare + steep;
-	w[3] = mask.r;
+	w[3] = mask.r * 1.25;
 	w[4] = mask.g;
 	float top = 0.0;
 	for (int i = 0; i < 5; i++) {
@@ -77,17 +85,9 @@ void fragment() {
 	}
 	color /= total;
 	extra /= total;
-	// the same earth again, five times smaller and turned, where the lens is near
-	float near = is_far ? 0.0 : smoothstep(7.0, 1.2, length(VERTEX));
-	vec2 q = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * p;
-	vec4 fine_a = mix(texture(dirt_a, q * 1.55), texture(mud_a, q * 1.15 + 0.4), smoothstep(0.35, 0.65, night_noise(p * 2.3)));
-	vec4 fine_b = mix(texture(dirt_b, q * 1.55), texture(mud_b, q * 1.15 + 0.4), smoothstep(0.35, 0.65, night_noise(p * 2.3)));
-	vec4 grit_b = texture(dirt_b, q.yx * 4.7);
-	near *= clamp(1.0 - mask.g, 0.0, 1.0);
-	color.rgb = mix(color.rgb, color.rgb * clamp(fine_a.rgb / vec3(0.052, 0.043, 0.034), 0.35, 2.1), near * 0.75);
-	color.a = mix(color.a, color.a * 0.5 + fine_a.a * 0.5, near);
-	extra.xy += ((fine_b.xy - 0.5) * 1.1 + (grit_b.xy - 0.5) * 0.6) * near;
-	extra.zw = mix(extra.zw, extra.zw * 0.4 + fine_b.zw * 0.6, near);
+	// very near the grain of the earth goes on below the size of the photo
+	float near = is_far ? 0.0 : smoothstep(2.4, 0.7, length(VERTEX)) * clamp(1.0 - mask.g, 0.0, 1.0);
+	extra.xy += (texture(mud_b, q * 2.9).xy - 0.5) * 0.45 * near;
 	float grey = dot(color.rgb, vec3(0.30, 0.59, 0.11));
 	vec3 albedo = mix(vec3(grey), color.rgb, saturation) * tint;
 	albedo *= 0.70 + 0.55 * large;

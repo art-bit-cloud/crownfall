@@ -1,16 +1,18 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/masonry.gdshader" id="1_cfoux"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_arm.jpg" id="2_2j6sk"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_color.jpg" id="3_iysq5"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/masonry_normal.jpg" id="4_hnu67"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/masonry.gdshader" id="1_2j6sk"]
+[ext_resource type="Texture2D" path="res://assets/textures/field/rock_face_03_a.webp" id="2_iysq5"]
+[ext_resource type="Texture2D" path="res://assets/textures/field/rock_face_03_b.webp" id="3_hnu67"]
+[ext_resource type="Texture2D" path="res://assets/textures/field/rock_08_a.webp" id="4_5ondb"]
+[ext_resource type="Texture2D" path="res://assets/textures/field/rock_08_b.webp" id="5_0vbod"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_cfoux")
-shader_parameter/color_map = ExtResource("3_iysq5")
-shader_parameter/normal_map = ExtResource("4_hnu67")
-shader_parameter/arm_map = ExtResource("2_2j6sk")
+shader = ExtResource("1_2j6sk")
+shader_parameter/cracked_a = ExtResource("2_iysq5")
+shader_parameter/cracked_b = ExtResource("3_hnu67")
+shader_parameter/worn_a = ExtResource("4_5ondb")
+shader_parameter/worn_b = ExtResource("5_0vbod")
 shader_parameter/saturation = null
 shader_parameter/tint = null
 shader_parameter/relief = null

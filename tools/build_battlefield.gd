@@ -27,6 +27,9 @@ const MEANS: Dictionary[String, Vector4] = {
 	"cut_stone": Vector4(0.124, 0.105, 0.085, 0.51),
 	"rock_wall_08": Vector4(0.086, 0.073, 0.058, 0.81), "medieval_wood": Vector4(0.189, 0.153, 0.121, 0.55), "bark_willow_02": Vector4(0.246, 0.194, 0.152, 0.51), "mud_forest": Vector4(0.043, 0.022, 0.008, 0.53),
 }
+## Scans for this place alone (art/pack_field.py; Poly Haven, CC0).
+const SCAN_DIR: String = "res://assets/textures/field/"
+const SCANS: Dictionary[String, String] = {"mud": "brown_mud_02", "dirt": "rocks_ground_02", "path": "monastery_stone_floor", "slab": "stone_pathway_02"}
 const SWORDS: Array[String] = ["sword_balanced", "sword_broad", "sword_light"]
 
 var _field: Node3D
@@ -165,6 +168,9 @@ func _ground() -> void:
 	var picture: ImageTexture = _keep(ImageTexture.create_from_image(masks), "masks.res")
 	var material: ShaderMaterial = (load(MATERIALS + "ground.tres") as ShaderMaterial).duplicate()
 	material.shader = load("res://scenes/areas/shaders/field_ground.gdshader")
+	for layer: String in SCANS:
+		for half: String in ["a", "b"]:
+			material.set_shader_parameter("%s_%s" % [layer, half], load("%s%s_%s.webp" % [SCAN_DIR, SCANS[layer], half]))
 	material.set_shader_parameter("masks", picture)
 	material.set_shader_parameter("area", Vector4(-HALF, -HALF, HALF * 2.0, HALF * 2.0))
 	material.set_shader_parameter("tint", Vector3(0.80, 0.80, 0.84))
@@ -241,8 +247,9 @@ func _take_pieces() -> void:
 		sword.free()
 	var cut: ShaderMaterial = ShaderMaterial.new()
 	cut.shader = load("res://scenes/areas/shaders/masonry.gdshader")
-	for map: String in ["color", "normal", "arm"]:
-		cut.set_shader_parameter(map + "_map", load("res://assets/textures/map/masonry_%s.jpg" % map))
+	for half: String in ["a", "b"]:
+		cut.set_shader_parameter("cracked_" + half, load("%srock_face_03_%s.webp" % [SCAN_DIR, half]))
+		cut.set_shader_parameter("worn_" + half, load("%srock_08_%s.webp" % [SCAN_DIR, half]))
 	looks["masonry"] = _keep(cut, "masonry.tres")
 	# the ruins of the field are older and wetter than the smithy, and must not shine behind the hero
 	_old_stone = _keep(cut.duplicate(), "masonry_old.tres")

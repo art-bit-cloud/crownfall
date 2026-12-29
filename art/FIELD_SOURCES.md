@@ -1,0 +1,28 @@
+# Texturas do Poly Haven usadas na abertura
+
+Licença: CC0 (https://polyhaven.com/license). Baixadas com `art/fetch_field.py`.
+
+- rocks_ground_02, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_02/rocks_ground_02_col_4k.jpg (10.5 MB)
+- rocks_ground_02, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_02/rocks_ground_02_nor_gl_4k.jpg (17.2 MB)
+- rocks_ground_02, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_02/rocks_ground_02_arm_4k.jpg (4.2 MB)
+- rocks_ground_02, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_02/rocks_ground_02_height_4k.jpg (1.2 MB)
+- brown_mud_02, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_diff_4k.jpg (8.3 MB)
+- brown_mud_02, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_nor_gl_4k.jpg (12.0 MB)
+- brown_mud_02, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_arm_4k.jpg (3.8 MB)
+- brown_mud_02, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_disp_4k.jpg (1.8 MB)
+- monastery_stone_floor, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_diff_4k.jpg (11.5 MB)
+- monastery_stone_floor, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_nor_gl_4k.jpg (15.8 MB)
+- monastery_stone_floor, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_arm_4k.jpg (8.5 MB)
+- monastery_stone_floor, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_disp_4k.jpg (2.5 MB)
+- stone_pathway_02, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_pathway_02/stone_pathway_02_diff_4k.jpg (10.8 MB)
+- stone_pathway_02, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_pathway_02/stone_pathway_02_nor_gl_4k.jpg (15.0 MB)
+- stone_pathway_02, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_pathway_02/stone_pathway_02_arm_4k.jpg (10.2 MB)
+- stone_pathway_02, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_pathway_02/stone_pathway_02_disp_4k.jpg (2.9 MB)
+- rock_face_03, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_face_03/rock_face_03_diff_4k.jpg (15.3 MB)
+- rock_face_03, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_face_03/rock_face_03_nor_gl_4k.jpg (16.3 MB)
+- rock_face_03, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_face_03/rock_face_03_arm_4k.jpg (12.7 MB)
+- rock_face_03, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_face_03/rock_face_03_disp_4k.jpg (2.4 MB)
+- rock_08, diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_08/rock_08_diff_4k.jpg (9.9 MB)
+- rock_08, nor_gl: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_08/rock_08_nor_gl_4k.jpg (10.0 MB)
+- rock_08, arm: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_08/rock_08_arm_4k.jpg (2.8 MB)
+- rock_08, disp: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_08/rock_08_disp_4k.jpg (1.5 MB)
