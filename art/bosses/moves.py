@@ -145,12 +145,12 @@ def best_loop(move, a, b, shortest, longest, legs_only=True):
     return best
 
 
-def hold_weapon(rig, G, t, blade, wrist=34, share=.45, most=74, forward=(0, -1, 0)):
+def hold_weapon(rig, G, t, blade, wrist=34, share=.45, most=74, forward=(0, -1, 0), roll=None):
     """The hand closes on the handle and looks for the direction of the blade: first the wrist, then the handle inside the hand.
     blade: wanted directions, one for each frame. In the rest pose the blade is along `forward`."""
     n = len(G["fore_" + t])
     want = unit(np.broadcast_to(np.asarray(blade, float), (n, 3)))
-    base = G["fore_" + t]
+    base = G["fore_" + t] if roll is None else roll @ G["fore_" + t]
     nat = base @ np.asarray(forward, float)
     ang = np.degrees(np.arccos(np.clip((nat * want).sum(1), -1, 1)))
     full = between(nat, want)
@@ -184,3 +184,20 @@ def clear_arm(rig, G, hips, t, sign, wide, deep, low, high, bones=("arm", "fore"
     for b in names:
         G[b] = w @ G[b]
     return soft
+
+
+def forearm_roll(rig, G, t, blade, forward=(0, -1, 0), most=115, soft=11):
+    """The forearm turns around itself, as a real one does, so that the hand finds the direction of the blade without bending the wrist too much.
+    Turns the forearm by a half and gives the whole turn for the hand."""
+    f = "fore_" + t; n = len(G[f]); want = unit(np.broadcast_to(np.asarray(blade, float), (n, 3)))
+    axis = unit(G[f] @ (rig.head["hand_" + t] - rig.head[f])); nat = G[f] @ np.asarray(forward, float)
+    flat = lambda v: v - axis * (v * axis).sum(1, keepdims=True)
+    a, b = flat(nat), flat(want); size = np.linalg.norm(b, axis=1)
+    ang = np.arctan2((np.cross(a, b) * axis).sum(1), (a * b).sum(1))
+    # where the blade goes along the arm the roll means nothing: the neighbours decide
+    w = smooth(size, .15, .5) + 1e-3; k = np.hanning(soft + 2)[1:-1]
+    c = np.convolve(np.pad(np.exp(1j * ang) * w, soft // 2, mode="edge"), k, "valid")
+    ang = np.degrees(np.unwrap(np.angle(c))); ang = np.clip(ang - 360 * np.round(ang[0] / 360), -most, most)
+    G_roll = np.stack([turn(x, d) for x, d in zip(axis, ang * .5)])
+    G[f] = G_roll @ G[f]
+    return G_roll, ang
