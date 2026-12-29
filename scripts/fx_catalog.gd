@@ -100,6 +100,20 @@ const SHEETS: Dictionary[StringName, Dictionary] = {
 		&"debuff": [0.91, false, true, 1.7],
 		&"death": [1.15, false, false, 2.5],
 	},
+	&"vharog": {
+		&"agulha": [0.32, false, true, 3.2],
+		&"investida": [0.48, false, true, 4.1],
+		&"aparar": [0.36, false, false, 1.65],
+		&"poca": [1.6, true, true, 3.6],
+		&"ruptura": [1.12, false, false, 5.6],
+		&"papo": [1.2, true, false, 1.4],
+		&"salto": [0.84, false, true, 7.2],
+		&"lingua": [0.43, false, false, 1.4],
+		&"jato": [0.78, false, true, 6.2],
+		&"maca": [0.66, false, true, 5.8],
+		&"mare": [2.4, true, true, 8.0],
+		&"passo": [0.43, false, true, 1.1],
+	},
 }
 
 

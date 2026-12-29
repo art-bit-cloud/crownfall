@@ -65,6 +65,9 @@ func _ready() -> void:
 	if BossLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/boss_lab.tscn")
 		return
+	if VharogLab.is_wanted():
+		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/vharog_lab.tscn")
+		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
 	HitStop.clear()

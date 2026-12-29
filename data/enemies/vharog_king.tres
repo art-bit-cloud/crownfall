@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/boss.tres" id="3"]
+[ext_resource type="Resource" path="res://data/impact/vharog_king.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/vharog_leap.tres" id="10"]
+[ext_resource type="Resource" path="res://data/attacks/vharog_lash.tres" id="11"]
+[ext_resource type="Resource" path="res://data/attacks/vharog_spew.tres" id="12"]
+[ext_resource type="Resource" path="res://data/attacks/vharog_wrath.tres" id="13"]
+
+[resource]
+script = ExtResource("1")
+max_health = 40000
+speed = 1.15
+preferred_range = 3.0
+xp = 250
+stagger = 2
+is_limp = false
+height = 3.3
+mass = 7.0
+impact = ExtResource("4")
+attacks = Array[ExtResource("2")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13")])
+drops = ExtResource("3")
+sound_windup = &"king_windup"
+sound_swing = &"king_swing"
+sound_slam = &"king_slam"
+sound_hurt = &"king_hurt"
+sound_death = &"king_death"
+is_armored = false
