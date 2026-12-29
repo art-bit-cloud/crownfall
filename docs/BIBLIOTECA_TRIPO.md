@@ -37,3 +37,7 @@ A ferramenta não mostra a cobrança. Pelos preços públicos, 1 esqueleto e 4 m
 Refazer: `make_models.py hero`, `guard_ahead.py`, `sword_stance.py` e `graft.py` com `attack_1,attack_2,attack_3,spin,skill_2,skill_3_heavy,skill_4` por cima do `hero.glb` anterior. A guarda aprovada não muda.
 
 Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, constantes HEAVY_*) e a ligação entre poses (`scenes/components/pose_bridge.gd`).
+
+## Zumbi, Minotauro e esqueletos (29/12/2026)
+
+Modelos: `zombie_v1.glb` e `beastman_v1.glb` em `art/tripo/`. Movimentos: `gore_moves.glb` (0-215 chifrada, 228-345 revés, 360-460 dois punhos, sem uso), `minotaur_moves.glb` (tomada 1, 365-460 pisão) e `bones_moves.glb` (tomada 0, 258-356 rolamento). A corrida do Minotauro é a do Algoz e o soco é `box_01`, os dois já pagos. Golpes montados em `art/pack.py`; depois de refazer o modelo, rodar `art/paths.py`, que grava nos `.tres` o quanto cada golpe anda.

@@ -432,8 +432,19 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 | Campo | Valor |
 |---|---|
 | Vida / velocidade | 460 / 4,0 m/s |
-| Pancada | Alcance 1,8 m, começa a até 2,0 m do jogador; aviso 36, ativo 7, recuperação 40 ticks; dano 95 |
+| Ataques | Machadada 88, varrida 68, estocada 72, giro 80, salto com pancada 100; aviso de 34 a 52 ticks |
+| Defesa | Depois de 2 golpes comuns, 45% de chance de erguer a guarda por 48 ticks; quem bate nela leva o contra-ataque (76). 40% de chance de rolar para fora de habilidade. Pune golpe errado |
 | Reação | Interrompida por golpe comum só nos primeiros 40% do aviso; depois, só por habilidade; arremessada na morte |
+
+### Zumbi (comum, corpo a corpo; só na versão de teste, ainda fora da caçada)
+
+Pedido do usuário em 29/12/2026. Vida 760, 2,1 m/s, lento e não rola. Garra, pancada, bote com mordida, vômito e agarrão. **Mordida em dupla:** um agarra e chama o parceiro, que morde pela frente (260); sozinho, morde ele mesmo (130). Preso, o jogador não faz nada: a defesa é manter distância. Depois da mordida os dois descansam 110 ticks, e o bando espera 480 para agarrar de novo. Regras em `scenes/enemies/grapple.gd`.
+
+### Minotauro (comum pesado; só na versão de teste, ainda fora da caçada)
+
+Pedido do usuário em 29/12/2026. Vida 980, 4,4 m/s, rola (30%). Soco 90, revés 115, chifrada 150, pisão 130 em volta de 2,9 m, investida com os chifres 160 em linha de 7 m.
+
+Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e quem decide é `scenes/enemies/enemy_wits.gd`. Filme: `tools/beast_film.gd`.
 
 ### Lança-Brasa (comum, à distância)
 
