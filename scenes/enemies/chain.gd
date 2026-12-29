@@ -46,7 +46,8 @@ func _ready() -> void:
 	_links.instance_count = LINKS
 	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	drawn.multimesh = _links
-	drawn.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	# the field is more than two kilometres away from the kingdom
+	drawn.custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
 	add_child(drawn)
 	global_transform = Transform3D.IDENTITY
 	_length = rest_length
@@ -151,6 +152,13 @@ func _move(hand: Vector3, target: Vector3, grip: float, delta: float) -> void:
 				_now[i] -= fix * 0.5
 			_now[i].y = maxf(_now[i].y, floor_height)
 	_now[0] = hand
+
+
+## The enemy was put in another place: the chain goes along as it lies.
+func carry(by: Vector3) -> void:
+	for i: int in _now.size():
+		_now[i] += by
+		_before[i] += by
 
 
 ## Rings at the same distance along the rope, each one a quarter of a turn from the last.

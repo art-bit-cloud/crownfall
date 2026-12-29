@@ -29,8 +29,8 @@ const TITLE_END: float = 27.7
 const HOME: float = 25.5
 const END: float = 28.9
 ## Where he begins to walk, in the dark of the passage, and metres in a second.
-const DEEP: float = 9.5
-const PACE: float = 2.4
+const DEEP: float = 10.0
+const PACE: float = 2.22
 const BARS_HIGH: float = 4.3
 ## How strong the guard is here, beside the one of the hunts: the hero has only just begun.
 const HEALTH: float = 0.42
@@ -75,6 +75,7 @@ var _block: CollisionShape3D = CollisionShape3D.new()
 var _fires: Array[OmniLight3D] = []
 var _crows: Array[Crow] = []
 var _eye: Camera3D = Camera3D.new()
+var _lamp: SpotLight3D = SpotLight3D.new()
 var _before: float = -0.001
 var _is_leaving: bool = false
 var _hint_time: float = 0.0
@@ -111,6 +112,15 @@ func _ready() -> void:
 	_eye.far = Main.FIELD_SIGHT
 	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_eye)
+	# on the hero when he answers, because the sun is behind him
+	_lamp.light_color = Color(0.80, 0.88, 1.0)
+	_lamp.light_energy = 0.0
+	_lamp.spot_range = 9.0
+	_lamp.spot_angle = 34.0
+	_lamp.light_specular = 1.4
+	add_child(_lamp)
+	var from: Vector3 = Vector3(-3.4, 2.6, 43.6)
+	_lamp.global_transform = Transform3D(Basis.IDENTITY, _castle.to_global(from)).looking_at(_castle.to_global(Vector3(0.0, 0.8, HERO_AT)))
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -195,6 +205,7 @@ func _process(delta: float) -> void:
 	_run_world()
 	_shaken = move_toward(_shaken, 0.0, delta * 0.9)
 	_see(clock)
+	_lamp.light_energy = 2.6 * smoothstep(DRAW - 0.4, DRAW, clock) * (1.0 - smoothstep(HOME + 0.8, END - 0.3, clock))
 	_layer.black = maxf(1.0 - clock / 0.9, 0.0) if not _is_leaving else _layer.black
 	_layer.title_shown = smoothstep(TITLE, TITLE + 0.7, clock) * (1.0 - smoothstep(TITLE_END - 0.7, TITLE_END, clock))
 	_layer.title_age = maxf(clock - TITLE, 0.0)
@@ -241,10 +252,13 @@ func _run_world() -> void:
 		guard.process_mode = Node.PROCESS_MODE_INHERIT
 		guard.reset_physics_interpolation()
 		guard.set_physics_process(false)
-		guard.visual.position.y = 0.0
-		guard.visual.roam(&"walk", PACE / Chainer.CLIP_WALK, 0.0)
+		(guard as Chainer).stand_ready()
+		_carry_chains(Vector3.ZERO)
 	if _passed(PULLS):
+		var from: Vector3 = guard.global_position
 		guard.global_position = _ground(GUARD.x, GUARD.z) + Vector3.UP * 0.05
+		# his clip begins two metres behind the place where it ends
+		_carry_chains(guard.global_position - from - _castle.global_basis.z * 1.9)
 		guard.reset_physics_interpolation()
 		guard.set_physics_process(true)
 		(guard as Chainer).arrive()
@@ -265,11 +279,16 @@ func _run_world() -> void:
 		_find_home()
 
 
+func _carry_chains(by: Vector3) -> void:
+	for chain: EnemyChain in guard.find_children("*", "EnemyChain", false, false):
+		chain.carry(by)
+
+
 ## 0 is the clear day, 1 the sky that closed.
 func _shade(amount: float) -> void:
 	_sun.light_energy = _sun_energy * lerpf(1.0, 0.36, amount)
 	for fire: OmniLight3D in _fires:
-		fire.light_energy = lerpf(1.6, 3.2, amount)
+		fire.light_energy = lerpf(1.6, 4.2, amount)
 	_air.background_energy_multiplier = _air_was[&"background_energy_multiplier"] * lerpf(1.0, 0.38, amount)
 	_air.ambient_light_energy = _air_was[&"ambient_light_energy"] * lerpf(1.0, 0.95, amount)
 	_air.fog_light_energy = _air_was[&"fog_light_energy"] * lerpf(1.0, 0.5, amount)
@@ -390,6 +409,7 @@ func finish() -> void:
 		_player.set_armed(true)
 	for crow: Crow in _crows:
 		crow.leave()
+	_lamp.light_energy = 0.0
 	_shade(1.0)
 	_turn_doors(1.0)
 	_bars.position.y = 0.0

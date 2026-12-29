@@ -85,6 +85,14 @@ func whirl_way(tick: int) -> Vector3:
 	return get_facing().rotated(Vector3.UP, TAU * float(tick) / WHIRL_TURN - 1.2)
 
 
+## For whoever stages the arrival: he is out of the ground and walks where he is put.
+func stand_ready() -> void:
+	is_arriving = true
+	_change_state(State.ROAR)
+	visual.position.y = 0.0
+	visual.roam(&"walk", 1.0, 0.0)
+
+
 ## Walks in dragging the chains, pulls them, and roars. For whoever stages the arrival: the clip starts behind and ends where the enemy is.
 func arrive() -> void:
 	is_arriving = true
