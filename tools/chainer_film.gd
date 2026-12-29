@@ -2,7 +2,7 @@ extends Node
 ## The Capataz das Correntes, movement by movement, in the real place with the real rules.
 ## Usage: godot --path . --fixed-fps 60 --resolution 960x540 -s res://tools/play.gd -- chainer_film <act,act|all> [every=N out=folder] [side=radians] [eye=metres]
 ## With --write-movie build/capataz/film.avi it becomes a film.
-## Acts: arrive walk combo hook guard step roar whirl death
+## Acts: arrive walk lash combo hook guard step roar whirl death
 
 const ACTS: PackedStringArray = ["arrive", "walk", "combo", "hook", "guard", "step", "roar", "whirl", "death"]
 
@@ -115,6 +115,14 @@ func _combo() -> void:
 	_place(2.8)
 	_blow("lash", 2)
 	await _until_done()
+
+
+func _lash() -> void:
+	_place(2.8)
+	await _wait(40)
+	_blow("lash", 0)
+	await _until_done()
+	await _wait(50)
 
 
 func _hook() -> void:

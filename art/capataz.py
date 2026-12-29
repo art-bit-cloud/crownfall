@@ -15,7 +15,7 @@ import moves  # noqa: E402
 from mesh import smooth  # noqa: E402
 from moves import Move, best_loop, clear_arm, dress, ground, limb_rest, read  # noqa: E402
 from preset import Preset  # noqa: E402
-from rig import Rig, cloth, mix, turn  # noqa: E402
+from rig import Rig, between, cloth, mix, turn  # noqa: E402
 from take import Take  # noqa: E402
 
 AROUND = np.diag([-1.0, -1, 1])
@@ -61,6 +61,26 @@ def rows(*legs):
     return np.concatenate(at)
 
 
+def flowing(*legs):
+    """The same legs without corners: the speed changes little by little between one stretch and the next."""
+    x = np.cumsum([0] + [n for _, _, n in legs]).astype(float); y = np.array([legs[0][0]] + [b for _, b, _ in legs], float)
+    h = np.diff(x); d = np.diff(y) / h; m = np.zeros(len(x))
+    for i in range(1, len(x) - 1):
+        if d[i - 1] * d[i] > 0:
+            a, b = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (a + b) / (a / d[i - 1] + b / d[i])
+    m[0], m[-1] = d[0], d[-1] * .4
+    t = np.arange(int(x[-1]) + 1.0); i = np.clip(np.searchsorted(x, t, "right") - 1, 0, len(h) - 1); u = (t - x[i]) / h[i]
+    return (1 + 2 * u) * (1 - u) ** 2 * y[i] + u * (1 - u) ** 2 * h[i] * m[i] + u * u * (3 - 2 * u) * y[i + 1] + u * u * (u - 1) * h[i] * m[i + 1]
+
+
+# ticks that each part comes after the one that carries it: the hips pull, the trunk goes behind and the hand is the last
+LATE = {"hips": -3.0, "spine": 1.0, "spine2": 1.0, "chest": 1.2, "neck": .5, "head": 0, "clav_l": .6, "clav_r": .6, "arm_l": 1.4, "arm_r": 1.4, "fore_l": 1.6, "fore_r": 1.6, "hand_l": 2.0, "hand_r": 2.0}
+UP = {"spine": "hips", "spine2": "spine", "chest": "spine2", "neck": "chest", "head": "neck"}
+for _s in "lr":
+    UP.update({"clav_" + _s: "chest", "arm_" + _s: "clav_" + _s, "fore_" + _s: "arm_" + _s, "hand_" + _s: "fore_" + _s})
+
+
 class Maker:
     def __init__(self, body, chains, size):
         self.rig, self.size = body, size
@@ -85,8 +105,8 @@ class Maker:
 
     # --- shaping -------------------------------------------------------------
 
-    def play(self, name, yaw, *legs, walk=0.0, mirror=False):
-        m = self.src[name].time(rows(*legs))
+    def play(self, name, yaw, *legs, walk=0.0, mirror=False, corners=True):
+        m = self.src[name].time((rows if corners else flowing)(*legs))
         if mirror:
             m = m.mirror()
         m = m.yaw(yaw)
@@ -124,6 +144,43 @@ class Maker:
             out[b] = np.stack([turn(s, a * share) for s, a in zip(side, d)]) @ out[b]
         return Move(out, m.hips)
 
+    def reach(self, m, side, much):
+        """Opens the elbow: 0 stays, 1 is a straight arm."""
+        out = dict(m.turns); a, f, h = (x + side for x in ("arm_", "fore_", "hand_"))
+        out[f] = mix(m.turns[f], m.turns[a], much); out[h] = out[f] @ np.swapaxes(m.turns[f], 1, 2) @ m.turns[h]
+        return Move(out, m.hips)
+
+    def lift(self, m, side, degrees):
+        """Raises the whole arm away from the body."""
+        w = turn((0, 1, 0), np.asarray(degrees, float) * (1 if side == "r" else -1)); out = dict(m.turns); own = m.turns["chest"]
+        for b in ("arm_", "fore_", "hand_"):
+            out[b + side] = own @ w @ np.swapaxes(own, 1, 2) @ m.turns[b + side]
+        return Move(out, m.hips)
+
+    def late(self, m, much=1.0):
+        """Each part repeats what the one that carries it did, a little later. The legs stay on the floor by themselves (plant)."""
+        t = np.arange(len(m)); out = dict(m.turns)
+        for b in LATE:
+            up = UP.get(b); own = np.swapaxes(m.turns[up], 1, 2) @ m.turns[b] if up else m.turns[b]
+            own = Move({b: own}, m.hips).time(t - LATE[b] * much).turns[b]
+            out[b] = out[up] @ own if up else own
+        return Move(out, m.hips)
+
+    def plant(self, G, hips, G0, hips0):
+        """The feet stay where they were in the first movement: hips that travel and turn bend the knees."""
+        r = self.rig; P0, P = r.solve(dict(G0), hips0), r.solve(dict(G), hips); unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+        for s in "lr":
+            L, S, F = "leg_" + s, "shin_" + s, "foot_" + s
+            a, b = (np.linalg.norm(r.head[y] - r.head[x]) for x, y in ((L, S), (S, F)))
+            top, goal = P[L], P0[F]; way = goal - top; far = np.linalg.norm(way, axis=1, keepdims=True)
+            u = way / far; far = np.clip(far, abs(a - b) + .02, (a + b) * .996)
+            line = unit(P0[F] - P0[L]); pole = P0[S] - P0[L]; pole = pole - line * (pole * line).sum(1, keepdims=True)
+            pole = pole + G0["hips"] @ np.array([0, -.03, 0]); pole = unit(pole - u * (pole * u).sum(1, keepdims=True))
+            c = np.clip((a * a + far ** 2 - b * b) / (2 * a * far), -1, 1); knee = top + u * a * c + pole * a * np.sqrt(1 - c * c)
+            foot = top + u * far
+            G[L] = between(P0[S] - P0[L], knee - top) @ G0[L]; G[S] = between(P0[F] - P0[S], foot - knee) @ G0[S]
+        return G
+
     def watch(self, m, much, chin=8):
         """The eyes stay on the enemy: the head turns back towards ahead, as far as the neck allows."""
         ahead = turn((1, 0, 0), chin); chest = m.turns["chest"]
@@ -133,12 +190,19 @@ class Maker:
         out = dict(m.turns); out["head"] = chest @ mix(np.eye(3), local, np.minimum(1, 58 / np.maximum(ang, 1)))
         return Move(out, m.hips)
 
-    def finish(self, name, m, loop=False, go=None, soft=9, floor=None, fist=None, eyes=.6):
-        r = self.rig; n = len(m)
+    def finish(self, name, m, loop=False, go=None, soft=9, floor=None, fist=None, eyes=.6, weight=None, flow=0.0):
+        r = self.rig; n = len(m); first = m
+        if flow:
+            m = self.late(m, flow)
         m = self.watch(m, eyes)
         turns = dict(m.turns); turns["waist"] = turns["spine2"]; turns["spine"] = turns["chest"]
         G, hips = dress(r, Move(turns, m.hips), self.align["moves_1"], self.leg, self.soles)
         hips = hips + [r.head["hips"][0], r.head["hips"][1], 0]
+        if flow or weight is not None:
+            before, stood = dress(r, first, self.align["moves_1"], self.leg, self.soles)
+            before = {k: v for k, v in before.items() if k in r.names}
+            stood = stood + [r.head["hips"][0], r.head["hips"][1], 0]
+            G = self.plant(G, hips + (0 if weight is None else weight), before, stood); hips = hips + (0 if weight is None else weight)
         # the wrist never bends more than a wrist does
         for s in "lr":
             local = np.swapaxes(G["fore_" + s], 1, 2) @ G["hand_" + s]
@@ -146,6 +210,8 @@ class Maker:
             G["hand_" + s] = G["fore_" + s] @ mix(np.eye(3), local, np.minimum(1, 28 / np.maximum(ang, 1)) * .8)
         hips = ground(r, G, hips, self.soles + (floor or []), soft)
         k = self.size
+        if os.environ.get("MEASURE"):
+            self.measure(name, G, r.solve(dict(G), hips))
         wide = [max(clear_arm(r, G, hips, s, w, .30 * k, .24 * k, -.25 * k, .12 * k).max(), clear_arm(r, G, hips, s, w, .37 * k, .29 * k, -.60 * k, -.16 * k).max()) for s, w in (("r", -1), ("l", 1))]
         for s, w in (("r", -1), ("l", 1)):
             a, b = (fist or FIST)[s]
@@ -164,6 +230,19 @@ class Maker:
         reach = -P["hand_r"][:, 1]
         print("CLIP %-10s %4d ticks  arms opened %s  speed %s  right hand furthest ahead %.2f m at %d" % (name, n - 1, np.round(wide), speed, reach.max(), reach.argmax()))
 
+    def measure(self, name, G, P):
+        """How much each part turns and moves, and when it is fastest: hips, chest and hand have to come one after the other."""
+        def heading(b):
+            return np.degrees(np.unwrap(np.arctan2(G[b][:, 0, 1], -G[b][:, 1, 1]) * -1))
+        hip, chest = heading("hips"), heading("spine")
+        hand = np.linalg.norm(np.diff(P["hand_r"] - P["hips"], axis=0), axis=1) * 60
+        a, b = np.abs(np.diff(hip)) * 60, np.abs(np.diff(chest)) * 60
+        way = P["hips"][:, :2] - P["hips"][0, :2]
+        jerk = np.abs(np.diff(hand, 2)).max()
+        still = max((len(x) for x in "".join("x" if h < .25 else " " for h in hand).split()), default=0)
+        print("INFO measure %-9s hips %3d deg fastest %3d | chest %3d deg fastest %3d | hand %4.1f m/s fastest %3d | hips go %.2f m, down %.2f | jump %.1f | hand still for %d ticks" % (
+            name, np.ptp(hip), a.argmax(), np.ptp(chest), b.argmax(), hand.max(), hand.argmax(), np.ptp(way, axis=0).max(), np.ptp(P["hips"][:, 2]), jerk, still))
+
     # --- clips ---------------------------------------------------------------
 
     def idle(self):
@@ -173,10 +252,12 @@ class Maker:
         m, _ = s.cut(a, a + n + 18).circle(18)
         m = m.time(np.linspace(0, len(m) - 1, 121)); m.hips = m.hips - [m.hips[0, 0], m.hips[0, 1], 0]
         t = np.arange(121) / 120 * 2 * np.pi
-        m = self.bow(m, 13 + 2.2 * np.sin(t)); m.hips[:, 2] += .012 * np.cos(t)
+        m = self.bow(m, 13 + 3.6 * np.sin(t))
         self.still = m
         print("idle", a, n, round(far, 2))
-        self.finish("idle", m, True)
+        # the weight goes from one leg to the other, the shoulders answer late
+        m = self.coil(m, 5.5 * np.sin(t - .9) + 5.5 * np.sin(.9), hips=.3)
+        self.finish("idle", m, True, weight=np.stack([.055 * np.sin(t), .02 * np.sin(2 * t), -.028 + .028 * np.cos(2 * t)], 1))
 
     def step(self):
         """One stride of the walk that drags, bent ahead, the right arm behind with the weight of the chain."""
@@ -204,10 +285,19 @@ class Maker:
         self.finish("walk", m, True, go)
 
     def lash(self):
-        m = self.play("moves_2", 0, (112, 144, 26), (144, 150, 9), (150, 178, 9), (178, 204, 16), (204, 236, 34), walk=.8)
+        """The weight goes back over the right leg, falls on the left one and the chain comes after everything."""
+        m = self.play("moves_2", 0, (112, 142, 24), (142, 150, 9), (150, 178, 10), (178, 208, 20), (208, 236, 31), walk=.8, corners=False)
         n = len(m)
-        m = self.coil(m, self.keys(n, (0, 0), (24, -46), (35, -52), (45, -38), (60, -72), (84, 0)))
-        self.finish("lash", self.home(m, 12, 30), soft=5)
+        m = self.coil(m, self.keys(n, (0, 0), (27, -44), (34, -50), (47, -8), (60, -46), (70, -40), (93, 0)), hips=0)
+        pull = self.keys(n, (0, 0), (20, -20), (27, -23), (39, 14), (52, 10), (86, 0))
+        m.turns["hips"] = turn((0, 0, 1), pull) @ m.turns["hips"]
+        m = self.reach(m, "r", self.keys(n, (0, 0), (25, .75), (35, .85), (50, .8), (66, .35), (88, 0)))
+        m = self.lift(m, "r", self.keys(n, (0, 0), (26, 34), (32, 34), (46, 0)))
+        m = self.reach(m, "l", self.keys(n, (0, 0), (25, .2), (44, .6), (60, .4), (88, 0)))
+        m = self.bow(m, self.keys(n, (0, 0), (25, -9), (31, -8), (45, 24), (58, 20), (92, 0)))
+        m = self.home(m, 10, 34)
+        ahead, side, down = (self.keys(n, *k) for k in (((0, 0), (25, .13), (30, .13), (43, -.30), (58, -.24), (90, 0)), ((0, 0), (25, -.09), (43, .07), (88, 0)), ((0, 0), (22, -.07), (31, -.04), (44, -.26), (62, -.17), (92, 0))))
+        self.finish("lash", m, soft=5, weight=np.stack([side, ahead, down], 1), flow=1.0)
 
     def back(self):
         m = self.play("moves_2", 0, (300, 334, 22), (334, 340, 5), (340, 362, 8), (362, 380, 14), (380, 430, 36), walk=.8)
