@@ -204,6 +204,16 @@ def with_arms(stance, arms):
     return Stance(stance.hips, stance.chest, stance.head, limbs, stance.base, stance.feet)
 
 
+def in_place(take, first, last):
+    """The same take with the hips always over the same spot between two frames: for a dash, that the code of the game carries."""
+    from copy import copy
+    found = copy(take)
+    start = take.places["hips"][first]
+    gone = [take.places["hips"][min(max(f, first), last)] - start for f in range(len(take.places["hips"]))]
+    found.places = {n: [p - Vector((g.x, g.y, 0)) for p, g in zip(row, gone)] for n, row in take.places.items()}
+    return found
+
+
 def knees_of(take, first, last):
     """How far the knees look to the outside, measured where they are bent."""
     found = {}

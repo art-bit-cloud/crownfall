@@ -314,6 +314,21 @@ func _boxer() -> void:
 			await _go(40)
 			await _dummies(2.2, 1)
 			await _go(20)
+	_label.text = title + "  correr, esquiva e combo"
+	_beside = Vector3(0.8, 0.8, 4.6)
+	_shift = 0.0
+	await _dummies(30.0, 1)
+	for repeat: int in 2:
+		_hero.global_position = START - Vector3(7.0, 0.0, 0.0)
+		_hero.reset_physics_interpolation()
+		await _go(30)
+		await _go(28, -90.0, 1.0)
+		await _tap(&"dodge")
+		await _go(34, -90.0, 1.0)
+		for blow: int in 2:
+			await _tap(&"attack")
+			await _go(26)
+		await _go(45)
 	_beside = Vector3.ZERO
 	_label.text = title + "  no jogo"
 	await _screen(true)

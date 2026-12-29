@@ -619,14 +619,46 @@ def dodge(mm, mover, arm, body, guard):
 FLAT = {"spine": STILL, "head": STILL}
 
 
+def apart_hands(body, wrist, back):
+    """The hands become a mesh of their own, that the game hides under the gloves. back: metres of the forearm that go with them."""
+    import bmesh
+    axis = Vector((abs(wrist[0].x), wrist[0].y, wrist[0].z)), Vector((abs(wrist[1].x), wrist[1].y, wrist[1].z))
+    way = (axis[1] - axis[0]).normalized()
+    before = set(bpy.data.objects)
+    groups = {g.index for g in body.vertex_groups if g.name[:5] in ("hand_", "grip_", "fore_")}
+    mesh = bmesh.new()
+    mesh.from_mesh(body.data)
+    held = mesh.verts.layers.deform.verify()
+    beyond = {v.index for v in mesh.verts if sum(w for g, w in v[held].items() if g in groups) > 0.6
+              and (Vector((abs(v.co.x), v.co.y, v.co.z)) - axis[0]).dot(way) > -back}
+    for face in mesh.faces:
+        face.select = all(v.index in beyond for v in face.verts)
+    mesh.select_flush(True)
+    mesh.to_mesh(body.data)
+    mesh.free()
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    hands = next(o for o in bpy.data.objects if o not in before)
+    hands.name = hands.data.name = "Hands"
+    print("INFO hands: %d faces" % len(hands.data.polygons))
+
+
 def fighter(mm):
     """Fights with the left side ahead: jab, straight, hook, thrust kick and the punch on the ground."""
     mover, arm, body = build(mm, "fighter")
-    ready = ((0.0, 0.0, 0.075), (0.014, 0.016), (-4, 0, -16, -10, 0, -8), (6, 0, 4, 4), {"r": (0.190, -0.215, -36, 22), "l": (-0.180, 0.150, 6, 10)})
-    relaxed = motion.RELAXED
+    joints = {key: Vector(at) * BODIES["fighter"]["height"] / 2.0 for key, at in BODIES["fighter"]["joints"].items()}
+    apart_hands(body, (joints["wrist"], joints["knuckle"]), 0.05)
+    ready = ((0.0, 0.02, 0.130), (0.012, 0.012), (-14, 0, -14, -24, 0, -12), (2, 0, 2, 4), {"r": (0.285, -0.200, -34, 20), "l": (-0.270, 0.210, 10, 16)})
+    relaxed = ((0.0, 0.0, 0.040), (0.008, 0.004), (0, 0, 0, -5, 0, 0), (-1, 0, 2, 9), {"r": (0.215, -0.050, -20, 12), "l": (-0.215, 0.040, 18, 12)})
     takes = {name: library.fit(take, mover) for name, take in library.read("boxing", BODIES["algoz"]["height"]).items()}
-    # the guard of the library, with the fists under the chin and the elbows resting on the ribs
+    # the guard of the library, opened and lowered: the fists in front of the chest, the elbows away from the ribs, the shoulders wide
     guard = library.arms_of(library.moment(takes["box_03"], 140))
+    lower = lambda v, x, y, z: (v[0] + x, v[1] + y, v[2] + z)
+    guard = {**guard, "arm_r": lower(guard["arm_r"], -4, -14, 0), "arm_l": lower(guard["arm_l"], -14, 14, 0), "fore_r": lower(guard["fore_r"], 20, 0, 0), "fore_l": lower(guard["fore_l"], 12, 0, 0)}
     loose = {"arm_r": (-4, -14, 8), "fore_r": (22, 0, 0), "hand_r": STILL, "arm_l": (-4, 14, -8), "fore_l": (22, 0, 0), "hand_l": STILL}
 
     def bob(t):
@@ -637,11 +669,11 @@ def fighter(mm):
     change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 10: {**raised, "spine": (6, 0, 0), "head": (2, 0, 0)}, 22: {**guard, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
     change(mover, "sheathe", 26, ready, relaxed, {0: {**guard, **FLAT}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
     rest = motion.first(ready, guard, 2.0, 0.3)
-    right, left = (0.190, -0.215, -36, 0, 22), (-0.180, 0.150, 6, 0, 10)
+    right, left = (0.285, -0.200, -34, 0, 20), (-0.270, 0.210, 10, 0, 16)
     motion.brake(mover, "stop", *braked(mover, ready, rest))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
     act = monsters.act
-    stand, ground, knees, arms = lively(mover, ready, relaxed, guard, bob, None, calm="wait", walk="swagger", steady=0.4)
+    stand, ground, knees, arms = lively(mover, ready, relaxed, guard, bob, None, calm="standing_relax", steady=0.5)
     fight = library.with_arms(stand, arms), ground, knees, arms
     strike = lambda name, take, beats, spot, **more: library.strike(mover, name, takes[take], beats, None, fight, spot, bare=True, **more)
     # Jab: the left foot goes ahead and the shoulder follows the fist.
@@ -653,19 +685,18 @@ def fighter(mm):
     third = strike("attack_3", "box_03", [(0, 22), (8, 30), (12, 35), (16, 41), (20, 46), (27, 52), (34, 64), (46, 76)], (41, 0.0, 0.12), advance=(0.4, 15), enter=5, leave=30, until=26, begin=second)
     # Side kick: he turns over the left foot and the right sole goes through.
     strike("attack_4", "front_kick_01", [(0, 18), (8, 28), (14, 38), (18, 46), (21, 54), (27, 56), (34, 47), (41, 36), (52, 26), (60, 22)], (55, 0.0, 0.05), turn=-90.0, advance=(0.4, 20), enter=6, leave=40, begin=third, gaze=0.2)
-    # Both feet leave the ground for a moment and the right fist goes down with all the weight.
-    act(mover, "spin", {
-        0: rest,
-        8: {"base": (0.0, 0.0, -0.14), "hips": (10, 0, -20), "spine": (18, 0, -34), "head": (-6, 0, 46), "arm_r": (150, -8, -14), "fore_r": (64, 0, 0), "arm_l": (96, 10, 10), "fore_l": (30, 0, 0)},
-        10: {"base": (0.0, 0.02, -0.12), "hips": (8, 0, -16), "spine": (14, 0, -30), "head": (-4, 0, 40), "arm_r": (156, -8, -12), "fore_r": (54, 0, 0)},
-        14: {"base": (0.02, 0.10, 0.50), "hips": (-30, 0, 14), "spine": (-50, 10, 24), "head": (50, 0, -24), "arm_r": (86, 0, 4), "fore_r": (4, 0, 0), "arm_l": (-34, 40, 0), "fore_l": (40, 0, 0)},
-        24: {"base": (0.02, 0.09, 0.50), "hips": (-29, 0, 14), "spine": (-48, 10, 24), "head": (44, 0, -22), "arm_r": (84, 0, 4), "fore_r": (8, 0, 0), "arm_l": (-30, 38, 0), "fore_l": (44, 0, 0)},
-        33: {"base": (0.0, 0.03, 0.22), "hips": (-12, 0, 0), "spine": (-26, 0, 6), "head": (20, 0, -6), "arm_r": (40, -8, 10), "fore_r": (70, 0, 0), "arm_l": (30, 14, -6), "fore_l": (80, 0, 0)},
-        42: rest}, {
-        "l": [(0, *left, 0), (4, *left, 0), (9, -0.20, 0.20, 6, -20, 14, 0.0, 0.14), (14, -0.24, 0.34, 12, 0, 18, 0), (28, -0.24, 0.34, 12, 0, 18, 0), (41, *left, 0.03)],
-        "r": [(0, *right, 0), (4, *right, 0), (9, 0.20, -0.20, -20, -40, 14, 0.0, 0.16), (14, 0.21, -0.30, -14, -56, 10, 0), (26, 0.21, -0.30, -14, -56, 10, 0), (40, *right, 0.03)]}, weight=0.4)
+    # Abalo: he jumps with the two fists over the head and the whole body falls with them on the ground.
+    sledge = library.fit(next(iter(library.read("sledge", BODIES["algoz"]["height"]).values())), mover)
+    library.strike(mover, "spin", sledge, [(0, 252), (6, 262), (11, 271), (15, 280), (18, 290), (20, 298), (22, 306), (30, 311), (40, 319), (56, 326)], None, fight, (300, 0.0, 0.10),
+                   bare=True, advance=(0.0, 1), enter=5, leave=38, rise=leap(6, 13, 21, 0.45), tuck=(0.18, 0.12),
+                   weight=[(0, 0.03, 2), (6, 0.12, 6), (13, 0.0, -10), (18, 0.05, 6), (22, 0.30, 28), (30, 0.29, 26), (40, 0.18, 16), (56, 0, 0)], gaze=0.9)
     motion.struck(mover, rest, right, left, act)
-    weave(mover, rest, right, left)
+    # The dodge: one long step under the blow, with the trunk low and the shoulders rolling.
+    under = next(take for name, take in library.read("quake", BODIES["algoz"]["height"]).items() if "bobbing" in name or "long quick step" in name)
+    under = library.in_place(library.fit(under, mover), 4, 66)
+    bpy.data.actions.remove(bpy.data.actions["dodge"]) if "dodge" in bpy.data.actions else None
+    library.strike(mover, "dodge", under, [(0, 6), (3, 13), (7, 21), (12, 29), (17, 37), (22, 46), (28, 54)], None, fight, (24, 0.0, 0.06), bare=True, advance=(0.0, 1), enter=3, leave=19,
+                   weight=[(0, 0, 0), (4, 0.12, 14), (9, 0.24, 30), (15, 0.22, 26), (21, 0.10, 10), (28, 0, 0)])
     return arm
 
 
@@ -1271,14 +1302,6 @@ def dart(mover, rest, right, left):
     monsters.act(mover, "dodge", {0: rest, 2: push, 5: fly, 10: late, 14: land, 17: land, 22: up, 28: rest}, {
         "r": [(0, *right, 0), (1, *right, 0), (5, 0.110, -0.760, 0, -78, 4, 0, 0.42), (10, 0.110, -0.560, 0, -60, 6, 0, 0.34), (13, 0.170, 0.420, -14, 0, 14, 0.02, 0.0), (18, 0.170, 0.420, -14, 0, 14, 0, 0.0), (25, *right, 0.03, 0.0), (28, *right, 0, 0.0)],
         "l": [(0, *left, 0), (2, *left, 0), (6, -0.110, -0.900, 0, -84, 4, 0, 0.26), (10, -0.110, -0.760, 4, -72, 6, 0, 0.18), (14, -0.250, -0.400, 52, -20, 26, 0, 0.0), (18, -0.250, -0.400, 52, -14, 26, 0, 0.0), (26, *left, 0.02, 0.0), (28, *left, 0, 0.0)]}, advance=None)
-
-
-def weave(mover, rest, right, left):
-    """Lutador: the knees bend and the trunk passes under the blow, fists beside the face."""
-    fists = {"arm_r": (52, -6, 20), "fore_r": (126, 0, 0), "arm_l": (58, 6, -18), "fore_l": (118, 0, 0)}
-    low = {"base": (0.05, 0.08, 0.30), "hips": (-14, -10, 10), "spine": (-26, -16, 14), "head": (30, 10, -22), **fists}
-    up = {"base": (-0.02, 0.03, 0.15), "hips": (-6, 4, -10), "spine": (-12, 6, -14), "head": (12, -4, 22), **fists}
-    slide(mover, rest, right, left, low, up)
 
 
 def algoz(mm):
