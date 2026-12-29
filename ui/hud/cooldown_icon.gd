@@ -15,6 +15,9 @@ const FLASH_SECONDS: float = 0.35
 ## The key goes under the drawing instead of in the corner.
 @export var key_below: bool = false
 
+## Written in place of the button of the action.
+var own_key: String = ""
+
 var _ready_part: float = 1.0
 var _seconds: int = 0
 var _flash: float = 0.0
@@ -26,7 +29,7 @@ func _ready() -> void:
 
 
 func set_cooldown(ticks: int, total: int) -> void:
-	var part: float = 1.0 - float(ticks) / total
+	var part: float = 1.0 - float(ticks) / maxi(total, 1)
 	if part == _ready_part:
 		return
 	if part >= 1.0:
@@ -66,6 +69,9 @@ func _draw() -> void:
 
 func _draw_key(font: Font) -> void:
 	var base: float = size.y - 9.0
+	if own_key != "":
+		_write(font, own_key, Vector2(0.0, base), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 7.0, 21)
+		return
 	if key_below:
 		_write(font, Settings.prompt(action), Vector2(0.0, base), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20)
 		return

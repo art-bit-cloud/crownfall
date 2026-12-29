@@ -84,11 +84,20 @@ func _ready() -> void:
 	hud.setup(player, arena)
 	music.follow(arena)
 	_setup_screens()
+	if Duo.is_on:
+		Session.is_saving = false
+		Session.load_save()
+		Session.choose(Duo.classes[0])
+		Duo.join(player, $World)
+		Duo.partner.died.connect(arena._on_player_died)
+		Duo.partner.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.3 if heavy else 0.15))
 	if Bench.is_wanted():
 		var bench: Bench = Bench.new()
 		bench.arena = arena
 		add_child(bench)
-	if starts_in_menu and not Bench.is_wanted():
+	if Duo.is_on and Duo.world != &"start":
+		_open_duo_world()
+	elif starts_in_menu and not Bench.is_wanted():
 		ResourceLoader.load_threaded_request(_square_scene())
 		_enter_menu()
 	else:
@@ -169,6 +178,8 @@ func _update_mouse() -> void:
 func _enter_menu() -> void:
 	Session.is_saving = false
 	Session.load_save()
+	if Duo.is_on:
+		Session.choose(Duo.classes[0])
 	arena.spawns_waves = false
 	hud.hide()
 	player.has_controls = false
@@ -227,6 +238,10 @@ func _make_view(place: Vector3, facing: Vector3) -> Node3D:
 
 
 func _ask_new_game() -> void:
+	# the classes of the two were chosen before
+	if Duo.is_on:
+		_begin_new(Duo.classes[0])
+		return
 	screens.open(class_screen.ask(Session.hero, _on_new_class))
 
 
@@ -287,6 +302,7 @@ func _ask_other_class() -> void:
 
 func _change_class(hero: HeroClass) -> void:
 	Session.is_saving = true
+	Duo.classes[0] = hero
 	Session.choose(hero)
 	Session.is_saving = false
 	screens.back()
@@ -348,6 +364,18 @@ func _leave_field() -> void:
 	field.queue_free()
 	field = null
 	camera.far = _sight
+
+
+## Straight to the square or to the hunt, without the title.
+func _open_duo_world() -> void:
+	arena.ends_in_square = true
+	arena.spawns_waves = false
+	ResourceLoader.load_threaded_request(_square_scene())
+	is_playing = true
+	_enter_square()
+	if Duo.world == &"hunt":
+		_go_hunting()
+	Session.is_saving = true
 
 
 ## The square of the game, or another one asked for in the command line.
@@ -491,6 +519,9 @@ func _on_wave_cleared(wave: int) -> void:
 func _leave_to_menu() -> void:
 	_save_match()
 	await _fade(1.0)
+	if Duo.is_on:
+		Duo.leave()
+		return
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 

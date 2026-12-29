@@ -307,7 +307,7 @@ func _light_candles() -> void:
 
 
 func _burning() -> int:
-	return _candles.filter(func(one: WaxCandle) -> bool: return is_instance_valid(one) and one.is_alive()).size()
+	return _candles.filter(func(one: Variant) -> bool: return is_instance_valid(one) and (one as WaxCandle).is_alive()).size()
 
 
 func _put_out() -> void:

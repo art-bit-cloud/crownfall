@@ -37,7 +37,19 @@ const LOCK_PITCH: float = deg_to_rad(-23.0)
 ## Above zero, the camera feels this far around it and comes near before a pillar covers the hero. Zero: only when it touches.
 @export var soft_radius: float = 0.0
 
+## With two heroes: how near the camera may be, how much it goes away for each metre between them, and how fast.
+const DUO_NEAREST: float = 8.0
+const DUO_BASE: float = 5.5
+const DUO_SPREAD: float = 0.72
+const DUO_RATE: float = 6.0
+const DUO_BACK_OFF: float = 18.0
+const DUO_JUMP: float = 7.0
+const DUO_PITCH: float = deg_to_rad(-20.0)
+const DUO_MOUSE: float = 0.6
+
 var target: Player
+var _reach: float = 7.0
+var _middle: Vector3 = Vector3.INF
 
 var _yaw: float = 0.0
 var _pitch: float = 0.0
@@ -62,11 +74,13 @@ func _process(delta: float) -> void:
 		return
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	_look(stick * stick_speed * delta)
-	if target.has_lock():
+	if _aimer() != null:
 		_turn_to_lock(delta)
+	_measure(delta)
 	var lift: float = _needed_lift()
 	_lift = lerpf(_lift, lift, 1.0 - exp(-(LIFT_RATE if lift > _lift else LIFT_BACK_RATE) * delta))
-	target.camera_slip *= exp(-SLIP_RATE * delta)
+	for who: Player in Duo.heroes(target):
+		who.camera_slip *= exp(-SLIP_RATE * delta)
 	_place()
 	var free: float = _free_distance()
 	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
@@ -74,7 +88,7 @@ func _process(delta: float) -> void:
 		soft = free
 	if soft < _camera.position.z:
 		soft = lerpf(_camera.position.z, soft, 1.0 - exp(-SOFT_RATE * delta))
-	_camera.position.z = minf(minf(free, soft), _camera.position.z + BACK_OFF_SPEED * delta)
+	_camera.position.z = minf(minf(free, soft), _camera.position.z + (DUO_BACK_OFF if _is_duo() else BACK_OFF_SPEED) * delta)
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
 	_camera.h_offset = randf_range(-_shake, _shake)
 	_camera.v_offset = randf_range(-_shake, _shake)
@@ -82,11 +96,41 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and target != null and target.has_controls:
-		_look((event as InputEventMouseMotion).screen_relative * mouse_sensitivity)
+		_look((event as InputEventMouseMotion).screen_relative * mouse_sensitivity * (DUO_MOUSE if _is_duo() else 1.0))
+
+
+func _is_duo() -> bool:
+	return Duo.is_here() and target == Duo.lead
+
+
+## Who has the aim locked. The first one comes first.
+func _aimer() -> Player:
+	for who: Player in Duo.heroes(target):
+		if who.has_lock():
+			return who
+	return null
+
+
+## The point between the two, and the distance that keeps both in the picture.
+func _measure(delta: float) -> void:
+	if not _is_duo():
+		_reach = distance
+		_middle = Vector3.INF
+		return
+	var a: Vector3 = Duo.lead.get_global_transform_interpolated().origin + Duo.lead.camera_slip
+	var b: Vector3 = Duo.partner.get_global_transform_interpolated().origin + Duo.partner.camera_slip
+	var goal: Vector3 = (a + b) * 0.5
+	# from the higher one, so that stairs do not come between them and the lens
+	goal.y = maxf(a.y, b.y)
+	var wanted: float = maxf(DUO_NEAREST, DUO_BASE + a.distance_to(b) * DUO_SPREAD)
+	var is_new: bool = _middle == Vector3.INF or _middle.distance_to(goal) > DUO_JUMP or delta <= 0.0
+	_middle = goal if is_new else _middle.lerp(goal, 1.0 - exp(-DUO_RATE * 1.6 * delta))
+	_reach = wanted if is_new else lerpf(_reach, wanted, 1.0 - exp(-DUO_RATE * delta))
 
 
 func follow(player: Player) -> void:
 	target = player
+	_measure(0.0)
 	_lift = _needed_lift()
 	_place()
 	_camera.position.z = _free_distance()
@@ -99,6 +143,9 @@ func shake(amount: float) -> void:
 func look_to(direction: Vector3, pitch: float = start_pitch) -> void:
 	_yaw = ViewMath.facing_yaw(direction)
 	_pitch = deg_to_rad(pitch)
+	_measure(0.0)
+	if _is_duo():
+		_pitch = minf(_pitch, DUO_PITCH)
 	_lift = _needed_lift()
 	_place()
 	_camera.position.z = _free_distance()
@@ -129,14 +176,15 @@ func get_view_yaw() -> float:
 
 ## While the aim is locked, the player only tilts the camera.
 func _look(amount: Vector2) -> void:
-	if target == null or not target.has_lock():
+	if target == null or _aimer() == null:
 		_yaw = wrapf(_yaw - amount.x, -PI, PI)
 	_pitch = ViewMath.clamp_pitch(_pitch - amount.y)
 
 
 ## Slower with the target very near, where one step would swing the whole view.
 func _turn_to_lock(delta: float) -> void:
-	var way: Vector3 = target.locked.get_global_transform_interpolated().origin - target.get_global_transform_interpolated().origin
+	var from: Vector3 = _middle if _is_duo() and _middle != Vector3.INF else target.get_global_transform_interpolated().origin
+	var way: Vector3 = _aimer().locked.get_global_transform_interpolated().origin - from
 	var rate: float = LOCK_TURN * clampf((Vector2(way.x, way.z).length() - 0.5) / 3.0, 0.0, 1.0)
 	_yaw = lerp_angle(_yaw, ViewMath.facing_yaw(way), 1.0 - exp(-rate * delta))
 	if _pitch < LOCK_PITCH:
@@ -145,8 +193,10 @@ func _turn_to_lock(delta: float) -> void:
 
 func _place() -> void:
 	rotation = Vector3(maxf(_pitch - _lift, minf(_pitch, STEEPEST)), _yaw, 0.0)
-	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD
-	if target.is_inside_tree():
+	_camera.rotation.x = (_pitch - rotation.x) * (0.0 if _is_duo() else LIFT_AHEAD)
+	if _is_duo() and _middle != Vector3.INF:
+		position = _middle + Vector3.UP * PIVOT_HEIGHT
+	elif target.is_inside_tree():
 		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT + target.camera_slip
 
 
@@ -163,7 +213,7 @@ func _needed_lift() -> float:
 		if free > most + 0.1:
 			most = free
 			best = lift
-		if free >= minf(ROOM, distance):
+		if free >= (_reach * 0.85 if _is_duo() else minf(ROOM, distance)):
 			break
 		lift += LIFT_STEP
 	_lift = now
@@ -174,5 +224,9 @@ func _needed_lift() -> float:
 func _free_distance(radius: float = CAMERA_RADIUS) -> float:
 	(_query.shape as SphereShape3D).radius = radius
 	_query.transform = Transform3D(Basis.IDENTITY, global_position)
-	_query.motion = global_basis.z * distance
-	return distance * get_world_3d().direct_space_state.cast_motion(_query)[0]
+	_query.motion = global_basis.z * _reach
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	# something solid may stand between the two: then the camera looks over it
+	if _is_duo() and not space.intersect_shape(_query, 1).is_empty():
+		return _reach
+	return _reach * space.cast_motion(_query)[0]

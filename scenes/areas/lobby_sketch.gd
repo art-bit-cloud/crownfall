@@ -96,10 +96,11 @@ func _physics_process(_delta: float) -> void:
 	var found: StringName = &""
 	var best: float = INF
 	for data: Dictionary in SPOTS:
-		var far: float = to_local(_player.global_position).distance_to(stands[data["id"]])
-		if far < minf(best, data["reach"]):
-			best = far
-			found = data["id"]
+		for who: Player in Duo.heroes(_player):
+			var far: float = to_local(who.global_position).distance_to(stands[data["id"]])
+			if far < minf(best, data["reach"]):
+				best = far
+				found = data["id"]
 	if found != _near:
 		_near = found
 		spot_changed.emit(found)

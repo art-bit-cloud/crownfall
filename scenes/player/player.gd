@@ -5,6 +5,10 @@ extends CharacterBody3D
 signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
 signal died
+## For the second hero, that follows the first one (Duo).
+signal respawned
+signal stance_set(armed: bool)
+signal hushed
 
 enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD }
 
@@ -90,6 +94,8 @@ const PITCH_LIMIT: float = 0.13
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+## The second hero has a class of his own. Null: the one of the match.
+var own_class: HeroClass
 ## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
 var veil_ticks: int = 0
 var last_seen: Vector3 = Vector3.ZERO
@@ -249,6 +255,7 @@ func _physics_process(delta: float) -> void:
 	hurtbox.invulnerable = is_invulnerable()
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	velocity = Duo.hold_near(self, velocity)
 	move_and_slide()
 	_turn_to_blow(delta)
 	_lean(delta)
@@ -261,6 +268,7 @@ func get_facing() -> Vector3:
 
 func hush() -> void:
 	_is_hushed = true
+	hushed.emit()
 
 
 ## Changes the stance at once, without the gesture.
@@ -270,6 +278,7 @@ func set_armed(armed: bool) -> void:
 	_stance_ticks = 0
 	visual.sheathe(not armed)
 	visual.play(_clip(&"idle"))
+	stance_set.emit(armed)
 
 
 ## The gesture of taking the weapon, for a scene that asks for it.
@@ -350,6 +359,28 @@ func respawn(where: Vector3) -> void:
 	_is_shouldered = true
 	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
+	respawned.emit()
+
+
+## Stands up where he fell, with a part of the health.
+func rise(share: float) -> void:
+	if not is_dead():
+		return
+	health.setup(health.max_health)
+	health.damage(roundi(health.max_health * (1.0 - share)))
+	velocity = Vector3.ZERO
+	_change_state(State.MOVE)
+	_is_shouldered = true
+	visual.play(_clip(&"idle"), 0, 0.25)
+	_hurt_safe = 90
+	effects.play(&"potion")
+
+
+func paint_ring(color: Color) -> void:
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = color
+	_ring.material_override = paint
 
 
 func _change_state(new_state: State) -> void:
@@ -1322,7 +1353,7 @@ func _on_died() -> void:
 
 func _on_stats_changed() -> void:
 	health.set_max(Session.get_max_health())
-	become(Session.hero)
+	become(own_class if own_class != null else Session.hero)
 
 
 func _dress() -> void:

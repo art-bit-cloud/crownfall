@@ -39,12 +39,14 @@ func _physics_process(delta: float) -> void:
 		_burst()
 		return
 	global_position += step
-	var offset: Vector3 = _player.global_position - global_position
-	offset.y = 0.0
 	var hit: Hit = Hit.new(_damage, _direction, _attack.knockback)
 	hit.burns = true
-	if offset.length() < _attack.radius + BODY_RADIUS and _player.hurtbox.take(hit):
-		_burst()
+	for who: Player in Duo.heroes(_player):
+		var offset: Vector3 = who.global_position - global_position
+		offset.y = 0.0
+		if offset.length() < _attack.radius + BODY_RADIUS and who.hurtbox.take(hit):
+			_burst()
+			return
 
 
 func _burst() -> void:

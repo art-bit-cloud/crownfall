@@ -47,7 +47,7 @@ func _ready() -> void:
 	is_announced = false
 	super()
 	if foes.is_empty():
-		foes = [player]
+		foes = Duo.heroes(player)
 	_book = BossClips.ALL[_body_name()]
 	for clip: StringName in _book:
 		if _book[clip]["loop"]:

@@ -141,15 +141,18 @@ func _ground(x: float, z: float) -> Vector3:
 
 func play() -> void:
 	_player.has_controls = false
-	_player.set_physics_process(false)
-	_player.velocity = Vector3.ZERO
+	Duo.raise_all()
+	for who: Player in Duo.heroes(_player):
+		who.set_physics_process(false)
+		who.velocity = Vector3.ZERO
 	_player.set_armed(false)
 	_arena.clear_enemies()
 	_layer.bars = 1.0
 	_layer.black = 1.0
 	_place_hero(0.0)
-	_player.reset_physics_interpolation()
-	_player.visual.play(&"walk_relax", 0, 0.0)
+	for who: Player in Duo.heroes(_player):
+		who.reset_physics_interpolation()
+		who.visual.play(&"walk_relax", 0, 0.0)
 	guard = _call_guard()
 	guard.hide()
 	guard.process_mode = Node.PROCESS_MODE_DISABLED
@@ -210,13 +213,15 @@ func _passed(moment: float) -> bool:
 func _place_hero(now: float) -> void:
 	var t: float = minf(now, WALK_END) / WALK_END
 	var share: float = t if t < 0.8 else 0.8 + (t - 0.8) - (t - 0.8) * (t - 0.8) / 0.4
-	_player.global_position = _ground(0.0, lerpf(HERO_FROM, HERO_AT, share / 0.9))
-	_player.visual.rotation.y = ViewMath.facing_yaw(-_castle.global_basis.z)
+	for who: Player in Duo.heroes(_player):
+		who.global_position = _ground(0.0 if who == _player else -1.7, lerpf(HERO_FROM, HERO_AT, share / 0.9))
+		who.visual.rotation.y = ViewMath.facing_yaw(-_castle.global_basis.z)
 
 
 func _run_world() -> void:
 	if _passed(WALK_END - 0.25):
-		_player.visual.play(&"relax", 0, 0.35)
+		for who: Player in Duo.heroes(_player):
+			who.visual.play(&"relax", 0, 0.35)
 	if _passed(CROWS_FLY):
 		for crow: Crow in _crows:
 			crow.fly()
@@ -243,9 +248,10 @@ func _run_world() -> void:
 	if clock > 19.6 and clock < 20.9:
 		_shaken = maxf(_shaken, 0.14)
 	if _passed(DRAW):
-		_player.set_physics_process(true)
-		_player.reset_physics_interpolation()
-		_player.draw_weapon()
+		for who: Player in Duo.heroes(_player):
+			who.set_physics_process(true)
+			who.reset_physics_interpolation()
+			who.draw_weapon()
 	if _passed(HOME):
 		_find_home()
 
@@ -367,8 +373,9 @@ func finish() -> void:
 	if not _is_leaving:
 		_layer.black = 0.0
 	_place_hero(WALK_END)
-	_player.reset_physics_interpolation()
-	_player.set_physics_process(true)
+	for who: Player in Duo.heroes(_player):
+		who.reset_physics_interpolation()
+		who.set_physics_process(true)
 	if not _player.is_armed:
 		_player.set_armed(true)
 	for crow: Crow in _crows:

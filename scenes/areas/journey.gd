@@ -149,7 +149,7 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if _player == null or _is_over or arrival.is_running or (_has_come and not arrival.is_done):
 		return
-	if _player.is_dead():
+	if Duo.is_over(_player):
 		_fall_left = FALL_SECONDS if _fall_left <= 0.0 else _fall_left - delta
 		if _fall_left <= 0.0 or _fall_left == FALL_SECONDS:
 			_write(Lesson.NONE)
@@ -178,14 +178,14 @@ func _physics_process(delta: float) -> void:
 	_guide_left -= delta
 	_find_left -= delta
 	_write(_choose(at))
-	if not _has_come and arrival.is_reached(_player.global_position):
+	if not _has_come and Duo.heroes(_player).any(func(who: Player) -> bool: return arrival.is_reached(who.global_position)):
 		_come()
 		return
 	if arrival.is_beaten() and _gate_left > 0.0:
 		_gate_left -= delta
 		if _gate_left <= 0.0:
 			arrival.open_gate()
-	if arrival.is_done and arrival.is_at_door(_player.global_position):
+	if arrival.is_done and Duo.heroes(_player).any(func(who: Player) -> bool: return arrival.is_at_door(who.global_position)):
 		_is_over = true
 		_write(Lesson.NONE)
 		arrived.emit()

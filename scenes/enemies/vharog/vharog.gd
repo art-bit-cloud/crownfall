@@ -113,7 +113,7 @@ func _ready() -> void:
 	# The clips have names of their own, so the common ones are never asked.
 	_way = 0
 	super()
-	foes = [player]
+	foes = Duo.heroes(player)
 	stage.name = "VharogStage"
 	stage.setup(effects)
 	effects.add_child(stage)
@@ -265,7 +265,7 @@ func _face(direction: Vector3, max_step: float) -> void:
 
 
 ## The dizziness of the common enemies sways a loop that he does not have: his posture breaks.
-func stun(ticks: int) -> void:
+func stun(ticks: int, _has_stars: bool = true) -> void:
 	if state in [State.ROAR, State.DEAD]:
 		return
 	_hurt_ticks = maxi(roundi(ticks * BOSS_STUN), 70)
@@ -302,7 +302,7 @@ func _approach(delta: float) -> void:
 	if act != Act.NONE:
 		_act_tick(delta)
 		return
-	if player == null or player.is_dead():
+	if player == null or player.is_dead() or Engine.get_physics_frames() % 30 == 0:
 		_choose_foe()
 	if player == null or player.is_dead():
 		_brake(delta, HALT[is_king])

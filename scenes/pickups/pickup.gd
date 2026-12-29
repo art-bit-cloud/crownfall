@@ -47,6 +47,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_ticks += 1
+	player = Duo.nearest(global_position, player)
 	_model.rotation.y += 4.0 * delta
 	if _is_flying:
 		_fly(delta)
@@ -82,7 +83,9 @@ func collect() -> void:
 			Session.add_gold(amount)
 		Kind.ORB:
 			effects.play(&"item_pickup")
-			player.heal(ORB_HEAL)
+			for who: Player in Duo.heroes(player):
+				if not who.is_dead():
+					who.heal(ORB_HEAL)
 		Kind.ITEM:
 			effects.play(&"item_pickup")
 			effects.coin_burst(player.global_position + Vector3.UP, Rarity.COLORS[item.rarity], 20)

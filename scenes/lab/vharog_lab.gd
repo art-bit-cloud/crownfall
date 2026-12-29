@@ -42,6 +42,12 @@ func _ready() -> void:
 	add_child(VharogSwamp.new())
 	_darken()
 	_build_bars()
+	if Duo.is_on:
+		Session.reset()
+		Session.choose(Duo.classes[0])
+		Duo.join(player, self)
+		Duo.partner.was_hit.connect(func(heavy: bool) -> void: rig.shake(0.3 if heavy else 0.15))
+		_own_bar.hide()
 	player.become(Session.hero)
 	player.set_armed(true)
 	restart()
@@ -58,7 +64,7 @@ func restart() -> void:
 	player.respawn(HERO_PLACE)
 	player.set_armed(true)
 	boss = BOSS.instantiate()
-	boss.setup(player, director, effects, 1.0, 1.0)
+	boss.setup(player, director, effects, Duo.toughness(), 1.0)
 	boss.position = BOSS_PLACE
 	add_child(boss)
 	boss.visual.rotation.y = PI
@@ -76,9 +82,28 @@ func _physics_process(_delta: float) -> void:
 		_bar.part = float(boss.health.health) / boss.health.max_health
 		_name.text = tr("VHAROG_KING") if boss.is_king else tr("VHAROG_NAME")
 	_hint.text = tr("VHAROG_KEYS") if is_here and not player.is_dead() else tr("VHAROG_AGAIN")
+	if Duo.is_on:
+		_hint.text = "1 ou direcional esquerdo: ver habilidades   |   Start ou Esc: escolher outro mundo" if _is_fight_on() else "Y ou R: lutar de novo   |   Start ou Esc: escolher outro mundo"
+
+
+## With two people, R and Y are blows: the fight begins again only when it is over.
+func _is_fight_on() -> bool:
+	return is_instance_valid(boss) and boss.is_alive() and not Duo.is_over(player)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not Duo.is_on:
+		return
+	if event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		Duo.leave()
+	elif event.is_action_pressed(&"skill_4") and not _is_fight_on():
+		restart()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if Duo.is_on and event is InputEventKey and (event as InputEventKey).physical_keycode in [KEY_R, KEY_ESCAPE]:
+		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return

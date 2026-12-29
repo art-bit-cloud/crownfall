@@ -158,7 +158,8 @@ func _physics_process(delta: float) -> void:
 		_refresh_ways()
 		_bring_back_lost()
 		_open_chest()
-		_keep_player_inside()
+		for who: Player in Duo.heroes(player):
+			_keep_inside(who)
 
 
 ## Number of the wave inside the lap, from 1 to 8.
@@ -179,6 +180,8 @@ func _can_start() -> bool:
 
 func _start_wave() -> void:
 	_start = STAGES[stage() - 1]["back"]
+	if Duo.is_here() and (_is_cut_off(Duo.partner.global_position) or not (STAGES[stage() - 1]["wakes"] as Rect2).grow(2.0).has_point(_flat(Duo.partner.global_position))):
+		Duo.gather()
 	super()
 	_refresh_ways()
 
@@ -327,17 +330,17 @@ func _move_door(door: Dictionary, is_open: bool, at_once: bool) -> void:
 	leaf.create_tween().tween_property(leaf, ^"position:y", height, 2.4 if is_open else 1.2).set_trans(Tween.TRANS_SINE)
 
 
-func _keep_player_inside() -> void:
-	var here: Vector3 = player.global_position
+func _keep_inside(who: Player) -> void:
+	var here: Vector3 = who.global_position
 	# In the first moments the map of ways is still empty and answers the origin to everything.
 	if not NavigationServer3D.map_get_closest_point_owner(get_world_3d().navigation_map, here).is_valid():
 		return
 	var way: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, here)
-	if player.is_dead() or (_flat(way).distance_to(_flat(here)) < LOST_DISTANCE and here.y > way.y - 3.0):
+	if who.is_dead() or (_flat(way).distance_to(_flat(here)) < LOST_DISTANCE and here.y > way.y - 3.0):
 		return
-	player.velocity = Vector3.ZERO
-	player.global_position = _free_place(here)
-	player.reset_physics_interpolation()
+	who.velocity = Vector3.ZERO
+	who.global_position = _free_place(here)
+	who.reset_physics_interpolation()
 
 
 func _open_chest() -> void:

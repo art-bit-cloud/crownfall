@@ -148,6 +148,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_ticks += 1
 	_blind_ticks = maxi(_blind_ticks - 1, 0)
+	if _state_ticks % 12 == 0 and not state in [State.ATTACK, State.HELD, State.DEAD]:
+		player = Duo.nearest(global_position, player)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
 	match state:

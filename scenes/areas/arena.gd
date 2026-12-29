@@ -198,7 +198,7 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 	# The boss only follows the Danger, not the stretch of the map.
 	var is_boss: bool = scene == KING
 	enemy.setup(player, director, effects,
-			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
+			Duo.toughness() * health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
 			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
@@ -282,7 +282,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
 		_reward(enemy, where, table)
-	if _is_fighting and alive_enemies() == 0 and not player.is_dead():
+	if _is_fighting and alive_enemies() == 0 and not Duo.is_over(player):
 		_is_fighting = false
 		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
 		if not is_boss_wave(wave):
@@ -327,6 +327,9 @@ func _attract_all() -> void:
 
 
 func _on_player_died() -> void:
+	# with two, only when both are on the ground
+	if not Duo.is_over(player):
+		return
 	player_fell.emit()
 	# in the field, the journey says where he stands up
 	if _is_away:

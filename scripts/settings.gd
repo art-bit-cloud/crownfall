@@ -68,6 +68,9 @@ func _input(event: InputEvent) -> void:
 		controller = controller or absf((event as InputEventJoypadMotion).axis_value) > 0.5
 	elif event is InputEventKey or event is InputEventMouse:
 		controller = false
+	# the first of the two holds the controller, and the common screen is his
+	if Duo.is_here():
+		controller = true
 	if controller != using_controller:
 		using_controller = controller
 		device_changed.emit()
