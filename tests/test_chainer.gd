@@ -155,3 +155,18 @@ func test_falls_limp_with_the_new_bones() -> void:
 	if boss._ragdoll != null:
 		check(boss._ragdoll.center().distance_to(boss.global_position) < 4.0 and boss._ragdoll.center().y < 1.2, "lies near, at %v" % boss._ragdoll.center())
 	await _close()
+
+
+func test_loses_who_is_hidden() -> void:
+	var boss: Chainer = await _open()
+	await _wait_state(boss, Enemy.State.CHASE, 120)
+	boss.guard_chance = 1.0
+	boss.more_blows = Vector2i(2, 2)
+	boss.blind(400, _arena.player.global_position)
+	var struck: bool = false
+	for i: int in 150:
+		await wait_ticks(1)
+		struck = struck or boss.state == Enemy.State.ATTACK or boss.act() != Chainer.Act.NONE
+	check(not struck, "neither strikes nor guards")
+	check(boss.global_position.distance_to(_arena.player.global_position) < 8.0, "looks around the last place")
+	await _close()
