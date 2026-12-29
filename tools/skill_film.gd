@@ -18,6 +18,8 @@ var _front: Camera3D
 var _side: float = 1.0
 ## The second camera stays close behind the head.
 var _is_behind: bool = false
+## Both cameras near the hero: the left one ahead, the right one at the side.
+var _is_close: bool = false
 var _shot: int = 0
 var _every: int = 0
 var _tick: int = 0
@@ -73,6 +75,11 @@ func _aim() -> void:
 	var ahead: Vector3 = -(_hero.get("visual") as Node3D).global_basis.z
 	var right: Vector3 = ahead.cross(Vector3.UP)
 	_front.fov = 46.0
+	if _is_close:
+		_game.fov = 46.0
+		_game.look_at_from_position(at + ahead * 3.1 + right * 2.0 * _side + Vector3.UP * 1.5, at + ahead * 0.35 + Vector3.UP * 1.0)
+		_front.look_at_from_position(at + ahead * 0.5 + right * 3.4 * _side + Vector3.UP * 1.4, at + ahead * 0.45 + Vector3.UP * 1.0)
+		return
 	if _is_behind:
 		_front.look_at_from_position(at - ahead * 1.9 - right * 1.1 + Vector3.UP * 1.9, at + Vector3.UP * 1.35)
 		return
@@ -294,6 +301,8 @@ func _hair() -> void:
 ## Everything that a new class does without its abilities.
 func _first() -> void:
 	var title: String = _label.text
+	_is_close = true
+	_side = -1.0
 	_label.text = title + "  parada"
 	await _go(150)
 	_label.text = title + "  andando"
@@ -312,6 +321,16 @@ func _first() -> void:
 	await _go(50)
 	await _dashes(title + "  esquiva")
 	_label.text = title + "  golpes"
+	for turn: int in 2:
+		_side = -1.0 if turn == 0 else 1.0
+		_hero.global_position = START
+		_hero.reset_physics_interpolation()
+		await _go(20)
+		for blow: int in (_hero.get("hero").get("combo") as Array).size():
+			await _tap(&"attack")
+			await _go(28)
+		await _go(50)
+	_is_close = false
 	for turn: int in 2:
 		_side = 1.0 if turn == 0 else -1.0
 		await _dummies(2.2)

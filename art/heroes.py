@@ -63,7 +63,7 @@ BODIES = {
     },
     # came in an A with the hands open and the palms to the front. The skirt is open in front below the middle of the thighs
     "bellringer": {
-        "source": "bellringer_v1", "turn": 90, "grasp": True, "palms": 82, "curl": 1.2, "height": 1.80, "faces": 50000, "bright": 1.05, "sole": (-0.07, 0.16), "apart": ((1.20, 0.255), (0.80, 0.42)),
+        "source": "bellringer_v1", "turn": 90, "grasp": True, "palms": 82, "curl": 1.2, "height": 1.80, "faces": 50000, "bright": 0.62, "sole": (-0.07, 0.16), "apart": ((1.20, 0.255), (0.80, 0.42)),
         "joints": {"shoulder": (0.175, -0.02, 1.56), "elbow": (0.285, -0.02, 1.355), "wrist": (0.38, 0.0, 1.177), "knuckle": (0.433, 0.015, 1.06), "tip": (0.433, 0.02, 0.96),
                    "hips": (0, 0.04, 1.10), "spine": (0, 0.04, 1.24), "head": (0, 0.05, 1.72), "crown": (0, 0.03, 2.0),
                    "hip": (0.11, 0.03, 1.03), "knee": (0.12, -0.02, 0.56), "ankle": (0.165, -0.05, 0.13), "toe": (0.18, 0.13, 0.04)},
@@ -1369,7 +1369,7 @@ def bellringer(mm):
 
     def running(t):
         s = motion.wave(t, 0.1)
-        return {"blade_r": (-92 - 5 * s, 0.30, 0.94 + 0.02 * s, -6, 14 + 4 * s, 0), "arm_l": (-14 - 16 * s, 18, -4), "fore_l": (58, 0, 0), "hand_l": (-8, 0, 0)}
+        return {"blade_r": (-70 - 5 * s, 0.31, 1.00 + 0.02 * s, -6, 14 + 4 * s, 0), "arm_l": (-14 - 16 * s, 18, -4), "fore_l": (58, 0, 0), "hand_l": (-8, 0, 0)}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
