@@ -102,6 +102,7 @@ def stand(own, folder, wanted):
         node.inputs["Metallic"].default_value = metal
         node.inputs["Roughness"].default_value = 0.45
     blade = bpy.data.objects.new("blade", bpy.data.meshes.new("blade"))
+    blade.hide_render = own["WHO"] != "warrior"
     import bmesh
     bm = bmesh.new()
     for size, at in (((0.12, 1.45, 0.025), (0, 0.98, 0)), ((0.5, 0.06, 0.05), (0, 0.24, 0)), ((0.035, 0.60, 0.035), (0, -0.05, 0)), ((0.07, 0.07, 0.07), (0, -0.40, 0))):

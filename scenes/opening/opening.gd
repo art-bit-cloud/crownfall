@@ -67,6 +67,17 @@ const NOISES: Array[Array] = [[0.7, "bell", -2.0], [2.2, "crown_fall", 0.0], [4.
 ## Clock, and where the earth is moved.
 const DUST: Array[Array] = [[25.92, Vector3(-0.35, 0.05, 0.0), 2], [26.06, Vector3(0.38, 0.05, 0.0), 2], [28.7, Vector3(0.14, 0.05, 0.35), 5], [29.0, Vector3(-0.15, 0.05, 0.0), 3], [31.95, Vector3(0.16, 0.05, 0.15), 4], [47.5, Vector3(0.25, 0.05, -0.55), 9]]
 
+## What changes with the class besides its clip. The warrior is what is written above.
+## noises, dust: in place of those from FREE to the end of the awakening. shots: number of the shot -> its moments. looks: leather, plate and trim of the open hand.
+const WAYS: Dictionary[StringName, Dictionary] = {
+	&"fighter": {
+		"has_sword": false,
+		"noises": [[33.15, "res://assets/audio/sfx/equip.wav", -9.0], [33.80, "res://assets/audio/sfx/equip_armor.wav", -7.0], [47.30, "res://assets/audio/sfx/equip.wav", -7.0]],
+		"dust": [[25.92, Vector3(-0.35, 0.05, 0.0), 2], [26.06, Vector3(0.38, 0.05, 0.0), 2], [28.7, Vector3(0.14, 0.05, 0.35), 5], [29.0, Vector3(-0.15, 0.05, 0.0), 3], [30.5, Vector3(0.18, 0.05, 0.15), 4]],
+		"looks": [Color(0.125, 0.085, 0.060), Color(0.205, 0.175, 0.135), Color(0.36, 0.29, 0.19)],
+	},
+}
+
 ## Off, a new hero goes straight to the square: for the tests and the tools that look at something else.
 static var is_on: bool = true
 
@@ -92,6 +103,10 @@ var _lamp: OmniLight3D = OmniLight3D.new()
 var _score: AudioStreamPlayer = AudioStreamPlayer.new()
 var _wind: AudioStreamPlayer = AudioStreamPlayer.new()
 var _voice: AudioStreamPlayer = AudioStreamPlayer.new()
+var _way: Dictionary = {}
+var _shots: Array[Array] = SHOTS.duplicate()
+var _noises: Array[Array] = NOISES.duplicate()
+var _dust: Array[Array] = DUST.duplicate()
 var _before: float = -0.001
 var _is_running: bool = false
 var _is_leaving: bool = false
@@ -123,6 +138,14 @@ func setup(field: Battlefield, player: Player, rig: CameraRig, layer: StoryLayer
 	_rig = rig
 	_layer = layer
 	_visual = player.visual
+	_way = WAYS.get(Session.hero.id, {})
+	for shot: int in _way.get("shots", {}):
+		_shots[shot] = _way["shots"][shot]
+	if not _way.get("has_sword", true):
+		_noises = _noises.filter(func(noise: Array) -> bool: return noise[1] != "sword_out")
+	_noises.append_array(_way.get("noises", []))
+	if _way.has("dust"):
+		_dust.assign(_way["dust"])
 
 
 func _ready() -> void:
@@ -172,9 +195,9 @@ func play() -> void:
 	_field.dornak.process_mode = Node.PROCESS_MODE_DISABLED
 	_eye.make_current()
 	# Each place is drawn once behind the black, so that no cut waits for the card.
-	for shot: int in SHOTS.size():
-		_see(SHOTS[shot][0][0] + 0.01)
-		_pose_at(clampf(SHOTS[shot][0][0] - WAKE, 0.0, SHEATHE - WAKE))
+	for shot: int in _shots.size():
+		_see(_shots[shot][0][0] + 0.01)
+		_pose_at(clampf(_shots[shot][0][0] - WAKE, 0.0, SHEATHE - WAKE))
 		for i: int in 2:
 			await get_tree().process_frame
 		if is_done:
@@ -349,7 +372,7 @@ func _passed(moment: float) -> bool:
 
 
 func _run_noises() -> void:
-	for noise: Array in NOISES:
+	for noise: Array in _noises:
 		if _passed(noise[0]):
 			_sound(noise[1], noise[2])
 	for line: Array in LINES:
@@ -362,7 +385,7 @@ func _run_noises() -> void:
 				_voice.play()
 		elif _passed(line[0] + line[1]):
 			_layer.hush()
-	for puff: Array in DUST:
+	for puff: Array in _dust:
 		if _passed(puff[0]):
 			_puff(puff[1], puff[2])
 	if _passed(24.95):
@@ -390,7 +413,7 @@ func _puff(where: Vector3, amount: int) -> void:
 
 func _sound(file: String, softer: float) -> void:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
-	player.stream = load(SOUNDS + file + ".wav")
+	player.stream = load(file if file.begins_with("res://") else SOUNDS + file + ".wav")
 	player.volume_db = softer
 	player.bus = &"SFX"
 	add_child(player)
@@ -446,7 +469,8 @@ func _run_body() -> void:
 		_is_sheathing = true
 		_clips.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 		_visual.play(&"sheathe", Player.SHEATHE_TICKS, 0.18)
-		_player.effects.play(&"sword_sheathe")
+		if _way.get("has_sword", true):
+			_player.effects.play(&"sword_sheathe")
 	if _player.is_armed and clock >= SHEATHE + (Player.SHEATHE_TICKS - Player.SHEATHE_DROP) / 60.0:
 		_visual.sheathe(true)
 		_player.is_armed = false
@@ -489,16 +513,17 @@ func _make_glove() -> void:
 	_glove_clips = _glove.find_children("*", "AnimationPlayer", true, false)[0]
 	_glove_clips.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_glove_clips.play(&"awaken", 0.0)
+	var colors: Array = _way.get("looks", [Color(0.135, 0.092, 0.066), Color(0.21, 0.205, 0.215), Color(0.50, 0.35, 0.15)])
 	var grain: NoiseTexture2D = _noise(0.022, false)
 	var relief: NoiseTexture2D = _noise(0.022, true)
 	_palm.shader = preload("res://scenes/opening/mark.gdshader")
 	_palm.set_shader_parameter(&"grain", grain)
-	_palm.set_shader_parameter(&"leather", Color(0.135, 0.092, 0.066))
+	_palm.set_shader_parameter(&"leather", colors[0])
 	_palm.set_shader_parameter(&"grain_normal", relief)
 	var looks: Dictionary[String, Material] = {
-		"glove": _surface(Color(0.135, 0.092, 0.066), 0.0, 0.72, grain, relief, 0.9),
-		"plate": _surface(Color(0.21, 0.205, 0.215), 0.88, 0.52, grain, relief, 0.35),
-		"trim": _surface(Color(0.50, 0.35, 0.15), 0.9, 0.46, grain, relief, 0.3),
+		"glove": _surface(colors[0], 0.0, 0.72, grain, relief, 0.9),
+		"plate": _surface(colors[1], 0.88, 0.52, grain, relief, 0.35),
+		"trim": _surface(colors[2], 0.9, 0.46, grain, relief, 0.3),
 		"palm": _palm,
 	}
 	for node: Node in _glove.find_children("*", "MeshInstance3D", true, false):
@@ -592,10 +617,10 @@ func _take_off() -> void:
 
 func _see(t: float) -> void:
 	var now: int = 0
-	for i: int in SHOTS.size():
-		if t >= SHOTS[i][0][0]:
+	for i: int in _shots.size():
+		if t >= _shots[i][0][0]:
 			now = i
-	var view: Array = _view(SHOTS[now], t)
+	var view: Array = _view(_shots[now], t)
 	var eye: Vector3 = view[0]
 	# a hand that breathes; less when it is near
 	var calm: float = clampf(eye.distance_to(view[1]) / 6.0, 0.10, 1.0) * 0.022

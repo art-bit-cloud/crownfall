@@ -24,6 +24,7 @@ skill_key = &"SKILL_QUAKE"
 skill_pace = 0.0
 looks = Array[ExtResource("3")]([ExtResource("9")])
 has_plain_look = true
+awakening_path = "res://assets/models/awakening_fighter.glb"
 shows_weapon = false
 weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"

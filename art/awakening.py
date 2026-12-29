@@ -1,7 +1,8 @@
 """How the warrior gets up from the field of the dead, held by the sword that is stuck beside him. One clip for the whole of it, on the time
 of the opening (Opening.WAKE is its start), for every body with our bones, and the open gauntlet of art/gauntlet.py with the same clip.
-Usage: blender -b --factory-startup --python art/awakening.py [-- look <folder> "<second:az,el,dist,x,y,z>;..."]
-Writes assets/models/awakening_warrior.glb. The sword stays where it is planted because its bone is moved against the hand until he holds it."""
+Usage: blender -b --factory-startup --python art/awakening.py [-- [class] [look <folder> "<second:az,el,dist,x,y,z>;..."]]
+Writes assets/models/awakening_<class>.glb. The warrior is what is written here; art/awakening_<class>.py changes it for another class. The sword stays where it is planted because its bone is moved against the hand until he holds it."""
+import importlib
 import math
 import os
 import sys
@@ -18,27 +19,53 @@ from limbs import Curve, turn
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MODELS = os.path.join(os.path.dirname(HERE), "assets", "models")
-OUT = os.path.join(MODELS, "awakening_warrior.glb")
+BODIES = {"warrior": "set_eagle_male", "fighter": "fighter", "necromancer": "necromancer", "algoz": "algoz"}
+WHO = ARGS[0] if ARGS and ARGS[0] in BODIES else "warrior"
+OUT = os.path.join(MODELS, "awakening_%s.glb" % WHO)
 V = Vector
 FPS = 60
 LONG = 29.4
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.fps = FPS
-bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, "set_eagle_male.glb"))
+bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, BODIES[WHO] + ".glb"))
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+if arm.animation_data:
+    arm.animation_data_clear()
+for bone in arm.pose.bones:
+    bone.matrix_basis = Matrix.Identity(4)
 arm.name = "Rig"
 arm.matrix_world = Matrix.Identity(4)
+for ob in [o for o in bpy.data.objects if o.name.startswith("Ico")]:
+    bpy.data.objects.remove(ob)
 suit = [o for o in bpy.data.objects if o.type == "MESH"]
 REST = {b.name: b.head_local.copy() for b in arm.data.bones}
 
+
+
+def basis(x, y, z):
+    return Matrix((x, y, z)).transposed().to_quaternion()
+
+
+def modelled(side):
+    """How the hand was made: the warrior's hangs straight, the others open their arms a little."""
+    if WHO == "warrior":
+        return Quaternion()
+    z = -(REST["grip_" + side] - REST["hand_" + side]).normalized()
+    x = V((1, 0, 0))
+    x = (x - z * x.dot(z)).normalized()
+    return basis(x, z.cross(x), z)
+
+
+MADE = {side: modelled(side) for side in "rl"}
+
 # --- the fingers, on the same bones ----------------------------------------------------------------------------------------------------
 glove = gauntlet.build()
-glove.data.transform(Matrix.Translation(REST["hand_l"]))
+glove.data.transform(Matrix.Translation(REST["hand_l"]) @ MADE["l"].to_matrix().to_4x4())
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="EDIT")
 for name, (parent, head, tail) in gauntlet.joints().items():
     bone = arm.data.edit_bones.new(name)
-    bone.head, bone.tail = head + REST["hand_l"], tail + REST["hand_l"]
+    bone.head, bone.tail = MADE["l"] @ head + REST["hand_l"], MADE["l"] @ tail + REST["hand_l"]
     bone.parent = arm.data.edit_bones[parent]
 bpy.ops.object.mode_set(mode="OBJECT")
 glove.parent = arm
@@ -47,16 +74,12 @@ rig = limbs.Body(arm, (0, 1, 0))
 AT = rig.at
 
 
-def basis(x, y, z):
-    return Matrix((x, y, z)).transposed().to_quaternion()
-
-
 def hand(side, fingers, palm):
     """The turn of a hand from where its fingers and its palm look."""
     z = -fingers.normalized()
     x = palm.normalized() * (1 if side == "l" else -1)
     x = (x - z * x.dot(z)).normalized()
-    return basis(x, z.cross(x), z)
+    return basis(x, z.cross(x), z) @ MADE[side].inverted()
 
 
 def foot(toes, sole=V((0, 0, -1))):
@@ -90,10 +113,13 @@ TAKE = 27.05
 
 # --- the poses. Seconds of the clip -----------------------------------------------------------------------------------------------------------
 HIPS = AT["hips"]
+# the places of the hips are where the legs begin, which some bodies have a little under the bone
+SEAT = (AT["leg_l"] + AT["leg_r"]) / 2 if WHO != "warrior" else HIPS
+UNDER = SEAT - HIPS
 
 
 def hips(x, y, z):
-    return V((x, y, z)) - HIPS
+    return V((x, y, z)) - SEAT
 
 
 FLAT = hand("l", V((0.10, 1, -0.075)), V((0, 0, -1)))
@@ -171,7 +197,7 @@ def off_ground(t):
     at = PRESS.place("hips", f)
     # our armour is thicker than the body there
     high = at.z + 0.105 - 0.065 * min(max((at.z - 0.08) / 0.37, 0.0), 1.0)
-    return V((at.x, at.y - 0.605, high)) - HIPS, a, b, c
+    return V((at.x, at.y - 0.605, high + UNDER.z)) - SEAT, a, b, c
 
 
 def to_his_feet(t):
@@ -183,7 +209,7 @@ def to_his_feet(t):
     a = Quaternion().slerp(a, 0.80)
     b = Quaternion().slerp(b, 0.55)
     look = turn(x=min(math.degrees(c.to_euler().x), 60.0) * 0.72)
-    return V((-0.01 - 0.02 * deep, -0.085 - 0.10 * deep, at.z + 0.02)) - HIPS, a, b, look
+    return V((-0.01 - 0.02 * deep, -0.085 - 0.10 * deep, at.z + 0.02 + UNDER.z)) - SEAT, a, b, look
 
 
 def _mean(take, name):
@@ -225,6 +251,10 @@ def shiver(t, t0, t1, force):
     return force * fade * (math.sin(t * 41.0) * 0.6 + math.sin(t * 67.0 + 1.3) * 0.4)
 
 
+# what a class does with its hands after the body is known: (second, hands, pose)
+REACH = []
+
+
 def pose_at(t):
     get = {k: c.at(t) for k, c in TRACKS.items()}
     body = (get["hips"], get["hips_turn"].normalized(), get["spine"].normalized(), get["head"].normalized())
@@ -237,6 +267,7 @@ def pose_at(t):
         much = ALIVE.at(t)
         body = (body[0] + move * much, body[1] @ Quaternion().slerp(one, much), body[2] @ Quaternion().slerp(two, much), body[3])
     hips_at = body[0].copy()
+    hips_at += UNDER - body[1] @ UNDER
     hips_at.z += shiver(t, 6.2, 7.4, 0.0022) + shiver(t, 12.0, 14.2, 0.0026)
     breath = math.sin((t - 5.0) * 2.4) * (1.6 if 5.6 < t < 15 else 0.9) * min(max((t - 5.6) / 1.5, 0), 1)
     spine = body[2] @ turn(x=breath + shiver(t, 6.3, 7.6, 0.5) + shiver(t, 11.8, 14.0, 0.5))
@@ -255,19 +286,23 @@ def pose_at(t):
     close = CLOSED.at(t)
     for name in OWN:
         more = OWN[name].at(t)
-        axis = gauntlet.hinge(name)
+        axis = MADE["l"] @ gauntlet.hinge(name)
         for i, share in enumerate((0.85, 1.15, 0.85) if name != "thumb" else (0.25, 0.55, 0.7)):
             extra["%s_%d" % (name, i)] = Quaternion(axis, math.radians((close + more) * share))
     if t < 6.2:
         # on the ground they lie on it: the first joint gives back what the others close
         for name in OWN:
             if name != "thumb":
-                extra[name + "_0"] = Quaternion(gauntlet.hinge(name), math.radians(-(close + OWN[name].at(t)) * 0.62))
+                extra[name + "_0"] = Quaternion(MADE["l"] @ gauntlet.hinge(name), math.radians(-(close + OWN[name].at(t)) * 0.62))
     made = rig.pose(hips_at, body[1], spine, body[3], hands, feet, extra)
     if ON_KNEE.at(t) > 0:
         # he pushes himself up on his own knee
         knee = made["shin_l"] @ AT["shin_l"]
         hands["l"] = (left.lerp(knee + V((0.01, -0.085, 0.125)), ON_KNEE.at(t)), *hands["l"][1:])
+        made = rig.pose(hips_at, body[1], spine, body[3], hands, feet, extra)
+    if REACH:
+        for reach in REACH:
+            reach(t, hands, made)
         made = rig.pose(hips_at, body[1], spine, body[3], hands, feet, extra)
     cloth(made)
     return made
@@ -296,13 +331,15 @@ def cloth(made):
         made[name] = made["hips"] @ Matrix.Translation(AT[name]) @ Quaternion(axis, angle).to_matrix().to_4x4() @ Matrix.Translation(-AT[name])
 
 
+if WHO != "warrior":
+    importlib.import_module("awakening_" + WHO).change(globals())
+    TRACKS = {k: Curve(v) for k, v in T.items()}
+
 if "look" in ARGS:
     import look_at
     look_at.stand(globals(), ARGS[ARGS.index("look") + 1], ARGS[ARGS.index("look") + 2])
     sys.exit()
 
-if arm.animation_data:
-    arm.animation_data_clear()
 for action in list(bpy.data.actions):
     bpy.data.actions.remove(action)
 limbs.new_action(arm, "awaken")

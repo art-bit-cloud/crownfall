@@ -1,6 +1,8 @@
 extends Node
 ## Pictures of the opening at some seconds, as the player sees it, or of the talk with "talk".
+## With "film:20-49" the time runs from one second to the other, for --write-movie; the frames where it starts and ends are printed.
 ## With "bench:21" the frames of the two seconds from there are measured instead.
+## A tag that begins with the name of a class (fighter_a) shows that class.
 ## Usage: godot --path . --windowed --resolution 1600x900 -s res://tools/play.gd -- opening_shots <tag> 3.5 8 21 ... [free:x,y,z>x,y,z,fov]
 
 const FOLDER: String = "user://film_saves"
@@ -21,8 +23,12 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	for i: int in 30:
 		await get_tree().process_frame
+	var hero: HeroClass = Session.CLASSES[0]
+	for one: HeroClass in Session.CLASSES:
+		if args[1].begins_with(one.id):
+			hero = one
 	main._ask_new_game()
-	main._on_new_name("Arthur", BodyLook.new(), Session.CLASSES[0])
+	main._on_new_name("Arthur", BodyLook.new(), hero)
 	while main.opening == null or not main.opening._is_running:
 		await get_tree().process_frame
 	var free: Camera3D = Camera3D.new()
@@ -36,6 +42,14 @@ func _run() -> void:
 			free.fov = b[3]
 			free.look_at_from_position(main.field.to_global(Vector3(a[0], a[1], a[2])), main.field.to_global(Vector3(b[0], b[1], b[2])))
 			free.make_current()
+			continue
+		if args[i].begins_with("film:"):
+			var ends: PackedFloat64Array = args[i].trim_prefix("film:").split_floats("-")
+			main.opening.jump(ends[0])
+			print("FILM from ", Engine.get_frames_drawn())
+			while main.opening.clock < ends[1] and not main.opening.is_done:
+				await get_tree().process_frame
+			print("FILM to ", Engine.get_frames_drawn())
 			continue
 		if args[i].begins_with("bench:"):
 			await _bench(main, float(args[i].trim_prefix("bench:")))
