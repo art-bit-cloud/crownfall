@@ -9,7 +9,7 @@ const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
-const LOOPS: Array[StringName] = [&"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
+const LOOPS: Array[StringName] = [&"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard"]
 ## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
 const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.

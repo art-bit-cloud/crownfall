@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_2ejkt"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_door_diff.png" id="2_vncio"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="3_yg4ba"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="4_wqawv"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_door_nor_gl.png" id="5_2ejn7"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_door_arm.png" id="6_daum8"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2ejkt")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_yg4ba")
+shader_parameter/mask_map = ExtResource("4_wqawv")
+shader_parameter/color_map = ExtResource("2_vncio")
+shader_parameter/normal_map = ExtResource("5_2ejn7")
+shader_parameter/orm_map = ExtResource("6_daum8")
+shader_parameter/tint = Vector3(0.95, 0.88, 0.8)
+shader_parameter/saturation = 0.75
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0

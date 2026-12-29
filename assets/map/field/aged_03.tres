@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/aged.gdshader" id="1_l5ien"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_a.png" id="2_ptv4y"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/bark_willow_02_b.png" id="3_vpqm0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_l5ien")
+shader_parameter/detail_a = ExtResource("2_ptv4y")
+shader_parameter/detail_b = ExtResource("3_vpqm0")
+shader_parameter/detail_mean = Vector4(0.246, 0.194, 0.152, 0.51)
+shader_parameter/detail_size = 5.5
+shader_parameter/detail_color = 0.9
+shader_parameter/detail_relief = 0.55
+shader_parameter/saturation = null
+shader_parameter/tint = Vector3(0.016, 0.017, 0.023)
+shader_parameter/metal = null
+shader_parameter/rust = null
+shader_parameter/moss = null
+shader_parameter/mud = 0.0
+shader_parameter/furrows = null
+shader_parameter/blood = null
+shader_parameter/moss_color = null
+shader_parameter/fire_place = null
+shader_parameter/fire_reach = null

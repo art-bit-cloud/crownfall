@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_sxw70"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="2_fl8xp"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="3_kikm3"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_a.png" id="4_7by6t"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/medieval_wood_b.png" id="5_uw1vr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sxw70")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("2_fl8xp")
+shader_parameter/mask_map = ExtResource("3_kikm3")
+shader_parameter/tint = Vector3(0.36, 0.27, 0.19)
+shader_parameter/saturation = 0.8
+shader_parameter/moss = 0.1
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.62
+shader_parameter/stone_a = ExtResource("4_7by6t")
+shader_parameter/stone_b = ExtResource("5_uw1vr")

@@ -1,0 +1,60 @@
+// What the ground, the grass and the trees of the open field share: where it is, how high, its colours and the shadows of the clouds.
+// Places are in metres from the start of the road. The images are made by tools/build_field.gd.
+global uniform vec3 hero_place;
+
+uniform vec3 field_at = vec3(0.0);
+uniform sampler2D height_map : filter_linear, repeat_disable;
+// r: worn by feet, g: beside the road, b: how tall the grass is, a: flowers
+uniform sampler2D mask_map : filter_linear, repeat_disable;
+
+const float FIELD_SIZE = 1024.0;
+
+float field_hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1137));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
+}
+
+float field_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(0.0, 1.0, fract(p));
+	return mix(mix(field_hash(i), field_hash(i + vec2(1, 0)), f.x), mix(field_hash(i + vec2(0, 1)), field_hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+vec2 field_uv(vec2 p) {
+	return p / FIELD_SIZE + 0.5;
+}
+
+// The picture has a sample in each corner of the squares of 2 m.
+float field_height(vec2 p) {
+	return texture(height_map, (p / 2.0 + 256.0 + 0.5) / 513.0).r;
+}
+
+// Large patches where the summer dried the grass, and small ones inside them.
+float field_dry(vec2 p) {
+	float broad = field_noise(p * 0.013 + 3.0) * 0.6 + field_noise(p * 0.041) * 0.4;
+	float near = field_noise(p * 0.23 + 11.0);
+	return smoothstep(0.34, 0.72, broad * 0.72 + near * 0.28);
+}
+
+vec3 field_grass(vec2 p) {
+	vec3 green = mix(vec3(0.040, 0.053, 0.018), vec3(0.074, 0.080, 0.027), field_noise(p * 0.09 + 5.0));
+	return mix(green, vec3(0.245, 0.182, 0.064), field_dry(p) * 0.75);
+}
+
+// The one wind of the field: long waves that run over the grass, the flowers and the crowns of the trees at the same time.
+const vec2 FIELD_WAY = vec2(0.9439, 0.3304);
+
+float field_gust(vec2 p) {
+	float wave = field_noise(p * 0.11 - FIELD_WAY * TIME * 0.95) * 0.75 + field_noise(p * 0.42 - FIELD_WAY * TIME * 1.9) * 0.25;
+	return smoothstep(0.25, 0.85, wave);
+}
+
+// Clouds that pass: whole stretches of the field in the shade, and others in the sun.
+float field_clouds(vec2 p) {
+	vec2 at = p * 0.0052 + TIME * vec2(0.012, 0.005);
+	float cover = field_noise(at) * 0.58 + field_noise(at * 2.3 + 7.0) * 0.28 + field_noise(at * 5.1 + 19.0) * 0.14;
+	// the hero of the title stands in the sun
+	float open = smoothstep(16.0, 46.0, length(p));
+	return mix(1.0, mix(0.30, 1.0, smoothstep(0.40, 0.56, cover)), open);
+}

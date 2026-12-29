@@ -6,13 +6,15 @@ extends Node3D
 const POINTS: int = 22
 const LINKS: int = 80
 const LINK_STEP: float = 0.105
-const REST_LENGTH: float = 2.7
 const LIFT: float = 0.05
 const COLOR: Color = Color(0.32, 0.34, 0.38)
 
+@export_enum("r", "l") var side: String = "r"
+@export var rest_length: float = 2.7
+
 var _now: PackedVector3Array = []
 var _before: PackedVector3Array = []
-var _length: float = REST_LENGTH
+var _length: float = 0.0
 var _fist: Node3D
 var _elbow: Node3D
 var _links: MultiMesh = MultiMesh.new()
@@ -25,8 +27,8 @@ func _ready() -> void:
 	set_physics_process(false)
 	if not _enemy.is_node_ready():
 		await _enemy.ready
-	_fist = _enemy.visual.attach("hand_r", Node3D.new())
-	_elbow = _enemy.visual.attach("fore_r", Node3D.new())
+	_fist = _enemy.visual.attach("hand_" + side, Node3D.new())
+	_elbow = _enemy.visual.attach("fore_" + side, Node3D.new())
 	var ring: TorusMesh = TorusMesh.new()
 	ring.inner_radius = 0.026
 	ring.outer_radius = 0.058
@@ -47,6 +49,7 @@ func _ready() -> void:
 	drawn.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	add_child(drawn)
 	global_transform = Transform3D.IDENTITY
+	_length = rest_length
 	for i: int in POINTS:
 		_now.append(_enemy.global_position)
 	_before = _now.duplicate()
@@ -59,17 +62,33 @@ func _physics_process(delta: float) -> void:
 	var hand: Vector3 = _hand()
 	var target: Vector3 = Vector3.ZERO
 	var grip: float = 0.0
-	var length: float = REST_LENGTH
-	if _enemy.state == Enemy.State.ATTACK:
+	var length: float = rest_length
+	var owner_act: Chainer.Act = (_enemy as Chainer).act() if _enemy is Chainer else Chainer.Act.NONE
+	if side == "l":
+		pass
+	elif owner_act == Chainer.Act.GUARD or owner_act == Chainer.Act.PARRY:
+		# Tight between the two fists.
+		target = _enemy.visual.bone_point(&"hand_l")
+		grip = 1.0
+		length = maxf(hand.distance_to(target) * 1.03, 0.4)
+	elif _enemy.state == Enemy.State.ATTACK:
 		var attack: AttackData = _enemy._attack
 		var tick: int = _enemy._state_ticks - attack.startup_ticks
 		match attack.animation:
-			&"lash":
+			&"lash", &"lash_back":
 				if tick > -3 and tick <= attack.active_ticks + 3:
 					var share: float = clampf(float(tick) / attack.active_ticks, 0.0, 1.0)
-					var angle: float = deg_to_rad(lerpf(-0.5, 0.5, share) * attack.arc_deg)
+					var angle: float = deg_to_rad(lerpf(-0.5, 0.5, share) * attack.arc_deg) * (1.0 if attack.animation == &"lash" else -1.0)
 					target = _ahead(attack.radius, angle, 0.75)
 					grip = 0.75
+					length = attack.radius
+			&"slam":
+				if tick > -5 and tick <= attack.active_ticks + 14:
+					# From behind the head to the floor ahead, and it stays there for a moment.
+					var fall: float = clampf(float(tick + 4) / 5.0, 0.0, 1.0)
+					var angle: float = lerpf(2.2, 0.0, fall * fall)
+					target = _ahead(attack.radius * cos(angle), 0.0, LIFT + sin(angle) * attack.radius * 0.8)
+					grip = 0.85
 					length = attack.radius
 			&"hook":
 				if tick > -2 and tick <= attack.active_ticks + 22:
@@ -78,10 +97,8 @@ func _physics_process(delta: float) -> void:
 					grip = 0.9
 					length = maxf(attack.reach * out, 1.4)
 			&"whirl":
-				if tick > -4 and tick <= attack.active_ticks + 2:
-					var way: Vector3 = hand - _enemy.global_position
-					way.y = 0.0
-					target = _enemy.global_position + way.normalized() * attack.radius + Vector3.UP * 0.9
+				if tick > -14 and tick <= attack.active_ticks + 3:
+					target = _enemy.global_position + (_enemy as Chainer).whirl_way(tick) * attack.radius + Vector3.UP * 1.0
 					grip = 0.8
 					length = attack.radius
 	_length = lerpf(_length, length, 0.55 if grip > 0.0 else 0.12)
@@ -146,9 +163,9 @@ func _draw_links(points: PackedVector3Array) -> void:
 		if size < 0.0001:
 			continue
 		var along: Vector3 = gap / size
-		var side: Vector3 = along.cross(Vector3.UP if absf(along.y) < 0.95 else Vector3.RIGHT).normalized()
+		var across: Vector3 = along.cross(Vector3.UP if absf(along.y) < 0.95 else Vector3.RIGHT).normalized()
 		while left < size and shown < LINKS:
-			var up: Vector3 = side.rotated(along, PI * 0.5 * (shown % 2) + 0.4)
+			var up: Vector3 = across.rotated(along, PI * 0.5 * (shown % 2) + 0.4)
 			_links.set_instance_transform(shown, Transform3D(Basis(along * 1.35, up, along.cross(up)), points[i - 1] + along * left))
 			shown += 1
 			left += LINK_STEP

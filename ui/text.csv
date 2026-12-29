@@ -556,3 +556,30 @@ BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
 BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
 BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
+PLACE_FIELD,Campos do Reino
+LESSON_MOVE,Andar
+LESSON_LOOK,Olhar em volta
+STORY_SKIP,Segure para pular
+LESSON_ENTER,O portão abriu. Entre no castelo
+LESSON_ROAD,Siga a estrada até o castelo
+LESSON_ATTACK,Ataque
+LESSON_BREAK,Quebrar os caixotes
+ABOUT_ATTACK,Segure para encadear os golpes
+LESSON_RARITY,Raridade
+LESSON_EQUIP,Equipar a arma nova
+LESSON_OPEN_BAG,Abrir o inventário e trocar
+ABOUT_RARITY,"A cor mostra a raridade: branco comum, azul raro, roxo épico, laranja lendário"
+LESSON_DODGE,Esquivar
+ABOUT_DODGE,"Durante a esquiva nenhum golpe acerta você. Use quando o chão ficar marcado"
+LESSON_AIM,Mira travada
+LESSON_LOCK,Travar a mira
+ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
+LESSON_SKILLS,Habilidades
+ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
+LESSON_POTION,Beber a poção
+ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido
+LESSON_CHEST,Baú
+LESSON_OPEN,Chegue perto para abrir
+ABOUT_CHEST,Baús guardam ouro e equipamento melhor
+LESSON_BAG,Troca de item
+ABOUT_BAG,O que é mais forte vai para a bolsa. O resto vira ouro sozinho
