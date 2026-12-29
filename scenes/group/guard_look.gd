@@ -22,6 +22,7 @@ var _flash: float = 0.0
 var _undone: float = 0.0
 var _is_leaving: bool = false
 var _spin: float = 0.0
+var _smoke: CPUParticles3D
 
 
 func _init() -> void:
@@ -48,6 +49,7 @@ func rise(p_shadow: bool, late: float) -> void:
 	var was_there: bool = visible and not _is_leaving
 	_is_leaving = false
 	_undone = 0.0
+	_breathe(is_shadow)
 	_paint.set_shader_parameter(&"shadow", 1.0 if is_shadow else 0.0)
 	_paint.set_shader_parameter(&"undone", 0.0)
 	_paint.set_shader_parameter(&"broken", 0.0)
@@ -64,6 +66,24 @@ func rise(p_shadow: bool, late: float) -> void:
 	_write()
 
 
+## Smoke that falls from the plates of shadow.
+func _breathe(on: bool) -> void:
+	if on and _smoke == null:
+		_smoke = Vfx.shadow_smoke(Settings.amount(16), 0.75, 0.55)
+		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		_smoke.emission_ring_axis = Vector3.UP
+		_smoke.emission_ring_radius = RADIUS
+		_smoke.emission_ring_inner_radius = RADIUS * 0.92
+		_smoke.emission_ring_height = 0.7
+		_smoke.gravity = Vector3.DOWN * 0.7
+		_smoke.initial_velocity_max = 0.25
+		_smoke.position.y = -0.15
+		_smoke.local_coords = false
+		add_child(_smoke)
+	if _smoke != null:
+		_smoke.emitting = on
+
+
 ## from: where the blow came from, on the ground. left: share of the guard that stays.
 func strike(from: Vector3, left: float) -> void:
 	_flash = 1.0
@@ -75,11 +95,13 @@ func strike(from: Vector3, left: float) -> void:
 ## The time is over.
 func undo() -> void:
 	_is_leaving = true
+	_breathe(false)
 
 
 ## The pieces of the plates, where they are now. The plates go away at once.
 func pieces() -> PackedVector3Array:
 	hide()
+	_breathe(false)
 	var corners: PackedVector3Array = []
 	for plate: int in PLATES:
 		var turn: float = plate * TAU / PLATES + _spin

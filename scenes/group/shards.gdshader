@@ -40,7 +40,7 @@ void fragment() {
 	float hot = exp(-age * 7.0);
 	float light = (0.16 + edge * 0.8 + glint * 2.4 + hot * 0.8) * left;
 	vec3 glass = tint * light * power;
-	vec3 smoke = vec3(0.006, 0.006, 0.01) * left + vec3(0.62, 0.64, 0.74) * (edge * 0.6 + hot * 0.5) * left * power;
+	vec3 smoke = vec3(0.006, 0.006, 0.01) * left + vec3(0.62, 0.64, 0.74) * (edge * 0.34 + hot * 0.10) * left * power;
 	ALBEDO = mix(glass, smoke, shadow);
 	ALPHA = mix(0.30, 0.88, shadow) * left;
 }

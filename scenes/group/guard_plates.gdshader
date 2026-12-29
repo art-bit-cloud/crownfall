@@ -10,6 +10,8 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint = vec3(0.74, 0.86, 1.0);
 /// 1: plates of smoke with an edge of ash.
 uniform float shadow = 0.0;
+/// How dark they stay while nothing happens.
+uniform float shadow_calm = 0.62;
 uniform float radius = 0.92;
 /// From 0 to 1: the plates arrive.
 uniform float birth = 1.0;
@@ -90,7 +92,8 @@ void fragment() {
 	float top = at.y - 0.02 - 0.045 * (0.5 - 0.5 * cos(at.x * TAU));
 	float inside = min((wide - abs(at.x)) * 0.36, top * 1.05);
 	float torn = texture(noise, UV * vec2(0.7, 1.1) + number * 0.31 + vec2(0.0, TIME * 0.05 * shadow)).r;
-	inside -= shadow * torn * 0.07;
+	// The edge of the smoke is eaten, and more of it near the point.
+	inside -= shadow * torn * (0.09 + 0.10 * at.y);
 	if (inside < 0.0) {
 		discard;
 	}
@@ -113,11 +116,13 @@ void fragment() {
 	float hold = calm * mix(1.0, mix(0.45, 1.0, smoothstep(0.3, 1.0, calm)), ahead);
 	float awake = max(max(gone, hold), flash * (0.35 + 0.65 * near_blow));
 	float line_of_crack = 0.0;
+	float thin_crack = 0.0;
 	if (broken > 0.0) {
 		vec2 p = at * vec2(1.0, 1.5);
 		vec2 seed = vec2(fract(number * 0.37) - 0.5, 0.35 + fract(number * 0.61) * 0.5);
 		float reach = length(p - seed);
 		float cut = cell_line(p * 2.7 + number * 7.0);
+		thin_crack = (1.0 - smoothstep(0.006, 0.032, cut)) * (1.0 - smoothstep(broken * 1.7, broken * 1.7 + 0.25, reach));
 		line_of_crack = (1.0 - smoothstep(0.02, 0.07, cut)) * (1.0 - smoothstep(broken * 1.7, broken * 1.7 + 0.25, reach));
 	}
 	float left = 1.0;
@@ -137,9 +142,11 @@ void fragment() {
 	float cover = (mix(0.20, 0.66, solid) + relief * 0.12) * awake;
 	vec3 metal = tint * (0.13 + 0.22 * shine + 0.10 * (1.0 - at.y)) * cover;
 	vec3 smoke = vec3(0.006, 0.006, 0.010);
-	float dark = clamp((0.86 - relief * 0.5) * (0.55 + torn * 0.7) * awake, 0.0, 0.92);
-	float ash = edge * 0.55 + line * 0.35 + rim * 0.18;
-	ash = ash * awake + line_of_crack * (0.5 + flash) + burn * 0.8 + landing * 0.35;
+	// Even while it waits, the smoke is there. In front of the body it steps aside.
+	float there = max(awake, shadow_calm * mix(1.0, 0.45, ahead));
+	float dark = clamp((0.95 - relief * 0.35) * (0.60 + torn * 0.8) * there * smoothstep(0.0, 0.10, inside), 0.0, 0.94);
+	float ash = edge * 0.50 + line * 0.26 + rim * 0.10;
+	ash = ash * max(awake, shadow_calm * 0.62 * mix(1.0, 0.55, ahead)) + thin_crack * (0.34 + flash * 0.9) * mix(1.0, 0.6, ahead) + burn * 0.5 + landing * 0.25;
 	vec3 color = mix(metal + tint * light * power, smoke * dark + vec3(0.62, 0.64, 0.74) * ash * power, shadow);
 	float alpha = mix(cover, dark, shadow);
 	ALBEDO = color * seen;

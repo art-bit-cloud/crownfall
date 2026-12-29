@@ -102,6 +102,8 @@ func _on_ended(buff: BuffData, is_broken: bool) -> void:
 	var burst: ShardBurst = ShardBurst.new(_guard.pieces(), Vector3.ZERO, 0.85, 4.4, 9.0, GuardLook.STYLE.tint, _guard.is_shadow)
 	_hero.effects.add_child(burst)
 	burst.global_position = _guard.global_position
+	if _guard.is_shadow:
+		_hero.effects.shadow_puff(_hero.global_position + Vector3.UP * 0.7, 26)
 	_sound(&"guard_break", GuardLook.STYLE)
 	_shine(1.44, 0.3)
 

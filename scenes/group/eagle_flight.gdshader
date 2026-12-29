@@ -29,7 +29,7 @@ void fragment() {
 	float burn = left * (1.0 - smoothstep(0.04, 0.16, eaten)) * step(0.001, torn);
 	float shade_of = 0.55 + 0.45 * (1.0 - UV.y);
 	vec3 light = tint * (body * 0.85 * shade_of + around * 0.30 + burn * body * 1.2) * power;
-	vec3 smoke = vec3(0.005, 0.005, 0.009) + vec3(0.62, 0.64, 0.74) * (line * 0.75 + around * 0.10 + burn * body * 0.7) * power;
+	vec3 smoke = vec3(0.005, 0.005, 0.009) + vec3(0.62, 0.64, 0.74) * (line * 0.36 + around * 0.06 + burn * body * 0.6) * power;
 	ALBEDO = mix(light, smoke, shadow) * left;
 	ALPHA = mix(clamp(line * 0.35 + body * 0.30, 0.0, 1.0), clamp(bird.a * 0.93 + around * 0.45, 0.0, 1.0), shadow) * left;
 }
