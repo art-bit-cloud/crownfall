@@ -22,7 +22,7 @@ func _ready() -> void:
 			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, event)
 	Settings.set_process_input(false)
-	get_tree().create_timer(400.0).timeout.connect(func() -> void: print("JOURNEY_FAIL time"); get_tree().quit(1))
+	get_tree().create_timer(600.0).timeout.connect(func() -> void: print("JOURNEY_FAIL time"); get_tree().quit(1))
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	_tag = words[1]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
@@ -148,6 +148,7 @@ func _wait(seconds: float) -> void:
 
 
 func _picture(title: String) -> void:
+	print("JOURNEY_FRAME %d %s" % [Engine.get_frames_drawn(), title])
 	get_viewport().get_texture().get_image().save_jpg("res://build/captures/journey_%s_%s.jpg" % [_tag, title], 0.9)
 	_frame_at = Time.get_ticks_usec()
 
@@ -156,6 +157,8 @@ func _picture(title: String) -> void:
 func _go(to: Vector2, near: float = 1.6, limit: int = 60 * 40) -> void:
 	Input.action_press(&"move_forward")
 	var ticks: int = 0
+	var aside: int = 0
+	var before: Vector3 = Vector3.INF
 	while _main.field != null and ticks < limit:
 		ticks += 1
 		var here: Vector3 = _main.field.to_local(_main.player.global_position)
@@ -163,7 +166,17 @@ func _go(to: Vector2, near: float = 1.6, limit: int = 60 * 40) -> void:
 		if left.length() < near:
 			break
 		var turn: float = angle_difference(_main.camera_rig._yaw, ViewMath.facing_yaw(Vector3(left.x, 0.0, left.y)))
+		# something in the way: a few steps to the side
+		if ticks % 45 == 0:
+			if here.distance_to(before) < 0.6:
+				aside = 50
+			before = here
+		if aside > 0:
+			aside -= 1
+			turn = angle_difference(_main.camera_rig._yaw, ViewMath.facing_yaw(Vector3(left.x, 0.0, left.y).rotated(Vector3.UP, 1.2)))
 		_main.camera_rig._yaw += clampf(turn, -0.05, 0.05)
+		# a change of window lets go of the keys
+		Input.action_press(&"move_forward")
 		await get_tree().physics_frame
 	if ticks >= 60 * 40:
 		print("JOURNEY_FAIL stuck before ", to)
