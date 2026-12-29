@@ -13,6 +13,10 @@ const VIEWS: Array[Array] = [
 ]
 
 
+var _corners: Array[Array] = VIEWS
+var _hides_props: bool = false
+
+
 func _run() -> void:
 	_tag = OS.get_cmdline_user_args()[1]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
@@ -27,12 +31,14 @@ func _run() -> void:
 	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
 	await _wait(3.0)
 	_main.hud.hide()
+	if _hides_props:
+		(_main.square.get_node("Props") as Node3D).hide()
 	var eye: Camera3D = Camera3D.new()
 	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	eye.fov = 55.0
 	_main.add_child(eye)
 	eye.make_current()
-	for view: Array in VIEWS:
+	for view: Array in _corners:
 		eye.look_at_from_position(_main.square.to_global(view[1]), _main.square.to_global(view[2]))
 		await _wait(0.7)
 		await _take(view[0])

@@ -1,7 +1,7 @@
 class_name GroupTrial
 extends Node
 ## Test of the group, alone: the game with an ally that is not played by anybody, enemies that last, and keys to change everything.
-## Usage: Crownfall.exe -- --group, or the build with the feature "group_test". Nothing is saved.
+## Usage: Crownfall.exe -- --group [--algoz], or the build with the feature "group_test". Nothing is saved.
 
 enum Foes { PACK, HEAVY, BOSS }
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_list.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
 	hud.add_child(_list)
 	arena.player.died.connect(func() -> void: get_tree().create_timer(3.2, false).timeout.connect(_start))
-	take_class(HEROES[0])
+	take_class(HEROES[1] if OS.get_cmdline_user_args().has("--algoz") else HEROES[0])
 	_start()
 
 
@@ -149,9 +149,25 @@ func _wound() -> void:
 
 
 func _write() -> void:
-	var is_algoz: bool = Session.hero == Session.CLASSES[HEROES[1]]
 	_list.text = "\n".join([
-		tr(&"TRIAL_TITLE"), tr(&"TRIAL_ALGOZ" if is_algoz else &"TRIAL_WARRIOR"), "",
+		tr(&"TRIAL_TITLE"), _use(), "",
 		tr(&"TRIAL_CLASS") % tr(Session.hero.name_key), tr(&"TRIAL_FOES") % tr([&"TRIAL_PACK", &"TRIAL_HEAVY", &"TRIAL_BOSS"][foes]),
 		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"), tr(&"TRIAL_MIGHT"), tr(&"TRIAL_HASTE"), tr(&"TRIAL_MEND"),
 		tr(&"TRIAL_CALM") % tr(&"TRIAL_YES" if foes_strike else &"TRIAL_NO"), tr(&"TRIAL_READY"), tr(&"TRIAL_HIDE")])
+
+
+## Which keys open, close and give the guard, from the blows of the class and the keys of this device.
+func _use() -> String:
+	var open: Array[String] = []
+	var close: Array[String] = []
+	var guard: String = ""
+	var skills: Array[AttackData] = Session.hero.skills()
+	for i: int in skills.size():
+		var key: String = Settings.key_or_button(Player.SKILLS[i])
+		if skills[i].breach == AttackData.BreachUse.OPENS:
+			open.append(key)
+		elif skills[i].breach == AttackData.BreachUse.CLOSES:
+			close.append(key)
+		if skills[i].gives == GUARD:
+			guard = key
+	return tr(&"TRIAL_USE").format({"open": tr(&"TRIAL_AND") % open, "close": tr(&"TRIAL_AND") % close, "guard": guard})

@@ -49,7 +49,7 @@ const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
 const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
-## One for each ability of the class, in the order of the keys 1 to 4.
+## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35

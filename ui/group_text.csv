@@ -21,5 +21,5 @@ TRIAL_PACK,bando
 TRIAL_HEAVY,Guardião
 TRIAL_BOSS,chefe
 TRIAL_ALLY_NAME,Aliado  ·  %s
-TRIAL_WARRIOR,"2 e 3 abrem  ·  1 e 4 fecham  ·  3 dá Escudo"
-TRIAL_ALGOZ,"1 e 2 abrem  ·  3 e 4 fecham  ·  2 dá Escudo"
+TRIAL_USE,"{open} abrem  ·  {close} fecham  ·  {guard} dá Escudo"
+TRIAL_AND,%s e %s
