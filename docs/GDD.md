@@ -475,11 +475,17 @@ Equilibrada, Poder 100, comum. Combo de 3 golpes, Giro e Investida como na seç�
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 4.200 / 2,3 m/s; 2,85 m de altura, barra de vida |
-| Açoite | Arco de 150° até 3,8 m; aviso 42, ativo 8, recuperação 54 ticks; dano 160 |
-| Fisgada | Faixa de 7,2 x 1,3 m; aviso 48, ativo 6, recuperação 62 ticks; dano 120, derruba e puxa o herói até 1,7 m dele |
-| Redemoinho | Só com metade da vida ou menos; círculo de 3,8 m; aviso 58, ativo 24, recuperação 68 ticks; dano 210, derruba |
-| Reação | Nunca interrompido; ao morrer, cai de joelhos onde está |
+| Vida / velocidade | 4.200 / 2,7 m/s; 2,85 m de altura, barra de vida |
+| Açoite, Revés e Pancada | Sequência de um a três golpes. Aviso / ativo / recuperação: 38 / 8 / 44, 28 / 8 / 46 e 40 / 5 / 56 ticks; dano 160, 150 e 220 |
+| Fisgada | Aviso 44, ativo 6, recuperação 60 ticks; dano 120, puxa o herói. Se acertar, vem a batida no chão: aviso 42, ativo 5, recuperação 52, dano 200 |
+| Redemoinho | Só com metade da vida ou menos; anda atrás do herói e só fere onde a corrente está; aviso 54, ativo 60, recuperação 58 ticks; dano 190 |
+| Guarda | Responde ao começo de um golpe do herói: a corrente esticada deixa passar 15% do dano e ele devolve um chute (aviso 26, dano 140). Habilidade quebra a guarda |
+| Passo de lado | A outra resposta ao golpe do herói, 42 ticks |
+| Fúria | Na metade da vida: urro e pisada (raio 4,4 m, dano 140). Depois, 25% mais rápido, avisos 16% mais curtos, descansa menos e emenda mais golpes |
+| Tonteio | Cada um dura menos: 100%, 60%, 30%, e então nenhum, até passar 540 ticks |
+| Chegada | `Chainer.arrive()`, 468 ticks: entra arrastando as correntes, puxa e urra; serve para a cutscene |
+
+Os números da luta ficam no topo de `scenes/enemies/chainer.gd` e em `data/attacks/chainer_*.tres`. Os movimentos vêm da biblioteca e do texto para movimento do Tripo (`art/capataz.py`, fontes em `art/tripo/chainer_*`).
 
 Os dois grandes não têm contorno dourado: o tamanho e a barra já os distinguem, e o contorno escondia a armadura.
 

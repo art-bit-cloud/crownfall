@@ -12,7 +12,7 @@
 [resource]
 script = ExtResource("1")
 max_health = 4200
-speed = 2.3
+speed = 2.7
 preferred_range = 4
 xp = 60
 stagger = 2

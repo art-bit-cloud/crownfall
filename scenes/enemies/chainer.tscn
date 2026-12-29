@@ -1,12 +1,14 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/enemies/enemy.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/enemies/chainer.gd" id="1"]
 [ext_resource type="Resource" path="res://data/enemies/chainer.tres" id="2"]
 [ext_resource type="Script" path="res://scenes/components/health_component.gd" id="3"]
 [ext_resource type="Script" path="res://scenes/components/hurtbox.gd" id="4"]
 [ext_resource type="Script" path="res://scenes/components/character_visual.gd" id="5"]
 [ext_resource type="PackedScene" path="res://assets/models/chainer.glb" id="6"]
 [ext_resource type="Script" path="res://scenes/enemies/chain.gd" id="7"]
+[ext_resource type="Resource" path="res://data/attacks/chainer_kick.tres" id="8"]
+[ext_resource type="Resource" path="res://data/attacks/chainer_stamp.tres" id="9"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.6
@@ -16,6 +18,8 @@ height = 2.5
 collision_layer = 4
 script = ExtResource("1")
 data = ExtResource("2")
+counter = ExtResource("8")
+stamp = ExtResource("9")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
@@ -43,3 +47,8 @@ script = ExtResource("5")
 
 [node name="Chain" type="Node3D" parent="."]
 script = ExtResource("7")
+
+[node name="ChainLeft" type="Node3D" parent="."]
+script = ExtResource("7")
+side = "l"
+rest_length = 1.9
