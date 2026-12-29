@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs] [--only=0..3]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
@@ -23,6 +23,8 @@ var _frame: int = 0
 var _horde: int = 0
 var _most_limp: int = 0
 var _party: Array[Player] = []
+## The number of the only buff to give, to know what each one costs.
+var _only: int = -1
 
 
 static func is_wanted() -> bool:
@@ -45,6 +47,8 @@ func _ready() -> void:
 			_place = PLACES.get(word.get_slice("=", 1), PLACE)
 		elif word.begins_with("--horde="):
 			_horde = int(word.get_slice("=", 1))
+		elif word.begins_with("--only="):
+			_only = int(word.get_slice("=", 1))
 		elif word == "--party":
 			_call_party.call_deferred()
 		elif word == "--no-effects":
@@ -93,7 +97,8 @@ func _move_party() -> void:
 				one.status.clear()
 				one.health.health = one.health.max_health / 2
 		for i: int in BUFFS.size():
-			_party[i].status.share(BUFFS[i])
+			if _only < 0 or _only == i:
+				_party[i].status.share(BUFFS[i])
 
 
 func _process(delta: float) -> void:

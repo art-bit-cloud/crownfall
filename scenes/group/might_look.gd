@@ -143,6 +143,7 @@ func _copy(piece: MeshInstance3D, paint: ShaderMaterial) -> MeshInstance3D:
 	twin.mesh = piece.mesh
 	twin.material_override = paint
 	twin.layers = 2
+	twin.set_meta(&"glow", true)
 	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_copies.append(twin)
 	return twin

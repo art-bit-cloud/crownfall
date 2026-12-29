@@ -270,16 +270,7 @@ func shade(material: Material) -> Node3D:
 		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
 	var root: Node3D = Node3D.new()
 	root.add_child(copy)
-	var parts: Array[MeshInstance3D] = _meshes.duplicate()
-	if not _is_sheathed:
-		for held: Held in _held:
-			if held.node is MeshInstance3D:
-				parts.append(held.node as MeshInstance3D)
-			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
-				parts.append(mesh as MeshInstance3D)
-	for part: MeshInstance3D in parts:
-		if not part.visible:
-			continue
+	for part: MeshInstance3D in _shaded_parts():
 		var twin: MeshInstance3D = MeshInstance3D.new()
 		twin.mesh = part.mesh
 		twin.material_override = material
@@ -292,6 +283,37 @@ func shade(material: Material) -> Node3D:
 			twin.transform = _skeleton.global_transform.affine_inverse() * part.global_transform
 	copy.transform = _skeleton.global_transform
 	return root
+
+
+## Puts what shade() made in the pose of now, instead of making another one. False when the body or the weapon changed since then.
+func shade_again(root: Node3D) -> bool:
+	var copy: Skeleton3D = root.get_child(0) as Skeleton3D
+	var parts: Array[MeshInstance3D] = _shaded_parts()
+	if copy.get_child_count() != parts.size() or copy.get_bone_count() != _skeleton.get_bone_count():
+		return false
+	for i: int in parts.size():
+		if (copy.get_child(i) as MeshInstance3D).mesh != parts[i].mesh:
+			return false
+	for i: int in _skeleton.get_bone_count():
+		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
+	for i: int in parts.size():
+		if parts[i].skin == null:
+			(copy.get_child(i) as MeshInstance3D).transform = _skeleton.global_transform.affine_inverse() * parts[i].global_transform
+	copy.transform = _skeleton.global_transform
+	return true
+
+
+func _shaded_parts() -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = _meshes.duplicate()
+	if not _is_sheathed:
+		for held: Held in _held:
+			if held.node is MeshInstance3D:
+				parts.append(held.node as MeshInstance3D)
+			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
+				# The heat of the strength over the weapon is not the weapon.
+				if not mesh.has_meta(&"glow"):
+					parts.append(mesh as MeshInstance3D)
+	return parts.filter(func(part: MeshInstance3D) -> bool: return part.visible)
 
 
 ## The clip lets go of the body, which stays in the pose of the moment.

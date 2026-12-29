@@ -8,6 +8,7 @@ const HIGH: float = 0.95
 ## Below this, he is not running.
 const RUNNING: float = 3.0
 const FOOT_SECONDS: float = 0.24
+const GHOSTS: int = 3
 const MOST_POINTS: int = 24
 
 static var _tube: ArrayMesh
@@ -26,6 +27,14 @@ var _is_leaving: bool = false
 var _age: float = 0.0
 var _light: float = 0.0
 var _until_ghost: float = 0.0
+var _ghosts: Array[Ghost] = []
+var _next_ghost: int = 0
+
+
+class Ghost:
+	var body: Node3D
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	var age: float = 0.0
 
 
 func _init(hero: Player) -> void:
@@ -60,6 +69,8 @@ func rise(style: BuffStyle, tint: Color) -> void:
 	_age = 0.0
 	_light = maxf(_light, 0.0)
 	_until_ghost = 0.0
+	for ghost: Ghost in _ghosts:
+		ghost.paint.set_shader_parameter(&"tint", Vector3(tint.r, tint.g, tint.b))
 	_paint.set_shader_parameter(&"tint", Vector3(tint.r, tint.g, tint.b))
 	_paint.set_shader_parameter(&"undone", 0.0)
 	_lines.material_override = LightThreads.paint(tint, style.trail_light)
@@ -83,6 +94,7 @@ func _process(delta: float) -> void:
 			_light = 0.0
 			_steps = [[], []]
 			_shape.clear_surfaces()
+			_drop_ghosts()
 			hide()
 			return
 	elif _age < _style.birth_seconds:
@@ -93,6 +105,7 @@ func _process(delta: float) -> void:
 	_paint.set_shader_parameter(&"power", Settings.effects_power)
 	var pace: float = Vector2(_hero.velocity.x, _hero.velocity.z).length()
 	_draw_steps(delta, pace > RUNNING and not _is_leaving)
+	_fade_ghosts(delta)
 	_until_ghost -= delta
 	if pace > RUNNING and not _is_leaving and _until_ghost <= 0.0 and _hero.visual.visible and Settings.shows_effects:
 		_until_ghost = _style.ghost_every
@@ -121,18 +134,52 @@ func _draw_steps(delta: float, on: bool) -> void:
 		LightThreads.ribbon(_shape, points, lights, 0.20, eye.global_position)
 
 
+## The same few bodies are used again and again: a new one each time would cost more than everything else in the buffs.
 func _leave_ghost() -> void:
-	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = GHOST
-	paint.render_priority = -1
-	paint.set_shader_parameter(&"noise", Vfx.NOISE)
-	paint.set_shader_parameter(&"tint", Vector3(_tint.r, _tint.g, _tint.b))
-	paint.set_shader_parameter(&"power", _style.ghost_light * Settings.effects_power)
-	var ghost: Node3D = _hero.visual.shade(paint)
-	_hero.effects.add_child(ghost)
-	var tween: Tween = ghost.create_tween()
-	tween.tween_method(func(t: float) -> void: paint.set_shader_parameter(&"progress", t), 0.0, 1.0, _style.ghost_seconds)
-	tween.tween_callback(ghost.queue_free)
+	var index: int = _next_ghost
+	_next_ghost = (_next_ghost + 1) % GHOSTS
+	if index >= _ghosts.size():
+		_ghosts.append(_make_ghost())
+	elif not _hero.visual.shade_again(_ghosts[index].body):
+		_ghosts[index].body.queue_free()
+		_ghosts[index] = _make_ghost()
+	_ghosts[index].age = 0.0
+	_ghosts[index].body.show()
+
+
+func _make_ghost() -> Ghost:
+	var ghost: Ghost = Ghost.new()
+	ghost.paint.shader = GHOST
+	ghost.paint.render_priority = -1
+	ghost.paint.set_shader_parameter(&"noise", Vfx.NOISE)
+	ghost.paint.set_shader_parameter(&"tint", Vector3(_tint.r, _tint.g, _tint.b))
+	ghost.paint.set_shader_parameter(&"power", _style.ghost_light * Settings.effects_power)
+	ghost.body = _hero.visual.shade(ghost.paint)
+	# Only its edge is seen, for a moment: a body with fewer triangles is enough.
+	for part: Node in ghost.body.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).lod_bias = 0.2
+	_hero.effects.add_child(ghost.body)
+	return ghost
+
+
+func _fade_ghosts(delta: float) -> void:
+	for ghost: Ghost in _ghosts:
+		if ghost.body.visible:
+			ghost.age += delta
+			ghost.body.visible = ghost.age < _style.ghost_seconds
+			ghost.paint.set_shader_parameter(&"progress", minf(ghost.age / _style.ghost_seconds, 1.0))
+
+
+func _drop_ghosts() -> void:
+	for ghost: Ghost in _ghosts:
+		if is_instance_valid(ghost.body):
+			ghost.body.queue_free()
+	_ghosts.clear()
+	_next_ghost = 0
+
+
+func _exit_tree() -> void:
+	_drop_ghosts()
 
 
 static func _make_tube() -> ArrayMesh:
