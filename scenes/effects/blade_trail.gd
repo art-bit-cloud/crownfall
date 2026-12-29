@@ -3,7 +3,10 @@ extends MeshInstance3D
 ## The band of light that a blade leaves. It is made from where the blade really was in the last frames.
 
 const SHADER: Shader = preload("res://scenes/effects/blade_trail.gdshader")
+const REAP: Shader = preload("res://scenes/effects/blade_trail_reap.gdshader")
 const SECONDS: float = 0.17
+## A great scythe leaves smoke, that stays longer.
+const REAP_SECONDS: float = 0.30
 ## Pieces between two frames, so that a fast turn is round.
 const PIECES: int = 5
 const MAX_POINTS: int = 40
@@ -14,6 +17,7 @@ var _blade: Node3D
 var _part: MeshInstance3D
 var _inner: Vector3
 var _point: Vector3
+var _seconds: float = SECONDS
 var _is_drawing: bool = false
 var _samples: Array[Sample] = []
 var _shape: ImmediateMesh = ImmediateMesh.new()
@@ -33,7 +37,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	extra_cull_margin = 4.0
 	_material.shader = SHADER
-	_material.set_shader_parameter(&"noise", preload("res://assets/textures/vfx/smoke.png"))
+	_material.set_shader_parameter(&"noise", preload("res://assets/textures/vfx/noise.png"))
 	material_override = _material
 
 
@@ -48,6 +52,9 @@ func follow(blade: Node3D, tint: Color, power: float) -> bool:
 		_part = parts[0] as MeshInstance3D
 	var ends: PackedVector3Array = _find_ends(_part.mesh)
 	_inner = ends[0]
+	var is_reaping: bool = ends[1].y < -0.5
+	_material.shader = REAP if is_reaping else SHADER
+	_seconds = REAP_SECONDS if is_reaping else SECONDS
 	_point = ends[1]
 	_material.set_shader_parameter(&"tint", tint)
 	_material.set_shader_parameter(&"power", power)
@@ -93,7 +100,7 @@ func _follow() -> void:
 		return
 	for sample: Sample in _samples:
 		sample.age += delta
-	while not _samples.is_empty() and (_samples[0].age > SECONDS or _samples.size() > MAX_POINTS):
+	while not _samples.is_empty() and (_samples[0].age > _seconds or _samples.size() > MAX_POINTS):
 		_samples.pop_front()
 	if _is_drawing and is_instance_valid(_part) and _part.is_inside_tree():
 		var place: Transform3D = _part.get_global_transform_interpolated()
@@ -118,7 +125,7 @@ func _draw() -> void:
 		var d: Sample = _samples[mini(i + 2, last)]
 		for step: int in PIECES + (1 if i == last - 1 else 0):
 			var t: float = float(step) / PIECES
-			var age: float = clampf(lerpf(b.age, c.age, t) / SECONDS, 0.0, 1.0)
+			var age: float = clampf(lerpf(b.age, c.age, t) / _seconds, 0.0, 1.0)
 			# The old end vanishes: a cut never begins as a wall of light.
 			var along: float = (i + t) / last
 			_shape.surface_set_color(Color(1.0, 1.0, 1.0, smoothstep(0.0, 0.42, along) * (1.0 - 0.35 * smoothstep(0.92, 1.0, along))))

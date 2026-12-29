@@ -1,9 +1,13 @@
 extends SceneTree
 ## Two bodies side by side standing, relaxed, walking and running over a tiled floor, so that a foot that slides is seen.
-## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/moves_film.gd -- before.glb after.glb
+## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/moves_film.gd -- before.glb after.glb [warrior]
+## With the id of a class both hold its weapon, that rests on the body in the relaxed clips.
 ## Any path outside of the project works too.
 
-const STAGES: Array = [["relax", 0.0, 5.0, "Relaxado"], ["idle", 0.0, 4.0, "Parado"], ["walk", 1.6, 5.0, "Andando"], ["run", 6.0, 4.0, "Correndo"], ["run", 6.0, 3.0, "Correndo, de lado"]]
+const STAGES: Array = [["relax", 0.0, 4.0, "Relaxado"], ["walk_relax", 1.6, 4.0, "Andando, arma guardada"], ["idle", 0.0, 3.0, "Em guarda"], ["walk", 1.6, 4.0, "Andando"], ["run", 6.0, 4.0, "Correndo"], ["run", 6.0, 3.0, "Correndo, de lado"]]
+
+
+var _held: Array[Array] = []
 
 
 func _initialize() -> void:
@@ -18,6 +22,37 @@ func _body(path: String, x: float) -> Node3D:
 	root.add_child(body)
 	body.position.x = x
 	return body
+
+
+func _arm(body: Node3D, hero: HeroClass) -> void:
+	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var gear: GearData = hero.looks[0]
+	var scene: Node3D = gear.make()
+	for mount: GearMount in gear.mounts:
+		var part: Node3D = scene.get_node(NodePath(mount.part)) as Node3D if mount.part != &"" else scene
+		if part != scene:
+			part.owner = null
+			scene.remove_child(part)
+		part.transform = Transform3D.IDENTITY
+		var holder: BoneAttachment3D = BoneAttachment3D.new()
+		skeleton.add_child(holder)
+		holder.add_child(part)
+		_held.append([skeleton, holder, part, mount, gear.fit_for(hero.id)])
+	for piece: StringName in gear.hides:
+		var mesh: Node = body.find_child(piece, true, false)
+		if mesh is MeshInstance3D:
+			(mesh as MeshInstance3D).visible = false
+
+
+func _place(rests: bool) -> void:
+	for held: Array in _held:
+		var mount: GearMount = held[3]
+		var is_there: bool = rests and mount.rest_bone != &""
+		var bone: StringName = mount.rest_bone if is_there else mount.bone
+		var skeleton: Skeleton3D = held[0]
+		(held[1] as BoneAttachment3D).bone_name = bone
+		var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+		(held[2] as Node3D).transform = (rest.affine_inverse() * mount.rest_transform() if is_there else Transform3D(rest.basis.inverse(), Vector3.ZERO)) * (held[4] as Transform3D)
 
 
 func _run() -> void:
@@ -50,6 +85,9 @@ func _run() -> void:
 	floor_tiles.material_override = paint
 	root.add_child(floor_tiles)
 	var bodies: Array[Node3D] = [_body(args[0], 0.95), _body(args[1], -0.95)]
+	if args.size() > 2:
+		for body: Node3D in bodies:
+			_arm(body, load("res://data/classes/%s.tres" % args[2]) as HeroClass)
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 30.0
 	root.add_child(camera)
@@ -66,6 +104,7 @@ func _run() -> void:
 		labels.append(label)
 	for stage: int in STAGES.size():
 		labels[2].text = STAGES[stage][3]
+		_place(String(STAGES[stage][0]).ends_with("relax"))
 		var is_side: bool = stage == STAGES.size() - 1
 		labels[0].visible = not is_side
 		labels[1].visible = not is_side

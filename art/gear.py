@@ -27,10 +27,10 @@ GLOVE_RIGHT = axes((0, -1, 0), (-1, 0, 0), (0, 0, -1))
 GLOVE_LEFT = axes((0, 1, 0), (1, 0, 0), (0, 0, -1))
 
 # name: ([(file, name in the game, turn)], least roughness)
+# the scythe is in greatscythe.py
 WEAPONS = {
     "ruin": ([("Espada_Ruina_dos_Reis", "Right", EDGE_RIGHT)], 0.38),
     "katana": ([("Katana_Ninja_D", "Right", EDGE_LEFT), ("Katana_Ninja_E", "Left", EDGE_RIGHT)], 0.30),
-    "scythe": ([("Foice_Ceifador_D", "Right", EDGE_LEFT), ("Foice_Ceifador_E", "Left", EDGE_RIGHT)], 0.38),
     "fists": ([("Manopla_Lutador_D", "Right", GLOVE_RIGHT), ("Manopla_Lutador_E", "Left", GLOVE_LEFT)], 0.38),
     "staff": ([("Cajado_Necromante", "Right", STAFF)], 0.40),
 }

@@ -205,9 +205,25 @@ class Mover:
                 place = at - blade @ Vector((0, self.handle, 0)) if name == "blade" and side == "l" else at
                 elbow = rot(0, 0, math.degrees(math.atan2(-spine[0][1], spine[1][1]))) @ Vector((0.75 * out, -0.45, -0.6))
                 found.update(self.hold(side, spine, chest, place, blade, elbow))
+        if "shaft" in arms and arms["shaft"][0] > 0.001:
+            # the free hand goes to the shaft of the weapon of the right one
+            around, far, high, yaw, pitch, roll = arms["blade_r"]
+            turn = math.radians(around)
+            blade = rot(0, 0, yaw) @ rot(pitch) @ rot(0, roll)
+            at = Vector((base.x - math.sin(turn) * far, base.y + math.cos(turn) * far, high - lost)) - blade @ Vector((0, self.handle, 0))
+            elbow = rot(0, 0, math.degrees(math.atan2(-spine[0][1], spine[1][1]))) @ Vector((-0.75, -0.45, -0.6))
+            share = min(arms["shaft"][0], 1.0)
+            for name, held in self.hold("l", spine, chest, at, blade, elbow).items():
+                free = rot(*arms.get(name, (0, 0, 0))).to_quaternion()
+                found[name] = free.slerp(held.to_quaternion(), share).to_matrix()
         if "carry" in arms:
             at, blade = self.carried(spine, chest, arms["carry"])
             found.update(self.hold("r", spine, chest, at, blade, spine @ Vector((0.62, 0.10, -0.78)), 62.0))
+            if "both" in arms:
+                # the other hand hangs from the end of the handle too
+                share = min(max(arms["both"][0], 0.0), 1.0)
+                for name, held in self.hold("l", spine, chest, at - blade @ Vector((0, self.handle, 0)), blade, spine @ Vector((-0.55, 0.10, -0.83)), 62.0).items():
+                    found[name] = rot(*arms.get(name, (0, 0, 0))).to_quaternion().slerp(held.to_quaternion(), share).to_matrix()
         return found
 
     def carried(self, spine, chest, carry):
@@ -242,7 +258,7 @@ class Mover:
         spine = hips @ rot(*rest["spine"])
         side, front, lost = rest["base"]
         found = self.armed(hips, self.at["hips"] + Vector((side, front, -lost)), spine, rest)
-        plain = {bone: value for bone, value in rest.items() if not bone.startswith("blade")}
+        plain = {bone: value for bone, value in rest.items() if not bone.startswith(("blade", "shaft"))}
         return {**plain, **{bone: tuple(math.degrees(a) for a in turn.to_euler()) for bone, turn in found.items()}}
 
     def pose(self, hips, base, spine, head, feet, arms, hang=0.0):
@@ -254,7 +270,7 @@ class Mover:
             world["foot_" + side] = foot
         local = {name: world[self.parent[name]].transposed() @ turn if self.parent[name] else turn for name, turn in world.items()}
         for name, angles in arms.items():
-            if not name.startswith(("blade", "carry")):
+            if not name.startswith(("blade", "carry", "shaft", "both")):
                 local[name] = rot(*angles)
         led = self.armed(hips, base, spine, arms)
         if hang:
@@ -367,7 +383,7 @@ def change(mover, name, frames, before, after, keys, steps):
 
 
 # parts far from the ground arrive later: the hips pull the trunk, the trunk pulls the arm, the arm pulls the blade
-LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2, "blade": 0.8, "blade_r": 0.8, "blade_l": 0.8, "carry": 0.0}
+LAG = {"base": 0.0, "hips": 0.0, "spine": 0.6, "head": 0.4, "arm_r": 1.0, "fore_r": 1.5, "hand_r": 2.0, "grip_r": 2.0, "arm_l": 1.6, "fore_l": 2.2, "blade": 0.8, "blade_r": 0.8, "blade_l": 0.8, "shaft": 0.8, "carry": 0.0}
 
 
 def through(points, t):

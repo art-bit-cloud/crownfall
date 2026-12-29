@@ -9,7 +9,7 @@ const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
-const LOOPS: Array[StringName] = [&"idle", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
+const LOOPS: Array[StringName] = [&"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax"]
 ## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
 const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
@@ -19,6 +19,10 @@ const BACK_GRIP: Vector3 = Vector3(-0.31, 1.84, 0.215)
 const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
 ## Metres in a second that the wings slide to give room to the weapon.
 const WINGS_SLIDE: float = 0.8
+## Seconds from the end of a blow to standing or running, for who has the poses bridged.
+const AFTER_BLOW: float = 0.42
+## And from one clip to the other version of it, in the middle.
+const SWAPPED: float = 0.14
 
 signal stepped(is_running: bool)
 
@@ -56,6 +60,7 @@ var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
+var _bridge: PoseBridge
 var _is_limp: bool = false
 
 
@@ -95,6 +100,7 @@ func embody(scene: PackedScene) -> void:
 	_skeleton = null
 	_reaction = null
 	_rest = null
+	_bridge = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -223,11 +229,47 @@ func meshes() -> Array[MeshInstance3D]:
 	return _meshes
 
 
+## The body and the weapon of this moment, as a thing apart that does not move. Everything in it is painted with one material.
+func shade(material: Material) -> Node3D:
+	var copy: Skeleton3D = Skeleton3D.new()
+	for i: int in _skeleton.get_bone_count():
+		copy.add_bone(_skeleton.get_bone_name(i))
+		copy.set_bone_parent(i, _skeleton.get_bone_parent(i))
+		copy.set_bone_rest(i, _skeleton.get_bone_rest(i))
+		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
+	var root: Node3D = Node3D.new()
+	root.add_child(copy)
+	var parts: Array[MeshInstance3D] = _meshes.duplicate()
+	if not _is_sheathed:
+		for held: Held in _held:
+			if held.node is MeshInstance3D:
+				parts.append(held.node as MeshInstance3D)
+			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
+				parts.append(mesh as MeshInstance3D)
+	for part: MeshInstance3D in parts:
+		if not part.visible:
+			continue
+		var twin: MeshInstance3D = MeshInstance3D.new()
+		twin.mesh = part.mesh
+		twin.material_override = material
+		twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		copy.add_child(twin)
+		if part.skin != null:
+			twin.skin = part.skin
+			twin.skeleton = ^".."
+		else:
+			twin.transform = _skeleton.global_transform.affine_inverse() * part.global_transform
+	copy.transform = _skeleton.global_transform
+	return root
+
+
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
 	if _rest != null:
 		_rest.let_go()
+	if _bridge != null:
+		_bridge.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -343,6 +385,20 @@ func has_clip(clip: StringName) -> bool:
 	return _animation != null and _animation.has_animation(clip)
 
 
+## From now on each blow starts from the pose where the body is, and what comes after a blow too.
+func bridge_poses(on: bool) -> void:
+	if on == (_bridge != null) or _skeleton == null:
+		return
+	if on:
+		_bridge = PoseBridge.new()
+		_skeleton.add_child(_bridge)
+		# before the cape, the arms at rest and the flinch, that work over the final pose
+		_skeleton.move_child(_bridge, 0)
+	else:
+		_bridge.queue_free()
+		_bridge = null
+
+
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
 func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
 	_contact_ticks = 0
@@ -354,8 +410,13 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
+			if _bridge != null and not LOOPS.has(_animation.current_animation):
+				_bridge.cross(maxf(blend, AFTER_BLOW))
+				blend = 0.0
 			_play_loop(clip, blend)
 		return
+	if _bridge != null:
+		_bridge.cross(blend)
 	_animation.stop(true)
 	var length: float = _animation.get_animation(clip).length * 60.0
 	_animation.play(clip, blend)
@@ -386,7 +447,9 @@ func swap(clip: StringName, ticks_left: int) -> void:
 		return
 	var at: float = _animation.current_animation_position
 	_contact_ticks = 0
-	_animation.play(clip, 0.05)
+	if _bridge != null:
+		_bridge.cross(SWAPPED)
+	_animation.play(clip, 0.0 if _bridge != null else 0.05)
 	_animation.seek(at)
 	_animation.speed_scale = maxf(_animation.get_animation(clip).length - at, 0.01) * 60.0 / maxi(ticks_left, 1)
 

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dha7emlyf7am6"
-path="res://.godot/imported/scythe_Crownfall_Foice_rm.png-871e7e3cdb9d47866b6b1ccbbe5cbc55.ctex"
+uid="uid://yji408mvfw0f"
+path="res://.godot/imported/possession.png-72a7c68e2733aa028975906fcf43238c.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "040371d54b08aa23606e98ac00494c72"
 }
 
 [deps]
 
-source_file="res://assets/gear/scythe_Crownfall_Foice_rm.png"
-dest_files=["res://.godot/imported/scythe_Crownfall_Foice_rm.png-871e7e3cdb9d47866b6b1ccbbe5cbc55.ctex"]
+source_file="res://assets/ui/icons/possession.png"
+dest_files=["res://.godot/imported/possession.png-72a7c68e2733aa028975906fcf43238c.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

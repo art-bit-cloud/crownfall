@@ -3,6 +3,9 @@ extends SceneTree
 ## godot_console --path . --windowed --resolution 1280x720 --write-movie out.avi --fixed-fps 60 -s res://tools/skill_film.gd -- "Guerreiro" [stills] [class=0] [only=2] [combo]
 ## dodge: the dodge to the side and through an enemy.
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
+## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
+## one: only the first blow, alone and with time to end, from the two sides.
+## rest: how he stands between the fights, and what leaves from there.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -13,6 +16,8 @@ var _hero: Node3D
 var _game: Camera3D
 var _front: Camera3D
 var _side: float = 1.0
+## The second camera stays close behind the head.
+var _is_behind: bool = false
 var _shot: int = 0
 var _every: int = 0
 var _tick: int = 0
@@ -68,6 +73,9 @@ func _aim() -> void:
 	var ahead: Vector3 = -(_hero.get("visual") as Node3D).global_basis.z
 	var right: Vector3 = ahead.cross(Vector3.UP)
 	_front.fov = 46.0
+	if _is_behind:
+		_front.look_at_from_position(at - ahead * 1.9 - right * 1.1 + Vector3.UP * 1.9, at + Vector3.UP * 1.35)
+		return
 	_front.look_at_from_position(at + ahead * 2.6 + right * 6.4 * _side + Vector3.UP * 1.9, at + ahead * 1.3 + Vector3.UP * 1.35)
 
 
@@ -135,6 +143,30 @@ func _run() -> void:
 	if not _hero.get("is_armed"):
 		_hero.call("_toggle_stance")
 	await _go(40)
+	if OS.get_cmdline_user_args().has("show"):
+		await _show()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("one"):
+		await _one()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("hair"):
+		await _hair()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("kit"):
+		await _kit(only)
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("news"):
+		await _news()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("rest"):
+		await _rest()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("combo"):
 		await _combo(stills)
 	if OS.get_cmdline_user_args().has("dodge"):
@@ -175,6 +207,151 @@ func _dodges(stills: bool) -> void:
 		await _go(60)
 
 
+func _show() -> void:
+	var title: String = _label.text
+	_hero.call("_toggle_stance")
+	await _go(110)
+	_hero.call("_toggle_stance")
+	await _go(110)
+	_label.text = title + "  corrida"
+	_hero.global_position = START - Vector3(6.0, 0.0, 0.0)
+	_hero.reset_physics_interpolation()
+	await _go(95, -90.0, 1.0)
+	await _go(50)
+	if _hero.get("hero").get("darts") or _hero.get("hero").get("haunts"):
+		await _dashes(title)
+	_label.text = title + "  combo"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.3)
+		for repeat: int in 2:
+			for blow: int in (_hero.get("hero").get("combo") as Array).size():
+				await _tap(&"attack")
+				await _go(30)
+			await _go(26)
+		await _go(30)
+	_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 0))]
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.6)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"spin")
+		await _go(95)
+
+
+func _dashes(title: String) -> void:
+	_label.text = title + "  dash"
+	for turn: int in 4:
+		_side = 1.0 if turn % 2 == 0 else -1.0
+		if turn % 2 == 0:
+			_hero.global_position = START
+			_hero.reset_physics_interpolation()
+			await _go(20)
+		var way: StringName = &"move_forward" if turn < 2 else (&"move_right" if turn == 2 else &"move_left")
+		Input.action_press(way)
+		await _tap(&"dodge")
+		await _go(12)
+		Input.action_release(way)
+		await _go(60)
+
+
+## Each ability on a group, twice. The third one of the Ceifador needs souls already marked by the first.
+func _kit(only: int) -> void:
+	var title: String = _label.text
+	var skills: Array = _hero.get("hero").call("skills")
+	for i: int in skills.size():
+		if only != -2 and i != only:
+			continue
+		for turn: int in 2:
+			_side = 1.0 if turn == 0 else -1.0
+			await _dummies(5.0 if i == 1 else 3.4, 4)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			if i == 2:
+				_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 0))]
+				await _tap(&"spin")
+				await _go(100)
+			_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", i))]
+			await _tap([&"spin", &"skill_2", &"skill_3", &"skill_4"][i])
+			await _go(skills[i].total_ticks() + 40)
+
+
+## The pose, the pace, the dash and the first blow.
+func _hair() -> void:
+	_is_behind = true
+	_label.text += "  cabelo"
+	await _go(80)
+	await _go(110, -90.0, 1.0)
+	await _go(70, 90.0, 1.0)
+	await _go(50)
+	await _tap(&"attack")
+	await _go(100)
+
+
+func _news() -> void:
+	var title: String = _label.text
+	_label.text = title + "  parado"
+	await _go(200)
+	_label.text = title + "  andar, correr e parar"
+	await _go(70, -90.0, 0.4)
+	await _go(60, 90.0, 1.0)
+	await _go(60)
+	await _dashes(title)
+	_label.text = title + "  primeiro golpe"
+	for turn: int in 3:
+		_side = 1.0 if turn % 2 == 0 else -1.0
+		await _dummies(2.3, 1)
+		await _go(10)
+		_pack[0].set_physics_process(true)
+		await _tap(&"attack")
+		await _go(110)
+
+
+func _one() -> void:
+	_label.text += "  primeiro golpe"
+	for turn: int in 4:
+		_side = 1.0 if turn % 2 == 0 else -1.0
+		await _dummies(2.3, 1)
+		# he stands still on the ground and only wakes up to be struck
+		await _go(10)
+		_pack[0].set_physics_process(true)
+		await _tap(&"attack")
+		await _go(80)
+
+
+func _rest() -> void:
+	var title: String = _label.text
+	_label.text = title + "  parado"
+	await _go(420)
+	_label.text = title + "  andar, correr e parar"
+	await _go(70, -90.0, 0.4)
+	await _go(50)
+	await _go(50, 90.0, 1.0)
+	await _go(60)
+	_label.text = title + "  golpe saindo do ombro"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.3, 1)
+		await _go(10)
+		_pack[0].set_physics_process(true)
+		await _tap(&"attack")
+		await _go(150)
+	for i: int in [1, 2, 3]:
+		_label.text = title + "  habilidade %d saindo do ombro" % (i + 1)
+		await _dummies(2.3, 1)
+		await _go(100 if i == 1 else 30)
+		_pack[0].set_physics_process(true)
+		await _tap(StringName("skill_%d" % (i + 1)))
+		await _go(130)
+
+
+## Three that stand and take it.
+func _dummies(away: float, amount: int = 3) -> void:
+	await _enemies(amount, away)
+	for enemy: Node in _pack:
+		(enemy.get("health") as Node).call("setup", 99999)
+	(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+
+
 func _combo(stills: bool) -> void:
 	_label.text = "Combo"
 	for turn: int in 2:
@@ -205,4 +382,11 @@ func _enemies(amount: int, away: float, kind: String = "") -> void:
 		enemy.position = START + Vector3(away + absf(i - (amount - 1) * 0.5) * 0.4, 0.0, (i - (amount - 1) * 0.5) * 1.5)
 		arena.get_node("Enemies").add_child(enemy)
 		_pack.append(enemy)
+	if OS.get_cmdline_user_args().has("one") or OS.get_cmdline_user_args().has("rest") or OS.get_cmdline_user_args().has("news"):
+		for tick: int in 50:
+			await _go(1)
+			for enemy: CharacterBody3D in _pack:
+				if enemy.is_on_floor():
+					enemy.set_physics_process(false)
+		return
 	await _go(50)

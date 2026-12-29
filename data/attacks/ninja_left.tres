@@ -14,6 +14,7 @@ radius = 2.3
 arc_deg = 110.0
 knockback = 1.2
 hit_stop = 2
+trail = 9
 fx_hit = &"attack_2"
 fx_hit_size = 1.5
 contact = 0.353

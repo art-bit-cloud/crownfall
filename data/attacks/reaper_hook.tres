@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_2"
+startup_ticks = 18
+active_ticks = 3
+recovery_ticks = 45
+chain_from = 30
+damage = 1.7
+radius = 2.4
+arc_deg = 60.0
+knockback = 0.5
+hit_stop = 5
+cooldown_ticks = 540
+trail = 8
+aim_range = 9.0
+reach = 9.0
+fx_hit = &"attack_4"
+fx_hit_size = 1.9
+launch = 0.5
+lift = 0.3
+poise = 0.0
+strike_height = 0.6
+stun_ticks = 48
+is_starless = true
+rite = "res://scenes/player/reaper/dead_hook.gd"
