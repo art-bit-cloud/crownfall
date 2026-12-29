@@ -176,6 +176,10 @@ func _run() -> void:
 		await _boxer()
 		quit()
 		return
+	if OS.get_cmdline_user_args().has("broken"):
+		await _broken()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("kit"):
 		await _kit(only)
 		quit()
@@ -297,6 +301,35 @@ func _kit(only: int) -> void:
 
 
 ## Only one picture at a time, over the whole screen: the camera of the game, or one that stands still at the side.
+## The ground that stays broken: from close, in the camera of the game and with the time running faster.
+func _broken() -> void:
+	var title: String = _label.text
+	_label.text = title + "  destruição do chão"
+	await _screen(false)
+	for turn: int in 2:
+		if turn == 1:
+			await _screen(true)
+		_beside = Vector3(2.2, 2.4, 5.2)
+		await _enemies(5, 2.4)
+		(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"spin")
+		await _go(170)
+		await _go(60, -90.0, 0.4)
+		_hero.global_position = START
+		_hero.reset_physics_interpolation()
+		(_hero.get("effects").get("scars") as Node).call("clear")
+	await _go(20)
+	for spot: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, 5.0), Vector3(5.5, 0, 2.5)] as Array[Vector3]:
+		_hero.global_position = START + spot
+		_hero.reset_physics_interpolation()
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _go(12)
+		await _tap(&"spin")
+		await _go(75)
+	await _go(100)
+
+
 ## The blows from close, from the side, and then in the camera of the game.
 func _boxer() -> void:
 	var title: String = _label.text

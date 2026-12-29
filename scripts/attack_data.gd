@@ -28,6 +28,8 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var hit_stop: int = 2
 @export var cooldown_ticks: int = 0
 @export var trail: Trail = Trail.SLASH
+## Radius of the ground that stays broken where the blow falls. Zero leaves it whole.
+@export var scar: float = 0.0
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.

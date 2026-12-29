@@ -9,6 +9,9 @@ const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
 
+## Where the ground stays broken.
+var scars: GroundScars = GroundScars.new()
+
 var _slowed: bool = false
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
@@ -21,6 +24,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(_vfx)
 	add_child(_cards)
+	scars.effects = self
+	add_child(scars)
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

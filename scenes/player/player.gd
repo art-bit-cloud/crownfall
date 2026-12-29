@@ -906,6 +906,8 @@ func _draw_trail() -> void:
 			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.QUAKE:
 			effects.quake(_spot if _attack.ahead > 0.0 else global_position + _direction * 0.55, _attack.radius, &"brute_slam", hero.trail_color)
+			if _attack.scar > 0.0:
+				effects.scars.break_at(global_position + _direction * 0.55, _attack.scar)
 		AttackData.Trail.CRASH:
 			effects.crash(global_position + _direction * 2.1, _direction)
 		AttackData.Trail.CROSS:

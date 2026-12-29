@@ -100,6 +100,7 @@ func set_away(away: bool) -> void:
 		_hidden.clear()
 		return
 	spawns_waves = false
+	effects.scars.clear()
 	_clear_enemies()
 	for child: Node in get_children():
 		var piece: Node3D = child as Node3D

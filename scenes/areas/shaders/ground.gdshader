@@ -3,6 +3,7 @@ shader_type spatial;
 // Images: a = color and height, b = normal (xy), roughness and occlusion.
 
 #include "night.gdshaderinc"
+#include "scars.gdshaderinc"
 
 uniform sampler2D masks : filter_linear_mipmap, repeat_disable;
 uniform sampler2D leaves_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -26,6 +27,12 @@ varying vec3 up;
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = NORMAL;
+	if (scar_count > 0 && scar_at(place).x < 1.3) {
+		float here = scar_height(place);
+		vec2 way = vec2(scar_height(place + vec3(0.25, 0.0, 0.0)), scar_height(place + vec3(0.0, 0.0, 0.25))) - here;
+		VERTEX.y += here;
+		NORMAL = normalize(NORMAL + vec3(-way.x, 0.0, -way.y) * 4.0);
+	}
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, -1.0);
 }
@@ -91,7 +98,53 @@ void fragment() {
 	vec2 slope = extra.xy * 2.0 - 1.0;
 	vec2 ripple = (vec2(night_noise(p * 5.0 + TIME * 0.35), night_noise(p * 5.0 + 17.0 - TIME * 0.3)) - 0.5) * 0.05;
 	slope = mix(slope, ripple, pool);
-	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
+	// Broken ground: plates that lean each to its side, black gaps between them and bare earth where the blow fell.
+	vec3 scar = scar_count > 0 && !is_far ? scar_at(place) : vec3(9.0, 0.0, 0.0);
+	if (scar.x < 1.45 && scar.y > 0.01) {
+		vec2 q = p * 1.55 + scar.z * 7.0 + (vec2(night_noise(p * 2.3), night_noise(p * 2.3 + 31.0)) - 0.5) * 0.35;
+		vec2 cell = floor(q);
+		vec2 near_way = vec2(0.0);
+		vec2 near_cell = vec2(0.0);
+		float first = 9.0;
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 other = vec2(float(i), float(j));
+				vec2 way = other + scar_hash(cell + other) * 0.8 + 0.1 - fract(q);
+				float far = dot(way, way);
+				if (far < first) {
+					first = far;
+					near_way = way;
+					near_cell = cell + other;
+				}
+			}
+		}
+		float edge = 9.0;
+		for (int j = -2; j <= 2; j++) {
+			for (int i = -2; i <= 2; i++) {
+				vec2 other = floor(q + near_way) - cell + vec2(float(i), float(j));
+				vec2 way = other + scar_hash(cell + other) * 0.8 + 0.1 - fract(q);
+				if (dot(way - near_way, way - near_way) > 0.0001) {
+					edge = min(edge, dot(0.5 * (near_way + way), normalize(way - near_way)));
+				}
+			}
+		}
+		vec2 luck = scar_hash(near_cell + 5.0);
+		float broken = scar.y * step(scar.x + luck.x * 0.40, 1.28);
+		float gap = (1.0 - smoothstep(0.02, 0.05 + 0.10 * (1.0 - smoothstep(0.3, 1.1, scar.x)), edge)) * broken;
+		float crushed = scar.y * smoothstep(0.62, 0.22, scar.x + (night_noise(p * 1.9) - 0.5) * 0.35);
+		vec3 earth = a[2].rgb * 1.05;
+		albedo = mix(albedo, albedo * (0.80 + 0.60 * luck.y), broken);
+		albedo = mix(albedo, earth, crushed * 0.85);
+		albedo *= mix(1.0, 0.10, gap * (1.0 - crushed * 0.5));
+		// burnt by the blow
+		albedo *= mix(1.0, 0.82, scar.y * smoothstep(1.35, 0.35, scar.x));
+		slope += (luck - 0.5) * 1.1 * broken * (1.0 - crushed);
+		slope = mix(slope, extra.xy * 2.0 - 1.0 + (b[2].xy * 2.0 - 1.0) * 1.2, crushed * 0.7);
+		wet *= 1.0 - broken * 0.8;
+		pool *= 1.0 - broken;
+		extra.z = mix(extra.z, 0.92, broken);
+	}
+	NORMAL_MAP = vec3(clamp(slope, -0.95, 0.95) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.1;
 	ALBEDO = albedo;
 	ROUGHNESS = mix(mix(max(extra.z, 0.62), 0.34, wet * 0.8), 0.20, pool);
