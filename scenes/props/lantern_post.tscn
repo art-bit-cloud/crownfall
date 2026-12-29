@@ -5,18 +5,18 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_i5yns"]
 size = Vector3(0.55, 2.2, 0.5)
 
-[node name="LanternPost" type="StaticBody3D" unique_id=1445606508]
+[node name="LanternPost" type="StaticBody3D" unique_id=1358329275]
 collision_layer = 65
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1423360312]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1025166923]
 mesh = ExtResource("1_yufkj")
 
-[node name="Shape" type="CollisionShape3D" parent="." unique_id=1645966819]
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1070140100]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.1, 0)
 shape = SubResource("BoxShape3D_i5yns")
 
-[node name="Fire" type="OmniLight3D" parent="." unique_id=1022538552 groups=["flicker"]]
+[node name="Fire" type="OmniLight3D" parent="." unique_id=1767677070 groups=["flicker"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 1.05, 0.3)
 light_color = Color(1, 0.56, 0.25, 1)
 light_energy = 1.2

@@ -6,22 +6,22 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_ct00n"]
 size = Vector3(0.5, 1.9, 0.5)
 
-[node name="Candelabrum" type="StaticBody3D" unique_id=1320731561]
+[node name="Candelabrum" type="StaticBody3D" unique_id=646515199]
 collision_layer = 65
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1349894600]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1333650218]
 mesh = ExtResource("1_pn4l0")
 
-[node name="Shape" type="CollisionShape3D" parent="." unique_id=297949019]
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1489745635]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("BoxShape3D_ct00n")
 
-[node name="Flame" type="MeshInstance3D" parent="." unique_id=1829596691]
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=105454006]
 cast_shadow = 0
 mesh = ExtResource("2_jp0qf")
 
-[node name="Fire" type="OmniLight3D" parent="." unique_id=426235600 groups=["flicker"]]
+[node name="Fire" type="OmniLight3D" parent="." unique_id=2053981145 groups=["flicker"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
 light_color = Color(1, 0.56, 0.25, 1)
 light_energy = 1.3

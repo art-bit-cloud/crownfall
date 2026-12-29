@@ -1,13 +1,13 @@
 shader_type spatial;
 // The fire of a brazier, a torch or a candle: cards that turn to the lens, all in one mesh (see tools/build_props.gd).
-// VERTEX: the foot of the card. UV: the corner. UV2: width and height in meters. COLOR: seed, kind (0 tongue, 0.5 smoke, 1 spark), strength.
+// VERTEX: the foot of the card. UV: the corner. UV2: width and height in meters. COLOR: seed, kind (0 fire, 0.2 candle, 0.5 smoke, 1 spark), strength.
 render_mode unshaded, blend_premul_alpha, cull_disabled, shadows_disabled, depth_draw_never, skip_vertex_transform, fog_disabled;
 
 #include "night.gdshaderinc"
+#include "fire.gdshaderinc"
 
 uniform float power = 1.0;
 uniform float pace = 1.0;
-
 varying flat vec3 card;
 varying flat float seed;
 
@@ -52,21 +52,20 @@ void fragment() {
 		float thick = body * smoothstep(0.34, 0.75, puff) * card.b;
 		ALBEDO = mix(vec3(0.060, 0.022, 0.008), vec3(0.012, 0.012, 0.014), smoothstep(0.0, 0.6, y)) * thick;
 		ALPHA = thick;
+	} else if (card.g > 0.1) {
+		// a candle: one drop that leans and breathes, blue at the wick
+		x += (cloud(vec2(seed, t * 1.6 - y * 0.8)) - 0.5) * 0.9 * y * y;
+		float tall = y * (1.08 + 0.22 * cloud(vec2(t * 2.2, seed)));
+		float edge = 0.62 * pow(clamp(tall, 0.0, 1.0), 0.45) * pow(max(1.0 - tall, 0.0), 0.72) + 0.001;
+		float heat = clamp(1.0 - abs(x) / edge, 0.0, 1.0) * step(tall, 1.0);
+		float cover = smoothstep(0.0, 0.35, heat);
+		vec3 color = mix(vec3(1.0, 0.20, 0.02), vec3(1.0, 0.62, 0.22), smoothstep(0.15, 0.8, heat)) * (0.7 + 1.1 * heat);
+		color = mix(vec3(0.06, 0.10, 0.45), color, smoothstep(0.02, 0.30, tall));
+		ALBEDO = color * cover * card.b * power;
+		ALPHA = cover * 0.5;
 	} else {
-		// the wind of the fire bends the tongue, more the higher, and tears its tip
-		x += (cloud(vec2(seed, y * 1.5 - t * 1.15)) - 0.5) * 1.15 * y * y + sin(t * 2.3 + seed) * 0.10 * y;
-		float torn = cloud(vec2(x * 2.2 + seed, y * 1.9 - t * 1.75));
-		float fine = cloud(vec2(x * 5.4 - seed, y * 3.6 - t * 2.9));
-		float edge = 0.60 * pow(max(1.0 - y, 0.0), 0.62) * smoothstep(-0.10, 0.22, y) + 0.02;
-		float body = 1.0 - abs(x) / edge;
-		float heat = body * 0.95 + (torn - 0.5) * 1.9 * (0.35 + y) + (fine - 0.5) * 0.7 - y * 0.42;
-		heat *= smoothstep(1.0, 0.72, abs(UV.x * 2.0 - 1.0)) * smoothstep(1.0, 0.80, y);
-		heat = clamp(heat, 0.0, 1.2);
-		float cover = smoothstep(0.03, 0.30, heat) * smoothstep(0.0, 0.10, y);
-		// dark red at the rim, orange in the body, dull gold only at the heart: never white
-		vec3 color = mix(vec3(0.50, 0.040, 0.003), vec3(1.0, 0.205, 0.016), smoothstep(0.03, 0.42, heat));
-		color = mix(color, vec3(1.0, 0.46, 0.085), smoothstep(0.42, 0.95, heat) * (1.0 - y * 0.6));
-		ALBEDO = color * cover * card.b * power * (0.55 + heat * 0.75);
-		ALPHA = cover * 0.55 * card.b;
+		vec4 fire = burn(vec2(fract(seed * 1.7) > 0.5 ? UV.x : 1.0 - UV.x, UV.y), t * 30.0 + seed * 9.0);
+		ALBEDO = fire.rgb * card.b * power;
+		ALPHA = fire.a * 0.62 * card.b;
 	}
 }

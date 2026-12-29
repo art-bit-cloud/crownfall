@@ -803,6 +803,7 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 - **Peças:** brazier, wall_torch, candelabrum, lantern_post, broken_knight, column_tall, column_broken, column_fallen, gothic_chest (não abre), banner_stand, old_barrel, old_crates, broken_crate. De 4.500 a 16.000 triângulos.
 - **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
 - **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
+- **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
 - **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
 - **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
 - **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).

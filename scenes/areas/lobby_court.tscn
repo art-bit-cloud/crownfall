@@ -66,6 +66,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="64_e2yqx"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_crown_b.res" id="65_5ndij"]
 [ext_resource type="Shader" path="res://scenes/areas/shaders/blaze.gdshader" id="66_plibw"]
+[ext_resource type="Texture2D" path="res://assets/map/textures/fire_sheet.png" id="70_fires"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_carpet.res" id="67_ay7xw"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_trim.res" id="68_a2h3v"]
 [ext_resource type="ArrayMesh" path="res://assets/map/court/court_flag.res" id="69_m4ngk"]
@@ -419,6 +420,7 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k2sur"]
 render_priority = 0
 shader = ExtResource("66_plibw")
+shader_parameter/sheet = ExtResource("70_fires")
 shader_parameter/power = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_i6dl2"]

@@ -65,17 +65,17 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(SCENES)
 	# tongues [foot, width, height, strength], smoke, sparks [how many, radius of the bed, height of the bed]
-	var tongues: Array = [[Vector3(0, 1.08, 0), 0.95, 1.25, 1.0], [Vector3(0.05, 1.08, 0.04), 0.62, 0.95, 0.9]]
-	for i: int in 6:
-		var way: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0 + 0.3)
-		tongues.append([way * 0.30 + Vector3.UP * 1.07, 0.55, 0.52 + 0.16 * (i * 3 % 4), 0.85])
+	var tongues: Array = [[Vector3(0, 1.04, 0), 1.35, 1.80, 1.0], [Vector3(0.22, 1.05, 0.12), 0.75, 1.0, 0.8], [Vector3(-0.22, 1.05, 0.10), 0.80, 1.15, 0.8], [Vector3(0.02, 1.05, -0.24), 0.75, 1.05, 0.8]]
 	_fire("brazier1", tongues, [[Vector3(0, 1.75, 0), 1.2, 2.0, 0.34]], [16, 0.36, 1.15, 0.026], 1.0, 1.0)
+	# the bonfire of the camp of the hunt, on its own logs
+	_fire("bonfire1", [[Vector3(0, 0.10, 0), 2.1, 2.7, 1.0], [Vector3(0.36, 0.12, 0.18), 1.2, 1.5, 0.8], [Vector3(-0.36, 0.12, 0.14), 1.3, 1.7, 0.8], [Vector3(0.04, 0.12, -0.38), 1.2, 1.6, 0.8]],
+			[[Vector3(0, 1.5, 0), 1.8, 3.0, 0.34]], [20, 0.5, 0.3, 0.03], 1.0, 0.8)
 	var torch: Vector3 = Vector3(-0.02, 0.70, 0.40)
-	_fire("wall_torch1", [[torch, 0.42, 0.72, 1.0], [torch + Vector3(0.05, 0.0, 0.03), 0.30, 0.52, 0.9], [torch + Vector3(-0.05, 0.02, -0.03), 0.28, 0.44, 0.9]],
+	_fire("wall_torch1", [[torch, 0.46, 1.0, 1.0], [torch + Vector3(0.03, 0.0, 0.03), 0.36, 0.66, 0.8]],
 			[[torch + Vector3.UP * 0.45, 0.5, 1.0, 0.25]], [6, 0.08, 0.80, 0.016], 1.0, 1.2)
 	var lit: Array = []
 	for top: Vector3 in CANDLES:
-		lit.append([top - Vector3.UP * 0.02, 0.075, 0.17, 1.0])
+		lit.append([top - Vector3.UP * 0.02, 0.075, 0.17, 1.0, 0.2])
 	_fire("candelabrum1", lit, [], [0, 0.0, 0.0, 0.0], 1.0, 0.45)
 	for file: String in PROPS:
 		_prop(file, PROPS[file])
@@ -168,7 +168,7 @@ func _fire(title: String, tongues: Array, smokes: Array, sparks: Array, power: f
 	for smoke: Array in smokes:
 		_card(tool, smoke[0], smoke[1], smoke[2], 0.5, smoke[3])
 	for tongue: Array in tongues:
-		_card(tool, tongue[0], tongue[1], tongue[2], 0.0, tongue[3])
+		_card(tool, tongue[0], tongue[1], tongue[2], tongue[4] if tongue.size() > 4 else 0.0, tongue[3])
 	var top: float = 0.0
 	for i: int in int(sparks[0]):
 		var foot: Vector3 = Vector3(_dice.randf_range(-1, 1), 0.0, _dice.randf_range(-1, 1)).limit_length() * float(sparks[1]) + Vector3.UP * float(sparks[2])
@@ -181,6 +181,7 @@ func _fire(title: String, tongues: Array, smokes: Array, sparks: Array, power: f
 	material.shader = load("res://scenes/areas/shaders/flame.gdshader")
 	material.set_shader_parameter("power", power)
 	material.set_shader_parameter("pace", pace)
+	material.set_shader_parameter("sheet", load("res://assets/map/textures/fire_sheet.png"))
 	_keep(material, MATERIALS + "flame_%s.tres" % title)
 	mesh.surface_set_material(0, material)
 	_keep(mesh, MESHES + title + ".res")

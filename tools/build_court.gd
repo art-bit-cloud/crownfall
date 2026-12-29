@@ -369,6 +369,7 @@ func _fire(at: Vector3, radius: float) -> void:
 	card.center_offset = Vector3(0.0, 0.5, 0.0)
 	var burn: ShaderMaterial = ShaderMaterial.new()
 	burn.shader = load("res://scenes/areas/shaders/blaze.gdshader")
+	burn.set_shader_parameter("sheet", load("res://assets/map/textures/fire_sheet.png"))
 	card.material = burn
 	for ring: Array in [[0.0, 1, 14.5, 10.5], [0.36, 4, 11.0, 7.4], [0.7, 7, 6.8, 5.6], [1.0, 11, 3.2, 3.8]]:
 		for i: int in ring[1] as int:

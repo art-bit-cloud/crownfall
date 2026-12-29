@@ -3,18 +3,18 @@
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/wall_torch.res" id="1_6pjeb"]
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/wall_torch1.res" id="2_4y0g3"]
 
-[node name="WallTorch" type="StaticBody3D" unique_id=858745650]
+[node name="WallTorch" type="StaticBody3D" unique_id=1339087689]
 collision_layer = 65
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1009416589]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=707952668]
 mesh = ExtResource("1_6pjeb")
 
-[node name="Flame" type="MeshInstance3D" parent="." unique_id=1395973287]
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=987225396]
 cast_shadow = 0
 mesh = ExtResource("2_4y0g3")
 
-[node name="Fire" type="OmniLight3D" parent="." unique_id=998461268 groups=["flicker"]]
+[node name="Fire" type="OmniLight3D" parent="." unique_id=391370214 groups=["flicker"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.55)
 light_color = Color(1, 0.56, 0.25, 1)
 light_energy = 1.7
