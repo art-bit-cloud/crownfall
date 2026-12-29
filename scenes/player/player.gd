@@ -1034,7 +1034,7 @@ func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
 		_twist = 0.0
 	visual.rotation.y += step
 	left -= step
-	var way: Vector3 = get_facing().slerp(direction / push, 0.5) if absf(left) < 2.6 else get_facing()
+	var way: Vector3 = get_facing().rotated(Vector3.UP, left * 0.5) if absf(left) < 2.6 else get_facing()
 	var goal: Vector3 = way * push * speed * factor * smoothstep(-0.25, 0.85, cos(left))
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var is_braking: bool = goal.length_squared() < ground.length_squared() or goal.dot(ground) < 0.0

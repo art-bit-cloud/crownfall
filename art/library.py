@@ -378,7 +378,7 @@ def within(mover, base, chest, at, blade, sides="rl"):
     return at
 
 
-def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0, pair=None, rise=None, tuck=(0.0, 0.0), around=None):
+def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0, pair=None, rise=None, tuck=(0.0, 0.0), around=None, coil=None, settled=1.0):
     """A blow with the whole movement of the library: hips, trunk, steps and the way of the two hands. Ours is only the weapon between the hands.
     beats: [(frame of ours, frame there)]. shaft: [(frame, pitch up, yaw to the left, lean of the plane of the cut, metres that the arms stretch ahead)], past 90 it is behind the head.
     stood: (Stance, feet, knees, arms) where it begins and ends. spot: (frame there, side, front): where the hips are then.
@@ -392,7 +392,9 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
     pair: one blade in each hand, each one in the line of its own arm, with the edge to where it goes: shaft is then
     [(frame, degrees that the points rise, metres that the arms stretch more, degrees that the points open)], and pair the length of the blades.
     rise: height of a jump at a frame, and tuck: metres that the left and the right foot fold more in the middle of it.
-    around: (metres ahead of the chest, metres under the neck): the two hands stay there and the weapon turns with the body, for a whole turn."""
+    around: (metres ahead of the chest, metres under the neck): the two hands stay there and the weapon turns with the body, for a whole turn.
+    coil: [(frame, degrees that the hips turn more to the left, and the chest)], when the body has to pull more than there; the arms go with the chest.
+    settled: how much of the way back to `stood` is done at the end. The game does the rest without hurry."""
     kept = {}
     length = beats[-1][0]
     spin = motion.rot(0, 0, turn)
@@ -430,12 +432,15 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
         now.hips, now.chest, now.head = (whole @ q for q in (now.hips, now.chest, now.head))
         down, bow = (motion.through([(key[0], key[i]) for key in weight], frame) for i in (1, 2)) if weight else (0.0, 0.0)
         now.hips, now.chest = motion.rot(-bow * 0.4).to_quaternion() @ now.hips, motion.rot(-bow).to_quaternion() @ now.chest
+        if coil:
+            pull, wring = (motion.through([(key[0], key[i]) for key in coil], frame) for i in (1, 2))
+            now.hips, now.chest = motion.rot(0, 0, pull).to_quaternion() @ now.hips, motion.rot(0, 0, wring).to_quaternion() @ now.chest
         now.head = now.head.slerp(whole.slerp(Quaternion(), 0.5), gaze)
         now.limbs = {n: whole @ q for n, q in now.limbs.items()}
         up_there = rise(frame) if rise else 0.0
         now.base = world(take.place("hips", at), moved) - mover.at["hips"] - Vector((0, 0, down - up_there))
         entered = motion.ease(0, enter, frame)
-        share = min(entered, 1 - motion.ease(leave, length, frame))
+        share = min(entered, 1 - motion.ease(leave, length, frame) * settled)
         stand, stand_feet, stand_knees, stand_arms = begin if begin and entered < 1 else stood
         feet = {}
         for i, s in enumerate(step):
@@ -474,6 +479,9 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
                 arms["blade_" + s] = held(mover, base, within(mover, base, mixed, first.lerp(hold, share), blade, s), blade)
         else:
             hands = world((take.place("hand_r", at) + take.place("hand_l", at)) / 2, moved)
+            if coil:
+                pole = world(take.place("hips", at), moved)
+                hands = pole + motion.rot(0, 0, wring) @ (hands - pole)
             pitch, yaw, lean, push = (motion.through([(key[0], key[i]) for key in shaft], frame) for i in (1, 2, 3, 4))
             if alone:
                 line = spin @ (take.place("hand_r", at) - take.place("hand_l", at))

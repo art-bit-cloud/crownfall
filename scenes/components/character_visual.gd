@@ -20,7 +20,7 @@ const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
 ## Metres in a second that the wings slide to give room to the weapon.
 const WINGS_SLIDE: float = 0.8
 ## Seconds from the end of a blow to standing or running, for who has the poses bridged.
-const AFTER_BLOW: float = 0.26
+const AFTER_BLOW: float = 0.42
 ## And from one clip to the other version of it, in the middle.
 const SWAPPED: float = 0.14
 

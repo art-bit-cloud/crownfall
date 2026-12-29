@@ -767,11 +767,14 @@ def warrior(mm, arm, body, loose, reach, raised):
     # Two great cuts and a hammer on the ground, with the whole movement of someone that swings a sledgehammer. The feet step while the game carries him.
     sledge = library.fit(next(iter(library.read("sledge", BODIES["algoz"]["height"]).values())), mover)
     reap = library.fit(next(iter(library.read("reap", BODIES["algoz"]["height"]).values())), mover)
-    # from over the right shoulder down to the left hip
-    first = library.strike(mover, "attack_1", sledge, [(0, 156), (4, 164), (9, 177), (12, 188), (14, 195), (16, 203), (18, 209), (21, 214), (27, 220), (37, 224)],
-                           [(0, 70, -30, 30, 0), (4, 80, -80, 35, 0), (9, 62, -128, 40, 0), (12, 44, -100, 42, 0.05), (14, 22, -52, 42, 0.12), (15.5, 2, -8, 42, 0.18), (17, -14, 36, 40, 0.15), (20, -20, 78, 36, 0.05), (25, -14, 104, 30, 0.04), (37, -10, 106, 30, 0)],
-                           fight, (203, 0.0, 0.06), advance=(0.4, 13), leave=26, wide=-1, steps={"l": (3, 13), "r": (15, 24)},
-                           weight=[(0, 0.02, 0), (9, 0.05, -6), (13, 0.10, 4), (16, 0.16, 16), (22, 0.18, 22), (28, 0.12, 12), (37, 0.02, 0)])
+    # From over the right shoulder down to the left hip. The hips open first, the chest goes after them, then the hands, and the steel comes last:
+    # it is behind the hands until the middle, passes them at the enemy and pulls the whole body around.
+    first = library.strike(mover, "attack_1", sledge, [(0, 156), (3, 168), (6, 180), (9, 187), (12, 192), (14, 196), (15.5, 201), (17, 206), (19, 211), (23, 217), (30, 222), (37, 224)],
+                           [(0, 72, -30, 30, 0), (3, 78, -80, 35, 0), (6, 58, -140, 40, 0), (9, 40, -168, 42, 0), (11, 34, -170, 42, 0), (13, 26, -132, 42, 0.04), (14.5, 12, -66, 42, 0.12), (15.5, 2, -10, 42, 0.18), (16.5, -8, 40, 42, 0.18),
+                            (18, -16, 92, 40, 0.12), (20, -16, 128, 36, 0.05), (23, -8, 150, 30, 0.02), (28, -4, 146, 30, 0.02), (37, -8, 120, 30, 0)],
+                           fight, (203, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=27, settled=0.45, gaze=0.7, wide=-1, steps={"l": (3, 12), "r": (15, 24)},
+                           coil=[(0, 0, 0), (6, -24, -34), (8, -26, -42), (10, -10, -40), (12, 14, -22), (14, 30, 4), (16, 36, 28), (19, 34, 44), (24, 26, 42), (30, 18, 28), (37, 8, 14)],
+                           weight=[(0, 0.02, 0), (7, 0.10, -8), (11, 0.06, -6), (14, 0.12, 4), (16.5, 0.19, 8), (21, 0.17, 4), (28, 0.11, 0), (37, 0.05, 0)])
     # the steel comes back up to the right
     second = library.strike(mover, "attack_2", reap, [(0, 264), (7, 268), (10, 276), (13, 289), (16, 302), (19, 313), (24, 322), (37, 326)],
                             [(0, -14, 104, -35, 0.04), (7, -14, 122, -35, 0.05), (10, -20, 106, -38, 0.1), (13, -12, 58, -40, 0.15), (15, 2, 4, -40, 0.22), (17, 16, -48, -38, 0.18), (20, 32, -96, -34, 0.1), (25, 44, -112, -30, 0.05), (37, 50, -100, -20, 0)],

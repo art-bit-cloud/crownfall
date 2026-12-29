@@ -4,6 +4,7 @@ extends SceneTree
 ## dodge: the dodge to the side and through an enemy.
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
+## one: only the first blow, alone and with time to end, from the two sides.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -140,6 +141,10 @@ func _run() -> void:
 		await _show()
 		quit()
 		return
+	if OS.get_cmdline_user_args().has("one"):
+		await _one()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("combo"):
 		await _combo(stills)
 	if OS.get_cmdline_user_args().has("dodge"):
@@ -224,9 +229,21 @@ func _show() -> void:
 		await _go(95)
 
 
+func _one() -> void:
+	_label.text += "  primeiro golpe"
+	for turn: int in 4:
+		_side = 1.0 if turn % 2 == 0 else -1.0
+		await _dummies(2.3, 1)
+		# he stands still on the ground and only wakes up to be struck
+		await _go(10)
+		_pack[0].set_physics_process(true)
+		await _tap(&"attack")
+		await _go(80)
+
+
 ## Three that stand and take it.
-func _dummies(away: float) -> void:
-	await _enemies(3, away)
+func _dummies(away: float, amount: int = 3) -> void:
+	await _enemies(amount, away)
 	for enemy: Node in _pack:
 		(enemy.get("health") as Node).call("setup", 99999)
 	(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
@@ -262,4 +279,11 @@ func _enemies(amount: int, away: float, kind: String = "") -> void:
 		enemy.position = START + Vector3(away + absf(i - (amount - 1) * 0.5) * 0.4, 0.0, (i - (amount - 1) * 0.5) * 1.5)
 		arena.get_node("Enemies").add_child(enemy)
 		_pack.append(enemy)
+	if OS.get_cmdline_user_args().has("one"):
+		for tick: int in 50:
+			await _go(1)
+			for enemy: CharacterBody3D in _pack:
+				if enemy.is_on_floor():
+					enemy.set_physics_process(false)
+		return
 	await _go(50)
