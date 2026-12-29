@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scenes/areas/night_finish.gd" id="77"]
 
 [ext_resource type="Script" path="res://scenes/areas/atmosphere.gd" id="78"]
+[ext_resource type="PackedScene" path="res://scenes/areas/props_kingdom.tscn" id="79"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("7")
@@ -50,6 +51,8 @@ directional_shadow_mode = 1
 directional_shadow_max_distance = 42.0
 
 [node name="World" parent="." instance=ExtResource("2")]
+
+[node name="Props" parent="World" instance=ExtResource("79")]
 
 [node name="Sky" type="MeshInstance3D" parent="."]
 position = Vector3(-10, 0, -14)
