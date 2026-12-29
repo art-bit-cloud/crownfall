@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = &"hands"
+part = 2
+animation = &"low_toll"
+startup_ticks = 30
+active_ticks = 62
+recovery_ticks = 50
+damage = 120.0
+radius = 1.55
+arc_deg = 360.0
+max_range = 30.0
+aim_share = 1.0
+heavy = true
+cooldown_ticks = 170
+cost = 2

@@ -15,7 +15,7 @@ extends Resource
 @export var skill_key: StringName
 ## Share of the speed while the skill lasts. Zero stands still.
 @export var skill_pace: float = 0.0
-## The abilities of the keys 2, 3 and 4. The last one is the strongest.
+## The abilities of the keys E, F and R. The last one is the strongest.
 @export var more_skills: Array[AttackData]
 @export var more_icons: Array[Texture2D]
 @export var more_keys: Array[StringName]
@@ -39,6 +39,8 @@ extends Resource
 @export var haunts: bool = false
 ## The body has weight: it leans into the start, brakes before it turns, and goes from one blow to the next without a cut.
 @export var is_heavy: bool = false
+## Damage done to the back of an enemy.
+@export var back_mult: float = 1.0
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.
 @export var weapon_word: String = "WEAPON"
 ## What falls on the ground in place of the sword.

@@ -1,10 +1,12 @@
 keys,pt_BR
 GAME_NAME,Crownfall
-HINT_KEYS,"WASD: correr (Shift: andar)  |  Mouse: girar a câmera
+HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
-X: entrar ou sair da postura de combate
-Tab: inventário
-C ou botão do meio: travar a mira"
+{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção
+{interact}: interagir  |  {equip}: equipar o item achado
+{stance}: entrar ou sair da postura de combate
+{inventory}: inventário
+{lock} ou botão do meio: travar a mira"
 HINT_PAD,"Analógico: andar  |  X (segure): atacar
 L3: entrar ou sair da postura de combate
 View: inventário
@@ -545,3 +547,12 @@ SKILL_VEIL,Rasga-Véu
 SKILL_HOOK,Gancho dos Mortos
 SKILL_SOULS,Colheita
 SKILL_POSSESSION,Possessão
+SKILL_DANCE,Dança das Lâminas
+SKILL_NIGHT,Véu da Noite
+SKILL_MOON,Meia-Lua
+HIT_AMBUSH,Emboscada!
+SKILL_SMOKE,Cortina da Noite
+BOSS_BISHOP,Bispo de Cera
+BOSS_DUELIST,Duelista de Espelhos
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"

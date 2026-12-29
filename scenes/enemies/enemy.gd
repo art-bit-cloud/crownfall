@@ -63,6 +63,8 @@ var damage_mult: float = 1.0
 var seat: float = randf() * TAU
 ## Called by the boss: gives only orbs.
 var is_minion: bool = false
+## Runes on the floor and a sound when it comes.
+var is_announced: bool = true
 
 var _attack: AttackData
 var _cooldowns: Dictionary[AttackData, int] = {}
@@ -91,6 +93,8 @@ var _last_blow: int = -1
 var _stride_ticks: int = 0
 ## Nobody marches in step.
 var _tempo: float = randf_range(0.93, 1.07)
+var _blind_ticks: int = 0
+var _blind_at: Vector3 = Vector3.ZERO
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
 ## Null for who only walks and strikes.
@@ -138,8 +142,9 @@ func _ready() -> void:
 		_born += 1
 		_way = _born % WAYS
 	_stand(0.0)
-	effects.play_at(&"enemy_spawn", global_position)
-	effects.arrival(global_position, data.height * 0.45)
+	if is_announced:
+		effects.play_at(&"enemy_spawn", global_position)
+		effects.arrival(global_position, data.height * 0.45)
 	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
@@ -165,6 +170,7 @@ func _physics_process(delta: float) -> void:
 	if HitStop.is_active():
 		return
 	_state_ticks += 1
+	_blind_ticks = maxi(_blind_ticks - 1, 0)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
 	if _wits != null:
@@ -305,7 +311,7 @@ func _death_ticks() -> int:
 func _warn() -> Node3D:
 	match _attack.shape:
 		AttackData.Shape.LEAP:
-			_landing = player.global_position
+			_landing = _where_player_is()
 			return effects.spot_warning(_landing, _attack.radius, _attack.startup_ticks)
 		AttackData.Shape.LANE, AttackData.Shape.LASH:
 			return effects.lane_warning(self, _attack.reach, _attack.radius * 2.0, _attack.startup_ticks)
@@ -348,7 +354,40 @@ func _longest_range() -> float:
 
 
 func _can_see_player() -> bool:
-	return HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
+	return not has_lost_player() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
+
+
+## Where this enemy believes that the player is.
+func _where_player_is() -> Vector3:
+	if _blind_ticks > 0:
+		return _blind_at
+	return player.last_seen if player.is_unseen() else player.global_position
+
+
+func has_lost_player() -> bool:
+	return _blind_ticks > 0 or player.is_unseen()
+
+
+## Sees nobody for that time, and only believes that they are around that place.
+func blind(ticks: int, around: Vector3) -> void:
+	_blind_ticks = ticks
+	_blind_at = around + Vector3(cos(seat * 7.0), 0.0, sin(seat * 7.0)) * 2.0
+
+
+## Nobody to be seen: goes to the last place and walks around it, looking to all sides.
+func _search(delta: float) -> void:
+	_give_slot_back()
+	if state == State.WAIT:
+		_change_state(State.CHASE)
+	var around: float = seat + _strafe * _state_ticks * 0.006
+	_walk_to(_where_player_is() + Vector3(cos(around), 0.0, sin(around)) * maxf(data.preferred_range * 0.7, 1.4), data.speed * 0.45, delta)
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var way: Vector3 = ground.normalized() if ground.length() > 0.3 else get_facing()
+	_face(way.rotated(Vector3.UP, sin(_state_ticks * 0.05 + seat) * 0.9), 4.0 * delta)
+	if _way < 0:
+		visual.play(&"walk" if ground.length() > 0.3 else &"idle", 0, 0.2)
+	else:
+		_roam()
 
 
 func _roar_tick(delta: float) -> void:
@@ -365,6 +404,9 @@ func _approach(delta: float) -> void:
 	offset.y = 0.0
 	var distance: float = offset.length()
 	var toward: Vector3 = offset / distance if distance > 0.01 else Vector3.FORWARD
+	if has_lost_player() and not player.is_dead():
+		_search(delta)
+		return
 	if player.is_dead():
 		_give_slot_back()
 		_brake(delta, 20.0)
@@ -502,7 +544,7 @@ func _attack_tick(delta: float) -> void:
 	var attack: AttackData = _attack
 	_move_in_attack(attack, delta)
 	if _state_ticks <= attack.startup_ticks * attack.aim_share:
-		var offset: Vector3 = player.global_position - global_position
+		var offset: Vector3 = _where_player_is() - global_position
 		_face(Vector3(offset.x, 0.0, offset.z).normalized(), 5.0 * delta)
 	if _state_ticks == attack.startup_ticks + 1 - Sounds.lead_ticks(data.sound_swing):
 		effects.play_at(data.sound_swing, global_position)
@@ -557,7 +599,7 @@ func _throw(attack: AttackData) -> void:
 	var shot: EmberShot = EmberShot.new()
 	# It goes where the enemy looks, so a dodge at the end of the warning works.
 	var way: Vector3 = get_facing()
-	var far: Vector3 = player.global_position - global_position
+	var far: Vector3 = _where_player_is() - global_position
 	way.y = far.y / maxf(Vector2(far.x, far.z).length(), 2.0)
 	shot.setup(player, effects, way, attack, roundi(attack.damage * damage_mult))
 	shot.position = from

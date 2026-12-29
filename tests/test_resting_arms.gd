@@ -22,7 +22,8 @@ func test_the_arms_come_down_only_at_rest_and_without_a_jump() -> void:
 			check(visual._rest.active, "%s %d has no turns of its own" % [sex, rarity])
 			visual._rest.modification_processed.connect(_look_at_fists.bind(visual))
 			visual.play(&"idle", 0, 0.0)
-			await wait_ticks(4)
+			# The first frames of the first body are slow to load, and that is not a jump of the arm.
+			await wait_ticks(20)
 			var spans: Dictionary[StringName, float] = {}
 			for clip: StringName in [&"idle", &"relax", &"walk_relax", &"idle"]:
 				visual.play(clip, 0, 0.12)

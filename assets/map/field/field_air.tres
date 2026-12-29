@@ -1,0 +1,44 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_sky.gdshader" id="1_htav7"]
+[ext_resource type="Texture2D" path="res://assets/map/field/field_sky.png" id="2_6xahi"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_veyka"]
+shader = ExtResource("1_htav7")
+shader_parameter/panorama = ExtResource("2_6xahi")
+shader_parameter/turn = 0.6237777777777778
+shader_parameter/power = 1.0
+shader_parameter/haze = Color(0.6, 0.7, 0.82, 1)
+
+[sub_resource type="Sky" id="Sky_3gd1p"]
+sky_material = SubResource("ShaderMaterial_veyka")
+process_mode = 1
+radiance_size = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_3gd1p")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.05
+tonemap_white = 5.0
+ssao_enabled = true
+ssao_radius = 0.9
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.35
+glow_hdr_threshold = 1.3
+fog_enabled = true
+fog_light_color = Color(0.5, 0.6, 0.74, 1)
+fog_light_energy = 0.98
+fog_sun_scatter = 0.1
+fog_density = 0.00085
+fog_aerial_perspective = 0.35
+fog_sky_affect = 0.0
+fog_height = 1.0
+fog_height_density = 0.045
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.1
