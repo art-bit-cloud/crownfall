@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AttackData" format=3]
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/player/reaper/dead_hook.gd" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -27,4 +26,4 @@ poise = 0.0
 strike_height = 0.6
 stun_ticks = 48
 is_starless = true
-rite = ExtResource("2")
+rite = "res://scenes/player/reaper/dead_hook.gd"

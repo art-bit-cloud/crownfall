@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AttackData" format=3]
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/player/reaper/possession.gd" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -33,4 +32,4 @@ enters_in = 12
 crosses = -0.7
 crosses_empty = 2.5
 rite_from = 1
-rite = ExtResource("2")
+rite = "res://scenes/player/reaper/possession.gd"

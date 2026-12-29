@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AttackData" format=3]
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/player/reaper/soul_harvest.gd" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -26,4 +25,4 @@ lift = 3.4
 tumble = 1.0
 poise = 60.0
 strike_height = 0.7
-rite = ExtResource("2")
+rite = "res://scenes/player/reaper/soul_harvest.gd"

@@ -90,6 +90,7 @@ const PITCH_LIMIT: float = 0.13
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+var _own_scripts: Dictionary[String, GDScript] = {}
 ## Main sets it every tick.
 var view_yaw: float = 0.0
 ## Enemy that holds the camera and the blows. Ask has_lock() before using it.
@@ -261,6 +262,9 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(hero.is_heavy)
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite):
+		if path != "":
+			_own_script(path)
 	_dress()
 
 
@@ -562,13 +566,13 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
-		if _attack.rite != null and _attack.rite_from == 0:
+		if _attack.rite != "" and _attack.rite_from == 0:
 			_call_rite()
 		if _attack.calls_thunder:
 			effects.thunder(_spot, hero.trail_color)
-	if _attack.rite != null and _attack.rite_from > 0 and _state_ticks == _attack.rite_from + 1:
+	if _attack.rite != "" and _attack.rite_from > 0 and _state_ticks == _attack.rite_from + 1:
 		_call_rite()
-	if _attack.rite == null and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
+	if _attack.rite == "" and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
 		_follow_tick()
@@ -844,9 +848,16 @@ func _strike() -> void:
 
 
 func _call_rite() -> void:
-	var rite: Rite = _attack.rite.new()
+	var rite: Rite = _own_script(_attack.rite).new()
 	effects.add_child(rite)
 	rite.begin(self, _attack, _spot, _direction)
+
+
+## What only this class has. It stays loaded, so that the game does not stop when it is used for the first time.
+func _own_script(path: String) -> GDScript:
+	if not _own_scripts.has(path):
+		_own_scripts[path] = load(path) as GDScript
+	return _own_scripts[path]
 
 
 ## A blow that a rite lands by itself, from its own place.
