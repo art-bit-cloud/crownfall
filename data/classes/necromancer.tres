@@ -17,6 +17,7 @@ id = &"necromancer"
 name_key = &"CLASS_NECROMANCER"
 about_key = &"CLASS_NECROMANCER_ABOUT"
 model_path = "res://assets/models/necromancer.glb"
+awakening_path = "res://assets/models/awakening_necromancer.glb"
 combo = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
 skill = ExtResource("9")
 skill_icon = ExtResource("icon")

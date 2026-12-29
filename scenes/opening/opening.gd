@@ -76,6 +76,13 @@ const WAYS: Dictionary[StringName, Dictionary] = {
 		"dust": [[25.92, Vector3(-0.35, 0.05, 0.0), 2], [26.06, Vector3(0.38, 0.05, 0.0), 2], [28.7, Vector3(0.14, 0.05, 0.35), 5], [29.0, Vector3(-0.15, 0.05, 0.0), 3], [30.5, Vector3(0.18, 0.05, 0.15), 4]],
 		"looks": [Color(0.125, 0.085, 0.060), Color(0.205, 0.175, 0.135), Color(0.36, 0.29, 0.19)],
 	},
+	&"necromancer": {
+		"has_sword": false,
+		"has_bones": true,
+		"noises": [[28.6, "res://assets/audio/sfx/skeleton_windup_1.wav", -17.0], [29.9, "res://assets/audio/sfx/skeleton_windup_2.wav", -15.0], [31.3, "res://assets/audio/sfx/skeleton_windup_1.wav", -18.0], [48.35, "res://assets/audio/sfx/skeleton_hurt_2.wav", -17.0]],
+		"dust": [[25.92, Vector3(-0.35, 0.05, 0.0), 2], [26.06, Vector3(0.38, 0.05, 0.0), 2], [28.7, Vector3(-0.15, 0.05, 0.0), 3], [30.4, Vector3(0.18, 0.05, 0.15), 3]],
+		"looks": [Color(0.075, 0.066, 0.064), Color(0.115, 0.108, 0.108), Color(0.30, 0.25, 0.19)],
+	},
 }
 
 ## Off, a new hero goes straight to the square: for the tests and the tools that look at something else.
@@ -115,6 +122,7 @@ var _is_walking: bool = false
 var _is_sheathing: bool = false
 ## Seconds since the mark is shown to the smith, or below zero.
 var _showing: float = -1.0
+var _bones: BoneBits
 
 
 ## Holding Space, or A on the controller, skips.
@@ -144,6 +152,9 @@ func setup(field: Battlefield, player: Player, rig: CameraRig, layer: StoryLayer
 	if not _way.get("has_sword", true):
 		_noises = _noises.filter(func(noise: Array) -> bool: return noise[1] != "sword_out")
 	_noises.append_array(_way.get("noises", []))
+	if _way.get("has_bones", false):
+		_bones = BoneBits.new()
+		add_child(_bones)
 	if _way.has("dust"):
 		_dust.assign(_way["dust"])
 
@@ -198,6 +209,8 @@ func play() -> void:
 	for shot: int in _shots.size():
 		_see(_shots[shot][0][0] + 0.01)
 		_pose_at(clampf(_shots[shot][0][0] - WAKE, 0.0, SHEATHE - WAKE))
+		if _bones != null:
+			_bones.show_at(_shots[shot][0][0] + 0.01, _eye.global_position)
 		for i: int in 2:
 			await get_tree().process_frame
 		if is_done:
@@ -228,6 +241,8 @@ func _process(delta: float) -> void:
 	_run_noises()
 	_run_body()
 	_see(clock)
+	if _bones != null:
+		_bones.show_at(clock, _eye.global_position)
 	_write(clock)
 	_hold(delta)
 	if clock >= END and not _is_leaving:
@@ -277,6 +292,9 @@ func finish() -> void:
 	_voice.stop()
 	_layer.clear()
 	_take_off()
+	if _bones != null:
+		_bones.queue_free()
+		_bones = null
 	_visual.skeleton().reset_bone_pose(_visual.skeleton().find_bone(&"grip_r"))
 	if _clips != null:
 		_clips.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

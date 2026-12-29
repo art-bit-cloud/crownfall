@@ -273,11 +273,10 @@ def pose_at(t):
     spine = body[2] @ turn(x=breath + shiver(t, 6.3, 7.6, 0.5) + shiver(t, 11.8, 14.0, 0.5))
     palm = get["left_turn"].normalized()
     left = get["left"] + V((shiver(t, 15.6, 19.6, 0.0018), 0, shiver(t + 0.3, 15.9, 19.9, 0.0016)))
+    sword_at, sword_turn = get["sword"], get["sword_turn"].normalized()
     if t < TAKE:
-        sword_at, sword_turn = PLANT, PLANTED
         fist, fist_at, bend = get["right_turn"].normalized(), get["right"], get["right_bend"]
     else:
-        sword_at, sword_turn = get["sword"], get["sword_turn"].normalized()
         fist, bend = sword_turn, get["pull_bend"]
         fist_at = fist_on(sword_at, fist)
     hands = {"r": (fist_at, fist, bend, 0.5), "l": (left, palm, get["left_bend"], 0.5)}
