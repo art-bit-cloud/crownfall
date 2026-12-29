@@ -264,6 +264,187 @@ def possessed(ob, k):
     shader.inputs["Emission Strength"].default_value = 3.0
 
 
+# The mane of the Ceifador seen from behind: height, and from where to where it goes from the left to the right of the picture.
+MANE = ((1.330, 0.005, 0.030), (1.350, -0.070, 0.065), (1.400, -0.112, 0.090), (1.450, -0.122, 0.108), (1.530, -0.120, 0.130), (1.630, -0.116, 0.128), (1.720, -0.104, 0.108), (1.800, -0.092, 0.092))
+
+
+def loosen(ob, hair):
+    """The generated body has the hair and the back in one skin, so the back stretched when the hair flew. Here the mane becomes a sheet apart, with
+    two sides, that only follows the head and the bones of the hair; the skin under it is closed with a new back; nothing else feels the hair."""
+    source = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image
+    size = source.size[0]
+    pixels = np.empty(len(source.pixels), np.float32)
+    source.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)[:, :, :3]
+    highs, lefts, rights = (np.array(line) for line in zip(*MANE))
+    me = bmesh.new()
+    me.from_mesh(ob.data)
+    uv = me.loops.layers.uv.active
+    weight = me.verts.layers.deform.active
+    groups = {g.name: g.index for g in ob.vertex_groups}
+    strands = [groups[n] for n in sorted(groups) if n.startswith("hair_")]
+
+    def texel(face):
+        u, v = sum((loop[uv].uv for loop in face.loops), Vector((0, 0))) / len(face.loops)
+        return (u, v), pixels[int(v * size) % size, int(u * size) % size]
+    mane = set()
+    skin, steel = [], []
+    for face in me.faces:
+        x, y, z = face.calc_center_median()
+        if y > -0.02:
+            continue
+        spot, tone = texel(face)
+        pale = tone.max() > 0.30 and tone[0] > tone[2] * 1.12
+        if highs[0] < z < highs[-1] and np.interp(z, highs, lefts) < x < np.interp(z, highs, rights) and not pale:
+            mane.add(face)
+        elif pale and 1.20 < z < 1.45 and -0.16 < x < -0.06:
+            skin.append((spot, tone))
+        elif not pale and 1.15 < z < 1.32 and 0.04 < x < 0.15:
+            steel.append((spot, tone))
+    # one body of hair: the holes inside it are filled and the crumbs around it are left on the back
+    for turn in range(3):
+        for face in [f for f in me.faces if f not in mane]:
+            near = [n for e in face.edges for n in e.link_faces if n is not face]
+            if near and sum(n in mane for n in near) * 2 > len(near):
+                mane.add(face)
+        mane = {f for f in mane if sum(n in mane for e in f.edges for n in e.link_faces if n is not f) >= 2}
+    left, best = set(mane), set()
+    while left:
+        stack, part = [left.pop()], set()
+        part.add(stack[0])
+        while stack:
+            for near in (n for e in stack.pop().edges for n in e.link_faces if n in left):
+                left.discard(near)
+                part.add(near)
+                stack.append(near)
+        best = part if len(part) > len(best) else best
+    mane = best
+    middle = lambda found: sorted(found, key=lambda one: float(one[1].sum()))[len(found) // 2][0]
+    colors = {"skin": middle(skin), "steel": middle(steel), "hair": texel(max(mane, key=lambda f: f.calc_center_median().z))[0]}
+    # the sheet: a copy of these faces, and one more turned inside
+    joints = [h.z for h in hair]
+
+    def follow(vert):
+        """Only by the height: from the head to the first bone, and then from bone to bone."""
+        z = vert.co.z
+        vert[weight].clear()
+        root = float(motion_smooth(joints[0] - 0.02, joints[0] - 0.13, z))
+        shares = np.zeros(len(strands))
+        for i in range(len(strands)):
+            enters = 1.0 if i == 0 else float(motion_smooth(joints[i] + 0.05, joints[i] - 0.05, z))
+            leaves = 0.0 if i == len(strands) - 1 else float(motion_smooth(joints[i + 1] + 0.05, joints[i + 1] - 0.05, z))
+            shares[i] = max(enters - leaves, 0.0)
+        shares /= shares.sum()
+        vert[weight][groups["head"]] = 1.0 - root
+        for index, share in zip(strands, shares):
+            if share * root > 0.001:
+                vert[weight][index] = share * root
+    # the skin around the tips has their shadow and their roots, so it is made again too
+    bare = set(mane)
+    for face in me.faces:
+        x, y, z = face.calc_center_median()
+        if y < -0.02 and 1.30 < z < 1.50 and -0.135 < x < 0.035:
+            bare.add(face)
+    ring = {v for f in bare for v in f.verts if any(n not in bare for n in v.link_faces)}
+    core = {v for f in bare for v in f.verts} - ring
+    sheets = []
+    for inside in (False, True):
+        made = bmesh.ops.duplicate(me, geom=list(mane))["geom"]
+        faces = [g for g in made if isinstance(g, bmesh.types.BMFace)]
+        verts = [g for g in made if isinstance(g, bmesh.types.BMVert)]
+        sheets.append((faces, verts, inside))
+    for faces, verts, inside in sheets:
+        for v in verts:
+            follow(v)
+        if inside:
+            normals = {v: v.normal.copy() for v in verts}
+            for v in verts:
+                v.co -= normals[v] * 0.010
+            bmesh.ops.reverse_faces(me, faces=faces)
+    # the new back: a skin stretched from edge to edge, a little hollow at the neck
+    order = list(core)
+    near = {v: [e.other_vert(v) for e in v.link_edges] for v in order}
+    ends = np.array([v.co[:] for v in ring])
+    for v in order:
+        far = np.linalg.norm(ends[:, [0, 2]] - np.array((v.co.x, v.co.z)), axis=1)
+        pull = 1.0 / (far + 0.004) ** 2
+        v.co.y = float((ends[:, 1] * pull).sum() / pull.sum())
+    places = {v: i for i, v in enumerate(order + list(ring))}
+    count = len(order)
+    points = np.array([v.co[:] for v in places])
+    pulls = np.zeros((len(places), len(groups)))
+    for v, i in places.items():
+        for index, share in v[weight].items():
+            if index not in strands:
+                pulls[i, index] = share
+        if pulls[i].sum() < 0.05:
+            pulls[i, groups["head" if v.co.z > 1.66 else "spine"]] = 1.0
+        pulls[i] /= pulls[i].sum()
+    links = np.array([(places[v], places[n]) for v in order for n in near[v] if n in places])
+    share = 1.0 / np.bincount(links[:, 0], minlength=count)[:, None]
+    state = np.concatenate((points, pulls), axis=1)
+    for turn in range(500):
+        total = np.zeros((count, state.shape[1]))
+        np.add.at(total, links[:, 0], state[links[:, 1]])
+        state[:count] = total * share
+    for v, i in places.items():
+        if i < count:
+            v.co = state[i, :3]
+    for v in order:
+        v.co.y += 0.035 * float(motion_smooth(1.52, 1.62, v.co.z) * motion_smooth(1.80, 1.70, v.co.z)) * max(0.0, 1.0 - (v.co.x / 0.10) ** 2)
+    # nothing but the sheet feels the bones of the hair, and the new back takes the weights of its edge
+    loose = {v for faces, verts, inside in sheets for v in verts}
+    for v in me.verts:
+        if v in loose:
+            continue
+        own = v[weight]
+        for index in strands:
+            if index in own:
+                del own[index]
+        total = sum(own.values())
+        if total < 0.05:
+            own.clear()
+            own[groups["head" if v.co.z > 1.66 else "spine"]] = 1.0
+        else:
+            for index in list(own.keys()):
+                own[index] /= total
+    for v, i in places.items():
+        if i < count:
+            v[weight].clear()
+            best_four = np.argsort(state[i, 3:])[-4:]
+            for index in best_four:
+                if state[i, 3 + index] > 0.005:
+                    v[weight][int(index)] = float(state[i, 3 + index] / state[i, 3:][best_four].sum())
+    # each new face takes the paint of the nearest good skin or steel, so that no border is seen
+    samples = {"skin": [], "steel": []}
+    for face in me.faces:
+        x, y, z = face.calc_center_median()
+        if y > -0.02 or face in bare or not 1.15 < z < 1.62 or abs(x) > 0.24 or any(v in loose for v in face.verts):
+            continue
+        spot, tone = texel(face)
+        kind = "skin" if tone.max() > 0.30 and tone[0] > tone[2] * 1.12 else "steel" if x > 0.03 and tone.max() < 0.25 else ""
+        if kind:
+            samples[kind].append(((x, z), spot, float(tone.sum())))
+    for kind, found in samples.items():
+        usual = np.median([one[2] for one in found])
+        samples[kind] = [one for one in found if kind == "steel" or usual * 0.9 < one[2] < usual * 1.15]
+    spots = {kind: np.array([one[0] for one in found]) for kind, found in samples.items()}
+    for face in bare:
+        x, y, z = face.calc_center_median()
+        if z > 1.67:
+            spot = colors["hair"]
+        else:
+            kind = "skin" if x < np.interp(z, (1.30, 1.42, 1.55, 1.66), (0.0, 0.02, 0.05, 0.07)) else "steel"
+            spot = samples[kind][int(np.argmin(np.linalg.norm(spots[kind] - (x, z), axis=1)))][1]
+        for loop in face.loops:
+            loop[uv].uv = spot
+        face.smooth = True
+    print("INFO mane: %d faces, %d on the edge" % (len(mane), len(ring)))
+    me.normal_update()
+    me.to_mesh(ob.data)
+    me.free()
+
+
 def motion_smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -318,6 +499,7 @@ def build(mm, name):
         stiff(body, k)
         ghostly(body, k)
     if name == "reaper":
+        loosen(body, hair)
         possessed(body, k)
     if "spread" not in data and data.get("fists", True):
         fists(body, j["knuckle"], j["tip"], (1,) if data.get("open") else (1, -1))
@@ -660,13 +842,12 @@ def reaper(mm):
     guard = {"blade_r": (0, 0.34, 1.16, -35, 50, 0), "shaft": (1.0, 0, 0)}
     loose = {"arm_r": (-4, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-4, 13, -8), "fore_l": (16, 0, 0), "hand_l": STILL}
 
+    # One hand pulls the handle down in front of the shoulder, and the steel hangs behind him.
     def walking(t):
-        s = motion.wave(t, 0.06)
-        return {"blade_r": (2 * s, 0.34, 1.16 + 0.012 * s, -35 + 3 * s, 51 + 2 * s, 0), "shaft": (1.0, 0, 0)}
+        return {"carry": slung(motion.wave(t, 0.14, 2), -3), **motion.walk_arms(t, "l", 0.9)}
 
     def running(t):
-        s = motion.wave(t, 0.06)
-        return {"blade_r": (4 * s, 0.44, 1.10 + 0.02 * s, -38 + 4 * s, 40 + 3 * s, 0), "shaft": (1.0, 0, 0)}
+        return {"carry": slung(motion.wave(t, 0.26, 2), -14), **motion.run_arms(t, "l")}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -686,32 +867,124 @@ def reaper(mm):
         "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03), (22, r[0], r[1] + 0.22, r[2], 0, r[3], 0)],
         "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, advance=(0.22, 4), weight=0.6)
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
-    fight = lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.25)
+    fight = lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.45)
+    laid = shouldered(mover, ready, rest)
 
     right, left = (0.235, -0.170, -34, 0, 22), (-0.205, 0.190, 12, 0, 14)
     # Two cuts at the height of the neck, there and back, of someone that swings a heavy hammer. The feet step while the game carries him.
     reap = library.fit(next(iter(library.read("reap", BODIES["algoz"]["height"]).values())), mover)
-    first = library.strike(mover, "attack_1", reap, [(0, 196), (7, 212), (10, 222), (13, 238), (16, 251), (19, 260), (24, 265), (38, 268)],
-                           [(0, 40, -60, 0, 0), (4, 32, -95, 0, 0.1), (7, 26, -118, 0, 0.12), (10, 16, -108, 0, 0.12), (13, 2, -62, 0, 0.15), (15, -10, 0, 0, 0.25), (17, -14, 55, 0, 0.2), (20, -12, 102, 0, 0.1), (25, -4, 124, 0, 0), (38, 0, 128, 0, 0)],
-                           fight, (250, 0.0, 0.06), advance=(0.4, 13), wide=-1, steps={"l": (3, 12), "r": (15, 24)},
-                           weight=[(0, 0.02, 0), (8, 0.06, -4), (12, 0.12, 10), (16, 0.18, 24), (22, 0.18, 24), (28, 0.13, 14), (38, 0.02, 0)], drop=0.18)
-    second = library.strike(mover, "attack_2", reap, [(0, 264), (7, 268), (10, 276), (13, 289), (16, 302), (19, 313), (24, 322), (38, 326)],
-                            [(0, -2, 122, 0, 0.05), (7, 4, 130, 0, 0.1), (10, 2, 114, 0, 0.12), (13, -2, 62, 0, 0.15), (15, -5, 0, 0, 0.25), (17, -4, -55, 0, 0.2), (20, 2, -102, 0, 0.1), (25, 14, -112, 0, 0.1), (38, 20, -112, 0, 0.1)],
-                            fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, begin=first, wide=1, steps={"r": (3, 12), "l": (15, 24)},
-                            weight=[(0, 0.13, 14), (8, 0.14, 8), (12, 0.15, 14), (16, 0.17, 22), (22, 0.15, 18), (28, 0.10, 8), (38, 0.02, 0)])
-    # The harvest: a long step with the scythe over the head and the whole body falls after the blade.
+    # The hips open first, the chest and the arms go after them, and the steel comes last: at the end of so long a shaft it pulls the whole body around.
+    def cut(name, opening, begin=None):
+        return library.strike(mover, name, reap, [(0, 196), (6, 210), (9, 220), (12, 233), (15, 248), (18, 259), (24, 265), (38, 268)],
+                              [*opening, (7, 24, -150, 0, 0.08), (9, 20, -158, 0, 0.10), (11, 12, -136, 0, 0.12), (13, 4, -84, 0, 0.18), (14, 0, -44, 0, 0.24), (15, -5, 0, 0, 0.28), (16, -8, 42, 0, 0.26),
+                               (18, -8, 98, 0, 0.16), (21, 0, 140, 0, 0.06), (25, 8, 158, 0, 0), (30, 12, 156, 0, 0), (38, 16, 138, 0, 0)],
+                              fight, (247, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=27, settled=0.45, wide=-1, steps={"l": (3, 12), "r": (15, 24)},
+                              coil=[(0, 0, 0), (5, -14, -14), (8, -16, -22), (10, 2, -20), (12, 18, -8), (14, 24, 8), (17, 20, 20), (22, 12, 20), (30, 6, 12), (38, 2, 4)],
+                              begin=begin, weight=[(0, 0.02, 0), (7, 0.10, -6), (11, 0.09, 2), (15, 0.19, 18), (20, 0.20, 20), (27, 0.14, 10), (38, 0.05, 0)], drop=0.18)
+    first = cut("attack_1", [(0, 40, -60, 0, 0), (4, 32, -110, 0, 0.05)])
+    cut("attack_1_shoulder", [(0, 30, -150, 0, 0), (4, 28, -148, 0, 0.05)], laid)
+    # Back by the other side, higher: the hips turn first again and the steel is dragged after them.
+    second = library.strike(mover, "attack_2", reap, [(0, 264), (6, 268), (9, 276), (12, 289), (15, 302), (18, 313), (24, 322), (38, 326)],
+                            [(0, 8, 156, 0, 0), (6, 12, 164, 0, 0.06), (9, 12, 152, 0, 0.1), (11, 9, 126, 0, 0.12), (13, 5, 74, 0, 0.18), (14, 2, 38, 0, 0.24), (15, 0, 0, 0, 0.28), (16, 2, -40, 0, 0.26), (18, 8, -92, 0, 0.16), (21, 16, -130, 0, 0.08), (26, 26, -146, 0, 0.03), (38, 34, -140, 0, 0)],
+                            fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=28, settled=0.4, begin=first, wide=1, steps={"r": (3, 12), "l": (15, 24)},
+                            coil=[(0, 0, 0), (5, 10, 12), (8, 8, 18), (10, -6, 14), (12, -20, 2), (14, -26, -12), (17, -22, -26), (22, -14, -24), (30, -6, -12), (38, 0, -4)],
+                            weight=[(0, 0.16, 14), (7, 0.18, 10), (11, 0.15, 12), (15, 0.16, 18), (21, 0.12, 10), (28, 0.08, 4), (38, 0.02, 0)])
+    # The harvest: a long step with the scythe over the head, the body falls first and the beak after it.
     scythe = library.fit(next(iter(library.read("scythe", BODIES["algoz"]["height"]).values())), mover)
     library.strike(mover, "attack_3", scythe, [(0, 586), (5, 597), (10, 610), (14, 625), (16, 638), (18, 648), (20, 654), (22, 658), (26, 661), (32, 663), (44, 664)],
-                   [(0, 55, -20, 0, 0), (5, 78, 0, 0, 0), (10, 112, 0, 0, 0), (14, 142, 0, 0, 0), (16, 146, 0, 0, 0), (18, 112, 0, 0, 0.05), (19, 78, 0, 0, 0.15), (20, 42, 0, 0, 0.25), (21, 12, 0, 0, 0.25), (23, -4, 0, 0, 0.2),
-                    (28, -3, 0, 0, 0.15), (44, 0, 0, 0, 0)],
-                   fight, (655, 0.0, 0.20), turn=-14.0, begin=second)
-    # The storm: one whole turn on the feet with the scythe at the end of the arm.
-    library.strike(mover, "spin", scythe, [(0, 404), (7, 412), (12, 423), (17, 437), (22, 452), (27, 464), (32, 472), (38, 478), (50, 482)],
-                   [(0, 10, 0, 0, 0), (12, 0, 0, 0, 0.1), (24, -4, 0, 0, 0.1), (34, 6, 0, 0, 0), (50, 20, 0, 0, 0)],
-                   fight, (440, 0.0, 0.0), advance=(0.0, 1), enter=8, leave=33, gaze=0.0, wide=1, alone=True)
+                   [(0, 55, -60, 0, 0), (5, 84, -30, 0, 0), (10, 122, -8, 0, 0), (14, 152, 0, 0, 0), (16.5, 156, 0, 0, 0), (18, 134, 0, 0, 0.05), (19.2, 92, 0, 0, 0.15), (20.2, 48, 0, 0, 0.25), (21, 14, 0, 0, 0.25), (22.5, -5, 0, 0, 0.2),
+                    (25, 0, 0, 0, 0.18), (28, -4, 0, 0, 0.15), (44, 0, 0, 0, 0)],
+                   fight, (655, 0.0, 0.20), turn=-14.0, begin=second, leave=32, settled=0.6,
+                   coil=[(0, 0, 0), (8, -8, -14), (14, -14, -24), (17, 2, -18), (20, 12, 4), (24, 10, 12), (34, 4, 8), (44, 0, 2)],
+                   weight=[(0, 0.02, 0), (10, -0.02, -6), (16, 0.0, -4), (21, 0.10, 10), (26, 0.13, 12), (34, 0.09, 6), (44, 0.02, 0)])
+    # Rasga-Veu: he folds into the dark (nobody sees the middle), comes out low behind them and cuts all the backs with one pull of the hips.
+    library.strike(mover, "spin", reap, [(0, 196), (8, 206), (17, 216), (20, 230), (23, 248), (26, 259), (33, 265), (52, 268)],
+                   [(0, 30, -150, 0, 0), (8, 8, -160, 0, 0.05), (16, 2, -164, 0, 0.12), (19, 0, -138, 0, 0.14), (21, -3, -84, 0, 0.2), (22, -4, -42, 0, 0.26), (23, -5, 0, 0, 0.32), (24, -4, 46, 0, 0.3), (26, 0, 102, 0, 0.2), (29, 6, 146, 0, 0.08), (34, 12, 162, 0, 0), (52, 16, 140, 0, 0)],
+                   laid, (247, 0.0, 0.06), advance=(0.0, 1), enter=6, leave=38, settled=0.0, wide=-1, begin=laid,
+                   coil=[(0, 0, 0), (8, -14, -18), (16, -20, -30), (18, 0, -28), (20, 18, -14), (22, 28, 6), (25, 24, 24), (31, 14, 22), (52, 4, 8)],
+                   weight=[(0, 0.02, 0), (8, 0.28, 26), (16, 0.30, 16), (20, 0.24, 14), (23, 0.24, 20), (30, 0.22, 18), (40, 0.12, 8), (52, 0.04, 0)], drop=0.12)
+    # Gancho dos Mortos: the beak goes into the floor, both hands close on the shaft, and the legs and the back tear it out towards him.
+    library.strike(mover, "skill_2", scythe, [(0, 586), (6, 600), (11, 618), (14, 636), (16, 648), (18, 655), (21, 660), (30, 662), (36, 650), (42, 636), (48, 625), (66, 610)],
+                   [(0, 40, -130, 0, 0), (6, 92, -40, 0, 0), (11, 142, -16, 0, 0.04), (14, 144, -16, 0, 0.06), (16, 108, -4, 0, 0.12), (17.2, 50, 0, 0, 0.25), (18, 6, 0, 0, 0.3), (20, -6, 0, 0, 0.28), (29, -6, 0, 0, 0.3), (32, -4, 0, 0, 0.2), (36, 6, -4, 0, 0.05), (41, 24, -10, 0, 0.02), (48, 34, -16, 0, 0.10), (66, 46, 0, 0, 0)],
+                   fight, (655, 0.0, 0.20), turn=-14.0, advance=(0.0, 1), begin=laid, enter=5, leave=48, settled=0.6,
+                   coil=[(0, 0, 0), (11, -12, -22), (15, 4, -14), (19, 12, 6), (28, 10, 8), (31, 0, 4), (36, -16, -14), (43, -20, -24), (52, -10, -12), (66, 0, 0)],
+                   weight=[(0, 0.02, 0), (11, 0.0, -6), (18, 0.16, 14), (28, 0.22, 18), (32, 0.20, 8), (38, 0.14, -14), (46, 0.08, -10), (66, 0.02, 0)])
+    # Colheita: the scythe is offered to the side and one slow pull takes everything; then he stands straight with the steel up and drinks.
+    library.strike(mover, "skill_3", reap, [(0, 196), (10, 210), (18, 220), (22, 233), (25, 248), (28, 259), (36, 266), (66, 268)],
+                   [(0, 30, -150, 0, 0), (8, 34, -140, 0, 0), (14, 26, -152, 0, 0.05), (19, 18, -162, 0, 0.1), (21, 12, -136, 0, 0.12), (23, 6, -84, 0, 0.18), (24, 2, -44, 0, 0.24), (25, 0, 0, 0, 0.3), (26, 0, 46, 0, 0.28), (28, 4, 104, 0, 0.18), (31, 14, 140, 0, 0.06), (38, 40, 128, 0, 0), (48, 74, 60, 0, 0), (66, 66, 0, 0, 0)],
+                   fight, (247, 0.0, 0.06), advance=(0.0, 1), begin=laid, enter=5, leave=50, settled=0.6, wide=-1,
+                   coil=[(0, 0, 0), (10, -14, -18), (18, -20, -30), (20, 0, -28), (22, 16, -14), (24, 24, 6), (28, 20, 22), (36, 8, 16), (48, -20, -24), (66, 0, 0)],
+                   weight=[(0, 0.0, -4), (10, 0.0, -8), (18, 0.10, -4), (25, 0.18, 16), (32, 0.14, 10), (46, -0.02, -14), (56, 0.0, -8), (66, 0.02, 0)], drop=0.1)
+    # Possessao: he falls ahead into the body (nobody sees the middle) and tears his way out of it from under, with the steel to the sky.
+    library.strike(mover, "skill_4", scythe, [(0, 586), (10, 600), (14, 612), (50, 662), (58, 661), (62, 655), (65, 646), (68, 634), (72, 622), (84, 610), (112, 600)],
+                   [(0, 40, -130, 0, 0), (8, 60, -50, 0, 0), (14, 30, -10, 0, 0.1), (50, -10, 0, 0, 0.1), (59, -14, 0, 0, 0.12), (62, 0, 0, 0, 0.26), (63.5, 40, 0, 0, 0.3), (65, 84, 0, 0, 0.2), (68, 122, 0, 0, 0.05), (74, 140, 0, 0, 0), (84, 122, -4, 0, 0), (96, 78, -8, 0, 0), (112, 60, 0, 0, 0)],
+                   fight, (655, 0.0, 0.10), turn=-14.0, advance=(0.0, 1), begin=laid, enter=6, leave=88, settled=0.6,
+                   coil=[(0, 0, 0), (12, 10, 12), (50, 14, 22), (58, 14, 26), (62, -6, 10), (66, -16, -14), (76, -12, -18), (92, -4, -8), (112, 0, 0)],
+                   rise=leap(60, 69, 82, 1.0), tuck=(0.30, 0.14),
+                   weight=[(0, 0.02, 0), (12, 0.20, 26), (50, 0.30, 24), (58, 0.32, 24), (63, 0.10, 0), (69, 0.0, -12), (82, 0.16, 8), (92, 0.12, 8), (112, 0.02, 0)])
     motion.struck(mover, plain, right, left, act)
-    sweep(mover, rest, right, left)
     return arm
+
+
+# The shaft on the right shoulder, one hand on it and the steel behind him with the edge to the ground (Mover.carried).
+SLUNG = (0.215, -0.03, 1.700, 0.36, 206, 30, 0)
+
+
+def slung(bounce=0.0, lower=0.0):
+    x, y, z, far, yaw, pitch, roll = SLUNG
+    return (x, y, z + 0.004 * bounce, far, yaw, pitch + lower + 1.6 * bounce, roll)
+
+
+def shouldered(mover, ready, rest):
+    """Ceifador: between the fights he rests the scythe on the shoulder with one hand, the weight on one leg and the chin up, as who is in no hurry."""
+    k = mover.size
+    turn = lambda *angles: motion.rot(*angles).to_quaternion()
+    feet = {"r": (0.170, -0.150, -36, 16), "l": (-0.150, 0.130, 10, 8)}
+    ground = {s: (x * k, y * k, *more) for s, (x, y, *more) in feet.items()}
+    life = library.fit(library.read("algoz", BODIES["algoz"]["height"])["standing_relax"], mover)
+    first, last = 40, 520
+    free = {"arm_l": (2, 15, -10), "fore_l": (22, 0, 0), "hand_l": STILL}
+    toss = lambda share, late=0.0: math.exp(-(((share - 0.60) * (last - first) - late) / 8.0) ** 2)
+
+    def arms(share):
+        breath, slow, up = motion.wave(share, 0.2, 3), motion.wave(share, 0.45), toss(share, 9)
+        x, y, z, far, yaw, pitch, roll = SLUNG
+        return {"carry": (x, y, z + 0.02 * up, far, yaw + 1.5 * slow, pitch + 0.8 * breath + 6.0 * up, roll),
+                "arm_l": (2 + 1.2 * breath, 15, -10), "fore_l": (22 + 3 * slow, 0, 0), "hand_l": STILL}
+    stance = library.Stance(turn(-1, 0, -14), turn(1, 3, -12), turn(3, 0, 8), {}, Vector((0.030, -0.01, -0.035)) * k, {})
+    stood = library.still(mover, "shoulder", life, first, last, ground, 60, around=stance, led=arms, sunk=lambda share: 0.018 * (toss(share) - 0.5 * toss(share, 14)))
+    r, l = feet["r"], feet["l"]
+    ends = {"base": (0.030, -0.01, 0.035), "hips": (-1, 0, -14), "spine": (2, 3, 2), "head": (2, -3, 20), "carry": SLUNG, **free}
+    motion.act(mover, "stop_shoulder", {
+        0: {"base": (0.0, 0.0, 0.115), "hips": (-7, 0, 8), "spine": (-14, 0, -10), "head": (14, 0, 2), "arm_l": (12, 22, -14), "fore_l": (60, 0, 0), "hand_l": STILL, "carry": slung(0, -14)},
+        4: {"base": (0.01, -0.08, 0.130), "hips": (4, 0, 8), "spine": (-6, 0, -12), "head": (4, 0, 4), "arm_l": (30, 26, -10), "fore_l": (46, 0, 0), "hand_l": STILL, "carry": slung(0, -8)},
+        11: {"base": (0.02, -0.03, 0.08), "hips": (0, 0, -4), "spine": (0, 1, -4), "head": (3, 0, 12), "arm_l": (14, 20, -10), "fore_l": (32, 0, 0), "hand_l": STILL, "carry": slung(0, 5)},
+        22: ends}, {
+        "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03)],
+        "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, (0.22, 4), 0.5)
+    library.settle(mover, "stop_shoulder", stood, 12)
+    # From the guard to the shoulder: one lazy turn of the shaft in the fist while it passes over him, and it falls behind.
+    lying = mover.lifted(ends)
+    a, b = ready[4]["r"], ready[4]["l"]
+    steel = lying["blade_r"]
+    motion.act(mover, "hoist", {
+        0: {**rest, "shaft": (1.0, 0, 0)},
+        8: {"base": (0.01, 0.0, 0.10), "hips": (-2, 0, -14), "spine": (-4, 0, -4), "head": (4, 0, 14), "blade_r": (-24, 0.40, 1.22, -24, 66, steel[5] * 0.15), "shaft": (0.5, 0, 0), **free},
+        18: {"base": (0.02, 0.0, 0.03), "hips": (0, 0, -14), "spine": (2, 1, -4), "head": (1, 0, 16), "blade_r": (-44, 0.42, 1.46, -4, 104, steel[5] * 0.6), "shaft": (0.0, 0, 0), **free},
+        28: {"base": (0.03, -0.01, 0.055), "hips": (-1, 0, -14), "spine": (0, 3, 0), "head": (3, 0, 18), "blade_r": steel, "shaft": (0.0, 0, 0), **free},
+        40: {**{b: v for b, v in ends.items() if b != "carry"}, "blade_r": steel, "shaft": (0.0, 0, 0)}}, {
+        "r": [(0, a[0], a[1], a[2], 0, a[3], 0), (28, a[0], a[1], a[2], 0, a[3], 0), (38, r[0], r[1], r[2], 0, r[3], 0.02)],
+        "l": [(0, b[0], b[1], b[2], 0, b[3], 0), (10, b[0], b[1], b[2], 0, b[3], 0), (24, l[0], l[1], l[2], 0, l[3], 0.04), (40, l[0], l[1], l[2], 0, l[3], 0)]}, None, 0.5)
+    library.settle(mover, "hoist", stood, 28)
+    # The dodge: he falls ahead into his own smoke, runs bent over the ground, and comes out of it on one knee with the steel still on the shoulder.
+    fall = {"base": (0.0, 0.20, 0.24), "hips": (-26, 0, 6), "spine": (-26, 0, 4), "head": (38, 0, -6), "carry": slung(0, -30), "arm_l": (-44, 26, -8), "fore_l": (30, 0, 0), "hand_l": STILL}
+    dive = {"base": (0.0, 0.18, 0.34), "hips": (-34, 0, -8), "spine": (-30, 0, -10), "head": (48, 0, 10), "carry": slung(0, -40), "arm_l": (-58, 30, -8), "fore_l": (24, 0, 0), "hand_l": STILL}
+    knee = {"base": (0.0, 0.06, 0.40), "hips": (-8, 0, -12), "spine": (-20, 0, -8), "head": (20, 0, 14), "carry": slung(0, -8), "arm_l": (22, 30, -12), "fore_l": (40, 0, 0), "hand_l": STILL}
+    motion.act(mover, "dodge", {0: ends, 4: fall, 9: dive, 14: knee, 17: {**knee, "base": (0.0, 0.03, 0.36)}, 28: ends}, {
+        "r": [(0, r[0], r[1] + 0.22, r[2], 0, r[3], 0), (2, r[0], r[1] + 0.22, r[2], 0, r[3], 0), (7, 0.160, 0.620, -8, 0, 12, 0.08), (12, 0.190, 0.480, -14, 0, 14, 0), (17, 0.190, 0.460, -14, 0, 14, 0), (27, r[0], r[1] + 0.22, r[2], 0, r[3], 0.04)],
+        "l": [(0, l[0], l[1] + 0.22, l[2], 0, l[3], 0), (3, l[0], l[1] + 0.22, l[2], 0, l[3], 0), (9, -0.170, -0.420, 24, -40, 12, 0.03), (17, -0.170, -0.420, 24, -42, 12, 0), (28, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, None, 0.5)
+    library.settle(mover, "dodge", stood, 18)
+    return (*stood[:3], {"blade_r": steel, "shaft": (0.0, 0, 0)})
 
 
 def warrior(mm, arm, body, loose, reach, raised):
@@ -1052,14 +1325,6 @@ def weave(mover, rest, right, left):
     fists = {"arm_r": (52, -6, 20), "fore_r": (126, 0, 0), "arm_l": (58, 6, -18), "fore_l": (118, 0, 0)}
     low = {"base": (0.05, 0.08, 0.30), "hips": (-14, -10, 10), "spine": (-26, -16, 14), "head": (30, 10, -22), **fists}
     up = {"base": (-0.02, 0.03, 0.15), "hips": (-6, 4, -10), "spine": (-12, 6, -14), "head": (12, -4, 22), **fists}
-    slide(mover, rest, right, left, low, up)
-
-
-def sweep(mover, rest, right, left):
-    """Ceifador: he folds over the ground with the scythe dragging behind, and the cloth covers him."""
-    free = {"arm_l": (34, 18, -8), "fore_l": (58, 0, 0), "hand_l": STILL}
-    low = {"base": (0.0, 0.12, 0.32), "hips": (-22, 0, 0), "spine": (-34, 0, 6), "head": (42, 0, -6), "blade_r": (-98, 0.42, 1.02, -168, 12, 92), **free}
-    up = {"base": (0.0, 0.04, 0.15), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (12, 0, -4), "blade_r": (-84, 0.40, 1.02, -158, 10, 64), **free}
     slide(mover, rest, right, left, low, up)
 
 

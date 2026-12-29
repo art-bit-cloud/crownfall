@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"spin"
+startup_ticks = 23
+active_ticks = 3
+recovery_ticks = 26
+chain_from = 9
+damage = 2.3
+radius = 2.6
+arc_deg = 210.0
+knockback = 5.0
+hit_stop = 6
+cooldown_ticks = 330
+trail = 7
+aim_range = 7.5
+fx_hit = &"attack_1"
+fx_hit_size = 2.2
+launch = 4.0
+lift = 1.6
+side = 1.1
+twist = 4.0
+tumble = 1.2
+poise = 36.0
+strike_height = 0.6
+vanish_from = 8
+vanish_until = 18
+crosses = 2.1
+crosses_empty = 6.0
+rite_from = 1
+rite = "res://scenes/player/reaper/veil_rend.gd"

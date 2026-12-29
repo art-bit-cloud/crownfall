@@ -28,6 +28,10 @@ const MELT_BACK: int = 16
 const MELT_UP: int = 22
 const MELT_DEPTH: float = 2.1
 const MELT_COLOR: Color = Color(0.008, 0.008, 0.014, 0.94)
+## Who haunts is not seen from the first to the second of these ticks, and leaves a shade at each of the others.
+const HAUNT_GONE: int = 4
+const HAUNT_BACK: int = 14
+const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 ## Share of the brakes that is left while falling back.
@@ -154,6 +158,7 @@ var _toss_way: Vector3 = Vector3.FORWARD
 var _toss_reach: float = 0.0
 ## Between the two ticks of a vanish: nobody sees him.
 var _is_gone: bool = false
+var _gone_to: Vector3
 var _gone_from: Vector3 = Vector3.ZERO
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
@@ -208,10 +213,12 @@ func _physics_process(delta: float) -> void:
 			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
 			if hero.melts:
 				_melt_tick()
+			elif hero.haunts:
+				_haunt_tick()
 			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
-				velocity = Vector3.ZERO if hero.melts or hero.darts else _direction * speed
+				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
@@ -307,6 +314,8 @@ func respawn(where: Vector3) -> void:
 
 func _change_state(new_state: State) -> void:
 	_leave_shoulder()
+	# Who haunts keeps the steel on the shoulder the whole way.
+	_is_shouldered = hero.haunts and (new_state == State.DODGE or (state == State.DODGE and new_state == State.MOVE))
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
@@ -337,6 +346,8 @@ func _change_state(new_state: State) -> void:
 				var step: Node = _own_script(hero.step).new()
 				effects.add_child(step)
 				step.call(&"begin", self, _direction)
+			elif hero.haunts:
+				effects.haunt(self, _direction, float(HAUNT_BACK) / Engine.physics_ticks_per_second, hero.trail_color)
 			elif hero.darts:
 				effects.gust(self, _direction, float(DART_TO) / Engine.physics_ticks_per_second)
 			else:
@@ -559,12 +570,12 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
-		if _attack.rite != "":
-			var rite: Rite = _own_script(_attack.rite).new()
-			effects.add_child(rite)
-			rite.begin(self, _attack, _spot, _direction)
+		if _attack.rite != "" and _attack.rite_from == 0:
+			_call_rite()
 		if _attack.calls_thunder:
 			effects.thunder(_spot, hero.trail_color)
+	if _attack.rite != "" and _attack.rite_from > 0 and _state_ticks == _attack.rite_from + 1:
+		_call_rite()
 	if _attack.rite == "" and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
@@ -585,6 +596,17 @@ func _melt_tick() -> void:
 	visual.position.y = -MELT_DEPTH * deep
 
 
+## The body goes ahead unseen. The shades that stay run through the clip of the dodge, so each one is a moment of it.
+func _haunt_tick() -> void:
+	if HAUNT_SHADES.has(_state_ticks):
+		effects.shade(visual, hero.trail_color, 0.5, 0.05)
+	if _state_ticks == HAUNT_BACK:
+		visual.flash(MELT_COLOR, 7, true)
+		effects.shadow_puff(global_position, 9)
+		effects.glow(hero.id, global_position + Vector3.UP, 0.8, 0.2)
+	visual.visible = _state_ticks < HAUNT_GONE or _state_ticks >= HAUNT_BACK
+
+
 ## Gone, he crosses to the other side of the target. The camera goes along, so the way is smooth.
 func _vanish_tick() -> void:
 	if _state_ticks == _attack.vanish_from:
@@ -595,8 +617,10 @@ func _vanish_tick() -> void:
 		_leave_shadow()
 	if not _is_gone:
 		return
-	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi(_attack.vanish_until - _attack.vanish_from - 1, 1), 0.0, 1.0)
-	var goal: Vector3 = _way_out()
+	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi((_attack.enters_in if _attack.enters_in > 0 else _attack.vanish_until - _attack.vanish_from) - 1, 1), 0.0, 1.0)
+	# Who is already there does not follow the body any more.
+	var goal: Vector3 = _gone_to if _attack.enters_in > 0 and _state_ticks > _attack.vanish_from + _attack.enters_in else _way_out()
+	_gone_to = goal
 	global_position = _gone_from.lerp(goal, smoothstep(0.0, 1.0, share))
 	if _state_ticks < _attack.vanish_until:
 		return
@@ -611,7 +635,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if (hero.melts or hero.step != "") and state == State.DODGE:
+	if (hero.melts or hero.haunts or hero.step != "") and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:
@@ -827,6 +851,12 @@ func _strike() -> void:
 			_pierce(target)
 
 
+func _call_rite() -> void:
+	var rite: Rite = _own_script(_attack.rite).new()
+	effects.add_child(rite)
+	rite.begin(self, _attack, _spot, _direction)
+
+
 ## What only this class has. It stays loaded, so that the game does not stop when it is used for the first time.
 func _own_script(path: String) -> GDScript:
 	if not _own_scripts.has(path):
@@ -891,6 +921,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 func _dodge_path(tick: int) -> float:
 	if hero.melts:
 		return DODGE_DISTANCE * smoothstep(MELT_GONE - 2, DODGE_SAFE_TICKS, tick)
+	if hero.haunts:
+		return DODGE_DISTANCE * smoothstep(0.0, HAUNT_BACK + 2, tick)
 	if hero.darts:
 		return DODGE_DISTANCE * (1.0 - pow(1.0 - clampf(float(tick - DART_FROM) / (DART_TO - DART_FROM), 0.0, 1.0), 1.7))
 	var share: float = float(tick) / DODGE_TICKS
