@@ -6,6 +6,8 @@ extends SkeletonModifier3D
 signal gulped
 ## The empty bottle leaves the hand. from: where it is, in the world.
 signal thrown(from: Transform3D, way: Vector3)
+## The left hand takes the bottle, or is free again for the weapon it had.
+signal hand_taken(is_taken: bool)
 
 const TAKE: DrinkTake = preload("res://data/drink_take.tres")
 ## Tick of ours, frame of the take.
@@ -23,7 +25,7 @@ const THROW: float = 49.0
 ## From the joint of the hand to the middle of the fist.
 const PALM: float = 0.085
 ## From the middle of the fist to the lips.
-const NECK: float = 0.19
+const NECK: float = 0.165
 ## From the joint of the head to the lips.
 const MOUTH: Vector3 = Vector3(0.0, 0.085, -0.135)
 
@@ -31,6 +33,7 @@ var _at: float = -1.0
 var _cut: float = 1.0
 var _is_cut: bool = false
 var _bottle: PotionBottle
+var _has_hand: bool = false
 
 
 func is_drinking() -> bool:
@@ -55,9 +58,16 @@ func stop() -> void:
 	if not is_drinking():
 		return
 	_is_cut = true
+	_take_hand(false)
 	if _at < GULP:
 		gulped.emit()
 	_let_go_of_it()
+
+
+func _take_hand(is_taken: bool) -> void:
+	if _has_hand != is_taken:
+		_has_hand = is_taken
+		hand_taken.emit(is_taken)
 
 
 func _let_go_of_it() -> void:
@@ -77,6 +87,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			_cut -= delta * 60.0 / CUT
 		elif before < GULP and _at >= GULP:
 			gulped.emit()
+	if not _is_cut:
+		_take_hand(_at >= SHOWN - 2.0 and _at < TICKS - 4.0)
 	if _at >= TICKS or _cut <= 0.0:
 		_at = -1.0
 		active = false
@@ -159,5 +171,5 @@ func _seat_bottle() -> void:
 	var side: Vector3 = up.cross(Vector3.FORWARD if absf(up.z) < 0.8 else Vector3.RIGHT).normalized()
 	var grown: float = smoothstep(SHOWN - 1.0, SHOWN + 3.0, _at)
 	_bottle.visible = true
-	_bottle.global_transform = skeleton.global_transform * Transform3D(Basis(side, up, side.cross(up)).scaled(Vector3.ONE * lerpf(0.5, 1.0, grown)), palm)
+	_bottle.global_transform = skeleton.global_transform * Transform3D(Basis(side, up, side.cross(up)).scaled(Vector3.ONE * lerpf(0.4, 0.86, grown)), palm)
 	_bottle.fill(1.0 - smoothstep(LIPS, EMPTY, _at))

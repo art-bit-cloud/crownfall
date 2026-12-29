@@ -70,7 +70,7 @@ static func _wine() -> StandardMaterial3D:
 	wine.roughness = 0.25
 	wine.emission_enabled = true
 	wine.emission = RED
-	wine.emission_energy_multiplier = 0.55
+	wine.emission_energy_multiplier = 0.16
 	wine.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return wine
 

@@ -62,6 +62,7 @@ var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
 var _drink: DrinkPose
+var _is_left_busy: bool = false
 var _is_limp: bool = false
 
 
@@ -437,6 +438,9 @@ func drink_pose() -> DrinkPose:
 	if _drink == null and _skeleton != null and _skeleton.find_bone(&"fore_l") >= 0:
 		_drink = DrinkPose.new()
 		_drink.active = false
+		_drink.hand_taken.connect(func(is_taken: bool) -> void:
+			_is_left_busy = is_taken
+			_place_weapon())
 		_skeleton.add_child(_drink)
 		# After the bridge, and before the cape, the arms at rest and the flinch.
 		_skeleton.move_child(_drink, 1 if _bridge != null else 0)
@@ -719,7 +723,7 @@ func sheathe(is_sheathed: bool) -> void:
 func _place_weapon() -> void:
 	var on_back: Held = null
 	for held: Held in _held:
-		var rests: bool = _is_sheathed and held.mount.rest_bone != &""
+		var rests: bool = (_is_sheathed or (_is_left_busy and String(held.bone).ends_with("_l"))) and held.mount.rest_bone != &""
 		if rests and held.mount.rest_bone == &"spine":
 			on_back = held
 		held.holder.bone_name = held.mount.rest_bone if rests else held.bone
