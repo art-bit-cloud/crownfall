@@ -261,6 +261,9 @@ func _choose(at: Vector2) -> Lesson:
 		return Lesson.EQUIP
 	if _find_left > 0.0 and not done.has(Lesson.BAG) and done.has(Lesson.CHEST) and Session.inventory.best_for(ItemData.Slot.ARMOR) != null:
 		return Lesson.BAG
+	# at the castle only what helps in the fight is said, and then the way in
+	if _has_come:
+		return Lesson.ENTER if _gate_left <= 0.0 else Lesson.NONE
 	for data: Array in STONES:
 		if not done.has(data[3]) and at.distance_to(data[0]) < NEAR:
 			return data[3]
@@ -277,8 +280,6 @@ func _choose(at: Vector2) -> Lesson:
 		return Lesson.MOVE
 	if not done.has(Lesson.LOOK):
 		return Lesson.LOOK
-	if _gate_left <= 0.0:
-		return Lesson.ENTER
 	return Lesson.ROAD if _guide_left > 0.0 else Lesson.NONE
 
 

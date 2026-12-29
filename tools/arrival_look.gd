@@ -63,6 +63,8 @@ func _ready() -> void:
 		for i: int in 26 if words.has("film") else 400:
 			if story.is_beaten():
 				break
+			if words.has("quick") and i == 10:
+				story.guard.hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
 			if _main.player.is_dead():
 				falls += 1
 				while _main.player.is_dead():
