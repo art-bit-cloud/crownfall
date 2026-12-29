@@ -23,6 +23,10 @@ func _init(p_status: StatusComponent, title: String) -> void:
 	_row.position = Vector2(0.0, 52.0)
 	add_child(_row)
 	_row.follow(status)
+	status.received.connect(func(buff: BuffData, _from: StatusComponent, heals: int) -> void:
+		if buff.kind == BuffData.Kind.MEND and heals > 0:
+			_bar.part = float(status.health.health) / status.health.max_health
+			_bar.fill(float(heals) / status.health.max_health, 0.3, buff.look.birth_seconds))
 
 
 func _process(_delta: float) -> void:

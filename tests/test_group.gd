@@ -322,3 +322,21 @@ func test_the_strength_shines_and_leaves_nothing_behind() -> void:
 	await wait_ticks(60)
 	check(count.call() == before, "nothing stays when it ends")
 	await _close()
+
+
+func test_haste_and_healing_leave_nothing_behind() -> void:
+	await _open()
+	var hero: Player = _arena.player
+	var before: int = _arena.effects.get_child_count()
+	hero.status.take(HASTE, hero.status)
+	hero.health.health = 100
+	hero.status.take(MEND, hero.status)
+	check(hero.health.health > 100, "healed at once, before the picture")
+	hero.velocity = Vector3.RIGHT * 6.0
+	await wait_ticks(20)
+	check(_arena.effects.get_child_count() > before, "threads of light")
+	hero.status.clear()
+	await wait_ticks(130)
+	check(not (hero.get_node(^"BuffLook").get(&"_haste") as HasteLook).visible, "the wind went away")
+	check(_arena.effects.get_child_count() <= before, "nothing stays in the air")
+	await _close()

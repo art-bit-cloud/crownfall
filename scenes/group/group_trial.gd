@@ -9,6 +9,8 @@ const HEROES: Array[int] = [0, 5]
 const LIFE: Dictionary[Foes, float] = {Foes.PACK: 7.0, Foes.HEAVY: 3.0, Foes.BOSS: 1.0}
 const GUARD: BuffData = preload("res://data/buffs/guard.tres")
 const MIGHT: BuffData = preload("res://data/buffs/might.tres")
+const HASTE: BuffData = preload("res://data/buffs/haste.tres")
+const MEND: BuffData = preload("res://data/buffs/mend.tres")
 const RETURN_TICKS: int = 150
 ## The open floor of the hall.
 const PLACE: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -128,9 +130,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			arena.player.skill_ticks.fill(0)
 		KEY_F9:
 			arena.player.status.share(MIGHT)
+		KEY_F10:
+			arena.player.status.share(HASTE)
+		KEY_F11:
+			_wound()
+			arena.player.status.share(MEND)
 		KEY_F8:
 			_list.visible = not _list.visible
 	_write()
+
+
+## Somebody whole has nothing to heal: both lose a part first, and the limit of the healing begins again.
+func _wound() -> void:
+	for one: StatusComponent in arena.player.status.allies_near():
+		one.clear_mended()
+		one.health.health = roundi(one.health.max_health * 0.55)
+		one.health.changed.emit(one.health.health, one.health.max_health)
 
 
 func _write() -> void:
@@ -138,5 +153,5 @@ func _write() -> void:
 	_list.text = "\n".join([
 		tr(&"TRIAL_TITLE"), tr(&"TRIAL_ALGOZ" if is_algoz else &"TRIAL_WARRIOR"), "",
 		tr(&"TRIAL_CLASS") % tr(Session.hero.name_key), tr(&"TRIAL_FOES") % tr([&"TRIAL_PACK", &"TRIAL_HEAVY", &"TRIAL_BOSS"][foes]),
-		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"), tr(&"TRIAL_MIGHT"),
+		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"), tr(&"TRIAL_MIGHT"), tr(&"TRIAL_HASTE"), tr(&"TRIAL_MEND"),
 		tr(&"TRIAL_CALM") % tr(&"TRIAL_YES" if foes_strike else &"TRIAL_NO"), tr(&"TRIAL_READY"), tr(&"TRIAL_HIDE")])

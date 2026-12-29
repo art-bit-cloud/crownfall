@@ -154,6 +154,11 @@ func clear() -> void:
 	_spare = 0.0
 
 
+## For the tests: the limit of the healing begins again.
+func clear_mended() -> void:
+	_mended.clear()
+
+
 func _amount(kind: BuffData.Kind) -> float:
 	return _slots[kind].amount if has(kind) else 0.0
 

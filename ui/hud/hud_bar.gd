@@ -26,16 +26,35 @@ var shield: float = 0.0:
 			shield = value
 			queue_redraw()
 
+## What was healed enters little by little, lighter than the rest.
+const GIFT: Color = Color(0.50, 1.0, 0.62)
+
 var _lost: float = 1.0
+var _gift_from: float = 0.0
+var _gift_age: float = 0.0
+var _gift_seconds: float = 0.0
 var _wait: float = 0.0
+
+
+## share: how much of the full health came. late: seconds until it begins to enter.
+func fill(share: float, late: float, seconds: float) -> void:
+	_gift_from = maxf(part - share, 0.0)
+	_gift_age = -late
+	_gift_seconds = seconds
+	set_process(true)
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _wait > 0.0:
-		return
-	_lost = maxf(move_toward(_lost, part, LOST_SPEED * delta), part)
-	set_process(_lost > part)
+	if _gift_seconds > 0.0:
+		_gift_age += delta
+		# The light on what came stays a little longer than the movement.
+		if _gift_age > _gift_seconds * 1.6:
+			_gift_seconds = 0.0
+	if _wait <= 0.0:
+		_lost = maxf(move_toward(_lost, part, LOST_SPEED * delta), part)
+	set_process(_wait > 0.0 or _lost > part or _gift_seconds > 0.0)
 	queue_redraw()
 
 
@@ -45,8 +64,14 @@ func _draw() -> void:
 	if framed:
 		inside = inside.grow(-3.0)
 		draw_rect(Rect2(inside.position, Vector2(inside.size.x * _lost, inside.size.y)), Color(0.86, 0.78, 0.68, 0.55))
-	var filled: Rect2 = Rect2(inside.position, Vector2(inside.size.x * part, inside.size.y))
+	var shown: float = part
+	if _gift_seconds > 0.0:
+		shown = minf(part, lerpf(_gift_from, part, smoothstep(0.0, 1.0, _gift_age / _gift_seconds)))
+	var filled: Rect2 = Rect2(inside.position, Vector2(inside.size.x * shown, inside.size.y))
 	draw_rect(filled, color)
+	if shown > _gift_from and _gift_seconds > 0.0:
+		var come: Rect2 = Rect2(inside.position + Vector2(inside.size.x * _gift_from, 0.0), Vector2(inside.size.x * (shown - _gift_from), inside.size.y))
+		draw_rect(come, Color(GIFT, 1.0 - smoothstep(1.0, 1.6, _gift_age / _gift_seconds)))
 	draw_rect(Rect2(filled.position, Vector2(filled.size.x, inside.size.y * 0.35)), Color(1, 1, 1, 0.10))
 	if shield > 0.0:
 		var wide: float = inside.size.x * minf(shield, 1.0)

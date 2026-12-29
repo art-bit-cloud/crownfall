@@ -66,6 +66,9 @@ func setup(player: Player, arena: Arena) -> void:
 	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
+	player.status.received.connect(func(buff: BuffData, from: StatusComponent, heals: int) -> void:
+		if buff.kind == BuffData.Kind.MEND and heals > 0:
+			_health_bar.fill(float(heals) / player.health.max_health, 0.3, buff.look.birth_seconds))
 	arena.wave_started.connect(_on_wave_started)
 	arena.boss_came.connect(_on_boss_came)
 	arena.enemy_spoke.connect(_on_enemy_spoke)

@@ -50,4 +50,25 @@ const EFFECTS: Dictionary[StringName, Array] = {
 	&"might_fade": [
 		[preload("res://assets/audio/group/might_fade.wav"), -12.0],
 	],
+	&"haste_rise": [
+		[preload("res://assets/audio/group/haste_rise_1.wav"), -5.0],
+		[preload("res://assets/audio/group/haste_rise_2.wav"), -5.0],
+	],
+	&"haste_land": [
+		[preload("res://assets/audio/group/haste_land_1.wav"), -9.0],
+		[preload("res://assets/audio/group/haste_land_2.wav"), -9.0],
+		[preload("res://assets/audio/group/haste_land_3.wav"), -9.0],
+	],
+	&"haste_fade": [
+		[preload("res://assets/audio/group/haste_fade.wav"), -13.0],
+	],
+	&"mend_rise": [
+		[preload("res://assets/audio/group/mend_rise_1.wav"), -4.5],
+		[preload("res://assets/audio/group/mend_rise_2.wav"), -4.5],
+	],
+	&"mend_land": [
+		[preload("res://assets/audio/group/mend_land_1.wav"), -8.0],
+		[preload("res://assets/audio/group/mend_land_2.wav"), -8.0],
+		[preload("res://assets/audio/group/mend_land_3.wav"), -8.0],
+	],
 }

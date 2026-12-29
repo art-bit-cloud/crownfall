@@ -202,6 +202,24 @@ S.guard_fade = [-11, finish(room(mix([back(cut(speed(read('sword_draw'), 0.8), 0
   [cut(speed(read('hit_armor_' + v), 0.6), 0.4), 0.34, 0.03], [horn([110, 146.8], 0.6, 0.05), 0.42, 0.03]), 0.4), { drive: 1.7, middle: 0.3, s: 0.85 })]);
 S.might_fade = [-12, finish(room(mix([back(cut(speed(read('swing_heavy_2'), 0.6), 0.5)), 0.4], [horn([110, 73.4], 0.7, 0.12), 0.6, 0.05],
   [cut(speed(read('sword_sheathe'), 0.7), 0.5), 0.35, 0.15], [body(90, 45, 0.10, 0.18, 0.6), 0.6, 0.22]), 0.5), { drive: 1.2, middle: 0.1, s: 1.0 })];
+// Haste: gusts that climb one over the other, a light low push and a glassy edge at the end.
+const gust = (v, from, s) => { const x = cut(speed(read('swing_heavy_' + v), from), s, 0.6); return filter(x, 'high', 260); };
+[1, 2].forEach(v => S['haste_rise_' + v] = [-5, finish(room(mix(
+  [back(cut(speed(read('dodge_' + v), 0.6), 0.35, 0.7)), 0.35], [gust(v, 0.55, 0.5), 0.6, 0.02], [gust(v + 1, 0.78, 0.45), 0.7, 0.14], [gust(v, 1.1, 0.4), 0.75, 0.25],
+  [body(150, 58, 0.045, 0.13, 0.5), 0.75, 0.24], [cut(speed(read('hit_heavy_' + v), 0.95), 0.3), 0.35, 0.24], [bells([587.3, 880, 1174.7], 0.8, 0.22, 0.03), 0.22, 0.24],
+  [cut(speed(read('sword_draw'), 1.35), 0.4), 0.22, 0.10]), 0.4), { drive: 1.6, middle: 0.25, s: 1.1 })]);
+[1, 2, 3].forEach(v => S['haste_land_' + v] = [-9, finish(room(mix(
+  [gust(v, 0.8, 0.4), 0.7], [gust(v % 3 + 1, 1.15, 0.35), 0.7, 0.07], [body(150, 62, 0.04, 0.10, 0.4), 0.6, 0.05], [bells([587.3, 880], 0.5, 0.16, 0.03), 0.20, 0.06]), 0.35), { drive: 1.5, middle: 0.2, s: 0.7 })]);
+S.haste_fade = [-13, finish(room(mix([gust(2, 0.5, 0.7), 0.7], [bells([880, 587.3], 0.7, 0.2, 0.1), 0.25, 0.05], [body(100, 50, 0.08, 0.12, 0.4), 0.3, 0.1]), 0.5), { drive: 1.1, middle: 0.1, s: 0.9 })];
+// Healing: breath drawn in, two beats of a heart and a chord of bowls that opens over a low choir.
+const beat = body(92, 46, 0.05, 0.12, 0.5);
+const choir = (notes, s, rise) => filter(filter(horn(notes, s, rise), 'low', 900), 'low', 1400);
+[1, 2].forEach(v => S['mend_rise_' + v] = [-4.5, finish(room(mix(
+  [filter(back(cut(speed(read('swing_heavy_' + v), 0.5), 0.4, 0.9)), 'low', 1800), 0.40], [beat, 0.95, 0.34], [beat, 0.75, 0.62], [cut(speed(read('hit_heavy_' + v), 0.6), 0.35), 0.22, 0.34],
+  [choir([146.8, 220, 293.7], 1.5, 0.35), 0.50, 0.12], [bells(v === 1 ? [293.7, 370, 440, 587.3] : [293.7, 440, 554.4, 587.3], 1.5, 0.5, 0.07), 0.62, 0.34], [glass(8, 0.9, 1800, 4400, 0.6), 0.07, 0.4]), 0.7),
+  { drive: 1.4, middle: 0.15, s: 1.8 })]);
+[1, 2, 3].forEach(v => S['mend_land_' + v] = [-8, finish(room(mix(
+  [beat, 0.9, 0.0], [beat, 0.6, 0.27], [choir([146.8, 220], 1.0, 0.12), 0.40], [bells([[293.7, 440], [370, 440], [293.7, 587.3]][v - 1], 1.0, 0.36, 0.05), 0.6, 0.02]), 0.6), { drive: 1.3, middle: 0.15, s: 1.2 })]);
 
 fs.mkdirSync(TO, { recursive: true });
 const bank = {};
