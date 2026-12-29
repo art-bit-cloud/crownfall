@@ -801,3 +801,16 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Peças de cenário para repetir (29/12/2026, pedido do dono)
+
+O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 13 peças. Custo estimado de 210 a 340 créditos (o Tripo não mostra o saldo); as três colunas saíram de um pedido só. **O dono reclamou de pilares demais: não gerar mais nenhum, e perguntar antes de qualquer geração nova.**
+
+- **Prontas para arrastar:** `scenes/props/*.tscn`, com malha, colisão, chama e luz. Pivô no chão; na tocha de parede, a parte de trás fica em z = 0. A tocha não tem colisão.
+- **Peças:** brazier, wall_torch, candelabrum, lantern_post, broken_knight, column_tall, column_broken, column_fallen, gothic_chest (não abre), banner_stand, old_barrel, old_crates, broken_crate. De 4.500 a 16.000 triângulos.
+- **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
+- **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
+- **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
+- **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
+- **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
+- **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).
