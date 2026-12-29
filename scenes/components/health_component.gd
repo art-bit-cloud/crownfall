@@ -7,6 +7,8 @@ signal died
 
 var max_health: int = 1
 var health: int = 1
+## Takes the damage before the body and returns what is left. See StatusComponent.
+var guard: Callable
 
 
 func setup(new_max: int) -> void:
@@ -28,6 +30,10 @@ func set_max(new_max: int) -> void:
 func damage(amount: int) -> void:
 	if is_dead():
 		return
+	if guard.is_valid():
+		amount = guard.call(amount)
+		if amount <= 0:
+			return
 	health = maxi(health - amount, 0)
 	changed.emit(health, max_health)
 	if health == 0:

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_3"
+startup_ticks = 22
+active_ticks = 4
+recovery_ticks = 36
+chain_from = 20
+damage = 2.0
+radius = 1.25
+arc_deg = 360.0
+knockback = 1.5
+hit_stop = 2
+cooldown_ticks = 660
+trail = 6
+aim_range = 9.0
+reach = 9.5
+fx_cast = &"attack_4"
+fx_place = 3
+fx_size = 3.0
+fx_hit = &"attack_3"
+fx_hit_size = 1.6
+launch = 1.5
+lift = 5.0
+poise = 30.0
+strike_height = 0.3
+rite = "res://scenes/player/necro/great_spine.gd"

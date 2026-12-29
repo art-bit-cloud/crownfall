@@ -18,6 +18,8 @@ var _part: MeshInstance3D
 var _inner: Vector3
 var _point: Vector3
 var _seconds: float = SECONDS
+var _tint: Color
+var _power: float = 1.0
 var _is_drawing: bool = false
 var _samples: Array[Sample] = []
 var _shape: ImmediateMesh = ImmediateMesh.new()
@@ -56,9 +58,16 @@ func follow(blade: Node3D, tint: Color, power: float) -> bool:
 	_material.shader = REAP if is_reaping else SHADER
 	_seconds = REAP_SECONDS if is_reaping else SECONDS
 	_point = ends[1]
-	_material.set_shader_parameter(&"tint", tint)
-	_material.set_shader_parameter(&"power", power)
+	_tint = tint
+	_power = power
+	heat(1.0, tint, 0.0)
 	return _point.length() > 0.45
+
+
+## Another light over its own one: how much stronger, and how much of the color it takes.
+func heat(strong: float, tint: Color, share: float) -> void:
+	_material.set_shader_parameter(&"tint", _tint.lerp(tint, share))
+	_material.set_shader_parameter(&"power", _power * strong)
 
 
 func draw_on(on: bool) -> void:

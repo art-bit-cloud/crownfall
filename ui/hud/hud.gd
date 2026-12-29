@@ -18,6 +18,9 @@ var _is_calm: bool = false
 var _near: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
+## Beside the health bar of the boss, and under the one of the hero.
+var _boss_breach: BreachIcon = BreachIcon.new()
+var _buffs: BuffRow = BuffRow.new()
 
 @onready var _health_bar: HudBar = %HealthBar
 @onready var _health_text: Label = %HealthText
@@ -54,6 +57,12 @@ func setup(player: Player, arena: Arena) -> void:
 	plate.content_margin_right = 26.0
 	_near.add_theme_stylebox_override(&"panel", plate)
 	add_child(_near)
+	_buffs.position = Vector2(114.0, 118.0)
+	add_child(_buffs)
+	_buffs.follow(player.status)
+	_boss_breach.position = Vector2(854.0, -24.0)
+	_boss_breach.size = Vector2(62.0, 62.0)
+	_boss_bar.add_child(_boss_breach)
 	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
@@ -87,6 +96,7 @@ func _process(delta: float) -> void:
 			_shown_skill = i
 	_name_time -= delta
 	_action_name.text = tr(Session.hero.key_of(mini(_shown_skill, skills.size() - 1)) if _name_time > 0.0 else &"POTION_NAME")
+	_health_bar.shield = _player.status.shield_part()
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
 	_objective.text = _arena.objective()
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
@@ -168,6 +178,7 @@ func _on_boss_came(king: King) -> void:
 	_king = king
 	king.health.changed.connect(_show_boss_health)
 	_show_boss_health(king.health.health, king.health.max_health)
+	_boss_breach.follow(king.breach)
 	_say(tr(&"BOSS_NAME"), 2.8)
 
 

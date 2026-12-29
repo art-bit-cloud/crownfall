@@ -92,10 +92,9 @@ func _prepare() -> void:
 		_flame_power.append((light as OmniLight3D).light_energy)
 	for fire: Node in _in_world(&"fires"):
 		Sounds.add_loop(fire as Node3D, &"fire_loop", 1.2, 11.0)
-	var bonfire: CPUParticles3D = Vfx.flames(26, 0.9, 1.5, 1.4)
-	bonfire.position = Vector3(0.0, 0.25, 0.0)
-	bonfire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	bonfire.emission_sphere_radius = 0.35
+	var bonfire: MeshInstance3D = MeshInstance3D.new()
+	bonfire.mesh = load("res://assets/map/meshes/bonfire1.res")
+	bonfire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# It comes out of the dark little by little, after its halo.
 	bonfire.visibility_range_end = 50.0
 	bonfire.visibility_range_end_margin = 26.0

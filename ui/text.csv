@@ -538,6 +538,9 @@ SKILL_ABSENT,Passo Ausente
 SKILL_GATES,Portões Abertos
 SKILL_RETURN,Ida e Volta
 SKILL_SENTENCE,Sentença
+SKILL_CORTEGE,Cortejo
+SKILL_SPINE,Espinhaço
+SKILL_KING,O Rei Enterrado
 SKILL_VEIL,Rasga-Véu
 SKILL_HOOK,Gancho dos Mortos
 SKILL_SOULS,Colheita

@@ -1,0 +1,23 @@
+keys,pt_BR
+BUFF_GUARD,Escudo
+BUFF_MIGHT,Força
+BUFF_HASTE,Pressa
+BUFF_MEND,Cura
+TRIAL_TITLE,Teste de grupo
+TRIAL_CLASS,F1  Trocar de classe (agora: %s)
+TRIAL_FOES,F2  Trocar inimigos (agora: %s)
+TRIAL_ALLY,F3  Aliado abre Brecha agora
+TRIAL_ALONE,F4  Aliado: %s
+TRIAL_GUARD,F5  Dar Escudo aos dois
+TRIAL_MIGHT,F9  Dar Força aos dois
+TRIAL_CALM,F6  Inimigos atacam: %s
+TRIAL_READY,F7  Zerar as recargas
+TRIAL_HIDE,F8  Esconder esta lista
+TRIAL_YES,sim
+TRIAL_NO,não
+TRIAL_PACK,bando
+TRIAL_HEAVY,Guardião
+TRIAL_BOSS,chefe
+TRIAL_ALLY_NAME,Aliado  ·  %s
+TRIAL_WARRIOR,"2 e 3 abrem  ·  1 e 4 fecham  ·  3 dá Escudo"
+TRIAL_ALGOZ,"1 e 2 abrem  ·  3 e 4 fecham  ·  2 dá Escudo"

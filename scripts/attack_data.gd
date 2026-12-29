@@ -13,6 +13,9 @@ enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL, RAZOR, R
 ## Where the picture of the class appears when the blow starts to count.
 enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }
 
+## What an ability does to the breach of whoever it hits. See Breach.
+enum BreachUse { NONE, OPENS, CLOSES }
+
 @export var animation: StringName
 @export var startup_ticks: int = 8
 @export var active_ticks: int = 3
@@ -125,6 +128,10 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_file("*.gd") var rite: String = ""
 ## The rite starts in this tick of the attack instead, and strikes when startup_ticks have passed. Zero waits for the first tick that counts.
 @export var rite_from: int = 0
+@export_group("Team")
+@export var breach: BreachUse = BreachUse.NONE
+## Goes to the hero and to the allies around when the blow hits somebody.
+@export var gives: BuffData
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

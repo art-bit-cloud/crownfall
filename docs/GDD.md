@@ -65,7 +65,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
 | Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Dança das Lâminas (7 s), Véu da Noite (25 s), Meia-Lua (9 s) e Cortina da Noite (60 s); ver abaixo | Jogável |
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
-| Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
+| Necromante | Orbe 15/4/23 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
 
 **Algoz (pedido do usuário em 27/12/2026):** classe de luta sem arma, de armadura escura e casaco longo. O vídeo enviado serviu de referência de pose, tempo e peso; golpes, habilidades, dano, morte e esquiva foram animados à mão em `art/heroes.py`, sem captura de movimento. Parado, relaxado, andar e correr vêm da biblioteca do Tripo (`art/library.py`; receita para as outras classes em `docs/BIBLIOTECA_TRIPO.md`). O corpo é o modelo que o usuário trouxe (`art/tripo/algoz_v2.glb`). O casaco tem ossos próprios e se abre quando a perna sobe (`split` em `art/monsters.py`). Teclas: 1 Passo Ausente; 2 Portões Abertos, um punho para cada lado, 2,0 em 3,6 m, recarga de 8 s; 3 Ida e Volta, joga o inimigo leve para cima e o espera do outro lado (1,2 + 2,8), recarga de 10 s, e contra os pesados bate pela frente e por trás; 4 Sentença, some e cai do alto, 7,0 em 5,6 m, recarga de 45 s, e termina de braços cruzados. Enquanto some, ninguém o acerta; parede ou buraco do outro lado o faz sair do lado de cá. A esquiva (`melts`) é uma sombra: ele afunda no chão, corre como fumaça preta e se levanta no ponto final, com a mesma distância, recarga e proteção das outras classes; volta a ser visto antes de poder ser atingido. Os efeitos são fumaça preta com borda de cinza (`fx_shadow.gdshader`), desenhados antes dos avisos do chão, que ficam sempre por cima. Para trocar o modelo, basta pôr o GLB novo em `art/tripo/`, apontar `source` e acertar `BODIES["algoz"]` em `art/heroes.py` e rodar `art/make_models.py -- algoz`: esqueleto e golpes são refeitos. Filme: `tools/skill_film.gd -- "Algoz" class=5 combo dodge`.
@@ -83,7 +83,9 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
 - **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem está dentro corre 25% mais e bate 30% mais; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s. O bônus dos aliados usa o `StatusComponent` do combate em grupo quando ele existir no jogo; até lá vale só para a Ninja.
 
-As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
+**Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
 ### Equipamento visual (pedido do usuário em 25/12/2026)
 
@@ -806,3 +808,38 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Combate em grupo: Brecha e buffs (29/12/2026, escolhido pelo dono)
+
+**Brecha:** uma habilidade abre, outra fecha. Dura 5 s e reabrir só renova o tempo. Fechar a própria dá +25% de dano no golpe; fechar a de um aliado dá +50% e adianta 15% das recargas que faltam aos dois. Depois de fechada, o inimigo fica 4 s sem aceitar outra. Golpe comum não abre nem fecha, e uma habilidade nunca fecha a que acabou de abrir. Vale no chefe.
+
+| Classe | Abre | Fecha | Escudo |
+|---|---|---|---|
+| Guerreiro | Golpe Atordoante, Empalar | Redemoinho, Queda da Coroa | Empalar |
+| Algoz | Passo Ausente, Portões Abertos | Ida e Volta, Sentença | Portões Abertos |
+
+**Buffs** (`data/buffs/`, `StatusComponent`): chegam a quem usou e aos aliados em 12 m, só se o golpe acertar. O mesmo buff não soma: fica o mais forte e o tempo renova.
+
+| Buff | Efeito | Tempo |
+|---|---|---|
+| Escudo | absorve 15% da vida máxima | 5 s, depois 10 s sem aceitar outro |
+| Força | +15% de dano | 8 s |
+| Pressa | habilidades 1 a 3 recarregam 20% mais rápido, andar +10% | 6 s |
+| Cura | até 12% da vida, teto de 30% a cada 20 s | na hora |
+
+**Números que mudaram para caber a Brecha:** Portões Abertos empurra cerca de 1,8 m (`launch` 9,0 para 2,4; `lift` 2,6 para 2,0) e Passo Ausente cerca de 2 m (`launch` 10,0 para 2,4; `lift` 2,6 para 2,0), para o inimigo ficar ao alcance de quem fecha.
+
+**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F9 Força nos dois, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.
+
+## Peças de cenário para repetir (29/12/2026, pedido do dono)
+
+O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 13 peças. Custo estimado de 210 a 340 créditos (o Tripo não mostra o saldo); as três colunas saíram de um pedido só. **O dono reclamou de pilares demais: não gerar mais nenhum, e perguntar antes de qualquer geração nova.**
+
+- **Prontas para arrastar:** `scenes/props/*.tscn`, com malha, colisão, chama e luz. Pivô no chão; na tocha de parede, a parte de trás fica em z = 0. A tocha não tem colisão.
+- **Peças:** brazier, wall_torch, candelabrum, lantern_post, broken_knight, column_tall, column_broken, column_fallen, gothic_chest (não abre), banner_stand, old_barrel, old_crates, broken_crate. De 4.500 a 16.000 triângulos.
+- **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
+- **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
+- **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
+- **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
+- **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
+- **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).

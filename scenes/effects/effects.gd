@@ -37,8 +37,8 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 	_sounds.play(sound, softer_db)
 
 
-func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
-	_sounds.play_at(sound, where, pitch, from)
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
+	_sounds.play_at(sound, where, pitch, from, louder_db)
 
 
 func set_heartbeat(on: bool) -> void:
@@ -48,6 +48,10 @@ func set_heartbeat(on: bool) -> void:
 ## The sheets of the class that the player took.
 func prepare(hero: StringName) -> void:
 	_cards.prepare(hero)
+
+
+func invite(heroes: Array[StringName]) -> void:
+	_cards.invite(heroes)
 
 
 ## One picture of the class. See FxCards.
@@ -61,6 +65,11 @@ func end_card(which: FxCards.Card) -> void:
 
 func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
 	_cards.glow(hero, where, energy, seconds)
+
+
+## A short light without shadow, in any color.
+func lamp(where: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	_cards.lamp(where, color, energy, reach, seconds)
 
 
 ## Stars that turn around the head of whoever is dizzy.

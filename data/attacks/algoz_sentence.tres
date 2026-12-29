@@ -36,3 +36,4 @@ vanish_until = 46
 crosses = -0.9
 crosses_empty = 3.5
 calls_thunder = true
+breach = 2

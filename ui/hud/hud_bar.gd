@@ -19,6 +19,13 @@ var part: float = 1.0:
 		set_process(true)
 		queue_redraw()
 
+## The guard of the group, as a share of the full health. It lies over the health.
+var shield: float = 0.0:
+	set(value):
+		if not is_equal_approx(shield, value):
+			shield = value
+			queue_redraw()
+
 var _lost: float = 1.0
 var _wait: float = 0.0
 
@@ -41,5 +48,10 @@ func _draw() -> void:
 	var filled: Rect2 = Rect2(inside.position, Vector2(inside.size.x * part, inside.size.y))
 	draw_rect(filled, color)
 	draw_rect(Rect2(filled.position, Vector2(filled.size.x, inside.size.y * 0.35)), Color(1, 1, 1, 0.10))
+	if shield > 0.0:
+		var wide: float = inside.size.x * minf(shield, 1.0)
+		var from: float = minf(filled.end.x, inside.end.x - wide)
+		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y), Color(0.80, 0.89, 1.0, 0.92))
+		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y * 0.35), Color(1, 1, 1, 0.5))
 	if framed:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.60, 0.60, 0.61, 0.8), false, 1.5)

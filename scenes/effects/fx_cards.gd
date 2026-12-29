@@ -24,6 +24,8 @@ var _live: Array[Card] = []
 var _sheets: Dictionary[String, Texture2D] = {}
 var _lamps: Array[OmniLight3D] = []
 var _next_lamp: int = 0
+var _own: StringName
+var _guests: Array[StringName] = []
 
 
 class Card:
@@ -59,12 +61,24 @@ func _ready() -> void:
 		_lamps.append(lamp)
 
 
-## Reads the sheets of a class and forgets the ones of the last class.
+## Reads the sheets of a class and forgets the ones of the last class. The ones of the allies stay.
 func prepare(hero: StringName) -> void:
+	_own = hero
+	_read()
+
+
+## The classes of the other heroes in the match.
+func invite(heroes: Array[StringName]) -> void:
+	_guests = heroes
+	_read()
+
+
+func _read() -> void:
 	var wanted: Dictionary[String, Texture2D] = {}
-	for sheet: StringName in FxCatalog.SHEETS.get(hero, {}):
-		var path: String = FxCatalog.path_of(hero, sheet)
-		wanted[path] = _sheets[path] if _sheets.has(path) else load(path) as Texture2D
+	for hero: StringName in _guests + ([_own] as Array[StringName]):
+		for sheet: StringName in FxCatalog.SHEETS.get(hero, {}):
+			var path: String = FxCatalog.path_of(hero, sheet)
+			wanted[path] = _sheets[path] if _sheets.has(path) else load(path) as Texture2D
 	_sheets = wanted
 
 
@@ -124,18 +138,23 @@ func stop(card: Card) -> void:
 
 ## A short light in the color of the class.
 func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
+	lamp(where, LIGHTS.get(hero, Color.WHITE), energy, 5.0, seconds)
+
+
+func lamp(where: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
 	var amount: int = LAMPS[Settings.effects_quality] if Settings.shows_effects else 0
 	if amount == 0:
 		return
 	_next_lamp = (_next_lamp + 1) % amount
-	var lamp: OmniLight3D = _lamps[_next_lamp]
-	lamp.global_position = where
-	lamp.light_color = LIGHTS.get(hero, Color.WHITE)
-	lamp.light_energy = energy
-	lamp.show()
-	var tween: Tween = lamp.create_tween()
-	tween.tween_property(lamp, ^"light_energy", 0.0, seconds)
-	tween.tween_callback(lamp.hide)
+	var bulb: OmniLight3D = _lamps[_next_lamp]
+	bulb.global_position = where
+	bulb.light_color = color
+	bulb.light_energy = energy
+	bulb.omni_range = reach
+	bulb.show()
+	var tween: Tween = bulb.create_tween()
+	tween.tween_property(bulb, ^"light_energy", 0.0, seconds)
+	tween.tween_callback(bulb.hide)
 
 
 func _process(delta: float) -> void:
