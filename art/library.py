@@ -291,9 +291,10 @@ def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sin
         mover.bake(name, frames, poses)
 
 
-def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0), around=None, led=None):
+def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0), around=None, led=None, sunk=None):
     """Standing on feet that do not leave their place. feet: {side: (x, y, turn, knee out)}. Returns the first pose.
-    around: the Stance that takes the place of the middle pose, so that only the life of the movement comes. led: function of the share to arms."""
+    around: the Stance that takes the place of the middle pose, so that only the life of the movement comes. led: function of the share to arms.
+    sunk: function of the share to the metres that the hips go down."""
     frames = last - first
     middle = sum((take.places["foot_r"][f] + take.places["foot_l"][f]).x for f in range(first, last)) / 2 / frames
     ours = (feet["r"][0] + feet["l"][0]) / 2
@@ -304,7 +305,7 @@ def still(mover, name, take, first, last, feet, window=40, base=(0, 0, 0), aroun
         now = moment(take, first + i)
         if i > frames - window:
             now = now.to(moment(take, first + i - frames), motion.ease(frames - window, frames, i))
-        now.base = now.base + Vector((ours - middle, 0, 0)) + Vector(base)
+        now.base = now.base + Vector((ours - middle, 0, -sunk(i / frames) if sunk else 0)) + Vector(base)
         return now
     if around:
         poses = [at(i) for i in range(frames)]

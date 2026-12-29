@@ -5,6 +5,7 @@ extends SceneTree
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
 ## one: only the first blow, alone and with time to end, from the two sides.
+## rest: how he stands between the fights, and what leaves from there.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
@@ -145,6 +146,10 @@ func _run() -> void:
 		await _one()
 		quit()
 		return
+	if OS.get_cmdline_user_args().has("rest"):
+		await _rest()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("combo"):
 		await _combo(stills)
 	if OS.get_cmdline_user_args().has("dodge"):
@@ -241,6 +246,32 @@ func _one() -> void:
 		await _go(80)
 
 
+func _rest() -> void:
+	var title: String = _label.text
+	_label.text = title + "  parado"
+	await _go(420)
+	_label.text = title + "  andar, correr e parar"
+	await _go(70, -90.0, 0.4)
+	await _go(50)
+	await _go(50, 90.0, 1.0)
+	await _go(60)
+	_label.text = title + "  golpe saindo do ombro"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.3, 1)
+		await _go(10)
+		_pack[0].set_physics_process(true)
+		await _tap(&"attack")
+		await _go(150)
+	for i: int in [1, 2, 3]:
+		_label.text = title + "  habilidade %d saindo do ombro" % (i + 1)
+		await _dummies(2.3, 1)
+		await _go(100 if i == 1 else 30)
+		_pack[0].set_physics_process(true)
+		await _tap(StringName("skill_%d" % (i + 1)))
+		await _go(130)
+
+
 ## Three that stand and take it.
 func _dummies(away: float, amount: int = 3) -> void:
 	await _enemies(amount, away)
@@ -279,7 +310,7 @@ func _enemies(amount: int, away: float, kind: String = "") -> void:
 		enemy.position = START + Vector3(away + absf(i - (amount - 1) * 0.5) * 0.4, 0.0, (i - (amount - 1) * 0.5) * 1.5)
 		arena.get_node("Enemies").add_child(enemy)
 		_pack.append(enemy)
-	if OS.get_cmdline_user_args().has("one"):
+	if OS.get_cmdline_user_args().has("one") or OS.get_cmdline_user_args().has("rest"):
 		for tick: int in 50:
 			await _go(1)
 			for enemy: CharacterBody3D in _pack:

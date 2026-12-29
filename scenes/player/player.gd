@@ -61,6 +61,9 @@ const WALK_CLIP_SPEED: float = 1.6
 const RUN_CLIP_SPEED: float = 6.0
 ## Only the picture of the end of a run. Any command interrupts it.
 const STOP_TICKS: int = 22
+## A sword as heavy as the hero rests on his shoulder (the clip "shoulder"). After a fight it stays in the guard for a moment and goes up.
+const GUARD_TICKS: int = 34
+const HOIST_TICKS: int = 42
 ## The body leans into a turn: radians for each radian per second, and the limit.
 const LEAN: float = 0.022
 const LEAN_LIMIT: float = 0.14
@@ -124,6 +127,9 @@ var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
 var _was_running: bool = false
+var _is_shouldered: bool = true
+var _guard_ticks: int = 0
+var _hoist_ticks: int = 0
 var _stop_ticks: int = 0
 var _last_yaw: float = 0.0
 ## Radians per second of the turn, for who has weight.
@@ -232,6 +238,7 @@ func hush() -> void:
 ## Changes the stance at once, without the gesture.
 func set_armed(armed: bool) -> void:
 	is_armed = armed
+	_is_shouldered = true
 	_stance_ticks = 0
 	visual.sheathe(not armed)
 	visual.play(_clip(&"idle"))
@@ -289,11 +296,13 @@ func respawn(where: Vector3) -> void:
 	global_position = where
 	reset_physics_interpolation()
 	health.setup(Session.get_max_health())
+	_is_shouldered = true
 	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
 
 
 func _change_state(new_state: State) -> void:
+	_leave_shoulder()
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
@@ -339,6 +348,7 @@ func _change_state(new_state: State) -> void:
 ## The hand moves first and the sword changes place when it gets there.
 func _toggle_stance() -> void:
 	is_armed = not is_armed
+	_leave_shoulder()
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
 	if not hero.id in [&"fighter", &"algoz"]:
@@ -352,9 +362,33 @@ func _arm_now() -> void:
 	visual.sheathe(false)
 
 
+func _leave_shoulder() -> void:
+	_is_shouldered = false
+	_guard_ticks = GUARD_TICKS
+	_hoist_ticks = HOIST_TICKS
+
+
+func _rests_on_shoulder() -> bool:
+	return is_armed and visual.has_clip(&"shoulder")
+
+
+## Standing. Only what is seen: a blow leaves from any of these poses at once.
+func _stand_still() -> void:
+	if not _rests_on_shoulder() or _is_shouldered:
+		visual.play(_clip(&"idle"), 0, 0.18)
+	elif _guard_ticks > 0:
+		_guard_ticks -= 1
+		visual.play(&"idle", 0, 0.18)
+	else:
+		if _hoist_ticks == HOIST_TICKS:
+			visual.play(&"hoist", HOIST_TICKS, 0.15)
+		_hoist_ticks -= 1
+		_is_shouldered = _hoist_ticks <= 0
+
+
 func _clip(clip: StringName) -> StringName:
 	if is_armed:
-		return clip
+		return &"shoulder" if clip == &"idle" and _is_shouldered and visual.has_clip(&"shoulder") else clip
 	return {&"idle": &"relax", &"walk": &"walk_relax", &"run": &"run_relax"}[clip]
 
 
@@ -479,12 +513,14 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		_travel_speed = way * 60.0 / maxi(_startup - attack.travel_from, 1)
 	var before: float = visual.rotation.y
 	_face(_direction)
+	var from_shoulder: StringName = StringName("%s_shoulder" % attack.animation)
+	var clip: StringName = from_shoulder if _is_shouldered and _rests_on_shoulder() and visual.has_clip(from_shoulder) else attack.animation
 	_change_state(State.ATTACK)
 	if hero.is_heavy:
 		_aim_yaw = angle_difference(visual.rotation.y, before)
 		_aim_left = 1.0
 		visual.rotation.y = before
-	visual.play(attack.animation, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
+	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
 	if is_skill:
 		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
 
@@ -971,9 +1007,10 @@ func _play_steps(push: float) -> void:
 			return
 		if _was_running:
 			_stop_ticks = STOP_TICKS
-			visual.play(&"stop" if is_armed else &"stop_relax", STOP_TICKS, HEAVY_BRIDGE if hero.is_heavy else 0.07)
+			var stop: StringName = &"stop_shoulder" if _rests_on_shoulder() else &"stop"
+			visual.play(stop if is_armed else &"stop_relax", STOP_TICKS, HEAVY_BRIDGE if hero.is_heavy else 0.07)
 		elif _stop_ticks == 0:
-			visual.play(_clip(&"idle"), 0, 0.18)
+			_stand_still()
 		_was_running = false
 	elif push <= WALK_LIMIT:
 		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
@@ -982,6 +1019,8 @@ func _play_steps(push: float) -> void:
 	_was_running = push > WALK_LIMIT
 	if push > 0.0:
 		_stop_ticks = 0
+		# walking and running carry it there too
+		_is_shouldered = true
 
 
 ## What the feet do: they follow the ground, and when the body turns almost on the spot they step around.

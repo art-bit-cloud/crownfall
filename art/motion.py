@@ -219,6 +219,11 @@ class Mover:
         if "carry" in arms:
             at, blade = self.carried(spine, chest, arms["carry"])
             found.update(self.hold("r", spine, chest, at, blade, spine @ Vector((0.62, 0.10, -0.78)), 62.0))
+            if "both" in arms:
+                # the other hand hangs from the end of the handle too
+                share = min(max(arms["both"][0], 0.0), 1.0)
+                for name, held in self.hold("l", spine, chest, at - blade @ Vector((0, self.handle, 0)), blade, spine @ Vector((-0.55, 0.10, -0.83)), 62.0).items():
+                    found[name] = rot(*arms.get(name, (0, 0, 0))).to_quaternion().slerp(held.to_quaternion(), share).to_matrix()
         return found
 
     def carried(self, spine, chest, carry):
@@ -265,7 +270,7 @@ class Mover:
             world["foot_" + side] = foot
         local = {name: world[self.parent[name]].transposed() @ turn if self.parent[name] else turn for name, turn in world.items()}
         for name, angles in arms.items():
-            if not name.startswith(("blade", "carry", "shaft")):
+            if not name.startswith(("blade", "carry", "shaft", "both")):
                 local[name] = rot(*angles)
         led = self.armed(hips, base, spine, arms)
         if hang:

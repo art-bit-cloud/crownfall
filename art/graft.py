@@ -1,5 +1,5 @@
 """Takes some clips of a model and puts them in the place of the ones with the same names in another one with the same skeleton. Nothing else
-changes: the clips of hero.glb that art/guard_ahead.py and art/sword_stance.py corrected stay as they are.
+changes, and a clip that the first does not have goes in as a new one: the clips of hero.glb that art/guard_ahead.py and art/sword_stance.py corrected stay as they are.
 Usage: blender -b --factory-startup --python art/graft.py -- old.glb new.glb after.glb relax,walk,..."""
 import copy
 import os
@@ -33,7 +33,10 @@ def main():
                 sampler[key] = blocks[source]
         for channel in clip["channels"]:
             channel["target"]["node"] = old.name[new.nodes[channel["target"]["node"]]["name"]]
-        old.json["animations"][place[name]] = clip
+        if name in place:
+            old.json["animations"][place[name]] = clip
+        else:
+            old.json["animations"].append(clip)
         print("GRAFT %s: %d channels" % (name, len(clip["channels"])))
     old.save(after)
 
