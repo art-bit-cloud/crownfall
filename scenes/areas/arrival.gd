@@ -33,7 +33,7 @@ const HARM: float = 0.6
 ## Seconds, eye, where it looks, angle. Heights are above the yard.
 const SHOTS: Array[Array] = [
 	# over the hill, behind the hero, until the whole castle is seen
-	[[0.0, Vector3(1.3, -1.5, 63.6), Vector3(0.2, 0.2, 50.0), 46.0], [2.6, Vector3(1.0, -0.2, 59.6), Vector3(0.0, 2.6, 34.0), 47.0], [7.0, Vector3(-2.6, 3.4, 55.0), Vector3(-0.6, 8.6, 10.0), 50.0]],
+	[[0.0, Vector3(1.3, -1.5, 63.6), Vector3(0.2, 0.2, 50.0), 46.0], [2.6, Vector3(1.0, -0.1, 59.8), Vector3(0.0, 1.7, 34.0), 47.0], [7.0, Vector3(-2.3, 1.7, 54.6), Vector3(0.6, 6.2, 10.0), 52.0]],
 	# the crows on the tower of the gate
 	[[7.0, Vector3(1.9, 15.6, 29.5), Vector3(-5.4, 14.4, 20.5), 40.0], [10.4, Vector3(2.9, 14.6, 31.0), Vector3(-5.8, 16.6, 18.0), 44.0]],
 	# the gate, from the ground
@@ -168,7 +168,13 @@ func _call_guard() -> Enemy:
 	var place: Vector3 = _ground(GUARD.x, GUARD.z) + Vector3.UP * 0.05
 	var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(place), Arena.CHAINER, HEALTH, HARM)
 	enemy.visual.rotation.y = ViewMath.facing_yaw(_castle.global_basis.z)
+	_show_bar(enemy, is_done)
 	return enemy
+
+
+func _show_bar(enemy: Enemy, shown: bool) -> void:
+	for bar: Node in enemy.find_children("*", "EnemyBar", false, false):
+		(bar as EnemyBar).visible = shown
 
 
 func _process(delta: float) -> void:
@@ -227,6 +233,10 @@ func _run_world() -> void:
 		guard.reset_physics_interpolation()
 		if guard is Chainer:
 			(guard as Chainer).arrive()
+	if clock > COMES + Chainer.ARRIVE_TICKS / 60.0 - 0.05 and guard.is_physics_processing():
+		# he waits for the hero to be ready
+		guard.set_physics_process(false)
+		guard.visual.play(&"idle_0", 0, 0.3)
 	if _passed(BARS_FALL):
 		_shaken = 0.30
 		_arena.effects.dust(_castle.to_global(Vector3(0.0, 0.1, 18.8)), _castle.global_basis.z, 14)
@@ -243,10 +253,10 @@ func _run_world() -> void:
 ## 0 is the clear day, 1 the sky that closed.
 func _shade(amount: float) -> void:
 	_sun.light_energy = _sun_energy * lerpf(1.0, 0.36, amount)
-	_air.background_energy_multiplier = _air_was[&"background_energy_multiplier"] * lerpf(1.0, 0.50, amount)
-	_air.ambient_light_energy = _air_was[&"ambient_light_energy"] * lerpf(1.0, 0.82, amount)
+	_air.background_energy_multiplier = _air_was[&"background_energy_multiplier"] * lerpf(1.0, 0.38, amount)
+	_air.ambient_light_energy = _air_was[&"ambient_light_energy"] * lerpf(1.0, 0.95, amount)
 	_air.fog_light_energy = _air_was[&"fog_light_energy"] * lerpf(1.0, 0.5, amount)
-	_air.adjustment_saturation = _air_was[&"adjustment_saturation"] * lerpf(1.0, 0.80, amount)
+	_air.adjustment_saturation = _air_was[&"adjustment_saturation"] * lerpf(1.0, 0.62, amount)
 
 
 func _turn_doors(share: float) -> void:
@@ -371,6 +381,8 @@ func finish() -> void:
 		guard.queue_free()
 		guard.remove_from_group(&"enemies")
 		guard = _call_guard()
+	guard.set_physics_process(true)
+	_show_bar(guard, true)
 	_rig.look_to(-_castle.global_basis.z, Main.FIELD_PITCH)
 	(_rig.get_node(^"Camera3D") as Camera3D).make_current()
 	_player.has_controls = true

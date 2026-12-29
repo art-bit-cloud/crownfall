@@ -298,6 +298,10 @@ func lid(at: Vector3, right: Vector3, wide: float, deep: float) -> void:
 	var out: Vector3 = right.cross(Vector3.UP)
 	_quad(_wall, [at, at + right * wide, at + right * wide - out * deep, at - out * deep],
 		[Vector2(0, 0), Vector2(wide, 0), Vector2(wide, deep), Vector2(0, deep)], Vector3.UP, [Color(0.9, 0.8, 0), Color(0.9, 0.8, 0), Color(0.9, 0.8, 0), Color(0.9, 0.8, 0)])
+	# seen from the ground, between the corbels
+	at += Vector3.DOWN * 0.02
+	_quad(_wall, [at, at + right * wide, at + right * wide - out * deep, at - out * deep],
+		[Vector2(0, 0), Vector2(wide, 0), Vector2(wide, deep), Vector2(0, deep)], Vector3.DOWN, [Color(0.5, 0.8, 0), Color(0.5, 0.8, 0), Color(0.5, 0.8, 0), Color(0.5, 0.8, 0)])
 
 
 ## A square tower by the middle of its foot. openings: for each of its sides (south, east, north, west), as in wall().

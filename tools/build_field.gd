@@ -201,6 +201,8 @@ func _paint_masks() -> void:
 			flowers *= smoothstep(7.0, 14.0, p.length())
 			for spot: Vector3 in TITLE_FLOWERS:
 				flowers = maxf(flowers, 1.0 - smoothstep(spot.z * 0.4, spot.z, p.distance_to(Vector2(spot.x, spot.y))))
+			# nobody planted anything where the carts turn
+			flowers *= smoothstep(17.0, 24.0, maxf(absf(in_castle.x), absf(in_castle.y - 26.0)))
 			data[i * 4] = int(clampf(worn, 0.0, 1.0) * 255.0)
 			data[i * 4 + 1] = int(clampf(beside, 0.0, 1.0) * 255.0)
 			data[i * 4 + 2] = int(clampf(high, 0.0, 1.0) * 255.0)
@@ -371,6 +373,18 @@ func _castle() -> void:
 					folder.add_child(body)
 	_gate_body(folder)
 	_doors(folder)
+	# fire at both sides of the gate: the only thing that is still bright when the sky closes
+	for side: float in [-1.0, 1.0]:
+		var fire: Node3D = (load("res://scenes/props/brazier.tscn") as PackedScene).instantiate()
+		fire.name = "Fire" + ("Left" if side < 0.0 else "Right")
+		folder.add_child(fire)
+		fire.position = Vector3(side * 4.9, 0.0, 24.6)
+		fire.scale = Vector3.ONE * 1.35
+		var light: OmniLight3D = fire.get_node(^"Fire")
+		light.light_energy = 5.0
+		light.omni_range = 15.0
+		light.distance_fade_begin = 90.0
+		_world.set_editable_instance(fire, true)
 	var pole: MeshInstance3D = _stand(folder, CylinderMesh.new(), "Pole")
 	(pole.mesh as CylinderMesh).height = 6.0
 	(pole.mesh as CylinderMesh).top_radius = 0.05

@@ -22,5 +22,5 @@ shader_parameter/cut_b = ExtResource("3_1cl7h")
 shader_parameter/rain_map = ExtResource("6_orh62")
 shader_parameter/tile = 2.9
 shader_parameter/relief = 0.055
-shader_parameter/wall_tint = Vector3(2.35, 2.32, 2.28)
-shader_parameter/cut_tint = Vector3(1.5, 1.52, 1.62)
+shader_parameter/wall_tint = Vector3(3.55, 3.6, 3.65)
+shader_parameter/cut_tint = Vector3(2, 2.08, 2.3)

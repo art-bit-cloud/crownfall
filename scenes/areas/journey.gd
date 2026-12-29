@@ -7,8 +7,8 @@ extends Node3D
 ## The hero came to the gate.
 signal arrived
 
-const GATE: Vector2 = Vector2(205.0, -374.0)
-const GATE_REACH: float = 9.0
+## After the guard falls, the bars wait a little.
+const GATE_SECONDS: float = 1.8
 ## Nobody walks farther than this from the middle of the field.
 const EDGE: float = 470.0
 ## The cart in the middle of the road: where, and what stands around it: mesh, place from the cart, size, turn.
@@ -45,12 +45,12 @@ const FIND_SECONDS: float = 14.0
 const FALL_SECONDS: float = 2.6
 const LOW_HEALTH: float = 0.55
 
-enum Lesson { NONE = -1, MOVE, LOOK, DODGE, BREAK, EQUIP, AIM, SKILLS, POTION, CHEST, BAG, ROAD }
+enum Lesson { NONE = -1, MOVE, LOOK, DODGE, BREAK, EQUIP, AIM, SKILLS, POTION, CHEST, BAG, ROAD, ENTER }
 
 const WAY: Array[StringName] = [&"move_forward", &"move_left", &"move_back", &"move_right"]
 const TITLES: Dictionary[Lesson, StringName] = {
 	Lesson.MOVE: &"", Lesson.LOOK: &"", Lesson.DODGE: &"SKILL_DODGE", Lesson.BREAK: &"LESSON_ATTACK", Lesson.EQUIP: &"LESSON_RARITY", Lesson.AIM: &"LESSON_AIM",
-	Lesson.SKILLS: &"LESSON_SKILLS", Lesson.POTION: &"SKILL_POTION", Lesson.CHEST: &"LESSON_CHEST", Lesson.BAG: &"LESSON_BAG", Lesson.ROAD: &"",
+	Lesson.SKILLS: &"LESSON_SKILLS", Lesson.POTION: &"SKILL_POTION", Lesson.CHEST: &"LESSON_CHEST", Lesson.BAG: &"LESSON_BAG", Lesson.ROAD: &"", Lesson.ENTER: &"",
 }
 const ABOUTS: Dictionary[Lesson, StringName] = {
 	Lesson.DODGE: &"ABOUT_DODGE", Lesson.BREAK: &"ABOUT_ATTACK", Lesson.EQUIP: &"ABOUT_RARITY", Lesson.AIM: &"ABOUT_AIM", Lesson.SKILLS: &"ABOUT_SKILLS",
@@ -58,6 +58,9 @@ const ABOUTS: Dictionary[Lesson, StringName] = {
 }
 
 ## What is on the screen now.
+var arrival: Arrival = Arrival.new()
+var _has_come: bool = false
+var _gate_left: float = GATE_SECONDS
 var lesson: Lesson = Lesson.NONE
 var done: Dictionary[Lesson, bool] = {}
 
@@ -89,7 +92,10 @@ var _lamp: OmniLight3D = OmniLight3D.new()
 var _written: String = ""
 
 
-func begin(field: Field, player: Player, arena: Arena, hud: Hud) -> void:
+func begin(field: Field, player: Player, arena: Arena, hud: Hud, rig: CameraRig, bars: StoryBars) -> void:
+	arrival.setup(field, player, arena, rig, bars)
+	arrival.began.connect(_on_story_ended)
+	add_child(arrival)
 	_field = field
 	_player = player
 	_arena = arena
@@ -141,7 +147,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _player == null or _is_over:
+	if _player == null or _is_over or arrival.is_running or (_has_come and not arrival.is_done):
 		return
 	if _player.is_dead():
 		_fall_left = FALL_SECONDS if _fall_left <= 0.0 else _fall_left - delta
@@ -172,10 +178,34 @@ func _physics_process(delta: float) -> void:
 	_guide_left -= delta
 	_find_left -= delta
 	_write(_choose(at))
-	if at.distance_to(GATE) < GATE_REACH:
+	if not _has_come and arrival.is_reached(_player.global_position):
+		_come()
+		return
+	if arrival.is_beaten() and _gate_left > 0.0:
+		_gate_left -= delta
+		if _gate_left <= 0.0:
+			arrival.open_gate()
+	if arrival.is_done and arrival.is_at_door(_player.global_position):
 		_is_over = true
 		_write(Lesson.NONE)
 		arrived.emit()
+
+
+## The story of the gate. What he did not beat on the way stays behind.
+func _come() -> void:
+	_has_come = true
+	_write(Lesson.NONE)
+	_beaten.fill(true)
+	_guide_left = 0.0
+	_find_left = 0.0
+	_hud.hide()
+	arrival.play()
+
+
+func _on_story_ended() -> void:
+	_hud.show()
+	_before = _player.global_position
+	_yaw = _player.view_yaw
 
 
 ## What the hero did by himself counts, wherever he did it.
@@ -223,7 +253,9 @@ func _finish(what: Lesson) -> void:
 
 ## What helps now comes first: the potion when he is hurt, then what he has just found, then what is beside him.
 func _choose(at: Vector2) -> Lesson:
-	if not done.has(Lesson.POTION) and _player.health.health < _player.health.max_health * LOW_HEALTH:
+	# beside a stone of something else only when it is serious
+	var share: float = float(_player.health.health) / _player.health.max_health
+	if not done.has(Lesson.POTION) and share < (LOW_HEALTH * 0.6 if not done.has(Lesson.SKILLS) and at.distance_to(STONES[2][0]) < NEAR + 20.0 else LOW_HEALTH):
 		return Lesson.POTION
 	if _find_left > 0.0 and not done.has(Lesson.EQUIP) and Session.inventory.best_for(ItemData.Slot.WEAPON) != null:
 		return Lesson.EQUIP
@@ -245,6 +277,8 @@ func _choose(at: Vector2) -> Lesson:
 		return Lesson.MOVE
 	if not done.has(Lesson.LOOK):
 		return Lesson.LOOK
+	if _gate_left <= 0.0:
+		return Lesson.ENTER
 	return Lesson.ROAD if _guide_left > 0.0 else Lesson.NONE
 
 
@@ -294,6 +328,8 @@ func _hints(what: Lesson) -> Array[Array]:
 			return [[Settings.prompt(&"inventory"), &"LESSON_OPEN_BAG", false]]
 		Lesson.ROAD:
 			return [["", &"LESSON_ROAD", false]]
+		Lesson.ENTER:
+			return [["", &"LESSON_ENTER", false]]
 	return []
 
 
@@ -323,6 +359,10 @@ func _raise(index: int) -> void:
 ## A fall costs only the way from the last stone. The pack that was not beaten rises again.
 func _stand_up() -> void:
 	_arena.clear_enemies()
+	if arrival.is_done:
+		arrival.again()
+		_before = _player.global_position
+		return
 	for i: int in _packs.size():
 		if not _beaten[i]:
 			_packs[i] = []

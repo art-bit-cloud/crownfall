@@ -550,6 +550,8 @@ SKILL_POSSESSION,Possessão
 PLACE_FIELD,Campos do Reino
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
+STORY_SKIP,Segure para pular
+LESSON_ENTER,O portão abriu. Entre no castelo
 LESSON_ROAD,Siga a estrada até o castelo
 LESSON_ATTACK,Ataque
 LESSON_BREAK,Quebrar os caixotes

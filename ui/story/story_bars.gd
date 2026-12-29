@@ -66,7 +66,9 @@ func _ready() -> void:
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title.text = "  ".join(tr(&"GAME_NAME").to_upper().split(""))
 	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_title.anchor_bottom = 0.60
+	# low, so that neither the face nor the blade is behind it
+	_title.anchor_top = 0.56
+	_title.anchor_bottom = 0.90
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override(&"font_size", 112)

@@ -85,6 +85,8 @@ func whirl_way(tick: int) -> Vector3:
 func arrive() -> void:
 	is_arriving = true
 	_change_state(State.ROAR)
+	# he may not have risen from the ground yet
+	visual.position.y = 0.0
 	visual.play(&"arrive", ARRIVE_TICKS, 0.0)
 
 

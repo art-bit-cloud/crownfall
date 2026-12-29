@@ -53,9 +53,12 @@ var _sight: float
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
+var _bars: StoryBars = StoryBars.new()
 
 
 func _ready() -> void:
+	$GUI.add_child(_bars)
+	$GUI.move_child(_bars, hud.get_index() + 1)
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -315,7 +318,7 @@ func _start_journey() -> void:
 	journey = Journey.new()
 	$World.add_child(journey)
 	journey.arrived.connect(_on_arrived)
-	journey.begin(field, player, arena, hud)
+	journey.begin(field, player, arena, hud, camera_rig, _bars)
 
 
 func _on_arrived() -> void:
