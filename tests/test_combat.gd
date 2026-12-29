@@ -180,8 +180,9 @@ func test_enemy_warns_then_hits_and_can_be_interrupted() -> void:
 			warned += 1
 		if not took.is_empty():
 			break
-	check(warned >= 36, "at least 36 ticks of warning, got %d" % warned)
-	check(took.size() == 1 and took[0] == 95, "one blow of 95")
+	# It chooses between its blows: the quickest one warns for 34 ticks and none of them passes 100.
+	check(warned >= 34, "at least 34 ticks of warning, got %d" % warned)
+	check(took.size() == 1 and took[0] >= 68 and took[0] <= 100, "one blow, got %s" % str(took))
 	for i: int in 400:
 		await wait_ticks(1)
 		if enemy.state == Enemy.State.ATTACK and enemy._state_ticks < 5:
