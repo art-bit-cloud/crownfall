@@ -63,6 +63,8 @@ func _title(text: String) -> void:
 	root.add_child(layer)
 
 
+var _beside: Vector3 = Vector3.ZERO
+var _shift: float = 0.0
 var _still: Vector3 = Vector3.ZERO
 var _still_at: Vector3 = Vector3.ZERO
 
@@ -77,6 +79,10 @@ func _aim() -> void:
 	var ahead: Vector3 = -(_hero.get("visual") as Node3D).global_basis.z
 	var right: Vector3 = ahead.cross(Vector3.UP)
 	_front.fov = 46.0
+	if _beside != Vector3.ZERO:
+		_front.fov = 40.0
+		_front.look_at_from_position(at + _beside, at + Vector3(_beside.x, 0.0, _beside.z).cross(Vector3.UP).normalized() * _shift + Vector3.UP * 1.0)
+		return
 	if _still != Vector3.ZERO:
 		_front.look_at_from_position(_still, _still_at)
 		return
@@ -164,6 +170,10 @@ func _run() -> void:
 		return
 	if OS.get_cmdline_user_args().has("ninja"):
 		await _ninja(only)
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("boxer"):
+		await _boxer()
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("kit"):
@@ -287,6 +297,34 @@ func _kit(only: int) -> void:
 
 
 ## Only one picture at a time, over the whole screen: the camera of the game, or one that stands still at the side.
+## The blows from close, from the side, and then in the camera of the game.
+func _boxer() -> void:
+	var title: String = _label.text
+	await _screen(false)
+	for turn: int in 2:
+		_beside = Vector3(0.6, 0.55, 3.6) if turn == 0 else Vector3(-2.4, 0.7, -3.0)
+		_shift = -0.8 if turn == 0 else 0.7
+		_label.text = title + "  parado e combo"
+		await _dummies(2.2, 1)
+		await _go(100 if turn == 0 else 30)
+		for repeat: int in 2:
+			for blow: int in 4:
+				await _tap(&"attack")
+				await _go(29)
+			await _go(40)
+			await _dummies(2.2, 1)
+			await _go(20)
+	_beside = Vector3.ZERO
+	_label.text = title + "  no jogo"
+	await _screen(true)
+	await _enemies(5, 3.2)
+	for repeat: int in 3:
+		for blow: int in 4:
+			await _tap(&"attack")
+			await _go(22)
+	await _go(60)
+
+
 func _screen(is_game: bool, from: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.ZERO) -> void:
 	for camera: Camera3D in [_game, _front] as Array[Camera3D]:
 		var view: SubViewport = camera.get_parent()

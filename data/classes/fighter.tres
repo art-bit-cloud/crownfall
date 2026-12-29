@@ -29,3 +29,4 @@ weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"
 trail_color = Color(1, 0.74, 0.30, 1)
 marks = PackedInt32Array(4, 4, 2)
+is_heavy = true

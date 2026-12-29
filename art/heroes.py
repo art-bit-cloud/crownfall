@@ -624,12 +624,14 @@ def fighter(mm):
     mover, arm, body = build(mm, "fighter")
     ready = ((0.0, 0.0, 0.075), (0.014, 0.016), (-4, 0, -16, -10, 0, -8), (6, 0, 4, 4), {"r": (0.190, -0.215, -36, 22), "l": (-0.180, 0.150, 6, 10)})
     relaxed = motion.RELAXED
-    guard = {"arm_r": (34, -10, 16), "fore_r": (118, 0, 0), "hand_r": STILL, "arm_l": (52, 8, -10), "fore_l": (98, 0, 0), "hand_l": STILL}
+    takes = {name: library.fit(take, mover) for name, take in library.read("boxing", BODIES["algoz"]["height"]).items()}
+    # the guard of the library, with the fists under the chin and the elbows resting on the ribs
+    guard = library.arms_of(library.moment(takes["box_03"], 140))
     loose = {"arm_r": (-4, -14, 8), "fore_r": (22, 0, 0), "hand_r": STILL, "arm_l": (-4, 14, -8), "fore_l": (22, 0, 0), "hand_l": STILL}
 
     def bob(t):
         late = motion.wave(t, 0.1, 2)
-        return {"arm_r": (34 + 5 * late, -10, 16), "fore_r": (110, 0, 0), "arm_l": (46 + 5 * late, 8, -10), "fore_l": (98, 0, 0)}
+        return {n: (v[0] + (4 * late if n.startswith("arm") else 0.0), *v[1:]) for n, v in guard.items()}
     steps(mover, guard, loose, ready, relaxed, bob, None)
     raised = {"arm_r": (20, -34, 10), "fore_r": (90, 0, 0), "hand_r": STILL, "arm_l": (24, 34, -10), "fore_l": (90, 0, 0), "hand_l": STILL}
     change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 10: {**raised, "spine": (6, 0, 0), "head": (2, 0, 0)}, 22: {**guard, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
@@ -638,47 +640,19 @@ def fighter(mm):
     right, left = (0.190, -0.215, -36, 0, 22), (-0.180, 0.150, 6, 0, 10)
     motion.brake(mover, "stop", *braked(mover, ready, rest))
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
-    lively(mover, ready, relaxed, guard, bob, None, calm="wait", walk="swagger", steady=0.4)
     act = monsters.act
-    guard_r = {"arm_r": (40, -4, 22), "fore_r": (122, 0, 0)}
-    guard_l = {"arm_l": (46, 4, -20), "fore_l": (118, 0, 0)}
-    # Jab: the left foot slides ahead and the shoulder follows the fist.
-    act(mover, "attack_1", {
-        0: rest,
-        2: {"base": (0.01, -0.03, 0.09), "hips": (-2, 0, -8), "spine": (-6, 0, 2), "head": (4, 0, 6), "arm_l": (48, 10, -6), "fore_l": (116, 0, 0), **guard_r},
-        5: {"base": (-0.01, 0.10, 0.10), "hips": (-5, 0, -24), "spine": (-10, 4, -24), "head": (8, 0, 42), "arm_l": aimed(44, 90, -40), "fore_l": (4, 0, 0), **guard_r},
-        8: {"base": (-0.01, 0.10, 0.10), "hips": (-5, 0, -24), "spine": (-10, 4, -25), "head": (8, 0, 42), "arm_l": aimed(44, 89, -40), "fore_l": (6, 0, 0)},
-        18: rest}, {
-        "l": [(0, *left, 0), (5, -0.160, 0.560, 4, 0, 8, 0.04), (10, -0.160, 0.560, 4, 0, 8, 0), (18, *left[:1], 0.150 + 0.36, *left[2:], 0)],
-        "r": [(0, *right, 0), (3, *right, 0), (9, 0.185, 0.02, -36, -14, 18, 0.02), (18, 0.190, 0.145, -36, 0, 22, 0.02)]}, advance=(0.36, 5), weight=0.4)
-    # Straight: the back heel turns out and the whole side goes with the right fist.
-    act(mover, "attack_2", {
-        0: rest,
-        2: {"base": (0.02, -0.03, 0.10), "hips": (-2, 0, -24), "spine": (-6, 0, -20), "head": (4, 0, 38), "arm_r": (24, -14, 6), "fore_r": (124, 0, 0), **guard_l},
-        6: {"base": (-0.03, 0.13, 0.13), "hips": (-7, 0, 30), "spine": (-14, -5, 32), "head": (12, 0, -54), "arm_r": aimed(-58, 92, 40), "fore_r": (3, 0, 0), **guard_l},
-        9: {"base": (-0.03, 0.13, 0.13), "hips": (-7, 0, 31), "spine": (-14, -5, 34), "head": (12, 0, -56), "arm_r": aimed(-60, 90, 40), "fore_r": (6, 0, 0)},
-        22: rest}, {
-        "l": [(0, *left, 0), (6, -0.180, 0.540, 8, 0, 14, 0.03), (12, -0.180, 0.540, 8, 0, 14, 0), (21, -0.180, 0.510, 6, 0, 10, 0)],
-        "r": [(0, *right, 0), (2, *right, 0), (6, 0.170, 0.02, 4, -34, 8, 0.01), (11, 0.170, 0.02, 4, -34, 8, 0), (22, 0.190, 0.145, -36, 0, 22, 0.02)]}, advance=(0.36, 6), weight=0.4)
+    stand, ground, knees, arms = lively(mover, ready, relaxed, guard, bob, None, calm="wait", walk="swagger", steady=0.4)
+    fight = library.with_arms(stand, arms), ground, knees, arms
+    strike = lambda name, take, beats, spot, **more: library.strike(mover, name, takes[take], beats, None, fight, spot, bare=True, **more)
+    # Jab: the left foot goes ahead and the shoulder follows the fist.
+    first = strike("attack_1", "box_01", [(0, 13), (5, 20), (9, 27), (12, 34), (16, 37), (22, 44), (28, 56), (38, 66)], (35, 0.0, 0.12), advance=(0.4, 12), enter=4, leave=24, until=20)
+    # Straight: the right side winds up and the hips throw it.
+    second = strike("attack_2", "box_02", [(0, 114), (7, 121), (10, 126), (14, 134), (18, 138), (24, 141), (40, 150)], (135, 0.0, 0.10), advance=(0.4, 13), enter=4, leave=26, until=24, begin=first,
+                    steps={"l": (2, 11), "r": (12, 21)}, coil=[(0, 0, 0), (7, -6, -10), (14, 6, 8), (22, 6, 8), (40, 0, 0)], weight=[(0, 0, 0), (7, 0.05, 2), (14, 0.09, 10), (22, 0.08, 8), (40, 0, 0)])
     # Hook: the elbow goes up beside the shoulder and the hips throw it across.
-    act(mover, "attack_3", {
-        0: rest,
-        3: {"base": (-0.05, 0.0, 0.15), "hips": (-3, 0, 14), "spine": (-12, 6, 26), "head": (8, 0, -36), "arm_l": aimed(38, 58, -70), "fore_l": (84, 0, 0), **guard_r},
-        7: {"base": (0.03, 0.09, 0.10), "hips": (-3, 0, -30), "spine": (-6, 0, -28), "head": (6, 0, 54), "arm_l": aimed(66, 90, -88), "fore_l": (88, 0, 0), **guard_r},
-        10: {"base": (0.04, 0.09, 0.10), "hips": (-3, 0, -40), "spine": (-6, 0, -44), "head": (6, 0, 74), "arm_l": aimed(58, 88, -88), "fore_l": (94, 0, 0)},
-        24: rest}, {
-        "l": [(0, *left, 0), (3, *left, 0), (8, -0.150, 0.460, -34, -26, 8, 0.02), (13, -0.150, 0.460, -34, -26, 8, 0), (22, -0.180, 0.510, 6, 0, 10, 0.02)],
-        "r": [(0, *right, 0), (4, *right, 0), (9, 0.200, 0.08, -40, 0, 22, 0.02), (22, 0.190, 0.145, -36, 0, 22, 0)]}, advance=(0.36, 7), weight=0.4)
-    # Thrust kick: knee to the chest, the sole goes through, the trunk pays for it.
-    act(mover, "attack_4", {
-        0: rest,
-        6: {"base": (-0.09, 0.05, 0.045), "hips": (6, -4, 6), "spine": (-6, 0, 4), "head": (0, 0, -8), "arm_r": (30, -22, 10), "fore_r": (104, 0, 0), "arm_l": (52, 14, -10), "fore_l": (100, 0, 0)},
-        11: {"base": (-0.08, 0.16, 0.055), "hips": (30, -4, 16), "spine": (8, 0, 6), "head": (-30, 0, -20), "arm_r": (-24, -36, 0), "fore_r": (58, 0, 0), "arm_l": (56, 26, 0), "fore_l": (92, 0, 0)},
-        15: {"base": (-0.08, 0.17, 0.055), "hips": (31, -4, 17), "spine": (8, 0, 6), "head": (-30, 0, -20), "arm_r": (-28, -38, 0), "fore_r": (54, 0, 0)},
-        22: {"base": (-0.04, 0.10, 0.08), "hips": (4, 0, 2), "spine": (-12, 0, 0), "head": (6, 0, -4), "arm_r": (20, -20, 8), "fore_r": (96, 0, 0), "arm_l": (50, 14, -8), "fore_l": (100, 0, 0)},
-        35: rest}, {
-        "r": [(0, *right, 0), (6, 0.110, 0.30, -4, -14, 10, 0.0, 0.52), (11, 0.030, 1.06, 0, 74, 6, 0.0, 0.93), (14, 0.030, 1.06, 0, 74, 6, 0.0, 0.92), (20, 0.110, 0.42, -6, 0, 10, 0.0, 0.42), (30, 0.190, 0.145, -36, 0, 22, 0.02), (35, 0.190, 0.145, -36, 0, 22, 0)],
-        "l": [(0, *left, 0), (6, -0.120, 0.28, 30, 0, 8, 0.02), (24, -0.120, 0.28, 30, 0, 8, 0), (35, -0.180, 0.510, 6, 0, 10, 0.03)]}, advance=(0.36, 11), weight=0.5)
+    third = strike("attack_3", "box_03", [(0, 22), (8, 30), (12, 35), (16, 41), (20, 46), (27, 52), (34, 64), (46, 76)], (41, 0.0, 0.12), advance=(0.4, 15), enter=5, leave=30, until=26, begin=second)
+    # Side kick: he turns over the left foot and the right sole goes through.
+    strike("attack_4", "front_kick_01", [(0, 18), (8, 28), (14, 38), (18, 46), (21, 54), (27, 56), (34, 47), (41, 36), (52, 26), (60, 22)], (55, 0.0, 0.05), turn=-90.0, advance=(0.4, 20), enter=6, leave=40, begin=third, gaze=0.2)
     # Both feet leave the ground for a moment and the right fist goes down with all the weight.
     act(mover, "spin", {
         0: rest,

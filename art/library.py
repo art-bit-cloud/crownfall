@@ -179,6 +179,31 @@ def apply(mover, stance, feet, knees, led=None):
     return mover.pose(hips, base, chest, head, {s: (at, turn, knees[s]) for s, (at, turn) in feet.items()}, arms)
 
 
+def arms_of(stance):
+    """The arms of a moment in degrees from the chest, as motion.stand() and the led arms take them."""
+    chest = stance.chest.to_matrix()
+    straight = lambda n: motion.STRAIGHT.get(n, motion.IDENTITY)
+    degrees = lambda m: tuple(math.degrees(a) for a in m.to_euler())
+    arms = {}
+    for s in "rl":
+        arm, fore = (stance.limbs[part + s].to_matrix() for part in ("arm_", "fore_"))
+        arms["arm_" + s] = degrees(chest.transposed() @ arm @ straight("arm_" + s).transposed())
+        arms["fore_" + s] = degrees(straight("arm_" + s) @ arm.transposed() @ fore @ straight("fore_" + s).transposed())
+        arms["hand_" + s] = (0.0, 0.0, 0.0)
+    return arms
+
+
+def with_arms(stance, arms):
+    """The same moment with these arms: the way back of arms_of()."""
+    straight = lambda n: motion.STRAIGHT.get(n, motion.IDENTITY)
+    chest, limbs = stance.chest.to_matrix(), {}
+    for s in "rl":
+        arm = chest @ motion.rot(*arms["arm_" + s]) @ straight("arm_" + s)
+        limbs["arm_" + s] = arm.to_quaternion()
+        limbs["fore_" + s] = (arm @ straight("arm_" + s).transposed() @ motion.rot(*arms["fore_" + s]) @ straight("fore_" + s)).to_quaternion()
+    return Stance(stance.hips, stance.chest, stance.head, limbs, stance.base, stance.feet)
+
+
 def knees_of(take, first, last):
     """How far the knees look to the outside, measured where they are bent."""
     found = {}
@@ -379,7 +404,7 @@ def within(mover, base, chest, at, blade, sides="rl"):
     return at
 
 
-def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0, pair=None, rise=None, tuck=(0.0, 0.0), around=None, coil=None, settled=1.0):
+def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4, 18), enter=5, leave=30, gaze=0.4, step=("l", "r"), wide=0, alone=False, begin=None, steps=None, until=28, weight=None, drop=0.0, pair=None, rise=None, tuck=(0.0, 0.0), around=None, coil=None, settled=1.0, bare=False):
     """A blow with the whole movement of the library: hips, trunk, steps and the way of the two hands. Ours is only the weapon between the hands.
     beats: [(frame of ours, frame there)]. shaft: [(frame, pitch up, yaw to the left, lean of the plane of the cut, metres that the arms stretch ahead)], past 90 it is behind the head.
     stood: (Stance, feet, knees, arms) where it begins and ends. spot: (frame there, side, front): where the hips are then.
@@ -395,6 +420,7 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
     rise: height of a jump at a frame, and tuck: metres that the left and the right foot fold more in the middle of it.
     around: (metres ahead of the chest, metres under the neck): the two hands stay there and the weapon turns with the body, for a whole turn.
     coil: [(frame, degrees that the hips turn more to the left, and the chest)], when the body has to pull more than there; the arms go with the chest.
+    bare: nothing in the hands. The arms are the ones of the library, turned with the chest when there is coil or weight.
     settled: how much of the way back to `stood` is done at the end. The game does the rest without hurry."""
     kept = {}
     length = beats[-1][0]
@@ -403,7 +429,7 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
     there, side, front = spot
     centre = take.place("hips", there)
     centre = Vector((centre.x, centre.y, 0))
-    knees = knees_of(take, beats[0][1], beats[-1][1])
+    knees = knees_of(take, min(b[1] for b in beats), max(b[1] for b in beats))
 
     def world(point, moved):
         return spin @ (point - centre) + Vector((side, front - moved, 0))
@@ -438,6 +464,9 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
             now.hips, now.chest = motion.rot(0, 0, pull).to_quaternion() @ now.hips, motion.rot(0, 0, wring).to_quaternion() @ now.chest
         now.head = now.head.slerp(whole.slerp(Quaternion(), 0.5), gaze)
         now.limbs = {n: whole @ q for n, q in now.limbs.items()}
+        if bare:
+            carry = now.chest @ (whole @ moment(take, at).chest).inverted()
+            now.limbs = {n: carry @ q for n, q in now.limbs.items()}
         up_there = rise(frame) if rise else 0.0
         now.base = world(take.place("hips", at), moved) - mover.at["hips"] - Vector((0, 0, down - up_there))
         entered = motion.ease(0, enter, frame)
@@ -469,7 +498,9 @@ def strike(mover, name, take, beats, shaft, stood, spot, turn=0.0, advance=(0.4,
         mixed = stand.to(Stance(now.hips, now.chest, now.head, {n: now.limbs[n] for n in stand.limbs}, now.base, {s: now.feet[s] for s in stand.feet}), share)
         base = mover.at["hips"] + mixed.base
         bent = {s: stand_knees[s] + (knees[s] - stand_knees[s]) * share for s in "rl"}
-        if pair:
+        if bare:
+            arms = {}
+        elif pair:
             arms = {}
             for s in "rl":
                 hold, points = armed(frame, s)

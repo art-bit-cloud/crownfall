@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 animation = &"attack_3"
-startup_ticks = 7
+startup_ticks = 8
 active_ticks = 3
 recovery_ticks = 14
 chain_from = 5
@@ -26,3 +26,4 @@ twist = 2.0
 tumble = 3.2
 poise = 24.0
 strike_height = 0.88
+contact = 0.33
