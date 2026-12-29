@@ -8,6 +8,7 @@ const VIEWS: Array[Array] = [
 	["near", Vector3(7.7, 5.1, 20.6), Vector3(10.6, 4.35, 23.0)],
 	["play", Vector3(4.6, 6.4, 27.6), Vector3(10.2, 4.0, 22.6)],
 	["pair", Vector3(3.0, 6.2, 33.0), Vector3(3.0, 4.6, 20.0)],
+	["angels", Vector3(8.5, 3.0, 5.0), Vector3(8.5, 3.4, -8.0)],
 	["stairs", Vector3(3.0, 5.6, -6.0), Vector3(0.0, 6.4, -20.0)],
 ]
 
