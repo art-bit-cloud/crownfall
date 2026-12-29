@@ -3,6 +3,7 @@ They keep the pose in which they were made. The weights come from the heat of th
 and the clips come from motion.py, where the feet are decided first.
 Joints and distances were read with every body at 2 m, right side; SIZE turns them into the size in the game."""
 import math
+import sys
 
 import bmesh
 import bpy
@@ -101,7 +102,7 @@ def heat(ob, bones, apart=()):
         side = (p[:, 2] < low) & (abs(p[:, 0]) < near)
         cloth |= side
         for i, name in enumerate(names):
-            if name.startswith(("arm", "fore", "hand")):
+            if name.startswith(("arm", "fore", "hand", "fa_", "fb_")):
                 w[side, i] = 0
     # a limb never pulls the other side
     for i, name in enumerate(names):
@@ -118,12 +119,42 @@ def heat(ob, bones, apart=()):
                 far.append(np.linalg.norm(p[i] - a - t * (b - a)))
             w[i] = 0
             w[i, int(np.argmin(far))] = 1
+    # a rag that touches the hand is still cloth: what the arm holds without touching the rest of the arm goes back to the skirt
+    skirts = [i for i, name in enumerate(names) if name.startswith("skirt")]
+    if apart and skirts:
+        limb = np.array([name.startswith(("arm", "fore", "hand", "fa_", "fb_")) for name in names])
+        held = w[:, limb].sum(1) > 0.4 * np.maximum(w.sum(1), 1e-6)
+        near = [[] for _ in range(count)]
+        for e in ob.data.edges:
+            a, b = e.vertices
+            if held[a] and held[b]:
+                near[a].append(b)
+                near[b].append(a)
+        seen, pieces = np.zeros(count, bool), []
+        for v in np.nonzero(held)[0]:
+            if not seen[v]:
+                seen[v], piece, todo = True, [], [v]
+                while todo:
+                    piece.append(todo.pop())
+                    for o in near[piece[-1]]:
+                        if not seen[o]:
+                            seen[o] = True
+                            todo.append(o)
+                pieces.append(piece)
+        for piece in pieces:
+            if len(piece) < 120:
+                for v in piece:
+                    far = [np.linalg.norm(p[v] - (np.array(bones[names[i]][0]) + np.array(bones[names[i]][1])) / 2) for i in skirts]
+                    w[v] = 0
+                    w[v, skirts[int(np.argmin(far))]] = 1
+                    cloth[v] = True
+        print("INFO pieces on the arms:", sorted(len(x) for x in pieces))
     # four bones at most, as the game does
     keep = np.sort(w, axis=1)[:, -4][:, None]
     w = np.where(w >= keep, w, 0)
     w /= w.sum(1, keepdims=True)
     # and the skin that joined the two would stretch like gum
-    arms = w[:, [name.startswith(("arm", "fore", "hand")) for name in names]].sum(1) > 0.4
+    arms = w[:, [name.startswith(("arm", "fore", "hand", "fa_", "fb_")) for name in names]].sum(1) > 0.4
     cut = bmesh.new()
     cut.from_mesh(ob.data)
     bridges = [f for f in cut.faces if any(cloth[v.index] for v in f.verts) and any(arms[v.index] for v in f.verts)]
@@ -191,9 +222,11 @@ BODIES = {
     "chainer": {
         "height": 2.85, "faces": 38000, "bright": 1.35, "ahead": 0.0, "sole": (-0.10, 0.20),
         "joints": {"shoulder": (0.29, -0.07, 1.58), "elbow": (0.40, -0.09, 1.24), "wrist": (0.46, 0.0, 0.97), "hand": (0.46, 0.04, 0.88), "tip": (0.43, 0.05, 0.78),
-                   "hips": (0, 0.0, 1.10), "spine": (0, -0.02, 1.24), "head": (0, -0.02, 1.66), "crown": (0, 0.04, 1.96),
+                   "hips": (0, 0.0, 1.10), "spine": (0, -0.02, 1.36), "head": (0, -0.02, 1.66), "crown": (0, 0.04, 1.96),
                    "hip": (0.14, 0.0, 1.00), "knee": (0.21, 0.05, 0.58), "ankle": (0.27, -0.02, 0.17), "toe": (0.32, 0.20, 0.04)},
-        "extra": {},
+        "extra": {"waist": ("hips", (0, -0.01, 1.17), (0, -0.02, 1.36)),
+                  **{bone + s: (up + s, (x0 * w, y0, z0), (x1 * w, y1, z1)) for s, w in (("_r", 1), ("_l", -1)) for bone, up, (x0, y0, z0), (x1, y1, z1) in (
+                      ("toe", "foot", (0.305, 0.11, 0.045), (0.33, 0.24, 0.04)), ("fa", "hand", (0.458, 0.045, 0.885), (0.448, 0.05, 0.835)), ("fb", "fa", (0.448, 0.05, 0.835), (0.43, 0.05, 0.765)))}},
         "skirt": ((0, 45, 90, 135, 180, 225, 270, 315), 1.08, 0.72, 0.14, (0.21, 0.20, -0.16), (0.40, 0.22, -0.26)),
         "apart": ((0.96, 0.345), (0.80, 0.40)),
         "eyes": (((0.0, 0.10), (0.05, 0.3), (1.72, 1.90)), lambda r, g, b: (b > 0.22) & (b > 1.35 * r), 5.0),
@@ -215,7 +248,7 @@ def build(mm, name):
     if "eyes" in data:
         box, keep, strength = data["eyes"]
         eyes(kit, body, [(a * k, b * k) for a, b in box], keep, strength)
-    bones = {"hips": (j["hips"], j["spine"]), "spine": (j["spine"], j["head"]), "head": (j["head"], j["crown"])}
+    bones = {"hips": (j["hips"], (Vector(data["extra"]["waist"][1]) + ahead) * k if "waist" in data["extra"] else j["spine"]), "spine": (j["spine"], j["head"]), "head": (j["head"], j["crown"])}
     joints = {"hips": j["hips"], "spine": j["spine"], "head": j["head"]}
     for s, sign in (("r", 1), ("l", -1)):
         m = {key: Vector((v.x * sign, v.y, v.z)) for key, v in j.items()}
@@ -440,64 +473,9 @@ def fall(mover, rest, r, l):
 
 
 def chainer(mm):
-    """Fights with the chain: a wide lash, a throw that pulls the hero and, when hurt, a whirl. The chain itself is drawn by the game."""
-    mover, arm = build(mm, "chainer")
-    stance = ((0.0, 0.0, 0.035), (0.016, 0.008), (-1, 0, 10, -4, 0, 4), (3, 0, -8, 10), {"r": (0.28, 0.06, -4, 8), "l": (-0.28, -0.12, 14, 12)})
-    arms = {"arm_r": (4, -7, 4), "fore_r": (24, 0, 0), "hand_r": (0, 0, 0), "arm_l": (12, 8, -4), "fore_l": (36, 0, 0), "hand_l": (0, 0, 0)}
-    stand(mover, "idle", 200, 2, stance, arms, 2.2, 0.4)
-    rest = hold(stance, arms, 2.2, 0.4)
-
-    def swing(t):
-        found = {}
-        for side, out in (("r", 1), ("l", -1)):
-            now, late = -out * wave(t, 0.03), -out * wave(t, 0.11)
-            found.update({"arm_" + side: (4 + 15 * now, -10 * out, 6 * out), "fore_" + side: (26 + 8 * late, 0, 0), "hand_" + side: (2, 0, 0)})
-        return found
-    travel(mover, 48, 2.3, {
-        "ground": 0.60, "reach": 0.36, "width": 0.20, "toes": 0, "knee_out": 8, "swing_out": 0.02,
-        "roll": [(0, 16), (0.18, 0), (0.6, 0), (0.82, -10), (1, -30)], "lift": [(0, 0), (0.32, 0.08), (0.64, 0.06), (1, 0)], "ankle": [(0.24, -34), (0.60, 2), (0.85, 16)],
-        "lead": 0.02, "low": 0.07, "shift": 0.034, "surge": 0.012, "sink": 0.045, "bob": 0.022, "tuck": 0.8, "drop": 4, "turn": 8, "twist": 10, "lean": -5, "chin": 4, "nod": 1.8, "hang": 0.4}, swing)
-    r, l = spots(stance)
-    ahead = (0.30, 0.34, -8, 0, 8)
-    act(mover, "lash", {
-        0: rest,
-        20: {"base": (0.03, -0.06, 0.07), "hips": (0, 0, -20), "spine": (6, 0, -38), "head": (0, 0, 50), "arm_r": (88, 22, -64), "fore_r": (54, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (46, 6, 14), "fore_l": (40, 0, 0)},
-        41: {"base": (0.04, -0.08, 0.08), "hips": (0, 0, -24), "spine": (8, 0, -46), "head": (0, 0, 58), "arm_r": (96, 24, -74), "fore_r": (62, 0, 0), "hand_r": (-14, 0, 0)},
-        48: {"base": (0.0, 0.10, 0.11), "hips": (-5, 0, 20), "spine": (-16, 4, 30), "head": (10, 0, -38), "arm_r": (82, 0, 42), "fore_r": (6, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-30, 28, 0), "fore_l": (40, 0, 0)},
-        60: {"base": (0.0, 0.10, 0.11), "hips": (-5, 0, 24), "spine": (-16, 4, 46), "head": (10, 0, -54), "arm_r": (68, 0, 70), "fore_r": (26, 0, 0)},
-        104: rest}, {
-        "r": [(0, *r, 0), (40, *r, 0), (48, *ahead, 0.09), (72, *ahead, 0), (94, *r, 0.05)],
-        "l": [(0, *l, 0), (40, *l, 0), (50, -0.28, -0.12, 14, -20, 12, 0), (72, -0.28, -0.12, 14, -12, 12, 0), (88, *l, 0)]})
-    act(mover, "hook", {
-        0: rest,
-        24: {"base": (0.0, -0.10, 0.08), "hips": (2, 0, -16), "spine": (12, 0, -28), "head": (-4, 0, 40), "arm_r": (132, 20, -26), "fore_r": (76, 0, 0), "hand_r": (-10, 0, 0), "arm_l": (84, -4, 6), "fore_l": (8, 0, 0)},
-        47: {"base": (0.0, -0.13, 0.09), "hips": (3, 0, -20), "spine": (16, 0, -34), "head": (-6, 0, 48), "arm_r": (146, 22, -30), "fore_r": (84, 0, 0), "arm_l": (88, -4, 8), "fore_l": (6, 0, 0)},
-        54: {"base": (0.0, 0.12, 0.13), "hips": (-8, 0, 16), "spine": (-22, 0, 22), "head": (14, 0, -30), "arm_r": (90, 0, 8), "fore_r": (2, 0, 0), "hand_r": (0, 0, 0), "arm_l": (-20, 24, 0), "fore_l": (50, 0, 0)},
-        62: {"base": (0.0, 0.12, 0.13), "hips": (-8, 0, 16), "spine": (-20, 0, 24), "head": (14, 0, -32), "arm_r": (88, 0, 8), "fore_r": (4, 0, 0)},
-        74: {"base": (0.0, -0.12, 0.16), "hips": (4, 0, -14), "spine": (14, 0, -30), "head": (2, 0, 38), "arm_r": (26, -8, -10), "fore_r": (92, 0, 0), "arm_l": (52, 0, 4), "fore_l": (60, 0, 0)},
-        88: {"base": (0.0, -0.08, 0.10), "hips": (2, 0, -10), "spine": (8, 0, -20), "head": (2, 0, 26), "arm_r": (18, -8, -6), "fore_r": (76, 0, 0), "arm_l": (36, 4, 0), "fore_l": (50, 0, 0)},
-        116: rest}, {
-        "r": [(0, *r, 0), (46, *r, 0), (54, *ahead, 0.08), (66, *ahead, 0), (76, 0.29, 0.20, -8, 0, 8, 0.02), (90, 0.29, 0.20, -8, 0, 8, 0), (108, *r, 0.04)],
-        "l": [(0, *l, 0), (8, *l, 0), (22, -0.30, -0.26, 18, 0, 14, 0.05), (90, -0.30, -0.26, 18, 0, 14, 0), (110, *l, 0.05)]})
-    act(mover, "whirl", {
-        0: rest,
-        30: {"base": (0.0, -0.02, 0.12), "hips": (0, 0, -14), "spine": (0, 0, -34), "head": (4, 0, 44), "arm_r": (84, 12, -70), "fore_r": (40, 0, 0), "arm_l": (70, 0, 44), "fore_l": (50, 0, 0)},
-        57: {"base": (0.0, -0.02, 0.14), "hips": (0, 0, -16), "spine": (0, 0, -40), "head": (4, 0, 50), "arm_r": (88, 14, -78), "fore_r": (46, 0, 0), "arm_l": (74, 0, 50), "fore_l": (54, 0, 0)},
-        62: {"base": (-0.03, 0.0, 0.10), "hips": (-3, -4, 4), "spine": (-8, -6, 4), "head": (6, 4, 10), "arm_r": (88, 0, -56), "fore_r": (4, 0, 0), "arm_l": (84, 0, 56), "fore_l": (6, 0, 0)},
-        80: {"base": (-0.03, 0.0, 0.09), "hips": (-3, -4, 4), "spine": (-8, -6, 8), "head": (6, 4, 6), "arm_r": (90, 0, -54), "fore_r": (4, 0, 0), "arm_l": (86, 0, 58), "fore_l": (6, 0, 0)},
-        92: {"base": (0.0, 0.02, 0.20), "hips": (-8, 0, 10), "spine": (-26, 0, 20), "head": (12, 0, -22), "arm_r": (50, 0, 20), "fore_r": (30, 0, 0), "arm_l": (20, 14, 0), "fore_l": (40, 0, 0)},
-        116: {"base": (0.0, 0.02, 0.18), "hips": (-8, 0, 6), "spine": (-24, 0, 10), "head": (6, 0, -10), "arm_r": (28, -4, 6), "fore_r": (34, 0, 0), "arm_l": (22, 8, 0), "fore_l": (40, 0, 0)},
-        150: rest}, {
-        "l": [(0, *l, 0), (57, *l, 0), (63, -0.08, -0.04, 6, -16, 8, 0.02), (80, -0.08, -0.04, 6, -16, 8, 0), (88, -0.30, -0.18, 14, 0, 12, 0.04), (130, -0.30, -0.18, 14, 0, 12, 0), (146, *l, 0.04)],
-        "r": [(0, *r, 0), (56, *r, 0), (62, 0.30, -0.22, -10, -30, 12, 0.10), (80, 0.30, -0.22, -10, -30, 12, 0), (88, 0.30, 0.20, -6, 0, 12, 0.08), (124, 0.30, 0.20, -6, 0, 12, 0), (140, *r, 0.04)]},
-        turn=[(0, 0), (30, -24), (57, -34), (62, 120), (70, 500), (80, 960), (88, 1068), (93, 1084), (100, 1080), (150, 1080)], weight=0.6)
-    act(mover, "hurt", {
-        0: rest,
-        4: {"base": (0.0, -0.08, 0.07), "hips": (6, 0, -8), "spine": (14, 4, -16), "head": (18, 0, 12), "arm_r": (30, 20, 0), "fore_r": (40, 0, 0), "arm_l": (34, -20, 0), "fore_l": (44, 0, 0)},
-        20: rest}, {
-        "r": [(0, *r, 0), (20, *r, 0)], "l": [(0, *l, 0), (1, *l, 0), (8, -0.28, -0.28, 16, 0, 14, 0.04), (12, -0.28, -0.28, 16, 0, 14, 0), (20, *l, 0.03)]}, weight=0.5)
-    fall(mover, rest, r, l)
-    return arm
+    """Fights with the chain. Its clips come from Tripo: see capataz.py. The chain itself is drawn by the game."""
+    import capataz
+    return capataz.chainer(mm, sys.modules[__name__])
 
 
 ALL = {"devourer": devourer, "guardian": guardian, "chainer": chainer}
