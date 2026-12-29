@@ -515,7 +515,7 @@ Os dois grandes não têm contorno dourado: o tamanho e a barra já os distingue
 | Pancada | 2 | Círculo de 5 m | 78 / 12 / 120 | 250 |
 
 - **Fase 1:** um ataque por vez, 60 ticks de intervalo; o mesmo ataque não sai três vezes seguidas.
-- **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 5 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
+- **50% de vida, uma vez:** ruge por 90 ticks, invulnerável, e chama 4 Ossadas. Elas soltam orbes, mas não XP, ouro ou item.
 - **Fase 2:** soma a Pancada, intervalo de 42 ticks. Os avisos não encurtam.
 - **Morte:** câmera lenta curta, chuva de loot, capangas caem junto.
 

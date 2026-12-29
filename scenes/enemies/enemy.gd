@@ -338,6 +338,9 @@ func _choose_any(distance: float) -> AttackData:
 			fit.append(attack)
 	if fit.size() > 1:
 		fit.erase(_attack)
+	var fresh: Array[AttackData] = fit.filter(func(attack: AttackData) -> bool: return not director.was_just_used(attack))
+	if not fresh.is_empty():
+		fit = fresh
 	return null if fit.is_empty() else fit.pick_random()
 
 
@@ -421,8 +424,9 @@ func _approach(delta: float) -> void:
 		_slot_ticks = SLOT_TICKS
 	if _slot_ticks > 0:
 		var next: AttackData = _choose(distance)
-		if next != null and director.is_on_screen(self) and _can_see_player():
+		if next != null and director.is_on_screen(self) and _can_see_player() and director.fits(self, next.cost):
 			_attack = next
+			director.note(next)
 			_face(toward, TAU)
 			_change_state(State.ATTACK)
 			return

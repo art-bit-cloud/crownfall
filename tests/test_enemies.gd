@@ -138,7 +138,7 @@ func test_king_changes_once_calls_help_and_pays() -> void:
 	check(king.state == Enemy.State.ROAR and king.hurtbox.invulnerable, "roars and cannot be hurt")
 	await wait_ticks(King.ROAR_TICKS + 2)
 	check(king.is_angry and not king.hurtbox.invulnerable, "second phase")
-	check(_arena.alive_enemies() == 1 + Arena.MINIONS, "five helpers, got %d" % (_arena.alive_enemies() - 1))
+	check(_arena.alive_enemies() == 1 + Arena.MINIONS, "four helpers, got %d" % (_arena.alive_enemies() - 1))
 	king.hurtbox.take(Hit.new(1, Vector3.FORWARD, 1.0, false, false, true))
 	check(king.state != Enemy.State.HURT, "never interrupted")
 	king.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 1.0))
@@ -170,17 +170,20 @@ func test_king_never_repeats_three_times() -> void:
 
 
 func test_packs() -> void:
-	check(Arena.pack(1).count(Arena.EMBER) == 0, "the first pack is simple")
-	check(Arena.pack(2).count(Arena.EMBER) == 2, "one in three throws")
 	check(Arena.pack(3).count(Arena.OVERSEER) == 1, "elite in the third pack")
-	check(Arena.pack(2).count(Arena.DEVOURER) == 2, "Devoradores from the second pack")
 	check(Arena.pack(5).count(Arena.CHAINER) == 1 and Arena.pack(6).count(Arena.GUARDIAN) == 1, "the new ones lead the fifth and the sixth")
-	for number: int in range(2, 60):
-		if not Arena.is_boss_wave(number):
-			check(Arena.pack(number).has(Arena.THIEF), "the first enemies stay in the packs")
-	check(Arena.pack(8).size() == 1 and Arena.pack(8)[0] == Arena.KING, "the boss closes the danger")
+	var met: Dictionary[PackedScene, bool] = {}
 	for number: int in range(1, 60):
-		check(Arena.pack(number).count(Arena.EMBER) <= Arena.MAX_EMBERS, "at most three throwers")
+		if Arena.is_boss_wave(number):
+			continue
+		for way: int in 3:
+			var scenes: Array[PackedScene] = Arena.pack(number, way)
+			for scene: PackedScene in scenes:
+				met[scene] = true
+			check(scenes.count(Arena.EMBER) <= 3 and scenes.count(Arena.MINOTAUR) <= 3, "never too many that throw or charge")
+			check(number > 1 or scenes.count(Arena.EMBER) + scenes.count(Arena.MINOTAUR) == 0, "the first pack is simple")
+	check(met.has(Arena.ZOMBIE) and met.has(Arena.MINOTAUR) and met.has(Arena.THIEF), "the three races are in the hunt")
+	check(Arena.pack(8).size() == 1 and Arena.pack(8)[0] == Arena.KING, "the boss closes the danger")
 
 
 ## Three ways in a pack, all with every clip, and never the same blow twice in a row.

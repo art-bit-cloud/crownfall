@@ -235,7 +235,7 @@ func test_director_limits_attackers() -> void:
 		var attacking: int = 0
 		for node: Node in tree.get_nodes_in_group(&"enemies"):
 			var enemy: Enemy = node as Enemy
-			if enemy.state == Enemy.State.ATTACK and enemy._state_ticks <= 43:
+			if enemy.state == Enemy.State.ATTACK and enemy._state_ticks <= enemy._attack.startup_ticks:
 				attacking += 1
 		most = maxi(most, attacking)
 	check(most >= 2 and most <= EncounterDirector.CAPACITY, "between 2 and 3 attack together, got %d" % most)

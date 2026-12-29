@@ -13,6 +13,8 @@ signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
+const ZOMBIE: PackedScene = preload("res://scenes/enemies/zombie.tscn")
+const MINOTAUR: PackedScene = preload("res://scenes/enemies/minotaur.tscn")
 const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
 const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
 const GUARDIAN: PackedScene = preload("res://scenes/enemies/guardian.tscn")
@@ -20,10 +22,19 @@ const CHAINER: PackedScene = preload("res://scenes/enemies/chainer.tscn")
 const KING: PackedScene = preload("res://scenes/enemies/king.tscn")
 ## Who leads each pack of the eight: the Capataz in the forest and in the court, the Capataz das Correntes in the cemetery, the Guardião da Ruína on the bridge.
 const LEADERS: Dictionary[int, PackedScene] = {3: OVERSEER, 5: CHAINER, 6: GUARDIAN, 7: OVERSEER}
-const MINIONS: int = 5
-const MAX_EMBERS: int = 3
-const MAX_DEVOURERS: int = 3
-const PACK_SIZE: int = 7
+const MINIONS: int = 4
+## The packs of each place, three for each: t Ossada Ladra, l Lança-Brasa, d Devorador, z Zumbi, m Minotauro.
+const PACKS: Dictionary[int, Array] = {
+	1: ["tttttz", "ttttzz", "tttttt"],
+	2: ["zzztld", "ttmlld", "tzzdll"],
+	3: ["tmll", "tzzld", "ttmld"],
+	4: ["mmtll", "zzzml", "ttmdl"],
+	5: ["zzzl", "tzzd", "tzml"],
+	6: ["tmll", "ttzd", "mzld"],
+	7: ["mmtl", "tzzml", "tmzdl"]}
+const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR}
+## One more enemy for each danger after the first.
+const MAX_EXTRAS: int = 3
 const MAX_ACTIVE: int = 12
 const WAVES_PER_DANGER: int = 8
 const FIRST_WAIT_TICKS: int = 90
@@ -42,6 +53,9 @@ const HALF_SIZE: float = 15.0
 
 var wave: int = 1
 
+## Which pack each place had last, and the wave it was chosen for.
+var _ways: Dictionary[int, int] = {}
+var _way_wave: int = 0
 var _wait_ticks: int = 0
 var _respawn_ticks: int = 0
 var _is_fighting: bool = false
@@ -173,21 +187,29 @@ static func is_boss_wave(number: int) -> bool:
 	return number % WAVES_PER_DANGER == 0
 
 
-## The first pack only has Ossadas. Then one in three throws embers, one or two are Devoradores, and LEADERS says who leads.
-static func pack(number: int) -> Array[PackedScene]:
+## Who comes in each pack, after its leader. way: which of the three packs of that place.
+static func pack(number: int, way: int = 0) -> Array[PackedScene]:
 	if is_boss_wave(number):
 		return [KING]
-	var size: int = mini(PACK_SIZE + (number - 1) / WAVES_PER_DANGER, 10)
+	var place: int = number % WAVES_PER_DANGER
 	var scenes: Array[PackedScene] = []
-	if LEADERS.has(number % WAVES_PER_DANGER):
-		scenes.append(LEADERS[number % WAVES_PER_DANGER])
-	for i: int in mini(size / 3, MAX_EMBERS) if number > 1 else 0:
-		scenes.append(EMBER)
-	for i: int in mini(size / 3, MAX_DEVOURERS) if number > 1 else 0:
-		scenes.append(DEVOURER)
-	while scenes.size() < size:
-		scenes.append(THIEF)
+	for letter: String in PACKS[place][way % (PACKS[place] as Array).size()]:
+		scenes.append(LETTERS[letter])
+	for i: int in mini((number - 1) / WAVES_PER_DANGER, MAX_EXTRAS):
+		scenes.append([THIEF, ZOMBIE, MINOTAUR][(i + way) % 3])
+	scenes.shuffle()
+	if LEADERS.has(place):
+		scenes.push_front(LEADERS[place])
 	return scenes
+
+
+## The pack of this wave stays the same after a fall, and is never the last one of that place.
+func _way_of(number: int) -> int:
+	if _way_wave != number:
+		_way_wave = number
+		var place: int = number % WAVES_PER_DANGER
+		_ways[place] = (_ways[place] + randi_range(1, 2)) % 3 if _ways.has(place) else randi() % 3
+	return _ways[number % WAVES_PER_DANGER]
 
 
 func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
@@ -223,7 +245,7 @@ func _start_wave() -> void:
 	Session.danger = wave_danger(wave)
 	effects.play(&"wave")
 	wave_started.emit(wave)
-	var scenes: Array[PackedScene] = pack(wave)
+	var scenes: Array[PackedScene] = pack(wave, _way_of(wave))
 	var places: PackedVector3Array = _places(scenes.size())
 	if is_boss_wave(wave):
 		_spawn_king(places[0])
