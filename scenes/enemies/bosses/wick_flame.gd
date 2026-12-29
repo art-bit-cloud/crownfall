@@ -28,6 +28,7 @@ void fragment() {
 """
 
 static var _shader: Shader
+static var _puff: QuadMesh
 var is_lit: bool = true
 
 var _paint: ShaderMaterial = ShaderMaterial.new()
@@ -57,7 +58,21 @@ func light(on: bool) -> void:
 	tween.tween_method(func(value: float) -> void: _paint.set_shader_parameter(&"life", value), 0.0 if on else 1.0, 1.0 if on else 0.0, 0.25)
 	if not on:
 		tween.tween_callback(hide)
-		var smoke: CPUParticles3D = Vfx.smoke(5, 1.1, 0.09, Color(0.5, 0.48, 0.46, 0.35))
+		var smoke: CPUParticles3D = Vfx.smoke(5, 1.2, 0.16, Color(0.5, 0.48, 0.46, 0.3))
+		# A thread that goes up, never a cloud over the face.
+		if _puff == null:
+			_puff = smoke.mesh.duplicate()
+			var paint: StandardMaterial3D = _puff.material.duplicate()
+			paint.billboard_keep_scale = true
+			paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_puff.material = paint
+		smoke.mesh = _puff
+		smoke.emission_sphere_radius = 0.01
+		smoke.direction = Vector3.UP
+		smoke.spread = 8.0
+		smoke.explosiveness = 0.0
+		smoke.initial_velocity_min = 0.25
+		smoke.initial_velocity_max = 0.45
 		smoke.one_shot = true
 		smoke.local_coords = false
 		add_sibling(smoke)

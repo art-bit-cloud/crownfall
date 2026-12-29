@@ -5,6 +5,7 @@ from mesh import smooth
 from moves import MAP, Move, best_loop, clear_arm, dress, ground, hold_weapon, limb_rest, read
 from rig import cloth, mats, mix, quats, turn, unit
 from take import Take
+import clear
 import bishop as body
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +30,7 @@ class Maker:
             self.zero[b] = mats(q[None])[0].T
         h = rig.head
         self.leg = np.linalg.norm(h["shin_l"] - h["leg_l"]) + np.linalg.norm(h["foot_l"] - h["shin_l"])
-        self.done = {}
+        self.done = {}; self.arm = {}
 
     def finish(self, name, move, foot=None, loop=False, go=None, bend=1.0, soft=9, free=1.0, up=None, low=False, choke=None):
         """foot: gets the places of the hand and says where the foot of the staff is (z 0 is the floor)."""
@@ -52,13 +53,34 @@ class Maker:
         slides = up is None
         if slides:
             foot = foot(P["prop_r"].copy())
-        for again in range(3):
-            if slides:
-                up = unit(P["prop_r"] - foot)
-            off = hold_weapon(r, G, "r", up, share=.5, most=80)
-            for b in ("fa_r", "fb_r", "ta_r", "tb_r"):
-                G.pop(b, None)
-            P = r.solve(dict(G), hips)
+        def hold():
+            nonlocal up, P
+            for again in range(3):
+                if slides:
+                    up = unit(P["prop_r"] - foot)
+                off = hold_weapon(r, G, "r", up, share=.5, most=112)
+                for b in ("fa_r", "fb_r", "ta_r", "tb_r"):
+                    G.pop(b, None)
+                P = r.solve(dict(G), hips)
+            return off
+        off = hold()
+        # the staff stays out of the body: robe, trunk, hair and the other arm
+        near, over = dict(G), 0 if choke is None else np.asarray(choke, float)
+        pose = r.solve(near, hips); cloth(r, r.chains, near, pose, "hips", LEGS, loop, pull=.12, floor=.012 * S, gap=.12); pose = r.solve(near, hips)
+        if not hasattr(self, "shape"):
+            self.shape = clear.Shape(r)
+        way = clear.solve(r, self.shape, near, pose, np.broadcast_to(up, (n, 3)), foot if slides else None, (body.GRIP - over, 1.49 + over), loop, self.arm.get(low), name=name)
+        if loop and low not in self.arm:
+            self.arm[low] = way[0]
+        W = G["hips"] @ turn((0, 1, 0), way[:, 0]) @ turn((1, 0, 0), -way[:, 1]) @ np.swapaxes(G["hips"], 1, 2)
+        for b in ("arm_r", "fore_r"):
+            G[b] = W @ G[b]
+        P = r.solve(dict(G), hips)
+        if slides:
+            foot = foot + way[:, 2:5] * [1, 1, 0]
+        else:
+            up = unit(up + way[:, 2:5])
+        off = hold()
         for b, a in (("fa_r", -34), ("fb_r", -84)):
             G[b] = G["hand_r"] @ turn((0, 1, 0), a)
         G["ta_r"] = G["hand_r"] @ turn((0, 1, 0), 12); G["tb_r"] = G["hand_r"] @ turn((0, 1, 0), 38)
@@ -119,9 +141,9 @@ class Maker:
         lift = smooth(t, 14, 66) * (1 - smooth(t, 76, 88) ** 2)
 
         def foot(hand):
-            land = hand[90] * [1, 1, 0] + [.34, -.10, 0]; home = hand[-1] * [1, 1, 0] + [.10, .02, 0]; first = hand[0] * [1, 1, 0] + [.10, .02, 0]
+            land = hand[90] * [1, 1, 0] + [.34, -.10, 0]; home = hand * [1, 1, 0] + [.10, .02, 0]; first = hand[0] * [1, 1, 0] + [.10, .02, 0]
             free = hand * [1, 1, 0] + [.34, -.10, 0]
-            a, b, c = smooth(t, 10, 40)[:, None], smooth(t, 74, 88)[:, None], smooth(t, n - 62, n - 14)[:, None]
+            a, b, c = smooth(t, 10, 40)[:, None], smooth(t, 74, 88)[:, None], smooth(t, 106, 140)[:, None]  # it goes with the hand as he rises, never behind him
             out = first * (1 - a) + free * a; out = out * (1 - b) + land * b; out = out * (1 - c) + home * c
             out[:, 2] = .60 * lift + .10 * np.sin(np.pi * c[:, 0])
             return out
@@ -197,7 +219,7 @@ class Maker:
         for b in ("clav_r", "clav_l", "arm_r", "arm_l", "fore_r", "fore_l", "hand_r", "hand_l"):
             m.turns[b] = turn((0, 0, 1), twist * .8) @ m.turns[b]
         up = self.staff(n, (0, self.REST), (54, (-1, .25, .12)), (70, (-1, .30, .08)), (80, (-.35, -1, -.06)), (92, (.75, -.75, -.02)), (106, (.8, -.6, .1)), (n - 12, self.REST))
-        self.finish("sweep", m, None, up=up, bend=.8, free=self.w, soft=5, choke=1.2 * smooth(t, 8, 50) * (1 - smooth(t, 108, n - 10)))
+        self.finish("sweep", m, None, up=up, bend=.8, free=self.w, soft=5, choke=1.45 * smooth(t, 8, 50) * (1 - smooth(t, 108, n - 10)))
 
     def pray(self):
         m = self.play(self.two, (735, 780, 54), (780, 900, 80), (900, 945, 50))
