@@ -159,6 +159,10 @@ func _run() -> void:
 		await _kit(only)
 		quit()
 		return
+	if OS.get_cmdline_user_args().has("first"):
+		await _first()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("news"):
 		await _news()
 		quit()
@@ -240,7 +244,7 @@ func _show() -> void:
 
 
 func _dashes(title: String) -> void:
-	_label.text = title + "  dash"
+	_label.text = title if title.ends_with("esquiva") else title + "  dash"
 	for turn: int in 4:
 		_side = 1.0 if turn % 2 == 0 else -1.0
 		if turn % 2 == 0:
@@ -285,6 +289,38 @@ func _hair() -> void:
 	await _go(50)
 	await _tap(&"attack")
 	await _go(100)
+
+
+## Everything that a new class does without its abilities.
+func _first() -> void:
+	var title: String = _label.text
+	_label.text = title + "  parada"
+	await _go(150)
+	_label.text = title + "  andando"
+	await _go(130, -90.0, 0.4)
+	await _go(45)
+	_label.text = title + "  cajado nas costas"
+	_hero.call("_toggle_stance")
+	await _go(110)
+	await _go(80, 90.0, 0.4)
+	_hero.call("_toggle_stance")
+	await _go(70)
+	_label.text = title + "  correndo"
+	_hero.global_position = START - Vector3(6.0, 0.0, 0.0)
+	_hero.reset_physics_interpolation()
+	await _go(95, -90.0, 1.0)
+	await _go(50)
+	await _dashes(title + "  esquiva")
+	_label.text = title + "  golpes"
+	for turn: int in 2:
+		_side = 1.0 if turn == 0 else -1.0
+		await _dummies(2.2)
+		for repeat: int in 2:
+			for blow: int in (_hero.get("hero").get("combo") as Array).size():
+				await _tap(&"attack")
+				await _go(28)
+			await _go(40)
+		await _go(20)
 
 
 func _news() -> void:

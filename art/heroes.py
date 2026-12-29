@@ -61,6 +61,15 @@ BODIES = {
                    "hip": (0.10, 0.05, 1.05), "knee": (0.115, 0.055, 0.63), "ankle": (0.170, 0.02, 0.17), "toe": (0.20, 0.23, 0.04)},
         "skirt": ((28, 62, 95, 130, 160, 200, 230, 265, 298, 332), 1.18, 0.78, 0.34, (0.17, 0.21, -0.06), (0.38, 0.22, -0.24)),
     },
+    # came in an A with the hands open and the palms to the front. The skirt is open in front below the middle of the thighs
+    "bellringer": {
+        "source": "bellringer_v1", "turn": 90, "grasp": True, "palms": 82, "curl": 1.2, "height": 1.80, "faces": 50000, "bright": 1.05, "sole": (-0.07, 0.16), "apart": ((1.20, 0.255), (0.80, 0.42)),
+        "joints": {"shoulder": (0.175, -0.02, 1.56), "elbow": (0.285, -0.02, 1.355), "wrist": (0.38, 0.0, 1.177), "knuckle": (0.433, 0.015, 1.06), "tip": (0.433, 0.02, 0.96),
+                   "hips": (0, 0.04, 1.10), "spine": (0, 0.04, 1.24), "head": (0, 0.05, 1.72), "crown": (0, 0.03, 2.0),
+                   "hip": (0.11, 0.03, 1.03), "knee": (0.12, -0.02, 0.56), "ankle": (0.165, -0.05, 0.13), "toe": (0.18, 0.13, 0.04)},
+        "skirt": ((28, 62, 95, 130, 160, 200, 230, 265, 298, 332), 1.18, 0.78, 0.33, (0.15, 0.18, -0.09), (0.31, 0.21, -0.23)),
+        "hair": ((0, -0.115, 1.76), (0, -0.148, 1.67), (0, -0.172, 1.59)),
+    },
 }
 
 
@@ -137,7 +146,7 @@ def clench(ob, wrist, knuckle, long, curl=1.0):
     ob.data.update()
 
 
-def pronate(ob, j, k, degrees):
+def pronate(ob, j, k, degrees, hanging=False):
     """Turns the palms from the front to the ground, as a forearm does it: nothing at the elbow and everything at the wrist."""
     p = points_of(ob)
     q = p * 1.0
@@ -147,6 +156,9 @@ def pronate(ob, j, k, degrees):
         own = p * np.array((sign, 1, 1)) - a
         along = own @ way / np.linalg.norm(b - a)
         arm = (own[:, 0] + a[0] > 0.30 * k) & (p[:, 2] > 1.18 * k)
+        if hanging:
+            # the cloth of the hips is close: only what is around the line of the forearm
+            arm = (np.linalg.norm(own - way * (own @ way)[:, None], axis=1) < 0.13 * k) & (along > -0.35) & (own[:, 0] + a[0] > 0.24 * k)
         angle = -np.radians(degrees) * motion_smooth(-0.35, 0.95, along) * arm
         c, s = np.cos(angle)[:, None], np.sin(angle)[:, None]
         turned = own * c + np.cross(way, own) * s + way * (own @ way)[:, None] * (1 - c)
@@ -445,6 +457,44 @@ def loosen(ob, hair):
     me.free()
 
 
+def veiled(ob, k):
+    """The veil is one solid piece with the neck and falls over the cape. Its back follows the head and then the bones of the hair, and the skin
+    that joins it to the cape stays hidden under the hem. Nothing else feels these bones."""
+    names = [g.name for g in ob.vertex_groups]
+    p = points_of(ob) / k
+    w = np.zeros((len(p), len(names)))
+    for v in ob.data.vertices:
+        for g in v.groups:
+            w[v.index, g.group] = g.weight
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    head, first, second, spine = (names.index(n) for n in ("head", "hair_0", "hair_1", "spine"))
+    w[:, [first, second]] = 0
+    total = w.sum(1)
+    w[total < 0.05, spine] = 1.0
+    w /= w.sum(1, keepdims=True)
+    # the skull and what is tied to it are stiff
+    top = motion_smooth(1.70, 1.76, z)[:, None]
+    skull = np.zeros_like(w)
+    skull[:, head] = 1.0
+    w = w * (1 - top) + skull * top
+    # how far behind a point has to be to belong to the veil: near the hem the cape is right under it
+    edge = np.interp(z, (1.60, 1.63, 1.66, 1.70, 1.76), (-0.112, -0.108, -0.085, -0.050, -0.040))
+    mine = motion_smooth(edge, edge - 0.016, y) * motion_smooth(0.150, 0.105, x) * (z > 1.570) * (z < 1.80)
+    root = motion_smooth(1.76, 1.68, z)
+    low = motion_smooth(1.69, 1.62, z)
+    cloth = np.zeros_like(w)
+    cloth[:, head], cloth[:, first], cloth[:, second] = 1 - root, root * (1 - low), root * low
+    w = w * (1 - mine[:, None]) + cloth * mine[:, None]
+    keep = np.sort(w, axis=1)[:, -4][:, None]
+    w = np.where((w >= keep) & (w > 0.004), w, 0)
+    w /= w.sum(1, keepdims=True)
+    for group in ob.vertex_groups:
+        group.remove(range(len(p)))
+        for i in np.nonzero(w[:, group.index])[0]:
+            group.add([int(i)], float(w[i, group.index]), "REPLACE")
+    print("INFO veil: %d points" % (mine > 0.5).sum())
+
+
 def motion_smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -455,16 +505,17 @@ def build(mm, name):
     k = data["height"] / 2.0
     mm.reset()
     kit = mm.forge()
-    body = kit["load"](data.get("source", name + "_v1"), data.get("turn", 180), data["height"], data["faces"], 2048, data["bright"], "spread" in data)
+    body = kit["load"](data.get("source", name + "_v1"), data.get("turn", 180), data["height"], data["faces"], 2048, data["bright"], "spread" in data or "grasp" in data)
     body.name = body.data.name = "Body"
     if "pale" in data:
         soften(body, data["pale"])
     j = {key: Vector(at) * k for key, at in data["joints"].items()}
     if "palms" in data:
-        pronate(body, j, k, data["palms"])
-    if "spread" in data:
+        pronate(body, j, k, data["palms"], "grasp" in data)
+    if "spread" in data or "grasp" in data:
         clench(body, j["wrist"], j["knuckle"], (j["tip"] - j["knuckle"]).length, data.get("curl", 1.0))
         j["tip"] = j["knuckle"].lerp(j["tip"], 0.45)
+    if "spread" in data:
         lower(body, j, k, data["spread"])
     bones = {"hips": (j["hips"], j["spine"]), "spine": (j["spine"], j["head"]), "head": (j["head"], j["crown"])}
     joints = {"hips": j["hips"], "spine": j["spine"], "head": j["head"]}
@@ -498,10 +549,12 @@ def build(mm, name):
     if name == "necromancer":
         stiff(body, k)
         ghostly(body, k)
+    if name == "bellringer":
+        veiled(body, k)
     if name == "reaper":
         loosen(body, hair)
         possessed(body, k)
-    if "spread" not in data and data.get("fists", True):
+    if "spread" not in data and "grasp" not in data and data.get("fists", True):
         fists(body, j["knuckle"], j["tip"], (1,) if data.get("open") else (1, -1))
     arm = mm.rig(body, joints=joints, cape={}, extra=extra)
     leg = (j["hip"] - j["knee"]).length + (j["knee"] - j["ankle"]).length
@@ -1293,6 +1346,83 @@ def necromancer(mm):
     return arm
 
 
+def bellringer(mm):
+    """Blind, and calm because she hears everything: the staff stands beside her, the free hand waits open, and the blows are the ones of somebody
+    that rings a heavy bell, with the weight of the hips behind the shaft."""
+    mover, arm, body = build(mm, "bellringer")
+    necromancer_staff, casting.STAFF = casting.STAFF, 1.16
+    casting.tuck(mover)
+    mover.handle = 0.30
+    act = monsters.act
+    ready = ((0.0, -0.010, 0.036), (0.014, 0.006), (0, 0, 8, 0, 0, 2), (4, 0, -10, 5), {"r": (0.135, 0.085, -6, 8), "l": (-0.125, -0.130, 22, 12)})
+    relaxed = ((0.016, -0.005, 0.022), (0.010, 0.004), (0, 2.0, 3, 0, -1, -2), (6, 0, -2, 9), {"r": (0.100, -0.02, -10, 4), "l": (-0.110, 0.040, 10, 4)})
+    upright = (-52, 0.32, 1.15, 0, 90, 0)
+    # the open hand feels the air ahead of her
+    waiting = {"arm_l": (16, 16, -14), "fore_l": (56, 0, -8), "hand_l": (-12, 0, 0)}
+    guard = {"blade_r": upright, **waiting}
+    loose = {"arm_r": (-2, -10, 6), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-2, 11, -6), "fore_l": (18, 0, 0), "hand_l": STILL}
+
+    def walking(t):
+        # the staff goes ahead with the left foot, as the stick of a blind woman, and stays on the ground while she passes it
+        s = motion.wave(t, 0.06)
+        return {"blade_r": (-58 - 4 * s, 0.33, 1.16 + 0.03 * s, 0, 86 - 7 * s, 0), "arm_l": (8 - 8 * s, 14, -10), "fore_l": (36, 0, -6), "hand_l": (-8, 0, 0)}
+
+    def running(t):
+        s = motion.wave(t, 0.1)
+        return {"blade_r": (-92 - 5 * s, 0.30, 0.94 + 0.02 * s, -6, 14 + 4 * s, 0), "arm_l": (-14 - 16 * s, 18, -4), "fore_l": (58, 0, 0), "hand_l": (-8, 0, 0)}
+    steps(mover, guard, loose, ready, relaxed, walking, running)
+    rest = motion.first(ready, guard, 2.0, 0.3)
+    plain = mover.settled(rest)
+    held = {bone: value for bone, value in plain.items() if bone[:3] in ("arm", "for", "han", "gri")}
+    back = reached(mover, (-2, 0, 0), blade_r=(-60, 0.25, 1.42, 0, 100, 0))
+    back = {**back, "arm_l": (0, 11, -6), "fore_l": (24, 0, 0), "hand_l": STILL}
+    ahead = {**reached(mover, (0, 0, 0), blade_r=(-52, 0.35, 1.18, -10, 80, 0)), "arm_l": (10, 14, -10), "fore_l": (44, 0, 0), "hand_l": STILL}
+    change(mover, "draw", 22, relaxed, ready, {0: {**loose, **FLAT}, 9: {**back, "head": STILL}, 15: {**ahead, "head": STILL}, 22: {**held, **FLAT}}, {"r": (1, 11), "l": (9, 20)})
+    change(mover, "sheathe", 26, ready, relaxed, {0: {**held, **FLAT}, 8: {**ahead, "head": STILL}, 15: {**back, "head": STILL}, 26: {**loose, **FLAT}}, {"l": (2, 13), "r": (12, 24)})
+    motion.brake(mover, "stop", *braked(mover, ready, plain))
+    motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
+    lively(mover, ready, relaxed, guard, walking, running, calm="idle", steady=0.4)
+    right, left = (0.135, 0.085, -6, 0, 8), (-0.125, -0.130, 22, 0, 12)
+
+    k = mover.size
+    takes = {file: library.fit(next(iter(library.read(file, BODIES["algoz"]["height"]).values())), mover) for file in ("bell", "reap")}
+    calm = library.fit(library.read("algoz", BODIES["algoz"]["height"])["standing_relax"], mover)
+    turn = lambda *angles: motion.rot(*angles).to_quaternion()
+    leaning = library.Stance(turn(0, 2.5, 8), turn(-1, 3.0, 2), turn(3, 0, -8), {}, Vector((0.022, -0.005, -0.040)) * k, {})
+    bpy.data.actions.remove(bpy.data.actions["idle"])
+    fight = casting.rest(mover, "idle", calm, 40, 520, {s: (x * k, y * k, way, out) for s, (x, y, way, out) in ready[4].items()}, leaning,
+                         (0.330, 0.300, 0.0), (0.285, 0.232, 1.145))
+    library.settle(mover, "draw", fight, 14)
+    library.settle(mover, "sheathe", fight, 0, 8)
+    library.settle(mover, "stop", fight, 11)
+
+    # The first toll: the bell comes around from her left with both hands on the shaft, the hips before it.
+    swing = library.mirrored(takes["reap"])
+    first = library.strike(mover, "attack_1", swing, [(0, 196), (6, 210), (9, 220), (12, 233), (15, 248), (18, 259), (24, 265), (38, 268)],
+                           [(0, 70, 30, 0, 0), (4, 48, 90, 0, 0.03), (7, 34, 128, 0, 0.05), (9, 28, 134, 0, 0.06), (11, 20, 112, 0, 0.09), (13, 8, 66, 0, 0.14), (14, 4, 34, 0, 0.18), (15, 0, 0, 0, 0.2), (16, 0, -36, 0, 0.18),
+                            (18, 4, -80, 0, 0.12), (21, 14, -112, 0, 0.05), (25, 26, -126, 0, 0), (30, 36, -120, 0, 0), (38, 44, -106, 0, 0)],
+                           fight, (247, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=27, settled=0.45, wide=1, steps={"r": (3, 12), "l": (15, 24)},
+                           coil=[(0, 0, 0), (5, 12, 12), (8, 14, 18), (10, -2, 16), (12, -16, 6), (14, -22, -8), (17, -18, -18), (22, -10, -18), (30, -6, -10), (38, -2, -4)],
+                           weight=[(0, 0.02, 0), (7, 0.08, -4), (11, 0.08, 2), (15, 0.15, 12), (20, 0.15, 14), (27, 0.10, 8), (38, 0.04, 0)], drop=0.10)
+    # The second comes back by the other side, from under and up, as the clapper that answers.
+    second = library.strike(mover, "attack_2", swing, [(0, 264), (6, 268), (9, 276), (12, 289), (15, 302), (18, 313), (24, 322), (38, 326)],
+                            [(0, 26, -124, 0, 0), (6, 4, -140, 0, 0.04), (9, -10, -132, 0, 0.07), (11, -14, -106, 0, 0.1), (13, -8, -62, 0, 0.14), (14, 0, -32, 0, 0.18), (15, 10, 0, 0, 0.2), (16, 22, 32, 0, 0.18), (18, 42, 72, 0, 0.12), (21, 62, 96, 0, 0.05), (26, 74, 90, 0, 0), (38, 80, 50, 0, 0)],
+                            fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=28, settled=0.5, begin=first, wide=-1, steps={"l": (3, 12), "r": (15, 24)},
+                            coil=[(0, 0, 0), (5, -8, -10), (8, -8, -16), (10, 6, -12), (12, 18, -2), (14, 22, 10), (17, 18, 20), (22, 12, 18), (30, 6, 10), (38, 0, 4)],
+                            weight=[(0, 0.13, 10), (7, 0.17, 12), (11, 0.14, 10), (15, 0.08, 4), (21, 0.04, -2), (28, 0.04, 0), (38, 0.02, 0)])
+    # The great toll: the staff goes over the head, waits there, and the whole body falls with the bell.
+    library.strike(mover, "attack_3", takes["bell"], [(0, 300), (5, 312), (10, 323), (15, 333), (18, 339), (20, 346), (22, 356), (24, 372), (27, 388), (33, 396), (40, 404), (50, 414)],
+                   [(0, 78, 40, 0, 0), (5, 86, 14, 0, 0), (10, 112, 0, 0, 0), (15, 134, 0, 0, 0), (17, 138, 0, 0, 0), (19, 112, 0, 0, 0.04), (20.2, 74, 0, 0, 0.12), (21.2, 36, 0, 0, 0.18), (22, 8, 0, 0, 0.2), (23.5, -10, 0, 0, 0.18), (26, -5, 0, 0, 0.16), (30, -8, 0, 0, 0.14), (50, 10, 0, 0, 0)],
+                   fight, (356, 0.0, 0.16), advance=(0.4, 20), begin=second, enter=5, leave=33, settled=0.6, steps={"r": (6, 21), "l": (24, 36)},
+                   coil=[(0, 0, 0), (8, -6, -10), (15, -10, -16), (18, 2, -10), (21, 10, 6), (26, 8, 8), (38, 2, 4), (50, 0, 0)],
+                   weight=[(0, 0.02, 0), (10, -0.02, -8), (17, -0.02, -10), (22, 0.12, 6), (27, 0.10, 2), (36, 0.06, 0), (50, 0.02, 0)])
+    motion.struck(mover, plain, right, left, act)
+    glide(mover, rest, right, left)
+    library.settle(mover, "dodge", fight, 21)
+    casting.STAFF = necromancer_staff
+    return arm
+
+
 def glide(mover, rest, right, left):
     """The spectral dodge: he folds, the cloth goes ahead of him and he stands again somewhere else."""
     lean = {"base": (0.0, 0.10, 0.30), "hips": (-24, 0, 0), "spine": (-30, 0, 8), "head": (34, 0, -6), "blade_r": (-84, 0.38, 0.98, -10, 14, 0), "arm_l": (-24, 20, 0), "fore_l": (14, 0, 0), "hand_l": STILL}
@@ -1491,4 +1621,4 @@ def drift(mover, rest, right, left):
     slide(mover, rest, right, left, low, up)
 
 
-ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper, "necromancer": necromancer, "algoz": algoz}
+ALL = {"fighter": fighter, "ninja": ninja, "reaper": reaper, "necromancer": necromancer, "bellringer": bellringer, "algoz": algoz}

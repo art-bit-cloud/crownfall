@@ -10,7 +10,8 @@
 [ext_resource type="Resource" path="res://data/gear/wings_fallen.tres" id="8"]
 [ext_resource type="Resource" path="res://data/gear/wings_bone.tres" id="9"]
 [ext_resource type="Resource" path="res://data/gear/wings_crystal.tres" id="10"]
+[ext_resource type="Resource" path="res://data/gear/bellstaff.tres" id="11"]
 
 [resource]
 script = ExtResource("1")
-gear = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+gear = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("11"), ExtResource("8"), ExtResource("9"), ExtResource("10")])

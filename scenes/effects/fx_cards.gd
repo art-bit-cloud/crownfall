@@ -16,6 +16,7 @@ const TINTS: Dictionary[StringName, Color] = {&"warrior": Color(0.78, 0.86, 0.98
 const LIGHTS: Dictionary[StringName, Color] = {
 	&"warrior": Color(1.0, 0.80, 0.62), &"fighter": Color(1.0, 0.78, 0.35), &"ninja": Color(0.9, 0.10, 0.16),
 	&"reaper": Color(0.55, 0.25, 1.0), &"necromancer": Color(0.25, 1.0, 0.55), &"algoz": Color(0.42, 0.46, 0.62),
+	&"bellringer": Color(1.0, 0.74, 0.34),
 }
 const LAMPS: Array[int] = [0, 1, 2, 3]
 

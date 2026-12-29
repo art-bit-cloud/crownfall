@@ -21,6 +21,7 @@ const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/reaper.tres"),
 	preload("res://data/classes/necromancer.tres"),
 	preload("res://data/classes/algoz.tres"),
+	preload("res://data/classes/bellringer.tres"),
 ]
 const GEAR: GearCatalog = preload("res://data/gear/catalog.tres")
 ## Asks for the equipment without the ones made for the class.
