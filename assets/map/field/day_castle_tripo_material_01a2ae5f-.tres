@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_mqm1b"]
+[ext_resource type="Texture2D" path="res://assets/models/castle_Color_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="2_75n0i"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="3_8c3k2"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="4_i113w"]
+[ext_resource type="Texture2D" path="res://assets/models/castle_NormalGL_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="5_3dvx1"]
+[ext_resource type="Texture2D" path="res://assets/models/castle_ORM_01a2ae5f-5fbf-7522-a6db-bc2291b5af8e.png" id="6_ngesa"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mqm1b")
+shader_parameter/field_at = null
+shader_parameter/height_map = ExtResource("3_8c3k2")
+shader_parameter/mask_map = ExtResource("4_i113w")
+shader_parameter/color_map = ExtResource("2_75n0i")
+shader_parameter/normal_map = ExtResource("5_3dvx1")
+shader_parameter/orm_map = ExtResource("6_ngesa")
+shader_parameter/tint = Vector3(1.05, 1, 0.94)
+shader_parameter/saturation = 0.7
+shader_parameter/moss = null
+shader_parameter/metal = null
+shader_parameter/stone_scale = 0.11

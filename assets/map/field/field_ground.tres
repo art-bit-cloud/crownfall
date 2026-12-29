@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_ground.gdshader" id="1_dibh6"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="2_fxdt0"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="3_uvwn5"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_a.png" id="4_tp2hf"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="5_f2f1p"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_a.png" id="6_lmbiv"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_b.png" id="7_0ksqx"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dibh6")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("2_fxdt0")
+shader_parameter/mask_map = ExtResource("3_uvwn5")
+shader_parameter/soil_a = ExtResource("6_lmbiv")
+shader_parameter/soil_b = ExtResource("7_0ksqx")
+shader_parameter/road_a = ExtResource("4_tp2hf")
+shader_parameter/road_b = ExtResource("5_f2f1p")
