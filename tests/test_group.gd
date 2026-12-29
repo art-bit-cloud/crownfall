@@ -395,3 +395,9 @@ func test_a_blow_much_bigger_swallows_the_small_hole() -> void:
 	scars.break_at(_arena.player.global_position, 3.4)
 	check(scars.open.size() == 2 and scars.open[0].closing > 0.0 and scars.open[1].radius == 3.4, "the small one leaves, the big one stays")
 	await _close()
+
+
+func test_the_list_of_the_trial_names_the_keys_of_both_classes() -> void:
+	for index: int in GroupTrial.HEROES:
+		var text: String = GroupTrial.use_of(Session.CLASSES[index])
+		check(not "%" in text and not "{" in text and not "?" in text, "every key has its name: " + text)
