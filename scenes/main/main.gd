@@ -1,10 +1,12 @@
 class_name Main
 extends Node3D
-## Joins the world, the camera and the screens. The main menu is the throne hall itself. A match starts in the square, and the portal
+## Joins the world, the camera and the screens. The main menu is the open field before the castle. A match starts in the square, and the portal
 ## there leads to the hunt in the kingdom; after a fall or after the king, the hero is back in the square.
 
-const MENU_PLACE: Vector3 = Vector3(-36.0, 0.1, 0.0)
-const MENU_FACING: Vector3 = Vector3.RIGHT
+## The hero of the title stands with his back to the castle.
+const MENU_FACING: Vector3 = Vector3.BACK
+const MENU_TURN: float = -0.22
+const FIELD: String = "res://scenes/areas/field.tscn"
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
@@ -20,6 +22,8 @@ var is_playing: bool = false
 ## Null until the first match.
 var square: Lobby
 var is_in_square: bool = false
+## Null until the first menu.
+var field: Field
 
 var _menu_view: Node3D
 var _near: StringName = &""
@@ -158,20 +162,40 @@ func _enter_menu() -> void:
 	arena.spawns_waves = false
 	hud.hide()
 	player.has_controls = false
-	player.respawn(MENU_PLACE)
+	_enter_field()
+	player.respawn(field.ground_point(0.0, 0.0))
 	player.set_armed(false)
-	player.visual.rotation.y = ViewMath.facing_yaw(MENU_FACING) - 0.25
-	_menu_view = _make_view(MENU_PLACE, MENU_FACING)
-	var lens: CameraAttributesPractical = CameraAttributesPractical.new()
-	lens.dof_blur_far_enabled = true
-	lens.dof_blur_far_distance = 7.0
-	lens.dof_blur_far_transition = 9.0
-	lens.dof_blur_amount = 0.07
-	(_menu_view.get_child(0) as Camera3D).attributes = lens
+	player.visual.rotation.y = ViewMath.facing_yaw(MENU_FACING) + MENU_TURN
+	_menu_view = _make_title_view()
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
 	screens.has_root = true
 	screens.open(main_menu)
+
+
+func _enter_field() -> void:
+	field = (load(FIELD) as PackedScene).instantiate()
+	$World.add_child(field)
+	field.settle()
+	arena.set_away(true)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = field.air()
+	field.wake(player)
+	music.set_ambience(&"amb_court")
+
+
+## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
+func _make_title_view() -> Node3D:
+	var view: Node3D = Node3D.new()
+	var eye: Camera3D = Camera3D.new()
+	eye.fov = 38.0
+	eye.far = 6000.0
+	var foot: Vector3 = field.ground_point(0.0, 0.0)
+	eye.position = foot + Vector3(-0.93, 1.80, 4.50)
+	eye.basis = Basis.looking_at(Vector3(0.0, -0.45, -4.45))
+	view.add_child(eye)
+	return view
 
 
 ## The hero stands on the right of the picture, with a lamp on him.
@@ -243,7 +267,7 @@ func _end_body_choice() -> void:
 ## Shows the sides and the back of the hero in the hall, or at the mirror.
 func _turn_hero(quarters: int) -> void:
 	var facing: Vector3 = square.spot_view(&"mirror") if _is_dressing else MENU_FACING
-	player.visual.rotation.y = ViewMath.facing_yaw(facing) - 0.25 + quarters * PI * 0.5
+	player.visual.rotation.y = ViewMath.facing_yaw(facing) + (-0.25 if _is_dressing else MENU_TURN) + quarters * PI * 0.5
 
 
 ## The same saved match, with another class.
@@ -264,6 +288,9 @@ func _begin() -> void:
 	screens.close_all()
 	await _fade(1.0)
 	_menu_view.queue_free()
+	field.sleep()
+	field.queue_free()
+	field = null
 	camera.current = true
 	arena.ends_in_square = true
 	_enter_square()

@@ -851,3 +851,14 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 - **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
 - **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
 - **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).
+
+## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
+
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+
+- **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
+- **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
+- **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
+- **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
+- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.

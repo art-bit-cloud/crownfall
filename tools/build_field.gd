@@ -1,0 +1,605 @@
+extends SceneTree
+## Builds the open field in front of the castle: ground, collision, images for the grass, rocks, pines, castle and light.
+## Order: art/sky/field_sky.py (Blender), then this. The grass itself is made by Field while the game runs.
+## Usage: godot --path . --windowed --position 6000,200 --resolution 320x180 -s res://tools/build_field.gd   (without --headless: there the groves would be saved empty)
+
+const OUT: String = "res://assets/map/field/"
+const MESHES: String = "res://assets/map/meshes/"
+const TEXTURES: String = "res://assets/textures/map/"
+const SHADERS: String = "res://scenes/areas/shaders/"
+const CAMERA_LAYER: int = 64
+## Half of the side of the ground that can be walked, metres between its samples, and how many squares each piece has.
+const HALF: int = 512
+const STEP: int = 2
+const COUNT: int = 513
+const CHUNK: int = 64
+## The hills beyond it.
+const FAR_STEP: int = 32
+const FAR_HALF: int = 4096
+## The road: from the hero of the title to the gate of the castle.
+const ROAD: Array[Vector2] = [Vector2(-10, 26), Vector2(-2, 9), Vector2(1, 0), Vector2(8, -22), Vector2(30, -58), Vector2(34, -98), Vector2(12, -140), Vector2(14, -186), Vector2(58, -226), Vector2(112, -240), Vector2(150, -266), Vector2(140, -298), Vector2(166, -322), Vector2(196, -344), Vector2(205, -374)]
+## Where the flowers of the title are: x, z and how wide.
+const TITLE_FLOWERS: Array[Vector3] = [Vector3(2.0, -0.3, 0.8), Vector3(1.5, 1.8, 0.6), Vector3(-1.75, -0.1, 0.55), Vector3(-1.3, -4.6, 0.9), Vector3(-0.7, -2.2, 0.6), Vector3(3.9, -3.2, 0.9)]
+const CASTLE: Vector2 = Vector2(212.0, -402.0)
+const CASTLE_HIGH: float = 22.0
+## The hero of the title looks over the valley.
+const START_HIGH: float = 5.0
+## Direction of the light, from the sun of the picture: degrees from north to the east, and above the horizon.
+const SUN_AROUND: float = 112.0
+const SUN_UP: float = 33.0
+## Where the sun is in the panorama, in turns.
+const SUN_IN_PICTURE: float = 0.896
+## The picture is turned a little more than its sun asks: it brings the lit clouds to the title.
+const SKY_EXTRA: float = 14.0
+
+var _rolls: FastNoiseLite = _noise(11, 0.0046, 2)
+var _bumps: FastNoiseLite = _noise(23, 0.035, 2)
+var _ridges: FastNoiseLite = _noise(37, 0.0011, 3)
+var _heights: PackedFloat32Array = []
+var _road_at: PackedVector2Array = []
+var _world: Node3D
+var _materials: Dictionary = {}
+var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+static func _noise(number: int, often: float, octaves: int) -> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = number
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = often
+	noise.fractal_octaves = octaves
+	return noise
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_chance.seed = 5
+	DirAccess.make_dir_recursive_absolute(OUT)
+	_world = Node3D.new()
+	_world.name = "Field"
+	_world.set_script(load("res://scenes/areas/field.gd"))
+	root.add_child(_world)
+	_draw_road()
+	_measure()
+	_paint_masks()
+	_ground()
+	_far_hills()
+	_castle()
+	_pines()
+	_rocks()
+	_mist()
+	_light()
+	_own(_world)
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(_world)
+	print("FIELD_DONE %d, %d nodes" % [ResourceSaver.save(packed, "res://scenes/areas/field.tscn"), _world.find_children("*", "", true, false).size()])
+	quit()
+
+
+func _own(node: Node) -> void:
+	for child: Node in node.get_children():
+		child.owner = _world
+		if child.scene_file_path == "":
+			_own(child)
+
+
+func _folder(title: String) -> Node3D:
+	var node: Node3D = Node3D.new()
+	node.name = title
+	_world.add_child(node)
+	return node
+
+
+func _draw_road() -> void:
+	for i: int in ROAD.size() - 1:
+		var before: Vector2 = ROAD[maxi(i - 1, 0)]
+		var after: Vector2 = ROAD[mini(i + 2, ROAD.size() - 1)]
+		var steps: int = ceili(ROAD[i].distance_to(ROAD[i + 1]) / 0.6)
+		for k: int in steps:
+			_road_at.append(ROAD[i].cubic_interpolate(ROAD[i + 1], before, after, float(k) / steps))
+
+
+## The lay of the land, without the road.
+func _raw(p: Vector2) -> float:
+	var from_start: float = p.length()
+	var high: float = _rolls.get_noise_2dv(p) * 9.0 + _bumps.get_noise_2dv(p) * 0.35
+	# low ground to the west, where the mist stays
+	high -= 9.0 * smoothstep(-20.0, -190.0, p.x) * smoothstep(40.0, -120.0, p.y)
+	high = lerpf(START_HIGH - 0.016 * from_start * smoothstep(4.0, 40.0, from_start), high, smoothstep(30.0, 260.0, from_start))
+	var from_castle: float = p.distance_to(CASTLE)
+	var hill: float = 1.0 - smoothstep(34.0, 175.0, from_castle)
+	high = lerpf(high, CASTLE_HIGH, hill)
+	# mountains around everything, higher to the north
+	var away: float = from_start
+	if away > 480.0:
+		var ridge: float = pow(1.0 - absf(_ridges.get_noise_2dv(p)), 1.8)
+		var north: float = 0.6 + 0.4 * smoothstep(0.35, -0.65, p.y / away)
+		high += smoothstep(900.0, 3000.0, away) * (30.0 + 235.0 * ridge) * north
+		high += smoothstep(480.0, 1000.0, away) * (_rolls.get_noise_2dv(p * 0.5 + Vector2(900, 0)) * 34.0 + 8.0)
+	return high
+
+
+func _measure() -> void:
+	_heights.resize(COUNT * COUNT)
+	for z: int in COUNT:
+		for x: int in COUNT:
+			_heights[z * COUNT + x] = _raw(Vector2(x * STEP - HALF, z * STEP - HALF))
+	# the road is level from side to side, and a little lower than the field
+	var share: PackedFloat32Array = []
+	share.resize(COUNT * COUNT)
+	var flat: PackedFloat32Array = _heights.duplicate()
+	for p: Vector2 in _road_at:
+		var middle: float = _raw(p) - 0.10
+		for z: int in range(floori((p.y - 7.0 + HALF) / STEP), ceili((p.y + 7.0 + HALF) / STEP) + 1):
+			for x: int in range(floori((p.x - 7.0 + HALF) / STEP), ceili((p.x + 7.0 + HALF) / STEP) + 1):
+				var near: float = 1.0 - smoothstep(2.2, 7.0, p.distance_to(Vector2(x * STEP - HALF, z * STEP - HALF)))
+				if near > share[z * COUNT + x]:
+					share[z * COUNT + x] = near
+					flat[z * COUNT + x] = middle
+	for i: int in _heights.size():
+		_heights[i] = lerpf(_heights[i], flat[i], share[i])
+	var image: Image = Image.create_from_data(COUNT, COUNT, false, Image.FORMAT_RF, _heights.to_byte_array())
+	ResourceSaver.save(ImageTexture.create_from_image(image), OUT + "height.res", ResourceSaver.FLAG_COMPRESS)
+
+
+func _high(p: Vector2) -> float:
+	var x: float = clampf((p.x + HALF) / STEP, 0.0, COUNT - 1.001)
+	var z: float = clampf((p.y + HALF) / STEP, 0.0, COUNT - 1.001)
+	var i: int = int(z) * COUNT + int(x)
+	return lerpf(lerpf(_heights[i], _heights[i + 1], fposmod(x, 1.0)), lerpf(_heights[i + COUNT], _heights[i + COUNT + 1], fposmod(x, 1.0)), fposmod(z, 1.0))
+
+
+func _slope(p: Vector2, reach: float = 2.0) -> Vector3:
+	return Vector3(_high(p - Vector2(reach, 0)) - _high(p + Vector2(reach, 0)), reach * 2.0, _high(p - Vector2(0, reach)) - _high(p + Vector2(0, reach))).normalized()
+
+
+## One dot for each metre. r: worn by feet, g: beside the road, b: how tall the grass is, a: flowers.
+func _paint_masks() -> void:
+	var size: int = HALF * 2
+	var near: PackedFloat32Array = []
+	near.resize(size * size)
+	near.fill(99.0)
+	for p: Vector2 in _road_at:
+		for z: int in range(maxi(floori(p.y + HALF) - 9, 0), mini(floori(p.y + HALF) + 10, size)):
+			for x: int in range(maxi(floori(p.x + HALF) - 9, 0), mini(floori(p.x + HALF) + 10, size)):
+				near[z * size + x] = minf(near[z * size + x], p.distance_to(Vector2(x - HALF + 0.5, z - HALF + 0.5)))
+	var tall: FastNoiseLite = _noise(51, 0.03, 3)
+	var bloom: FastNoiseLite = _noise(77, 0.055, 2)
+	var data: PackedByteArray = []
+	data.resize(size * size * 4)
+	for z: int in size:
+		for x: int in size:
+			var p: Vector2 = Vector2(x - HALF + 0.5, z - HALF + 0.5)
+			var i: int = z * size + x
+			# near the start it is only a trail in the grass
+			var trail: float = smoothstep(14.0, 62.0, p.length())
+			var worn: float = (1.0 - smoothstep(0.7, 2.4, near[i])) * lerpf(0.34, 1.0, trail)
+			# the ground where the hero stands, and the yard of the castle
+			worn = maxf(worn, (1.0 - smoothstep(0.5, 2.5, (Vector2(p.x * 0.75, p.y) + Vector2(0.05, 0.1)).length() * 1.85)) * 0.95)
+			worn = maxf(worn, (1.0 - smoothstep(30.0, 50.0, p.distance_to(CASTLE))) * 0.7)
+			var beside: float = 1.0 - smoothstep(1.5, 7.0, near[i])
+			var high: float = 0.62 + tall.get_noise_2dv(p) * 0.75
+			high *= 1.0 - 0.72 * (1.0 - smoothstep(1.6, 4.6, near[i])) * lerpf(0.45, 1.0, trail)
+			# around the hero of the title: tall, but not in front of him
+			high = lerpf(0.88, high, smoothstep(9.0, 26.0, p.length()))
+			high *= smoothstep(0.8, 3.4, Vector2(p.x, p.y if p.y < 0.0 else p.y * 0.45).length())
+			var flowers: float = smoothstep(0.24, 0.55, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75
+			flowers *= smoothstep(7.0, 14.0, p.length())
+			for spot: Vector3 in TITLE_FLOWERS:
+				flowers = maxf(flowers, 1.0 - smoothstep(spot.z * 0.4, spot.z, p.distance_to(Vector2(spot.x, spot.y))))
+			data[i * 4] = int(clampf(worn, 0.0, 1.0) * 255.0)
+			data[i * 4 + 1] = int(clampf(beside, 0.0, 1.0) * 255.0)
+			data[i * 4 + 2] = int(clampf(high, 0.0, 1.0) * 255.0)
+			data[i * 4 + 3] = int(clampf(flowers, 0.0, 1.0) * 255.0)
+	var image: Image = Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, data)
+	ResourceSaver.save(ImageTexture.create_from_image(image), OUT + "mask.res", ResourceSaver.FLAG_COMPRESS)
+
+
+func _shader(title: String, file: String, values: Dictionary, pictures: Dictionary) -> ShaderMaterial:
+	if _materials.has(title):
+		return _materials[title]
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(SHADERS + file + ".gdshader")
+	material.set_shader_parameter(&"height_map", load(OUT + "height.res"))
+	material.set_shader_parameter(&"mask_map", load(OUT + "mask.res"))
+	for key: String in values:
+		material.set_shader_parameter(key, values[key])
+	for key: String in pictures:
+		material.set_shader_parameter(key, pictures[key] if pictures[key] is Texture2D else load(pictures[key]))
+	ResourceSaver.save(material, OUT + title + ".tres")
+	material.take_over_path(OUT + title + ".tres")
+	_materials[title] = material
+	return material
+
+
+func _ground_material() -> ShaderMaterial:
+	return _shader("field_ground", "field_ground", {}, {
+		"soil_a": TEXTURES + "forest_leaves_03_a.png", "soil_b": TEXTURES + "forest_leaves_03_b.png",
+		"road_a": TEXTURES + "brown_mud_02_a.png", "road_b": TEXTURES + "brown_mud_02_b.png"})
+
+
+func _ground() -> void:
+	var folder: Node3D = _folder("Ground")
+	var chunks: int = (COUNT - 1) / CHUNK
+	for cz: int in chunks:
+		for cx: int in chunks:
+			var tool: SurfaceTool = SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for z: int in CHUNK + 1:
+				for x: int in CHUNK + 1:
+					var ix: int = cx * CHUNK + x
+					var iz: int = cz * CHUNK + z
+					var p: Vector2 = Vector2(ix * STEP - HALF, iz * STEP - HALF)
+					tool.set_normal(_slope(p))
+					# the rim goes down, to close the gap to the big squares of the hills
+					var rim: bool = ix == 0 or iz == 0 or ix == COUNT - 1 or iz == COUNT - 1
+					tool.add_vertex(Vector3(p.x, _heights[iz * COUNT + ix] - (5.0 if rim else 0.0), p.y))
+			_weave(tool, CHUNK + 1, func(_x: int, _z: int) -> bool: return true)
+			tool.set_material(_ground_material())
+			_stand(folder, _saved(tool.commit(), "ground_%d_%d" % [cx, cz]), "Chunk_%d_%d" % [cx, cz])
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Floor"
+	body.collision_layer = 1 | CAMERA_LAYER
+	body.collision_mask = 0
+	var shape: HeightMapShape3D = HeightMapShape3D.new()
+	shape.map_width = COUNT
+	shape.map_depth = COUNT
+	var flat: PackedFloat32Array = _heights.duplicate()
+	for i: int in flat.size():
+		flat[i] /= STEP
+	shape.map_data = flat
+	ResourceSaver.save(shape, OUT + "floor.res", ResourceSaver.FLAG_COMPRESS)
+	var solid: CollisionShape3D = CollisionShape3D.new()
+	solid.shape = load(OUT + "floor.res")
+	solid.scale = Vector3.ONE * STEP
+	body.add_child(solid)
+	_world.add_child(body)
+
+
+func _weave(tool: SurfaceTool, side: int, wants: Callable) -> void:
+	for z: int in side - 1:
+		for x: int in side - 1:
+			if not wants.call(x, z):
+				continue
+			var i: int = z * side + x
+			for corner: int in [i, i + 1, i + side, i + 1, i + side + 1, i + side]:
+				tool.add_index(corner)
+
+
+func _far_hills() -> void:
+	var side: int = FAR_HALF * 2 / FAR_STEP + 1
+	var high: Callable = func(p: Vector2) -> float:
+		return _high(p) if maxf(absf(p.x), absf(p.y)) < HALF else _raw(p)
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: int in side:
+		for x: int in side:
+			var p: Vector2 = Vector2(x * FAR_STEP - FAR_HALF, z * FAR_STEP - FAR_HALF)
+			var reach: float = FAR_STEP * 0.5
+			tool.set_normal(Vector3(high.call(p - Vector2(reach, 0)) - high.call(p + Vector2(reach, 0)), reach * 2.0, high.call(p - Vector2(0, reach)) - high.call(p + Vector2(0, reach))).normalized())
+			tool.add_vertex(Vector3(p.x, high.call(p), p.y))
+	var hole: Rect2i = Rect2i((FAR_HALF - HALF) / FAR_STEP, (FAR_HALF - HALF) / FAR_STEP, HALF * 2 / FAR_STEP, HALF * 2 / FAR_STEP)
+	_weave(tool, side, func(x: int, z: int) -> bool: return not hole.has_point(Vector2i(x, z)))
+	tool.set_material(_ground_material())
+	_stand(_world, _saved(tool.commit(), "far"), "FarHills").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _saved(mesh: Mesh, title: String) -> Mesh:
+	ResourceSaver.save(mesh, OUT + title + ".res", ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(OUT + title + ".res")
+	return mesh
+
+
+func _stand(parent: Node, mesh: Mesh, title: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.name = title
+	node.mesh = mesh
+	parent.add_child(node)
+	return node
+
+
+## The daylight version of the material of a piece of the kingdom, with the same images.
+func _by_day(old: Material, values: Dictionary) -> Material:
+	var night: ShaderMaterial = old as ShaderMaterial
+	if night == null:
+		return old
+	var title: String = "day_" + night.resource_path.get_file().get_basename().left(40)
+	if night.shader.resource_path.ends_with("leaf.gdshader"):
+		return _shader(title, "field_leaf", values, {"color_map": night.get_shader_parameter(&"color_map")})
+	if night.shader.resource_path.ends_with("stone.gdshader") or night.shader.resource_path.contains("bark"):
+		return night
+	var pictures: Dictionary = {}
+	for key: String in ["color_map", "normal_map", "orm_map", "stone_a", "stone_b"]:
+		if night.get_shader_parameter(key) != null:
+			pictures[key] = night.get_shader_parameter(key)
+	return _shader(title, "field_thing", values, pictures)
+
+
+## The castle of the title: a grey keep with one tall square tower, turrets at the corners and a broken wall around the yard.
+func _castle() -> void:
+	var folder: Node3D = _folder("Castle")
+	folder.position = Vector3(CASTLE.x, CASTLE_HIGH, CASTLE.y)
+	# the gate looks to where the road comes from
+	folder.rotation_degrees.y = -14.0
+	folder.scale = Vector3.ONE * 0.68
+	var stone: SurfaceTool = SurfaceTool.new()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dark: SurfaceTool = SurfaceTool.new()
+	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# hall
+	_tower(stone, Vector3(0, -3, -6), Vector3(30, 18, 15), 1.3, false)
+	for x: float in [-11.5, -7.0, -2.5, 2.5, 7.0, 11.5]:
+		_block(stone, Vector3(x + 2.25, -3, 1.9), Vector3(1.0, 14.0, 1.6), 0.55)
+		_window(dark, Vector3(x, 4.2, 1.56), 1.35, 6.2)
+	# the tall tower, and a lesser one
+	_tower(stone, Vector3(-3.5, -3, -8), Vector3(9.5, 37, 9.5), 1.5, true)
+	for x: float in [-5.4, -1.6]:
+		_window(dark, Vector3(x, 22.5, -3.2), 1.3, 7.2)
+	_window(dark, Vector3(-3.5, 15.6, -3.2), 1.0, 3.2)
+	_tower(stone, Vector3(8.5, -3, -9), Vector3(6.6, 26, 6.6), 1.2, true)
+	_window(dark, Vector3(8.5, 16.0, -5.65), 1.1, 4.6)
+	for at: Vector3 in [Vector3(-15.5, -3, 1), Vector3(15.5, -3, 1), Vector3(-15.5, -3, -13), Vector3(15.5, -3, -13)]:
+		_tower(stone, at, Vector3(4.6, _chance.randf_range(21.0, 23.5), 4.6), 1.0, true)
+		_window(dark, at + Vector3(0, 13.5, 2.35), 0.7, 3.2)
+	# the wall of the yard, with pieces that fell
+	var corners: Array[Vector3] = [Vector3(-28, 0, 24), Vector3(-5, 0, 28), Vector3(5, 0, 28), Vector3(28, 0, 24), Vector3(31, 0, -20), Vector3(-31, 0, -20), Vector3(-28, 0, 24)]
+	for i: int in corners.size() - 1:
+		if i == 1:
+			continue
+		var from: Vector3 = corners[i]
+		var way: Vector3 = corners[i + 1] - from
+		var parts: int = ceili(way.length() / 3.6)
+		for k: int in parts:
+			var fallen: float = clampf(sin(k * 0.9 + i * 2.0) * 3.4 - 1.4, 0.0, 6.0) + _chance.randf() * 0.5
+			var at: Vector3 = from + way * (k + 0.5) / parts
+			_block(stone, at + Vector3.DOWN * 5, Vector3(way.length() / parts, 12.0 - fallen, 1.8), 1.0, atan2(-way.z, way.x))
+			if fallen < 1.0:
+				_block(stone, at + Vector3.UP * (7.0 - fallen), Vector3(1.7, 1.2, 1.8), 1.0, atan2(-way.z, way.x))
+	for i: int in corners.size() - 1:
+		_tower(stone, corners[i] + Vector3.DOWN * 5, Vector3(5.2, 16.0 if i in [1, 2] else 13.5, 5.2), 1.0, i in [1, 2])
+	# over the gate
+	_block(stone, Vector3(0, 6.0, 28), Vector3(6, 4.0, 2.4), 1.0)
+	_window(dark, Vector3(-3.5, 31.2, -3.2), 0.6, 1.2)
+	stone.generate_normals()
+	stone.generate_tangents()
+	dark.generate_normals()
+	stone.set_material(_shader("field_castle", "field_thing", {"tint": Vector3(0.50, 0.485, 0.46), "saturation": 0.6, "stone_scale": 0.16, "moss": 0.35}, {
+		"stone_a": TEXTURES + "rock_wall_08_a.png", "stone_b": TEXTURES + "rock_wall_08_b.png"}))
+	var mesh: ArrayMesh = stone.commit()
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Walls"
+	body.collision_layer = 1 | CAMERA_LAYER
+	body.collision_mask = 0
+	var solid: CollisionShape3D = CollisionShape3D.new()
+	solid.shape = mesh.create_trimesh_shape()
+	body.add_child(solid)
+	folder.add_child(body)
+	var hollow: StandardMaterial3D = StandardMaterial3D.new()
+	hollow.albedo_color = Color(0.018, 0.020, 0.026)
+	hollow.roughness = 1.0
+	hollow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dark.set_material(hollow)
+	dark.commit(mesh)
+	_stand(folder, _saved(mesh, "castle_of_title"), "Keep")
+	var pole: MeshInstance3D = _stand(folder, CylinderMesh.new(), "Pole")
+	(pole.mesh as CylinderMesh).height = 9.0
+	(pole.mesh as CylinderMesh).top_radius = 0.08
+	(pole.mesh as CylinderMesh).bottom_radius = 0.16
+	pole.position = Vector3(-3.5, 38.5, -8)
+
+
+## A block of worked stone standing on a place. above: share of its width at the top.
+func _block(tool: SurfaceTool, at: Vector3, size: Vector3, above: float, turn: float = 0.0) -> void:
+	var points: Array[Vector3] = []
+	for k: int in 8:
+		var share: float = above if k >= 4 else 1.0
+		var x: float = (-0.5 if k % 4 in [0, 3] else 0.5) * size.x * share
+		var z: float = (-0.5 if k % 4 < 2 else 0.5) * size.z * share
+		points.append(at + Vector3(x, size.y if k >= 4 else 0.0, z).rotated(Vector3.UP, turn))
+	for side: Array in [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]:
+		for c: int in [0, 2, 1, 0, 3, 2]:
+			tool.set_smooth_group(-1)
+			tool.set_uv(Vector2([0, 1, 1, 0][c], [1, 1, 0, 0][c]))
+			tool.add_vertex(points[side[c]])
+
+
+## Four walls with a cornice, teeth on the top, some of them broken, and points at the corners.
+func _tower(tool: SurfaceTool, at: Vector3, size: Vector3, tooth: float, points: bool) -> void:
+	_block(tool, at, size, 0.985)
+	_block(tool, at, Vector3(size.x + 1.0, 4.6, size.z + 1.0), 0.93)
+	var top: Vector3 = at + Vector3.UP * size.y
+	_block(tool, top + Vector3.DOWN * 0.5, Vector3(size.x + 0.7, 0.7, size.z + 0.7), 1.0)
+	if points:
+		_block(tool, at + Vector3.UP * size.y * 0.62, Vector3(size.x + 0.4, 0.45, size.z + 0.4), 1.0)
+	for turn: int in 4:
+		var long: float = size.x if turn % 2 == 0 else size.z
+		var deep: float = size.z if turn % 2 == 0 else size.x
+		var many: int = maxi(roundi(long / (tooth * 2.0)), 2)
+		for i: int in many:
+			var high: float = tooth * 1.25 * (_chance.randf_range(0.15, 0.6) if _chance.randf() < 0.22 else 1.0)
+			var place: Vector3 = Vector3((i + 0.5) / many * long - long * 0.5, 0.2, deep * 0.5 + 0.05).rotated(Vector3.UP, turn * PI * 0.5)
+			_block(tool, top + place, Vector3(tooth, high, 0.6), 1.0, turn * PI * 0.5)
+	if points:
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var foot: Vector3 = top + Vector3(corner.x * size.x * 0.5, -1.6, corner.y * size.z * 0.5)
+			var wide: float = size.x * 0.19
+			_block(tool, foot, Vector3(wide, size.x * 0.42 + 1.6, wide), 1.0)
+			_block(tool, foot + Vector3.UP * (size.x * 0.42 + 1.6), Vector3(wide * 1.25, size.x * 0.42, wide * 1.25), 0.05)
+
+
+## A dark opening with a pointed top, in front of a wall that looks to the south.
+func _window(tool: SurfaceTool, at: Vector3, wide: float, high: float) -> void:
+	var rim: Array[Vector3] = [Vector3(-wide * 0.5, 0, 0), Vector3(wide * 0.5, 0, 0), Vector3(wide * 0.5, high - wide, 0), Vector3(wide * 0.3, high - wide * 0.4, 0), Vector3(0, high, 0), Vector3(-wide * 0.3, high - wide * 0.4, 0), Vector3(-wide * 0.5, high - wide, 0)]
+	for i: int in range(1, rim.size() - 1):
+		for corner: Vector3 in [rim[0], rim[i], rim[i + 1]]:
+			tool.add_vertex(at + corner)
+
+
+## Groves of pines on the sides of the valley, never on the road nor between the lens of the title and the castle.
+func _pines() -> void:
+	var groves: Array[Array] = [[Vector2(-105, -215), 22.0, 16], [Vector2(-175, -190), 36.0, 30], [Vector2(-40, -232), 34.0, 34], [Vector2(-160, -255), 60.0, 70], [Vector2(-88, -330), 60.0, 80], [Vector2(40, -330), 34.0, 34], [Vector2(96, -390), 40.0, 44], [Vector2(-250, -180), 70.0, 90], [Vector2(330, -330), 50.0, 60], [Vector2(300, -200), 46.0, 50], [Vector2(180, -160), 26.0, 18], [Vector2(-190, -40), 50.0, 50], [Vector2(-120, 110), 60.0, 70], [Vector2(90, 120), 50.0, 50], [Vector2(230, 20), 60.0, 60], [Vector2(20, -450), 70.0, 90], [Vector2(-300, -400), 90.0, 130], [Vector2(400, -100), 70.0, 90], [Vector2(-380, 40), 80.0, 100], [Vector2(150, -400), 20.0, 14], [Vector2(262, -372), 16.0, 12]]
+	var kinds: Array[String] = ["conifer_a", "conifer_b", "conifer_c"]
+	var folder: Node3D = _folder("Pines")
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Trunks"
+	body.collision_mask = 0
+	folder.add_child(body)
+	for g: int in groves.size():
+		var spots: Array[Array] = [[], [], []]
+		for i: int in groves[g][2]:
+			var p: Vector2 = groves[g][0] + Vector2.from_angle(_chance.randf() * TAU) * sqrt(_chance.randf()) * float(groves[g][1])
+			var from_road: float = INF
+			for k: int in range(0, _road_at.size(), 6):
+				from_road = minf(from_road, _road_at[k].distance_to(p))
+			if from_road < 9.0 or p.distance_to(CASTLE) < 50.0:
+				continue
+			var size: float = _chance.randf_range(0.45, 0.95)
+			spots[_chance.randi() % 3].append(Transform3D(Basis(Vector3.UP, _chance.randf() * TAU).scaled(Vector3(size, size * _chance.randf_range(0.9, 1.2), size)), Vector3(p.x, _high(p) - 0.15, p.y)))
+			var trunk: CollisionShape3D = CollisionShape3D.new()
+			var pole: CylinderShape3D = CylinderShape3D.new()
+			pole.radius = 0.28 * size
+			pole.height = 5.0
+			trunk.shape = pole
+			trunk.position = Vector3(p.x, _high(p) + 2.0, p.y)
+			body.add_child(trunk)
+		for k: int in 3:
+			if spots[k].is_empty():
+				continue
+			var mesh: Mesh = load(MESHES + kinds[k] + ".res").duplicate()
+			for s: int in mesh.get_surface_count():
+				mesh.surface_set_material(s, _by_day(mesh.surface_get_material(s), {"tint": Vector3(0.80, 0.92, 0.72), "wind": 0.10}))
+			_saved(mesh, "day_" + kinds[k])
+			var many: MultiMesh = MultiMesh.new()
+			many.transform_format = MultiMesh.TRANSFORM_3D
+			many.mesh = load(OUT + "day_" + kinds[k] + ".res")
+			many.instance_count = spots[k].size()
+			for i: int in spots[k].size():
+				many.set_instance_transform(i, spots[k][i])
+			var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			node.name = "Grove_%d_%s" % [g, kinds[k].right(1)]
+			node.multimesh = many
+			folder.add_child(node)
+
+
+## The two rocks of the title, and others over the field.
+func _rocks() -> void:
+	var folder: Node3D = _folder("Rocks")
+	var kinds: Array[String] = ["rock_moss_set_01_a", "rock_moss_set_01_b", "rock_moss_set_01_c", "rock_moss_set_01_d", "rock_moss_set_02_a", "rock_moss_set_02_b", "rock_moss_set_02_c", "rock_moss_set_02_d"]
+	for kind: String in kinds:
+		print("ROCK ", kind, " ", (load(MESHES + kind + ".res") as Mesh).get_aabb().size)
+	_rock(folder, "rock_moss_set_01_a", Vector2(-2.45, -2.3), 1.25, 25.0)
+	_rock(folder, "rock_moss_set_01_c", Vector2(-1.35, -2.5), 0.56, 80.0)
+	for i: int in 170:
+		var p: Vector2 = Vector2(_chance.randf_range(-330, 400), _chance.randf_range(-470, 120))
+		if p.length() < 14.0 or p.distance_to(CASTLE) < 55.0 or _near_road(p) < 4.0:
+			continue
+		_rock(folder, kinds[_chance.randi() % kinds.size()], p, _chance.randf_range(0.7, 2.8), _chance.randf() * 360.0)
+
+
+func _near_road(p: Vector2) -> float:
+	var best: float = INF
+	for k: int in range(0, _road_at.size(), 4):
+		best = minf(best, _road_at[k].distance_to(p))
+	return best
+
+
+## size: metres of its longest side.
+func _rock(folder: Node3D, kind: String, p: Vector2, size: float, turn: float) -> void:
+	var mesh: Mesh = load(MESHES + kind + ".res")
+	var box: AABB = mesh.get_aabb()
+	var node: MeshInstance3D = _stand(folder, mesh, "Rock_%d" % folder.get_child_count())
+	var share: float = size / maxf(box.size.x, box.size.z)
+	node.basis = Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * share)
+	node.position = Vector3(p.x, _high(p) - box.position.y * share - box.size.y * share * 0.12, p.y)
+	node.set_surface_override_material(0, _by_day(mesh.surface_get_material(0), {"tint": Vector3(2.5, 2.45, 2.35), "saturation": 0.35, "moss": 0.25}))
+	if size > 1.2:
+		var body: StaticBody3D = StaticBody3D.new()
+		body.collision_layer = 1 | CAMERA_LAYER
+		body.collision_mask = 0
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = mesh.create_convex_shape(true, true)
+		shape.scale = Vector3.ONE * share
+		body.add_child(shape)
+		body.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), node.position)
+		folder.add_child(body)
+
+
+## Sheets of mist in the low ground and in front of the mountains: x, height over the ground, z, width, height, how thick.
+func _mist() -> void:
+	var folder: Node3D = _folder("Mist")
+	for data: Array in [[-120, 6, -300, 300, 26, 0.85], [-230, 6, -380, 380, 32, 0.93], [-40, 5, -430, 320, 26, 0.78], [90, 5, -470, 300, 26, 0.70], [-300, 8, -520, 460, 44, 0.95], [-60, 9, -640, 560, 50, 0.93], [260, 10, -680, 560, 50, 0.78], [-420, 12, -840, 760, 80, 0.93], [100, 14, -950, 900, 90, 0.85], [520, 12, -820, 700, 70, 0.70]]:
+		var sheet: QuadMesh = QuadMesh.new()
+		sheet.material = _shader("field_mist_%d" % roundi(data[5] * 100), "field_mist", {"thick": data[5]}, {})
+		var node: MeshInstance3D = _stand(folder, sheet, "Sheet%d" % folder.get_child_count())
+		var p: Vector2 = Vector2(data[0], data[2])
+		node.position = Vector3(p.x, (_high(p) if absf(p.y) < HALF else _raw(p)) + data[1], p.y)
+		node.scale = Vector3(data[3], data[4], 1.0)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 400.0
+
+
+func _light() -> void:
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.name = "Sun"
+	var around: float = deg_to_rad(SUN_AROUND)
+	var up: float = deg_to_rad(SUN_UP)
+	var to_sun: Vector3 = Vector3(sin(around) * cos(up), sin(up), -cos(around) * cos(up))
+	sun.basis = Basis.looking_at(-to_sun)
+	sun.light_color = Color(1.0, 0.86, 0.66)
+	sun.light_energy = 3.7
+	sun.light_angular_distance = 0.6
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 170.0
+	sun.directional_shadow_split_1 = 0.05
+	sun.directional_shadow_split_2 = 0.16
+	sun.directional_shadow_split_3 = 0.42
+	sun.directional_shadow_blend_splits = true
+	_world.add_child(sun)
+
+	var painting: ShaderMaterial = ShaderMaterial.new()
+	painting.shader = load(SHADERS + "field_sky.gdshader")
+	painting.set_shader_parameter(&"panorama", load(OUT + "field_sky.png"))
+	painting.set_shader_parameter(&"turn", SUN_IN_PICTURE - (SUN_AROUND - SKY_EXTRA) / 360.0)
+	var sky: Sky = Sky.new()
+	sky.sky_material = painting
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	var air: Environment = Environment.new()
+	air.background_mode = Environment.BG_SKY
+	air.sky = sky
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	air.ambient_light_energy = 0.85
+	air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	air.tonemap_exposure = 1.05
+	air.tonemap_white = 5.0
+	air.ssao_enabled = true
+	air.ssao_radius = 0.9
+	air.ssao_intensity = 1.6
+	air.glow_enabled = true
+	air.glow_intensity = 0.35
+	air.glow_hdr_threshold = 1.3
+	# the blue of the distance, and mist that stays in the low places
+	air.fog_enabled = true
+	air.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	air.fog_light_color = Color(0.50, 0.60, 0.74)
+	air.fog_light_energy = 0.98
+	air.fog_sun_scatter = 0.10
+	air.fog_density = 0.00085
+	air.fog_aerial_perspective = 0.35
+	air.fog_sky_affect = 0.0
+	air.fog_height = 1.0
+	air.fog_height_density = 0.045
+	air.adjustment_enabled = true
+	air.adjustment_contrast = 1.06
+	air.adjustment_saturation = 1.10
+	ResourceSaver.save(air, OUT + "field_air.tres")
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.name = "WorldEnvironment"
+	world.environment = load(OUT + "field_air.tres")
+	_world.add_child(world)

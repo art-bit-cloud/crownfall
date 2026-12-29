@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_mist.gdshader" id="1_1drvj"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="2_trkxg"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="3_4reci"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_1drvj")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("2_trkxg")
+shader_parameter/mask_map = ExtResource("3_4reci")
+shader_parameter/color = Color(0.66, 0.74, 0.83, 1)
+shader_parameter/thick = 0.7

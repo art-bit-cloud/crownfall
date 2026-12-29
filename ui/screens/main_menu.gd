@@ -1,6 +1,6 @@
 class_name MainMenu
 extends GameScreen
-## The first screen, over the throne hall. Continue only works with a valid save.
+## The first screen, over the open field. Continue only works with a valid save.
 
 signal continued
 signal new_game
@@ -21,7 +21,10 @@ var _body: MenuOption
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_shade_left())
+	var shade: TextureRect = _shade_left(0.5)
+	# thin enough to see the valley behind the letters
+	shade.modulate.a = 0.88
+	add_child(shade)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	box.offset_left = 116
