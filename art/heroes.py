@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+import casting
 import library
 import monsters
 import motion
@@ -907,10 +908,11 @@ def glove(mm):
 def necromancer(mm):
     """The look leads the spell: head high, the chest still, the staff beside him and the left hand free."""
     mover, arm, body = build(mm, "necromancer")
+    casting.tuck(mover)
     act = monsters.act
     ready = ((0.0, -0.010, 0.040), (0.016, 0.006), (0, 0, 6, 1, 0, 4), (1, 0, -10, 5), {"r": (0.165, 0.095, -4, 12), "l": (-0.150, -0.150, 26, 18)})
     relaxed = ((0.020, -0.005, 0.026), (0.010, 0.004), (0, 2.0, 4, 1, -1, -2), (1, 0, -2, 12), {"r": (0.120, -0.02, -14, 6), "l": (-0.130, 0.045, 12, 6)})
-    upright = (-66, 0.46, 1.10, 0, 90, 0)
+    upright = (-50, 0.42, 1.32, 0, 90, 0)
     waiting = {"arm_l": (14, 20, -16), "fore_l": (62, 0, -10), "hand_l": (-14, 0, 0)}
     guard = {"blade_r": upright, **waiting}
     loose = {"arm_r": (-3, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-3, 14, -8), "fore_l": (18, 0, 0), "hand_l": STILL}
@@ -918,7 +920,7 @@ def necromancer(mm):
     def walking(t):
         # the staff goes ahead with the left foot and stays on the ground while he passes it
         s = motion.wave(t, 0.06)
-        return {"blade_r": (-60 - 4 * s, 0.46, 1.13 + 0.03 * s, 0, 86 - 7 * s, 0), "arm_l": (10 - 7 * s, 20, -14), "fore_l": (52, 0, -10), "hand_l": (-10, 0, 0)}
+        return {"blade_r": (-60 - 4 * s, 0.44, 1.34 + 0.03 * s, 0, 86 - 7 * s, 0), "arm_l": (10 - 7 * s, 20, -14), "fore_l": (52, 0, -10), "hand_l": (-10, 0, 0)}
 
     def running(t):
         s = motion.wave(t, 0.1)
@@ -942,12 +944,26 @@ def necromancer(mm):
         """The left foot goes ahead with the hand and comes back."""
         return {"l": [(0, *left, 0), (a, *left, 0), (b, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0.05), (c, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0), (end, *left, 0.04)],
                 "r": [(0, *right, 0), (b, 0.165, 0.095, -14, -10, 14, 0), (c, 0.165, 0.095, -14, -6, 14, 0), (end, *right, 0)]}
-    # The left wrist rises, the palm opens and the crystal answers.
-    sent = {"base": (-0.01, 0.10, 0.07), "hips": (-3, 0, -20), "spine": (-5, 0, -22), "head": (3, 0, 36), "blade_r": (-58, 0.50, 1.20, 6, 62, 0), "arm_l": aimed(30, 84, -30), "fore_l": (10, 0, 0), "hand_l": (58, 0, 0)}
-    act(mover, "attack_1", {
-        0: rest,
-        7: {"base": (0.01, -0.04, 0.05), "hips": (1, 0, 8), "spine": (3, 0, 14), "head": (-1, 0, -20), "blade_r": (-72, 0.46, 1.18, -4, 100, 0), "arm_l": (52, 18, -20), "fore_l": (112, 0, 0), "hand_l": (-34, 0, 0)},
-        12: sent, 17: {**sent, "arm_l": aimed(30, 80, -30), "fore_l": (16, 0, 0)}, 32: rest}, stepped(3, 11, 19, 32), advance=None)
+    # He rests on the staff, that stands on the ground beside him.
+    k = mover.size
+    takes = {("pitch" if "pitch" in name else "casts" if name.startswith("A person") else name): library.fit(take, mover)
+             for file in ("algoz", "casts") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
+    turn = lambda *angles: motion.rot(*angles).to_quaternion()
+    leaning = library.Stance(turn(0, 2.5, 8), turn(-3, 3.0, 2), turn(-1, 0, -8), {}, Vector((0.022, -0.005, -0.048)) * k, {})
+    bpy.data.actions.remove(bpy.data.actions["idle"])
+    fight = casting.rest(mover, "idle", takes["standing_relax"], 40, 520, {s: (x * k, y * k, way, out) for s, (x, y, way, out) in ready[4].items()}, leaning,
+                         (0.420, 0.43, 0.0), (0.355, 0.345, 1.31))
+    library.settle(mover, "draw", fight, 14)
+    library.settle(mover, "sheathe", fight, 0, 8)
+    library.settle(mover, "stop", fight, 11)
+    # The staff is a rod: the hips go first, the chest after them, the hand over the shoulder, and the point throws the orb.
+    r, l = [tuple(v * k if i < 2 else v for i, v in enumerate(foot)) for foot in (right, left)]
+    casting.throw(mover, "attack_1", takes["pitch"], [(0, 84), (4, 90), (7, 96), (10, 101), (13, 107), (15, 111), (17, 115), (20, 120), (25, 126), (42, 150)],
+[(0, 88, 0), (4, 128, 22), (8, 146, 6), (11, 146, 0), (13, 130, 0), (14, 98, 0), (15, 58, 2), (16, 26, 5), (17, 6, 9), (19, -11, 16), (22, -13, 20), (27, 4, 20), (42, 60, 0)], fight, {
+                      "l": [(0, *l, 0), (3, *l, 0), (11, l[0], 0.300, 4, 0, 12, 0.05), (13, l[0], 0.310, 4, 0, 12, 0), (27, l[0], 0.310, 4, 0, 12, 0), (40, *l, 0.03), (42, *l, 0)],
+                      "r": [(0, *r, 0), (10, *r, 0), (17, r[0], r[1], 4, -30, 8, 0), (27, r[0], r[1], 4, -24, 8, 0), (38, *r, 0), (42, *r, 0)]},
+                  hips=(0.45, 0.45), chest=(0.50, 0.30), travel=[(0, 0.0, -0.01, 0.03), (6, 0.03, -0.09, 0.07), (11, 0.02, 0.02, 0.08), (15, -0.01, 0.13, 0.12), (20, -0.02, 0.17, 0.15), (27, -0.01, 0.14, 0.11), (34, 0.0, 0.05, 0.02), (42, 0.0, 0.0, 0.03)],
+                  bow=[(0, 0), (12, 0), (16, -12), (21, -26), (28, -20), (42, 0)], enter=6, leave=24, gaze=0.85, free=0.55)
     # The fingers close far away and bring a soul to the chest.
     far = {"base": (-0.01, 0.09, 0.07), "hips": (-3, 0, -18), "spine": (-7, 0, -20), "head": (5, 0, 34), "blade_r": (-64, 0.46, 1.12, 0, 82, 0), "arm_l": aimed(20, 88, -40), "fore_l": (6, 0, 0), "hand_l": (-20, 0, 0)}
     kept = {"base": (0.02, -0.05, 0.05), "hips": (2, 0, 12), "spine": (4, 0, 20), "head": (0, 0, -26), "blade_r": (-70, 0.44, 1.12, -4, 94, 0), "arm_l": (24, 12, -34), "fore_l": (118, 0, 0), "hand_l": (30, 0, 0)}

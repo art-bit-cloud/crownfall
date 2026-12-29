@@ -27,3 +27,4 @@ weapon_word = "STAFF"
 drop_path = "res://scenes/gear/staff.tscn"
 trail_color = Color(0.20, 1, 0.45, 1)
 marks = PackedInt32Array(4, 2, 5)
+is_heavy = true
