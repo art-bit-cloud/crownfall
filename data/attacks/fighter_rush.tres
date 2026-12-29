@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buffs/guard.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_3"
+startup_ticks = 34
+active_ticks = 3
+recovery_ticks = 20
+chain_from = 8
+contact = 0.596
+damage = 2.0
+radius = 2.6
+arc_deg = 200.0
+knockback = 7.0
+hit_stop = 6
+cooldown_ticks = 660
+trail = 6
+is_quiet = true
+aim_range = 9.0
+travel = 7.5
+travel_from = 6
+stand_off = -1.0
+is_safe = true
+launch = 4.2
+lift = 3.0
+poise = 50.0
+breach = 2
+gives = ExtResource("2")
+rite = "res://scenes/player/fighter/shoulder_rush.gd"
+rite_from = 5

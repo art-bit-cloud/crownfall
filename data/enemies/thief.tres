@@ -3,9 +3,15 @@
 [ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
-[ext_resource type="Resource" path="res://data/attacks/thief_swing.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/thief_chop.tres" id="40"]
+[ext_resource type="Resource" path="res://data/attacks/thief_sweep.tres" id="41"]
+[ext_resource type="Resource" path="res://data/attacks/thief_thrust.tres" id="42"]
+[ext_resource type="Resource" path="res://data/attacks/thief_spin.tres" id="43"]
+[ext_resource type="Resource" path="res://data/attacks/thief_leap.tres" id="44"]
 
 [ext_resource type="Resource" path="res://data/impact/thief.tres" id="77"]
+
+[ext_resource type="Resource" path="res://data/tempers/skeleton.tres" id="78"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +19,8 @@ max_health = 460
 speed = 4.0
 preferred_range = 3.4
 xp = 10
-attacks = Array[ExtResource("2")]([ExtResource("4")])
+attacks = Array[ExtResource("2")]([ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44")])
+varies = true
 drops = ExtResource("3")
 impact = ExtResource("77")
+temper = ExtResource("78")

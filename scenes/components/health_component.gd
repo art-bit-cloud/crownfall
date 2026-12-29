@@ -4,9 +4,15 @@ extends Node
 signal changed(health: int, max_health: int)
 ## Emitted exactly once until revive(). Loot depends on that.
 signal died
+## The blow would have killed, and something did not let it.
+signal held
 
 var max_health: int = 1
 var health: int = 1
+## Takes the damage before the body and returns what is left. See StatusComponent.
+var guard: Callable
+## The damage never leaves less than this. Zero lets it kill.
+var least: int = 0
 
 
 func setup(new_max: int) -> void:
@@ -28,10 +34,17 @@ func set_max(new_max: int) -> void:
 func damage(amount: int) -> void:
 	if is_dead():
 		return
-	health = maxi(health - amount, 0)
+	if guard.is_valid():
+		amount = guard.call(amount)
+		if amount <= 0:
+			return
+	var is_held: bool = least > 0 and health - amount < least
+	health = maxi(health - amount, mini(least, health))
 	changed.emit(health, max_health)
 	if health == 0:
 		died.emit()
+	elif is_held:
+		held.emit()
 
 
 func heal(amount: int) -> void:

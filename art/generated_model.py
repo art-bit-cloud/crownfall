@@ -132,6 +132,10 @@ def weigh(p, joints, tabard=None):
     # trunk
     trunk = 1 - arm_only
     head = smooth(j["neck"][2] - 0.02, j["neck"][2] + 0.03, z) * ((side < j["neck"][0]) | (z > j.get("horns", j["neck"] + 0.16)[2])) * (y > j.get("nape", (0, -9, 0))[1]) * trunk
+    if "beard" in j:
+        # hangs from the chin, in front of the chest: (half of the width, how far ahead, lowest point)
+        chin = ((side < j["beard"][0]) & (y > j["beard"][1]) & (z > j["beard"][2])) * trunk
+        head = np.maximum(head, chin)
     trunk = trunk - head
     legs = (1 - smooth(j["hip"][2] - 0.14, j["hip"][2] + 0.04, z)) * trunk
     trunk = trunk - legs
@@ -168,7 +172,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
     hinge: the forearm follows the turn of the arm and then only straightens, so that the elbow is not twisted."""
     p = coords(ob)
     w = weigh(p, joints, tabard)
-    j = {k: Vector(v) for k, v in joints.items()}
+    j = {k: Vector(v) for k, v in joints.items() if k != "gap"}
     out = np.zeros_like(p)
     placed = {}
 

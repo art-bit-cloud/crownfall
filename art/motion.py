@@ -119,7 +119,10 @@ class Mover:
         way.normalize()
         # lying down, the front of the knee looks at the ground
         tilt = math.asin(min(max((hips @ Vector((0, 1, 0))).z, -1.0), 1.0))
-        front = rot(math.degrees(tilt), 0, -knee_out if side == "r" else knee_out) @ Vector((0, 1, 0))
+        if isinstance(knee_out, Vector):
+            front = knee_out
+        else:
+            front = rot(math.degrees(tilt), 0, -knee_out if side == "r" else knee_out) @ Vector((0, 1, 0))
         front = (front - way * front.dot(way)).normalized()
         along = (a * a - b * b + far * far) / (2 * far)
         knee = hip + way * along + front * math.sqrt(max(a * a - along * along, 0.0))

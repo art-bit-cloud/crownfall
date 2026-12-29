@@ -5,6 +5,8 @@ extends Node3D
 enum State { RISE, HUNT, STRIKE, RUSH, END }
 
 const BODY: PackedScene = preload("res://assets/models/skeleton.glb")
+## Blows of the thief that count at the same share of the clip.
+const BLOWS: Array[StringName] = [&"attack_chop", &"attack_sweep", &"attack_thrust"]
 const BLAST: AttackData = preload("res://data/attacks/necro_blast.tres")
 const RISE_TICKS: int = 34
 const LIFE_TICKS: int = 720
@@ -149,7 +151,7 @@ func _hunt(delta: float) -> void:
 			_turn(_goal.global_position - global_position, delta)
 			if _pause == 0:
 				_go(State.STRIKE)
-				_visual.play(StringName("attack_%d_%d" % [randi() % Enemy.BLOWS, _way]), STRIKE_TICKS, 0.1, 1.0, CONTACT, CONTACT_TICK - 1)
+				_visual.play(StringName("%s_%d" % [BLOWS.pick_random(), _way]), STRIKE_TICKS, 0.1, 1.0, CONTACT, CONTACT_TICK - 1)
 				_effects.play_at(&"enemy_swing", global_position, 0.85)
 			else:
 				_visual.play(StringName("idle_%d" % _way), 0, 0.15)

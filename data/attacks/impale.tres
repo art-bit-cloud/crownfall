@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/attacks/impale_throw.tres" id="2"]
 
+[ext_resource type="Resource" path="res://data/buffs/guard.tres" id="guard"]
+
 [resource]
 script = ExtResource("1")
 animation = &"skill_3_heavy"
@@ -38,3 +40,5 @@ follow_ticks = 14
 step_back = 1.5
 back_from = 36
 back_until = 49
+breach = 1
+gives = ExtResource("guard")

@@ -9,6 +9,9 @@ const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
 
+## Where the ground stays broken.
+var scars: GroundScars = GroundScars.new()
+
 var _slowed: bool = false
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
@@ -21,6 +24,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(_vfx)
 	add_child(_cards)
+	scars.effects = self
+	add_child(scars)
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -32,8 +37,8 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 	_sounds.play(sound, softer_db)
 
 
-func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
-	_sounds.play_at(sound, where, pitch, from)
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
+	_sounds.play_at(sound, where, pitch, from, louder_db)
 
 
 func set_heartbeat(on: bool) -> void:
@@ -43,6 +48,10 @@ func set_heartbeat(on: bool) -> void:
 ## The sheets of the class that the player took.
 func prepare(hero: StringName) -> void:
 	_cards.prepare(hero)
+
+
+func invite(heroes: Array[StringName]) -> void:
+	_cards.invite(heroes)
 
 
 ## One picture of the class. See FxCards.
@@ -56,6 +65,11 @@ func end_card(which: FxCards.Card) -> void:
 
 func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
 	_cards.glow(hero, where, energy, seconds)
+
+
+## A short light without shadow, in any color.
+func lamp(where: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	_cards.lamp(where, color, energy, reach, seconds)
 
 
 ## Stars that turn around the head of whoever is dizzy.
@@ -214,8 +228,8 @@ func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void
 
 
 ## Runes under whoever arrives.
-func arrival(where: Vector3, radius: float) -> void:
-	_vfx.circle(where, radius, Vfx.SPIRIT, 1.1)
+func arrival(where: Vector3, radius: float, color: Color = Vfx.SPIRIT) -> void:
+	_vfx.circle(where, radius, color, 1.1)
 
 
 ## Follows the enemy. The caller frees it if the attack is interrupted.
@@ -396,6 +410,74 @@ func dust(where: Vector3, direction: Vector3, amount: int) -> void:
 func hit_burst(where: Vector3, direction: Vector3, critical: bool, armored: bool = false) -> void:
 	_burst(where, direction, 16 if critical else 8, Color(1.0, 0.95, 0.75), 7.0, 45.0)
 	_vfx.hit(where, critical, armored)
+
+
+## Rotten liquid thrown from the mouth to the ground ahead, for as long as the blow counts, and the stain that it leaves.
+func spew(enemy: Enemy, reach: float, ticks: int) -> void:
+	const FALL: float = 9.0
+	const FLIGHT: float = 0.42
+	var jet: CPUParticles3D = CPUParticles3D.new()
+	var drop: CapsuleMesh = CapsuleMesh.new()
+	drop.radius = 0.024
+	drop.height = 0.30
+	drop.radial_segments = 6
+	drop.rings = 2
+	var skin: StandardMaterial3D = StandardMaterial3D.new()
+	skin.albedo_color = Color(0.36, 0.34, 0.09)
+	skin.roughness = 0.25
+	skin.emission_enabled = true
+	skin.emission = Color(0.12, 0.13, 0.02)
+	drop.material = skin
+	jet.mesh = drop
+	jet.amount = Settings.amount(700)
+	jet.lifetime = FLIGHT
+	jet.local_coords = false
+	jet.direction = Vector3(0.0, 0.12, -1.0)
+	jet.particle_flag_align_y = true
+	jet.spread = 4.0
+	jet.initial_velocity_min = reach * 0.66 / FLIGHT
+	jet.initial_velocity_max = reach * 0.84 / FLIGHT
+	jet.gravity = Vector3.DOWN * FALL
+	jet.scale_amount_min = 0.4
+	jet.scale_amount_max = 1.3
+	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(jet)
+	var stain: MeshInstance3D = MeshInstance3D.new()
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = reach * 0.26
+	disc.bottom_radius = disc.top_radius
+	disc.height = 0.012
+	var wet: StandardMaterial3D = skin.duplicate()
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.albedo_color = Color(0.10, 0.12, 0.03, 0.8)
+	wet.roughness = 0.7
+	wet.metallic_specular = 0.15
+	wet.emission_enabled = false
+	disc.material = wet
+	stain.mesh = disc
+	stain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stain)
+	stain.global_position = ground(enemy.global_position + enemy.get_facing() * reach * 0.62) + Vector3.UP * 0.02
+	stain.scale = Vector3(0.2, 1.0, 0.2)
+	var spread: Tween = stain.create_tween()
+	spread.tween_property(stain, "scale", Vector3(0.8, 1.0, 1.15), ticks / 60.0 + 0.2).set_ease(Tween.EASE_OUT)
+	spread.tween_interval(1.2)
+	spread.tween_property(wet, "albedo_color:a", 0.0, 0.8)
+	spread.tween_callback(stain.queue_free)
+	var follow: Tween = jet.create_tween()
+	follow.tween_method(_at_mouth.bind(jet, enemy), 0.0, 1.0, ticks / 60.0)
+	follow.tween_callback(jet.set.bind(&"emitting", false))
+	follow.tween_interval(FLIGHT + 0.1)
+	follow.tween_callback(jet.queue_free)
+
+
+func _at_mouth(_share: float, jet: CPUParticles3D, enemy: Variant) -> void:
+	if not is_instance_valid(enemy) or (enemy as Enemy).state != Enemy.State.ATTACK:
+		jet.emitting = false
+		return
+	var facing: Vector3 = (enemy as Enemy).get_facing()
+	jet.global_position = (enemy as Enemy).visual.bone_point(&"head") + facing * 0.14 + Vector3.UP * 0.02
+	jet.global_basis = Basis.looking_at(facing)
 
 
 func coin_burst(where: Vector3, color: Color, amount: int) -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Temper" format=3]
+
+[ext_resource type="Script" path="res://scripts/temper.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reaction_ticks = 16
+hurry = 1.45
+guard_ticks = 0
+punish_chance = 0.9
+prowl = 0.3
