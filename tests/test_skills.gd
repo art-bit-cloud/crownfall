@@ -118,9 +118,15 @@ func test_nothing_stops_the_last_ability() -> void:
 	await _close()
 
 
-func test_the_keys_2_3_and_4_are_the_abilities() -> void:
-	for pair: Array in [[KEY_1, &"spin"], [KEY_2, &"skill_2"], [KEY_3, &"skill_3"], [KEY_4, &"skill_4"]]:
+func test_q_e_f_and_r_are_the_abilities_and_1_is_the_potion() -> void:
+	for pair: Array in [[KEY_Q, &"spin"], [KEY_E, &"skill_2"], [KEY_F, &"skill_3"], [KEY_R, &"skill_4"], [KEY_1, &"potion"]]:
 		var event: InputEventKey = InputEventKey.new()
 		event.physical_keycode = pair[0]
 		event.pressed = true
 		check(InputMap.event_is_action(event, pair[1]), "key of %s" % pair[1])
+
+
+func test_the_list_of_keys_follows_the_controls() -> void:
+	var text: String = Settings.with_prompts(tr(&"HINT_KEYS"))
+	check("Q, E, F e R" in text and "1: poção" in text and "WASD" in text, "got %s" % text)
+	check(not "{" in text, "every action has its key, got %s" % text)

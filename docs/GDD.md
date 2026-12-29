@@ -101,17 +101,17 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | X |
-| Redemoinho (habilidade 1) | 1 ou botão direito | RT |
-| Habilidade 2 | 2 | RB |
-| Habilidade 3 | 3 | LT |
-| Habilidade 4 (a mais forte) | 4 | Y |
+| Redemoinho (habilidade 1) | Q ou botão direito | RT |
+| Habilidade 2 | E | RB |
+| Habilidade 3 | F | LT |
+| Habilidade 4 (a mais forte) | R | Y |
 | Esquivar | Espaço | B |
-| Poção | R | LB |
+| Poção | 1 | LB |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir | E | A |
-| Equipar o item do cartão | F | Direcional para cima |
+| Interagir | G | A |
+| Equipar o item do cartão | V | Direcional para cima |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
@@ -129,7 +129,7 @@ Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, 
 | Giro | 8 | 4 | 14 | - | 2,0x | Círculo de 3,5 m, recarga 4 s |
 | Investida | 6 | 12 | 10 | - | 2,5x | Corredor 6 x 2 m, recarga 7 s |
 
-**Quatro habilidades por classe, teclas 1 a 4 (pedido do usuário em 26/12/2026).** A 4 é a mais forte. O Guerreiro é o primeiro; as outras classes ainda têm só a 1.
+**Quatro habilidades por classe, teclas Q, E, F e R (pedido do usuário em 29/12/2026, como no LoL; o W continua andando).** Os números ficam para itens de uso: hoje só a poção, no 1. A do R é a mais forte. O Guerreiro é o primeiro; as outras classes ainda têm só a 1.
 
 | Guerreiro | Preparo | Volta | Dano | Recarga | O que faz |
 |---|---:|---:|---:|---:|---|
@@ -614,7 +614,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Modelos próprios** (o resto), feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. 
 - **Armadura visível (pedido do usuário em 25/12/2026):** a armadura troca o formato do corpo, não só a cor. Cada conjunto é um corpo inteiro gerado no Tripo, posto no esqueleto do herói por `armor_set` em `art/make_models.py` e cortado em cinco partes (`Helm`, `Chest`, `Arms`, `Belt`, `Legs`), que podem ser misturadas com as de outro conjunto. O herói foi cortado do mesmo jeito. `CharacterVisual.dress` veste. Primeiro conjunto: **dragão de lava**, por enquanto na armadura lendária, sem capa. Os conjuntos seguem o estilo das referências do usuário com desenho próprio; as capturas não são enviadas ao Tripo.
 - **Cavaleiro da águia (pedido do usuário em 26/12/2026):** o Guerreiro ganhou o corpo do desenho que o usuário enviou (elmo com asas, cachecol vinho, águia no ombro esquerdo, sino, coroa partida, saia rasgada). `hero()` ainda lê as juntas do primeiro corpo, porque os movimentos e os conjuntos foram feitos nelas, e veste o corpo novo com `suited`. A capa saiu; a saia tem oito correntes de ossos que seguem as pernas (`eagle_cloth`). O corpo antigo está na etiqueta `antes-cavaleiro-aguia`.
-- **HUD (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla 1 também solta a habilidade. "Bando" virou "Onda" nos textos.
+- **HUD (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla Q também solta a habilidade. "Bando" virou "Onda" nos textos.
 - **Portão (pedido do usuário em 26/12/2026):** os muros do corredor entram nas torres, e pedras cortadas cobrem a borda da abertura (`lining` em `art/map/pieces.py`). A câmera bate na pedra de verdade do portão.
 - **Cotovelos (pedido do usuário em 26/12/2026):** Ninja, Ceifador e Necromante procuram o lugar do cotovelo que uma pessoa conseguiria (`Mover.comfort`), e as duas primeiras classes correm com os braços indo com as pernas (`motion.paced`). O cabelo da Ninja é uma corda com peso que desliza sobre o corpo (`HairChain`).
 - **Quem modela (regra do usuário em 25/12/2026):** enquanto houver créditos no Tripo, toda a modelagem é feita lá. O Blender separa, limpa, ajusta ao esqueleto e anima. Peça ruim se gera de novo.

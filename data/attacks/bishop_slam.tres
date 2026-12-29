@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = &"slam"
+part = 1
+animation = &"slam"
+startup_ticks = 78
+active_ticks = 5
+recovery_ticks = 112
+damage = 190.0
+radius = 2.5
+arc_deg = 360.0
+knockback = 8.0
+max_range = 5.0
+aim_share = 0.6
+heavy = true
+cooldown_ticks = 260
+cost = 2
