@@ -63,7 +63,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 |---|---|---|---|
 | Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
-| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: as duas lâminas acima da cabeça e a queda em X, 12/4/18 (1,8) | Jogável |
+| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Dança das Lâminas (7 s), Véu da Noite (25 s), Meia-Lua (9 s) e Cortina da Noite (60 s); ver abaixo | Jogável |
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
 | Necromante | Orbe 15/4/23 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
@@ -76,7 +76,21 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 
 **Ceifador e Ninja (pedido do usuário em 28/12/2026):** o Ceifador tem corpo novo (`art/tripo/reaper_v2.glb`) e uma foice só, maior que ele (`art/greatscythe.py`), segura com as duas mãos e com o fio para a frente. Os golpes das duas classes usam o movimento inteiro do Tripo (quadril, tronco, passos e mãos) por `strike()` em `art/library.py`; receita em `docs/BIBLIOTECA_TRIPO.md`. O primeiro golpe refeito assim (a colheita) foi aprovado pelo usuário.
 
+**Habilidades da Ninja (pedido do usuário em 28 e 29/12/2026):**
+- **Passiva:** golpe nas costas dá 30% a mais (`back_mult`).
+- **Dança das Lâminas:** o corpo se teleporta a até 5 inimigos, corta cada um, volta ao ponto de partida e o corte final joga todos para longe.
+- **Véu da Noite:** 10 s sem ser vista por inimigo ou chefe; eles procuram no último lugar em que a viram. O golpe que sai do véu dá o triplo e acaba com ele.
+- **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
+- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem entra nela ganha Força e Pressa (combate em grupo), e de novo quando acabam; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s.
+
 **Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+**Lutador, suporte agressivo:** ele ajuda o grupo batendo. O chão que ele quebra fica no mapa por até dois minutos (`GroundScars`; no máximo 8 buracos, e um golpe bem maior engole o buraco pequeno).
+
+- **Abalo:** fecha a Brecha. O chão fica em brasa por 8 s, e cada aliado que pisa nele recebe Força uma vez.
+- **Pedrada:** arranca um pedaço do chão e joga até 13 m. Quem é atingido fica com Brecha. Tirada de terreno já quebrado, a pedra é 35% maior e mais forte.
+- **Investida:** corre 7,5 m de ombro levando os leves junto e termina num impacto que fecha a Brecha e dá Escudo ao grupo. Recarga de 11 s.
+- **Grito de Guerra:** quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
@@ -149,7 +163,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - **Pausa de impacto:** 2 ticks nos golpes 1 e 2; 4 no golpe 3, nas habilidades e no crítico. Uma vez por ataque, com contador próprio.
 - **Câmera lenta:** só na morte do chefe (0,5 s). É o único uso de `Engine.time_scale`.
 - **Dano recebido:** o jogador fica invencível por 20 ticks. Só golpe pesado derruba.
-- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento.
+- **Poção:** infinita, cura 50%, recarga de 20 s, não trava o movimento. O herói leva um frasco à boca e joga o vidro fora; é só a pose, a vida vem na hora do botão, e golpe ou esquiva a interrompe.
 
 ### Mira assistida
 
@@ -837,3 +851,14 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 - **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
 - **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
 - **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).
+
+## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
+
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+
+- **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
+- **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
+- **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
+- **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
+- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.

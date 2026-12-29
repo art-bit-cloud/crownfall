@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = &"pray"
+part = 1
+animation = &"pray"
+startup_ticks = 70
+active_ticks = 330
+recovery_ticks = 60
+damage = 0.0
+radius = 1.0
+arc_deg = 360.0
+max_range = 30.0
+aim_share = 0.3
+cooldown_ticks = 1800
+cost = 2

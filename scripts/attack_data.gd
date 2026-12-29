@@ -31,6 +31,11 @@ enum BreachUse { NONE, OPENS, CLOSES }
 @export var hit_stop: int = 2
 @export var cooldown_ticks: int = 0
 @export var trail: Trail = Trail.SLASH
+## Radius of the ground that stays broken where the blow falls. Zero leaves it whole.
+@export var scar: float = 0.0
+## How long that ground stays hot, and what each ally who steps on it gets.
+@export var scar_ticks: int = 0
+@export var scar_gives: BuffData
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.
@@ -82,12 +87,14 @@ enum BreachUse { NONE, OPENS, CLOSES }
 @export var is_starless: bool = false
 ## Centre of the blow, in metres ahead of the player.
 @export var ahead: float = 0.0
-## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
+## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target; below zero he goes the whole way.
 @export var travel: float = 0.0
 @export var travel_from: int = 0
 @export var stand_off: float = 1.6
 ## Nothing hurts the player until the blow is done, and he cannot roll out of it.
 @export var is_safe: bool = false
+## Without the mark of the class on the ground.
+@export var is_quiet: bool = false
 ## Most bodies that it may hit. Zero has no limit.
 @export var most_targets: int = 0
 ## The steel goes through and lifts whoever is light enough: this clip takes the place of the other one, with its own recovery.
@@ -112,6 +119,8 @@ enum BreachUse { NONE, OPENS, CLOSES }
 ## Whoever is held flies in an arc until the second blow: metres ahead and height of the top. Zero stays on the blade.
 @export var toss_reach: float = 0.0
 @export var toss_height: float = 0.0
+## What the same key does while the first part of the ability allows it.
+@export var second: AttackData
 ## Ticks that he takes to get there, when he stays unseen for longer than the way. Zero takes the whole time.
 @export var enters_in: int = 0
 @export_subgroup("")

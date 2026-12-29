@@ -38,6 +38,7 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
 ## Drawing and sheathing the sword, and the tick when it changes place.
@@ -90,6 +91,19 @@ const PITCH_LIMIT: float = 0.13
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
+var veil_ticks: int = 0
+var last_seen: Vector3 = Vector3.ZERO
+## In the smoke of the Ninja, while the buffs of the group are not in the game.
+## How much harder the blow that leaves the veil is, and which one it is.
+var _ambush: float = 1.0
+var _ambush_blow: AttackData
+## The ability that has its second part open, and the cooldown that waits for it.
+var second_rite: Node
+## What the camera still has to walk after the hero appeared in another place.
+var camera_slip: Vector3 = Vector3.ZERO
+var _second_of: int = -1
+var _second_wait: int = 0
 var _own_scripts: Dictionary[String, GDScript] = {}
 ## Main sets it every tick.
 var view_yaw: float = 0.0
@@ -111,6 +125,8 @@ var is_armed: bool = true
 var input: HeroInput = HeroInput.new()
 ## Off in the menus: the hero only breathes.
 var has_controls: bool = true
+## What holds the feet: 1 is free, 0 is stuck. A dodge always gets out.
+var mire: float = 1.0
 
 ## What the abilities do for the group.
 var _team: Teamwork
@@ -134,6 +150,7 @@ var _already_hit: Array[Hurtbox] = []
 var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
+var _mire_ticks: int = 0
 var _was_running: bool = false
 var _is_shouldered: bool = true
 var _guard_ticks: int = 0
@@ -208,6 +225,7 @@ func _physics_process(delta: float) -> void:
 		State.MOVE:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
+			direction *= mire
 			_move(direction, status.pace(), delta)
 			_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
@@ -300,7 +318,21 @@ func _is_in_safe_blow() -> bool:
 	return state == State.ATTACK and _attack.is_safe and _state_ticks <= _startup + _active + 6
 
 
+## Something thick on the floor holds the feet for some ticks. The strongest one counts.
+func hold_feet(share: float, ticks: int) -> void:
+	if state in [State.DODGE, State.DEAD] or (_mire_ticks > 0 and mire < share):
+		return
+	_mire_ticks = maxi(_mire_ticks, ticks) if mire == share else ticks
+	mire = share
+
+
+func is_stuck() -> bool:
+	return is_zero_approx(mire)
+
+
 func respawn(where: Vector3) -> void:
+	mire = 1.0
+	_mire_ticks = 0
 	state = State.MOVE
 	_state_ticks = 0
 	_buffered = &""
@@ -346,6 +378,8 @@ func _change_state(new_state: State) -> void:
 	_pierced = null
 	state = new_state
 	_state_ticks = 0
+	if state != State.MOVE:
+		visual.stop_drinking()
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
 	_twist = 0.0
 	if state != State.ATTACK:
@@ -440,8 +474,15 @@ func _count_down() -> void:
 	for i: int in skill_ticks.size():
 		# The haste of the group does not reach the strongest ability.
 		skill_ticks[i] = maxi(skill_ticks[i] - (recharge if i < SKILLS.size() - 1 else 1), 0)
+	if _second_of >= 0:
+		_second_wait = maxi(_second_wait - 1, 0)
+	if veil_ticks > 0:
+		veil_ticks -= 1
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
 	_hurt_safe = maxi(_hurt_safe - 1, 0)
+	_mire_ticks = maxi(_mire_ticks - 1, 0)
+	if _mire_ticks == 0 or state == State.DODGE:
+		mire = 1.0
 	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
 	if _buffer_ticks == 0:
 		_buffered = &""
@@ -497,8 +538,13 @@ func _use_buffer(direction: Vector3) -> void:
 			var index: int = SKILLS.find(_buffered)
 			if not can_act or skill_ticks[index] > 0:
 				return
-			skill_ticks[index] = hero.skills()[index].cooldown_ticks
-			_start_attack(hero.skills()[index], direction)
+			var skill: AttackData = hero.skills()[index]
+			if _second_of == index:
+				skill = skill.second
+				close_second()
+			else:
+				skill_ticks[index] = skill.cooldown_ticks
+			_start_attack(skill, direction)
 		&"attack":
 			if not can_act:
 				return
@@ -513,12 +559,42 @@ func _can_chain() -> bool:
 	return _attack.chain_from >= 0 and _state_ticks > _startup + _active + _chain_from
 
 
+func is_using(attack: AttackData) -> bool:
+	return _attack == attack
+
+
 func _is_skill(attack: AttackData) -> bool:
-	return hero.skill_index(attack) >= 0 or (_attack != null and attack == _attack.follow)
+	return hero.skill_index(attack) >= 0 or hero.skills().any(func(skill: AttackData) -> bool: return skill.second == attack) or (_attack != null and attack == _attack.follow)
+
+
+func is_unseen() -> bool:
+	return veil_ticks > 0
+
+
+## Out of sight of every enemy until the time is over or the first blow, which is this much harder.
+func take_veil(ticks: int, ambush: float) -> void:
+	veil_ticks = ticks
+	_ambush = ambush
+	last_seen = global_position
+
+
+## The key of this ability does its second part from now on.
+func open_second(attack: AttackData) -> void:
+	_second_of = hero.skill_index(attack)
+	_second_wait = skill_ticks[_second_of]
+	skill_ticks[_second_of] = 0
+
+
+func close_second() -> void:
+	if _second_of >= 0:
+		skill_ticks[_second_of] = _second_wait
+	_second_of = -1
 
 
 func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_attack = attack
+	_ambush_blow = attack if is_unseen() else null
+	veil_ticks = 0
 	var pace: float = 1.0
 	_reach = 1.0
 	_blade_damage = 1.0
@@ -551,6 +627,8 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	if attack.travel > 0.0:
 		# To the target, or half of the way when there is nobody.
 		var way: float = clampf(target_distance - attack.stand_off - maxf((_target.hurtbox.body_radius if _target != null else 0.0) - 0.4, 0.0), 0.0, attack.travel) if target_distance >= 0.0 else attack.travel * 0.5
+		if attack.stand_off < 0.0:
+			way = attack.travel
 		_travel_speed = way * 60.0 / maxi(_startup - attack.travel_from, 1)
 	var before: float = visual.rotation.y
 	_face(_direction)
@@ -562,7 +640,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		_aim_left = 1.0
 		visual.rotation.y = before
 	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
-	if is_skill:
+	if is_skill and not attack.is_quiet:
 		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
 
 
@@ -694,6 +772,33 @@ func _can_stand(where: Vector3) -> bool:
 	if not HitQuery.is_clear(space, _gone_from, where) or test_move(Transform3D(global_basis, where + Vector3.UP * 0.12), Vector3.ZERO):
 		return false
 	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP, where + Vector3.DOWN * 0.8, HitQuery.WORLD_MASK)).is_empty()
+
+
+## True when the hero can stand there and no wall is between it and the other place.
+func fits_from(place: Vector3, where: Vector3) -> bool:
+	_gone_from = place
+	return _can_stand(where)
+
+
+## Out of one place and into another in the same moment. The camera goes after it instead of jumping too.
+func appear_at(where: Vector3, direction: Vector3) -> void:
+	camera_slip += global_position - where
+	global_position = where
+	velocity = Vector3.ZERO
+	turn_at_once(direction)
+	reset_physics_interpolation()
+	visual.reset_physics_interpolation()
+
+
+## The blow of now starts to count only in that tick of the ability.
+func hold_blow(ticks: int) -> void:
+	_startup = _attack.rite_from + ticks
+
+
+func turn_at_once(direction: Vector3) -> void:
+	_direction = direction
+	_aim_left = 0.0
+	_face(direction)
 
 
 ## Up and over, as a thrown stone, until the second blow.
@@ -841,6 +946,11 @@ func _draw_trail() -> void:
 			effects.punch(global_position + _direction * 1.05 + Vector3.UP * 1.35, _direction, _attack.hit_stop > 2, hero.trail_color)
 		AttackData.Trail.QUAKE:
 			effects.quake(_spot if _attack.ahead > 0.0 else global_position + _direction * 0.55, _attack.radius, &"brute_slam", hero.trail_color)
+			if _attack.scar > 0.0:
+				var broken: Vector3 = global_position + _direction * 0.55
+				effects.scars.break_at(broken, _attack.scar, _attack.scar_ticks / 60.0)
+				if _attack.scar_gives != null:
+					WarGround.open(effects, effects.ground(broken), _attack.scar * 1.15, _attack.scar_ticks, _attack.scar_gives, status)
 		AttackData.Trail.CRASH:
 			effects.crash(global_position + _direction * 2.1, _direction)
 		AttackData.Trail.CROSS:
@@ -908,6 +1018,11 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var critical: bool = randf() < CRIT_CHANCE
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		if attack == _ambush_blow:
+			amount *= _ambush
+		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
+		if is_in_the_back:
+			amount *= hero.back_mult
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
 		if attack.follow != null and struck != null and struck.can_be_held():
@@ -930,6 +1045,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			effects.cleave(where, 1.7, lean, hero.trail_color)
 			if attack.trail == AttackData.Trail.RAZOR_CROSS:
 				effects.cleave(where, 2.1, -lean, hero.trail_color)
+		if is_in_the_back and order < 4:
+			effects.back_blow(where, hero.trail_color, attack == _ambush_blow)
 		if critical:
 			effects.card(hero.id, &"debuff", effects.ground(target.global_position) if hero.id in [&"warrior", &"fighter", &"algoz"] else where, 1.9)
 			effects.glow(hero.id, where, 1.4, 0.2)
@@ -942,6 +1059,13 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## The blow came from the back third of where the enemy looks.
+func _is_behind(enemy: Enemy) -> bool:
+	var from: Vector3 = _spot - enemy.global_position
+	from.y = 0.0
+	return from.length() > 0.1 and enemy.get_facing().angle_to(from) > deg_to_rad(120.0)
 
 
 ## The pause and the shake belong to the screen of whoever plays.
@@ -1193,6 +1317,22 @@ func _drink() -> void:
 	potion_ticks = POTION_COOLDOWN
 	heal(POTION_HEAL)
 	effects.play(&"potion")
+	var pose: DrinkPose = visual.drink_pose()
+	if state != State.MOVE or pose == null:
+		_glow_of_potion()
+		return
+	if not pose.gulped.is_connected(_glow_of_potion):
+		pose.gulped.connect(_glow_of_potion)
+		pose.thrown.connect(func(from: Transform3D, way: Vector3) -> void: ThrownBottle.throw(effects, from, way + velocity * 0.12))
+	pose.start()
+
+
+## The life enters, with the look of the healing of the group. The points came when the button was pressed.
+func _glow_of_potion() -> void:
+	var tint: Color = MEND_STYLE.shadow_tint if hero.melts else MEND_STYLE.tint
+	LightThreads.draw_in(effects, self, 4, 0.08, 0.24, tint, 1.0)
+	MendLook.bloom(effects, self, tint, MEND_STYLE.birth_light * 0.6)
+	effects.lamp(global_position + Vector3.UP * 1.5, tint, MEND_STYLE.lamp * 0.6, 4.5, 0.6)
 
 
 func heal(fraction: float) -> void:

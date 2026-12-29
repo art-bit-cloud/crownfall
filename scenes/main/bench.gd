@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs] [--only=0..3] [--compare]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--scars=0..8] [--party] [--no-buffs] [--only=0..3] [--compare]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
@@ -29,6 +29,8 @@ var _with: PackedFloat32Array = []
 var _without: PackedFloat32Array = []
 var _frame: int = 0
 var _horde: int = 0
+## Places of broken ground that stay around the hero. Below zero: only what he breaks.
+var _scars: int = -1
 var _most_limp: int = 0
 var _party: Array[Player] = []
 ## The number of the only buff to give, to know what each one costs.
@@ -55,6 +57,9 @@ func _ready() -> void:
 			_place = PLACES.get(word.get_slice("=", 1), PLACE)
 		elif word.begins_with("--horde="):
 			_horde = int(word.get_slice("=", 1))
+		elif word.begins_with("--scars="):
+			_scars = int(word.get_slice("=", 1))
+			arena.effects.scars.works = _scars > 0
 		elif word.begins_with("--only="):
 			_only = int(word.get_slice("=", 1))
 		elif word == "--party":
@@ -137,6 +142,8 @@ func _process(delta: float) -> void:
 		Input.action_press(&"spin")
 	elif _frame % 240 == 5:
 		Input.action_release(&"spin")
+	if _frame < _scars * 5 and _frame % 5 == 0:
+		arena.effects.scars.break_at(_place + Vector3(cos(_frame * 0.157), 0.0, sin(_frame * 0.157)) * 6.0, 2.9)
 	_frame += 1
 	if _frame <= WARM_UP_FRAMES:
 		return

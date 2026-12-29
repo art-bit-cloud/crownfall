@@ -61,6 +61,8 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _drink: DrinkPose
+var _is_left_busy: bool = false
 var _is_limp: bool = false
 
 
@@ -319,6 +321,7 @@ func _shaded_parts() -> Array[MeshInstance3D]:
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
+	stop_drinking()
 	if _rest != null:
 		_rest.let_go()
 	if _bridge != null:
@@ -452,6 +455,25 @@ func bridge_poses(on: bool) -> void:
 		_bridge = null
 
 
+## The arm that brings the potion to the mouth, over the clips. Null in who has no arms of ours.
+func drink_pose() -> DrinkPose:
+	if _drink == null and _skeleton != null and _skeleton.find_bone(&"fore_l") >= 0:
+		_drink = DrinkPose.new()
+		_drink.active = false
+		_drink.hand_taken.connect(func(is_taken: bool) -> void:
+			_is_left_busy = is_taken
+			_place_weapon())
+		_skeleton.add_child(_drink)
+		# After the bridge, and before the cape, the arms at rest and the flinch.
+		_skeleton.move_child(_drink, 1 if _bridge != null else 0)
+	return _drink
+
+
+func stop_drinking() -> void:
+	if _drink != null:
+		_drink.stop()
+
+
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
 func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
 	_contact_ticks = 0
@@ -480,6 +502,17 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_animation.speed_scale = length * contact / contact_ticks
 	_contact_ticks = contact_ticks
 	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
+
+
+## A piece of a clip at once, with nothing between it and the pose of before. from and to in frames of 1/60 s.
+func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
+	_contact_ticks = 0
+	if not has_clip(clip):
+		return
+	_animation.stop(true)
+	_animation.play(clip, 0.0)
+	_animation.seek(from / 60.0, true)
+	_animation.speed_scale = (to - from) / maxi(ticks, 1)
 
 
 ## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
@@ -712,7 +745,7 @@ func sheathe(is_sheathed: bool) -> void:
 func _place_weapon() -> void:
 	var on_back: Held = null
 	for held: Held in _held:
-		var rests: bool = _is_sheathed and held.mount.rest_bone != &""
+		var rests: bool = (_is_sheathed or (_is_left_busy and String(held.bone).ends_with("_l"))) and held.mount.rest_bone != &""
 		if rests and held.mount.rest_bone == &"spine":
 			on_back = held
 		held.holder.bone_name = held.mount.rest_bone if rests else held.bone

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "night.gdshaderinc"
+#include "scars.gdshaderinc"
 
 uniform vec3 root_color : source_color = vec3(0.110, 0.120, 0.080);
 uniform vec3 tip_color : source_color = vec3(0.330, 0.375, 0.220);
@@ -21,6 +22,10 @@ void vertex() {
 	VERTEX += vec3(gust, 0.0, gust * 0.6) * 0.07 * UV.y * UV.y;
 	// Far blades sink into the ground instead of turning see-through.
 	VERTEX *= 1.0 - smoothstep(36.0, 46.0, distance(origin, CAMERA_POSITION_WORLD));
+	if (scar_count > 0) {
+		vec4 scar = scar_at(origin);
+		VERTEX *= 1.0 - scar.y * smoothstep(1.15, 0.85, scar.x + tone * 0.15);
+	}
 	// lit as the ground is
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.72));
 }

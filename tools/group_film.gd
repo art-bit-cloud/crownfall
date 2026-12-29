@@ -1,6 +1,7 @@
 extends SceneTree
 ## Films the breach and the guard in the test of the group, through the camera of the game, with the HUD and the sound.
 ## godot_console --path . --windowed --resolution 1920x1080 --write-movie out.avi --fixed-fps 60 -s res://tools/group_film.gd -- --group [algoz] [stills=3] [part=guard]
+## fighter: the four abilities of the Lutador; parts stone, rush, cry, quake, all.
 ## parts: guard, alone, duo, boss. Without one, all of them. stills: a picture each so many ticks in build/captures/gf_<part>_*.png.
 
 var _main: Node
@@ -49,7 +50,7 @@ func _tap(action: StringName) -> void:
 			await _go(1)
 
 
-func _begin(part: String, title: String, foes: int, strikes: bool = false) -> void:
+func _begin(part: String, title: String, foes: int, strikes: bool = false, arrival: int = 75) -> void:
 	_label.text = title
 	_trial.set("foes", foes)
 	_trial.set("foes_strike", strikes)
@@ -60,7 +61,7 @@ func _begin(part: String, title: String, foes: int, strikes: bool = false) -> vo
 	(_main.get("hud") as Node).call("show_near", &"", false)
 	(_main.get("hud") as Node).call("_say", "", 0.0)
 	# They come near by themselves.
-	await _go(75)
+	await _go(arrival)
 	_part = part
 	_shot = 0
 	_every = int(_option("stills", "0"))
@@ -104,6 +105,10 @@ func _run() -> void:
 	if algoz:
 		_trial.call("take_class", 5)
 	await _go(20)
+	if OS.get_cmdline_user_args().has("fighter"):
+		await _fighter()
+		quit()
+		return
 	var guard: StringName = &"skill_2" if algoz else &"skill_3"
 	var opener: StringName = &"spin" if algoz else &"skill_2"
 	var closer: StringName = &"skill_3" if algoz else &"spin"
@@ -180,3 +185,35 @@ func _run() -> void:
 		await _tap(closer)
 		await _go(90)
 	quit()
+
+
+func _fighter() -> void:
+	_trial.call("take_class", 1)
+	await _go(20)
+	if _wants("stone"):
+		await _begin("stone", "2. Pedrada: arranca o chão e deixa o inimigo exposto", 0, false, 30)
+		await _tap(&"skill_2")
+		await _go(170)
+	if _wants("rush"):
+		await _begin("rush", "3. Investida: leva todo mundo e dá Escudo ao grupo", 0)
+		await _tap(&"skill_3")
+		await _go(150)
+	if _wants("cry"):
+		await _begin("cry", "4. Grito de Guerra: Força e Pressa para o grupo", 0)
+		await _tap(&"skill_4")
+		await _go(190)
+	if _wants("quake"):
+		await _begin("quake", "1. Abalo: o chão quebrado dá Força a quem pisa nele", 0)
+		var ally: Node3D = _trial.get("ally") as Node3D
+		ally.global_position = _hero.global_position + Vector3(0.3, 0.0, 1.9)
+		await _tap(&"spin")
+		await _go(170)
+	if _wants("all"):
+		await _begin("all", "Tudo junto", 0)
+		for action: StringName in [&"skill_2", &"skill_3", &"skill_4", &"spin"]:
+			await _tap(action)
+			await _go(105)
+		for blow: int in 4:
+			await _tap(&"attack")
+			await _go(24)
+		await _go(60)

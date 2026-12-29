@@ -9,6 +9,9 @@ const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
 
+## Where the ground stays broken.
+var scars: GroundScars = GroundScars.new()
+
 var _slowed: bool = false
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
@@ -21,6 +24,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(_vfx)
 	add_child(_cards)
+	scars.effects = self
+	add_child(scars)
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -199,6 +204,14 @@ func cleave(where: Vector3, size: float, lean: float, color: Color) -> void:
 
 
 ## The air that a fist or a foot pushes.
+## A blow in the back: a thin red cross that closes on the body, and a deeper sound.
+func back_blow(where: Vector3, color: Color, is_ambush: bool) -> void:
+	play_at(&"hit_heavy", where, 0.72 if is_ambush else 0.9)
+	cleave(where, 2.6 if is_ambush else 1.6, PI * 0.5, color)
+	if is_ambush:
+		_number(where + Vector3.UP * 1.0, tr(&"HIT_AMBUSH"), Color(1.0, 0.22, 0.25), 40)
+
+
 func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = Vfx.ICE) -> void:
 	_vfx.punch(where, direction, heavy, color)
 

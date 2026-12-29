@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/boss.tres" id="3"]
+[ext_resource type="Resource" path="res://data/impact/grand_boss.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/duelist_riposte.tres" id="10"]
+
+[resource]
+script = ExtResource("1")
+max_health = 900
+speed = 0.0
+height = 1.6
+mass = 9.0
+sound_windup = &"brute_windup"
+sound_swing = &"enemy_swing"
+sound_hurt = &"hit_armor"
+sound_slam = &"brute_slam"
+sound_death = &"enemy_death"
+xp = 0
+is_limp = false
+stagger = 2
+impact = ExtResource("4")
+drops = ExtResource("3")
+attacks = Array[ExtResource("2")]([ExtResource("10")])

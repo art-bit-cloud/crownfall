@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"spin"
+startup_ticks = 94
+active_ticks = 3
+recovery_ticks = 25
+chain_from = 8
+damage = 2.0
+radius = 2.6
+arc_deg = 360.0
+knockback = 11.0
+hit_stop = 7
+cooldown_ticks = 420
+trail = 6
+aim_range = 7.5
+reach = 7.5
+launch = 8.0
+lift = 3.4
+twist = 4.5
+tumble = 1.5
+poise = 120.0
+strike_height = 0.6
+is_safe = true
+is_quiet = true
+rite_from = 1
+rite = "res://scenes/player/ninja/blade_dance.gd"

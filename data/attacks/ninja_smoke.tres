@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_4"
+startup_ticks = 23
+active_ticks = 3
+recovery_ticks = 26
+chain_from = 8
+damage = 0.0
+radius = 5.5
+arc_deg = 360.0
+cooldown_ticks = 3600
+trail = 6
+is_safe = true
+is_quiet = true
+rite = "res://scenes/player/ninja/night_smoke.gd"

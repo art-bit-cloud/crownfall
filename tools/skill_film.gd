@@ -5,6 +5,7 @@ extends SceneTree
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
 ## one: only the first blow, alone and with time to end, from the two sides.
+## drink: the potion, standing, running and cut by a blow.
 ## rest: how he stands between the fights, and what leaves from there.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
@@ -65,6 +66,13 @@ func _title(text: String) -> void:
 	root.add_child(layer)
 
 
+var _beside: Vector3 = Vector3.ZERO
+var _eye: Camera3D
+var _shift: float = 0.0
+var _still: Vector3 = Vector3.ZERO
+var _still_at: Vector3 = Vector3.ZERO
+
+
 func _aim() -> void:
 	if _hero == null:
 		return
@@ -79,6 +87,16 @@ func _aim() -> void:
 		_game.fov = 46.0
 		_game.look_at_from_position(at + ahead * 3.1 + right * 2.0 * _side + Vector3.UP * 1.5, at + ahead * 0.35 + Vector3.UP * 1.0)
 		_front.look_at_from_position(at + ahead * 0.5 + right * 3.4 * _side + Vector3.UP * 1.4, at + ahead * 0.45 + Vector3.UP * 1.0)
+		return
+	if _beside != Vector3.ZERO:
+		_front.fov = 40.0
+		_front.look_at_from_position(at + _beside, at + Vector3(_beside.x, 0.0, _beside.z).cross(Vector3.UP).normalized() * _shift + Vector3.UP * 1.0)
+		if _eye != null:
+			_front.look_at_from_position(at + _beside, at + Vector3.UP * 1.3)
+			_eye.global_transform = _front.global_transform
+		return
+	if _still != Vector3.ZERO:
+		_front.look_at_from_position(_still, _still_at)
 		return
 	if _is_behind:
 		_front.look_at_from_position(at - ahead * 1.9 - right * 1.1 + Vector3.UP * 1.9, at + Vector3.UP * 1.35)
@@ -162,6 +180,18 @@ func _run() -> void:
 		await _hair()
 		quit()
 		return
+	if OS.get_cmdline_user_args().has("ninja"):
+		await _ninja(only)
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("boxer"):
+		await _boxer()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("broken"):
+		await _broken()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("kit"):
 		await _kit(only)
 		quit()
@@ -172,6 +202,10 @@ func _run() -> void:
 		return
 	if OS.get_cmdline_user_args().has("news"):
 		await _news()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("drink"):
+		await _drink()
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("rest"):
@@ -284,6 +318,156 @@ func _kit(only: int) -> void:
 			_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", i))]
 			await _tap([&"spin", &"skill_2", &"skill_3", &"skill_4"][i])
 			await _go(skills[i].total_ticks() + 40)
+
+
+## Only one picture at a time, over the whole screen: the camera of the game, or one that stands still at the side.
+## The ground that stays broken: from close, in the camera of the game and with the time running faster.
+func _broken() -> void:
+	var title: String = _label.text
+	_label.text = title + "  destruição do chão"
+	await _screen(false)
+	for turn: int in 2:
+		if turn == 1:
+			await _screen(true)
+		_beside = Vector3(2.2, 2.4, 5.2)
+		await _enemies(5, 2.4)
+		(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"spin")
+		await _go(170)
+		await _go(60, -90.0, 0.4)
+		_hero.global_position = START
+		_hero.reset_physics_interpolation()
+		(_hero.get("effects").get("scars") as Node).call("clear")
+	await _go(20)
+	for spot: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, 5.0), Vector3(5.5, 0, 2.5)] as Array[Vector3]:
+		_hero.global_position = START + spot
+		_hero.reset_physics_interpolation()
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _go(12)
+		await _tap(&"spin")
+		await _go(75)
+	await _go(100)
+
+
+## The blows from close, from the side, and then in the camera of the game.
+func _boxer() -> void:
+	var title: String = _label.text
+	await _screen(false)
+	for turn: int in 2:
+		_beside = Vector3(0.6, 0.55, 3.6) if turn == 0 else Vector3(-2.4, 0.7, -3.0)
+		_shift = -0.8 if turn == 0 else 0.7
+		_label.text = title + "  parado e combo"
+		await _dummies(2.2, 1)
+		await _go(100 if turn == 0 else 30)
+		for repeat: int in 2:
+			for blow: int in 4:
+				await _tap(&"attack")
+				await _go(29)
+			await _go(40)
+			await _dummies(2.2, 1)
+			await _go(20)
+	_label.text = title + "  correr, esquiva e combo"
+	_beside = Vector3(0.8, 0.8, 4.6)
+	_shift = 0.0
+	await _dummies(30.0, 1)
+	for repeat: int in 2:
+		_hero.global_position = START - Vector3(7.0, 0.0, 0.0)
+		_hero.reset_physics_interpolation()
+		await _go(30)
+		await _go(28, -90.0, 1.0)
+		await _tap(&"dodge")
+		await _go(34, -90.0, 1.0)
+		for blow: int in 2:
+			await _tap(&"attack")
+			await _go(26)
+		await _go(45)
+	_beside = Vector3.ZERO
+	_label.text = title + "  no jogo"
+	await _screen(true)
+	await _enemies(5, 3.2)
+	for repeat: int in 3:
+		for blow: int in 4:
+			await _tap(&"attack")
+			await _go(22)
+	await _go(60)
+
+
+func _screen(is_game: bool, from: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.ZERO) -> void:
+	for camera: Camera3D in [_game, _front] as Array[Camera3D]:
+		var view: SubViewport = camera.get_parent()
+		var box: SubViewportContainer = view.get_parent()
+		box.visible = (camera == _game) == is_game
+		box.position = Vector2.ZERO
+		box.size = Vector2(1920, 1080)
+		view.size = Vector2i(1920, 1080)
+	_still = from
+	_still_at = at
+
+
+func _ninja(only: int) -> void:
+	var title: String = _label.text
+	if only in [-2, 0]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 0))]
+		for turn: int in 3:
+			await _screen(true)
+			await _enemies(4 if turn < 2 else 1, 3.6, "" if turn < 2 else "guardian")
+			(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"spin")
+			await _go(230)
+	if only in [-2, 1]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 1))]
+		for turn: int in 2:
+			await _screen(true)
+			await _enemies(3 if turn == 0 else 1, 4.2, "" if turn == 0 else "guardian")
+			await _go(20)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"skill_2")
+			await _go(50)
+			# round them, while they look for her where she was
+			await _go(28, -10.0, 1.0)
+			await _go(36, -90.0, 1.0)
+			await _go(16, -150.0, 1.0)
+			await _go(60, 110.0)
+			while _hero.global_position.distance_to(_pack[0].global_position) > 2.2 and _hero.get("veil_ticks") > 0:
+				var gap: Vector3 = _pack[0].global_position - _hero.global_position
+				await _go(1, rad_to_deg(atan2(-gap.x, -gap.z)), 0.7)
+			await _tap(&"attack")
+			await _go(100, 100.0)
+	if only in [-2, 3]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 3))]
+		await _screen(true)
+		await _enemies(5, 4.6)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"skill_4")
+		await _go(70)
+		await _go(40, -20.0, 1.0)
+		await _go(50, 60.0, 1.0)
+		for blow: int in 7:
+			var near: Array = _pack.filter(func(enemy: Variant) -> bool: return is_instance_valid(enemy) and enemy.call("is_alive"))
+			if near.is_empty():
+				break
+			near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(_hero.global_position) < b.global_position.distance_to(_hero.global_position))
+			for step: int in 40:
+				var gap: Vector3 = (near[0] as Node3D).global_position - _hero.global_position
+				if gap.length() < 2.0:
+					break
+				await _go(1, rad_to_deg(atan2(-gap.x, -gap.z)), 1.0)
+			await _tap(&"attack")
+			await _go(24, rad_to_deg((_main.get("camera_rig") as Node).get("_yaw")))
+		await _go(140, -90.0)
+	if only in [-2, 2]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 2))]
+		for turn: int in 3:
+			await _screen(true)
+			await _enemies(3 if turn != 1 else 1, 6.0, "" if turn != 1 else "guardian")
+			(_main.get_node("World/Arena").get("director") as Node).set("_wait_ticks", 100000)
+			(_hero.get("skill_ticks") as Array).fill(0)
+			await _tap(&"skill_3")
+			await _go(62)
+			await _tap(&"skill_3")
+			await _go(110)
 
 
 ## The pose, the pace, the dash and the first blow.
@@ -445,3 +629,46 @@ func _enemies(amount: int, away: float, kind: String = "") -> void:
 					enemy.set_physics_process(false)
 		return
 	await _go(50)
+
+
+func _thirst() -> void:
+	(_hero.get("health") as Node).set("health", 90)
+	_hero.set("potion_ticks", 0)
+
+
+## One camera at a time, over the whole picture, and the lights that face the eye face this one.
+func _alone(camera: Camera3D) -> void:
+	for one: Camera3D in [_game, _front]:
+		var view: SubViewport = one.get_parent() as SubViewport
+		(view.get_parent() as Control).visible = one == camera
+		view.size = Vector2i(1920, 1080)
+		(view.get_parent() as Control).position = Vector2.ZERO
+	if camera == _front:
+		_eye = Camera3D.new()
+		root.add_child(_eye)
+		_eye.make_current()
+	elif _eye != null:
+		_eye.queue_free()
+		_eye = null
+		(_main.get("camera") as Camera3D).make_current()
+
+
+func _drink() -> void:
+	_hero.call("set_armed", true)
+	_beside = Vector3(2.6, 1.8, -2.4)
+	_alone(_front)
+	await _go(30)
+	_thirst()
+	await _tap(&"potion")
+	await _go(85)
+	_alone(_game)
+	_thirst()
+	await _go(25, -90.0, 1.0)
+	await _tap(&"potion")
+	await _go(75, -90.0, 1.0)
+	await _go(25)
+	_thirst()
+	await _tap(&"potion")
+	await _go(16)
+	await _tap(&"attack")
+	await _go(70)
