@@ -252,6 +252,12 @@ func set_armed(armed: bool) -> void:
 	visual.play(_clip(&"idle"))
 
 
+## The gesture of taking the weapon, for a scene that asks for it.
+func draw_weapon() -> void:
+	if not is_armed:
+		_toggle_stance()
+
+
 ## Takes the body and the blows of a class.
 func become(p_hero: HeroClass) -> void:
 	if p_hero != hero:

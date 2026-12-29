@@ -190,15 +190,16 @@ static func pack(number: int) -> Array[PackedScene]:
 	return scenes
 
 
-func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
+## health and harm: a share of what it has in the hunts.
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0) -> Enemy:
 	if alive_enemies() >= MAX_ACTIVE:
 		return null
 	var enemy: Enemy = scene.instantiate()
 	# The boss only follows the Danger, not the stretch of the map.
 	var is_boss: bool = scene == KING
 	enemy.setup(player, director, effects,
-			Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave),
-			Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave))
+			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
+			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
 	enemy.spoke.connect(enemy_spoke.emit)
