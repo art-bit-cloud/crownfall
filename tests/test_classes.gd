@@ -314,3 +314,78 @@ func test_who_is_stopped_in_the_ground_stands_up() -> void:
 	player.call(&"_change_state", Player.State.KNOCKDOWN)
 	check(player.visual.visible and is_zero_approx(player.visual.position.y), "back above the ground")
 	await _close()
+
+
+func test_the_veil_marks_who_was_crossed() -> void:
+	await _open(_class(&"reaper"))
+	var player: Player = _arena.player
+	var crossed: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -3.0))
+	var apart: Enemy = _dummy(player.global_position + Vector3(7.0, 0.0, -3.0))
+	await _press(&"spin")
+	await wait_ticks(13)
+	check(not player.visual.visible, "a shade on the way")
+	await wait_ticks(30)
+	check(player.visual.visible and player.global_position.z < crossed.global_position.z, "seen again on the other side")
+	check(crossed.health.health < 100000 and SoulMark.of(crossed) != null, "the one that he crossed is cut and marked")
+	check(apart.health.health == 100000 and SoulMark.of(apart) == null, "the one apart is not")
+	await _close()
+
+
+func test_the_hook_brings_the_light_ones_and_stops_ahead_of_him() -> void:
+	await _open(_class(&"reaper"))
+	var player: Player = _arena.player
+	var from: Vector3 = player.global_position
+	var enemy: Enemy = _dummy(from + Vector3(0.8, 0.0, -7.0))
+	enemy.set_physics_process(true)
+	enemy.call(&"_change_state", Enemy.State.CHASE)
+	await _press(&"skill_2")
+	await wait_ticks(62)
+	var ahead: float = player.global_position.z - enemy.global_position.z
+	check(ahead > 0.8 and ahead < 3.2, "at his feet and never behind him, got %.2f" % ahead)
+	check(SoulMark.of(enemy) != null, "marked")
+	await _close()
+
+
+func test_the_harvest_takes_only_the_marked_from_afar_and_heals() -> void:
+	await _open(_class(&"reaper"))
+	var player: Player = _arena.player
+	var marked: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, 12.0))
+	var free: Enemy = _dummy(player.global_position + Vector3(6.0, 0.0, 11.0))
+	SoulMark.put(marked, _arena.effects)
+	player.health.health = player.health.max_health / 2
+	var before: int = player.health.health
+	await _press(&"skill_3")
+	await wait_ticks(75)
+	check(marked.health.health < 100000 and SoulMark.of(marked) == null, "the soul left, and the mark with it")
+	check(free.health.health == 100000, "who has no mark and is far takes nothing")
+	check(player.health.health > before, "the soul heals him")
+	await _close()
+
+
+func test_the_possession_lets_go_when_he_is_stopped() -> void:
+	await _open(_class(&"reaper"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -3.0))
+	enemy.set_physics_process(true)
+	enemy.call(&"_change_state", Enemy.State.CHASE)
+	await _press(&"skill_4")
+	await wait_ticks(40)
+	check(enemy.state == Enemy.State.HELD and not player.visual.visible, "he is inside")
+	player.call(&"_change_state", Player.State.MOVE)
+	await wait_ticks(3)
+	check(enemy.state != Enemy.State.HELD and player.visual.visible, "both are free")
+	await _close()
+
+
+func test_the_possession_bursts_all_around() -> void:
+	await _open(_class(&"reaper"))
+	var player: Player = _arena.player
+	var victim: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -3.0))
+	var near: Enemy = _dummy(player.global_position + Vector3(3.0, 0.0, -4.0))
+	await _press(&"skill_4")
+	await wait_ticks(50)
+	check(near.health.health == 100000 and player.is_invulnerable(), "not yet, and safe")
+	await wait_ticks(40)
+	check(victim.health.health < 100000 and near.health.health < 100000, "both take it")
+	check(SoulMark.of(near) != null, "and the one that lives is marked")
+	await _close()

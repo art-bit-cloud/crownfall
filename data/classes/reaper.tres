@@ -6,9 +6,15 @@
 [ext_resource type="Resource" path="res://data/attacks/reaper_right.tres" id="4"]
 [ext_resource type="Resource" path="res://data/attacks/reaper_left.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/reaper_harvest.tres" id="6"]
-[ext_resource type="Resource" path="res://data/attacks/reaper_storm.tres" id="7"]
+[ext_resource type="Resource" path="res://data/attacks/reaper_veil.tres" id="7"]
+[ext_resource type="Resource" path="res://data/attacks/reaper_hook.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/attacks/reaper_soul.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/attacks/reaper_possession.tres" id="s3"]
 [ext_resource type="Resource" path="res://data/gear/scythe.tres" id="8"]
-[ext_resource type="Texture2D" path="res://assets/icons/gear/scythe.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/veil.png" id="i0"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hook.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/souls.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/possession.png" id="i3"]
 
 [resource]
 script = ExtResource("1")
@@ -18,9 +24,12 @@ about_key = &"CLASS_REAPER_ABOUT"
 model_path = "res://assets/models/reaper.glb"
 combo = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 skill = ExtResource("7")
-skill_icon = ExtResource("icon")
-skill_key = &"SKILL_HARVEST"
-skill_pace = 0.4
+skill_icon = ExtResource("i0")
+skill_key = &"SKILL_VEIL"
+skill_pace = 0.0
+more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
+more_keys = Array[StringName]([&"SKILL_HOOK", &"SKILL_SOULS", &"SKILL_POSSESSION"])
 looks = Array[ExtResource("3")]([ExtResource("8")])
 shows_weapon = false
 weapon_word = "SCYTHE"

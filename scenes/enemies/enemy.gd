@@ -537,7 +537,7 @@ func _on_hit_taken(hit: Hit) -> void:
 	if state in [State.DOWN, State.RISE]:
 		return
 	if hit.attack != null and hit.attack.stun_ticks > 0:
-		stun(hit.attack.stun_ticks)
+		stun(hit.attack.stun_ticks, not hit.attack.is_starless)
 		velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
 		return
 	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)
@@ -554,14 +554,15 @@ func _on_hit_taken(hit: Hit) -> void:
 
 
 ## Dizzy: stops whatever it was doing and only sways.
-func stun(ticks: int) -> void:
+func stun(ticks: int, has_stars: bool = true) -> void:
 	var share: float = BOSS_STUN if self is King else ELITE_STUN if data.is_elite else 1.0
 	effects.play_at(data.sound_hurt, global_position)
 	_hurt_ticks = roundi(ticks * share)
 	_change_state(State.HURT)
 	_is_dizzy = true
 	visual.play(_hurt_clip(), HURT_TICKS + 6, 0.02 if _way < 0 else 0.05)
-	effects.dizzy(self, data.height - 0.02, _hurt_ticks / 60.0)
+	if has_stars:
+		effects.dizzy(self, data.height - 0.02, _hurt_ticks / 60.0)
 
 
 func _sway() -> void:

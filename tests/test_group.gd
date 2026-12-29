@@ -271,7 +271,26 @@ func test_the_gates_push_three_metres_at_most() -> void:
 	for i: int in 70:
 		await wait_ticks(1)
 		far = maxf(far, Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length())
+	print("gates: %.2f m" % far)
 	check(far > 0.8 and far <= 3.1, "got %.2f m" % far)
+	await _close()
+
+
+## A common enemy stays within reach of whoever closes it.
+func test_the_absent_step_does_not_throw_far() -> void:
+	await _open(5)
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, -2.4))
+	enemy.health.setup(4000)
+	var from: Vector3 = enemy.global_position
+	await _use(&"spin", 24)
+	enemy.set(&"player", _arena.player)
+	var far: float = 0.0
+	for i: int in 80:
+		await wait_ticks(1)
+		far = maxf(far, Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length())
+	print("absent step: %.2f m" % far)
+	check(enemy.breach.is_open(), "opened")
+	check(far > 0.8 and far <= 2.8, "got %.2f m" % far)
 	await _close()
 
 

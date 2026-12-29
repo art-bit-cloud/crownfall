@@ -64,13 +64,15 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
 | Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: as duas lâminas acima da cabeça e a queda em X, 12/4/18 (1,8) | Jogável |
-| Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Tempestade da Foice: um giro inteiro com a foice na ponta do braço, 16/6/22 (2,4) | Jogável |
+| Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
 | Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
 
 **Algoz (pedido do usuário em 27/12/2026):** classe de luta sem arma, de armadura escura e casaco longo. O vídeo enviado serviu de referência de pose, tempo e peso; golpes, habilidades, dano, morte e esquiva foram animados à mão em `art/heroes.py`, sem captura de movimento. Parado, relaxado, andar e correr vêm da biblioteca do Tripo (`art/library.py`; receita para as outras classes em `docs/BIBLIOTECA_TRIPO.md`). O corpo é o modelo que o usuário trouxe (`art/tripo/algoz_v2.glb`). O casaco tem ossos próprios e se abre quando a perna sobe (`split` em `art/monsters.py`). Teclas: 1 Passo Ausente; 2 Portões Abertos, um punho para cada lado, 2,0 em 3,6 m, recarga de 8 s; 3 Ida e Volta, joga o inimigo leve para cima e o espera do outro lado (1,2 + 2,8), recarga de 10 s, e contra os pesados bate pela frente e por trás; 4 Sentença, some e cai do alto, 7,0 em 5,6 m, recarga de 45 s, e termina de braços cruzados. Enquanto some, ninguém o acerta; parede ou buraco do outro lado o faz sair do lado de cá. A esquiva (`melts`) é uma sombra: ele afunda no chão, corre como fumaça preta e se levanta no ponto final, com a mesma distância, recarga e proteção das outras classes; volta a ser visto antes de poder ser atingido. Os efeitos são fumaça preta com borda de cinza (`fx_shadow.gdshader`), desenhados antes dos avisos do chão, que ficam sempre por cima. Para trocar o modelo, basta pôr o GLB novo em `art/tripo/`, apontar `source` e acertar `BODIES["algoz"]` em `art/heroes.py` e rodar `art/make_models.py -- algoz`: esqueleto e golpes são refeitos. Filme: `tools/skill_film.gd -- "Algoz" class=5 combo dodge`.
 
 **Espadona do Guerreiro (pedido do usuário em 26/12/2026):** andando e correndo, a lâmina fica deitada no ombro direito, presa ao tronco (`carry` em `art/motion.py`), e a mão direita segura o cabo na frente. Ao frear, ela passa por cima da cabeça e cai na guarda. Os golpes são um corte de cima para baixo, um de baixo para cima e um esmagamento, com os braços esticados no tick do acerto e o corpo levado pelo peso depois. O rastro de luz sai da própria lâmina; o arco fixo dos dois primeiros golpes foi desligado (`trail = 6`). Dano, alcance e tempos não mudaram. Filme de comparação: `tools/greatsword_film.gd`.
+
+**Kit do Ceifador (pedido do usuário em 29/12/2026, espera a opinião dele):** a foice fica apoiada no ombro e a esquiva é fumaça com vultos. As habilidades giram em torno da **alma marcada** (9 s, foice pequena em cima da cabeça): Rasga-Véu e Gancho dos Mortos marcam, Colheita gasta as marcas (3,6 em cada marcado até 24 m, cura 5% por alma, no máximo 5 almas), Possessão explode em 5,6 m (6,6) e marca quem está perto. O Gancho só arrasta quem é leve. Código em `scenes/player/reaper/`; todo acerto das quatro passa por `ReaperRite.reap()`. O cabelo é uma malha à parte (`loosen()` em `art/heroes.py`).
 
 **Ceifador e Ninja (pedido do usuário em 28/12/2026):** o Ceifador tem corpo novo (`art/tripo/reaper_v2.glb`) e uma foice só, maior que ele (`art/greatscythe.py`), segura com as duas mãos e com o fio para a frente. Os golpes das duas classes usam o movimento inteiro do Tripo (quadril, tronco, passos e mãos) por `strike()` em `art/library.py`; receita em `docs/BIBLIOTECA_TRIPO.md`. O primeiro golpe refeito assim (a colheita) foi aprovado pelo usuário.
 
@@ -797,3 +799,25 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Combate em grupo: Brecha e buffs (29/12/2026, escolhido pelo dono)
+
+**Brecha:** uma habilidade abre, outra fecha. Dura 5 s e reabrir só renova o tempo. Fechar a própria dá +25% de dano no golpe; fechar a de um aliado dá +50% e adianta 15% das recargas que faltam aos dois. Depois de fechada, o inimigo fica 4 s sem aceitar outra. Golpe comum não abre nem fecha, e uma habilidade nunca fecha a que acabou de abrir. Vale no chefe.
+
+| Classe | Abre | Fecha | Escudo |
+|---|---|---|---|
+| Guerreiro | Golpe Atordoante, Empalar | Redemoinho, Queda da Coroa | Empalar |
+| Algoz | Passo Ausente, Portões Abertos | Ida e Volta, Sentença | Portões Abertos |
+
+**Buffs** (`data/buffs/`, `StatusComponent`): chegam a quem usou e aos aliados em 12 m, só se o golpe acertar. O mesmo buff não soma: fica o mais forte e o tempo renova.
+
+| Buff | Efeito | Tempo |
+|---|---|---|
+| Escudo | absorve 15% da vida máxima | 5 s, depois 10 s sem aceitar outro |
+| Força | +15% de dano | 8 s |
+| Pressa | habilidades 1 a 3 recarregam 20% mais rápido, andar +10% | 6 s |
+| Cura | até 12% da vida, teto de 30% a cada 20 s | na hora |
+
+**Números que mudaram para caber a Brecha:** Portões Abertos empurra cerca de 1,8 m (`launch` 9,0 para 2,4; `lift` 2,6 para 2,0) e Passo Ausente cerca de 2 m (`launch` 10,0 para 2,4; `lift` 2,6 para 2,0), para o inimigo ficar ao alcance de quem fecha.
+
+**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.

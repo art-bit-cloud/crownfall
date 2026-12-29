@@ -90,6 +90,7 @@ const PITCH_LIMIT: float = 0.13
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+var _own_scripts: Dictionary[String, GDScript] = {}
 ## Main sets it every tick.
 var view_yaw: float = 0.0
 ## Enemy that holds the camera and the blows. Ask has_lock() before using it.
@@ -160,6 +161,7 @@ var _toss_way: Vector3 = Vector3.FORWARD
 var _toss_reach: float = 0.0
 ## Between the two ticks of a vanish: nobody sees him.
 var _is_gone: bool = false
+var _gone_to: Vector3
 var _gone_from: Vector3 = Vector3.ZERO
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
@@ -265,6 +267,9 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(hero.is_heavy)
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite):
+		if path != "":
+			_own_script(path)
 	_dress()
 
 
@@ -570,9 +575,13 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_draw_trail()
 		_show_picture()
 		_send_souls()
+		if _attack.rite != "" and _attack.rite_from == 0:
+			_call_rite()
 		if _attack.calls_thunder:
 			effects.thunder(_spot, hero.trail_color)
-	if _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
+	if _attack.rite != "" and _attack.rite_from > 0 and _state_ticks == _attack.rite_from + 1:
+		_call_rite()
+	if _attack.rite == "" and _state_ticks > _startup and _state_ticks <= _startup + _active and (_attack.shots == 0 or _is_skill(_attack)):
 		_strike()
 	if _attack.follow != null:
 		_follow_tick()
@@ -613,8 +622,10 @@ func _vanish_tick() -> void:
 		_leave_shadow()
 	if not _is_gone:
 		return
-	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi(_attack.vanish_until - _attack.vanish_from - 1, 1), 0.0, 1.0)
-	var goal: Vector3 = _way_out()
+	var share: float = clampf(float(_state_ticks - _attack.vanish_from) / maxi((_attack.enters_in if _attack.enters_in > 0 else _attack.vanish_until - _attack.vanish_from) - 1, 1), 0.0, 1.0)
+	# Who is already there does not follow the body any more.
+	var goal: Vector3 = _gone_to if _attack.enters_in > 0 and _state_ticks > _attack.vanish_from + _attack.enters_in else _way_out()
+	_gone_to = goal
 	global_position = _gone_from.lerp(goal, smoothstep(0.0, 1.0, share))
 	if _state_ticks < _attack.vanish_until:
 		return
@@ -843,6 +854,28 @@ func _strike() -> void:
 		_land(target, _attack, push.normalized() if push.length() > 0.05 else _direction, 1.0, _already_hit.size() - 1)
 		if _attack.follow != null:
 			_pierce(target)
+
+
+func _call_rite() -> void:
+	var rite: Rite = _own_script(_attack.rite).new()
+	effects.add_child(rite)
+	rite.begin(self, _attack, _spot, _direction)
+
+
+## What only this class has. It stays loaded, so that the game does not stop when it is used for the first time.
+func _own_script(path: String) -> GDScript:
+	if not _own_scripts.has(path):
+		_own_scripts[path] = load(path) as GDScript
+	return _own_scripts[path]
+
+
+## A blow that a rite lands by itself, from its own place.
+func strike_from(target: Hurtbox, attack: AttackData, push: Vector3, from: Vector3, order: int) -> void:
+	var before: Vector3 = _spot
+	_spot = from
+	_stopped_time = _stopped_time and order > 0
+	_land(target, attack, push, 1.0, order)
+	_spot = before
 
 
 ## One blow on one body: damage, pause, shake, picture and sound, each of them once in an attack.
