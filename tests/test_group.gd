@@ -340,3 +340,9 @@ func test_haste_and_healing_leave_nothing_behind() -> void:
 	check(not (hero.get_node(^"BuffLook").get(&"_haste") as HasteLook).visible, "the wind went away")
 	check(_arena.effects.get_child_count() <= before, "nothing stays in the air")
 	await _close()
+
+
+func test_the_list_of_the_trial_names_the_keys_of_both_classes() -> void:
+	for index: int in GroupTrial.HEROES:
+		var text: String = GroupTrial.use_of(Session.CLASSES[index])
+		check(not "%" in text and not "{" in text and not "?" in text, "every key has its name: " + text)

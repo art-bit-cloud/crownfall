@@ -150,24 +150,29 @@ func _wound() -> void:
 
 func _write() -> void:
 	_list.text = "\n".join([
-		tr(&"TRIAL_TITLE"), _use(), "",
+		tr(&"TRIAL_TITLE"), use_of(Session.hero), "",
 		tr(&"TRIAL_CLASS") % tr(Session.hero.name_key), tr(&"TRIAL_FOES") % tr([&"TRIAL_PACK", &"TRIAL_HEAVY", &"TRIAL_BOSS"][foes]),
 		tr(&"TRIAL_ALLY"), tr(&"TRIAL_ALONE") % tr(&"TRIAL_YES" if ally != null else &"TRIAL_NO"), tr(&"TRIAL_GUARD"), tr(&"TRIAL_MIGHT"), tr(&"TRIAL_HASTE"), tr(&"TRIAL_MEND"),
 		tr(&"TRIAL_CALM") % tr(&"TRIAL_YES" if foes_strike else &"TRIAL_NO"), tr(&"TRIAL_READY"), tr(&"TRIAL_HIDE")])
 
 
 ## Which keys open, close and give the guard, from the blows of the class and the keys of this device.
-func _use() -> String:
+static func use_of(hero: HeroClass) -> String:
 	var open: Array[String] = []
 	var close: Array[String] = []
 	var guard: String = ""
-	var skills: Array[AttackData] = Session.hero.skills()
+	var skills: Array[AttackData] = hero.skills()
 	for i: int in skills.size():
 		var key: String = Settings.key_or_button(Player.SKILLS[i])
-		if skills[i].breach == AttackData.BreachUse.OPENS:
-			open.append(key)
-		elif skills[i].breach == AttackData.BreachUse.CLOSES:
-			close.append(key)
-		if skills[i].gives == GUARD:
-			guard = key
-	return tr(&"TRIAL_USE").format({"open": tr(&"TRIAL_AND") % open, "close": tr(&"TRIAL_AND") % close, "guard": guard})
+		# An ability in two halves closes with the second one.
+		var blow: AttackData = skills[i]
+		while blow != null:
+			if blow.breach == AttackData.BreachUse.OPENS and not open.has(key):
+				open.append(key)
+			elif blow.breach == AttackData.BreachUse.CLOSES and not close.has(key):
+				close.append(key)
+			if blow.gives == GUARD:
+				guard = key
+			blow = blow.follow
+	var pair: String = TranslationServer.translate(&"TRIAL_AND")
+	return TranslationServer.translate(&"TRIAL_USE").format({"open": pair % open, "close": pair % close, "guard": guard})
