@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/player/reaper/possession.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_4"
+startup_ticks = 62
+active_ticks = 3
+recovery_ticks = 47
+chain_from = 24
+damage = 6.6
+radius = 5.6
+arc_deg = 360.0
+knockback = 9.0
+hit_stop = 8
+cooldown_ticks = 2700
+trail = 6
+aim_range = 9.5
+fx_hit = &"attack_4"
+fx_hit_size = 2.2
+launch = 7.5
+lift = 6.0
+tumble = 3.0
+poise = 200.0
+strike_height = 0.5
+is_radial = true
+is_safe = true
+vanish_from = 14
+vanish_until = 58
+enters_in = 12
+crosses = -0.7
+crosses_empty = 2.5
+rite_from = 1
+rite = ExtResource("2")
