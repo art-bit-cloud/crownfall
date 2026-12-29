@@ -5,6 +5,8 @@ extends Enemy
 
 enum Act { NONE, GUARD, PARRY, STEP }
 
+## Seconds that the pose of before takes to go away.
+const BRIDGE: float = 0.2
 const GUARD_IN: float = 0.09
 const PARRY_TICKS: int = 16
 const STEP_TICKS: int = 34
@@ -70,6 +72,8 @@ var _hasty: Dictionary[AttackData, AttackData] = {}
 func _ready() -> void:
 	super()
 	health.changed.connect(_on_health_changed)
+	# Each blow starts from the pose where the body is: he never goes back to the stance between two of them.
+	visual.bridge_poses(true)
 
 
 func act() -> Act:
@@ -111,7 +115,7 @@ func _change_state(new_state: State) -> void:
 		super(new_state)
 		_cooldowns.erase(_attack)
 		_cooldowns[plain] = plain.cooldown_ticks
-		visual.play(_attack.animation, _attack.total_ticks(), 0.12, 1.0, _attack.contact, _attack.startup_ticks)
+		visual.play(_attack.animation, _attack.total_ticks(), BRIDGE, 1.0, _attack.contact, _attack.startup_ticks)
 		return
 	if state == State.ATTACK and new_state == State.CHASE:
 		_rest = angry_rest_ticks if is_angry else rest_ticks
@@ -351,7 +355,7 @@ func _enrage() -> void:
 		return
 	is_arriving = false
 	_change_state(State.ROAR)
-	visual.play(&"roar", ROAR_TICKS, 0.12, 1.0, ROAR_CONTACT, STAMP_TICK)
+	visual.play(&"roar", ROAR_TICKS, BRIDGE, 1.0, ROAR_CONTACT, STAMP_TICK)
 	effects.play_at(&"king_enrage", global_position, 0.85)
 
 
