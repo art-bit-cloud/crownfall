@@ -698,6 +698,22 @@ def fighter(mm):
     bpy.data.actions.remove(bpy.data.actions["dodge"]) if "dodge" in bpy.data.actions else None
     library.strike(mover, "dodge", under, [(0, 6), (3, 13), (7, 21), (12, 29), (17, 37), (22, 46), (28, 54)], None, fight, (24, 0.0, 0.06), bare=True, advance=(0.0, 1), enter=3, leave=19,
                    weight=[(0, 0, 0), (4, 0.12, 14), (9, 0.24, 30), (15, 0.22, 26), (21, 0.10, 10), (28, 0, 0)])
+    more = {name.split()[1]: library.fit(take, mover) for name, take in library.read("support", BODIES["algoz"]["height"]).items()}
+    lift, throw = more["big"], more["person"]
+    # Pedrada: the hands go under the floor, the stone comes to the chest, over the head, and the whole trunk throws it.
+    stone = library.join(library.join(lift, 135, throw, 32), 165, sledge, 287, 8)
+    library.strike(mover, "skill_2", stone, [(0, 24), (8, 58), (14, 74), (20, 98), (28, 130), (34, 147), (41, 163), (46, 172), (50, 177), (58, 180), (70, 184)], None, fight, (135, 0.0, 0.06),
+                   bare=True, advance=(0.0, 1), enter=6, leave=54, gaze=0.5,
+                   weight=[(0, 0, 0), (14, 0.10, 6), (22, 0.06, 2), (34, 0, 0), (42, 0.02, -8), (47, 0.06, 4), (56, 0.04, 0), (70, 0, 0)])
+    # Investida: a sprint behind the left shoulder. The code of the game carries him.
+    rush = library.in_place(lift, 318, 508)
+    library.strike(mover, "skill_3", rush, [(0, 322), (5, 334), (34, 396), (37, 401), (45, 440), (57, 500)], None, fight, (400, 0.0, 0.06), bare=True, turn=180.0, advance=(0.0, 1), enter=5, leave=41, gaze=0.8,
+                   coil=[(0, 0, 0), (6, -14, -26), (30, -14, -30), (35, 4, 14), (43, 0, 6), (57, 0, 0)],
+                   weight=[(0, 0, 0), (5, 0.16, 22), (30, 0.14, 24), (35, 0.12, 12), (43, 0.10, 8), (57, 0, 0)])
+    # Grito de Guerra: he gathers himself, rises with the two fists and brings them down to the sides of the hips, with the chest ahead.
+    roar = library.join(throw, 63, lift, 92, 8)
+    library.strike(mover, "skill_4", roar, [(0, 20), (8, 34), (16, 48), (24, 58), (28, 63), (34, 73), (42, 77), (54, 82), (62, 90), (71, 96)], None, fight, (76, 0.0, 0.06), bare=True, advance=(0.0, 1), enter=6, leave=56, gaze=1.0,
+                   weight=[(0, 0, 0), (12, 0.12, 8), (26, 0, -8), (34, 0.04, -8), (42, 0.06, -14), (54, 0.05, -12), (71, 0, 0)])
     return arm
 
 

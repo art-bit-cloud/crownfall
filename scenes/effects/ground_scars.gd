@@ -21,6 +21,8 @@ class Scar:
 	var at: Vector3
 	var radius: float
 	var seed: float
+	## Seconds in which the cracks glow.
+	var heat: float = 0.0
 	var age: float = 0.0
 	var unseen: float = 0.0
 	## Seconds that it takes to close. Zero: it is open.
@@ -64,14 +66,21 @@ func most() -> int:
 	return MOST[Settings.effects_quality]
 
 
-func break_at(where: Vector3, radius: float) -> void:
+## heat: seconds in which it helps the allies, and glows.
+func break_at(where: Vector3, radius: float, heat: float = 0.0) -> void:
 	if not works:
 		return
 	var at: Vector3 = effects.ground(where)
 	for scar: Scar in open:
 		# A blow on ground that is already broken throws the same stones up again.
-		if scar.closing == 0.0 and scar.at.distance_to(at) < radius * 0.6:
+		if scar.closing > 0.0 or scar.at.distance_to(at) >= maxf(radius, scar.radius) * 0.6:
+			continue
+		# A much bigger blow swallows the small hole.
+		if radius > scar.radius * 1.3:
+			scar.closing = HURRIES
+		else:
 			scar.age = 0.0
+			scar.heat = maxf(scar.heat, heat)
 			scar.unseen = 0.0
 			_tell()
 			return
@@ -86,11 +95,16 @@ func break_at(where: Vector3, radius: float) -> void:
 	fresh.at = at
 	fresh.radius = radius
 	fresh.seed = randf()
+	fresh.heat = heat
 	fresh.stones = _throw(fresh)
 	open.append(fresh)
 	_sharpen(fresh)
 	set_process(true)
 	_tell()
+
+
+func is_broken(where: Vector3) -> bool:
+	return open.any(func(scar: Scar) -> bool: return scar.closing == 0.0 and scar.radius > 1.3 and scar.at.distance_to(where) < scar.radius)
 
 
 func clear() -> void:
@@ -103,6 +117,7 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	for scar: Scar in open.duplicate():
 		scar.age += delta
+		scar.heat = maxf(scar.heat - delta, 0.0)
 		scar.unseen = 0.0 if camera == null or _is_seen(scar, camera) else scar.unseen + delta
 		if scar.closing == 0.0 and (scar.age >= LASTS or scar.unseen >= UNSEEN):
 			scar.closing = CLOSES
@@ -128,7 +143,7 @@ func _tell() -> void:
 	var floors: PackedVector4Array = []
 	for scar: Scar in open:
 		places.append(Vector4(scar.at.x, scar.at.z, scar.radius, scar.strength()))
-		floors.append(Vector4(scar.at.y, scar.seed, 0.0, 0.0))
+		floors.append(Vector4(scar.at.y, scar.seed, smoothstep(0.0, 1.5, scar.heat) * scar.strength(), 0.0))
 		scar.stones.set_instance_shader_parameter(&"age", scar.age)
 		scar.stones.set_instance_shader_parameter(&"gone", scar.closed)
 	places.resize(8)
@@ -155,9 +170,7 @@ func _drop(scar: Scar) -> void:
 
 ## The slabs of the rim lean out as petals, and the small pieces fall around.
 func _throw(scar: Scar) -> MultiMeshInstance3D:
-	if ResourceLoader.has_cached(STONE):
-		var name_of: StringName = &"slab_a" if effects.surface_at.call(scar.at) == &"footstep_stone" or effects.surface_at.call(scar.at) == &"stone" else &"dirt_a"
-		_paint.set_shader_parameter(&"stone_a", (load(STONE) as ShaderMaterial).get_shader_parameter(name_of))
+	dress(_paint, scar.at)
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
@@ -204,3 +217,10 @@ func _sharpen(scar: Scar) -> void:
 			if ground != null and not _sharp.has(ground) and (ground.global_transform * ground.get_aabb()).intersects(zone):
 				_sharp[ground] = ground.lod_bias
 				ground.lod_bias = 60.0
+
+
+## The same stone as the floor of that place.
+func dress(paint: ShaderMaterial, where: Vector3) -> void:
+	if ResourceLoader.has_cached(STONE):
+		var name_of: StringName = &"slab_a" if effects.surface_at.call(where) == &"footstep_stone" or effects.surface_at.call(where) == &"stone" else &"dirt_a"
+		paint.set_shader_parameter(&"stone_a", (load(STONE) as ShaderMaterial).get_shader_parameter(name_of))

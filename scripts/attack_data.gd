@@ -33,6 +33,9 @@ enum BreachUse { NONE, OPENS, CLOSES }
 @export var trail: Trail = Trail.SLASH
 ## Radius of the ground that stays broken where the blow falls. Zero leaves it whole.
 @export var scar: float = 0.0
+## How long that ground stays hot, and what each ally who steps on it gets.
+@export var scar_ticks: int = 0
+@export var scar_gives: BuffData
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.
@@ -84,7 +87,7 @@ enum BreachUse { NONE, OPENS, CLOSES }
 @export var is_starless: bool = false
 ## Centre of the blow, in metres ahead of the player.
 @export var ahead: float = 0.0
-## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
+## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target; below zero he goes the whole way.
 @export var travel: float = 0.0
 @export var travel_from: int = 0
 @export var stand_off: float = 1.6

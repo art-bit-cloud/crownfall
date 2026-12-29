@@ -4,6 +4,7 @@ import math
 import os
 
 import bpy
+import mathutils
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -249,3 +250,26 @@ save("half_moon", over(strokes([(arc(0.5, 0.5, 0.45, 150, 330, 0.9), 0.05, 0.7, 
 # Cortina da Noite: the ring of smoke with the blade nailed in the middle
 save("smoke", strokes([(arc(0.5, 0.66, 0.44, a, a + 80, 0.45), 0.10, 0.75, 14) for a in range(0, 360, 60)]
                       + [([(0.5, 0.04), (0.5, 0.36), (0.5, 0.70)], 0.07, 1.0, 10), ([(0.38, 0.20), (0.5, 0.22), (0.62, 0.20)], 0.04, 0.9, 5)], 34))
+
+# Lutador. Pedrada: the stone over the two hands
+FIGHTER = "assets/models/fighter.glb"
+# (the glb comes in at 24 frames a second)
+def with_stone(meshes):
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    hands = [arm.matrix_world @ arm.pose.bones[n].tail for n in ("hand_r", "hand_l")]
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.52, location=(hands[0] + hands[1]) / 2 + mathutils.Vector((0, 0, 0.36)), rotation=(0.5, 0.3, 0.8))
+    bpy.context.object.data.materials.append(bpy.data.materials["Silver"])
+    return meshes
+
+
+lifted = tone(shot(with_stone(scene(FIGHTER, "skill_2", 16)), (0.8, -1, 0.05), zoom=1.15, shift=(0, 0.16)), 1.2, 0.9)
+lifted[:, :, 3] *= np.clip((0.96 - np.arange(SIZE) / SIZE) * 6.0, 0, 1)[:, None]
+save("stone", over(strokes([(arc(0.42, 0.55, 0.48, 200, 330, 0.75), 0.05, 0.7, 9), ([(0.10, 0.94), (0.40, 0.90), (0.92, 0.95)], 0.04, 0.7, 6)], 41), lifted))
+
+# Investida: the shoulder ahead of the wind
+rush = tone(shot(scene(FIGHTER, "skill_3", 7), (-1, 0.35, -0.05), zoom=1.15, shift=(-0.10, 0.0)), 1.2, 0.9)
+save("rush", over(strokes([([(0.0, y), (0.24, y - 0.02), (0.56, y)], 0.05, 0.75, 8) for y in (0.24, 0.40, 0.56, 0.72)], 42), rush))
+
+# Grito de Guerra: the waves that leave the chest
+cry = tone(shot(scene(FIGHTER, "skill_4", 10), (0.35, -1, 0.0), zoom=1.05), 1.2, 0.9)
+save("war_cry", over(strokes([(arc(0.5, 0.42, r, a, a + 80, 0.9), 0.04, 0.8, 8) for r in (0.34, 0.46) for a in (140, -40)], 43), cry))

@@ -81,9 +81,16 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Dança das Lâminas:** o corpo se teleporta a até 5 inimigos, corta cada um, volta ao ponto de partida e o corte final joga todos para longe.
 - **Véu da Noite:** 10 s sem ser vista por inimigo ou chefe; eles procuram no último lugar em que a viram. O golpe que sai do véu dá o triplo e acaba com ele.
 - **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
-- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem está dentro corre 25% mais e bate 30% mais; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s. O bônus dos aliados usa o `StatusComponent` do combate em grupo quando ele existir no jogo; até lá vale só para a Ninja.
+- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem entra nela ganha Força e Pressa (combate em grupo), e de novo quando acabam; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s.
 
 **Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+**Lutador, suporte agressivo:** ele ajuda o grupo batendo. O chão que ele quebra fica no mapa por até dois minutos (`GroundScars`; no máximo 8 buracos, e um golpe bem maior engole o buraco pequeno).
+
+- **Abalo:** fecha a Brecha. O chão fica em brasa por 8 s, e cada aliado que pisa nele recebe Força uma vez.
+- **Pedrada:** arranca um pedaço do chão e joga até 13 m. Quem é atingido fica com Brecha. Tirada de terreno já quebrado, a pedra é 35% maior e mais forte.
+- **Investida:** corre 7,5 m de ombro levando os leves junto e termina num impacto que fecha a Brecha e dá Escudo ao grupo. Recarga de 11 s.
+- **Grito de Guerra:** quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 

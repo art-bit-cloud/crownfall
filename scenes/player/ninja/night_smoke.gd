@@ -10,21 +10,16 @@ const EVERY: int = 10
 const BOSS_TURN: int = 240
 const BOSS_BLIND: int = 90
 const GROWS: int = 18
-## Stay a little after leaving.
-const LINGERS: int = 30
 ## The color of the smoke, of the rim and of the light: far from the orange that warns of a blow.
 const NIGHT: Color = Color(0.25, 0.22, 0.33)
 const MOON: Color = Color(0.62, 0.52, 1.0)
-const PACE: float = 1.25
-const POWER: float = 1.3
-const HASTE: String = "res://data/buffs/haste.tres"
-const MIGHT: String = "res://data/buffs/might.tres"
+const HASTE: BuffData = preload("res://data/buffs/haste.tres")
+const MIGHT: BuffData = preload("res://data/buffs/might.tres")
 
 var _clouds: Array[CPUParticles3D] = []
 var _rim: MeshInstance3D
 var _paint: StandardMaterial3D
 var _light: OmniLight3D
-var _was_inside: bool = false
 
 
 func _open(_spot: Vector3) -> void:
@@ -106,11 +101,6 @@ func _cloud(amount: int, inner: float, outer: float, size: float, high: float, t
 	return cloud
 
 
-func _exit_tree() -> void:
-	if is_instance_valid(player):
-		player.leave_mist()
-
-
 func _tick() -> void:
 	if not is_instance_valid(player) or ticks > LASTS + 150:
 		queue_free()
@@ -150,21 +140,11 @@ func _blind() -> void:
 		enemy.blind(EVERY + 4, global_position)
 
 
-## The buffs of the group when the game has them; without them, the same two on the Ninja herself.
+## The buffs of the group, to each one as he comes in: every call sounds and shines, so nobody gets them again before they end.
 func _help() -> void:
-	if player.has_node(^"StatusComponent") and ResourceLoader.exists(HASTE):
-		if ticks % 60 != EVERY:
-			return
-		var own: Node = player.get_node(^"StatusComponent")
-		for ally: Node in get_tree().get_nodes_in_group(&"allies"):
-			if ally.call("is_alive") and is_inside((ally.call("body") as Node3D).global_position):
-				ally.call("take", load(HASTE), own)
-				ally.call("take", load(MIGHT), own)
-		return
-	var inside: bool = is_inside(player.global_position)
-	if inside:
-		player.enter_mist(EVERY + LINGERS, PACE, POWER)
-		if not _was_inside:
-			player.visual.flash(Color(MOON, 0.45), 8, true)
-			effects.play(&"sword_draw")
-	_was_inside = inside
+	for ally: StatusComponent in player.status.allies_near(REACH * 3.0):
+		if not is_inside(ally.body().global_position):
+			continue
+		for buff: BuffData in [HASTE, MIGHT] as Array[BuffData]:
+			if not ally.has(buff.kind):
+				ally.take(buff, player.status)

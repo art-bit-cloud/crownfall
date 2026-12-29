@@ -23,7 +23,7 @@ void vertex() {
 	// Far blades sink into the ground instead of turning see-through.
 	VERTEX *= 1.0 - smoothstep(36.0, 46.0, distance(origin, CAMERA_POSITION_WORLD));
 	if (scar_count > 0) {
-		vec3 scar = scar_at(origin);
+		vec4 scar = scar_at(origin);
 		VERTEX *= 1.0 - scar.y * smoothstep(1.15, 0.85, scar.x + tone * 0.15);
 	}
 	// lit as the ground is

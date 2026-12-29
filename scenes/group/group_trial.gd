@@ -5,7 +5,7 @@ extends Node
 
 enum Foes { PACK, HEAVY, BOSS }
 
-const HEROES: Array[int] = [0, 5]
+const HEROES: Array[int] = [0, 5, 1]
 const LIFE: Dictionary[Foes, float] = {Foes.PACK: 7.0, Foes.HEAVY: 3.0, Foes.BOSS: 1.0}
 const GUARD: BuffData = preload("res://data/buffs/guard.tres")
 const MIGHT: BuffData = preload("res://data/buffs/might.tres")
@@ -109,7 +109,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match (event as InputEventKey).keycode:
 		KEY_F1:
-			take_class(HEROES[1] if Session.hero == Session.CLASSES[HEROES[0]] else HEROES[0])
+			take_class(HEROES[(HEROES.find(Session.CLASSES.find(Session.hero)) + 1) % HEROES.size()])
 		KEY_F2:
 			foes = ((foes + 1) % Foes.size()) as Foes
 			call_foes()

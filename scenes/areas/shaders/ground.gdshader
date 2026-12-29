@@ -99,15 +99,16 @@ void fragment() {
 	vec2 ripple = (vec2(night_noise(p * 5.0 + TIME * 0.35), night_noise(p * 5.0 + 17.0 - TIME * 0.3)) - 0.5) * 0.05;
 	slope = mix(slope, ripple, pool);
 	// Broken ground: plates that lean each to its side, black gaps between them and bare earth where the blow fell.
-	vec3 scar = scar_count > 0 && !is_far ? scar_at(place) : vec3(9.0, 0.0, 0.0);
+	float ember = 0.0;
+	vec4 scar = scar_count > 0 && !is_far ? scar_at(place) : vec4(9.0, 0.0, 0.0, 0.0);
 	if (scar.x < 1.45 && scar.y > 0.01) {
 		vec2 q = p * 1.55 + scar.z * 7.0 + (vec2(night_noise(p * 2.3), night_noise(p * 2.3 + 31.0)) - 0.5) * 0.35;
 		vec2 cell = floor(q);
 		vec2 near_way = vec2(0.0);
 		vec2 near_cell = vec2(0.0);
 		float first = 9.0;
-		for (int j = -1; j <= 1; j++) {
-			for (int i = -1; i <= 1; i++) {
+		for (int j = -2; j <= 2; j++) {
+			for (int i = -2; i <= 2; i++) {
 				vec2 other = vec2(float(i), float(j));
 				vec2 way = other + scar_hash(cell + other) * 0.8 + 0.1 - fract(q);
 				float far = dot(way, way);
@@ -136,6 +137,7 @@ void fragment() {
 		albedo = mix(albedo, albedo * (0.80 + 0.60 * luck.y), broken);
 		albedo = mix(albedo, earth, crushed * 0.85);
 		albedo *= mix(1.0, 0.10, gap * (1.0 - crushed * 0.5));
+		ember = gap * gap * scar.w * smoothstep(1.25, 0.3, scar.x) * (0.55 + 0.45 * sin(TIME * 5.0 + luck.x * 6.0));
 		// burnt by the blow
 		albedo *= mix(1.0, 0.82, scar.y * smoothstep(1.35, 0.35, scar.x));
 		slope += (luck - 0.5) * 1.1 * broken * (1.0 - crushed);
@@ -151,7 +153,7 @@ void fragment() {
 	SPECULAR = mix(mix(0.30, 0.45, wet * 0.7), 0.22, pool);
 	// still water shows the lighter sky at a low angle
 	float graze = pow(1.0 - clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(ripple.x, 1.0, ripple.y, 0.0)).xyz)), 0.0, 1.0), 3.0);
-	EMISSION = vec3(0.016, 0.020, 0.025) * pool * (0.10 + graze);
+	EMISSION = vec3(0.016, 0.020, 0.025) * pool * (0.10 + graze) + vec3(1.45, 0.58, 0.13) * ember;
 	AO = extra.w;
 	AO_LIGHT_AFFECT = 0.4;
 }

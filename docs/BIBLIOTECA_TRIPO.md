@@ -37,3 +37,7 @@ A ferramenta não mostra a cobrança. Pelos preços públicos, 1 esqueleto e 4 m
 Refazer: `make_models.py hero`, `guard_ahead.py`, `sword_stance.py` e `graft.py` com `attack_1,attack_2,attack_3,spin,skill_2,skill_3_heavy,skill_4` por cima do `hero.glb` anterior. A guarda aprovada não muda.
 
 Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, constantes HEAVY_*) e a ligação entre poses (`scenes/components/pose_bridge.gd`).
+
+## Lutador (29/12/2026)
+
+`boxing_moves.glb` (combo), `quake_moves.glb` (esquiva e Abalo) e `support_moves.glb`: na primeira gravação, 24-135 agachar e arrancar a pedra e 318-508 corrida de guarda alta (virada 180 graus); na segunda, 32-90 levar as mãos acima da cabeça e jogar. `library.join()` emenda duas gravações: a Pedrada usa três (arrancar, erguer, e a marretada do Guerreiro para o arremesso), e o Grito usa duas.

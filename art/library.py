@@ -214,6 +214,21 @@ def in_place(take, first, last):
     return found
 
 
+def join(first, until, second, start, over=12):
+    """Goes on from a frame of one take into a frame of another, over the same spot, and melts them for some frames.
+    A frame f of the second one is then until + f - start."""
+    shift = first.places["hips"][until] - second.places["hips"][start]
+    shift = Vector((shift.x, shift.y, 0))
+    length = until + second.frames - start
+    turns, places = {}, {}
+    share = lambda f: motion.ease(0.0, 1.0, min((f - until) / over, 1.0))
+    for n in first.turns:
+        turns[n] = [first.turns[n][f] if f <= until else first.turns[n][min(f, first.frames)].slerp(second.turns[n][start + f - until], share(f)) for f in range(length + 1)]
+    for n in first.places:
+        places[n] = [first.places[n][f] if f <= until else first.places[n][min(f, first.frames)].lerp(second.places[n][start + f - until] + shift, share(f)) for f in range(length + 1)]
+    return Take(length, turns, places, first.rest)
+
+
 def knees_of(take, first, last):
     """How far the knees look to the outside, measured where they are bent."""
     found = {}

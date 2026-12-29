@@ -340,3 +340,58 @@ func test_haste_and_healing_leave_nothing_behind() -> void:
 	check(not (hero.get_node(^"BuffLook").get(&"_haste") as HasteLook).visible, "the wind went away")
 	check(_arena.effects.get_child_count() <= before, "nothing stays in the air")
 	await _close()
+
+
+func test_the_stone_of_the_lutador_opens_the_breach_from_far() -> void:
+	await _open(1)
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, -7.0))
+	enemy.set_physics_process(false)
+	await _use(&"skill_2", 40)
+	check(not enemy.breach.is_open(), "the stone is still in his hands")
+	check(_arena.effects.scars.open.size() == 1, "the hole where it came from")
+	await wait_ticks(50)
+	check(enemy.breach.is_open() and enemy.health.health < enemy.health.max_health, "it arrives and leaves the enemy open")
+	await _close()
+
+
+func test_the_rush_of_the_lutador_carries_them_and_guards_the_group() -> void:
+	await _open(1)
+	var ally: AllyHero = _ally(Vector3(3.0, 0.1, 1.0))
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, -3.0))
+	var from: Vector3 = _arena.player.global_position
+	await _use(&"skill_3", 75)
+	check(_arena.player.global_position.distance_to(from) > 5.0, "he went through, got %.1f" % _arena.player.global_position.distance_to(from))
+	check(enemy.global_position.z < -6.0, "and took the enemy along, got %.1f" % enemy.global_position.z)
+	check(_arena.player.status.has(BuffData.Kind.GUARD) and ally.status.has(BuffData.Kind.GUARD), "a guard for the two")
+	await _close()
+
+
+func test_the_war_cry_helps_the_group_even_without_enemies() -> void:
+	await _open(1)
+	var ally: AllyHero = _ally(Vector3(3.0, 0.1, 1.0))
+	await _use(&"skill_4", 50)
+	for status: StatusComponent in [_arena.player.status, ally.status]:
+		check(status.power() > 1.25 and status.pace() > 1.05, "stronger and faster, got %.2f %.2f" % [status.power(), status.pace()])
+	await _close()
+
+
+func test_the_broken_ground_of_the_lutador_gives_might_to_who_steps_on_it() -> void:
+	await _open(1)
+	var ally: AllyHero = _ally(Vector3(8.0, 0.1, 5.0))
+	_enemy(Vector3(0.0, 0.05, -1.8))
+	await _use(&"spin", 80)
+	check(_arena.player.status.power() > 1.05, "he stands on it")
+	check(is_equal_approx(ally.status.power(), 1.0), "the ally is far")
+	ally.global_position = _arena.player.global_position + Vector3(0.6, 0.0, 0.6)
+	await wait_ticks(12)
+	check(ally.status.power() > 1.05, "the ally stepped on it")
+	await _close()
+
+
+func test_a_blow_much_bigger_swallows_the_small_hole() -> void:
+	await _open(1)
+	var scars: GroundScars = _arena.effects.scars
+	scars.break_at(_arena.player.global_position, 1.1)
+	scars.break_at(_arena.player.global_position, 3.4)
+	check(scars.open.size() == 2 and scars.open[0].closing > 0.0 and scars.open[1].radius == 3.4, "the small one leaves, the big one stays")
+	await _close()

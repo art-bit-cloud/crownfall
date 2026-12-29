@@ -3,6 +3,8 @@ shader_type spatial;
 
 uniform sampler2D stone_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color = vec3(0.98, 0.95, 0.90);
+// A stone that flies: the picture goes with it.
+uniform bool is_loose = false;
 instance uniform float age = 9.0;
 instance uniform float gone = 0.0;
 
@@ -23,7 +25,7 @@ void vertex() {
 	float t = clamp((age - INSTANCE_CUSTOM.z * 0.10) / 0.30, 0.0, 1.0);
 	float up = 1.0 + 2.4 * pow(t - 1.0, 3.0) + 1.4 * pow(t - 1.0, 2.0);
 	world.y -= (1.0 - up) * 0.9 + gone * 1.1;
-	place = world;
+	place = is_loose ? VERTEX * 1.2 + 3.0 : world;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
 }
 
@@ -31,6 +33,9 @@ void fragment() {
 	vec3 flat_side = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	NORMAL = dot(flat_side, VIEW) < 0.0 ? -flat_side : flat_side;
 	vec3 side = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (is_loose) {
+		side = vec3(0.0, 1.0, 0.0);
+	}
 	vec2 uv = side.y > 0.55 ? place.xz : side.x > side.z ? place.zy : place.xy;
 	vec4 stone = texture(stone_a, uv * 0.55 + tone * 3.0);
 	ALBEDO = stone.rgb * tint * (0.62 + 0.55 * tone) * mix(0.75, 1.15, smoothstep(0.2, 0.8, side.y));
