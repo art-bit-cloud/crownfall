@@ -944,16 +944,11 @@ def necromancer(mm):
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
     lively(mover, ready, relaxed, guard, walking, running, calm="idle", steady=0.4)
     right, left = (0.165, 0.095, -4, 0, 12), (-0.150, -0.150, 26, 0, 18)
-    planted = lambda end, side=0.0: {"r": [(0, *right, 0), (end, *right, 0)], "l": [(0, *left, 0), (end, *left, 0)]}
 
-    def stepped(a, b, c, end, forward=0.22):
-        """The left foot goes ahead with the hand and comes back."""
-        return {"l": [(0, *left, 0), (a, *left, 0), (b, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0.05), (c, -0.150, 0.330 + forward * 0.4, 8, 0, 10, 0), (end, *left, 0.04)],
-                "r": [(0, *right, 0), (b, 0.165, 0.095, -14, -10, 14, 0), (c, 0.165, 0.095, -14, -6, 14, 0), (end, *right, 0)]}
     # He rests on the staff, that stands on the ground beside him.
     k = mover.size
-    takes = {("pitch" if "pitch" in name else "casts" if name.startswith("A person") else name): library.fit(take, mover)
-             for file in ("algoz", "casts") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
+    takes = {("pitch" if "pitch" in name else "spells" if file == "spells" else "casts" if name.startswith("A person") else name): library.fit(take, mover)
+             for file in ("algoz", "casts", "spells") for name, take in library.read(file, BODIES["algoz"]["height"]).items()}
     turn = lambda *angles: motion.rot(*angles).to_quaternion()
     leaning = library.Stance(turn(0, 2.5, 8), turn(-3, 3.0, 2), turn(-1, 0, -8), {}, Vector((0.022, -0.005, -0.048)) * k, {})
     bpy.data.actions.remove(bpy.data.actions["idle"])
@@ -970,38 +965,44 @@ def necromancer(mm):
                       "r": [(0, *r, 0), (10, *r, 0), (17, r[0], r[1], 4, -30, 8, 0), (27, r[0], r[1], 4, -24, 8, 0), (38, *r, 0), (42, *r, 0)]},
                   hips=(0.45, 0.45), chest=(0.50, 0.30), travel=[(0, 0.0, -0.01, 0.03), (6, 0.03, -0.09, 0.07), (11, 0.02, 0.02, 0.08), (15, -0.01, 0.13, 0.12), (20, -0.02, 0.17, 0.15), (27, -0.01, 0.14, 0.11), (34, 0.0, 0.05, 0.02), (42, 0.0, 0.0, 0.03)],
                   bow=[(0, 0), (12, 0), (16, -12), (21, -26), (28, -20), (42, 0)], enter=6, leave=24, gaze=0.85, free=0.55)
-    # The fingers close far away and bring a soul to the chest.
-    far = {"base": (-0.01, 0.09, 0.07), "hips": (-3, 0, -18), "spine": (-7, 0, -20), "head": (5, 0, 34), "blade_r": (-64, 0.46, 1.12, 0, 82, 0), "arm_l": aimed(20, 88, -40), "fore_l": (6, 0, 0), "hand_l": (-20, 0, 0)}
-    kept = {"base": (0.02, -0.05, 0.05), "hips": (2, 0, 12), "spine": (4, 0, 20), "head": (0, 0, -26), "blade_r": (-70, 0.44, 1.12, -4, 94, 0), "arm_l": (24, 12, -34), "fore_l": (118, 0, 0), "hand_l": (30, 0, 0)}
-    act(mover, "attack_2", {0: rest, 9: far, 12: far, 17: kept, 23: kept, 36: rest}, stepped(2, 9, 20, 36), advance=None)
-    # The staff leans and marks a seal on the ground.
-    marked = {"base": (0.02, 0.12, 0.12), "hips": (-7, 0, 14), "spine": (-18, 0, 20), "head": (16, 0, -26), "blade_r": (-14, 0.56, 1.18, 14, -26, 0), "arm_l": (-26, 34, 0), "fore_l": (34, 0, 0), "hand_l": (-20, 0, 0)}
-    act(mover, "attack_3", {
-        0: rest,
-        10: {"base": (0.0, -0.05, 0.03), "hips": (2, 0, -14), "spine": (6, 0, -20), "head": (-3, 0, 30), "blade_r": (-58, 0.42, 1.46, -20, 106, 0), "arm_l": (30, 26, -14), "fore_l": (70, 0, 0), "hand_l": (-20, 0, 0)},
-        18: marked, 24: marked, 43: rest}, stepped(6, 17, 27, 43), advance=None)
-    # The free hand draws a spiral that closes in front of the chest.
-    act(mover, "attack_4", {
-        0: rest,
-        5: {"base": (0.01, 0.0, 0.05), "hips": (0, 0, 10), "spine": (0, 0, 16), "head": (0, 0, -20), "arm_l": aimed(70, 60, -20), "fore_l": (30, 0, 0), "hand_l": (20, 0, 0), "blade_r": upright},
-        9: {"base": (0.0, 0.0, 0.04), "hips": (0, 0, 2), "spine": (4, 0, 6), "head": (-2, 0, -6), "arm_l": aimed(40, 130, -30), "fore_l": (30, 0, 0), "hand_l": (10, 0, 0), "blade_r": upright},
-        13: {"base": (-0.01, 0.03, 0.06), "hips": (-2, 0, -8), "spine": (-2, 0, -10), "head": (1, 0, 16), "arm_l": aimed(-14, 96, -50), "fore_l": (52, 0, 0), "hand_l": (0, 0, 0), "blade_r": (-68, 0.46, 1.14, -2, 94, 0)},
-        16: {"base": (-0.01, 0.09, 0.08), "hips": (-3, 0, -18), "spine": (-6, 0, -20), "head": (4, 0, 34), "arm_l": aimed(26, 82, -30), "fore_l": (8, 0, 0), "hand_l": (56, 0, 0), "blade_r": (-62, 0.48, 1.16, 4, 70, 0)},
-        21: {"base": (-0.01, 0.09, 0.08), "hips": (-3, 0, -18), "spine": (-6, 0, -20), "head": (4, 0, 34), "arm_l": aimed(28, 78, -30), "fore_l": (12, 0, 0), "hand_l": (50, 0, 0), "blade_r": (-62, 0.48, 1.16, 4, 70, 0)},
-        38: rest}, stepped(6, 15, 24, 38), advance=None)
-    # The staff rises, everything waits, and its base brings the circle down.
-    high = {"base": (0.0, 0.0, 0.0), "hips": (2, 0, 0), "spine": (8, 0, -4), "head": (-10, 0, 4), "blade_r": (-34, 0.36, 1.78, 0, 90, 0), "arm_l": (60, 50, -10), "fore_l": (40, 0, 0), "hand_l": (-30, 0, 0)}
-    down = {"base": (0.0, 0.05, 0.16), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (10, 0, -4), "blade_r": (-34, 0.50, 1.10, 0, 90, 0), "arm_l": (-30, 48, 0), "fore_l": (20, 0, 0), "hand_l": (-40, 0, 0)}
-    act(mover, "spin", {0: rest, 13: high, 21: high, 26: down, 36: down, 60: rest}, planted(60), advance=None)
+    spells = takes["spells"]
+    foot = lambda s, *keys: [(f, *((r if s == "r" else l) if not spot else (spot[0] * k, spot[1] * k, *spot[2:])), lift) for f, spot, lift in keys]
+    # The free hand closes on a soul far away, and the whole body pulls it out.
+    casting.throw(mover, "attack_2", spells, [(0, 14), (4, 26), (9, 44), (12, 60), (14, 68), (18, 82), (23, 92), (36, 120)], [(0, 88, 0), (9, 82, -6), (12, 82, -6), (18, 97, 0), (24, 97, 0), (36, 88, 0)], fight, {
+                      "l": foot("l", (0, None, 0), (3, None, 0), (9, (-0.150, 0.320, 6, 0, 12), 0.05), (11, (-0.150, 0.330, 6, 0, 12), 0), (25, (-0.150, 0.330, 6, 0, 12), 0), (34, None, 0.04), (36, None, 0)),
+                      "r": foot("r", (0, None, 0), (36, None, 0))},
+                  hips=(0.7, 0.7), chest=(0.75, 0.6), travel=[(0, 0.0, 0.0, 0.03), (5, 0.0, 0.03, 0.05), (11, 0.0, 0.14, 0.09), (14, 0.01, 0.06, 0.10), (19, 0.02, -0.13, 0.12), (25, 0.02, -0.10, 0.09), (36, 0.0, 0.0, 0.03)],
+                  bow=[(0, 0), (11, 4), (18, -34), (24, -32), (36, 0)], enter=6, leave=22, gaze=0.8, hand=[(0, 0.36, 0.35, 1.31), (9, 0.37, 0.40, 1.30), (13, 0.37, 0.36, 1.30), (19, 0.37, 0.26, 1.30), (25, 0.37, 0.28, 1.30), (36, 0.36, 0.35, 1.31)])
+    # The staff goes up and its end falls on the ground with the weight of a long step: the seal opens there.
+    casting.throw(mover, "attack_3", spells, [(0, 186), (5, 198), (10, 212), (14, 226), (18, 243), (23, 252), (31, 262), (43, 280)], [(0, 88, 0), (8, 96, 0), (14, 100, 0), (18, 98, 0), (24, 98, 0), (43, 88, 0)], fight, {
+                      "r": foot("r", (0, None, 0), (4, None, 0), (11, (0.150, 0.160, -6, -8, 10), 0.16), (17, (0.150, 0.420, -4, 0, 10), 0), (31, (0.150, 0.420, -4, 0, 10), 0), (41, None, 0.04), (43, None, 0)),
+                      "l": foot("l", (0, None, 0), (12, None, 0), (18, (-0.150, -0.150, 26, -24, 14), 0), (31, (-0.150, -0.150, 26, -20, 14), 0), (40, None, 0), (43, None, 0))},
+                  hips=(0.6, 0.6), chest=(0.6, 0.6), travel=[(0, 0.0, 0.0, 0.03), (6, -0.02, -0.03, 0.05), (12, -0.02, 0.02, 0.02), (18, 0.0, 0.17, 0.16), (22, 0.0, 0.18, 0.18), (30, 0.0, 0.16, 0.14), (43, 0.0, 0.0, 0.03)],
+                  bow=[(0, 0), (10, 0), (14, -12), (18, -16), (22, -18), (30, -14), (43, 0)], enter=6, leave=28, gaze=0.7, near=True, hand=[(0, 0.14, 0.34, 1.31), (6, 0.16, 0.32, 1.46), (11, 0.14, 0.34, 1.72), (14, 0.12, 0.38, 1.70), (18, 0.12, 0.42, 1.26), (21, 0.12, 0.42, 1.22), (29, 0.13, 0.38, 1.27), (43, 0.14, 0.34, 1.31)])
+    # A wide sweep over the front, and three souls leave the point in a spiral.
+    casting.throw(mover, "attack_4", spells, [(0, 412), (5, 426), (9, 436), (12, 446), (14, 452), (16, 458), (20, 470), (26, 486), (38, 505)],
+                  [(0, 88, 0), (4, 70, -50), (9, 45, -120), (12, 40, -100), (14, 34, -50), (16, 28, 0), (18, 22, 40), (22, 22, 70), (28, 45, 50), (38, 70, 0)], fight, {
+                      "l": foot("l", (0, None, 0), (4, None, 0), (12, (-0.160, 0.300, 14, 0, 12), 0.05), (14, (-0.160, 0.310, 14, 0, 12), 0), (26, (-0.160, 0.310, 14, 0, 12), 0), (36, None, 0.04), (38, None, 0)),
+                      "r": foot("r", (0, None, 0), (11, None, 0), (17, (0.165, 0.095, 6, -26, 8), 0), (26, (0.165, 0.095, 6, -20, 8), 0), (35, None, 0), (38, None, 0))},
+                  hips=(0.7, 0.7), chest=(0.7, 0.6), travel=[(0, 0.0, 0.0, 0.03), (7, 0.05, -0.06, 0.09), (12, 0.03, 0.02, 0.09), (16, -0.02, 0.11, 0.09), (21, -0.04, 0.13, 0.10), (28, -0.02, 0.09, 0.07), (38, 0.0, 0.0, 0.03)],
+                  enter=6, leave=24, gaze=0.8, free=0.3)
+    # The staff and the free hand rise to the sky, everything waits, and he falls behind it: the dead answer.
+    casting.throw(mover, "spin", spells, [(0, 552), (6, 566), (13, 588), (18, 606), (21, 616), (24, 630), (26, 638), (30, 650), (38, 662), (46, 680), (60, 712)], [(0, 88, 0), (14, 94, 0), (21, 97, 0), (26, 92, 0), (40, 92, 0), (60, 88, 0)], fight, {
+                      "r": foot("r", (0, None, 0), (22, None, 0), (28, (0.175, 0.095, -10, -20, 20), 0), (40, (0.175, 0.095, -10, -20, 20), 0), (52, None, 0), (60, None, 0)),
+                      "l": foot("l", (0, None, 0), (19, None, 0), (24, (-0.170, 0.200, 16, 0, 18), 0.06), (26, (-0.170, 0.260, 16, 0, 18), 0), (42, (-0.170, 0.260, 16, 0, 18), 0), (56, None, 0.05), (60, None, 0))},
+                  hips=(1, 1), chest=(1, 1), turn=-32.0, calm=0.62, travel=[(0, 0.0, 0.0, 0.03), (8, 0.0, -0.02, 0.07), (18, 0.0, -0.03, 0.0), (22, 0.0, -0.02, 0.0), (26, 0.0, 0.06, 0.22), (30, 0.0, 0.05, 0.26), (40, 0.0, 0.05, 0.23), (60, 0.0, 0.0, 0.03)],
+                  enter=8, leave=42, gaze=0.7,
+                  near=True, hand=[(0, 0.14, 0.34, 1.31), (8, 0.10, 0.36, 1.52), (17, 0.08, 0.34, 1.88), (22, 0.08, 0.34, 1.90), (26, 0.10, 0.42, 1.24), (29, 0.10, 0.42, 1.18), (42, 0.12, 0.40, 1.22), (60, 0.14, 0.34, 1.31)])
     motion.struck(mover, plain, right, left, act)
     glide(mover, rest, right, left)
+    library.settle(mover, "dodge", fight, 21)
     return arm
 
 
 def glide(mover, rest, right, left):
     """The spectral dodge: he folds, the cloth goes ahead of him and he stands again somewhere else."""
-    lean = {"base": (0.0, 0.10, 0.30), "hips": (-24, 0, 0), "spine": (-30, 0, 8), "head": (34, 0, -6), "blade_r": (-84, 0.38, 0.98, -10, 14, 0), "arm_l": (-50, 26, 0), "fore_l": (20, 0, 0), "hand_l": (-20, 0, 0)}
-    monsters.act(mover, "dodge", {0: rest, 5: lean, 18: lean, 23: {"base": (0.0, 0.0, 0.12), "hips": (-4, 0, 4), "spine": (-6, 0, 6), "head": (5, 0, -6), "blade_r": (-68, 0.44, 1.06, 0, 76, 0), "arm_l": (20, 30, -10), "fore_l": (40, 0, 0), "hand_l": (-20, 0, 0)}, 28: rest}, {
+    lean = {"base": (0.0, 0.10, 0.30), "hips": (-24, 0, 0), "spine": (-30, 0, 8), "head": (34, 0, -6), "blade_r": (-84, 0.38, 0.98, -10, 14, 0), "arm_l": (-24, 20, 0), "fore_l": (14, 0, 0), "hand_l": STILL}
+    monsters.act(mover, "dodge", {0: rest, 5: lean, 17: lean, 23: {"base": (0.0, 0.0, 0.12), "hips": (-4, 0, 4), "spine": (-6, 0, 6), "head": (5, 0, -6), "blade_r": (-64, 0.44, 1.24, 0, 72, 0), "arm_l": (20, 30, -10), "fore_l": (40, 0, 0), "hand_l": (-20, 0, 0)}, 28: rest}, {
         "r": [(0, *right, 0), (4, *right, 0), (9, 0.150, -0.10, -4, -30, 10, 0.10), (18, 0.150, -0.10, -4, -30, 10, 0), (23, *right, 0.04), (28, *right, 0)],
         "l": [(0, *left, 0), (3, *left, 0), (8, -0.150, 0.20, 6, -14, 10, 0.10), (18, -0.150, 0.20, 6, -14, 10, 0), (25, *left, 0.05), (28, *left, 0)]}, advance=None)
 

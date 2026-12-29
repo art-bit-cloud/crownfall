@@ -22,13 +22,26 @@ def planted(ground, hand):
     return ground + way * STAFF, library.aim(way, Vector((1, 0, 0)))
 
 
+# where the fist is from the shoulder when he stands, and where the elbow points then
+REACH = Vector((0.15, 0.35, -0.25)).normalized()
+RIBS = Vector((0.22, -0.40, -0.90))
+
+
 def tuck(mover):
-    """The elbow of the hand that holds the staff hangs beside the ribs, not open to the outside, in all his clips."""
+    """The elbow of the hand that holds the staff hangs beside the ribs, not open to the outside, in all his clips. It turns together with
+    the arm: with the fist over the head it looks ahead, and there is no place in front of him where it jumps from one side to the other.
+    And the end of the staff never goes under the ground."""
     hold = mover.hold
+    ribs = (RIBS - REACH * RIBS.dot(REACH)).normalized()
 
     def closer(side, spine, chest, at, blade, elbow, *more):
         if side == "r":
-            elbow = motion.rot(0, 0, yaw_of(spine)) @ Vector((0.22, -0.40, -0.90))
+            facing = motion.rot(0, 0, yaw_of(spine))
+            shoulder = chest + spine @ (mover.at["arm_r"] - mover.at["spine"])
+            way = facing.transposed() @ (at - shoulder).normalized()
+            elbow = facing @ (REACH.rotation_difference(way) @ ribs)
+            if at.z > 0.15:
+                blade = grounded(blade, at.z)
         return hold(side, spine, chest, at, blade, elbow, *more)
     mover.hold = closer
 
@@ -142,24 +155,39 @@ def solved(mover, arms):
     return out
 
 
-def throw(mover, name, take, beats, shaft, stood, steps, hips, chest, travel, enter, leave, bow=(), gaze=0.7, free=0.0):
+def grounded(blade, high):
+    """The staff leans as much as it needs for its end to stay over the ground. high: the height of the fist."""
+    points, most = blade @ Vector((0, 1, 0)), high / STAFF
+    if points.z <= most:
+        return blade
+    flat = Vector((points.x + 0.1, points.y, 0)).normalized()
+    return points.rotation_difference(flat * math.sqrt(1 - most * most) + Vector((0, 0, most))).to_matrix() @ blade
+
+
+def throw(mover, name, take, beats, shaft, stood, steps, hips, chest, travel, enter, leave, bow=(), gaze=0.7, free=0.0, hand=None, near=False, turn=0.0, calm=0.0):
     """A spell thrown with the whole movement of the library. beats: [(frame of ours, frame there)].
     shaft: [(frame, degrees that the point rises, past 90 it is behind the head, yaw to the left)].
     steps: {side: [(frame, x, y, turn, pitch, knee out, lift)]}, as motion.act() has them. hips and chest: how much of the turning there stays, to the right and to the left.
     travel: [(frame, metres to the side, ahead, down)] of the hips. bow: [(frame, degrees that the trunk leans ahead more)].
     free: how much the left arm opens at the elbow, from 0, as there, to 1, straight.
+    hand: [(frame, x, y, z)], when the staff leads the right arm: where the fist is on the ground of the clip, or, with near, how far
+    from the shoulder to the side and ahead. The body stays the one of the library.
+    turn: degrees that the whole movement turns to face the enemy. calm: how much of the bending of the hips and of the trunk stays out.
     enter and leave: until when he comes from standing, and since when he goes back."""
     length = beats[-1][0]
     turned = {n: unwound([yaw_of(q) for q in take.turns[n]]) for n in ("hips", "spine")}
     along = lambda track, at: track[int(at)] + (track[min(int(at) + 1, len(track) - 1)] - track[int(at)]) * (at - int(at))
     about = lambda degrees: motion.rot(0, 0, degrees)
     stand, stand_feet, stand_knees, stand_arms = stood
-    still_blade = library.placed(mover, mover.at["hips"] + stand.base, stand_arms["blade_r"])[1]
+    still_hand, still_blade = library.placed(mover, mover.at["hips"] + stand.base, stand_arms["blade_r"])
     resting = library.apply(mover, *stood)[0]
 
     def body(frame):
         at = motion.through(beats, frame)
         now = library.moment(take, at)
+        whole = about(turn).to_quaternion()
+        now.hips, now.chest = ((whole @ q).slerp(Quaternion(), calm) for q in (now.hips, now.chest))
+        now.limbs = {n: whole @ q for n, q in now.limbs.items()}
         pull, wring = (a * (part[a > 0] - 1) for a, part in ((along(turned["hips"], at), hips), (along(turned["spine"], at), chest)))
         lean = motion.through(bow, frame) if bow else 0.0
         now.hips = about(pull).to_quaternion() @ now.hips
@@ -178,11 +206,25 @@ def throw(mover, name, take, beats, shaft, stood, steps, hips, chest, travel, en
         blade = still_blade.to_quaternion().slerp(blade.to_quaternion(), share).to_matrix()
         feet, knees = {}, {}
         for s, keys in steps.items():
-            x, y, turn, tip, out, lift = (motion.curve([(key[0], key[i]) for key in keys], frame) for i in range(1, 7))
-            feet[s] = mover.sole(x, y, tip, turn, lift)
+            x, y, way, tip, out, lift = (motion.curve([(key[0], key[i]) for key in keys], frame) for i in range(1, 7))
+            feet[s] = mover.sole(x, y, tip, way, lift)
             knees[s] = out
         first, second = ((now.chest.inverted() @ (tilt @ (take.place(b, at) - take.place(a, at)))).normalized() for a, b in (("shoulder_r", "elbow_r"), ("elbow_r", "hand_r")))
         return mixed, feet, knees, share, blade, (first, second, mixed.chest.inverted() @ (blade @ Vector((0, 1, 0))))
+
+    def led(frame):
+        mixed, feet, knees, share, blade, _ = body(frame)
+        base = mover.at["hips"] + mixed.base
+        at = Vector([motion.curve([(key[0], key[i]) for key in hand], frame) for i in (1, 2, 3)])
+        if near:
+            shoulder = base + mixed.hips @ (mover.at["spine"] - mover.at["hips"]) + mixed.chest @ (mover.at["arm_r"] - mover.at["spine"])
+            at += Vector((shoulder.x, shoulder.y, 0))
+        at = still_hand.lerp(at, share)
+        blade = grounded(blade, at.z)
+        return library.apply(mover, mixed, feet, knees, {"blade_r": library.held(mover, base, library.within(mover, base, mixed, at, blade, "r"), blade)})
+    if hand:
+        mover.bake(name, length, led, False)
+        return
     # the arm is the one of the library, whole: the rolls, the wrist and the staff answer to it
     found = solved(mover, [body(frame)[5] for frame in range(length + 1)])
 
@@ -204,13 +246,7 @@ def throw(mover, name, take, beats, shaft, stood, steps, hips, chest, travel, en
         for n, turn, end in (("arm_r", arm, "fore_r"), ("fore_r", fore, "hand_r"), ("hand_r", hand, "grip_r")):
             world = world @ turn
             at = at + world @ straight(n) @ (mover.at[end] - mover.at[n])
-        blade = world @ grip
-        points = blade @ Vector((0, 1, 0))
-        most = at.z / STAFF
-        if points.z > most:
-            flat = Vector((points.x + 0.1, points.y, 0)).normalized()
-            leant = flat * math.sqrt(1 - most * most) + Vector((0, 0, most))
-            grip = world.transposed() @ points.rotation_difference(leant).to_matrix() @ blade
+        grip = world.transposed() @ grounded(world @ grip, at.z)
         local.update({"arm_r": arm, "fore_r": fore, "hand_r": hand, "grip_r": grip})
         return local, shift
     mover.bake(name, length, poses, False)
