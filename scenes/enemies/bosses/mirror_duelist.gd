@@ -307,7 +307,7 @@ func _approach(delta: float) -> void:
 		copies = copies.filter(func(one: MirrorDuelist) -> bool: return is_instance_valid(one) and one.is_alive())
 		if copies.is_empty():
 			_until_copies -= 1
-			if _until_copies <= 0 and not player.is_dead():
+			if _until_copies <= 0 and not player.is_dead() and not has_lost_player():
 				_part_ways()
 				return
 	super(delta)

@@ -220,9 +220,12 @@ func _approach(delta: float) -> void:
 		_loop(_idle(), 0.35)
 		return
 	var toward: Vector3 = _toward()
-	var distance: float = _far_from(player)
+	# Who is hidden is looked for in the last place, and no blow starts.
+	var is_lost: bool = has_lost_player()
+	var goal: Vector3 = _where_player_is()
+	var distance: float = Vector2(goal.x - global_position.x, goal.z - global_position.z).length()
 	if not is_awake:
-		if distance < NOTICE_RANGE:
+		if distance < NOTICE_RANGE and not is_lost:
 			is_awake = true
 			rests = first_rest_ticks
 		return
@@ -232,7 +235,7 @@ func _approach(delta: float) -> void:
 		_flinch_ticks -= 1
 		_brake(delta, 12.0)
 		return
-	if rests <= 0 and get_facing().angle_to(toward) < 0.35:
+	if rests <= 0 and not is_lost and get_facing().angle_to(toward) < 0.35:
 		var next: BossAttack = _pick(distance)
 		if next != null:
 			strike_with(next)
@@ -275,6 +278,8 @@ func _choose_foe() -> void:
 		if not is_instance_valid(foe) or foe.is_dead():
 			continue
 		var away: float = _far_from(foe) - (1.0 if foe == player else 0.0)
+		if foe.is_unseen():
+			away += 1000.0
 		if away < best:
 			best = away
 			player = foe
@@ -289,7 +294,7 @@ func _far_from(who: Node3D) -> float:
 
 
 func _toward() -> Vector3:
-	var offset: Vector3 = player.global_position - global_position
+	var offset: Vector3 = _where_player_is() - global_position
 	offset.y = 0.0
 	return offset.normalized() if offset.length() > 0.05 else get_facing()
 
