@@ -134,6 +134,10 @@ func _mesh(piece: String, part: String) -> Array:
 	var key: String = piece + ("_" + part if part != "" else "")
 	if _meshes.has(key):
 		return _meshes[key]
+	# made by tools/build_props.gd, with its fire
+	if piece == "brazier":
+		_meshes[key] = [[load(OUT + "meshes/brazier.res"), Transform3D.IDENTITY, null], [load(OUT + "meshes/brazier1.res"), Transform3D.IDENTITY, null]]
+		return _meshes[key]
 	var is_new: bool = ResourceLoader.exists(MODELS + piece + ".glb")
 	var scene: Node = (load((MODELS if is_new else "res://assets/models/") + piece + ".glb") as PackedScene).instantiate()
 	var result: Array = []

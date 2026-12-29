@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/map/meshes/gothic_chest.res" id="1_74pfm"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bpoaf"]
+size = Vector3(1, 0.84, 0.78)
+
+[node name="GothicChest" type="StaticBody3D" unique_id=2055084786]
+collision_layer = 65
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=204550182]
+mesh = ExtResource("1_74pfm")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=184727873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+shape = SubResource("BoxShape3D_bpoaf")

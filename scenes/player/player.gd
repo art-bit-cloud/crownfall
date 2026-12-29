@@ -48,7 +48,7 @@ const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
 const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
-## One for each ability of the class, in the order of the keys 1 to 4.
+## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35
@@ -127,6 +127,8 @@ var is_armed: bool = true
 var input: HeroInput = HeroInput.new()
 ## Off in the menus: the hero only breathes.
 var has_controls: bool = true
+## What holds the feet: 1 is free, 0 is stuck. A dodge always gets out.
+var mire: float = 1.0
 
 var _stance_ticks: int = 0
 var _state_ticks: int = 0
@@ -147,6 +149,7 @@ var _already_hit: Array[Hurtbox] = []
 var _stopped_time: bool = false
 var _direction: Vector3 = Vector3.FORWARD
 var _lunge_speed: float = 0.0
+var _mire_ticks: int = 0
 var _was_running: bool = false
 var _is_shouldered: bool = true
 var _guard_ticks: int = 0
@@ -219,6 +222,7 @@ func _physics_process(delta: float) -> void:
 		State.MOVE:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
+			direction *= mire
 			_move(direction, _mist_pace, delta)
 			_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
@@ -278,7 +282,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(hero.is_heavy)
-	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite):
+	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
 	_dress()
@@ -311,7 +315,21 @@ func _is_in_safe_blow() -> bool:
 	return state == State.ATTACK and _attack.is_safe and _state_ticks <= _startup + _active + 6
 
 
+## Something thick on the floor holds the feet for some ticks. The strongest one counts.
+func hold_feet(share: float, ticks: int) -> void:
+	if state in [State.DODGE, State.DEAD] or (_mire_ticks > 0 and mire < share):
+		return
+	_mire_ticks = maxi(_mire_ticks, ticks) if mire == share else ticks
+	mire = share
+
+
+func is_stuck() -> bool:
+	return is_zero_approx(mire)
+
+
 func respawn(where: Vector3) -> void:
+	mire = 1.0
+	_mire_ticks = 0
 	state = State.MOVE
 	_state_ticks = 0
 	_buffered = &""
@@ -358,6 +376,10 @@ func _change_state(new_state: State) -> void:
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.step != "":
+				var step: Node = _own_script(hero.step).new()
+				effects.add_child(step)
+				step.call(&"begin", self, _direction)
 			elif hero.haunts:
 				effects.haunt(self, _direction, float(HAUNT_BACK) / Engine.physics_ticks_per_second, hero.trail_color)
 			elif hero.darts:
@@ -441,6 +463,9 @@ func _count_down() -> void:
 			leave_mist()
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
 	_hurt_safe = maxi(_hurt_safe - 1, 0)
+	_mire_ticks = maxi(_mire_ticks - 1, 0)
+	if _mire_ticks == 0 or state == State.DODGE:
+		mire = 1.0
 	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
 	if _buffer_ticks == 0:
 		_buffered = &""
@@ -698,7 +723,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if (hero.melts or hero.haunts) and state == State.DODGE:
+	if (hero.melts or hero.haunts or hero.step != "") and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:

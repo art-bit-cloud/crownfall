@@ -55,6 +55,8 @@ var damage_mult: float = 1.0
 var seat: float = randf() * TAU
 ## Called by the boss: gives only orbs.
 var is_minion: bool = false
+## Runes on the floor and a sound when it comes.
+var is_announced: bool = true
 
 var _attack: AttackData
 var _cooldowns: Dictionary[AttackData, int] = {}
@@ -119,8 +121,9 @@ func _ready() -> void:
 		_born += 1
 		_way = _born % WAYS
 	_stand(0.0)
-	effects.play_at(&"enemy_spawn", global_position)
-	effects.arrival(global_position, data.height * 0.45)
+	if is_announced:
+		effects.play_at(&"enemy_spawn", global_position)
+		effects.arrival(global_position, data.height * 0.45)
 	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))

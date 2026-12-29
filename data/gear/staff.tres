@@ -10,21 +10,21 @@ script = ExtResource("2")
 part = &"Right"
 bone = &"grip_r"
 rest_bone = &"spine"
-rest_grip = Vector3(0.1, 1.3, 0.24)
+rest_grip = Vector3(-0.029, 1.71, 0.24)
 rest_way = Vector3(-0.3, 0.95, 0)
 rest_edge = Vector3(0, 0, -1)
 
 [sub_resource type="Resource" id="fit_0"]
 script = ExtResource("3")
 hero = &"warrior"
-offset = Vector3(0, 0, 0)
+offset = Vector3(0, 0, 0.296)
 turn_deg = Vector3(0, 0, 0)
 size = 1.050
 
 [sub_resource type="Resource" id="fit_1"]
 script = ExtResource("3")
 hero = &"necromancer"
-offset = Vector3(0, 0, 0)
+offset = Vector3(0, 0, 0.296)
 turn_deg = Vector3(0, 0, 0)
 size = 1.050
 

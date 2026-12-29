@@ -65,7 +65,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
 | Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Dança das Lâminas (7 s), Véu da Noite (25 s), Meia-Lua (9 s) e Cortina da Noite (60 s); ver abaixo | Jogável |
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
-| Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
+| Necromante | Orbe 15/4/23 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
 
 **Algoz (pedido do usuário em 27/12/2026):** classe de luta sem arma, de armadura escura e casaco longo. O vídeo enviado serviu de referência de pose, tempo e peso; golpes, habilidades, dano, morte e esquiva foram animados à mão em `art/heroes.py`, sem captura de movimento. Parado, relaxado, andar e correr vêm da biblioteca do Tripo (`art/library.py`; receita para as outras classes em `docs/BIBLIOTECA_TRIPO.md`). O corpo é o modelo que o usuário trouxe (`art/tripo/algoz_v2.glb`). O casaco tem ossos próprios e se abre quando a perna sobe (`split` em `art/monsters.py`). Teclas: 1 Passo Ausente; 2 Portões Abertos, um punho para cada lado, 2,0 em 3,6 m, recarga de 8 s; 3 Ida e Volta, joga o inimigo leve para cima e o espera do outro lado (1,2 + 2,8), recarga de 10 s, e contra os pesados bate pela frente e por trás; 4 Sentença, some e cai do alto, 7,0 em 5,6 m, recarga de 45 s, e termina de braços cruzados. Enquanto some, ninguém o acerta; parede ou buraco do outro lado o faz sair do lado de cá. A esquiva (`melts`) é uma sombra: ele afunda no chão, corre como fumaça preta e se levanta no ponto final, com a mesma distância, recarga e proteção das outras classes; volta a ser visto antes de poder ser atingido. Os efeitos são fumaça preta com borda de cinza (`fx_shadow.gdshader`), desenhados antes dos avisos do chão, que ficam sempre por cima. Para trocar o modelo, basta pôr o GLB novo em `art/tripo/`, apontar `source` e acertar `BODIES["algoz"]` em `art/heroes.py` e rodar `art/make_models.py -- algoz`: esqueleto e golpes são refeitos. Filme: `tools/skill_film.gd -- "Algoz" class=5 combo dodge`.
@@ -83,7 +83,9 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
 - **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem está dentro corre 25% mais e bate 30% mais; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s. O bônus dos aliados usa o `StatusComponent` do combate em grupo quando ele existir no jogo; até lá vale só para a Ninja.
 
-As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
+**Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
 ### Equipamento visual (pedido do usuário em 25/12/2026)
 
@@ -106,17 +108,17 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | X |
-| Redemoinho (habilidade 1) | 1 ou botão direito | RT |
-| Habilidade 2 | 2 | RB |
-| Habilidade 3 | 3 | LT |
-| Habilidade 4 (a mais forte) | 4 | Y |
+| Redemoinho (habilidade 1) | Q ou botão direito | RT |
+| Habilidade 2 | E | RB |
+| Habilidade 3 | F | LT |
+| Habilidade 4 (a mais forte) | R | Y |
 | Esquivar | Espaço | B |
-| Poção | R | LB |
+| Poção | 1 | LB |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir | E | A |
-| Equipar o item do cartão | F | Direcional para cima |
+| Interagir | G | A |
+| Equipar o item do cartão | V | Direcional para cima |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
@@ -134,7 +136,7 @@ Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, 
 | Giro | 8 | 4 | 14 | - | 2,0x | Círculo de 3,5 m, recarga 4 s |
 | Investida | 6 | 12 | 10 | - | 2,5x | Corredor 6 x 2 m, recarga 7 s |
 
-**Quatro habilidades por classe, teclas 1 a 4 (pedido do usuário em 26/12/2026).** A 4 é a mais forte. O Guerreiro é o primeiro; as outras classes ainda têm só a 1.
+**Quatro habilidades por classe, teclas Q, E, F e R (pedido do usuário em 29/12/2026, como no LoL; o W continua andando).** Os números ficam para itens de uso: hoje só a poção, no 1. A do R é a mais forte. O Guerreiro é o primeiro; as outras classes ainda têm só a 1.
 
 | Guerreiro | Preparo | Volta | Dano | Recarga | O que faz |
 |---|---:|---:|---:|---:|---|
@@ -613,7 +615,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Modelos próprios** (o resto), feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. 
 - **Armadura visível (pedido do usuário em 25/12/2026):** a armadura troca o formato do corpo, não só a cor. Cada conjunto é um corpo inteiro gerado no Tripo, posto no esqueleto do herói por `armor_set` em `art/make_models.py` e cortado em cinco partes (`Helm`, `Chest`, `Arms`, `Belt`, `Legs`), que podem ser misturadas com as de outro conjunto. O herói foi cortado do mesmo jeito. `CharacterVisual.dress` veste. Primeiro conjunto: **dragão de lava**, por enquanto na armadura lendária, sem capa. Os conjuntos seguem o estilo das referências do usuário com desenho próprio; as capturas não são enviadas ao Tripo.
 - **Cavaleiro da águia (pedido do usuário em 26/12/2026):** o Guerreiro ganhou o corpo do desenho que o usuário enviou (elmo com asas, cachecol vinho, águia no ombro esquerdo, sino, coroa partida, saia rasgada). `hero()` ainda lê as juntas do primeiro corpo, porque os movimentos e os conjuntos foram feitos nelas, e veste o corpo novo com `suited`. A capa saiu; a saia tem oito correntes de ossos que seguem as pernas (`eagle_cloth`). O corpo antigo está na etiqueta `antes-cavaleiro-aguia`.
-- **HUD (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla 1 também solta a habilidade. "Bando" virou "Onda" nos textos.
+- **HUD (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla Q também solta a habilidade. "Bando" virou "Onda" nos textos.
 - **Portão (pedido do usuário em 26/12/2026):** os muros do corredor entram nas torres, e pedras cortadas cobrem a borda da abertura (`lining` em `art/map/pieces.py`). A câmera bate na pedra de verdade do portão.
 - **Cotovelos (pedido do usuário em 26/12/2026):** Ninja, Ceifador e Necromante procuram o lugar do cotovelo que uma pessoa conseguiria (`Mover.comfort`), e as duas primeiras classes correm com os braços indo com as pernas (`motion.paced`). O cabelo da Ninja é uma corda com peso que desliza sobre o corpo (`HairChain`).
 - **Quem modela (regra do usuário em 25/12/2026):** enquanto houver créditos no Tripo, toda a modelagem é feita lá. O Blender separa, limpa, ajusta ao esqueleto e anima. Peça ruim se gera de novo.
@@ -806,3 +808,17 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 - **Uma cena só:** a praça é carregada enquanto o menu está aberto e fica a 1 km do mapa. Quem não está em uso é escondido e para (`Arena.set_away`, `Lobby.sleep`). Só há um ar no mundo, emprestado por quem está em uso.
 - **Pronto para o online, ainda sem rede:** `HeroSheet` é a ficha do herói (classe, aparência, nível, equipamento) em dados simples, sem cena nem comandos; `HeroInput` é de onde vêm os comandos, e o herói de outra pessoa receberá outro; `Lobby.SPAWNS` tem cinco lugares para nascer.
 - **Testes:** `tests/test_square.gd`. **Filme do caminho:** `tools/square_film.gd`, aberto por `tools/play.gd`.
+
+## Peças de cenário para repetir (29/12/2026, pedido do dono)
+
+O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 13 peças. Custo estimado de 210 a 340 créditos (o Tripo não mostra o saldo); as três colunas saíram de um pedido só. **O dono reclamou de pilares demais: não gerar mais nenhum, e perguntar antes de qualquer geração nova.**
+
+- **Prontas para arrastar:** `scenes/props/*.tscn`, com malha, colisão, chama e luz. Pivô no chão; na tocha de parede, a parte de trás fica em z = 0. A tocha não tem colisão.
+- **Peças:** brazier, wall_torch, candelabrum, lantern_post, broken_knight, column_tall, column_broken, column_fallen, gothic_chest (não abre), banner_stand, old_barrel, old_crates, broken_crate. De 4.500 a 16.000 triângulos.
+- **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
+- **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
+- **Onde estão:** `tools/place_props.gd` espalha as peças e grava `scenes/areas/props_court.tscn` (lobby, 28) e `props_kingdom.tscn` (caçada, 49). Na caçada cada peça procura sozinha a borda mais próxima, fora do chão onde os inimigos andam, então a navegação não muda.
+- **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
+- **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
+- **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
+- **Medido no projeto (não no .exe), qualidade 2, 1920x1080:** lobby 4,7 ms por quadro; com 60 peças a mais, 5,8 ms (95% dos quadros até 10,1 ms).
