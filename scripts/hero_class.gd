@@ -15,7 +15,7 @@ extends Resource
 @export var skill_key: StringName
 ## Share of the speed while the skill lasts. Zero stands still.
 @export var skill_pace: float = 0.0
-## The abilities of the keys 2, 3 and 4. The last one is the strongest.
+## The abilities of the keys E, F and R. The last one is the strongest.
 @export var more_skills: Array[AttackData]
 @export var more_icons: Array[Texture2D]
 @export var more_keys: Array[StringName]
