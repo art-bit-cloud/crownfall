@@ -284,7 +284,7 @@ func _hints(what: Lesson) -> Array[Array]:
 		Lesson.SKILLS:
 			var all: Array[Array] = []
 			for i: int in _player.hero.skills().size():
-				all.append([Settings.prompt(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
+				all.append([Settings.key_or_button(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
 			return all
 		Lesson.POTION:
 			return [[Settings.prompt(&"potion"), &"LESSON_POTION", false]]

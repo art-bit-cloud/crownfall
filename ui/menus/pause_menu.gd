@@ -59,7 +59,7 @@ func opened() -> void:
 
 
 func _write_keys() -> void:
-	_keys.text = tr(&"HINT_PAD" if Settings.using_controller else &"HINT_KEYS")
+	_keys.text = Settings.with_prompts(tr(&"HINT_PAD" if Settings.using_controller else &"HINT_KEYS"))
 
 
 func _write_options() -> void:
