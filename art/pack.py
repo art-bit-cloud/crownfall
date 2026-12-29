@@ -317,6 +317,44 @@ def zombie(arm):
     limp(mover)
 
 
+# the horned ones: heavy on the front foot, with the fists ready
+HORNED_WAYS = [
+    ((0.0, 0.0, 0.07), (-4, 0, 14, -16, 0, 6), (10, 0, -8), {"r": (0.27, -0.16, -22, 12), "l": (-0.25, 0.16, 8, 12)}),
+    ((0.0, 0.0, 0.09), (-5, 0, -14, -20, 0, -8), (14, 0, 8), {"r": (0.25, 0.16, -8, 14), "l": (-0.27, -0.16, 22, 14)}),
+    ((0.0, 0.0, 0.05), (-3, 2, 4, -12, -2, 2), (6, 4, 0), {"r": (0.30, 0.0, -20, 14), "l": (-0.30, 0.02, 20, 14)})]
+
+
+def minotaur(arm):
+    """Minotauro: runs with the horns ahead. The ticks are the ones of data/attacks/minotaur_*.tres."""
+    motion.STRAIGHT.clear()
+    motion.HEEL, motion.BALL = -0.09, 0.22
+    mover = motion.Mover(arm)
+    takes = takes_of(mover, "minotaur", "gore", "bones")
+    brute = takes["minotaur"][1]
+    gore = takes["gore"][0]
+    box = library.fit(library.read("classes", 1.98)["box_01"], mover)
+    jog = library.fit(library.read("algoz", 1.98)["run"], mover, 8.0)
+    a, b = jog.place("hips", 10), jog.place("hips", 70)
+    turn = math.degrees(math.atan2(b.x - a.x, b.y - a.y))
+    charge = [(0, 1), (40, 7), (48, 13), (82, 66), (94, 74), (128, 77)]
+    begin = (rot(0, 0, turn) @ jog.place("hips", 1)).y
+    carried = lambda f: (rot(0, 0, turn) @ jog.place("hips", motion.through(charge, f))).y - begin
+    for style in range(STYLES):
+        rest, pose, table = lives(mover, style, HORNED_WAYS[style], brute, 10 + 20 * style, 160 + 10 * style, 8.0)
+        library.stride(mover, ["walk_%d" % style], jog, (12, 20, 28)[style], (34, 42), (34, 36, 33)[style], 4.4, 0.6, wide=0.05, sink=0.05)
+        sideways(mover, style, pose, table, 34, 2.4, {"lean": -14, "chin": 10, "sink": 0.12, "width": 0.29})
+        go = lambda name, take, beats, leave, **more: whole.move(mover, "%s_%d" % (name, style), take, beats, rest, leave=leave, grip=None, **more)
+        go("attack_charge", jog, charge, 88, enter=16, turn=turn, travel=carried, gaze=0.3, nod=[(0, 0), (20, -30), (40, -36), (80, -32), (98, -8), (128, 0)])
+        go("attack_gore", gore, [(0, 0), (22, 50), (32, 80), (38, 110), (45, 168), (56, 190), (90, 215)], 58, enter=8, nod=[(0, 0), (30, -16), (37, -10), (45, 14), (58, 10), (90, 0)])
+        go("attack_punch", box, [(0, 0), (14, 12), (23, 22), (29, 33), (40, 50), (64, 100)], 42, enter=8, share_of=1.3, flat_feet=True)
+        go("attack_backhand", gore, [(0, 228), (24, 246), (34, 258), (41, 284), (49, 300), (84, 345)], 54, enter=10)
+        go("attack_stomp", brute, [(0, 365), (24, 392), (36, 404), (42, 426), (52, 434), (92, 460)], 60, enter=10)
+        roll(mover, style, takes["bones"][0], rest, 40, None)
+        shaken(mover, style, pose, table, False)
+    whole.keep("minotaur")
+    limp(mover)
+
+
 def limp(mover):
     """Hangs from a blade: the arms and the legs only weigh, and it still kicks a little."""
     def poses(frame):

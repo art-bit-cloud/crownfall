@@ -106,9 +106,10 @@ func _attacks() -> void:
 		var attack: Resource = attacks[i]
 		_label.text = "%d. %s" % [i + 1, NAMES.get(String(attack.get("animation")), attack.get("animation"))]
 		var far: float = clampf(float(attack.get("max_range")) * 0.85, 1.5, 6.0)
-		_place_hero(START + Vector3(-far, 0.0, 0.0))
-		_eye.look_at_from_position(START + Vector3(-far * 0.5 - 0.6, 1.7, 5.0 + far * 0.35), START + Vector3(-far * 0.5, 0.95, 0.0))
-		var enemy: Node3D = _spawn(START)
+		var start: Vector3 = START + Vector3(3.0 if far > 4.0 else 0.0, 0.0, 0.0)
+		_place_hero(start + Vector3(-far, 0.0, 0.0))
+		_eye.look_at_from_position(start + Vector3(-far * 0.5 - 0.6, 1.7, 5.0 + far * 0.35), start + Vector3(-far * 0.5, 0.95, 0.0))
+		var enemy: Node3D = _spawn(start)
 		enemy.set("_way", posmod(int(_word("way", "0")) + i, 3) if int(enemy.get("_way")) >= 0 else -1)
 		(enemy.get("visual") as Node3D).rotation.y = PI / 2.0
 		enemy.get("health").call("setup", 1000000)

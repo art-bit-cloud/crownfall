@@ -49,6 +49,8 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 ## Souls that leave the point of the staff and look for a target. They carry the damage, except in an ability with a circle.
 @export var shots: int = 0
 ## Metres ahead at each tick of the clip, for an enemy whose movement carries the body (art/paths.py writes it). The feet stay on the ground.
+## The floor shakes when it counts, whatever the radius.
+@export var quakes: bool = false
 ## What comes out of the mouth while the blow counts, up to the radius.
 @export var spews: bool = false
 @export var path: PackedFloat32Array = []

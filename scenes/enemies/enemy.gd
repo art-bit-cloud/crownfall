@@ -511,7 +511,7 @@ func _attack_tick(delta: float) -> void:
 	if _state_ticks == attack.startup_ticks + 1:
 		if attack.shape == AttackData.Shape.SHOT:
 			_throw(attack)
-		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0:
+		elif attack.shape == AttackData.Shape.LEAP or attack.radius >= 4.0 or attack.quakes:
 			effects.quake(global_position, attack.radius, data.sound_slam)
 	if _state_ticks > attack.startup_ticks and _state_ticks <= attack.startup_ticks + attack.active_ticks:
 		if attack.shape == AttackData.Shape.GRAB:

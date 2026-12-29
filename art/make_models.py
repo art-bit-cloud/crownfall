@@ -566,6 +566,26 @@ def zombie():
     finish(arm, "zombie")
 
 
+# measured on the generated model at 2.25 m
+MINOTAUR_JOINTS = {"shoulder": (0.335, -0.09, 1.76), "elbow": (0.475, -0.08, 1.50), "wrist": (0.66, 0.0, 1.22), "hand": (0.68, 0.06, 1.10),
+                   "neck": (0.17, 0.0, 1.93), "horns": (0, 0, 2.0), "beard": (0.12, 0.09, 1.78), "spine": (0, -0.04, 1.36), "hip": (0.18, -0.02, 1.10), "knee": (0.275, 0.03, 0.64),
+                   "ankle": (0.335, -0.09, 0.14), "reach": (0, 0, 0.88),
+                   "gap": ((0.90, 0.46, 0.04), (1.04, 0.44, 0.04), (1.20, 0.41, 0.04), (1.28, 0.38, 0.04), (1.36, 0.33, 0.04), (1.44, 0.30, 0.04), (1.52, 0.275, 0.04), (1.60, 0.275, 0.05), (1.80, 0.30, 0.05))}
+
+
+def minotaur():
+    """Minotauro: horned, fast for its size, with nothing in the hands."""
+    reset()
+    kit = forge()
+    body = kit["load"]("beastman_v1", 90, 2.25, 17000, 1024, 1.6)
+    body.name = body.data.name = "Minotaur"
+    joints = kit["stand"](body, MINOTAUR_JOINTS, None, fingers=(30, 26), arm_down=(0.34, 0.0, -1), fore_down=(0.18, 0.14, -1), toes=12)
+    legs_of(joints)
+    arm = rig(body, joints=joints)
+    pack.minotaur(arm)
+    finish(arm, "minotaur")
+
+
 # measured on the generated models at 1.95 m
 EMBER_JOINTS = {"shoulder": (0.23, -0.09, 1.34), "elbow": (0.45, -0.04, 1.29), "wrist": (0.67, 0.05, 1.19), "hand": (0.75, 0.13, 1.14),
                 "neck": (0.13, -0.05, 1.50), "spine": (0, -0.06, 1.07), "hip": (0.13, -0.03, 0.85), "knee": (0.28, 0.04, 0.55), "ankle": (0.39, -0.07, 0.12)}
@@ -849,7 +869,7 @@ def champion(name):
     finish(heroes.ALL[name](sys.modules[__name__]), name)
 
 
-BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "zombie": zombie, "overseer": overseer, "king": king}
+BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "zombie": zombie, "minotaur": minotaur, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)

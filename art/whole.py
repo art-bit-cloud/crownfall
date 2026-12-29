@@ -53,7 +53,7 @@ def smooth(track, wide):
     return out
 
 
-def move(mover, name, take, beats, rest, turn=0.0, enter=6, leave=None, grip=((0, 40),), travel=None, share_of=1.0, low=None, back=0.0, arms=None, open_by=0.0, twin=None, clasp=None, gaze=0.0, nod=None, points=None):
+def move(mover, name, take, beats, rest, turn=0.0, enter=6, leave=None, grip=((0, 40),), travel=None, share_of=1.0, low=None, back=0.0, arms=None, open_by=0.0, twin=None, clasp=None, gaze=0.0, nod=None, points=None, flat_feet=False):
     """beats: [(tick here, frame there)]. rest: stood(), where it begins and ends. turn: degrees that make it face the enemy.
     leave: the tick in which it starts to go back to the stance. grip: [(tick, degrees between the blade and the forearm)], or nothing without a weapon.
     travel: function of the tick to the metres that the game carries the body. Without it the movement decides, and PATHS keeps it.
@@ -62,7 +62,8 @@ def move(mover, name, take, beats, rest, turn=0.0, enter=6, leave=None, grip=((0
     twin: "l" or "r", the arm that the other one copies in the mirror.
     clasp: (place of the right wrist, [(tick, share)]): the two hands close on somebody. gaze: how much of the head looks straight ahead.
     nod: [(tick, degrees)] that the trunk bends more, ahead when negative; the head bends with it.
-    points: where the weapon of the right hand points in the world, for who does not strike with it."""
+    points: where the weapon of the right hand points in the world, for who does not strike with it.
+    flat_feet: the soles stay on the floor as in the stance, for a movement that came with the feet turned."""
     length = beats[-1][0]
     leave = length if leave is None else leave
     spin = motion.rot(0, 0, turn)
@@ -143,6 +144,9 @@ def move(mover, name, take, beats, rest, turn=0.0, enter=6, leave=None, grip=((0
         half = (length - leave) * 0.55
         for i, s in enumerate("lr"):
             ankle, foot = local_point("foot_" + s, f), (whole @ take.turn("foot_" + s, at)).to_matrix()
+            if flat_feet:
+                foot = still_feet[s][1]
+                ankle.z += still_feet[s][0].z - min(place("foot_" + n, g).z for n in "rl" for g in range(0, length + 1, 4))
             ankle.z -= min(min(e.z for e in library.edges(ankle, foot, mover.high)), 0.0)
             home, flat = still_feet[s]
             begin = leave + i * (length - leave - half)
