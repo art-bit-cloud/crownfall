@@ -14,7 +14,7 @@ var which: StringName = &"bishop"
 var boss: GrandBoss
 var director: EncounterDirector = EncounterDirector.new()
 
-var _hall: BossHall
+var _hall: BossVista
 var _mirror: FloorMirror
 var _bar: HudBar = HudBar.new()
 var _name: Label = Label.new()
@@ -57,7 +57,7 @@ func call_boss(who: StringName) -> void:
 	if _hall != null:
 		remove_child(_hall)
 		_hall.free()
-	_hall = BossHall.new(who == &"duelist")
+	_hall = MirrorLake.new() if who == &"duelist" else WaxValley.new()
 	add_child(_hall)
 	_set_air()
 	restart()
@@ -137,28 +137,12 @@ func bring_to(share: float) -> void:
 # --- the place ---------------------------------------------------------------
 
 func _set_air() -> void:
-	var glass: bool = which == &"duelist"
 	var world: WorldEnvironment = $Environment
-	var air: Environment = (load("res://scenes/areas/arena_environment.tres") as Environment).duplicate(true)
-	var sky: ProceduralSkyMaterial = air.sky.sky_material as ProceduralSkyMaterial
-	sky.sky_top_color = Color(0.36, 0.38, 0.43) if glass else Color(0.055, 0.05, 0.06)
-	sky.sky_horizon_color = Color(0.95, 0.96, 1.0) if glass else Color(0.30, 0.24, 0.20)
-	sky.ground_horizon_color = Color(0.42, 0.42, 0.45) if glass else Color(0.16, 0.12, 0.09)
-	sky.ground_bottom_color = Color(0.02, 0.03, 0.04)
-	air.ambient_light_energy = 0.42 if glass else 0.9
-	air.volumetric_fog_density = 0.005 if glass else 0.014
-	air.volumetric_fog_albedo = Color(0.66, 0.68, 0.74) if glass else Color(0.80, 0.68, 0.55)
-	world.environment = air
-	_key.light_color = Color(0.92, 0.95, 1.0) if glass else Color(1.0, 0.86, 0.68)
-	_key.light_energy = 2.1 if glass else 1.15
-	_rim.light_color = Color(0.55, 0.72, 1.0)
-	_rim.light_energy = 0.8
-	# On the dark glass a sun would be a white hole.
-	_key.light_specular = 0.12 if glass else 0.5
-	_rim.light_specular = 0.0 if glass else 0.5
-	if glass and _mirror == null:
+	world.environment = _hall.air()
+	_hall.lights(_key, _rim)
+	if _hall.has_mirror() and _mirror == null:
 		_mirror = FloorMirror.of(player.visual)
-	elif not glass and _mirror != null:
+	elif not _hall.has_mirror() and _mirror != null:
 		_mirror.queue_free()
 		_mirror = null
 
