@@ -151,6 +151,17 @@ func gust(who: Node3D, direction: Vector3, seconds: float) -> void:
 	_vfx.gust(who, direction, seconds, Settings.effects_power, Settings.amount(22))
 
 
+## He leaves as smoke with violet fire in it.
+func haunt(who: Node3D, direction: Vector3, seconds: float, color: Color) -> void:
+	_vfx.gust(who, direction, seconds, Settings.effects_power * 0.2, 0, color)
+	_vfx.shadow_puff(who.global_position + Vector3.UP * 0.4, Settings.amount(18))
+	shadow_run(who, seconds)
+
+
+func shade(visual: CharacterVisual, color: Color, seconds: float, late: float = 0.0) -> void:
+	_vfx.shade(visual, color, seconds, Settings.effects_power, late)
+
+
 ## The dark cut of the great scythe.
 func reap(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, color: Color) -> void:
 	_vfx.reap(where, direction, radius, arc_deg, left_to_right, false, color, Settings.effects_power, Settings.amount(26 if arc_deg < 300.0 else 44))

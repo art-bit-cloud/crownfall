@@ -27,6 +27,7 @@ const REAP_SHADER: Shader = preload("res://scenes/effects/reap.gdshader")
 const CLEAVE_SHADER: Shader = preload("res://scenes/effects/cleave.gdshader")
 const RAZOR_SHADER: Shader = preload("res://scenes/effects/razor.gdshader")
 const GUST_SHADER: Shader = preload("res://scenes/effects/gust.gdshader")
+const SHADE_SHADER: Shader = preload("res://scenes/effects/shade.gdshader")
 const WIND: Color = Color(0.72, 0.90, 1.0)
 const EMBER: Color = Color(1.0, 0.30, 0.10)
 
@@ -166,12 +167,28 @@ func cleave(where: Vector3, size: float, lean: float, color: Color, power: float
 
 
 ## The wind of a dash: a tube of lines that grows behind the body, rings of air where it left and some leaves of dust.
-func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount: int) -> void:
+## The shade of somebody stays where he was, and the wind tears it.
+func shade(visual: CharacterVisual, color: Color, seconds: float, power: float, late: float) -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = SHADE_SHADER
+	material.set_shader_parameter(&"noise", NOISE)
+	material.set_shader_parameter(&"tint", color)
+	material.set_shader_parameter(&"power", power)
+	material.set_shader_parameter(&"ground_y", visual.global_position.y)
+	var body: Node3D = visual.shade(material)
+	add_child(body)
+	var tween: Tween = body.create_tween()
+	tween.tween_interval(maxf(late, 0.001))
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.0, 1.0, seconds)
+	tween.tween_callback(body.queue_free)
+
+
+func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount: int, color: Color = WIND) -> void:
 	var from: Vector3 = who.global_position + Vector3.UP * 0.95
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = GUST_SHADER
 	material.set_shader_parameter(&"noise", NOISE)
-	material.set_shader_parameter(&"tint", Vector3(WIND.r, WIND.g, WIND.b))
+	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
 	material.set_shader_parameter(&"power", power)
 	var tube: MeshInstance3D = MeshInstance3D.new()
 	tube.mesh = _tube(0.42, 0.72)
@@ -190,8 +207,8 @@ func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount:
 				material.set_shader_parameter(&"reach", reach)
 		material.set_shader_parameter(&"progress", value), 0.0, 1.0, 0.55)
 	grow.tween_callback(tube.queue_free)
-	_air_ring(from + direction * 0.3, direction, 1.5, 0.30, power)
-	_air_ring(from + direction * 1.5, direction, 1.0, 0.36, power * 0.7)
+	_air_ring(from + direction * 0.3, direction, 1.5, 0.30, power, color)
+	_air_ring(from + direction * 1.5, direction, 1.0, 0.36, power * 0.7, color)
 	if amount > 0:
 		if _shard_mesh == null:
 			_make_shards()
@@ -203,9 +220,10 @@ func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount:
 		streaks.gravity = Vector3.ZERO
 		streaks.initial_velocity_min = 5.0
 		streaks.initial_velocity_max = 13.0
-		streaks.color_ramp = _fade(Color(WIND.r * 1.6, WIND.g * 1.6, WIND.b * 1.6, 0.9), Color(WIND, 0.0))
+		streaks.color_ramp = _fade(Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 0.9), Color(color, 0.0))
 		_once(streaks, from)
-	dust(who.global_position, -direction, maxi(amount / 2, 4))
+	if color == WIND:
+		dust(who.global_position, -direction, maxi(amount / 2, 4))
 
 
 ## Open at both ends, one metre long to -Z.
@@ -222,8 +240,8 @@ static func _tube(near: float, far: float) -> ArrayMesh:
 
 
 ## A ring of air that stands across the way.
-func _air_ring(where: Vector3, direction: Vector3, size: float, seconds: float, power: float) -> void:
-	var mark: MeshInstance3D = _flat(RING, where, size * 2.0, WIND, power * 0.8, true)
+func _air_ring(where: Vector3, direction: Vector3, size: float, seconds: float, power: float, color: Color = WIND) -> void:
+	var mark: MeshInstance3D = _flat(RING, where, size * 2.0, color, power * 0.8, true)
 	mark.basis = Basis.looking_at(direction) * Basis(Vector3.RIGHT, PI * 0.5)
 	var stood: Basis = mark.basis
 	var tween: Tween = mark.create_tween()

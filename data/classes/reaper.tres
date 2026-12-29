@@ -26,4 +26,6 @@ shows_weapon = false
 weapon_word = "SCYTHE"
 drop_path = "res://scenes/gear/scythe.tscn"
 trail_color = Color(0.50, 0.18, 1, 1)
+haunts = true
+is_heavy = true
 marks = PackedInt32Array(4, 2, 5)

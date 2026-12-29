@@ -28,6 +28,10 @@ const MELT_BACK: int = 16
 const MELT_UP: int = 22
 const MELT_DEPTH: float = 2.1
 const MELT_COLOR: Color = Color(0.008, 0.008, 0.014, 0.94)
+## Who haunts is not seen from the first to the second of these ticks, and leaves a shade at each of the others.
+const HAUNT_GONE: int = 4
+const HAUNT_BACK: int = 14
+const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 ## Share of the brakes that is left while falling back.
@@ -207,10 +211,12 @@ func _physics_process(delta: float) -> void:
 			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
 			if hero.melts:
 				_melt_tick()
+			elif hero.haunts:
+				_haunt_tick()
 			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
-				velocity = Vector3.ZERO if hero.melts or hero.darts else _direction * speed
+				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
 				_change_state(State.MOVE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
@@ -303,6 +309,8 @@ func respawn(where: Vector3) -> void:
 
 func _change_state(new_state: State) -> void:
 	_leave_shoulder()
+	# Who haunts keeps the steel on the shoulder the whole way.
+	_is_shouldered = hero.haunts and (new_state == State.DODGE or (state == State.DODGE and new_state == State.MOVE))
 	_was_running = false
 	_stop_ticks = 0
 	visual.draw_trails(false)
@@ -329,6 +337,8 @@ func _change_state(new_state: State) -> void:
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
 				effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.7)
 				effects.card(hero.id, &"aura", global_position, 2.3, 0.0, self, float(MELT_UP) / Engine.physics_ticks_per_second)
+			elif hero.haunts:
+				effects.haunt(self, _direction, float(HAUNT_BACK) / Engine.physics_ticks_per_second, hero.trail_color)
 			elif hero.darts:
 				effects.gust(self, _direction, float(DART_TO) / Engine.physics_ticks_per_second)
 			else:
@@ -573,6 +583,17 @@ func _melt_tick() -> void:
 	visual.position.y = -MELT_DEPTH * deep
 
 
+## The body goes ahead unseen. The shades that stay run through the clip of the dodge, so each one is a moment of it.
+func _haunt_tick() -> void:
+	if HAUNT_SHADES.has(_state_ticks):
+		effects.shade(visual, hero.trail_color, 0.5, 0.05)
+	if _state_ticks == HAUNT_BACK:
+		visual.flash(MELT_COLOR, 7, true)
+		effects.shadow_puff(global_position, 9)
+		effects.glow(hero.id, global_position + Vector3.UP, 0.8, 0.2)
+	visual.visible = _state_ticks < HAUNT_GONE or _state_ticks >= HAUNT_BACK
+
+
 ## Gone, he crosses to the other side of the target. The camera goes along, so the way is smooth.
 func _vanish_tick() -> void:
 	if _state_ticks == _attack.vanish_from:
@@ -599,7 +620,7 @@ func _vanish_tick() -> void:
 
 
 func _show_again() -> void:
-	if hero.melts and state == State.DODGE:
+	if (hero.melts or hero.haunts) and state == State.DODGE:
 		visual.visible = true
 		visual.position.y = 0.0
 	if not _is_gone:
@@ -863,6 +884,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 func _dodge_path(tick: int) -> float:
 	if hero.melts:
 		return DODGE_DISTANCE * smoothstep(MELT_GONE - 2, DODGE_SAFE_TICKS, tick)
+	if hero.haunts:
+		return DODGE_DISTANCE * smoothstep(0.0, HAUNT_BACK + 2, tick)
 	if hero.darts:
 		return DODGE_DISTANCE * (1.0 - pow(1.0 - clampf(float(tick - DART_FROM) / (DART_TO - DART_FROM), 0.0, 1.0), 1.7))
 	var share: float = float(tick) / DODGE_TICKS

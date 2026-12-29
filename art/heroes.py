@@ -659,13 +659,12 @@ def reaper(mm):
     guard = {"blade_r": (0, 0.34, 1.16, -35, 50, 0), "shaft": (1.0, 0, 0)}
     loose = {"arm_r": (-4, -13, 8), "fore_r": (16, 0, 0), "hand_r": STILL, "arm_l": (-4, 13, -8), "fore_l": (16, 0, 0), "hand_l": STILL}
 
+    # One hand pulls the handle down in front of the shoulder, and the steel hangs behind him.
     def walking(t):
-        s = motion.wave(t, 0.06)
-        return {"blade_r": (2 * s, 0.34, 1.16 + 0.012 * s, -35 + 3 * s, 51 + 2 * s, 0), "shaft": (1.0, 0, 0)}
+        return {"carry": slung(motion.wave(t, 0.14, 2), -3), **motion.walk_arms(t, "l", 0.9)}
 
     def running(t):
-        s = motion.wave(t, 0.06)
-        return {"blade_r": (4 * s, 0.44, 1.10 + 0.02 * s, -38 + 4 * s, 40 + 3 * s, 0), "shaft": (1.0, 0, 0)}
+        return {"carry": slung(motion.wave(t, 0.26, 2), -14), **motion.run_arms(t, "l")}
     steps(mover, guard, loose, ready, relaxed, walking, running)
     rest = motion.first(ready, guard, 2.0, 0.3)
     plain = mover.settled(rest)
@@ -685,15 +684,22 @@ def reaper(mm):
         "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03), (22, r[0], r[1] + 0.22, r[2], 0, r[3], 0)],
         "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, advance=(0.22, 4), weight=0.6)
     motion.brake(mover, "stop_relax", *braked(mover, relaxed, motion.first(relaxed, loose, 1.3, 0.8)))
-    fight = lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.25)
+    fight = lively(mover, ready, relaxed, guard, walking, running, walk="swagger", steady=0.45)
+    laid = shouldered(mover, ready, rest)
 
     right, left = (0.235, -0.170, -34, 0, 22), (-0.205, 0.190, 12, 0, 14)
     # Two cuts at the height of the neck, there and back, of someone that swings a heavy hammer. The feet step while the game carries him.
     reap = library.fit(next(iter(library.read("reap", BODIES["algoz"]["height"]).values())), mover)
-    first = library.strike(mover, "attack_1", reap, [(0, 196), (7, 212), (10, 222), (13, 238), (16, 251), (19, 260), (24, 265), (38, 268)],
-                           [(0, 40, -60, 0, 0), (4, 32, -95, 0, 0.1), (7, 26, -118, 0, 0.12), (10, 16, -108, 0, 0.12), (13, 2, -62, 0, 0.15), (15, -10, 0, 0, 0.25), (17, -14, 55, 0, 0.2), (20, -12, 102, 0, 0.1), (25, -4, 124, 0, 0), (38, 0, 128, 0, 0)],
-                           fight, (250, 0.0, 0.06), advance=(0.4, 13), wide=-1, steps={"l": (3, 12), "r": (15, 24)},
-                           weight=[(0, 0.02, 0), (8, 0.06, -4), (12, 0.12, 10), (16, 0.18, 24), (22, 0.18, 24), (28, 0.13, 14), (38, 0.02, 0)], drop=0.18)
+    # The hips open first, the chest and the arms go after them, and the steel comes last: at the end of so long a shaft it pulls the whole body around.
+    def cut(name, opening, begin=None):
+        return library.strike(mover, name, reap, [(0, 196), (6, 210), (9, 220), (12, 233), (15, 248), (18, 259), (24, 265), (38, 268)],
+                              [*opening, (7, 24, -150, 0, 0.08), (9, 20, -158, 0, 0.10), (11, 12, -136, 0, 0.12), (13, 4, -84, 0, 0.18), (14, 0, -44, 0, 0.24), (15, -5, 0, 0, 0.28), (16, -8, 42, 0, 0.26),
+                               (18, -8, 98, 0, 0.16), (21, 0, 140, 0, 0.06), (25, 8, 158, 0, 0), (30, 12, 156, 0, 0), (38, 16, 138, 0, 0)],
+                              fight, (247, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=27, settled=0.45, wide=-1, steps={"l": (3, 12), "r": (15, 24)},
+                              coil=[(0, 0, 0), (5, -14, -14), (8, -16, -22), (10, 2, -20), (12, 18, -8), (14, 24, 8), (17, 20, 20), (22, 12, 20), (30, 6, 12), (38, 2, 4)],
+                              begin=begin, weight=[(0, 0.02, 0), (7, 0.10, -6), (11, 0.09, 2), (15, 0.19, 18), (20, 0.20, 20), (27, 0.14, 10), (38, 0.05, 0)], drop=0.18)
+    first = cut("attack_1", [(0, 40, -60, 0, 0), (4, 32, -110, 0, 0.05)])
+    cut("attack_1_shoulder", [(0, 30, -150, 0, 0), (4, 28, -148, 0, 0.05)], laid)
     second = library.strike(mover, "attack_2", reap, [(0, 264), (7, 268), (10, 276), (13, 289), (16, 302), (19, 313), (24, 322), (38, 326)],
                             [(0, -2, 122, 0, 0.05), (7, 4, 130, 0, 0.1), (10, 2, 114, 0, 0.12), (13, -2, 62, 0, 0.15), (15, -5, 0, 0, 0.25), (17, -4, -55, 0, 0.2), (20, 2, -102, 0, 0.1), (25, 14, -112, 0, 0.1), (38, 20, -112, 0, 0.1)],
                             fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, begin=first, wide=1, steps={"r": (3, 12), "l": (15, 24)},
@@ -709,8 +715,68 @@ def reaper(mm):
                    [(0, 10, 0, 0, 0), (12, 0, 0, 0, 0.1), (24, -4, 0, 0, 0.1), (34, 6, 0, 0, 0), (50, 20, 0, 0, 0)],
                    fight, (440, 0.0, 0.0), advance=(0.0, 1), enter=8, leave=33, gaze=0.0, wide=1, alone=True)
     motion.struck(mover, plain, right, left, act)
-    sweep(mover, rest, right, left)
     return arm
+
+
+# The shaft on the right shoulder, one hand on it and the steel behind him with the edge to the ground (Mover.carried).
+SLUNG = (0.215, -0.03, 1.700, 0.36, 206, 30, 0)
+
+
+def slung(bounce=0.0, lower=0.0):
+    x, y, z, far, yaw, pitch, roll = SLUNG
+    return (x, y, z + 0.004 * bounce, far, yaw, pitch + lower + 1.6 * bounce, roll)
+
+
+def shouldered(mover, ready, rest):
+    """Ceifador: between the fights he rests the scythe on the shoulder with one hand, the weight on one leg and the chin up, as who is in no hurry."""
+    k = mover.size
+    turn = lambda *angles: motion.rot(*angles).to_quaternion()
+    feet = {"r": (0.170, -0.150, -36, 16), "l": (-0.150, 0.130, 10, 8)}
+    ground = {s: (x * k, y * k, *more) for s, (x, y, *more) in feet.items()}
+    life = library.fit(library.read("algoz", BODIES["algoz"]["height"])["standing_relax"], mover)
+    first, last = 40, 520
+    free = {"arm_l": (2, 15, -10), "fore_l": (22, 0, 0), "hand_l": STILL}
+    toss = lambda share, late=0.0: math.exp(-(((share - 0.60) * (last - first) - late) / 8.0) ** 2)
+
+    def arms(share):
+        breath, slow, up = motion.wave(share, 0.2, 3), motion.wave(share, 0.45), toss(share, 9)
+        x, y, z, far, yaw, pitch, roll = SLUNG
+        return {"carry": (x, y, z + 0.02 * up, far, yaw + 1.5 * slow, pitch + 0.8 * breath + 6.0 * up, roll),
+                "arm_l": (2 + 1.2 * breath, 15, -10), "fore_l": (22 + 3 * slow, 0, 0), "hand_l": STILL}
+    stance = library.Stance(turn(-1, 0, -14), turn(1, 3, -12), turn(3, 0, 8), {}, Vector((0.030, -0.01, -0.035)) * k, {})
+    stood = library.still(mover, "shoulder", life, first, last, ground, 60, around=stance, led=arms, sunk=lambda share: 0.018 * (toss(share) - 0.5 * toss(share, 14)))
+    r, l = feet["r"], feet["l"]
+    ends = {"base": (0.030, -0.01, 0.035), "hips": (-1, 0, -14), "spine": (2, 3, 2), "head": (2, -3, 20), "carry": SLUNG, **free}
+    motion.act(mover, "stop_shoulder", {
+        0: {"base": (0.0, 0.0, 0.115), "hips": (-7, 0, 8), "spine": (-14, 0, -10), "head": (14, 0, 2), "arm_l": (12, 22, -14), "fore_l": (60, 0, 0), "hand_l": STILL, "carry": slung(0, -14)},
+        4: {"base": (0.01, -0.08, 0.130), "hips": (4, 0, 8), "spine": (-6, 0, -12), "head": (4, 0, 4), "arm_l": (30, 26, -10), "fore_l": (46, 0, 0), "hand_l": STILL, "carry": slung(0, -8)},
+        11: {"base": (0.02, -0.03, 0.08), "hips": (0, 0, -4), "spine": (0, 1, -4), "head": (3, 0, 12), "arm_l": (14, 20, -10), "fore_l": (32, 0, 0), "hand_l": STILL, "carry": slung(0, 5)},
+        22: ends}, {
+        "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03)],
+        "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, (0.22, 4), 0.5)
+    library.settle(mover, "stop_shoulder", stood, 12)
+    # From the guard to the shoulder: one lazy turn of the shaft in the fist while it passes over him, and it falls behind.
+    lying = mover.lifted(ends)
+    a, b = ready[4]["r"], ready[4]["l"]
+    steel = lying["blade_r"]
+    motion.act(mover, "hoist", {
+        0: {**rest, "shaft": (1.0, 0, 0)},
+        8: {"base": (0.01, 0.0, 0.10), "hips": (-2, 0, -14), "spine": (-4, 0, -4), "head": (4, 0, 14), "blade_r": (-24, 0.40, 1.22, -24, 66, steel[5] * 0.15), "shaft": (0.5, 0, 0), **free},
+        18: {"base": (0.02, 0.0, 0.03), "hips": (0, 0, -14), "spine": (2, 1, -4), "head": (1, 0, 16), "blade_r": (-44, 0.42, 1.46, -4, 104, steel[5] * 0.6), "shaft": (0.0, 0, 0), **free},
+        28: {"base": (0.03, -0.01, 0.055), "hips": (-1, 0, -14), "spine": (0, 3, 0), "head": (3, 0, 18), "blade_r": steel, "shaft": (0.0, 0, 0), **free},
+        40: {**{b: v for b, v in ends.items() if b != "carry"}, "blade_r": steel, "shaft": (0.0, 0, 0)}}, {
+        "r": [(0, a[0], a[1], a[2], 0, a[3], 0), (28, a[0], a[1], a[2], 0, a[3], 0), (38, r[0], r[1], r[2], 0, r[3], 0.02)],
+        "l": [(0, b[0], b[1], b[2], 0, b[3], 0), (10, b[0], b[1], b[2], 0, b[3], 0), (24, l[0], l[1], l[2], 0, l[3], 0.04), (40, l[0], l[1], l[2], 0, l[3], 0)]}, None, 0.5)
+    library.settle(mover, "hoist", stood, 28)
+    # The dodge: he falls ahead into his own smoke, runs bent over the ground, and comes out of it on one knee with the steel still on the shoulder.
+    fall = {"base": (0.0, 0.20, 0.24), "hips": (-26, 0, 6), "spine": (-26, 0, 4), "head": (38, 0, -6), "carry": slung(0, -30), "arm_l": (-44, 26, -8), "fore_l": (30, 0, 0), "hand_l": STILL}
+    dive = {"base": (0.0, 0.18, 0.34), "hips": (-34, 0, -8), "spine": (-30, 0, -10), "head": (48, 0, 10), "carry": slung(0, -40), "arm_l": (-58, 30, -8), "fore_l": (24, 0, 0), "hand_l": STILL}
+    knee = {"base": (0.0, 0.06, 0.40), "hips": (-8, 0, -12), "spine": (-20, 0, -8), "head": (20, 0, 14), "carry": slung(0, -8), "arm_l": (22, 30, -12), "fore_l": (40, 0, 0), "hand_l": STILL}
+    motion.act(mover, "dodge", {0: ends, 4: fall, 9: dive, 14: knee, 17: {**knee, "base": (0.0, 0.03, 0.36)}, 28: ends}, {
+        "r": [(0, r[0], r[1] + 0.22, r[2], 0, r[3], 0), (2, r[0], r[1] + 0.22, r[2], 0, r[3], 0), (7, 0.160, 0.620, -8, 0, 12, 0.08), (12, 0.190, 0.480, -14, 0, 14, 0), (17, 0.190, 0.460, -14, 0, 14, 0), (27, r[0], r[1] + 0.22, r[2], 0, r[3], 0.04)],
+        "l": [(0, l[0], l[1] + 0.22, l[2], 0, l[3], 0), (3, l[0], l[1] + 0.22, l[2], 0, l[3], 0), (9, -0.170, -0.420, 24, -40, 12, 0.03), (17, -0.170, -0.420, 24, -42, 12, 0), (28, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, None, 0.5)
+    library.settle(mover, "dodge", stood, 18)
+    return (*stood[:3], {"blade_r": steel, "shaft": (0.0, 0, 0)})
 
 
 def warrior(mm, arm, body, loose, reach, raised):
@@ -1014,14 +1080,6 @@ def weave(mover, rest, right, left):
     fists = {"arm_r": (52, -6, 20), "fore_r": (126, 0, 0), "arm_l": (58, 6, -18), "fore_l": (118, 0, 0)}
     low = {"base": (0.05, 0.08, 0.30), "hips": (-14, -10, 10), "spine": (-26, -16, 14), "head": (30, 10, -22), **fists}
     up = {"base": (-0.02, 0.03, 0.15), "hips": (-6, 4, -10), "spine": (-12, 6, -14), "head": (12, -4, 22), **fists}
-    slide(mover, rest, right, left, low, up)
-
-
-def sweep(mover, rest, right, left):
-    """Ceifador: he folds over the ground with the scythe dragging behind, and the cloth covers him."""
-    free = {"arm_l": (34, 18, -8), "fore_l": (58, 0, 0), "hand_l": STILL}
-    low = {"base": (0.0, 0.12, 0.32), "hips": (-22, 0, 0), "spine": (-34, 0, 6), "head": (42, 0, -6), "blade_r": (-98, 0.42, 1.02, -168, 12, 92), **free}
-    up = {"base": (0.0, 0.04, 0.15), "hips": (-6, 0, 0), "spine": (-12, 0, 4), "head": (12, 0, -4), "blade_r": (-84, 0.40, 1.02, -158, 10, 64), **free}
     slide(mover, rest, right, left, low, up)
 
 

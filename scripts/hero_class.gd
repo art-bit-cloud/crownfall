@@ -33,6 +33,8 @@ extends Resource
 @export var melts: bool = false
 ## The dodge is one gust: almost the whole way in the first ticks, and she lands at once. Same distance, same protection.
 @export var darts: bool = false
+## His dodge is a run of smoke: the body is gone for some ticks and his shades stay on the way. Same distance, same protection.
+@export var haunts: bool = false
 ## The body has weight: it leans into the start, brakes before it turns, and goes from one blow to the next without a cut.
 @export var is_heavy: bool = false
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.

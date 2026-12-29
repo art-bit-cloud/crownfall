@@ -229,6 +229,40 @@ func meshes() -> Array[MeshInstance3D]:
 	return _meshes
 
 
+## The body and the weapon of this moment, as a thing apart that does not move. Everything in it is painted with one material.
+func shade(material: Material) -> Node3D:
+	var copy: Skeleton3D = Skeleton3D.new()
+	for i: int in _skeleton.get_bone_count():
+		copy.add_bone(_skeleton.get_bone_name(i))
+		copy.set_bone_parent(i, _skeleton.get_bone_parent(i))
+		copy.set_bone_rest(i, _skeleton.get_bone_rest(i))
+		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
+	var root: Node3D = Node3D.new()
+	root.add_child(copy)
+	var parts: Array[MeshInstance3D] = _meshes.duplicate()
+	if not _is_sheathed:
+		for held: Held in _held:
+			if held.node is MeshInstance3D:
+				parts.append(held.node as MeshInstance3D)
+			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
+				parts.append(mesh as MeshInstance3D)
+	for part: MeshInstance3D in parts:
+		if not part.visible:
+			continue
+		var twin: MeshInstance3D = MeshInstance3D.new()
+		twin.mesh = part.mesh
+		twin.material_override = material
+		twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		copy.add_child(twin)
+		if part.skin != null:
+			twin.skin = part.skin
+			twin.skeleton = ^".."
+		else:
+			twin.transform = _skeleton.global_transform.affine_inverse() * part.global_transform
+	copy.transform = _skeleton.global_transform
+	return root
+
+
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
