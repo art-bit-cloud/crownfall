@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/forged.gdshader" id="1_ne3tn"]
+[ext_resource type="Texture2D" path="res://assets/props/banner_stand_Color_01a2c03f-7316-7f29-89b9-ab78ed3a8165.jpg" id="2_8025l"]
+[ext_resource type="Texture2D" path="res://assets/props/banner_stand_NormalGL_01a2c03f-7316-7f29-89b9-ab78ed3a8165.jpg" id="3_ggbi5"]
+[ext_resource type="Texture2D" path="res://assets/props/banner_stand_ORM_01a2c03f-7316-7f29-89b9-ab78ed3a8165.jpg" id="4_ujc0x"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ne3tn")
+shader_parameter/color_map = ExtResource("2_8025l")
+shader_parameter/normal_map = ExtResource("3_ggbi5")
+shader_parameter/orm_map = ExtResource("4_ujc0x")
+shader_parameter/tint = Vector3(0.5, 0.44, 0.44)
+shader_parameter/saturation = 0.8
+shader_parameter/metal = 0.8
+shader_parameter/rough_from = 0.7
+shader_parameter/relief = null
+shader_parameter/moss = null
+shader_parameter/grain = 0.5
+shader_parameter/damp_share = 0.2
+shader_parameter/ember = null
+shader_parameter/glass = null
+shader_parameter/opens = null

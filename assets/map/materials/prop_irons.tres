@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/forged.gdshader" id="1_mn5xq"]
+[ext_resource type="Texture2D" path="res://assets/props/irons_Color_01a2c03f-2c6f-7f14-9732-12287d74d8be.jpg" id="2_6r4n3"]
+[ext_resource type="Texture2D" path="res://assets/props/irons_NormalGL_01a2c03f-2c6f-7f14-9732-12287d74d8be.jpg" id="3_xaop8"]
+[ext_resource type="Texture2D" path="res://assets/props/irons_ORM_01a2c03f-2c6f-7f14-9732-12287d74d8be.jpg" id="4_6kt5w"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mn5xq")
+shader_parameter/color_map = ExtResource("2_6r4n3")
+shader_parameter/normal_map = ExtResource("3_xaop8")
+shader_parameter/orm_map = ExtResource("4_6kt5w")
+shader_parameter/tint = Vector3(0.8, 0.76, 0.72)
+shader_parameter/saturation = null
+shader_parameter/metal = 0.8
+shader_parameter/rough_from = 0.45
+shader_parameter/relief = null
+shader_parameter/moss = null
+shader_parameter/grain = null
+shader_parameter/damp_share = null
+shader_parameter/ember = null
+shader_parameter/glass = 1.0
+shader_parameter/opens = null

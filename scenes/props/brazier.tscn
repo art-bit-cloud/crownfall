@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/map/meshes/brazier.res" id="1_xtlyw"]
+[ext_resource type="ArrayMesh" path="res://assets/map/meshes/brazier1.res" id="2_3a783"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_atfvk"]
+size = Vector3(1.05, 1.5, 1.05)
+
+[node name="Brazier" type="StaticBody3D" unique_id=1891780590]
+collision_layer = 65
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1248029445]
+mesh = ExtResource("1_xtlyw")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=2082043204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_atfvk")
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=487113890]
+cast_shadow = 0
+mesh = ExtResource("2_3a783")
+
+[node name="Fire" type="OmniLight3D" parent="." unique_id=1266709609 groups=["flicker"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+light_color = Color(1, 0.56, 0.25, 1)
+light_energy = 2.4
+distance_fade_enabled = true
+distance_fade_begin = 34.0
+omni_range = 9.0
+omni_attenuation = 1.15

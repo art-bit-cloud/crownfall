@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/flame.gdshader" id="1_sy07q"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sy07q")
+shader_parameter/power = 1.0
+shader_parameter/pace = 1.2
