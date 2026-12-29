@@ -221,3 +221,22 @@ func test_each_boss_dies_once_and_leaves_nothing() -> void:
 		check(not is_instance_valid(_boss), "%s goes away" % who)
 		check(tree.get_nodes_in_group(&"enemies").is_empty(), "%s leaves nobody" % who)
 		await _close()
+
+
+func test_the_veil_of_the_ninja_hides_her_from_the_bosses() -> void:
+	for who: StringName in [&"bishop", &"duelist"]:
+		await _open(who)
+		await _place(Vector3(0.0, 0.0, -3.0))
+		_hero.last_seen = _hero.global_position
+		_hero.veil_ticks = 200
+		_boss.rests = 0
+		await wait_ticks(90)
+		check(_boss.has_lost_player() and _boss.state == Enemy.State.CHASE and _took.is_empty(), "%s strikes nobody" % who)
+		_hero.veil_ticks = 0
+		_boss.rests = 0
+		var struck: bool = false
+		for i: int in 240:
+			await wait_ticks(1)
+			struck = struck or _boss.state == Enemy.State.ATTACK
+		check(struck, "%s strikes who is seen again" % who)
+		await _close()
