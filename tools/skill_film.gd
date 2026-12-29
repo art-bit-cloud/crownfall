@@ -5,6 +5,7 @@ extends SceneTree
 ## combo: the four blows of the button of attack before the abilities; with only=0 nothing else.
 ## show: standing, the draw, a run, the whole combo and the ability against three that do not fall nor strike back.
 ## one: only the first blow, alone and with time to end, from the two sides.
+## drink: the potion, standing, running and cut by a blow.
 ## rest: how he stands between the fights, and what leaves from there.
 ## stills: saves both views each 3 ticks in build/captures/sf_<ability>_*.png.
 
@@ -64,6 +65,7 @@ func _title(text: String) -> void:
 
 
 var _beside: Vector3 = Vector3.ZERO
+var _eye: Camera3D
 var _shift: float = 0.0
 var _still: Vector3 = Vector3.ZERO
 var _still_at: Vector3 = Vector3.ZERO
@@ -82,6 +84,9 @@ func _aim() -> void:
 	if _beside != Vector3.ZERO:
 		_front.fov = 40.0
 		_front.look_at_from_position(at + _beside, at + Vector3(_beside.x, 0.0, _beside.z).cross(Vector3.UP).normalized() * _shift + Vector3.UP * 1.0)
+		if _eye != null:
+			_front.look_at_from_position(at + _beside, at + Vector3.UP * 1.3)
+			_eye.global_transform = _front.global_transform
 		return
 	if _still != Vector3.ZERO:
 		_front.look_at_from_position(_still, _still_at)
@@ -186,6 +191,10 @@ func _run() -> void:
 		return
 	if OS.get_cmdline_user_args().has("news"):
 		await _news()
+		quit()
+		return
+	if OS.get_cmdline_user_args().has("drink"):
+		await _drink()
 		quit()
 		return
 	if OS.get_cmdline_user_args().has("rest"):
@@ -565,3 +574,46 @@ func _enemies(amount: int, away: float, kind: String = "") -> void:
 					enemy.set_physics_process(false)
 		return
 	await _go(50)
+
+
+func _thirst() -> void:
+	(_hero.get("health") as Node).set("health", 90)
+	_hero.set("potion_ticks", 0)
+
+
+## One camera at a time, over the whole picture, and the lights that face the eye face this one.
+func _alone(camera: Camera3D) -> void:
+	for one: Camera3D in [_game, _front]:
+		var view: SubViewport = one.get_parent() as SubViewport
+		(view.get_parent() as Control).visible = one == camera
+		view.size = Vector2i(1920, 1080)
+		(view.get_parent() as Control).position = Vector2.ZERO
+	if camera == _front:
+		_eye = Camera3D.new()
+		root.add_child(_eye)
+		_eye.make_current()
+	elif _eye != null:
+		_eye.queue_free()
+		_eye = null
+		(_main.get("camera") as Camera3D).make_current()
+
+
+func _drink() -> void:
+	_hero.call("set_armed", true)
+	_beside = Vector3(2.6, 1.8, -2.4)
+	_alone(_front)
+	await _go(30)
+	_thirst()
+	await _tap(&"potion")
+	await _go(85)
+	_alone(_game)
+	_thirst()
+	await _go(25, -90.0, 1.0)
+	await _tap(&"potion")
+	await _go(75, -90.0, 1.0)
+	await _go(25)
+	_thirst()
+	await _tap(&"potion")
+	await _go(16)
+	await _tap(&"attack")
+	await _go(70)

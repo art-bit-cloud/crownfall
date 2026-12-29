@@ -61,6 +61,7 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _drink: DrinkPose
 var _is_limp: bool = false
 
 
@@ -297,6 +298,7 @@ func shade(material: Material) -> Node3D:
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
+	stop_drinking()
 	if _rest != null:
 		_rest.let_go()
 	if _bridge != null:
@@ -428,6 +430,22 @@ func bridge_poses(on: bool) -> void:
 	else:
 		_bridge.queue_free()
 		_bridge = null
+
+
+## The arm that brings the potion to the mouth, over the clips. Null in who has no arms of ours.
+func drink_pose() -> DrinkPose:
+	if _drink == null and _skeleton != null and _skeleton.find_bone(&"fore_l") >= 0:
+		_drink = DrinkPose.new()
+		_drink.active = false
+		_skeleton.add_child(_drink)
+		# After the bridge, and before the cape, the arms at rest and the flinch.
+		_skeleton.move_child(_drink, 1 if _bridge != null else 0)
+	return _drink
+
+
+func stop_drinking() -> void:
+	if _drink != null:
+		_drink.stop()
 
 
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.

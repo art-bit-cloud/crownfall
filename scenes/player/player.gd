@@ -38,6 +38,7 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
 ## Drawing and sheathing the sword, and the tick when it changes place.
@@ -346,6 +347,8 @@ func _change_state(new_state: State) -> void:
 	_pierced = null
 	state = new_state
 	_state_ticks = 0
+	if state != State.MOVE:
+		visual.stop_drinking()
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
 	_twist = 0.0
 	if state != State.ATTACK:
@@ -1280,6 +1283,22 @@ func _drink() -> void:
 	potion_ticks = POTION_COOLDOWN
 	heal(POTION_HEAL)
 	effects.play(&"potion")
+	var pose: DrinkPose = visual.drink_pose()
+	if state != State.MOVE or pose == null:
+		_glow_of_potion()
+		return
+	if not pose.gulped.is_connected(_glow_of_potion):
+		pose.gulped.connect(_glow_of_potion)
+		pose.thrown.connect(func(from: Transform3D, way: Vector3) -> void: ThrownBottle.throw(effects, from, way + velocity * 0.12))
+	pose.start()
+
+
+## The life enters, with the look of the healing of the group. The points came when the button was pressed.
+func _glow_of_potion() -> void:
+	var tint: Color = MEND_STYLE.shadow_tint if hero.melts else MEND_STYLE.tint
+	LightThreads.draw_in(effects, self, 4, 0.08, 0.24, tint, 1.0)
+	MendLook.bloom(effects, self, tint, MEND_STYLE.birth_light * 0.6)
+	effects.lamp(global_position + Vector3.UP * 1.5, tint, MEND_STYLE.lamp * 0.6, 4.5, 0.6)
 
 
 func heal(fraction: float) -> void:
