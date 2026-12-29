@@ -21,6 +21,8 @@ const BACK_BLADE: Vector3 = Vector3(0.33, -0.94, 0.0)
 const WINGS_SLIDE: float = 0.8
 ## Seconds from the end of a blow to standing or running, for who has the poses bridged.
 const AFTER_BLOW: float = 0.26
+## And from one clip to the other version of it, in the middle.
+const SWAPPED: float = 0.14
 
 signal stepped(is_running: bool)
 
@@ -411,7 +413,9 @@ func swap(clip: StringName, ticks_left: int) -> void:
 		return
 	var at: float = _animation.current_animation_position
 	_contact_ticks = 0
-	_animation.play(clip, 0.05)
+	if _bridge != null:
+		_bridge.cross(SWAPPED)
+	_animation.play(clip, 0.0 if _bridge != null else 0.05)
 	_animation.seek(at)
 	_animation.speed_scale = maxf(_animation.get_animation(clip).length - at, 0.01) * 60.0 / maxi(ticks_left, 1)
 

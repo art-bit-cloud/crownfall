@@ -29,3 +29,11 @@ A lista pronta não tem corte de duas mãos nem de duas espadas. Os golpes vêm 
 ## Custo
 
 A ferramenta não mostra a cobrança. Pelos preços públicos, 1 esqueleto e 4 movimentos dão cerca de 60 a 65 créditos, talvez até 105. Conferir no painel do Tripo.
+
+## Guerreiro (29/12/2026)
+
+`sledge_moves.glb` (156-224 corte do ombro direito ao quadril esquerdo, 252-326 marretada no chão), `thrust_moves.glb` (0-96 estocada com o corpo todo, virada 55 graus para a esquerda) e `leap_moves.glb` (22-130 giro inteiro). O pedido que funciona fala em marreta ou lança pesada; citar cavaleiro e espada de duas mãos devolve alguém quase parado. O arremesso no fim do Empalar (`skill_3`) ainda é feito à mão: a biblioteca não devolveu nada que servisse.
+
+Refazer: `make_models.py hero`, `guard_ahead.py`, `sword_stance.py` e `graft.py` com `attack_1,attack_2,attack_3,spin,skill_2,skill_3_heavy,skill_4` por cima do `hero.glb` anterior. A guarda aprovada não muda.
+
+Peso: `is_heavy` em `data/classes/*.tres` liga a virada com freio (`player.gd`, constantes HEAVY_*) e a ligação entre poses (`scenes/components/pose_bridge.gd`).

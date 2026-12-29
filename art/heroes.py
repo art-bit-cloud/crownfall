@@ -398,6 +398,10 @@ def lively(mover, ready, relaxed, guard, walking=None, running=None, calm="stand
         library.settle(mover, "sheathe", fight, 0, 8)
         library.settle(mover, "stop", fight, 13)
         return fight
+    # the guard stays as it was made, and only the way to stand is told to the blows
+    fight = library.still(mover, "fight", takes["wait"], *STANDS["wait"], ground(ready), 30, around=around(ready), led=held)
+    bpy.data.actions.remove(bpy.data.actions["fight"])
+    return fight
 
 
 def change(mover, name, frames, before, after, keys, feet):
@@ -757,48 +761,33 @@ def warrior(mm, arm, body, loose, reach, raised):
         "r": [(0, 0.120, 0.430, -4, 16, 6, 0), (4, 0.120, 0.500, -4, 0, 6, 0), (11, 0.120, 0.500, -6, 0, 8, 0), (21, r[0], r[1] + 0.22, r[2], 0, r[3], 0.03)],
         "l": [(0, -0.110, -0.330, 6, -34, 6, 0), (3, -0.110, -0.200, 8, -34, 8, 0), (12, l[0], l[1] + 0.22, l[2], 0, l[3], 0.06), (22, l[0], l[1] + 0.22, l[2], 0, l[3], 0)]}, (0.22, 4), 0.5)
     motion.brake(mover, "stop_relax", relaxed, motion.first(relaxed, loose, 1.3, 0.8), False)
-    lively(mover, ready, relaxed, guard, walking, running, alert=None, walk="swagger", steady=0.55)
+    fight = lively(mover, ready, relaxed, guard, walking, running, alert=None, walk="swagger", steady=0.55)
+    fight = (*fight[:3], {"blade_r": guard["blade"], "shaft": (1.0, 0, 0)})
     right, left = (0.200, -0.200, -34, 0, 22), (-0.185, 0.130, 8, 0, 12)
-    # Down across the front from over the right shoulder. The hips open first, the arms are straight when the steel arrives
-    # and stay straight while its weight pulls the body to the left.
-    after = {"base": (-0.03, 0.07, 0.15), "hips": (-4, 0, 28), "spine": (-14, 2, 48), "head": (8, 0, -62), "blade": (66, 0.46, 0.98, 124, -10, 66)}
-    act(mover, "attack_1", {
-        0: rest,
-        8: {"base": (0.06, -0.12, 0.13), "hips": (4, 0, -32), "spine": (6, -8, -44), "head": (-2, 0, 68), "blade": (-66, 0.32, 1.52, -160, 34, 58)},
-        11: {"base": (0.03, -0.02, 0.15), "hips": (-3, 0, -6), "spine": (-6, -4, -38), "head": (4, 0, 40), "blade": (-50, 0.46, 1.50, -112, 22, 60)},
-        15: {"base": (-0.02, 0.17, 0.19), "hips": (-8, 0, 20), "spine": (-22, 4, 10), "head": (16, 0, -26), "blade": (-2, 0.68, 1.24, 0, -2, 62)},
-        18: {"base": (-0.04, 0.19, 0.22), "hips": (-9, 0, 32), "spine": (-24, 6, 32), "head": (18, 0, -56), "blade": (36, 0.66, 0.98, 58, -15, 64)},
-        23: {"base": (-0.04, 0.17, 0.21), "hips": (-8, 0, 34), "spine": (-22, 5, 42), "head": (16, 0, -66), "blade": (54, 0.60, 0.94, 92, -14, 66)},
-        28: after, 37: rest}, {
-        "l": [(0, *left, 0), (7, *left, 0), (14, -0.190, 0.680, 8, 0, 10, 0.12), (28, -0.190, 0.680, 8, 0, 10, 0), (37, -0.185, 0.530, 8, 0, 12, 0.01)],
-        "r": [(0, *right, 0), (10, *right, 0), (17, 0.200, 0.000, -10, -38, 10, 0.02), (28, 0.200, 0.000, -20, -18, 16, 0), (37, 0.200, 0.200, -34, 0, 22, 0.04)]}, (0.4, 13), 0.5)
-    # Up across the front from the left hip: the right foot passes and the legs push the steel to the sky.
-    after_left = {"base": (0.02, 0.06, 0.09), "hips": (0, 0, -24), "spine": (-4, 0, -44), "head": (2, 0, 58), "blade": (-60, 0.42, 1.52, -118, 32, -112)}
-    act(mover, "attack_2", {
-        0: after,
-        8: {"base": (-0.06, -0.04, 0.22), "hips": (-2, 0, 34), "spine": (-12, 6, 50), "head": (8, 0, -74), "blade": (72, 0.40, 0.90, 150, -16, -110)},
-        11: {"base": (-0.03, 0.03, 0.20), "hips": (-4, 0, 8), "spine": (-12, 4, 42), "head": (8, 0, -46), "blade": (52, 0.50, 0.92, 108, -16, -114)},
-        15: {"base": (0.02, 0.17, 0.13), "hips": (-7, 0, -20), "spine": (-14, -4, -8), "head": (9, 0, 26), "blade": (2, 0.68, 1.20, 2, 0, -116)},
-        18: {"base": (0.04, 0.19, 0.09), "hips": (-5, 0, -32), "spine": (-8, -6, -30), "head": (4, 0, 56), "blade": (-36, 0.66, 1.46, -58, 20, -114)},
-        23: {"base": (0.04, 0.16, 0.09), "hips": (-3, 0, -34), "spine": (-4, -5, -40), "head": (2, 0, 66), "blade": (-52, 0.60, 1.56, -90, 28, -112)},
-        28: after_left, 37: rest}, {
-        "r": [(0, 0.200, -0.400, -20, -18, 16, 0), (6, 0.200, -0.400, -14, -32, 12, 0), (14, 0.180, 0.680, -8, 0, 8, 0.12), (28, 0.180, 0.680, -8, 0, 8, 0), (37, 0.200, 0.200, -34, 0, 22, 0.05)],
-        "l": [(0, -0.190, 0.280, 8, 0, 10, 0), (12, -0.190, 0.280, 14, -8, 12, 0), (18, -0.190, 0.280, 30, -32, 14, 0), (28, -0.190, 0.280, 28, -10, 14, 0), (37, -0.185, 0.530, 8, 0, 12, 0.04)]}, (0.4, 13), 0.5)
-    # Over the head on the points of the feet, and the whole body falls on the ground with the steel.
-    act(mover, "attack_3", {
-        0: after_left,
-        9: {"base": (0.02, -0.04, 0.05), "hips": (5, 0, -10), "spine": (12, 0, -16), "head": (-8, 0, 22), "blade": (-16, 0.32, 1.72, -34, 116, 0)},
-        14: {"base": (0.0, -0.06, 0.01), "hips": (10, 0, -3), "spine": (22, 0, -3), "head": (-18, 0, 6), "blade": (-4, 0.20, 1.94, -4, 150, 0)},
-        16: {"base": (0.0, 0.06, 0.03), "hips": (2, 0, 0), "spine": (6, 0, 0), "head": (-4, 0, 0), "blade": (0, 0.42, 1.94, 0, 104, 0)},
-        19: {"base": (0.0, 0.20, 0.18), "hips": (-12, 0, 0), "spine": (-22, 0, 0), "head": (20, 0, 0), "blade": (0, 0.72, 1.46, 0, 24, 0)},
-        21: {"base": (0.0, 0.23, 0.30), "hips": (-18, 0, 0), "spine": (-36, 0, 0), "head": (40, 0, 0), "blade": (0, 0.72, 0.90, 0, -22, 0)},
-        24: {"base": (0.0, 0.22, 0.28), "hips": (-17, 0, 0), "spine": (-34, 0, 0), "head": (38, 0, 0), "blade": (0, 0.71, 0.92, 0, -20, 0)},
-        34: {"base": (0.0, 0.20, 0.27), "hips": (-16, 0, 0), "spine": (-33, 0, 0), "head": (36, 0, 0), "blade": (0, 0.69, 0.91, 0, -21, 0)},
-        49: rest}, {
-        "l": [(0, -0.190, -0.120, 28, -10, 14, 0), (8, -0.190, -0.120, 24, -24, 12, 0), (19, -0.180, 0.700, 6, 0, 8, 0.24), (35, -0.180, 0.700, 6, 0, 8, 0), (49, -0.185, 0.530, 8, 0, 12, 0.03)],
-        "r": [(0, 0.180, 0.280, -8, 0, 8, 0), (13, 0.180, 0.280, -12, -22, 10, 0), (20, 0.190, 0.060, -14, -50, 8, 0.03), (35, 0.190, 0.060, -16, -48, 8, 0), (47, 0.200, 0.200, -34, 0, 22, 0.05)]}, (0.4, 18), 0.4)
-    twirl(mover, rest, right, left, 34, {"blade": (-40, 0.62, 1.16, -52, -2, 90)}, lost=0.13)
-    warrior_skills(mover, rest, right, left)
+    # Two great cuts and a hammer on the ground, with the whole movement of someone that swings a sledgehammer. The feet step while the game carries him.
+    sledge = library.fit(next(iter(library.read("sledge", BODIES["algoz"]["height"]).values())), mover)
+    reap = library.fit(next(iter(library.read("reap", BODIES["algoz"]["height"]).values())), mover)
+    # from over the right shoulder down to the left hip
+    first = library.strike(mover, "attack_1", sledge, [(0, 156), (4, 164), (9, 177), (12, 188), (14, 195), (16, 203), (18, 209), (21, 214), (27, 220), (37, 224)],
+                           [(0, 70, -30, 30, 0), (4, 80, -80, 35, 0), (9, 62, -128, 40, 0), (12, 44, -100, 42, 0.05), (14, 22, -52, 42, 0.12), (15.5, 2, -8, 42, 0.18), (17, -14, 36, 40, 0.15), (20, -20, 78, 36, 0.05), (25, -14, 104, 30, 0.04), (37, -10, 106, 30, 0)],
+                           fight, (203, 0.0, 0.06), advance=(0.4, 13), leave=26, wide=-1, steps={"l": (3, 13), "r": (15, 24)},
+                           weight=[(0, 0.02, 0), (9, 0.05, -6), (13, 0.10, 4), (16, 0.16, 16), (22, 0.18, 22), (28, 0.12, 12), (37, 0.02, 0)])
+    # the steel comes back up to the right
+    second = library.strike(mover, "attack_2", reap, [(0, 264), (7, 268), (10, 276), (13, 289), (16, 302), (19, 313), (24, 322), (37, 326)],
+                            [(0, -14, 104, -35, 0.04), (7, -14, 122, -35, 0.05), (10, -20, 106, -38, 0.1), (13, -12, 58, -40, 0.15), (15, 2, 4, -40, 0.22), (17, 16, -48, -38, 0.18), (20, 32, -96, -34, 0.1), (25, 44, -112, -30, 0.05), (37, 50, -100, -20, 0)],
+                            fight, (290, 0.0, 0.06), advance=(0.4, 13), enter=4, leave=26, begin=first, wide=1, steps={"r": (3, 12), "l": (15, 24)},
+                            weight=[(0, 0.15, 18), (8, 0.16, 14), (12, 0.14, 10), (16, 0.09, 4), (22, 0.06, -2), (28, 0.05, 0), (37, 0.02, 0)])
+    # over the head, and the whole body falls on the ground with the steel
+    library.strike(mover, "attack_3", sledge, [(0, 254), (6, 263), (11, 270), (15, 278), (18, 287), (20, 293), (22, 301), (24, 306), (28, 312), (36, 320), (49, 326)],
+                   [(0, 60, -20, 0, 0), (6, 88, -6, 0, 0), (11, 118, 0, 0, 0), (15, 138, 0, 0, 0), (17, 128, 0, 0, 0), (19, 86, 0, 0, 0), (20, 56, 0, 0, 0.05), (21.5, 10, 0, 0, 0.1), (23, -10, 0, 0, 0.1), (28, -8, 0, 0, 0.1), (49, -4, 0, 0, 0)],
+                   fight, (300, 0.0, 0.20), leave=33, begin=second)
+    # one whole turn on the feet, as who throws a hammer, with the steel at the end of the arms
+    hurl = library.fit(next(iter(library.read("leap", BODIES["algoz"]["height"]).values())), mover)
+    library.strike(mover, "spin", hurl, [(0, 22), (4, 34), (8, 54), (12, 78), (16, 96), (20, 110), (25, 122), (34, 130)],
+                   [(0, 20, -20, 0, 0), (4, 6, -50, 0, 0), (8, -4, -34, 0, 0), (13, -6, -20, 0, 0), (17, -4, -6, 0, 0), (21, 2, 20, 0, 0), (26, 16, 26, 0, 0), (34, 30, 10, 0, 0)],
+                   fight, (70, 0.0, 0.0), advance=(0.0, 1), enter=4, leave=23, gaze=0.0, wide=-1, around=(0.46, 0.42),
+                   weight=[(0, 0.02, 0), (6, 0.12, 6), (18, 0.12, 6), (34, 0.02, 0)])
+    warrior_skills(mover, rest, right, left, fight, sledge)
     motion.struck(mover, plain, right, left)
     mm.roll(arm, body, fists)
 
@@ -813,25 +802,15 @@ def leap(start, top, land, height):
     return at
 
 
-def warrior_skills(mover, rest, right, left):
+def warrior_skills(mover, rest, right, left, fight, sledge):
     act = motion.act
-    # Golpe Atordoante: coils over the right foot, one whole turn in the air brings the steel over the head, and it lands on one knee.
-    down = {"base": (0.0, 0.25, 0.40), "hips": (-15, 0, 0), "spine": (-36, 0, 0), "head": (38, 0, 0), "blade": (0, 0.72, 1.00, 0, -20, 0)}
-    act(mover, "skill_2", {
-        0: rest,
-        8: {"base": (0.05, -0.07, 0.24), "hips": (0, 0, -28), "spine": (-10, 0, -34), "head": (4, 0, 48), "blade": (-62, 0.44, 1.02, -118, -12, 60)},
-        15: {"base": (0.02, 0.0, -0.10), "hips": (0, 0, -10), "spine": (2, 0, -20), "head": (0, 0, 22), "blade": (-44, 0.46, 1.50, -78, 38, 44)},
-        18: {"base": (0.0, 0.03, -0.20), "hips": (4, 0, -4), "spine": (10, 0, -10), "head": (-6, 0, 10), "blade": (-22, 0.46, 1.78, -38, 88, 16)},
-        21: {"base": (0.0, 0.07, -0.18), "hips": (6, 0, 0), "spine": (16, 0, 0), "head": (-12, 0, 0), "blade": (-4, 0.41, 1.95, -4, 126, 0)},
-        24: {"base": (0.0, 0.17, 0.02), "hips": (-4, 0, 0), "spine": (0, 0, 0), "head": (4, 0, 0), "blade": (0, 0.48, 1.90, 0, 88, 0)},
-        27: {"base": (0.0, 0.23, 0.30), "hips": (-14, 0, 0), "spine": (-28, 0, 0), "head": (28, 0, 0), "blade": (0, 0.72, 1.22, 0, 2, 0)},
-        29: down,
-        33: {**down, "base": (0.0, 0.24, 0.37), "spine": (-33, 0, 0), "blade": (0, 0.71, 1.02, 0, -18, 0)},
-        42: {**down, "base": (0.0, 0.24, 0.38), "spine": (-34, 0, 0), "blade": (0, 0.71, 1.01, 0, -18, 0)},
-        58: rest}, {
-        "l": [(0, *left, 0), (8, *left, 0), (17, -0.160, 0.140, 0, -12, 8, 0, 0.32), (26, -0.180, 0.610, 6, 0, 8, 0, 0), (43, -0.180, 0.610, 6, 0, 8, 0), (57, *left, 0.04)],
-        "r": [(0, *right, 0), (9, *right, 0), (17, 0.170, -0.120, -8, -34, 8, 0, 0.30), (27, 0.190, -0.080, -14, -56, 8, 0, 0), (42, 0.190, -0.080, -14, -56, 8, 0), (55, *right, 0.05)]},
-        None, 0.5, [(0, 0), (7, 0), (15, 170), (22, 350), (25, 360), (58, 360)])
+    still = dict(advance=(0.0, 1))
+    # Golpe Atordoante: a short leap with the steel over the head, and the whole body falls after it.
+    scythe = library.fit(next(iter(library.read("scythe", BODIES["algoz"]["height"]).values())), mover)
+    library.strike(mover, "skill_2", scythe, [(0, 588), (8, 602), (14, 614), (20, 632), (24, 644), (27, 651), (29, 656), (32, 660), (42, 663), (58, 664)],
+                   [(0, 55, -20, 0, 0), (7, 78, -10, 0, 0), (13, 112, 0, 0, 0), (19, 142, 0, 0, 0), (23, 140, 0, 0, 0), (26, 92, 0, 0, 0.05), (28, 40, 0, 0, 0.2), (29.5, 0, 0, 0, 0.25), (32, -12, 0, 0, 0.2), (42, -10, 0, 0, 0.12), (58, 0, 0, 0, 0)],
+                   fight, (655, 0.0, 0.20), turn=-14.0, leave=40, rise=leap(12, 20, 28, 0.55), tuck=(0.16, 0.24),
+                   weight=[(0, 0.02, 0), (10, 0.16, 8), (14, 0.02, -4), (24, 0.0, -4), (30, 0.20, 18), (40, 0.17, 14), (58, 0.02, 0)], drop=0.1, **still)
     # Empalar: the whole body behind the point, then the legs and the back lift who is on the steel and throw him over the front.
     driven = {"base": (-0.02, 0.27, 0.27), "hips": (-8, 0, 14), "spine": (-18, 0, 12), "head": (14, 0, -24), "blade": (-3, 0.78, 1.36, 0, 4, 90)}
     pulled = {"base": (0.04, -0.13, 0.17), "hips": (2, 0, -30), "spine": (0, -4, -36), "head": (0, 0, 62), "blade": (-68, 0.42, 1.22, -44, 6, 90)}
@@ -852,51 +831,15 @@ def warrior_skills(mover, rest, right, left):
         "l": [*planted["l"], (75, -0.170, 0.680, 4, 0, 8, 0), (89, *left, 0.05)],
         "r": [*planted["r"], (28, 0.200, -0.200, -30, -26, 14, 0), (39, 0.200, -0.200, -34, 0, 20, 0), (54, 0.200, -0.200, -34, 0, 20, 0), (63, 0.200, -0.200, -30, -26, 14, 0), (75, 0.200, -0.200, -30, -26, 14, 0), (87, *right, 0)]}, None, 0.6)
     # The same thrust on whoever is too heavy for the arms: the steel goes deeper, turns inside and comes out.
-    act(mover, "skill_3_heavy", {
-        0: rest, 9: pulled,
-        13: {"base": (0.01, 0.06, 0.21), "hips": (-4, 0, -8), "spine": (-10, 0, -12), "head": (8, 0, 20), "blade": (-34, 0.46, 1.30, -20, 4, 90)},
-        17: driven,
-        24: {**driven, "base": (-0.02, 0.24, 0.24), "blade": (-3, 0.72, 1.36, 0, 5, 84)},
-        31: {"base": (-0.02, 0.32, 0.31), "hips": (-10, 0, 16), "spine": (-22, 0, 14), "head": (18, 0, -28), "blade": (-2, 0.80, 1.38, 0, 8, 20)},
-        36: {"base": (-0.02, 0.32, 0.31), "hips": (-10, 0, 16), "spine": (-22, 0, 14), "head": (18, 0, -28), "blade": (-2, 0.80, 1.38, 0, 8, 14)},
-        38: {"base": (-0.01, 0.22, 0.30), "hips": (-8, 0, 6), "spine": (-14, 0, 2), "head": (12, 0, -4), "blade": (-12, 0.70, 1.34, 0, 8, 16)},
-        43: {"base": (0.0, 0.10, -0.06), "hips": (4, 0, -14), "spine": (4, 0, -26), "head": (0, 0, 40), "blade": (-56, 0.42, 1.34, 4, 6, 40)},
-        49: {"base": (0.03, 0.0, 0.26), "hips": (-4, 0, -20), "spine": (-8, 0, -26), "head": (8, 0, 44), "blade": (-58, 0.42, 1.12, 8, 0, 40)},
-        62: rest}, {
-        "l": [*planted["l"], (37, -0.170, 0.680, 4, 0, 8, 0), (48, *left, 0.20)],
-        "r": [*planted["r"], (38, 0.200, -0.200, -30, -30, 14, 0), (46, *right, 0.13)]}, None, 0.6)
+    thrust = library.fit(next(iter(library.read("thrust", BODIES["algoz"]["height"]).values())), mover)
+    library.strike(mover, "skill_3_heavy", thrust, [(0, 2), (6, 12), (10, 20), (13, 27), (17, 38), (24, 48), (36, 60), (41, 71), (48, 84), (62, 96)],
+                   [(0, 6, 0, 0, -0.05), (9, 2, 0, 0, -0.24), (12, 2, 0, 0, -0.12), (17, 4, 0, 0, 0.10), (24, 5, 0, 10, 0.06), (30, 7, 0, 75, 0.12), (36, 7, 0, 80, 0.12), (42, 6, 0, 50, 0), (50, 4, 0, 10, 0), (62, 6, 0, 0, 0)],
+                   fight, (44, 0.0, 0.20), turn=-55.0, leave=48, wide=1, **still)
     # Queda da Coroa: the steel is offered to the sky, the legs sink, and he falls from there with all of it.
-    up = leap(36, 50, 64, 2.3)
-    fallen = {"base": (0.0, 0.25, 0.46), "hips": (-16, 0, 0), "spine": (-38, 0, 0), "head": (40, 0, 0), "blade": (0, 0.72, 1.06, 0, -18, 0)}
-    keys = {
-        0: rest,
-        12: {"base": (0.0, 0.02, 0.09), "hips": (0, 0, -4), "spine": (0, 0, -2), "head": (2, 0, 4), "blade": (-6, 0.48, 1.54, 0, 76, 0)},
-        22: {"base": (0.0, 0.0, 0.035), "hips": (4, 0, 0), "spine": (10, 0, 0), "head": (10, 0, 0), "blade": (0, 0.46, 1.92, 0, 88, 0)},
-        27: {"base": (0.0, 0.0, 0.04), "hips": (4, 0, 0), "spine": (10, 0, 0), "head": (8, 0, 0), "blade": (0, 0.46, 1.92, 0, 92, 0)},
-        33: {"base": (0.0, 0.04, 0.40), "hips": (-16, 0, 0), "spine": (-20, 0, 0), "head": (26, 0, 0), "blade": (-6, 0.52, 1.84, -8, 122, 0)}}
-    air = {36: (0.05, 0.06, -10, -6, 14, (-6, 0.51, 1.92, -8, 124, 0)), 42: (0.02, 0.0, 2, 12, -2, (0, 0.44, 2.00, 0, 130, 0)), 50: (0.0, 0.0, 10, 22, -14, (0, 0.37, 2.02, 0, 136, 0)),
-           57: (0.05, 0.02, 2, 10, 0, (0, 0.44, 1.99, 0, 114, 0)), 61: (0.15, 0.12, -10, -12, 16, (0, 0.62, 1.70, 0, 56, 0)), 64: (0.24, 0.34, -15, -32, 34, (0, 0.73, 1.16, 0, -2, 0))}
-    marks = sorted(air)
-    for frame in range(36, 65):
-        i = max(k for k in range(len(marks)) if marks[k] <= frame)
-        a, b = air[marks[i]], air[marks[min(i + 1, len(marks) - 1)]]
-        s = (frame - marks[i]) / max(marks[min(i + 1, len(marks) - 1)] - marks[i], 1)
-        front, lost, hips, spine, head = (p + (q - p) * s for p, q in zip(a[:5], b[:5]))
-        keys[frame] = {"base": (0.0, front, lost - up(frame)), "hips": (hips, 0, 0), "spine": (spine, 0, 0), "head": (head, 0, 0)}
-        if frame in air:
-            keys[frame]["blade"] = air[frame][5]
-    keys.update({67: fallen, 72: {**fallen, "base": (0.0, 0.24, 0.43), "spine": (-35, 0, 0), "blade": (0, 0.71, 1.07, 0, -17, 0)},
-                 88: {**fallen, "base": (0.0, 0.24, 0.44), "spine": (-36, 0, 0), "blade": (0, 0.71, 1.06, 0, -17, 0)}, 112: rest})
-    feet = {"l": [(0, *left, 0), (36, *left, 0)], "r": [(0, *right, 0), (36, *right, 0)]}
-    for frame in range(37, 65):
-        s = motion.ease(36, 64, frame)
-        tuck = math.sin(math.pi * (frame - 36) / 28)
-        for side, (x0, y0, turn0, _, out0), (x1, y1, turn1, pitch1, out1), fold, way in (("l", left, (-0.180, 0.700, 6, 0, 8), 0.34, 0.30), ("r", right, (0.190, -0.080, -14, -56, 8), 0.16, -0.24)):
-            now = lambda p, q: p + (q - p) * s
-            feet[side].append((frame, now(x0, x1), now(y0, y1) + way * tuck * (1 - s), now(turn0, turn1), now(0, pitch1) - 34 * tuck, now(out0, out1), 0, up(frame) + fold * tuck))
-    feet["l"] += [(88, -0.180, 0.700, 6, 0, 8, 0), (110, *left, 0.05)]
-    feet["r"] += [(86, 0.190, -0.080, -14, -56, 8, 0), (106, *right, 0.05)]
-    act(mover, "skill_4", keys, feet, None, 0.4)
+    library.strike(mover, "skill_4", sledge, [(0, 252), (14, 266), (22, 271), (30, 273), (40, 276), (54, 280), (59, 287), (62, 294), (65, 302), (70, 308), (88, 318), (112, 326)],
+                   [(0, 60, -20, 0, 0), (12, 82, 0, 0, 0), (22, 88, 0, 0, 0.05), (28, 92, 0, 0, 0.05), (36, 120, 0, 0, 0), (50, 138, 0, 0, 0), (57, 116, 0, 0, 0), (61, 58, 0, 0, 0.05), (64.5, 0, 0, 0, 0.1), (68, -10, 0, 0, 0.1), (88, -8, 0, 0, 0.1), (112, 0, 0, 0, 0)],
+                   fight, (300, 0.0, 0.20), leave=88, enter=10, rise=leap(36, 50, 64, 2.3), tuck=(0.36, 0.18),
+                   weight=[(0, 0.02, 0), (22, 0.0, -4), (33, 0.30, 14), (38, 0.0, -6), (50, 0.0, -10), (60, 0.0, 4), (66, 0.10, 6), (88, 0.08, 4), (112, 0.02, 0)], **still)
 
 
 def glove(mm):
