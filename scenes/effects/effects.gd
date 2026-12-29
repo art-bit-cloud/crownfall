@@ -45,6 +45,10 @@ func prepare(hero: StringName) -> void:
 	_cards.prepare(hero)
 
 
+func invite(heroes: Array[StringName]) -> void:
+	_cards.invite(heroes)
+
+
 ## One picture of the class. See FxCards.
 func card(hero: StringName, sheet: StringName, where: Vector3, size: float = 0.0, yaw: float = 0.0, follows: Node3D = null, seconds: float = 0.0) -> FxCards.Card:
 	return _cards.show_card(hero, sheet, where, size, yaw, follows, seconds)
@@ -56,6 +60,11 @@ func end_card(which: FxCards.Card) -> void:
 
 func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
 	_cards.glow(hero, where, energy, seconds)
+
+
+## A short light without shadow, in any color.
+func lamp(where: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	_cards.lamp(where, color, energy, reach, seconds)
 
 
 ## Stars that turn around the head of whoever is dizzy.

@@ -111,6 +111,9 @@ var input: HeroInput = HeroInput.new()
 ## Off in the menus: the hero only breathes.
 var has_controls: bool = true
 
+## What the abilities do for the group.
+var _team: Teamwork
+
 var _stance_ticks: int = 0
 var _state_ticks: int = 0
 var _buffered: StringName = &""
@@ -167,15 +170,17 @@ var _is_hushed: bool = false
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
+@onready var status: StatusComponent = $StatusComponent
 @onready var visual: CharacterVisual = $Visual
 @onready var _ring: MeshInstance3D = $TargetRing
 @onready var _marker: MeshInstance3D = $LockMarker
 
 
 func _ready() -> void:
-	health.changed.connect(func(now: int, maximum: int) -> void:
-		if effects != null:
-			effects.set_heartbeat(now > 0 and now * 4 < maximum))
+	health.changed.connect(_on_health_changed)
+	_team = Teamwork.new(status)
+	status.rallied.connect(_on_rallied)
+	add_child(BuffLook.new(self))
 	RenderingServer.frame_pre_draw.connect(_carry)
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
@@ -201,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		State.MOVE:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
-			_move(direction, 1.0, delta)
+			_move(direction, status.pace(), delta)
 			_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
 				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
@@ -302,6 +307,7 @@ func respawn(where: Vector3) -> void:
 	global_position = where
 	reset_physics_interpolation()
 	health.setup(Session.get_max_health())
+	status.clear()
 	_is_shouldered = true
 	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
@@ -408,8 +414,10 @@ func _count_down() -> void:
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
 			visual.sheathe(not is_armed)
 	potion_ticks = maxi(potion_ticks - 1, 0)
+	var recharge: int = status.recharge()
 	for i: int in skill_ticks.size():
-		skill_ticks[i] = maxi(skill_ticks[i] - 1, 0)
+		# The haste of the group does not reach the strongest ability.
+		skill_ticks[i] = maxi(skill_ticks[i] - (recharge if i < SKILLS.size() - 1 else 1), 0)
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
 	_hurt_safe = maxi(_hurt_safe - 1, 0)
 	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
@@ -503,6 +511,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_recovery = roundi(attack.recovery_ticks / pace)
 	_chain_from = roundi(attack.chain_from / pace)
 	_already_hit.clear()
+	_team.begin()
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
 	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
@@ -846,6 +855,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var critical: bool = randf() < CRIT_CHANCE
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		var breach: Breach = struck.breach if struck != null else null
+		amount *= _team.power(breach, attack)
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
@@ -854,6 +865,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()
+		_team.landed(breach, attack, not killed)
 		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
@@ -870,14 +882,19 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			effects.glow(hero.id, where, 1.4, 0.2)
 		if killed and order < 3:
 			effects.card(hero.id, &"death", where, 2.3)
-		HitStop.request(impact.stop_ticks)
-		effects.shake(impact.shake)
+		_feel(impact)
 		if not _stopped_time:
 			_stopped_time = true
 			effects.play(&"hit_armor" if is_metal else &"hit")
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## The pause and the shake belong to the screen of whoever plays.
+func _feel(impact: Impact) -> void:
+	HitStop.request(impact.stop_ticks)
+	effects.shake(impact.shake)
 
 
 ## Meters done by the roll at the end of a tick.
@@ -1036,9 +1053,9 @@ func _play_steps(push: float) -> void:
 			_stand_still()
 		_was_running = false
 	elif push <= WALK_LIMIT:
-		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
+		visual.play(_clip(&"walk"), 0, 0.15, push * speed * status.pace() / WALK_CLIP_SPEED)
 	else:
-		visual.play(_clip(&"run"), 0, 0.12, push * speed / RUN_CLIP_SPEED)
+		visual.play(_clip(&"run"), 0, 0.12, push * speed * status.pace() / RUN_CLIP_SPEED)
 	_was_running = push > WALK_LIMIT
 	if push > 0.0:
 		_stop_ticks = 0
@@ -1145,6 +1162,17 @@ func _on_hit_taken(hit: Hit) -> void:
 func _on_died() -> void:
 	_change_state(State.DEAD)
 	died.emit()
+
+
+func _on_health_changed(now: int, maximum: int) -> void:
+	if effects != null:
+		effects.set_heartbeat(now > 0 and now * 4 < maximum)
+
+
+## Two heroes closed a breach together.
+func _on_rallied(share: float) -> void:
+	for i: int in skill_ticks.size():
+		skill_ticks[i] = floori(skill_ticks[i] * (1.0 - share))
 
 
 func _on_stats_changed() -> void:

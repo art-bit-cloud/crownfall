@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://scripts/group/buff_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/group/guard.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+name_key = &"BUFF_GUARD"
+icon = ExtResource("2")
+amount = 0.15
+pace = 0.0
+ticks = 300
+rest_ticks = 600

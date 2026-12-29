@@ -86,6 +86,9 @@ var _tempo: float = randf_range(0.93, 1.07)
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
 
+## The crack that the abilities open and close.
+var breach: Breach = Breach.new()
+
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var visual: CharacterVisual = $Visual
@@ -106,6 +109,9 @@ func _ready() -> void:
 	_receiver.name = "ImpactReceiver"
 	_receiver.setup(data.impact, data.mass)
 	add_child(_receiver)
+	breach.name = "Breach"
+	add_child(breach)
+	add_child(BreachMark.new(self))
 	if data.impact.can_be_downed or data.impact.limp_from_ticks == 0:
 		visual.learn(GET_UP)
 	health.setup(roundi(data.max_health * health_mult))
@@ -569,6 +575,12 @@ func _sway() -> void:
 	visual.rotation.z = sin(_state_ticks * 0.11) * 0.10 * fades
 
 
+## The middle of the body, also while it lies loose on the ground.
+func breast() -> Vector3:
+	var loose: PhysicalBone3D = _ragdoll.body(&"spine") if visual.is_limp() and is_instance_valid(_ragdoll) else null
+	return loose.global_position if loose != null else visual.bone_point(&"spine")
+
+
 ## Light and on its feet: a blade can take it from the ground.
 func can_be_held() -> bool:
 	return is_alive() and data.mass <= LIFT_MASS and not data.is_elite and not data.is_colossal and state not in [State.SPAWN, State.DOWN, State.RISE, State.HELD]
@@ -730,6 +742,8 @@ func hurry_away() -> void:
 func _on_died() -> void:
 	var was_down: bool = state == State.DOWN
 	_change_state(State.DEAD)
+	# The blow that kills may be the one that closes it.
+	breach.forget.call_deferred()
 	remove_from_group(&"enemies")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)

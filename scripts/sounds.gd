@@ -103,7 +103,7 @@ func _take(sound: StringName, ring_name: StringName) -> Node:
 	if now - _last_played.get(sound, -1000) < REPEAT_MSEC:
 		return null
 	_last_played[sound] = now
-	var variations: Array = SoundBank.EFFECTS[sound]
+	var variations: Array = GroupSounds.EFFECTS[sound] if GroupSounds.EFFECTS.has(sound) else SoundBank.EFFECTS[sound]
 	var pick: int = randi() % variations.size()
 	if pick == _last_variation.get(sound, -1):
 		pick = (pick + 1) % variations.size()
