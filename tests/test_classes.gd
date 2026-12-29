@@ -389,3 +389,86 @@ func test_the_possession_bursts_all_around() -> void:
 	check(victim.health.health < 100000 and near.health.health < 100000, "both take it")
 	check(SoulMark.of(near) != null, "and the one that lives is marked")
 	await _close()
+
+
+func test_the_dance_goes_to_each_one_throws_them_and_comes_back() -> void:
+	await _open(_class(&"ninja"))
+	var player: Player = _arena.player
+	var from: Vector3 = player.global_position
+	var pack: Array[Enemy] = [_dummy(from + Vector3(-2.0, 0.0, -4.0)), _dummy(from + Vector3(0.0, 0.0, -5.0)), _dummy(from + Vector3(2.0, 0.0, -4.0))]
+	await _press(&"spin")
+	var farthest: float = 0.0
+	for tick: int in 110:
+		await wait_ticks(1)
+		farthest = maxf(farthest, player.global_position.distance_to(from))
+	check(farthest > 3.0, "her body goes there, got %.2f" % farthest)
+	check(player.global_position.distance_to(from) < 0.5, "and comes back to where she left, got %.2f" % player.global_position.distance_to(from))
+	for enemy: Enemy in pack:
+		check(enemy.health.health < 100000, "each one of the group is cut")
+	await _close()
+
+
+func test_nobody_sees_her_in_the_veil_until_she_strikes() -> void:
+	await _open(_class(&"ninja"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -5.0))
+	await _press(&"skill_2")
+	await wait_ticks(40)
+	check(player.is_unseen() and enemy.has_lost_player(), "unseen")
+	await wait_ticks(300)
+	check(player.is_unseen(), "still, after five seconds")
+	await _press(&"attack")
+	await wait_ticks(45)
+	check(not player.is_unseen(), "the blow gives her away")
+	await _close()
+
+
+func test_the_half_moon_marks_and_takes_her_to_the_back() -> void:
+	await _open(_class(&"ninja"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -6.0))
+	enemy.look_at(player.global_position)
+	await _press(&"skill_3")
+	await wait_ticks(50)
+	check(enemy.health.health < 100000, "the blade cuts")
+	var before: int = enemy.health.health
+	await _press(&"skill_3")
+	await wait_ticks(45)
+	check(player.global_position.distance_to(enemy.global_position) < 3.5, "she is with the marked one")
+	check(enemy.health.health < before, "and cuts again")
+	await _close()
+
+
+func test_a_blow_in_the_back_takes_more() -> void:
+	var taken: Array[int] = []
+	for turned: bool in [false, true]:
+		await _open(_class(&"ninja"))
+		var player: Player = _arena.player
+		var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -1.6))
+		var away: Vector3 = enemy.global_position - player.global_position
+		enemy.look_at(enemy.global_position + (away if turned else -away))
+		# The same luck for both.
+		seed(7)
+		await _press(&"attack")
+		await wait_ticks(30)
+		taken.append(100000 - enemy.health.health)
+		await _close()
+	check(taken[0] > 0 and taken[1] > taken[0] * 1.2, "front %d, back %d" % taken)
+
+
+func test_the_smoke_blinds_and_helps_only_inside() -> void:
+	await _open(_class(&"ninja"))
+	var player: Player = _arena.player
+	var enemy: Enemy = _dummy(player.global_position + Vector3(0.0, 0.0, -3.0))
+	enemy.set_physics_process(true)
+	await _press(&"skill_4")
+	await wait_ticks(60)
+	check(enemy.has_lost_player() and not player.is_unseen(), "blind, and she is not invisible")
+	check(player.get("_mist_power") > 1.2 and player.get("_mist_pace") > 1.2, "stronger and faster inside")
+	player.global_position += Vector3(0.0, 0.0, 9.0)
+	enemy.global_position += Vector3(0.0, 0.0, -9.0)
+	await wait_ticks(60)
+	check(not enemy.has_lost_player(), "out of it, each one sees the other")
+	check(is_equal_approx(player.get("_mist_power"), 1.0), "and the help ends")
+	check(player.skill_ticks[3] > 3000, "it takes a long time to come back")
+	await _close()

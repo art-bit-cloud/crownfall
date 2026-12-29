@@ -93,6 +93,10 @@ var hero: HeroClass = Session.CLASSES[0]
 ## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
 var veil_ticks: int = 0
 var last_seen: Vector3 = Vector3.ZERO
+## In the smoke of the Ninja, while the buffs of the group are not in the game.
+var _mist_ticks: int = 0
+var _mist_pace: float = 1.0
+var _mist_power: float = 1.0
 ## How much harder the blow that leaves the veil is, and which one it is.
 var _ambush: float = 1.0
 var _ambush_blow: AttackData
@@ -215,7 +219,7 @@ func _physics_process(delta: float) -> void:
 		State.MOVE:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
-			_move(direction, 1.0, delta)
+			_move(direction, _mist_pace, delta)
 			_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
 				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
@@ -431,6 +435,10 @@ func _count_down() -> void:
 		_second_wait = maxi(_second_wait - 1, 0)
 	if veil_ticks > 0:
 		veil_ticks -= 1
+	if _mist_ticks > 0:
+		_mist_ticks -= 1
+		if _mist_ticks == 0:
+			leave_mist()
 	_dodge_cooldown = maxi(_dodge_cooldown - 1, 0)
 	_hurt_safe = maxi(_hurt_safe - 1, 0)
 	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
@@ -522,6 +530,18 @@ func take_veil(ticks: int, ambush: float) -> void:
 	veil_ticks = ticks
 	_ambush = ambush
 	last_seen = global_position
+
+
+func enter_mist(ticks: int, pace: float, power: float) -> void:
+	_mist_ticks = ticks
+	_mist_pace = pace
+	_mist_power = power
+
+
+func leave_mist() -> void:
+	_mist_ticks = 0
+	_mist_pace = 1.0
+	_mist_power = 1.0
 
 
 ## The key of this ability does its second part from now on.
@@ -953,6 +973,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var critical: bool = randf() < CRIT_CHANCE
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		amount *= _mist_power
 		if attack == _ambush_blow:
 			amount *= _ambush
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
@@ -1157,9 +1178,9 @@ func _play_steps(push: float) -> void:
 			_stand_still()
 		_was_running = false
 	elif push <= WALK_LIMIT:
-		visual.play(_clip(&"walk"), 0, 0.15, push * speed / WALK_CLIP_SPEED)
+		visual.play(_clip(&"walk"), 0, 0.15, push * speed * _mist_pace / WALK_CLIP_SPEED)
 	else:
-		visual.play(_clip(&"run"), 0, 0.12, push * speed / RUN_CLIP_SPEED)
+		visual.play(_clip(&"run"), 0, 0.12, push * speed * _mist_pace / RUN_CLIP_SPEED)
 	_was_running = push > WALK_LIMIT
 	if push > 0.0:
 		_stop_ticks = 0

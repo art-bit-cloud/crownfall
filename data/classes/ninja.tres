@@ -9,9 +9,13 @@
 [ext_resource type="Resource" path="res://data/attacks/ninja_open.tres" id="7"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_dance.tres" id="8"]
 [ext_resource type="Resource" path="res://data/gear/katana.tres" id="9"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/twirl.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/dance.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/night.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/half_moon.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/smoke.png" id="i3"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_night.tres" id="s1"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_moon.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/attacks/ninja_smoke.tres" id="s3"]
 
 [resource]
 script = ExtResource("1")
@@ -24,9 +28,9 @@ skill = ExtResource("8")
 skill_icon = ExtResource("icon")
 skill_key = &"SKILL_DANCE"
 skill_pace = 0.0
-more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2")])
-more_icons = Array[Texture2D]([ExtResource("icon"), ExtResource("icon")])
-more_keys = Array[StringName]([&"SKILL_NIGHT", &"SKILL_MOON"])
+more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
+more_keys = Array[StringName]([&"SKILL_NIGHT", &"SKILL_MOON", &"SKILL_SMOKE"])
 looks = Array[ExtResource("3")]([ExtResource("9")])
 shows_weapon = false
 darts = true

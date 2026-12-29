@@ -83,6 +83,8 @@ var _last_blow: int = -1
 var _stride_ticks: int = 0
 ## Nobody marches in step.
 var _tempo: float = randf_range(0.93, 1.07)
+var _blind_ticks: int = 0
+var _blind_at: Vector3 = Vector3.ZERO
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
 
@@ -142,6 +144,7 @@ func _physics_process(delta: float) -> void:
 	if HitStop.is_active():
 		return
 	_state_ticks += 1
+	_blind_ticks = maxi(_blind_ticks - 1, 0)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
 	match state:
@@ -279,12 +282,24 @@ func _longest_range() -> float:
 
 
 func _can_see_player() -> bool:
-	return not player.is_unseen() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
+	return not has_lost_player() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
 
 
 ## Where this enemy believes that the player is.
 func _where_player_is() -> Vector3:
+	if _blind_ticks > 0:
+		return _blind_at
 	return player.last_seen if player.is_unseen() else player.global_position
+
+
+func has_lost_player() -> bool:
+	return _blind_ticks > 0 or player.is_unseen()
+
+
+## Sees nobody for that time, and only believes that they are around that place.
+func blind(ticks: int, around: Vector3) -> void:
+	_blind_ticks = ticks
+	_blind_at = around + Vector3(cos(seat * 7.0), 0.0, sin(seat * 7.0)) * 2.0
 
 
 ## Nobody to be seen: goes to the last place and walks around it, looking to all sides.
@@ -293,7 +308,7 @@ func _search(delta: float) -> void:
 	if state == State.WAIT:
 		_change_state(State.CHASE)
 	var around: float = seat + _strafe * _state_ticks * 0.006
-	_walk_to(player.last_seen + Vector3(cos(around), 0.0, sin(around)) * maxf(data.preferred_range * 0.7, 1.4), data.speed * 0.45, delta)
+	_walk_to(_where_player_is() + Vector3(cos(around), 0.0, sin(around)) * maxf(data.preferred_range * 0.7, 1.4), data.speed * 0.45, delta)
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var way: Vector3 = ground.normalized() if ground.length() > 0.3 else get_facing()
 	_face(way.rotated(Vector3.UP, sin(_state_ticks * 0.05 + seat) * 0.9), 4.0 * delta)
@@ -317,7 +332,7 @@ func _approach(delta: float) -> void:
 	offset.y = 0.0
 	var distance: float = offset.length()
 	var toward: Vector3 = offset / distance if distance > 0.01 else Vector3.FORWARD
-	if player.is_unseen() and not player.is_dead():
+	if has_lost_player() and not player.is_dead():
 		_search(delta)
 		return
 	if player.is_dead():

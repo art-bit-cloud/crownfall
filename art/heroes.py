@@ -821,6 +821,10 @@ def ninja(mm):
     library.strike(mover, "skill_3_back", scythe, [(0, 600), (4, 612), (8, 628), (11, 642), (14, 655), (18, 661), (26, 663), (39, 664)],
                    [(0, 0, 0), (8, 0, 0.08), (14, 0, 0.14), (24, 0, 0.12, 0), (30, 30, 0.08, 60), (39, 30, 0, 80)], fight, (655, 0.0, 0.20), turn=-14.0, advance=(0.0, 1), enter=2, leave=26,
                    rise=leap(0, 7, 14, 0.55), tuck=(0.18, 0.10), drop=-0.07, pair=0.9)
+    # Cortina da Noite: she rises with the two blades over the head and drives them down into the smoke.
+    library.strike(mover, "skill_4", scythe, [(0, 588), (9, 612), (15, 630), (19, 645), (23, 656), (30, 661), (42, 663), (54, 664)],
+                   [(0, 0, 0), (15, 0, 0.08), (23, 0, 0.12), (34, 0, 0.10, 0), (42, 30, 0.06, 60), (54, 30, 0, 80)], fight, (655, 0.0, 0.10), turn=-14.0, advance=(0.0, 1), enter=4, leave=36,
+                   weight=[(0, 0, 0), (13, -0.02, -6), (23, 0.24, 26), (33, 0.22, 22), (44, 0.10, 8), (54, 0, 0)], pair=0.9)
     motion.struck(mover, plain, right, left, act)
     dart(mover, rest, right, left)
     return arm

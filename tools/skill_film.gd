@@ -329,6 +329,28 @@ func _ninja(only: int) -> void:
 				await _go(1, rad_to_deg(atan2(-gap.x, -gap.z)), 0.7)
 			await _tap(&"attack")
 			await _go(100, 100.0)
+	if only in [-2, 3]:
+		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 3))]
+		await _screen(true)
+		await _enemies(5, 4.6)
+		(_hero.get("skill_ticks") as Array).fill(0)
+		await _tap(&"skill_4")
+		await _go(70)
+		await _go(40, -20.0, 1.0)
+		await _go(50, 60.0, 1.0)
+		for blow: int in 7:
+			var near: Array = _pack.filter(func(enemy: Variant) -> bool: return is_instance_valid(enemy) and enemy.call("is_alive"))
+			if near.is_empty():
+				break
+			near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(_hero.global_position) < b.global_position.distance_to(_hero.global_position))
+			for step: int in 40:
+				var gap: Vector3 = (near[0] as Node3D).global_position - _hero.global_position
+				if gap.length() < 2.0:
+					break
+				await _go(1, rad_to_deg(atan2(-gap.x, -gap.z)), 1.0)
+			await _tap(&"attack")
+			await _go(24, rad_to_deg((_main.get("camera_rig") as Node).get("_yaw")))
+		await _go(140, -90.0)
 	if only in [-2, 2]:
 		_label.text = "%s  %s" % [title, tr(_hero.get("hero").call("key_of", 2))]
 		for turn: int in 3:

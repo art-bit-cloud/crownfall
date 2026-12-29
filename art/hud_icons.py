@@ -211,3 +211,21 @@ save("souls", over(strokes([([(x, y), (0.5 + (x - 0.5) * 0.55 + dx, 0.5 + (y - 0
 # Possessao: he rises out of the wound, with the blades around him
 save("possession", over(strokes([(arc(0.5, 0.5, 0.44, a, a + 62, 0.95), 0.06, 0.9, 10) for a in range(0, 360, 72)], 24),
                         tone(shot(scene(REAPER, "skill_4", 66), (0.7, -1, -0.10), zoom=1.30), 1.15, 0.9)))
+
+# Ninja. Danca das Laminas: three cuts that cross, and her blade in the middle of them
+NINJA = "assets/models/ninja.glb"
+save("dance", strokes([([(0.04, 0.30), (0.50, 0.44), (0.97, 0.72)], 0.09, 0.95, 18), ([(0.10, 0.90), (0.48, 0.52), (0.88, 0.05)], 0.09, 0.85, 18),
+                       ([(0.40, 0.02), (0.52, 0.50), (0.56, 0.98)], 0.07, 0.7, 14)], 31))
+
+# Veu da Noite: half of her is not there
+unseen = tone(shot(scene(NINJA, "idle", 4), (0.6, -1, -0.05), zoom=1.05), 1.15, 0.9)
+unseen[:, :, 3] *= np.clip(1.25 - (np.arange(SIZE) / SIZE) * 1.35, 0, 1)
+save("night", over(strokes([([(0.02, y), (0.34, y - 0.05), (0.66, y + 0.03), (0.98, y - 0.02)], 0.06, 0.6, 8) for y in (0.70, 0.82, 0.94)], 32), unseen))
+
+# Meia-Lua: the blade that comes back
+save("half_moon", over(strokes([(arc(0.5, 0.5, 0.45, 150, 330, 0.9), 0.05, 0.7, 9), (arc(0.5, 0.5, 0.45, -20, 110, 0.9), 0.04, 0.5, 7)], 33),
+                       tone(shot(scene("assets/gear/half_moon.glb"), (0.0, 0.0, -1.0), up=(0, 1, 0), roll=30, zoom=1.35), 1.0, 1.1)))
+
+# Cortina da Noite: the ring of smoke with the blade nailed in the middle
+save("smoke", strokes([(arc(0.5, 0.66, 0.44, a, a + 80, 0.45), 0.10, 0.75, 14) for a in range(0, 360, 60)]
+                      + [([(0.5, 0.04), (0.5, 0.36), (0.5, 0.70)], 0.07, 1.0, 10), ([(0.38, 0.20), (0.5, 0.22), (0.62, 0.20)], 0.04, 0.9, 5)], 34))

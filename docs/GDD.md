@@ -63,7 +63,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 |---|---|---|---|
 | Guerreiro | 3 golpes largos de espada (tabela abaixo) | Giro | Jogável |
 | Lutador | Jab 5/3/10 (0,65), direto 6/3/13 (0,8), gancho 7/3/14 (0,95), chute 11/4/20 (1,55); alcance 2,1 a 2,6 m | Abalo: soco no chão, 2,2 de dano em 3,6 m, recarga de 4,5 s | Jogável |
-| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Redemoinho: as duas lâminas acima da cabeça e a queda em X, 12/4/18 (1,8) | Jogável |
+| Ninja | Direita 5/2/9 (0,62), esquerda 5/2/10 (0,62), cruzado 7/3/12 (0,85), abertura 9/3/14 (1,25) | Dança das Lâminas (7 s), Véu da Noite (25 s), Meia-Lua (9 s) e Cortina da Noite (60 s); ver abaixo | Jogável |
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
 | Necromante | Orbe 12/4/16 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
@@ -75,6 +75,13 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 **Kit do Ceifador (pedido do usuário em 29/12/2026, espera a opinião dele):** a foice fica apoiada no ombro e a esquiva é fumaça com vultos. As habilidades giram em torno da **alma marcada** (9 s, foice pequena em cima da cabeça): Rasga-Véu e Gancho dos Mortos marcam, Colheita gasta as marcas (3,6 em cada marcado até 24 m, cura 5% por alma, no máximo 5 almas), Possessão explode em 5,6 m (6,6) e marca quem está perto. O Gancho só arrasta quem é leve. Código em `scenes/player/reaper/`; todo acerto das quatro passa por `ReaperRite.reap()`. O cabelo é uma malha à parte (`loosen()` em `art/heroes.py`).
 
 **Ceifador e Ninja (pedido do usuário em 28/12/2026):** o Ceifador tem corpo novo (`art/tripo/reaper_v2.glb`) e uma foice só, maior que ele (`art/greatscythe.py`), segura com as duas mãos e com o fio para a frente. Os golpes das duas classes usam o movimento inteiro do Tripo (quadril, tronco, passos e mãos) por `strike()` em `art/library.py`; receita em `docs/BIBLIOTECA_TRIPO.md`. O primeiro golpe refeito assim (a colheita) foi aprovado pelo usuário.
+
+**Habilidades da Ninja (pedido do usuário em 28 e 29/12/2026):**
+- **Passiva:** golpe nas costas dá 30% a mais (`back_mult`).
+- **Dança das Lâminas:** o corpo se teleporta a até 5 inimigos, corta cada um, volta ao ponto de partida e o corte final joga todos para longe.
+- **Véu da Noite:** 10 s sem ser vista por inimigo ou chefe; eles procuram no último lugar em que a viram. O golpe que sai do véu dá o triplo e acaba com ele.
+- **Meia-Lua:** a lâmina vai e volta e marca o primeiro atingido por 4,5 s; a mesma tecla leva a Ninja às costas dele.
+- **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem está dentro corre 25% mais e bate 30% mais; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s. O bônus dos aliados usa o `StatusComponent` do combate em grupo quando ele existir no jogo; até lá vale só para a Ninja.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e passo espectral (Necromante). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
