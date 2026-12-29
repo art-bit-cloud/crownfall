@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_4"
+startup_ticks = 44
+active_ticks = 6
+recovery_ticks = 48
+chain_from = 22
+damage = 0.0
+radius = 12.0
+arc_deg = 360.0
+knockback = 0.0
+cooldown_ticks = 3600
+trail = 6
+is_safe = true
+rite = "res://scenes/player/bellringer/last_toll.gd"
+rite_from = 2

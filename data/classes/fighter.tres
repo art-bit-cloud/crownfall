@@ -10,6 +10,12 @@
 [ext_resource type="Resource" path="res://data/attacks/fighter_quake.tres" id="8"]
 [ext_resource type="Resource" path="res://data/gear/fists.tres" id="9"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/quake.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/stone.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/rush.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/war_cry.png" id="i3"]
+[ext_resource type="Resource" path="res://data/attacks/fighter_stone.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/attacks/fighter_rush.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/attacks/fighter_cry.tres" id="s3"]
 
 [resource]
 script = ExtResource("1")
@@ -22,6 +28,9 @@ skill = ExtResource("8")
 skill_icon = ExtResource("icon")
 skill_key = &"SKILL_QUAKE"
 skill_pace = 0.0
+more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
+more_keys = Array[StringName]([&"SKILL_STONE", &"SKILL_RUSH", &"SKILL_WAR_CRY"])
 looks = Array[ExtResource("3")]([ExtResource("9")])
 has_plain_look = true
 shows_weapon = false
@@ -29,3 +38,4 @@ weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"
 trail_color = Color(1, 0.74, 0.30, 1)
 marks = PackedInt32Array(4, 4, 2)
+is_heavy = true

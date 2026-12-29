@@ -16,7 +16,7 @@ if hasattr(scene.render.image_settings, "media_type"):
 scene.render.image_settings.file_format = "FFMPEG"
 f = scene.render.ffmpeg
 f.format, f.codec, f.audio_codec = "MPEG4", "H264", "AAC"
-f.constant_rate_factor, f.audio_bitrate = (sys.argv + ["MEDIUM"])[sys.argv.index("--") + 3] if len(sys.argv) > sys.argv.index("--") + 3 else "MEDIUM", 160
+f.constant_rate_factor, f.audio_bitrate = (sys.argv + ["MEDIUM"])[sys.argv.index("--") + 3] if len(sys.argv) > sys.argv.index("--") + 3 else "MEDIUM", 192
 scene.render.filepath = target
 scene.render.use_file_extension = False
 bpy.ops.render.render(animation=True)

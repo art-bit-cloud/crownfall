@@ -14,6 +14,9 @@ enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL, RAZOR, R
 ## Where the picture of the class appears when the blow starts to count.
 enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }
 
+## What an ability does to the breach of whoever it hits. See Breach.
+enum BreachUse { NONE, OPENS, CLOSES }
+
 @export var animation: StringName
 @export var startup_ticks: int = 8
 @export var active_ticks: int = 3
@@ -29,6 +32,11 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var hit_stop: int = 2
 @export var cooldown_ticks: int = 0
 @export var trail: Trail = Trail.SLASH
+## Radius of the ground that stays broken where the blow falls. Zero leaves it whole.
+@export var scar: float = 0.0
+## How long that ground stays hot, and what each ally who steps on it gets.
+@export var scar_ticks: int = 0
+@export var scar_gives: BuffData
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.
@@ -97,7 +105,7 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var is_starless: bool = false
 ## Centre of the blow, in metres ahead of the player.
 @export var ahead: float = 0.0
-## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
+## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target; below zero he goes the whole way.
 @export var travel: float = 0.0
 @export var travel_from: int = 0
 @export var stand_off: float = 1.6
@@ -141,6 +149,10 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_file("*.gd") var rite: String = ""
 ## The rite starts in this tick of the attack instead, and strikes when startup_ticks have passed. Zero waits for the first tick that counts.
 @export var rite_from: int = 0
+@export_group("Team")
+@export var breach: BreachUse = BreachUse.NONE
+## Goes to the hero and to the allies around when the blow hits somebody.
+@export var gives: BuffData
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

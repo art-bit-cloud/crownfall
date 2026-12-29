@@ -61,6 +61,8 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _drink: DrinkPose
+var _is_left_busy: bool = false
 var _is_limp: bool = false
 
 
@@ -199,6 +201,37 @@ func draw_trails(on: bool) -> void:
 		trail.draw_on(on)
 
 
+## Another light over their own one: how much stronger, and how much of the color it takes.
+func heat_trails(strong: float, tint: Color, share: float) -> void:
+	for trail: BladeTrail in _trails:
+		trail.heat(strong, tint, share)
+
+
+func skeleton_place() -> Transform3D:
+	return _skeleton.global_transform if _skeleton != null else global_transform
+
+
+## What covers the forearms now. A body of one piece gives all of it.
+func arm_meshes() -> Array[MeshInstance3D]:
+	var arms: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.visible and mesh.skin != null and mesh.name in [&"Arms", &"SetArms", &"Body"]:
+			arms.append(mesh)
+	return arms
+
+
+## The pieces of the weapon that are seen, in the hand or at rest.
+func weapon_meshes() -> Array[MeshInstance3D]:
+	var pieces: Array[MeshInstance3D] = []
+	for held: Held in _held:
+		for node: Node in [held.node] + held.node.find_children("*", "MeshInstance3D", true, false):
+			var piece: MeshInstance3D = node as MeshInstance3D
+			# What shines over the weapon has no owner of its own, and it is not the weapon.
+			if piece != null and piece.visible and piece.mesh != null and piece.material_override == null:
+				pieces.append(piece)
+	return pieces
+
+
 func has_trails() -> bool:
 	return not _trails.is_empty()
 
@@ -239,16 +272,7 @@ func shade(material: Material) -> Node3D:
 		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
 	var root: Node3D = Node3D.new()
 	root.add_child(copy)
-	var parts: Array[MeshInstance3D] = _meshes.duplicate()
-	if not _is_sheathed:
-		for held: Held in _held:
-			if held.node is MeshInstance3D:
-				parts.append(held.node as MeshInstance3D)
-			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
-				parts.append(mesh as MeshInstance3D)
-	for part: MeshInstance3D in parts:
-		if not part.visible:
-			continue
+	for part: MeshInstance3D in _shaded_parts():
 		var twin: MeshInstance3D = MeshInstance3D.new()
 		twin.mesh = part.mesh
 		twin.material_override = material
@@ -263,9 +287,41 @@ func shade(material: Material) -> Node3D:
 	return root
 
 
+## Puts what shade() made in the pose of now, instead of making another one. False when the body or the weapon changed since then.
+func shade_again(root: Node3D) -> bool:
+	var copy: Skeleton3D = root.get_child(0) as Skeleton3D
+	var parts: Array[MeshInstance3D] = _shaded_parts()
+	if copy.get_child_count() != parts.size() or copy.get_bone_count() != _skeleton.get_bone_count():
+		return false
+	for i: int in parts.size():
+		if (copy.get_child(i) as MeshInstance3D).mesh != parts[i].mesh:
+			return false
+	for i: int in _skeleton.get_bone_count():
+		copy.set_bone_pose(i, _skeleton.get_bone_pose(i))
+	for i: int in parts.size():
+		if parts[i].skin == null:
+			(copy.get_child(i) as MeshInstance3D).transform = _skeleton.global_transform.affine_inverse() * parts[i].global_transform
+	copy.transform = _skeleton.global_transform
+	return true
+
+
+func _shaded_parts() -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = _meshes.duplicate()
+	if not _is_sheathed:
+		for held: Held in _held:
+			if held.node is MeshInstance3D:
+				parts.append(held.node as MeshInstance3D)
+			for mesh: Node in held.node.find_children("*", "MeshInstance3D", true, false):
+				# The heat of the strength over the weapon is not the weapon.
+				if not mesh.has_meta(&"glow"):
+					parts.append(mesh as MeshInstance3D)
+	return parts.filter(func(part: MeshInstance3D) -> bool: return part.visible)
+
+
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
 	_is_limp = true
+	stop_drinking()
 	if _rest != null:
 		_rest.let_go()
 	if _bridge != null:
@@ -399,6 +455,25 @@ func bridge_poses(on: bool) -> void:
 	else:
 		_bridge.queue_free()
 		_bridge = null
+
+
+## The arm that brings the potion to the mouth, over the clips. Null in who has no arms of ours.
+func drink_pose() -> DrinkPose:
+	if _drink == null and _skeleton != null and _skeleton.find_bone(&"fore_l") >= 0:
+		_drink = DrinkPose.new()
+		_drink.active = false
+		_drink.hand_taken.connect(func(is_taken: bool) -> void:
+			_is_left_busy = is_taken
+			_place_weapon())
+		_skeleton.add_child(_drink)
+		# After the bridge, and before the cape, the arms at rest and the flinch.
+		_skeleton.move_child(_drink, 1 if _bridge != null else 0)
+	return _drink
+
+
+func stop_drinking() -> void:
+	if _drink != null:
+		_drink.stop()
 
 
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
@@ -672,7 +747,7 @@ func sheathe(is_sheathed: bool) -> void:
 func _place_weapon() -> void:
 	var on_back: Held = null
 	for held: Held in _held:
-		var rests: bool = _is_sheathed and held.mount.rest_bone != &""
+		var rests: bool = (_is_sheathed or (_is_left_busy and String(held.bone).ends_with("_l"))) and held.mount.rest_bone != &""
 		if rests and held.mount.rest_bone == &"spine":
 			on_back = held
 		held.holder.bone_name = held.mount.rest_bone if rests else held.bone

@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="AttackData" format=3]
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buffs/might.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 animation = &"spin"
-startup_ticks = 14
+startup_ticks = 21
 active_ticks = 4
-recovery_ticks = 24
+recovery_ticks = 30
 chain_from = -1
 damage = 2.2
 radius = 3.6
@@ -21,7 +22,7 @@ fx_place = 3
 fx_size = 7
 fx_hit = &"skill_3"
 fx_hit_size = 1.8
-contact = 0.345
+contact = 0.375
 launch = 3.6
 lift = 5.0
 side = 0.0
@@ -30,3 +31,7 @@ tumble = 3.0
 poise = 60.0
 strike_height = 0.3
 is_radial = true
+scar = 2.9
+scar_ticks = 480
+scar_gives = ExtResource("2")
+breach = 2

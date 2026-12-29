@@ -9,6 +9,9 @@ const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
 
+## Where the ground stays broken.
+var scars: GroundScars = GroundScars.new()
+
 var _slowed: bool = false
 var _sounds: Sounds = Sounds.new()
 var _spark: BoxMesh = BoxMesh.new()
@@ -21,6 +24,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(_vfx)
 	add_child(_cards)
+	scars.effects = self
+	add_child(scars)
 	_spark.size = Vector3(0.028, 0.028, 0.20)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -32,8 +37,8 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 	_sounds.play(sound, softer_db)
 
 
-func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0) -> void:
-	_sounds.play_at(sound, where, pitch, from)
+func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
+	_sounds.play_at(sound, where, pitch, from, louder_db)
 
 
 func set_heartbeat(on: bool) -> void:
@@ -43,6 +48,10 @@ func set_heartbeat(on: bool) -> void:
 ## The sheets of the class that the player took.
 func prepare(hero: StringName) -> void:
 	_cards.prepare(hero)
+
+
+func invite(heroes: Array[StringName]) -> void:
+	_cards.invite(heroes)
 
 
 ## One picture of the class. See FxCards.
@@ -56,6 +65,11 @@ func end_card(which: FxCards.Card) -> void:
 
 func glow(hero: StringName, where: Vector3, energy: float, seconds: float) -> void:
 	_cards.glow(hero, where, energy, seconds)
+
+
+## A short light without shadow, in any color.
+func lamp(where: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	_cards.lamp(where, color, energy, reach, seconds)
 
 
 ## Stars that turn around the head of whoever is dizzy.
@@ -214,8 +228,8 @@ func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void
 
 
 ## Runes under whoever arrives.
-func arrival(where: Vector3, radius: float) -> void:
-	_vfx.circle(where, radius, Vfx.SPIRIT, 1.1)
+func arrival(where: Vector3, radius: float, color: Color = Vfx.SPIRIT) -> void:
+	_vfx.circle(where, radius, color, 1.1)
 
 
 ## Follows the enemy. The caller frees it if the attack is interrupted.
