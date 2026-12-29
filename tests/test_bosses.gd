@@ -221,3 +221,17 @@ func test_each_boss_dies_once_and_leaves_nothing() -> void:
 		check(not is_instance_valid(_boss), "%s goes away" % who)
 		check(tree.get_nodes_in_group(&"enemies").is_empty(), "%s leaves nobody" % who)
 		await _close()
+
+
+func test_the_wide_places_have_an_end() -> void:
+	for who: StringName in [&"bishop", &"duelist"] as Array[StringName]:
+		await _open(who)
+		_hero.add_collision_exception_with(_boss)
+		_boss.add_collision_exception_with(_hero)
+		for body: CharacterBody3D in [_hero, _boss] as Array[CharacterBody3D]:
+			for i: int in 48:
+				body.global_position = Vector3(0.0, 0.3, 0.0)
+				body.move_and_collide(Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 48.0) * 60.0)
+				var out: float = Vector2(body.global_position.x, body.global_position.z).length()
+				check(out > 10.0 and out < 15.2, "%s: %s stops at the edge (%.1f)" % [who, body.name, out])
+		await _close()

@@ -17,19 +17,19 @@ void fragment() {
 	// Runs of wax: long down the slope, narrow across it.
 	float around = atan(where.z, where.x) * 30.0;
 	float runs = noise(vec2(around * 1.6, where.y * 0.35)) * 0.6 + noise(vec2(around * 4.7, where.y * 0.8)) * 0.4;
-	float skin = noise(where.xz * 0.16) * 0.6 + noise(where.xz * 0.55) * 0.4;
+	float skin = noise(where.xz * 0.16) * 0.45 + noise(where.xz * 0.55) * 0.3 + noise(where.xz * 2.3) * 0.25;
 	float tone = mix(skin, runs, smoothstep(0.12, 0.5, steep));
-	vec3 wax = mix(vec3(0.17, 0.075, 0.035), vec3(0.66, 0.46, 0.25), smoothstep(0.2, 0.8, tone));
-	wax = mix(wax, vec3(0.24, 0.05, 0.035), smoothstep(0.62, 0.82, noise(where.xz * 0.05 + 7.0)) * 0.7);
+	vec3 wax = mix(vec3(0.050, 0.030, 0.026), vec3(0.30, 0.235, 0.17), smoothstep(0.2, 0.8, tone));
+	wax = mix(wax, vec3(0.085, 0.022, 0.022), smoothstep(0.62, 0.82, noise(where.xz * 0.05 + 7.0)) * 0.6);
 	vec3 rock = texture(stone, where.xz * 0.22).rgb;
 	float road = smoothstep(0.35, 0.65, COLOR.g + (rock.r - 0.5) * 0.35);
 	vec3 paved = rock * vec3(0.30, 0.25, 0.21);
 	float hot = smoothstep(0.45, 0.85, COLOR.r + (noise(where.xz * 0.35 + TIME * 0.02) - 0.5) * 0.5) * (1.0 - road);
-	float crust = smoothstep(0.35, 0.62, noise(where.xz * 0.6 + vec2(TIME * 0.05, 0.0)));
+	float crust = smoothstep(0.35, 0.62, noise(where.xz * 0.45 + vec2(TIME * 0.05, 0.0)) * 0.6 + noise(where.xz * 1.6 - TIME * 0.03) * 0.4);
 	ALBEDO = mix(mix(wax, paved, road), vec3(0.50, 0.20, 0.05), hot);
 	ROUGHNESS = mix(mix(0.42, 0.9, road), 0.18, hot);
 	SPECULAR = 0.45;
 	// Wax lets the light through: a warm breath against the sun.
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	EMISSION = vec3(0.30, 0.11, 0.03) * (1.0 - road) * (0.05 + 0.16 * rim) + vec3(1.5, 0.48, 0.08) * hot * mix(0.22, 1.0, crust);
+	EMISSION = vec3(0.20, 0.075, 0.025) * (1.0 - road) * (0.01 + 0.10 * rim) + vec3(1.15, 0.30, 0.045) * hot * hot * mix(0.10, 0.75, crust);
 }

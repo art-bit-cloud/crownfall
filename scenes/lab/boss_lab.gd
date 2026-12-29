@@ -8,6 +8,8 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 }
 const NAMES: Dictionary[StringName, String] = {&"bishop": "BOSS_BISHOP", &"duelist": "BOSS_DUELIST"}
 const HERO_PLACE: Vector3 = Vector3(0.0, 0.05, 8.5)
+## The camera nearer the floor than in the kingdom: here there is a horizon to see.
+const VIEW: float = -18.0
 const BOSS_PLACE: Vector3 = Vector3(0.0, 0.05, -3.5)
 
 var which: StringName = &"bishop"
@@ -42,6 +44,8 @@ func _ready() -> void:
 	player.effects = effects
 	player.camera = _eye
 	rig.follow(player)
+	rig.lock_pitch = VIEW
+	rig.lens_up = 9.0
 	effects.shook.connect(rig.shake)
 	player.was_hit.connect(func(heavy: bool) -> void: rig.shake(0.35 if heavy else 0.2))
 	_build_bars()
@@ -74,6 +78,7 @@ func restart() -> void:
 	boss.position = BOSS_PLACE
 	add_child(boss)
 	boss.visual.rotation.y = PI
+	rig.look_to(Vector3.FORWARD, VIEW)
 
 
 func _take_boss_away() -> void:

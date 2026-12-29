@@ -23,8 +23,8 @@ void fragment() {
 	vec3 rock = texture(stone, where.xz * 0.45 + hash(slab) * 7.0).rgb;
 	vec3 color = rock * vec3(0.27, 0.235, 0.21) * tone * (1.0 - 0.75 * seam);
 	float spill = noise(where.xz * 0.9) * 0.6 + noise(where.xz * 2.7) * 0.4;
-	float wax = smoothstep(0.50, 0.56, spill + smoothstep(11.5, 16.0, far) * 0.42 - 0.22);
-	ALBEDO = mix(color, vec3(0.52, 0.36, 0.20) * (0.75 + 0.4 * spill), wax);
+	float wax = smoothstep(0.50, 0.56, spill + smoothstep(11.5, 16.0, far) * 0.42 - 0.27);
+	ALBEDO = mix(color, vec3(0.33, 0.215, 0.12) * (0.75 + 0.4 * spill), wax);
 	ROUGHNESS = mix(mix(0.62 + 0.25 * rock.r, 0.95, seam), 0.36, wax);
 	SPECULAR = 0.4;
 }

@@ -22,9 +22,14 @@ void fragment() {
 	float calm = exp(-away * 0.018);
 	vec2 push = slope * wet * vec2(0.05, 0.16) * mix(0.35, 1.0, calm);
 	vec3 seen = textureLod(screen, SCREEN_UV + push, wet * 0.6).rgb;
-	vec2 tile = abs(fract(where.xz / 2.0) - 0.5);
+	// The inlay of the ballroom: a star of silver threads between the rings, worn away toward the water.
 	float line = fwidth(where.x) + fwidth(where.z);
-	float seam = smoothstep(0.490 - line * 0.25, 0.497, max(tile.x, tile.y)) * (1.0 - wet) * exp(-line * 6.0);
+	float turn = atan(where.z, where.x) / TAU;
+	float spoke = abs(fract(turn * 16.0) - 0.5) / 16.0 * TAU * far;
+	float petal = abs(far - (7.2 + 2.6 * cos(turn * TAU * 8.0)));
+	float thin = 0.022 + line * 0.7;
+	float worn = smoothstep(0.30, 0.55, noise(where.xz * 1.3));
+	float seam = max(smoothstep(thin, thin * 0.3, spoke) * step(3.0, far) * step(far, 11.4), smoothstep(thin * 1.8, thin * 0.6, petal)) * worn * exp(-line * 9.0);
 	float ring = (smoothstep(0.05, 0.03, abs(far - 11.4)) + smoothstep(0.05, 0.03, abs(far - 11.8)) + smoothstep(0.04, 0.02, abs(far - 3.0))) * (1.0 - wet);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float keeps = mix(mix(0.50, 0.46, wet), 0.94, fresnel);
@@ -34,5 +39,5 @@ void fragment() {
 	METALLIC = clamp(ring, 0.0, 1.0) * 0.8;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-slope.x * 0.5 * wet, 1.0, -slope.y * 0.5 * wet)), 0.0)).xyz);
 	ROUGHNESS = mix(0.24, 0.12, wet);
-	SPECULAR = 0.4;
+	SPECULAR = 0.4 * (1.0 - wet);
 }

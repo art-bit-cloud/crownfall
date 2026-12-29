@@ -16,17 +16,17 @@ void sky() {
 	vec3 s = normalize(sun);
 	float up = max(d.y, 0.0);
 	float near = max(dot(d, s), 0.0);
-	vec3 low = mix(vec3(0.30, 0.13, 0.065), vec3(1.05, 0.50, 0.17), pow(near, 3.0));
-	vec3 color = mix(low, vec3(0.085, 0.055, 0.075), smoothstep(0.0, 0.55, up));
-	color += vec3(1.0, 0.55, 0.2) * pow(near, 40.0) * 0.8;
+	vec3 low = mix(vec3(0.050, 0.026, 0.026), vec3(0.46, 0.165, 0.052), pow(near, 3.0));
+	vec3 color = mix(low, vec3(0.016, 0.011, 0.017), smoothstep(0.0, 0.5, up));
+	color += vec3(1.0, 0.55, 0.2) * pow(near, 40.0) * 0.45;
 	color += vec3(1.0, 0.72, 0.40) * smoothstep(0.9985, 0.9992, dot(d, s)) * 2.0;
 	if (!AT_CUBEMAP_PASS || d.y > 0.0) {
 		vec2 p = d.xz / (up + 0.16);
 		float thick = cloud(p * vec2(0.9, 1.7) + vec2(TIME * 0.004, 0.0));
 		float edge = thick - cloud(p * vec2(0.9, 1.7) + vec2(TIME * 0.004, 0.0) + s.xz * 0.16);
 		float cover = smoothstep(0.42, 0.68, thick) * smoothstep(0.02, 0.16, d.y);
-		vec3 lit = mix(vec3(0.075, 0.045, 0.05), vec3(1.0, 0.42, 0.14), clamp(0.18 + edge * 3.4, 0.0, 1.0) * (0.35 + 0.65 * near));
+		vec3 lit = mix(vec3(0.014, 0.009, 0.012), vec3(0.40, 0.125, 0.045), clamp(0.18 + edge * 3.4, 0.0, 1.0) * (0.35 + 0.65 * near));
 		color = mix(color, lit, cover * 0.88);
 	}
-	COLOR = mix(color, vec3(0.20, 0.095, 0.05), smoothstep(0.0, -0.25, d.y));
+	COLOR = mix(color, vec3(0.05, 0.022, 0.014), smoothstep(0.0, -0.25, d.y));
 }
