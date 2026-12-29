@@ -147,6 +147,7 @@ func _guard() -> void:
 func _pair() -> void:
 	_eye.make_current()
 	for time: int in 2:
+		load("res://scenes/enemies/grapple.gd").call("forget")
 		if time == 1:
 			_label.text = "Sozinho, agarra e morde mais fraco"
 		_place_hero(START + Vector3(-1.6, 0.0, 0.0))
@@ -169,7 +170,7 @@ func _pair() -> void:
 			if is_instance_valid(one):
 				one.queue_free()
 		_pack.clear()
-		await _go(500 if time == 0 else 10)
+		await _go(10)
 
 
 func _roll() -> void:
@@ -197,6 +198,7 @@ func _fight() -> void:
 	_place_hero(START)
 	var count: int = int(_word("count", "4"))
 	for i: int in count:
+		load("res://scenes/enemies/grapple.gd").call("forget")
 		_spawn(START + Vector3(0.0, 0.0, -6.0).rotated(Vector3.UP, (i - (count - 1) * 0.5) * 0.35))
 	for i: int in int(_word("ticks", "1500")):
 		_hero.get("health").call("heal", 100000000) if _hero.get("health").has_method("heal") else _hero.get("health").call("setup", 100000000)

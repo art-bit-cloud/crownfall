@@ -305,7 +305,7 @@ def zombie(arm):
         go = lambda name, take, beats, leave, **more: whole.move(mover, "%s_%d" % (name, style), take, beats, rest, leave=leave, grip=None, **more)
         go("attack_claw", cuts, [(0, 30), (22, 41), (36, 47), (45, 63), (52, 74), (64, 86), (96, 104)], 62, enter=10, share_of=1.4)
         go("attack_slam", shamble, [(0, 500), (30, 540), (43, 550), (51, 566), (59, 578), (78, 600), (112, 612)], 78, enter=12)
-        go("attack_bite", lunge, LUNGE, 66, enter=10, share_of=1.2, gaze=0.45)
+        go("attack_bite", lunge, LUNGE, 66, enter=10, share_of=4.0, gaze=0.45)
         go("attack_vomit", lunge, VOMIT, 104, enter=12)
         go("attack_grab", hold, [(0, 60), (28, 90), (46, 122), (60, 140), (72, 150), (104, 170)], 74, enter=20, share_of=2.4, twin="l", clasp=((0.27, 0.40, 1.30), [(0, 0), (34, 0), (50, 1), (66, 1), (84, 0), (104, 0)]), gaze=0.6)
         shaken(mover, style, pose, table, False)

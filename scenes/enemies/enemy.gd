@@ -38,6 +38,8 @@ const BOSS_STUN: float = 0.35
 ## Ways of standing, moving and striking of the common skeletons (art/pack.py), and the speeds of their clips.
 const WAYS: int = 3
 const BLOWS: int = 4
+## The liquid leaves the mouth this many ticks before it reaches somebody.
+const SPEW_LEAD: int = 12
 ## The light of who is on guard, and how hard the blow comes back.
 const GUARD_LIGHT: Color = Color(0.62, 0.86, 1.0)
 const PARRY_PUSH: float = 5.5
@@ -504,6 +506,8 @@ func _attack_tick(delta: float) -> void:
 		_face(Vector3(offset.x, 0.0, offset.z).normalized(), 5.0 * delta)
 	if _state_ticks == attack.startup_ticks + 1 - Sounds.lead_ticks(data.sound_swing):
 		effects.play_at(data.sound_swing, global_position)
+	if attack.spews and _state_ticks == attack.startup_ticks - SPEW_LEAD:
+		effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD)
 	if _state_ticks == attack.startup_ticks + 1:
 		if attack.shape == AttackData.Shape.SHOT:
 			_throw(attack)
