@@ -80,6 +80,7 @@ var _before: float = -0.001
 var _is_leaving: bool = false
 var _hint_time: float = 0.0
 var _shaken: float = 0.0
+var _walked: float = 0.0
 var _sun: DirectionalLight3D
 var _sun_energy: float = 0.0
 var _air: Environment
@@ -215,11 +216,14 @@ func _process(delta: float) -> void:
 		finish()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if is_running and not is_done and clock < WALK_END + 0.1:
 		_place_hero(clock)
 	if is_running and not is_done and clock < PULLS:
-		guard.global_position = _ground(0.0, DEEP + maxf(clock - COMES, 0.0) * PACE)
+		# by the ticks and not by the clock of the screen, so that the steps are even
+		if clock >= COMES:
+			_walked += PACE * delta
+		guard.global_position = _ground(0.0, DEEP + _walked)
 
 
 func _passed(moment: float) -> bool:

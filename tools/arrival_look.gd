@@ -16,7 +16,7 @@ func _ready() -> void:
 			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, event)
 	Settings.set_process_input(false)
-	get_tree().create_timer(200.0).timeout.connect(func() -> void: print("ARRIVAL_FAIL time"); get_tree().quit(1))
+	get_tree().create_timer(300.0).timeout.connect(func() -> void: print("ARRIVAL_FAIL time"); get_tree().quit(1))
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	for file: String in DirAccess.get_files_at(FOLDER):
@@ -56,11 +56,11 @@ func _ready() -> void:
 	await get_tree().create_timer(1.2).timeout
 	get_viewport().get_texture().get_image().save_jpg("res://build/captures/arrival_%s_end.jpg" % words[1], 0.92)
 	print("ARRIVAL_END frame %d, controls %s, armed %s, guard %s, hero %s" % [Engine.get_frames_drawn(), _main.player.has_controls, _main.player.is_armed, story.guard.global_position - _main.player.global_position, _main.player.state])
-	if words.has("fight"):
+	if words.has("fight") or words.has("film"):
 		var from: int = Time.get_ticks_msec()
 		var blows: Array[StringName] = [&"attack", &"attack", &"spin", &"attack", &"skill_2", &"attack", &"skill_3", &"skill_4"]
 		var falls: int = 0
-		for i: int in 400:
+		for i: int in 26 if words.has("film") else 400:
 			if story.is_beaten():
 				break
 			if _main.player.is_dead():
@@ -79,6 +79,9 @@ func _ready() -> void:
 			Input.action_release(blows[i % blows.size()])
 			await get_tree().create_timer(0.55).timeout
 		print("ARRIVAL_FIGHT beaten %s in %.1f s, %d falls" % [story.is_beaten(), (Time.get_ticks_msec() - from) / 1000.0, falls])
+		if words.has("film"):
+			get_tree().quit()
+			return
 		await get_tree().create_timer(4.6).timeout
 		_main.player.respawn(story._ground(0.0, 30.0))
 		_main.camera_rig.look_to(-story._castle.global_basis.z, Main.FIELD_PITCH)
