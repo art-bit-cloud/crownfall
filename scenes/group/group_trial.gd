@@ -1,7 +1,7 @@
 class_name GroupTrial
 extends Node
 ## Test of the group, alone: the game with an ally that is not played by anybody, enemies that last, and keys to change everything.
-## Usage: Crownfall.exe -- --group, or the build with the feature "group_test". Nothing is saved.
+## Usage: Crownfall.exe -- --group [--algoz], or the build with the feature "group_test". Nothing is saved.
 
 enum Foes { PACK, HEAVY, BOSS }
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_list.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
 	hud.add_child(_list)
 	arena.player.died.connect(func() -> void: get_tree().create_timer(3.2, false).timeout.connect(_start))
-	take_class(HEROES[0])
+	take_class(HEROES[1] if OS.get_cmdline_user_args().has("--algoz") else HEROES[0])
 	_start()
 
 

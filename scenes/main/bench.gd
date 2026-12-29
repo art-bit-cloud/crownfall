@@ -1,13 +1,16 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--party] [--no-buffs]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
 ## Of a horde, how many die at the same moment and how often, in frames.
 const FALLEN: int = 12
 const FALL_EVERY: int = 400
+## With --party: four heroes, and all of them get every buff again each so many frames.
+const BUFFS: Array[BuffData] = [preload("res://data/buffs/guard.tres"), preload("res://data/buffs/might.tres"), preload("res://data/buffs/haste.tres"), preload("res://data/buffs/mend.tres")]
+const BUFFS_EVERY: int = 300
 ## The open court is the place that shows the most.
 const PLACE: Vector3 = Vector3(-4.0, 3.05, -44.0)
 const PLACES: Dictionary[String, Vector3] = {"court": PLACE, "forest": Vector3(38.0, 0.1, 1.0), "camp": Vector3(0.0, 0.1, 5.0), "throne": Vector3(-38.0, 0.1, 0.0), "cemetery": Vector3(38.0, 3.1, -44.0)}
@@ -19,6 +22,7 @@ var _times: PackedFloat32Array = []
 var _frame: int = 0
 var _horde: int = 0
 var _most_limp: int = 0
+var _party: Array[Player] = []
 
 
 static func is_wanted() -> bool:
@@ -41,6 +45,8 @@ func _ready() -> void:
 			_place = PLACES.get(word.get_slice("=", 1), PLACE)
 		elif word.begins_with("--horde="):
 			_horde = int(word.get_slice("=", 1))
+		elif word == "--party":
+			_call_party.call_deferred()
 		elif word == "--no-effects":
 			Settings.shows_effects = false
 	arena.spawns_waves = false
@@ -66,8 +72,34 @@ func _keep_horde() -> void:
 			(enemy as Enemy).hurtbox.take(Hit.new(1000000, way, attack.knockback).strike_from(attack, _place))
 
 
+func _call_party() -> void:
+	_party = [arena.player]
+	for i: int in 3:
+		var ally: AllyHero = AllyHero.make(Session.CLASSES[[5, 3, 4][i]], arena.player, arena.effects)
+		ally.position = _place + Vector3(cos(i * 2.1), 0.0, sin(i * 2.1)) * 2.5
+		arena.add_child(ally)
+		_party.append(ally)
+
+
+## Everybody runs from side to side, and each buff comes from another hero.
+func _move_party() -> void:
+	Input.action_press(&"move_left" if _frame % 120 < 60 else &"move_right")
+	Input.action_release(&"move_right" if _frame % 120 < 60 else &"move_left")
+	for one: Player in _party:
+		one.health.heal(1000)
+	if _frame % BUFFS_EVERY == 20 and not OS.get_cmdline_user_args().has("--no-buffs"):
+		for i: int in BUFFS.size():
+			for one: Player in _party:
+				one.status.clear()
+				one.health.health = one.health.max_health / 2
+		for i: int in BUFFS.size():
+			_party[i].status.share(BUFFS[i])
+
+
 func _process(delta: float) -> void:
 	get_tree().paused = false
+	if not _party.is_empty():
+		_move_party()
 	arena.player.health.heal(1000)
 	_most_limp = maxi(_most_limp, RagdollManager.count())
 	if _horde > 0:
