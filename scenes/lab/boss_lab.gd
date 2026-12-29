@@ -153,6 +153,9 @@ func _set_air() -> void:
 	_key.light_energy = 2.1 if glass else 1.15
 	_rim.light_color = Color(0.55, 0.72, 1.0)
 	_rim.light_energy = 0.8
+	# On the dark glass a sun would be a white hole.
+	_key.light_specular = 0.12 if glass else 0.5
+	_rim.light_specular = 0.0 if glass else 0.5
 	if glass and _mirror == null:
 		_mirror = FloorMirror.of(player.visual)
 	elif not glass and _mirror != null:
