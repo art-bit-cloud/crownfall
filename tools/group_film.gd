@@ -67,7 +67,7 @@ func _begin(part: String, title: String, foes: int, strikes: bool = false) -> vo
 
 
 func _wants(part: String) -> bool:
-	return _option("part", part) == part
+	return part in _option("part", part).split(",")
 
 
 ## The blow of an enemy on the hero, without waiting for it to want to.
@@ -135,6 +135,31 @@ func _run() -> void:
 		await _go(100)
 		_label.text = "O tempo acaba"
 		await _go(240)
+	if _wants("haste"):
+		await _begin("haste", "Pressa: o vento prende nas pernas", 0)
+		var trial: Dictionary = _trial.get_script().get_script_constant_map()
+		_trial.get("arena").get_node("Enemies").process_mode = Node.PROCESS_MODE_DISABLED
+		(_hero.get("status") as Node).call("share", trial["HASTE"])
+		await _go(80)
+		_label.text = "Correr deixa vultos curtos"
+		for way: StringName in [&"move_back", &"move_right", &"move_forward", &"move_left"]:
+			Input.action_press(way)
+			await _go(52)
+			Input.action_release(way)
+		_label.text = "O tempo acaba"
+		await _go(120)
+		_trial.get("arena").get_node("Enemies").process_mode = Node.PROCESS_MODE_INHERIT
+	if _wants("mend"):
+		await _begin("mend", "Cura: a vida entra no peito e a barra enche junto", 0)
+		_trial.get("arena").get_node("Enemies").process_mode = Node.PROCESS_MODE_DISABLED
+		_trial.call("_wound")
+		await _go(45)
+		var mend: Resource = _trial.get_script().get_script_constant_map()["MEND"]
+		(_hero.get("status") as Node).call("share", mend)
+		await _go(110)
+		(_hero.get("status") as Node).call("share", mend)
+		await _go(120)
+		_trial.get("arena").get_node("Enemies").process_mode = Node.PROCESS_MODE_INHERIT
 	if _wants("alone"):
 		await _begin("alone", "Abrir e fechar sozinho", 0)
 		await _tap(opener)

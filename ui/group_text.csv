@@ -10,6 +10,8 @@ TRIAL_ALLY,F3  Aliado abre Brecha agora
 TRIAL_ALONE,F4  Aliado: %s
 TRIAL_GUARD,F5  Dar Escudo aos dois
 TRIAL_MIGHT,F9  Dar Força aos dois
+TRIAL_HASTE,F10  Dar Pressa aos dois
+TRIAL_MEND,F11  Ferir e dar Cura aos dois
 TRIAL_CALM,F6  Inimigos atacam: %s
 TRIAL_READY,F7  Zerar as recargas
 TRIAL_HIDE,F8  Esconder esta lista

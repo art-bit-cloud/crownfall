@@ -822,7 +822,7 @@ O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos
 
 **Números que mudaram para caber a Brecha:** Portões Abertos empurra cerca de 1,8 m (`launch` 9,0 para 2,4; `lift` 2,6 para 2,0) e Passo Ausente cerca de 2 m (`launch` 10,0 para 2,4; `lift` 2,6 para 2,0), para o inimigo ficar ao alcance de quem fecha.
 
-**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F9 Força nos dois, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.
+**Teste sozinho:** `godot --path . -- --group`. F1 classe, F2 inimigos, F3 o aliado abre agora, F4 aliado, F5 Escudo nos dois, F6 inimigos atacam, F7 zera recargas, F9 Força, F10 Pressa e F11 Cura nos dois, F8 esconde a lista. Sem rede por enquanto: cada Brecha já guarda quem a abriu.
 
 ## Peças de cenário para repetir (29/12/2026, pedido do dono)
 

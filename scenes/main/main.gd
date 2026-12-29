@@ -128,7 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted():
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted() and not OS.get_cmdline_user_args().has("--film"):
 		screens.open(pause_menu)
 
 

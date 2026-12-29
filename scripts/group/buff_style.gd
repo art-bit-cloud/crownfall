@@ -20,6 +20,11 @@ extends Resource
 ## Only MIGHT: how much stronger the light of the blade is, and how much of it takes the color of the buff.
 @export_range(1.0, 4.0) var trail_light: float = 1.0
 @export_range(0.0, 1.0) var trail_tint: float = 0.0
+@export_group("Run")
+## Only HASTE: the images left behind, one each so many seconds.
+@export_range(0.0, 3.0) var ghost_light: float = 0.0
+@export_range(0.05, 1.0) var ghost_every: float = 0.13
+@export_range(0.05, 1.0) var ghost_seconds: float = 0.26
 @export_group("Sound")
 ## Over the volume of each file, in dB.
 @export_range(-24.0, 6.0) var volume_db: float = 0.0
