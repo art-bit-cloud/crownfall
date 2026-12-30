@@ -11,6 +11,11 @@ uniform float iron_share = 1.0;
 uniform vec3 bone : source_color = vec3(0.72, 0.62, 0.44);
 uniform vec3 iron : source_color = vec3(0.66, 0.66, 0.68);
 uniform vec3 rust : source_color = vec3(0.40, 0.205, 0.105);
+// Fire inside of the body: what is orange in the image burns.
+uniform float embers = 0.0;
+uniform float lift = 0.0;
+uniform sampler2D glow_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform float glow = 0.0;
 
 const vec3 WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 
@@ -27,7 +32,7 @@ float noise(vec3 p) {
 			mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3 bend, out float open) {
+void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3 bend, out float open, out vec3 shine) {
 	vec3 paint = texture(albedo_map, uv).rgb;
 	vec2 orm = texture(orm_map, uv).gb;
 	float light = dot(paint, WEIGHTS);
@@ -42,6 +47,9 @@ void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3
 
 	float is_flesh = smoothstep(0.42, 0.26, green) * smoothstep(0.50, 0.70, warm) * smoothstep(0.006, 0.02, high);
 	float is_bone = smoothstep(0.13, 0.26, light) * smoothstep(0.62, 0.72, green) * smoothstep(0.12, 0.28, warm);
+	float burns = embers * smoothstep(0.80, 0.93, warm) * smoothstep(0.30, 0.60, high);
+	is_flesh *= 1.0 - burns;
+	is_bone *= 1.0 - burns;
 	float grey = 1.0 - smoothstep(0.22, 0.42, warm);
 	float is_iron = grey * (1.0 - is_bone) * (1.0 - is_flesh) * iron_share * clamp(smoothstep(0.01, 0.06, orm.y) + edge, 0.0, 1.0);
 
@@ -70,4 +78,5 @@ void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3
 	vec2 fine = mix(texture(thread_map, uv * 22.0).xy, texture(scratch_map, uv * 9.0).xy, hard) - 0.5;
 	bend = vec3(big.xy + fine * mix(0.7, 0.6, hard) + vec2(stain - 0.5, 0.5 - stain) * 0.22 * is_iron * eaten, big.z);
 	open = 1.0 - gap * 0.75;
+	shine = color * lift + texture(glow_map, uv).rgb * glow + paint * burns * 2.4;
 }

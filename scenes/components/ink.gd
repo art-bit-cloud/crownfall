@@ -9,15 +9,7 @@ const WIDTHS: Array[float] = [0.0, 1.8, 3.8]
 ## Lights are not outlined.
 const LIGHTS: Array[String] = ["glow", "soul", "life", "Spirit", "flame"]
 
-const ARMOUR: Shader = preload("res://scenes/components/armour.gdshader")
-const SCRATCHES: Texture2D = preload("res://assets/models/hero_metal_normal.png")
-const THREADS: Texture2D = preload("res://assets/models/hero_cloth_normal.png")
-## The paints that are steel, gold and cloth of a hero. Only they take the shader of the armour.
-const WORN: Array[String] = ["hero_Color", "set_eagle", "ruin_"]
-const CARRION: Shader = preload("res://scenes/components/carrion.gdshader")
-## The paints of the dead, and how much of their grey is iron.
-const DEAD_SKIN: Color = Color(0.60, 0.62, 0.50)
-const DEAD: Dictionary[String, float] = {"skeleton_Color": 1.0, "zombie_Color": 0.0, "minotaur_Color": 1.0}
+const Paint: GDScript = preload("res://scenes/components/character_paint.gd")
 
 static var _twins: Dictionary[Material, Material] = {}
 
@@ -46,34 +38,9 @@ static func _twin(source: Material) -> Material:
 	if paint == null or paint.next_pass != null or LIGHTS.has(paint.resource_name) or paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return null
 	if not _twins.has(source):
-		var twin: Material = _shaded(paint)
+		var twin: Material = Paint.of(paint)
 		if twin == null:
 			twin = paint.duplicate() as Material
 		twin.next_pass = LINE
 		_twins[source] = twin
 	return _twins[source]
-
-
-## The paint with a shader that knows steel, cloth and bone. Null for who keeps the plain material.
-static func _shaded(paint: BaseMaterial3D) -> ShaderMaterial:
-	if paint.albedo_texture == null or paint.normal_texture == null or paint.roughness_texture == null:
-		return null
-	var file: String = paint.albedo_texture.resource_path.get_file()
-	var made: ShaderMaterial = ShaderMaterial.new()
-	for start: String in WORN:
-		if file.begins_with(start):
-			made.shader = ARMOUR
-	for start: String in DEAD:
-		if file.begins_with(start):
-			made.shader = CARRION
-			made.set_shader_parameter(&"iron_share", DEAD[start])
-			if start == "zombie_Color":
-				made.set_shader_parameter(&"bone", DEAD_SKIN)
-	if made.shader == null:
-		return null
-	made.set_shader_parameter(&"albedo_map", paint.albedo_texture)
-	made.set_shader_parameter(&"normal_map", paint.normal_texture)
-	made.set_shader_parameter(&"orm_map", paint.roughness_texture)
-	made.set_shader_parameter(&"scratch_map", SCRATCHES)
-	made.set_shader_parameter(&"thread_map", THREADS)
-	return made

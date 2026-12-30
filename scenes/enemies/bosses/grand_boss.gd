@@ -68,7 +68,10 @@ func _ready() -> void:
 func _lift(power: float) -> void:
 	for mesh: MeshInstance3D in visual.meshes():
 		for surface: int in mesh.mesh.get_surface_count():
-			var paint: BaseMaterial3D = mesh.get_surface_override_material(surface) as BaseMaterial3D
+			var worn: Material = mesh.get_surface_override_material(surface)
+			if Ink.Paint.is_ours(worn):
+				(worn as ShaderMaterial).set_shader_parameter(&"lift", power)
+			var paint: BaseMaterial3D = worn as BaseMaterial3D
 			if paint != null and paint.albedo_texture != null and not paint.emission_enabled:
 				paint.emission_enabled = true
 				paint.emission_texture = paint.albedo_texture

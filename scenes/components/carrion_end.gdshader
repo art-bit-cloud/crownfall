@@ -1,6 +1,9 @@
 shader_type spatial;
 // The dead going away in flakes, with a cold ember on the edges, as in death_dissolve.
 
+// Both sides, as the models ask: a cape is seen from inside too.
+render_mode cull_disabled;
+
 #include "carrion.gdshaderinc"
 
 uniform vec3 edge_color : source_color = vec3(0.25, 0.95, 0.75);
@@ -19,10 +22,11 @@ void fragment() {
 	}
 	vec3 bend;
 	float open;
-	carrion(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open);
+	vec3 shine;
+	carrion(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open, shine);
 	NORMAL_MAP = bend;
 	NORMAL_MAP_DEPTH = 1.4;
 	AO = open;
 	AO_LIGHT_AFFECT = 0.45;
-	EMISSION = edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
+	EMISSION = shine + edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
 }
