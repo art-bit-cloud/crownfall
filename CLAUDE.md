@@ -76,7 +76,7 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
-| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Entrar em `caca-aos-reis`; medir num PC fraco |
 | `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
 | `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
