@@ -14,6 +14,10 @@ const REST_TICKS: Vector2i = Vector2i(180, 460)
 ## Nobody walks longer than this to the same place.
 const WALK_LIMIT: int = 420
 const EATS: float = 0.6
+## So near to its place at the meal, it has arrived.
+## Wider than the 0.35 m where _walk_to stops.
+const AT_MEAL: float = 0.5
+const MEAL_WALK_LIMIT: int = 720
 ## How near to the front the hero has to be for it to strike, in radians.
 const AHEAD: float = 0.5
 const SLOPE_LIMIT: float = 0.45
@@ -27,6 +31,9 @@ var mood: Mood = Mood.CALM
 ## Where it lives, in the world.
 var home: Vector3 = Vector3.INF
 var herd: Array[Animal] = []
+## What it eats, when it does not eat the grass, and its place there.
+var carcass: Carcass
+var seat_at_meal: int = 0
 
 var _goal: Vector3 = Vector3.INF
 var _calm_ticks: int = 0
@@ -126,6 +133,27 @@ func _rest() -> void:
 	_calm_ticks = randi_range(REST_TICKS.x, REST_TICKS.y)
 	_eats = randf() < EATS and visual.has_clip(&"graze")
 	_goal = Vector3.INF
+	if _eats and _has_carcass() and not _is_at_meal():
+		_goal = carcass.seat(seat_at_meal)
+		_calm_ticks = MEAL_WALK_LIMIT
+
+
+## Sits at the meal from the start, as the herd is found.
+func dine(at: Carcass, place: int) -> void:
+	carcass = at
+	seat_at_meal = place
+	visual.rotation.y = ViewMath.facing_yaw(at.way_from(place))
+	_goal = Vector3.INF
+	_eats = true
+	_calm_ticks = randi_range(REST_TICKS.x, REST_TICKS.y)
+
+
+func _has_carcass() -> bool:
+	return is_instance_valid(carcass)
+
+
+func _is_at_meal() -> bool:
+	return _flat(carcass.seat(seat_at_meal) - global_position).length() < AT_MEAL
 
 
 ## Eats, looks around and walks a little.
@@ -133,14 +161,42 @@ func _live(delta: float) -> void:
 	_calm_ticks -= 1
 	if _goal == Vector3.INF:
 		_brake(delta, 12.0)
+		if _eats and _has_carcass():
+			_face(carcass.way_from(seat_at_meal), _beast.turn * 0.6 * delta)
 		if _calm_ticks <= 0:
-			_goal = home + Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, randf() * TAU) * _beast.roam_radius * sqrt(randf())
+			_eats = false
+			_goal = _somewhere()
 			_calm_ticks = WALK_LIMIT
 		return
-	if _flat(_goal - global_position).length() < 0.9 or _calm_ticks <= 0 or is_on_wall():
-		_rest()
+	var goes_to_meal: bool = _eats and _has_carcass()
+	if goes_to_meal and _is_at_meal():
+		_goal = Vector3.INF
+		_calm_ticks = randi_range(REST_TICKS.x, REST_TICKS.y)
 		return
-	_go(_goal, _beast.speed, delta)
+	if _calm_ticks <= 0 or (not goes_to_meal and (is_on_wall() or _flat(_goal - global_position).length() < 0.9)):
+		_rest()
+		if goes_to_meal:
+			# Somebody is in the way: it waits hungry.
+			_eats = false
+			_goal = Vector3.INF
+			_calm_ticks = REST_TICKS.x
+		return
+	_go(carcass.around(global_position, _goal) if _has_carcass() else _goal, _beast.speed, delta)
+
+
+## A place to walk to. Around a meal, on its own side of it.
+func _somewhere() -> Vector3:
+	if _has_carcass():
+		var back: Vector3 = -carcass.way_from(seat_at_meal).rotated(Vector3.UP, randf_range(-0.9, 0.9))
+		return carcass.seat(seat_at_meal) + back * randf_range(3.0, maxf(_beast.roam_radius, 3.0))
+	return home + Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, randf() * TAU) * _beast.roam_radius * sqrt(randf())
+
+
+## At the meal they stand shoulder to shoulder.
+func _separation() -> Vector3:
+	if mood == Mood.CALM and _eats and _has_carcass():
+		return Vector3.ZERO
+	return super()
 
 
 ## Away from the hero, each one a little to its own side, and around what stands in the way.
@@ -212,7 +268,7 @@ func _move_legs() -> void:
 		return
 	var speed: float = _flat(velocity).length()
 	if speed < STANDS:
-		var eats: bool = _eats and mood == Mood.CALM
+		var eats: bool = _eats and mood == Mood.CALM and _goal == Vector3.INF
 		# It begins with the head going down or already there.
 		visual.roam(&"graze" if eats else &"idle", _tempo, 0.35, randf() * (0.55 if eats else 1.0))
 		_eat(eats)

@@ -36,7 +36,7 @@ const GRASS_DRY: Color = Color(0.60, 0.46, 0.17)
 const GRASS_GREEN: Color = Color(0.36, 0.38, 0.13)
 const SOIL: Color = Color(0.15, 0.10, 0.065)
 const SOIL_DRY: Color = Color(0.27, 0.19, 0.12)
-const MEAT: Color = Color(0.24, 0.045, 0.035)
+const MEAT: Color = Color(0.12, 0.022, 0.018)
 const BONE: Color = Color(0.52, 0.46, 0.36)
 
 static var _blade_mesh: QuadMesh
@@ -416,11 +416,8 @@ func feed(meal: AnimalData.Meal, where: Vector3, ahead: Vector3, strength: float
 				cloud.initial_velocity_max = 0.9
 				_once(cloud, where)
 		AnimalData.Meal.MEAT:
-			_once(_crumbs(count.call(9.0), MEAT, Color(0.36, 0.08, 0.06), 0.016 * size, 1.7 * strength, ahead), where)
+			_once(_crumbs(count.call(9.0), MEAT, Color(0.19, 0.04, 0.03), 0.010 * size, 1.7 * strength, ahead), where)
 			_once(_crumbs(count.call(2.0), BONE, BONE, 0.011 * size, 1.9 * strength, ahead), where)
-			# It chews with the head up, where there is no grass.
-			if strength >= 1.0:
-				_once(_blades(count.call(4.0), 1.0, size), where)
 
 
 ## Blades of grass that turn in the air and come down slowly.

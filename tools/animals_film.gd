@@ -111,12 +111,23 @@ func _dine(index: int) -> void:
 	await _wait(10)
 	_herds._raise(index)
 	var star: Animal = _herds.herds[index][0]
+	var meal: Carcass = _herds.carcasses[index]
+	if meal != null:
+		# the same side for every film
+		meal.lay(_world, home, 0.5)
+		for i: int in _herds.herds[index].size():
+			var one: Animal = _herds.herds[index][i]
+			one.global_position = meal.seat(i) + Vector3.UP * 0.1
+			one.dine(meal, i)
 	for one: Animal in _herds.herds[index]:
 		one._eats = true
 		one._calm_ticks = 100000
-	star.visual.rotation.y = 0.0
+	if meal == null:
+		star.visual.rotation.y = 0.0
 	_eye.fov = 40.0
 	_eye.look_at_from_position(star.global_position + Vector3(2.7, 1.15, -1.7), star.global_position + Vector3(0.0, 0.55, -0.55))
+	if meal != null:
+		_eye.look_at_from_position(meal.to_global(Vector3(1.9, 1.9, 2.7)), meal.to_global(Vector3(-0.15, 0.35, -0.05)))
 	if _is_far:
 		_eye.fov = _main.camera.fov
 		_eye.look_at_from_position(_world.ground_point(home.x + 9.0, home.y + 17.0) + Vector3.UP * 2.6, star.global_position + Vector3.UP * 0.6)

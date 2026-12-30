@@ -37,4 +37,6 @@ Equipamento continua caindo só de chefe.
 - Partículas: `Vfx.feed`. Crescem com a distância, porque lobo e cervo só comem a uns 20 m da câmera.
 - Filmar: `animals_film ... meal` (de perto) ou `meal far` (distância do jogo).
 - Lugar novo de bando: longe da água (há teste) e a mais de 72 m dos grupos de inimigos.
-- O lobo ainda come sem uma presa visível no chão.
+- Os lobos comem uma carcaça: o nosso cervo caído, com ferida e costelas de `art/carcass.py` (sem créditos). Refazer: `art/animals.py -- stag`, depois `art/carcass.py`, no Blender.
+- `scenes/enemies/carcass.gd` guarda o lugar de cada lobo (`SEATS`, até quatro), o desvio em volta do corpo e o capim deitado (`laid_place` em `field_grass.gdshader`, só a carcaça mais perto).
+- A carcaça chega com o bando e some com ele. Se o bando for morto, ela fica e serve ao próximo.

@@ -440,6 +440,7 @@ def make(name):
     rig.animation_data.action = None
     for b in rig.pose.bones:
         b.matrix_basis = Matrix.Identity(4)
+    os.makedirs(os.path.join(HERE, "..", "build"), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "..", "build", name + ".blend"))
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_animation_mode="ACTIONS",
                               export_force_sampling=True, export_optimize_animation_size=False, export_image_format="AUTO", export_yup=True)

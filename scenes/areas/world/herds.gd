@@ -28,6 +28,8 @@ const MOST: int = 8
 
 var herds: Array[Array] = []
 var waits: Array[float] = []
+## What the wolves of each place eat, null at the others.
+var carcasses: Array[Carcass] = []
 
 var _world: OpenWorld
 var _player: Player
@@ -41,6 +43,7 @@ func begin(world: OpenWorld, player: Player, arena: Arena) -> void:
 	for place: Array in PLACES:
 		herds.append([])
 		waits.append(0.0)
+		carcasses.append(null)
 
 
 func _physics_process(delta: float) -> void:
@@ -49,6 +52,12 @@ func _physics_process(delta: float) -> void:
 	var here: Vector3 = _world.to_local(_player.global_position)
 	for i: int in PLACES.size():
 		_watch(i, Vector2(here.x, here.z).distance_to(PLACES[i][0]), delta)
+	var nearest: Carcass = null
+	for meal: Carcass in carcasses:
+		if meal != null and (nearest == null or meal.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position)):
+			nearest = meal
+	if nearest != null:
+		nearest.press_grass()
 
 
 func alive() -> int:
@@ -66,9 +75,12 @@ func gather() -> void:
 
 func _watch(index: int, distance: float, delta: float) -> void:
 	if herds[index].is_empty():
+		if distance > GOES:
+			_take_carcass(index)
 		waits[index] = maxf(waits[index] - delta, 0.0)
 		var is_near: bool = distance < COMES and (waits[index] == 0.0)
-		if is_near and distance > UNSEEN and alive() + PLACES[index][1].size() <= MOST:
+		var size: int = PLACES[index][1].size()
+		if is_near and distance > UNSEEN and alive() + size <= MOST and _arena.alive_enemies() + size <= Arena.MAX_ACTIVE:
 			_raise(index)
 	elif not herds[index].any(_lives):
 		herds[index] = []
@@ -84,18 +96,42 @@ static func _lives(one: Variant) -> bool:
 func _raise(index: int) -> void:
 	var scenes: Array = PLACES[index][1]
 	var herd: Array[Animal] = []
+	var meal: Carcass = _lay_carcass(index) if scenes[0] == WOLF else null
 	for i: int in scenes.size():
 		var at: Vector2 = PLACES[index][0] + Vector2(ROOM, 0.0).rotated(TAU * i / scenes.size() + randf())
+		if meal != null:
+			var seat: Vector3 = _world.to_local(meal.seat(i))
+			at = Vector2(seat.x, seat.z)
 		var animal: Animal = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, scenes[i]) as Animal
 		if animal != null:
 			animal.seat = TAU * i / scenes.size()
+			if meal != null:
+				animal.dine(meal, i)
 			herd.append(animal)
 	for animal: Animal in herd:
 		animal.herd = herd
 	herds[index] = herd
 
 
+## The one that is still there from the last pack serves the next.
+func _lay_carcass(index: int) -> Carcass:
+	if carcasses[index] != null:
+		return carcasses[index]
+	var meal: Carcass = Carcass.new()
+	add_child(meal)
+	meal.lay(_world, PLACES[index][0], randf() * TAU)
+	carcasses[index] = meal
+	return meal
+
+
+func _take_carcass(index: int) -> void:
+	if carcasses[index] != null:
+		carcasses[index].queue_free()
+		carcasses[index] = null
+
+
 func _send_away(index: int) -> void:
+	_take_carcass(index)
 	for one: Variant in herds[index]:
 		if is_instance_valid(one) and (one as Animal).is_alive():
 			(one as Animal).remove_from_group(&"enemies")
