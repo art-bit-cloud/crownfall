@@ -17,6 +17,9 @@ var _before: Dictionary[String, int] = {}
 var _nodes: int = 0
 var _slow: Array[String] = []
 var _lost: float = 0.0
+## What entered the game in this picture and in the one before.
+var _new: PackedStringArray = []
+var _new_before: PackedStringArray = []
 
 
 static func is_wanted() -> bool:
@@ -26,6 +29,8 @@ static func is_wanted() -> bool:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = -1000
+	get_tree().node_added.connect(func(node: Node) -> void: _new.append(node.name if node.get_script() == null else (node.get_script() as Script).resource_path.get_file()))
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	print("HITCH_LOG %s, %s, %d threads" % [OS.get_processor_name(), RenderingServer.get_video_adapter_name(), OS.get_processor_count()])
 
 
@@ -44,8 +49,14 @@ func _process(_delta: float) -> void:
 			for kind: String in made:
 				if made[kind] != _before[kind]:
 					text += ", %s %+d" % [kind, made[kind] - _before[kind]]
+			var view: RID = get_viewport().get_viewport_rid()
+			text += ", drawing %.0f + card %.0f ms" % [RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(view)]
+			if main != null and main.is_playing or not _new.is_empty() or not _new_before.is_empty():
+				text += ", new: " + " ".join((_new_before + _new).slice(0, 12))
 			_slow.append(text)
 			print(text)
+	_new_before = _new
+	_new = []
 	_nodes = nodes
 	_before = made
 	_last = now
@@ -55,7 +66,7 @@ func _where() -> String:
 	if main == null or main.player == null:
 		return ""
 	var at: Vector3 = main.player.global_position
-	return "(%d, %d)%s" % [at.x, at.z, "" if main.is_playing else " menu"]
+	return "(%d, %d) %s, %d enemies%s" % [at.x, at.z, Player.State.find_key(main.player.state), get_tree().get_nodes_in_group(&"enemies").size(), "" if main.is_playing else ", menu"]
 
 
 func _exit_tree() -> void:

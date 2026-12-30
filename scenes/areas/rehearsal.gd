@@ -14,6 +14,7 @@ const HASTE: float = 3.0
 ## Ticks of the game that a move and the last rites may take.
 const MOVE_LIMIT: int = 200
 const REST_LIMIT: int = 240
+const BUFFS: Array[BuffData] = [preload("res://data/buffs/guard.tres"), preload("res://data/buffs/might.tres"), preload("res://data/buffs/haste.tres"), preload("res://data/buffs/mend.tres")]
 const FILE: String = "user://prepared.cfg"
 
 ## Each place has its own light, and the open field its own smoothing, so what was prepared for one is not ready for the other.
@@ -68,6 +69,9 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	# No pack wakes up while nobody can see.
 	var spawns: bool = arena.spawns_waves
 	arena.spawns_waves = false
+	var props: Node3D = Node3D.new()
+	arena.effects.add_child(props)
+	props.global_position = where
 	for scene: PackedScene in troop:
 		var enemy: Enemy = scene.instantiate()
 		enemy.setup(arena.player, arena.director, arena.effects, 1.0, 0.0)
@@ -84,17 +88,17 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		enemy.breach.opened.emit(true)
 		await _draw(tree)
 		enemy.breach.closed.emit(false, null)
+		if scene == troop[0]:
+			_show_warnings(arena.effects, enemy, props)
 		enemy.visual.flash(Color.WHITE)
 		await _draw(tree)
 		DeathDissolve.new(enemy.visual).at(0.4)
 		await _draw(tree)
 		enemy.queue_free()
-	var props: Node3D = Node3D.new()
-	arena.effects.add_child(props)
-	props.global_position = where
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	arena.player.visual.flash(Color.WHITE)
+	await _show_buffs(arena.player, tree)
 	for i: int in 12:
 		await _draw(tree)
 	props.queue_free()
@@ -173,6 +177,36 @@ static func _know(key: StringName) -> void:
 	saved.save(FILE)
 
 
+## The ones that come from a breach. They leave with the curtain.
+static func _show_buffs(player: Player, tree: SceneTree) -> void:
+	for buff: BuffData in BUFFS:
+		player.status.take(buff, player.status)
+	# the plates and the threads come little by little
+	for i: int in 30:
+		await tree.process_frame
+	player.status.absorbed.emit(1, 0.5)
+	await _draw(tree)
+	player.status.ended.emit(BUFFS[0], true)
+	await _draw(tree)
+	player.status.clear()
+
+
+## What an enemy shows before a blow, and the mark over whoever is locked.
+static func _show_warnings(effects: Effects, enemy: Enemy, props: Node3D) -> void:
+	const TICKS: int = 30
+	effects.ground_warning(enemy, 2.0, 120.0, TICKS)
+	effects.lane_warning(enemy, 3.0, 1.0, TICKS)
+	effects.spot_warning(enemy.global_position, 1.5, TICKS).reparent(props)
+	effects.hand_coal(enemy.visual, TICKS)
+	props.add_child(Effects.coal(0.2))
+	props.add_child(EnemyBar.new())
+	var marker: MeshInstance3D = enemy.player.get_node(^"LockMarker").duplicate()
+	marker.top_level = false
+	marker.position = Vector3.UP
+	marker.show()
+	props.add_child(marker)
+
+
 static func _show_effects(arena: Arena, where: Vector3) -> void:
 	var effects: Effects = arena.effects
 	var hero: HeroClass = arena.player.hero
@@ -195,6 +229,15 @@ static func _show_effects(arena: Arena, where: Vector3) -> void:
 	effects.coin_burst(chest, Color.GOLD, 6)
 	effects.hit_burst(chest, way, true)
 	effects.hit_burst(chest, way, false, true)
+	effects.hit_burst(chest, way, true, true)
+	effects.hit_burst(chest, way, false)
+	effects.back_blow(chest, hero.trail_color, true)
+	effects.fell(where, way, 1.5, hero.trail_color)
+	effects.haunt(arena.player, way, 0.2, hero.trail_color)
+	effects.shade(arena.player.visual, hero.trail_color, 0.3)
+	effects.body_fall(where, 7.0, 1.0)
+	effects.lamp(chest, hero.trail_color, 1.0, 3.0, 0.2)
+	effects.glow(hero.id, chest, 1.0, 0.2)
 	effects.damage_number(chest, 1234567890, true)
 	effects.damage_number(chest, 1234567890, false)
 	effects.heal_number(chest, 1234567890)

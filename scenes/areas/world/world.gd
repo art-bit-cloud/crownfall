@@ -15,6 +15,8 @@ const GOES: float = 215.0
 const EDGE: float = 6.0
 ## A piece has hundreds of parts. So many of them enter in each picture: all at once, the picture stops.
 const PARTS: int = 8
+## And no more than this long: a busy computer takes fewer in each picture.
+const ENTER_USEC: int = 1500
 const START: Vector2 = Vector2(4.0, 497.0)
 ## Where the air of the wood begins, and where it is whole.
 const DEEP_FROM: float = 545.0
@@ -165,7 +167,10 @@ static func _order(part: Node) -> int:
 func _enter_parts(count: int, slowly: bool = true) -> void:
 	if _parts.is_empty():
 		return
+	var from: int = Time.get_ticks_usec()
 	for i: int in count:
+		if slowly and Time.get_ticks_usec() - from > ENTER_USEC:
+			return
 		var part: Node = _parts.pop_back()
 		pieces[_entering].add_child(part)
 		if _parts.is_empty():
