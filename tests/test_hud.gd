@@ -10,6 +10,36 @@ func test_every_class_has_its_portrait_and_its_drawings() -> void:
 	await tree.process_frame
 
 
+func test_the_room_of_the_bosses_has_the_same_hud() -> void:
+	Session.reset()
+	var lab: BossLab = (load("res://scenes/lab/boss_lab.tscn") as PackedScene).instantiate()
+	tree.root.add_child(lab)
+	await wait_ticks(10)
+	for who: StringName in BossLab.NAMES:
+		lab.call_boss(who)
+		await wait_ticks(3)
+		check(lab.hud._boss_bar.visible and lab.hud._boss_name.text == BossLab.NAMES[who], "%s has the bar and the name" % who)
+		lab.bring_to(0.5)
+		check(lab.hud._boss_bar.part < 0.51, "%s: the bar follows the health" % who)
+	lab.change_class()
+	await wait_ticks(3)
+	check(lab.hud._console.portrait == HudArt.portrait(Session.hero), "the portrait follows the class")
+	lab.player.health.damage(floori(lab.player.health.max_health * 0.5))
+	check(lab.hud._health_bar.part < 0.51, "the health of the hero is shown")
+	var key: InputEventKey = InputEventKey.new()
+	key.pressed = true
+	key.physical_keycode = KEY_R
+	var before: GrandBoss = lab.boss
+	lab._unhandled_key_input(key)
+	check(lab.boss == before, "R is the last ability while the fight goes on")
+	key.physical_keycode = KEY_F4
+	lab._unhandled_key_input(key)
+	check(lab.boss != before, "F4 begins again")
+	lab.free()
+	Session.reset()
+	await tree.process_frame
+
+
 func test_the_portrait_changes_with_the_class() -> void:
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
