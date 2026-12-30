@@ -3,6 +3,7 @@ extends Node
 
 signal stats_changed
 signal xp_changed
+signal xp_gained(amount: int)
 signal gold_changed
 signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
@@ -330,6 +331,7 @@ func add_xp(amount: int) -> void:
 		else:
 			add_gold(BONUS_GOLD)
 	xp_changed.emit()
+	xp_gained.emit(amount)
 
 
 func add_gold(amount: int) -> void:
