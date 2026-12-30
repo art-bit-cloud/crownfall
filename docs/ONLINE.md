@@ -7,7 +7,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 | Etapa | O que é | Situação |
 |---|---|---|
 | 1 | Entrar com nick, ver e ouvir os outros andando, esquivando e sacando a arma no lobby | Pronta no mesmo PC; falta o dono experimentar |
-| 2 | O mesmo pela VPS | Pacote e instalador prontos, testados só no Windows. **Pedir o ok do dono antes de instalar** |
+| 2 | O mesmo pela VPS | **No ar desde 30/12/2026**, com o ok do dono: dois jogadores automáticos se viram pela internet, a partir do PC dele. Falta testar com um amigo, em outra casa: ele precisa do `.exe` desta branch |
 | 3 | Launcher: confere a versão, baixa a nova e abre o jogo | Falta escolher de onde baixar (GitHub ou VPS) |
 | 4 | Caçada em grupo: golpes, habilidades, inimigos, chefes e dano decididos no servidor; loot e XP de cada um | Aproveitar as regras de `teste-dupla` (alvo, levantar o outro, derrota só com todos caídos) |
 
@@ -40,4 +40,6 @@ Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repos
 - Ver o que ele diz: `journalctl -u crownfall -n 50`. Parar: `systemctl stop crownfall`. Tirar tudo: `bash install.sh remove`.
 - Voltar à versão anterior: copie `/opt/crownfall/anterior.pck` por cima de `crownfall_servidor.pck` e rode `systemctl restart crownfall`.
 - O serviço roda em usuário próprio, sem acesso ao resto da VPS, com limite de 1 GB e de um núcleo. Medido no Windows, sem ninguém na partida: 157 MB e uns 5% de um núcleo.
+- Medido na VPS com dois jogadores no lobby: 130 MB e uns 2% de um núcleo; atraso de 7 ms do PC do dono.
+- **A VPS tem outros serviços importantes do dono, em uso.** Não atualize pacotes, não reinicie a máquina e não toque em nada fora de `/opt/crownfall`. O instalador só chama o `apt` se faltar algo.
 - Mudou `Net.VERSION`? Atualize a VPS e o jogo dos amigos juntos.

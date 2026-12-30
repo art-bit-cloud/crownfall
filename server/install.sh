@@ -37,8 +37,15 @@ fi
 
 mkdir -p "$HOME_DIR"
 if ! [ -x "$HOME_DIR/$GODOT" ]; then
-	apt-get update -q
-	DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends ca-certificates curl unzip libfontconfig1
+	# Only what is missing: with other services on the machine, apt might restart them.
+	missing=()
+	for package in ca-certificates curl unzip libfontconfig1; do
+		dpkg -s "$package" 2>/dev/null | grep -q '^Status: install ok installed' || missing+=("$package")
+	done
+	if [ ${#missing[@]} -gt 0 ]; then
+		apt-get update -q
+		DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -yq --no-install-recommends "${missing[@]}"
+	fi
 	work=$(mktemp -d)
 	trap 'rm -rf "$work"' EXIT
 	curl -L --fail --retry 4 -o "$work/godot.zip" "$URL"
@@ -68,6 +75,8 @@ Restart=on-failure
 RestartSec=3
 MemoryMax=1G
 CPUQuota=100%
+# The other services of the machine come first.
+CPUWeight=50
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
