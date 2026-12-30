@@ -22,7 +22,7 @@ O que não foi decidido está em "Em aberto". Não invente: pergunte.
 | 2 | Introdução de Midland | Cena curta que apresenta o reino. Pode pular | Feita na `caca-aos-reis` (15 s) |
 | 3 | Campo aberto | Tutorial: o caminho até o castelo ensina os controles | Feito na `caca-aos-reis` |
 | 4 | Capataz no portão | Luta com o Capataz das Correntes, que guarda a entrada | Feita na `caca-aos-reis` |
-| 5 | Entrada no castelo | O portão se abre e o herói entra | Hoje o portão leva direto ao trono. Ver "Em aberto" |
+| 5 | Entrada no castelo | O portão se abre e o herói entra. Pode ter um trecho curto, só de passagem, que parece grande, com inimigos fracos | Hoje o portão leva direto ao trono. O trecho é opcional e falta fazer |
 | 6 | Sala do trono | O Rei espera sentado e se levanta quando o herói chega | Feita na `caca-aos-reis`, no pátio em ruínas |
 | 7 | Primeiro dos sete Reis | Luta de chefe. O Rei ainda não tem nome | Feita com o corpo provisório do Rei Migalha, sem nome e sem falas |
 | 8 | Derrota do Rei | O primeiro Rei cai | Feita na `caca-aos-reis` |
@@ -56,7 +56,6 @@ Os momentos 1 a 13 acontecem uma vez por partida. Do 14 em diante o jogador repe
 ## Em aberto
 
 **Muda o que se constrói primeiro**
-- Entrada no castelo: antes desta ordem, o dono tinha decidido não fazer trecho novo entre o portão e o trono. Falta ele dizer se a entrada agora é um lugar para atravessar ou só a passagem pelo portão.
 - Como se entra nas dungeons: por nível, em ordem ou livre.
 
 **Pode esperar**
