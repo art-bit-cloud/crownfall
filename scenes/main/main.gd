@@ -228,6 +228,10 @@ func start_world() -> void:
 	_enter_world(false)
 	is_playing = true
 	hud.show()
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	await _rehearse()
+	await _open_curtain()
 
 
 ## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
@@ -383,6 +387,7 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
+	await _rehearse()
 	if in_field and not Session.campaign.has_seen(&"intro"):
 		await journey.show_land(camera_rig, _bars)
 	if is_in_square:
@@ -413,6 +418,7 @@ func _on_arrived() -> void:
 	Session.campaign.go_to(&"hall")
 	_enter_hall()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -444,6 +450,7 @@ func _on_hall_passed() -> void:
 	Session.campaign.go_to(&"throne")
 	_enter_throne()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -608,6 +615,7 @@ func _go_hunting() -> void:
 	_leave_square()
 	_enter_world(true)
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -659,7 +667,7 @@ func _go_to_ring() -> void:
 	_put_hero(player.global_position, arena.first_view(), true)
 	hud.set_calm(false)
 	player.has_controls = false
-	await Rehearsal.play(arena)
+	await Rehearsal.play(arena, &"ring", Rehearsal.HUNT)
 	player.has_controls = true
 	await _open_curtain()
 	_is_moving = false
@@ -675,6 +683,33 @@ func _on_hunt_ended(_won: bool) -> void:
 	_enter_square()
 	await _open_curtain()
 	_is_moving = false
+
+
+## Behind the curtain: the graphics card gets ready for who and what this place will show.
+func _rehearse() -> void:
+	if is_in_square:
+		return
+	var had_controls: bool = player.has_controls
+	player.has_controls = false
+	if expedition != null:
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS, 2))
+	elif journey != null:
+		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]))
+	elif hall != null:
+		await Rehearsal.play(arena, &"hall", _troop(HallWalk.PACKS, 2))
+	elif throne != null:
+		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene])
+	player.has_controls = had_controls
+
+
+## Each kind once.
+static func _troop(packs: Array, place: int) -> Array[PackedScene]:
+	var kinds: Array[PackedScene] = []
+	for pack: Array in packs:
+		for scene: PackedScene in pack[place]:
+			if scene not in kinds:
+				kinds.append(scene)
+	return kinds
 
 
 func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:

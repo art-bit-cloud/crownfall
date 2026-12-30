@@ -61,6 +61,8 @@ var _respawn_ticks: int = 0
 var _is_fighting: bool = false
 ## Who is still to come in this wave: [place, scene, seat]. One in each tick, so that the picture never stops.
 var _to_come: Array[Array] = []
+## Of the packs outside of the hunt, also one in each tick: [who has them, place, scene, seat, health, harm].
+var _rising: Array[Array] = []
 var _start: Vector3
 var _end_ticks: int = 0
 ## The hero is in another place: this one is hidden and stands still.
@@ -138,6 +140,8 @@ func set_camera(camera: Camera3D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not _rising.is_empty():
+		_raise_next()
 	if _is_away:
 		return
 	if _respawn_ticks > 0:
@@ -233,6 +237,30 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 	enemy.spoke.connect(enemy_spoke.emit)
 	_enemies.add_child(enemy)
 	return enemy
+
+
+## A pack outside of the hunt: the first one rises now and the others right after. Each one goes into the list when it rises.
+func raise_pack(into: Array, scenes: Array, places: PackedVector3Array, health: float = 1.0, harm: float = 1.0) -> void:
+	for i: int in scenes.size():
+		_rising.append([into, places[i], scenes[i], TAU * i / scenes.size(), health, harm])
+	_raise_next()
+
+
+## Who of this pack did not rise yet stays where he is.
+func forget_pack(into: Array) -> void:
+	_rising.assign(_rising.filter(func(next: Array) -> bool: return not is_same(next[0], into)))
+
+
+func is_rising(into: Array) -> bool:
+	return _rising.any(func(next: Array) -> bool: return is_same(next[0], into))
+
+
+func _raise_next() -> void:
+	var next: Array = _rising.pop_front()
+	var enemy: Enemy = spawn_enemy(next[1], next[2], next[4], next[5])
+	if enemy != null:
+		enemy.seat = next[3]
+		(next[0] as Array).append(enemy)
 
 
 func drop(kind: Pickup.Kind, where: Vector3, amount: int = 0, item: ItemInstance = null) -> void:
@@ -381,6 +409,7 @@ func _restart_wave() -> void:
 
 func clear_enemies() -> void:
 	_to_come.clear()
+	_rising.clear()
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()
