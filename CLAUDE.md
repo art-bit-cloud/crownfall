@@ -95,7 +95,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Única exceção, aprovada em 30/12: no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa).
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
