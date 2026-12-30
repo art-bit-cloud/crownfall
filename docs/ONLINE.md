@@ -31,7 +31,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 
 Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repositório é público.** Instalar, atualizar ou remover exige o ok do dono.
 
-1. `powershell -ExecutionPolicy Bypass -File tools/build_server.ps1` cria `build/servidor` com `crownfall_servidor.pck` (uns 38 MB, sem imagens nem sons) e `install.sh`. Leva uns 6 minutos e não precisa de modelos de exportação: na VPS, quem abre o pacote é o Godot oficial para Linux.
+1. `powershell -ExecutionPolicy Bypass -File tools/build_server.ps1` cria `build/servidor` com `crownfall_servidor.pck` (uns 38 MB, sem imagens nem sons) e `install.sh`. Leva de 2 a 6 minutos e não precisa de modelos de exportação: na VPS, quem abre o pacote é o Godot oficial para Linux.
 2. Copie: `scp -r build/servidor root@ENDERECO:/root/crownfall`
 3. Instale ou atualize: `ssh root@ENDERECO "bash /root/crownfall/install.sh"`. Ele baixa o Godot oficial, confere a assinatura, cria o serviço `crownfall` (volta sozinho se cair ou se a VPS reiniciar) e guarda o pacote anterior.
 4. Se a hospedagem tiver firewall no painel, libere 24565 **UDP** lá.
