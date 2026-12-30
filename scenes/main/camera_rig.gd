@@ -27,8 +27,6 @@ const LIFT_AHEAD: float = 0.4
 ## Room that a new view looks for, before it accepts the direction that was asked.
 const OPEN_ROOM: float = 5.0
 const LOCK_TURN: float = 7.0
-## With the aim locked, a view steeper than this rises until the target fits in the picture.
-const LOCK_PITCH: float = deg_to_rad(-23.0)
 
 @export var distance: float = 7.0
 @export_range(-60.0, -15.0) var start_pitch: float = -35.0
@@ -36,6 +34,10 @@ const LOCK_PITCH: float = deg_to_rad(-23.0)
 @export var stick_speed: float = 3.0
 ## Above zero, the camera feels this far around it and comes near before a pillar covers the hero. Zero: only when it touches.
 @export var soft_radius: float = 0.0
+## With the aim locked, a view steeper than this rises until the target fits in the picture.
+@export_range(-60.0, -5.0) var lock_pitch: float = -23.0
+## Degrees that the lens looks above the hero, for the places with a horizon. He goes down in the picture.
+@export_range(0.0, 12.0) var lens_up: float = 0.0
 
 var target: Player
 
@@ -139,13 +141,14 @@ func _turn_to_lock(delta: float) -> void:
 	var way: Vector3 = target.locked.get_global_transform_interpolated().origin - target.get_global_transform_interpolated().origin
 	var rate: float = LOCK_TURN * clampf((Vector2(way.x, way.z).length() - 0.5) / 3.0, 0.0, 1.0)
 	_yaw = lerp_angle(_yaw, ViewMath.facing_yaw(way), 1.0 - exp(-rate * delta))
-	if _pitch < LOCK_PITCH:
-		_pitch = lerpf(_pitch, LOCK_PITCH, 1.0 - exp(-4.0 * delta))
+	var highest: float = deg_to_rad(lock_pitch)
+	if _pitch < highest:
+		_pitch = lerpf(_pitch, highest, 1.0 - exp(-4.0 * delta))
 
 
 func _place() -> void:
 	rotation = Vector3(maxf(_pitch - _lift, minf(_pitch, STEEPEST)), _yaw, 0.0)
-	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD
+	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD + deg_to_rad(lens_up)
 	if target.is_inside_tree():
 		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT + target.camera_slip
 
