@@ -2,10 +2,15 @@
 
 Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
 
-Atualizado em 30/12/2026, 05h05.
+Atualizado em 30/12/2026, 06h55.
 
 ## Agora
 
+- **Tudo pausado pelo dono em 30/12, 06h50 (limite de uso no fim).** Nada rodando; tudo no GitHub. Só retomar quando ele mandar. Onde cada trabalho parou:
+  - `ferreiros`: o dono **já disse "pode juntar"**. O `main` já foi trazido para a branch. Falta: rodar todos os testes, tag `antes-de-ferreiros`, juntar ao `main` e enviar. As imagens dele em `art/refs/` ficam só no computador, fora do Git.
+  - `hud-sobrio`: aprovado, já com a barra Brasa. Todos os grupos de teste passaram, menos `test_square_sketches`, sem resultado confirmado. Falta: rodar esse, trazer o `main` de novo, tag e juntar.
+  - `caca-aos-reis`: `mundo-aberto` juntado em commit WIP, **sem testar**. Falta: importar duas vezes (`ui/text.pt_BR.translation` ficou na versão antiga), trazer do commit 5906be4 só `scripts/ways.gd`, o uso dele em `enemy.gd` e `tests/test_world.gd`, e testar. Depois, ainda não começados: pátio em ruínas, textos dos itens, portal para o mundo aberto sem o Rei Migalha, missões no minimapa. Último ponto testado: ba5762c.
+  - `batalhas`: Ciclope e magos amigos prontos. Falta: medir as forças novas (Ciclope contra 3 magos; 2 magos contra Minotauro e zumbis), rodar `test_square`, medir o desempenho, rever em imagem a fumaça e a pele do Ciclope e mostrar ao dono.
 - **Base:** `main` desta pasta e deste repositório. A pasta antiga `rpg-acao` parou em 8cb71b5: não use para trabalho novo.
 - **Próximo passo:** no `mundo-aberto`, fazer os inimigos acharem caminho e acertar as emendas do terreno (2 testes falhavam); depois conferir os pinheiros que tampam a câmera e o desempenho.
 - **Sendo feito agora:** animais para caçar, na branch `animais`, que saiu de `mundo-aberto`.
@@ -57,6 +62,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 As dez etapas mais recentes, a mais nova em cima.
 
+- **30/12, 06h55:** pausa geral a pedido do dono; tudo salvo e enviado, com três skills novas do projeto em `.claude/skills/`.
 - **30/12, 06h32:** barra de vida "Brasa" nos inimigos e golpes sem marca vermelha no chão, no `main`. Todos os testes passam; o `test_ink` falhou uma vez ao abrir uma imagem com quatro testes juntos e passou três vezes sozinho.
 - **30/12, 05h50:** luz da coleta (XP em fios dourados, rastro e luz por raridade, ouro, cura), aprovada e juntada ao `main`.
 - **30/12, 05h:** rotina de passagem, licença MIT do código, branches `vharog` e `teste-dupla` atualizadas.
