@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "armour.gdshaderinc"
+#include "rim.gdshaderinc"
 
 uniform vec3 edge_color : source_color = vec3(0.25, 0.95, 0.75);
 instance uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
@@ -44,5 +45,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.6;
 	RIM = down;
 	RIM_TINT = 0.9;
-	EMISSION = shine + edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
+	EMISSION = shine + rim(NORMAL, TANGENT, BINORMAL, VIEW, bend, -VERTEX.z, ALBEDO, METALLIC, ROUGHNESS, open) + edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
 }

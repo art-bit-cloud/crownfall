@@ -1,6 +1,6 @@
 extends Node
 ## The same pictures before and after a change of the finish: title, pause, numbers of damage, the characters from close and a roll.
-## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn] [noink] [movie]      Pictures in build/captures/polish_<tag>_*.png
+## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn] [noink] [movie] [rim]      Pictures in build/captures/polish_<tag>_*.png
 
 const AT: Vector3 = Vector3(-30.5, 2.6, 2.5)
 
@@ -36,6 +36,8 @@ func _ready() -> void:
 		RenderingServer.global_shader_parameter_set(&"ink_width", 0.0)
 	if words.has("movie"):
 		await _movie()
+	if words.has("rim"):
+		await _rim()
 	if words.has("fight"):
 		await _fight()
 	if words.has("close"):
@@ -74,6 +76,56 @@ func _movie() -> void:
 func _follow() -> void:
 	var at: Vector3 = _main.player.get_global_transform_interpolated().origin
 	_eye.look_at_from_position(at + Vector3(0.8, 1.7, 6.2), at + Vector3(0.0, 1.0, 0.0))
+
+
+## The same instant without and with the light on the edge: in each place with the camera of the game, and then each one from near.
+func _rim() -> void:
+	(_main.get_node("GUI") as CanvasLayer).hide()
+	for place: String in ["forest", "court", "throne"]:
+		var at: Vector3 = Bench.PLACES[place]
+		_main.player.global_position = at
+		_main.player.reset_physics_interpolation()
+		_main.player.set_armed(true)
+		var kinds: Array[String] = ["thief", "guardian", "zombie", "minotaur"]
+		var others: Array[Enemy] = []
+		for i: int in kinds.size():
+			var path: String = "res://scenes/enemies/%s.tscn" % kinds[i]
+			if not ResourceLoader.exists(path):
+				continue
+			var enemy: Enemy = (load(path) as PackedScene).instantiate()
+			enemy.setup(_main.player, _main.arena.director, _main.arena.effects, 1.0, 0.0)
+			enemy.position = at + Vector3(i * 2.4 - 3.6, 0.0, -2.6)
+			_main.arena.get_node("Enemies").add_child(enemy)
+			others.append(enemy)
+		await _wait(72)
+		await _pair("rim_" + place)
+		for enemy: Enemy in others:
+			enemy.queue_free()
+	_own_eye()
+	for i: int in Session.CLASSES.size():
+		_main.player.become(Session.CLASSES[i])
+		_place()
+		_main.player.set_armed(true)
+		await _wait(70)
+		var at: Vector3 = _main.player.global_position
+		_eye.look_at_from_position(at + Vector3(2.6, 1.8, 1.6), at + Vector3(0.0, 1.05, 0.0))
+		await _pair("rim_class%d" % i)
+
+
+func _pair(title: String) -> void:
+	var light: Vector3 = ProjectSettings.get_setting("shader_globals/rim_light")["value"]
+	_main.process_mode = Node.PROCESS_MODE_DISABLED
+	for is_on: bool in [false, true]:
+		RenderingServer.global_shader_parameter_set(&"rim_light", light if is_on else Vector3.ZERO)
+		for i: int in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot: Image = get_viewport().get_texture().get_image()
+		if get_viewport().get_camera_3d() != _eye:
+			# The middle of the screen, where the fight is.
+			shot = shot.get_region(Rect2i(shot.get_size() / 4, shot.get_size() / 2))
+		shot.save_jpg("res://build/captures/polish_%s_%s_%s.jpg" % [_tag, title, "on" if is_on else "off"], 0.93)
+	_main.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _fight() -> void:

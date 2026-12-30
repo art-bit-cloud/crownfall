@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "armour.gdshaderinc"
+#include "rim.gdshaderinc"
 
 void fragment() {
 	vec3 bend;
@@ -18,5 +19,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.6;
 	RIM = down;
 	RIM_TINT = 0.9;
-	EMISSION = shine;
+	EMISSION = shine + rim(NORMAL, TANGENT, BINORMAL, VIEW, bend, -VERTEX.z, ALBEDO, METALLIC, ROUGHNESS, open);
 }
