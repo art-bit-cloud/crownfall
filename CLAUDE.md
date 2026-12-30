@@ -4,6 +4,23 @@ RPG de ação 3D para PC (Windows), em Godot 4.8 com GDScript. Terceira pessoa, 
 
 Quem pede pode não saber programar nem usar Git. Fale português do Brasil, em frases curtas e sem termo técnico. Faça você a instalação, os comandos e o Git, e mostre o resultado em imagem ou vídeo do jogo rodando.
 
+## Passagem entre contas: faça sempre, sem ninguém pedir
+
+Este projeto é continuado por contas diferentes do Claude, que não enxergam a conversa nem a memória uma da outra. O recado passa por esta pasta e pelo GitHub. O limite de uso pode acabar no meio, então salve por etapa, não só no fim.
+
+**Ao começar:**
+1. Leia `PASSAGEM.md` e veja `git status`, `git branch -vv` e `git worktree list`.
+2. Se houver `origin`, rode `git fetch` e traga o que falta só por avanço direto (`git merge --ff-only`). Se houver mudança dos dois lados, não force: junte com cuidado.
+3. Se houver mudança sem commit que não é sua, outro Claude pode estar trabalhando. Não mexa nela: pergunte.
+4. Diga em poucas linhas onde o projeto parou.
+
+**A cada etapa pronta, e antes de um trabalho longo:**
+1. Faça commit na branch do trabalho, mesmo incompleto (comece a mensagem com `WIP`).
+2. Atualize o topo de `PASSAGEM.md`: o que mudou, o que falta, o próximo passo, a branch. No `main`, em commit próprio.
+3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
+
+Uma conta trabalha por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
+
 ## Primeira vez num computador novo
 
 1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
@@ -45,7 +62,9 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `campo-aberto` | Caminho até o castelo e cutscene da chegada, com o Capataz novo no portão | Ver o vídeo e aprovar |
 | `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
-| `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria | Aprovar; escolher lugar, prêmio, vida e dano. Base antiga |
+| `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
 
 Ordem sugerida, depois de cada aprovação: `campo-aberto`, `capataz-correntes` (a primeira já traz o Capataz novo, então confira o que sobra), `vharog`, `cutscene-abertura`. Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.

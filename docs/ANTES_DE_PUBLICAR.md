@@ -1,4 +1,4 @@
-# Antes de deixar o projeto público ou vender
+# Origem dos arquivos: o que conferir antes de reaproveitar ou vender
 
 Lista feita em 29/12/2026 a partir de `assets/LICENCAS.csv`. Não é parecer jurídico.
 
@@ -20,7 +20,5 @@ Lista feita em 29/12/2026 a partir de `assets/LICENCAS.csv`. Não é parecer jur
 
 ## Decisões do dono
 
-- **Licença do código:** ainda não escolhida. Público sem licença deixa ver, mas não dá permissão clara para usar.
-- **Email nos commits:** o histórico inteiro mostra o email de quem fez os commits. Público, qualquer pessoa vê.
+- **Público e código aberto:** decidido em 30/12/2026. O código usa a licença MIT; ela não cobre modelos, imagens, sons, fonte nem skills.
 - **Tamanho:** são cerca de 6 GB em Git LFS com todas as branches e 3 GB por download do `main`. O plano gratuito do GitHub inclui 10 GiB de armazenamento e 10 GiB de download por mês, contados na conta do dono. Com umas três cópias baixadas no mês, os downloads param até o mês seguinte, a menos que se pague. Fonte: https://docs.github.com/en/billing/concepts/product-billing/git-lfs
-- Tornar público não tem volta garantida: quem baixou continua com a cópia.
