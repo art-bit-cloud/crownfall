@@ -7,9 +7,20 @@ const PEACEFUL: Array[StringName] = [&"dodge", &"stance", &"walk"]
 
 ## In the square: no blows, no potion, no aim.
 var is_peaceful: bool = false
+## Where a click sends the hero, as the stick would (x right, y down). The keys win over it.
+var led: Vector2 = Vector2.ZERO
 
 
 func way() -> Vector2:
+	var by_hand: Vector2 = _by_hand()
+	return by_hand if not by_hand.is_zero_approx() else led
+
+
+func is_walking_by_hand() -> bool:
+	return not _by_hand().is_zero_approx()
+
+
+func _by_hand() -> Vector2:
 	return Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 
 
