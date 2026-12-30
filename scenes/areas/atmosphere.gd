@@ -9,11 +9,11 @@ const GLOW_SHADER: Shader = preload("res://scenes/areas/shaders/fire_glow.gdshad
 const MIST_SHADER: Shader = preload("res://scenes/areas/shaders/ground_mist.gdshader")
 ## Low mist: middle of the box, its size, the ground under it, its height and how thick it is.
 const LOW_MIST: Array[Dictionary] = [
-	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.245, "tint": Color(0.62, 0.74, 0.95)},
-	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.315, "tint": Color(0.62, 0.85, 0.80)},
-	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.473, "tint": Color(0.64, 0.74, 1.0)},
+	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.184, "tint": Color(0.66, 0.73, 0.84)},
+	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.173, "tint": Color(0.66, 0.74, 0.77)},
+	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.236, "tint": Color(0.66, 0.72, 0.82)},
 	{"at": Vector3(-8, 3.7, -46), "size": Vector3(32, 2.0, 32), "bottom": 3.0, "height": 0.9, "thick": 0.157, "tint": Color(0.75, 0.80, 0.92)},
-	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.157, "tint": Color(0.95, 0.72, 0.66)},
+	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.157, "tint": Color(0.84, 0.74, 0.74)},
 ]
 ## By quality, from low to ultra: cells of the volumetric fog, fires with shadow, share of what floats.
 ## Shafts of moonlight: where they touch the ground, how many and how strong. They show up only among the trees.
@@ -181,11 +181,26 @@ func _tune_fires() -> void:
 			light.omni_range *= 1.15
 			light.light_volumetric_fog_energy = 1.25
 			light.add_to_group(&"flicker")
+		light.light_energy *= _fire_share(light.global_position)
 		if light.omni_range > 9.0:
 			_fires.append(light)
 	for node: Node in get_tree().get_nodes_in_group(&"fires"):
 		if world.is_ancestor_of(node):
 			(node as Node3D).add_child(_sparks())
+
+
+## How much of its light a fire keeps, by the place where it stands. Outside of all of them, the nearest one counts.
+func _fire_share(where: Vector3) -> float:
+	var at: Vector2 = Vector2(where.x, where.z)
+	var share: float = 1.0
+	var nearest: float = INF
+	for place: Dictionary in Kingdom.PLACES:
+		var rect: Rect2 = place["rect"]
+		var away: float = at.distance_to(at.clamp(rect.position, rect.end))
+		if away < nearest:
+			nearest = away
+			share = place["fire"]
+	return share
 
 
 ## One soft halo for each fire, all in a single draw.

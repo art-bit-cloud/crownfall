@@ -57,6 +57,7 @@ func setup(player: Player, arena: Arena) -> void:
 	plate.content_margin_right = 26.0
 	_near.add_theme_stylebox_override(&"panel", plate)
 	add_child(_near)
+	_near.hide()
 	_buffs.position = Vector2(114.0, 118.0)
 	add_child(_buffs)
 	_buffs.follow(player.status)

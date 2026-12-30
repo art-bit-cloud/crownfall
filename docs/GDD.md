@@ -416,7 +416,7 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 - Quem cai volta para a entrada do lugar e enfrenta o mesmo bando.
 - O baú da gruta dá ouro uma vez por volta (30 x Perigo). A barricada fica para depois.
 - Inimigo que fica atrás da névoa ou longe demais volta para a luta; o herói também, se sair do mapa.
-- Cada lugar tem sua luz, névoa, som de fundo e som de passo.
+- Cada lugar tem sua luz, névoa, som de fundo e som de passo. A lua manda na pedra e o fogo só perto da chama: `MOODS` e `fire`, em `kingdom.gd`, dizem quanto de cada um o lugar tem.
 - A câmera só é empurrada por muros, portões, pilares e pelo relevo. As peças soltas se abrem em pontinhos quando ficam na frente dela.
 - Ordem para refazer: `art/map/make_ground.py`, `nature.py`, `pieces.py`, `place.py` (Blender) e `tools/build_map.gd`.
 - `tests/test_kingdom.gd` percorre três voltas sozinho e confere caminhos, portões e quedas.

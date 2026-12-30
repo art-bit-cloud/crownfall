@@ -4,16 +4,17 @@ extends Arena
 ## Trail, camp, forest (twice), climb, cemetery, bridge, court, back to the camp and then the throne.
 
 ## Rects on X and Z. The first that holds the player is his place.
+## "fire" is how much of the light of its flames each place keeps: where there are many, they no longer paint all the stone orange.
 const PLACES: Array[Dictionary] = [
-	{"name": &"PLACE_THRONE", "rect": Rect2(-62, -22, 41, 44), "mood": &"throne", "sound": &"amb_court", "step": &"footstep_stone"},
-	{"name": &"PLACE_COURT", "rect": Rect2(-24, -62, 32, 32), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone"},
-	{"name": &"PLACE_BRIDGE", "rect": Rect2(8, -52, 14, 16), "mood": &"bridge", "sound": &"amb_court", "step": &"footstep_stone"},
-	{"name": &"PLACE_CEMETERY", "rect": Rect2(22, -62, 36, 31.5), "mood": &"cemetery", "sound": &"amb_cemetery", "step": &"footstep_dirt"},
-	{"name": &"PLACE_CLIMB", "rect": Rect2(28, -30.5, 22, 17), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt"},
-	{"name": &"PLACE_FOREST", "rect": Rect2(24, -13.5, 40, 30), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt"},
-	{"name": &"PLACE_STAIRS", "rect": Rect2(-6, -30, 12, 16.5), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone"},
-	{"name": &"PLACE_CAMP", "rect": Rect2(-21, -13.5, 45, 27), "mood": &"camp", "sound": &"amb_forest", "step": &"footstep_dirt"},
-	{"name": &"PLACE_TRAIL", "rect": Rect2(-12, 13.5, 24, 40), "mood": &"trail", "sound": &"amb_forest", "step": &"footstep_dirt"},
+	{"name": &"PLACE_THRONE", "rect": Rect2(-62, -22, 41, 44), "mood": &"throne", "sound": &"amb_court", "step": &"footstep_stone", "fire": 0.85},
+	{"name": &"PLACE_COURT", "rect": Rect2(-24, -62, 32, 32), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone", "fire": 0.45},
+	{"name": &"PLACE_BRIDGE", "rect": Rect2(8, -52, 14, 16), "mood": &"bridge", "sound": &"amb_court", "step": &"footstep_stone", "fire": 0.55},
+	{"name": &"PLACE_CEMETERY", "rect": Rect2(22, -62, 36, 31.5), "mood": &"cemetery", "sound": &"amb_cemetery", "step": &"footstep_dirt", "fire": 0.9},
+	{"name": &"PLACE_CLIMB", "rect": Rect2(28, -30.5, 22, 17), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt", "fire": 0.7},
+	{"name": &"PLACE_FOREST", "rect": Rect2(24, -13.5, 40, 30), "mood": &"forest", "sound": &"amb_forest", "step": &"footstep_dirt", "fire": 0.8},
+	{"name": &"PLACE_STAIRS", "rect": Rect2(-6, -30, 12, 16.5), "mood": &"court", "sound": &"amb_court", "step": &"footstep_stone", "fire": 0.5},
+	{"name": &"PLACE_CAMP", "rect": Rect2(-21, -13.5, 45, 27), "mood": &"camp", "sound": &"amb_forest", "step": &"footstep_dirt", "fire": 0.7},
+	{"name": &"PLACE_TRAIL", "rect": Rect2(-12, 13.5, 24, 40), "mood": &"trail", "sound": &"amb_forest", "step": &"footstep_dirt", "fire": 0.95},
 ]
 ## Each wave of a lap: its place, where it wakes up, where its enemies come from and where the player returns after a fall.
 const STAGES: Array[Dictionary] = [
@@ -41,20 +42,20 @@ const CURTAINS: Array[Dictionary] = [
 ## fog: the far away; ambient and power: what reaches the shadows; mist: in the whole air; beams: moonlight that is seen in the mist;
 ## rim: light on the outline of the characters; dust, ash and embers: what floats, from 0 to 1; damp: wet stains on stone and earth.
 const MOODS: Dictionary[StringName, Dictionary] = {
-	&"trail": {"fog": Color(0.030, 0.040, 0.060), "ambient": Color(0.42, 0.49, 0.62), "power": 0.47, "mist": 0.033, "moon": 1.10, "moon_color": Color(0.74, 0.84, 1.0),
-			"beams": 0.69, "rim": 1.4, "dust": 0.7, "ash": 0.0, "embers": 0.0, "damp": 0.55},
-	&"camp": {"fog": Color(0.046, 0.042, 0.044), "ambient": Color(0.50, 0.49, 0.53), "power": 0.31, "mist": 0.021, "moon": 0.78, "moon_color": Color(0.80, 0.87, 1.0),
-			"beams": 0.50, "rim": 1.1, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.35},
-	&"forest": {"fog": Color(0.024, 0.044, 0.041), "ambient": Color(0.44, 0.52, 0.51), "power": 0.39, "mist": 0.033, "moon": 1.04, "moon_color": Color(0.78, 0.89, 0.97),
-			"beams": 0.53, "rim": 1.4, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.85},
-	&"cemetery": {"fog": Color(0.034, 0.041, 0.066), "ambient": Color(0.48, 0.50, 0.59), "power": 0.37, "mist": 0.024, "moon": 1.10, "moon_color": Color(0.77, 0.85, 1.0),
-			"beams": 0.63, "rim": 1.4, "dust": 0.2, "ash": 0.9, "embers": 0.0, "damp": 0.6},
-	&"bridge": {"fog": Color(0.036, 0.046, 0.068), "ambient": Color(0.44, 0.50, 0.63), "power": 0.32, "mist": 0.021, "moon": 1.39, "moon_color": Color(0.74, 0.84, 1.0),
-			"beams": 0.56, "rim": 1.2, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.6},
-	&"court": {"fog": Color(0.040, 0.043, 0.054), "ambient": Color(0.47, 0.50, 0.58), "power": 0.32, "mist": 0.020, "moon": 1.04, "moon_color": Color(0.77, 0.85, 1.0),
-			"beams": 0.56, "rim": 1.2, "dust": 0.4, "ash": 0.15, "embers": 0.15, "damp": 1.0},
-	&"throne": {"fog": Color(0.042, 0.026, 0.030), "ambient": Color(0.53, 0.43, 0.48), "power": 0.31, "mist": 0.021, "moon": 0.72, "moon_color": Color(0.80, 0.79, 0.97),
-			"beams": 0.50, "rim": 1.2, "dust": 0.1, "ash": 0.35, "embers": 1.0, "damp": 0.5},
+	&"trail": {"fog": Color(0.072, 0.090, 0.122), "ambient": Color(0.40, 0.46, 0.59), "power": 0.48, "mist": 0.020, "moon": 1.90, "moon_color": Color(0.72, 0.81, 0.96),
+			"beams": 1.0, "rim": 1.4, "dust": 0.8, "ash": 0.0, "embers": 0.0, "damp": 0.85},
+	&"camp": {"fog": Color(0.070, 0.074, 0.090), "ambient": Color(0.45, 0.47, 0.55), "power": 0.42, "mist": 0.014, "moon": 1.60, "moon_color": Color(0.77, 0.84, 0.97),
+			"beams": 0.8, "rim": 1.1, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.6},
+	&"forest": {"fog": Color(0.066, 0.086, 0.094), "ambient": Color(0.43, 0.49, 0.53), "power": 0.42, "mist": 0.016, "moon": 1.75, "moon_color": Color(0.77, 0.86, 0.95),
+			"beams": 0.8, "rim": 1.4, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.95},
+	&"cemetery": {"fog": Color(0.070, 0.080, 0.104), "ambient": Color(0.43, 0.47, 0.56), "power": 0.42, "mist": 0.015, "moon": 1.90, "moon_color": Color(0.76, 0.83, 0.94),
+			"beams": 0.8, "rim": 1.4, "dust": 0.2, "ash": 1.0, "embers": 0.0, "damp": 0.85},
+	&"bridge": {"fog": Color(0.066, 0.082, 0.114), "ambient": Color(0.41, 0.46, 0.60), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.74, 0.82, 0.95),
+			"beams": 0.8, "rim": 1.2, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.9},
+	&"court": {"fog": Color(0.072, 0.083, 0.110), "ambient": Color(0.417, 0.461, 0.58), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.748, 0.818, 0.944),
+			"beams": 0.9, "rim": 1.2, "dust": 0.4, "ash": 0.15, "embers": 0.4, "damp": 1.0},
+	&"throne": {"fog": Color(0.078, 0.058, 0.068), "ambient": Color(0.42, 0.41, 0.52), "power": 0.44, "mist": 0.012, "moon": 1.50, "moon_color": Color(0.74, 0.77, 0.93),
+			"beams": 1.1, "rim": 1.2, "dust": 0.1, "ash": 0.5, "embers": 1.0, "damp": 1.0},
 }
 const MIST: Material = preload("res://assets/map/materials/mist.tres")
 const DOOR_DEPTH: float = 6.4
