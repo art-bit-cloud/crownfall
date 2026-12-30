@@ -3,20 +3,23 @@
 # The project opens in the full screen and ignores --windowed, so the size comes from override.cfg, taken away at the end.
 # With PACK=1 the server is the one of tools/build_server.ps1; with ADDRESS=host:port it is one that is already open somewhere.
 # With HUNT=1 they go through the portal and use everything that their classes have; ONE and TWO say which classes (0 to 6).
+# With WATCH=1 the windows are bigger and side by side, for somebody to look at.
 # Usage: tools/net_try.sh [seconds]     Pictures: build/net     What each one saw: build/net/*.txt
 seconds=${1:-14}
 cd "$(dirname "$0")/.." || exit 1
 [ -e override.cfg ] && { echo "override.cfg already exists"; exit 1; }
 trap 'rm -f override.cfg' EXIT INT TERM
-cat > override.cfg <<'CFG'
+wide=640 high=360 left=1260
+[ -n "$WATCH" ] && wide=900 high=506 left=20
+cat > override.cfg <<CFG
 [display]
 
 window/size/mode=0
-window/size/window_width_override=640
-window/size/window_height_override=360
+window/size/window_width_override=$wide
+window/size/window_height_override=$high
 window/size/no_focus=true
 window/size/initial_position_type=0
-window/size/initial_position=Vector2i(1260, 50)
+window/size/initial_position=Vector2i($left, 50)
 CFG
 mkdir -p build/net && rm -f build/net/*.png build/net/*.txt
 home=$(cygpath -w "$TEMP")

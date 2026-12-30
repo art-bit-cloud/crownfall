@@ -53,7 +53,10 @@ func _run() -> void:
 		_main._begin_new(hero, BodyLook.new())
 	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
 	print("%s in the square" % _nick)
-	get_window().position.y += Net.seat * 420
+	if OS.get_environment("WATCH") != "":
+		get_window().position.x += Net.seat * 920
+	else:
+		get_window().position.y += Net.seat * 420
 	if OS.get_environment("HUNT") != "":
 		await _hunt(seconds)
 		return
@@ -87,7 +90,9 @@ func _hunt(seconds: float) -> void:
 	await _wait(2.0)
 	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
 	var step: int = Net.seat * 2
+	var home: Vector3 = _main.player.global_position
 	while Time.get_ticks_msec() < ends:
+		await _walk_to(home)
 		var action: StringName = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge"][step % 6]
 		# The other one stays in the picture.
 		for number: int in Net.guests:
@@ -108,6 +113,20 @@ func _hunt(seconds: float) -> void:
 	_main._quit()
 
 
+## The blows go forward: he comes back to where he began, or the two would part.
+func _walk_to(home: Vector3) -> void:
+	var gives_up: int = Time.get_ticks_msec() + 6000
+	var way: Vector3 = home - _main.player.global_position
+	if way.length() < 4.0:
+		return
+	while way.length() > 1.0 and Time.get_ticks_msec() < gives_up:
+		_main.camera_rig.look_to_open(Vector3(way.x, 0.0, way.z).normalized(), -16.0)
+		_hold([&"move_forward"])
+		await _wait(0.05)
+		way = home - _main.player.global_position
+	_hold([])
+
+
 func _hold(actions: Array) -> void:
 	for action: StringName in _held:
 		Input.action_release(action)
@@ -118,6 +137,8 @@ func _hold(actions: Array) -> void:
 
 func _take(what: String) -> void:
 	if DisplayServer.get_name() == "headless":
+		return
+	if OS.get_environment("WATCH") != "" and _shot >= 60:
 		return
 	_shot += 1
 	DirAccess.make_dir_recursive_absolute("res://build/net")
