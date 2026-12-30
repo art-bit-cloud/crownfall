@@ -579,15 +579,15 @@ Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio d
 - **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
 - **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
 
-**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+**A primeira chegada (decidida pelo dono em 30/12/2026; feita na branch `caca-aos-reis`, à espera de aprovação):**
 
-1. Atravessa o campo aberto até o castelo.
-2. O Capataz aparece no portão.
-3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
-4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
-5. Daí em diante a sala é o refúgio dele.
+1. **Midland:** 15 s no campo aberto, feitos no próprio jogo, antes de o jogador assumir. Pode pular.
+2. **Estrada e Capataz:** o campo ensina os controles e o Capataz guarda o portão.
+3. **O primeiro Rei:** no antigo Pátio da Coroa, sem portal e com o fundo fechado. Provisório: usa o corpo do Rei Migalha, sem nome e sem falas. Espera sentado, levanta quando o herói chega e luta como chefe. Quem cai volta à entrada do pátio e não revê a cena.
+4. **Calabouço:** com o Rei morto, a porta atrás do trono sobe e a escada desce até a luz roxa.
+5. **Céu Cativo:** o herói chega e a primeira das sete partes da coroa acende. Daí em diante o jogador só vê o lobby; o pátio não volta.
 
-Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
+Os outros seis Reis não têm nome, história nem ordem. Números do primeiro Rei: `HEALTH` e `HARM` em `scenes/areas/throne_fight.gd`, sobre a ficha do Rei da caçada.
 
 ## 11. Interface e acessibilidade
 

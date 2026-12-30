@@ -1,5 +1,7 @@
 # Plano: a Caça aos Reis
 
+> **Atualização de 30/12/2026:** o castelo do plano virou o antigo Pátio da Coroa (trono) com um calabouço embaixo, e não o Pátio Real nem a Escadaria da caçada. Save antigo deixou de ser prioridade. Onde este texto divergir, vale a seção 10 do GDD.
+
 Análise de 30/12/2026, feita lendo o código do `main` e das branches. **É proposta: nada foi implementado, e nada começa antes da aprovação do dono.** Não foi jogado nem medido nada para este plano.
 
 ## Decidido pelo dono

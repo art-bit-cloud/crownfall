@@ -116,7 +116,9 @@ func _bot(fight: ThroneFight) -> int:
 		for action: StringName in [&"attack", &"dodge", &"potion"] + Array(Player.SKILLS):
 			Input.action_release(action)
 		if hero.is_dead():
-			falls += 0 if was_dead else 1
+			if not was_dead:
+				falls += 1
+				print("KING_LEFT %d%% at the fall %d, tick %d" % [100 * fight.king.health.health / fight.king.health.max_health, falls, Engine.get_physics_frames()])
 			was_dead = true
 			continue
 		was_dead = false

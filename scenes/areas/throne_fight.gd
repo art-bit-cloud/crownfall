@@ -11,8 +11,8 @@ enum Part { WAIT, SCENE, FIGHT, FALLEN, OPEN }
 
 const KING: PackedScene = preload("res://scenes/enemies/first_king.tscn")
 ## Beside the king of the hunts: the hero has only just begun.
-const HEALTH: float = 0.34
-const HARM: float = 0.75
+const HEALTH: float = 0.30
+const HARM: float = 0.68
 const MINIONS: int = 3
 ## The line of the court, south of the throne, where the king notices who comes.
 const NOTICE: float = 11.0
