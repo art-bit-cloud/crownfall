@@ -1,6 +1,6 @@
 extends Node
 ## The same pictures before and after a change of the finish: title, pause, numbers of damage, the characters from close and a roll.
-## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll]      Pictures in build/captures/polish_<tag>_*.png
+## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn]      Pictures in build/captures/polish_<tag>_*.png
 
 const AT: Vector3 = Vector3(-30.5, 2.6, 2.5)
 
@@ -38,6 +38,8 @@ func _ready() -> void:
 		await _close()
 	if words.has("roll"):
 		await _roll()
+	if words.has("turn"):
+		await _turn()
 	if words.has("title"):
 		_main.screens.open(_main.pause_menu)
 		await _shoot("pause")
@@ -82,23 +84,47 @@ func _close() -> void:
 	_main.player.become(Session.CLASSES[0])
 
 
-## The way out of the roll, one picture each three ticks.
+## The way out of the roll, one picture each three ticks: running on, and then stopping.
 func _roll() -> void:
+	_own_eye()
+	for is_running: bool in [true, false]:
+		_place()
+		_main.player.set_armed(true)
+		_main.camera_rig.set("_yaw", PI / 2.0)
+		await _wait(50)
+		Input.action_press(&"move_forward")
+		await _wait(8)
+		Input.action_press(&"dodge")
+		await _wait(2)
+		Input.action_release(&"dodge")
+		if not is_running:
+			Input.action_release(&"move_forward")
+		await _strip("roll" if is_running else "rollstop", 15, 3)
+		Input.action_release(&"move_forward")
+		await _wait(40)
+
+
+## Running to one side and at once to the other.
+func _turn() -> void:
 	_own_eye()
 	_place()
 	_main.player.set_armed(true)
-	await _wait(40)
+	_main.camera_rig.set("_yaw", PI / 2.0)
+	await _wait(50)
 	Input.action_press(&"move_forward")
-	await _wait(20)
-	Input.action_press(&"dodge")
-	await _wait(2)
-	Input.action_release(&"dodge")
-	for shot: int in 14:
-		await _wait(3)
-		var at: Vector3 = _main.player.get_global_transform_interpolated().origin
-		_eye.look_at_from_position(at + Vector3(0.6, 1.3, -4.6), at + Vector3(0.0, 0.95, 0.0))
-		await _shoot("roll%02d" % shot, 0)
+	await _wait(30)
 	Input.action_release(&"move_forward")
+	Input.action_press(&"move_back")
+	await _strip("turn", 15, 3)
+	Input.action_release(&"move_back")
+
+
+func _strip(title: String, shots: int, every: int) -> void:
+	for shot: int in shots:
+		await _wait(every)
+		var at: Vector3 = _main.player.get_global_transform_interpolated().origin
+		_eye.look_at_from_position(at + Vector3(0.6, 1.3, 4.8), at + Vector3(0.0, 0.95, 0.0))
+		await _shoot("%s%02d" % [title, shot], 0)
 
 
 func _shoot(title: String, wait: int = 40) -> void:
