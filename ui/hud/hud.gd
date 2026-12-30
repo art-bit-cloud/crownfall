@@ -170,7 +170,7 @@ func _show_fall() -> void:
 	_fallen.show_wait(waits, _arena.help_part)
 	if _player.is_dead() and not waits and not _has_said_fall and _player.get_state_ticks() > 6:
 		_has_said_fall = true
-		_say(tr(&"FELL"), 2.4)
+		_say(tr(&"NET_ALL_FELL" if _arena.have_all_fallen else &"FELL"), 2.4)
 
 
 ## In the square there is nothing to fight: the abilities rest and the objective goes away.

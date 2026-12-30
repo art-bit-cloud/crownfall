@@ -63,6 +63,8 @@ var _way_wave: int = 0
 var _wait_ticks: int = 0
 ## Somebody still stands and may help this hero, who fell: the hunt goes on. See Rescue.
 var is_waited_for: bool = false
+## He fell, and so did all the others.
+var have_all_fallen: bool = false
 ## From 0 to 1, how near he is to be on his feet again.
 var help_part: float = 0.0
 var _respawn_ticks: int = 0

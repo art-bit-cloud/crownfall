@@ -11,7 +11,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 | 3 | Launcher: confere a versão, baixa a nova e abre o jogo | **Pronto; versão 0.1 publicada em 30/12/2026 com o ok do dono e instalada do GitHub neste PC. Testada com um amigo em outro PC em 30/12/2026: os dois se viram no lobby pela VPS.** **Versão 0.2 (launcher 1.0.1, mesmo jogo) publicada em 30/12/2026 com o ok do dono. Não tem `.dat`: usa os blocos da 0.1.** Baixa do GitHub, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
 | 4.1 | Combate em grupo: entrar juntos pelo portal, ver golpes, habilidades e poção um do outro ("Treino em grupo", ainda sem inimigos) | Feito e testado com dois jogadores automáticos no mesmo PC. Falta o dono jogar. Ainda não está na VPS nem no launcher |
 | 4.2 | Os mesmos inimigos para todos, com vida e dano iguais, decididos no servidor | Feito e testado com dois bots no mesmo PC. Ainda não está na VPS nem no launcher. Ainda sem loot, XP e chefe |
-| 4.3 | Um levanta o outro; derrota só com todos caídos | A fazer. Regras prontas em `teste-dupla` |
+| 4.3 | Um levanta o outro; derrota só com todos no chão | Feito e testado com dois bots no mesmo PC. Ainda não está na VPS nem no launcher |
 | 4.4 | Loot e XP de cada um; depois, os chefes | A fazer |
 
 ## Como funciona
@@ -28,7 +28,9 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 - Os inimigos são do servidor. `scenes/net/hunt_host.gd` tem o chão da caçada sem imagem, os bandos e um herói para cada pessoa que está lá; `ruled_enemy.gd` é o inimigo de sempre, que pensa e anda lá e conta o que faz.
 - No computador de cada um, `horde.gd` recebe as notícias e `guest_enemy.gd` mostra o inimigo. **O golpe dele vale na tela de quem o recebe**, para a esquiva a tempo sempre contar. O golpe do jogador aparece na hora e o servidor tira a vida. As mensagens estão em `foe_news.gd`.
 - Cada pessoa a mais deixa os inimigos 60% mais resistentes (`TOUGHNESS`) e permite mais um golpe leve ao mesmo tempo. Eles vão atrás de quem está mais perto e deixam em paz quem caiu.
-- Quem cai volta ao lobby e entra de novo pelo portal; os outros seguem lutando. Se todos saem, o bando some e espera.
+- Quem cai fica no chão enquanto alguém estiver de pé na caçada. Um amigo a menos de 2,8 m por 2,5 s o levanta com metade da vida; se ele se afasta, o anel volta para trás. São os mesmos números do teste em dupla. Sem inimigos por perto, quem caiu levanta sozinho. O Último Toque da Sineira também levanta. Com todos no chão, ou sem ninguém para ajudar, todos voltam ao lobby e o bando recomeça.
+- Não há mensagem nova na rede: `scenes/net/rescue.gd` conta em cada computador o que ele vê, e cada um só levanta o próprio herói. O anel é `fallen_mark.gd`; o aviso de quem caiu, `ui/hud/fallen_panel.gd`. Para ver o movimento de levantar: `tools/rise_look.gd`.
+- Se todos saem, o bando some e espera.
 - Medido no PC do dono, com o pacote que vai para a VPS e dois bots lutando: 215 MB de memória (pico 262) e cerca de 10% de um núcleo. Antes eram 130 a 157 MB. Falta medir na VPS.
 - Partida de 2,5 minutos com dois bots (Guerreiro e Sineira) no mesmo PC: três bandos vencidos e o quarto em luta, quatro quedas cada um; vida igual nas duas telas em 45 de 45 comparações; inimigos a no máximo 0,64 m de diferença; 86 quadros por segundo no pior momento, 130 no comum.
 - Para ver dois bots lutando em duas janelas: `tools/online_local.ps1 -Bots 120` (`-One` e `-Two` escolhem as classes, de 0 a 6). Sem `-Bots`, são duas janelas para jogar.
@@ -44,7 +46,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 ## Experimentar no mesmo PC
 
 - Jogando: `powershell -ExecutionPolicy Bypass -File tools/online_local.ps1`. Abre o servidor e duas janelas pequenas, com progresso separado do jogo de verdade. O endereço é `127.0.0.1`.
-- Sozinho, com fotos: `tools/net_try.sh`. No treino, com todas as habilidades: `HUNT=1 ONE=2 TWO=6 tools/net_try.sh 9` (`ONE` e `TWO` são as classes, de 0 a 6). Testes: `test_net` e `test_hunt`.
+- Sozinho, com fotos: `tools/net_try.sh`. No treino, com todas as habilidades: `HUNT=1 ONE=2 TWO=6 tools/net_try.sh 9` (`ONE` e `TWO` são as classes, de 0 a 6). Testes: `test_net`, `test_hunt` e `test_rescue`.
 - O projeto abre em tela cheia e **ignora `--windowed`**. Janela pequena só com `override.cfg`, que os dois scripts criam e apagam. O dono pediu janela pequena em todo teste.
 
 ## Servidor na VPS

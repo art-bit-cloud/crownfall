@@ -19,3 +19,4 @@ NET_ALLY_FELL,%s caiu!
 NET_HELP,Fique perto para levantar
 NET_WAIT_HELP,Você caiu. Espere alguém chegar perto
 NET_STANDING_UP,Levantando
+NET_ALL_FELL,Todos caíram! Nada foi perdido.

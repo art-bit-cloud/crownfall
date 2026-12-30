@@ -31,6 +31,7 @@ func _physics_process(_delta: float) -> void:
 		if hero.is_dead():
 			_help(hero, standing, is_calm)
 	arena.is_waited_for = _parts.has(arena.player.get_instance_id()) and not standing.is_empty()
+	arena.have_all_fallen = standing.is_empty() and heroes.size() > 1
 	arena.help_part = part_of(arena.player)
 	if arena.is_waited_for and arena.help_part >= 1.0:
 		arena.player.rise_again(SHARE)
