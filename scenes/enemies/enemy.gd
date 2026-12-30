@@ -569,12 +569,14 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 		# in a battle, who scrapes along a trunk does not fit through the straight way
 		if not (side != 0 and is_on_wall()) and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
 			_path = PackedVector3Array([goal])
+			_path_index = 0
+		# without a turn the old way goes on from where it was
 		elif Ways.has_turn() or _path.is_empty():
 			_path = Ways.find(get_world_3d().navigation_map, global_position, goal)
 			# where nobody made a map of the ground, straight ahead
 			if _path.is_empty() or _path[0].distance_to(global_position) > 5.0:
 				_path = PackedVector3Array([goal])
-		_path_index = 0
+			_path_index = 0
 	var direction: Vector3 = Vector3.ZERO
 	while _path_index < _path.size():
 		direction = _path[_path_index] - global_position
