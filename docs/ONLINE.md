@@ -29,6 +29,8 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 - No computador de cada um, `horde.gd` recebe as notícias e `guest_enemy.gd` mostra o inimigo. **O golpe dele vale na tela de quem o recebe**, para a esquiva a tempo sempre contar. O golpe do jogador aparece na hora e o servidor tira a vida. As mensagens estão em `foe_news.gd`.
 - Cada pessoa a mais deixa os inimigos 60% mais resistentes (`TOUGHNESS`) e permite mais um golpe leve ao mesmo tempo. Eles vão atrás de quem está mais perto e deixam em paz quem caiu.
 - Quem cai volta ao lobby e entra de novo pelo portal; os outros seguem lutando. Se todos saem, o bando some e espera.
+- Medido no PC do dono, com o pacote que vai para a VPS e dois bots lutando: 215 MB de memória (pico 262) e cerca de 10% de um núcleo. Antes eram 130 a 157 MB. Falta medir na VPS.
+- Para ver dois bots lutando em duas janelas: `tools/online_local.ps1 -Bots 120` (`-One` e `-Two` escolhem as classes, de 0 a 6). Sem `-Bots`, são duas janelas para jogar.
 - Limites da 4.2: sem agarrão do zumbi; o Empalar do Guerreiro não ergue ninguém; o Rei Migalha é pulado; sem loot nem XP.
 - Um golpe viaja como "feito": hora, código, direção e alcance (`Net.tell_deed`). Código: 0 em diante é o combo, 10 em diante as habilidades, mais 20 a segunda parte, 30 a poção. O servidor confere e aceita até 12 por segundo de cada um.
 - Quem está a mais de 90 m, ou ainda no lobby, não aparece (`SIGHT`, em `company.gd`).

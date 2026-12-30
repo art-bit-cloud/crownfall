@@ -3,7 +3,7 @@
 # The project opens in the full screen and ignores --windowed, so the size comes from override.cfg, taken away at the end.
 # With PACK=1 the server is the one of tools/build_server.ps1, and with PACK=file.pck that one; with ADDRESS=host:port it is one that is already open somewhere.
 # With HUNT=1 they go through the portal and use everything that their classes have; ONE and TWO say which classes (0 to 6).
-# Opened from another program, Windows may hide these windows. To look at them, use tools/online_local.ps1 -Bots 600.
+# These windows never take the focus, and Windows does not show them. To look at them, use tools/online_local.ps1 -Bots 120.
 # Usage: tools/net_try.sh [seconds]     Pictures: build/net     What each one saw: build/net/*.txt
 seconds=${1:-14}
 cd "$(dirname "$0")/.." || exit 1

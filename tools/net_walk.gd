@@ -16,7 +16,8 @@ var _held: Array[StringName] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_window().unfocusable = true
+	if OS.get_environment("WATCH") == "":
+		get_window().unfocusable = true
 	_run.call_deferred()
 
 
