@@ -39,8 +39,11 @@ func _run() -> void:
 	await _shots("xp", 14, 7)
 	await _ticks(50)
 	arena.call("drop", 1, effects.call("ground", player.global_position + ahead * 2.5))
-	await _ticks(30)
-	await _shots("orb", 8, 6)
+	await _ticks(50)
+	for orb: Node in arena.get_node("Pickups").get_children():
+		orb.call("attract")
+	await _shots("orb", 9, 5)
+	await _ticks(40)
 	var items: Array = (load("res://data/item_catalog.tres") as Resource).get("items")
 	for rarity: int in 4:
 		var item: RefCounted = (load("res://scripts/item_instance.gd") as GDScript).new(items[[1, 3, 4, 5][rarity]], rarity, 100 + 60 * rarity)
