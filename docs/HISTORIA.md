@@ -29,7 +29,7 @@ O que não foi decidido está em "Em aberto". Não invente: pergunte.
 | 9 | Passagem liberada | A porta atrás do trono se abre e uma escada desce | Feita na `caca-aos-reis` |
 | 10 | Descoberta do Sky Lobby | O herói encontra a sala secreta | Feita na `caca-aos-reis`. Falta trocar o nome na tela |
 | 11 | Ativação parcial da Coroa | **Cutscene:** a primeira das sete partes se ilumina | A parte já acende. Falta a cutscene |
-| 12 | Corvos | Uma revoada sai do castelo e espalha que um Rei caiu | Falta. O corvo já existe em `scenes/opening/crow.gd` |
+| 12 | Corvos | Uma revoada sai do castelo e espalha que um Rei caiu | Feito na branch `cena-da-coroa`, junto com a cena da Coroa. Falta o dono aprovar |
 | 13 | Começa a Caça aos Reis | Os outros seis Reis recebem a notícia e reforçam seus territórios. O jogador passa a ver onde eles estão | Falta |
 | 14 | Jogo livre | O jogador explora o Sky Lobby e vai ao mundo aberto, onde ficam as dungeons com os Reis e os chefes | Ida ao mundo aberto em andamento na `caca-aos-reis`. Faltam as dungeons |
 
