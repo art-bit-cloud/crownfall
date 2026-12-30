@@ -7,11 +7,11 @@ uniform bool is_elite = true;
 uniform float amount : hint_range(0.0, 1.0) = 1.0;
 uniform float lost : hint_range(0.0, 1.0) = 1.0;
 uniform float seen : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 blood : source_color = vec3(0.70, 0.12, 0.14);
-uniform vec3 pale : source_color = vec3(0.86, 0.78, 0.68);
+uniform vec3 blood : source_color = vec3(0.50, 0.13, 0.16);
+uniform vec3 pale : source_color = vec3(0.60, 0.52, 0.44);
 uniform vec3 iron : source_color = vec3(0.07, 0.07, 0.08);
 uniform vec3 steel : source_color = vec3(0.52, 0.52, 0.54);
-uniform vec3 gold : source_color = vec3(0.88, 0.66, 0.28);
+uniform vec3 gold : source_color = vec3(0.70, 0.53, 0.26);
 
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
