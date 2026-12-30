@@ -23,6 +23,12 @@ Este projeto é continuado por contas diferentes do Claude, que não enxergam a 
 2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
 3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
 
+**Obrigatório, por ordem do dono: quando ele avisar que vai pausar, ou apressar por isso.** Vale para toda conversa sobre o Crownfall. Responda primeiro: "Preciso conferir tudo que é possível interromper sem corromper nada." Depois:
+1. Veja o que está rodando ou pela metade e separe em dois grupos: o que dá para parar já e o que tem de terminar (importação do Godot, geração do `.exe`, gravação de arquivo, commit, envio ao GitHub, junção de branches).
+2. Pare só o que você mesmo começou e que não estraga nada. Não comece nada novo.
+3. Diga ao dono, em poucas linhas, o que parou, o que ele precisa esperar e por quê.
+4. Assim que o obrigatório terminar, salve: commit (`WIP` se estiver incompleto), `PASSAGEM.md` e envio ao GitHub. Só então diga que pode pausar.
+
 Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
 
 ## Primeira vez num computador novo
@@ -35,6 +41,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 ## Onde está cada coisa
 
 - `docs/GDD.md`: a ficha completa, com números, mapa, classes e decisões. Leia só a seção da tarefa. Se outro texto divergir em um número, vale o GDD.
+- `docs/HISTORIA.md`: história e ordem dos acontecimentos. Na história, vale ele. O lobby se chama **Sky Lobby** (antes, Céu Cativo).
 - `docs/PROMPT.md`: visão e regras do projeto. `docs/CLASSES.md`: classes. `docs/BIBLIOTECA_TRIPO.md`: como trazer movimentos do Tripo. `docs/estudos/`: pesquisa de apoio.
 - `scenes/` (cena e script juntos), `scripts/` (regras sem cena), `data/` (ataques, itens, inimigos), `ui/`, `tests/`, `tools/` (filmar, medir, montar mapas), `art/` (scripts do Blender e modelos de origem).
 - `.claude/skills/`: comece por `rpg-combate-impacto-vfx`, `rpg-loot-progressao-interface` e `rpg-mapa-luz-desempenho`. As outras são guias gerais de Godot e de jogos.
@@ -87,7 +94,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); lobby; relevo do campo aberto.
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
