@@ -149,6 +149,21 @@ namespace Crownfall
 				one.Update(true, quiet, go);
 				Check(Same(game, one.GameFolder) && one.Downloaded > 0 && one.Downloaded < 9000000, "the repair takes only the bad piece: " + one.Downloaded);
 
+				// To another folder, without the net.
+				string before = one.Root, stranger = Path.Combine(one.GameFolder, "foto.txt");
+				File.WriteAllText(stranger, "de outra pessoa");
+				string there = one.RootIn(Path.Combine(work, "outro lugar"));
+				Check(there == Path.Combine(work, "outro lugar", "Crownfall") && one.RootIn(there) == there, "the folder of the game");
+				Check(Fails(() => one.RootIn(Path.Combine(before, "jogo"))) != null && Fails(() => one.RootIn("\\\\servidor\\pasta")) != null, "refuses a folder inside the game, and the network");
+				CancellationTokenSource halt = new CancellationTokenSource();
+				Check(Fails(() => one.CopyTo(there, (a, b, c) => { if (b > c / 2) halt.Cancel(); }, halt.Token)) == "stopped" && one.CanPlay() && !new Installer(there, address).CanPlay()
+					&& Directory.GetFiles(there, "*", SearchOption.AllDirectories).Length == 0, "a move stopped in the middle leaves nothing there");
+				Installer moved = one.CopyTo(there, quiet, go);
+				one.Leave();
+				Check(Same(game, moved.GameFolder) && moved.IsUpToDate() && new Installer(there, address).CanPlay(), "the game is whole in the new folder");
+				Check(File.Exists(stranger) && Directory.GetFiles(before, "*", SearchOption.AllDirectories).Length == 1, "the old folder keeps only what is not of the game");
+				one = moved;
+
 				// Spoiled on the way: never put in place.
 				Installer bad = new Installer(Path.Combine(work, "bad"), address) { Patience = 1 };
 				bad.Check();

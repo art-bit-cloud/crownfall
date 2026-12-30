@@ -82,6 +82,7 @@
 		<Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,12" Background="#A6070B11" Padding="12,3">
 			<StackPanel Orientation="Horizontal">
 				<TextBlock x:Name="Which" FontSize="12" Foreground="#D9D5CE" VerticalAlignment="Center"/>
+				<Button x:Name="Folder" Style="{StaticResource Quiet}" Content="Escolher a pasta" Margin="16,0,0,0" Visibility="Collapsed"/>
 				<Button x:Name="Repair" Style="{StaticResource Quiet}" Content="Reparar o jogo" Margin="16,0,0,0" Visibility="Collapsed"/>
 			</StackPanel>
 		</Border>

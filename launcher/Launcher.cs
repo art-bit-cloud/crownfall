@@ -33,9 +33,12 @@ namespace Crownfall
 		enum Step { Looking, Install, Working, Play, Retry }
 
 		readonly Window _window;
-		readonly Installer _installer;
+		/// Where the launcher keeps its things, and the game while nobody chooses another folder.
+		readonly string _base;
+		Installer _installer;
+		string _lost;
 		readonly TextBox _nick;
-		readonly Button _go, _repair;
+		readonly Button _go, _repair, _folder;
 		readonly TextBlock _status, _which, _newsTitle, _nickRule;
 		readonly ItemsControl _news;
 		readonly Grid _road;
@@ -88,10 +91,11 @@ namespace Crownfall
 		Launcher(string root, string[] args)
 		{
 			_args = args;
-			_installer = new Installer(root, Option(args, "fonte", Installer.Source));
+			_base = root;
+			_installer = Open(Option(args, "fonte", Installer.Source));
 			using (Stream xaml = Inside("Window.xaml"))
 				_window = (Window)XamlReader.Load(xaml);
-			_nick = Find<TextBox>("Nick"); _go = Find<Button>("Go"); _repair = Find<Button>("Repair"); _status = Find<TextBlock>("Status"); _which = Find<TextBlock>("Which");
+			_nick = Find<TextBox>("Nick"); _go = Find<Button>("Go"); _repair = Find<Button>("Repair"); _folder = Find<Button>("Folder"); _status = Find<TextBlock>("Status"); _which = Find<TextBlock>("Which");
 			_newsTitle = Find<TextBlock>("NewsTitle"); _news = Find<ItemsControl>("News"); _road = Find<Grid>("Road"); _done = Find<Rectangle>("Done"); _nickRule = Find<TextBlock>("NickRule");
 			BitmapImage picture = new BitmapImage();
 			picture.BeginInit(); picture.StreamSource = Inside("fundo.jpg"); picture.CacheOption = BitmapCacheOption.OnLoad; picture.EndInit();
@@ -109,6 +113,7 @@ namespace Crownfall
 			_nick.KeyDown += (a, b) => { if (b.Key == Key.Enter && _go.IsEnabled) Go(); };
 			_go.Click += (a, b) => Go();
 			_repair.Click += (a, b) => { if (_step == Step.Retry && !_isRepair) Play(); else Work(true); };
+			_folder.Click += (a, b) => ChooseFolder();
 			ShowVersion();
 			string photo = Option(args, "foto", null);
 			if (photo != null)
@@ -120,6 +125,70 @@ namespace Crownfall
 				_window.Loaded += (a, b) => timer.Start();
 			}
 			_window.Loaded += (a, b) => Look();
+		}
+
+		string FolderNote { get { return IoPath.Combine(_base, "pasta.txt"); } }
+
+		/// The game in the chosen folder. With the disk of that folder away, the one of always.
+		Installer Open(string source)
+		{
+			string chosen = null;
+			try { chosen = File.ReadAllText(FolderNote, Encoding.UTF8).Trim(); }
+			catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+			if (!string.IsNullOrEmpty(chosen))
+				try { return new Installer(chosen, source); }
+				catch (Exception e)
+				{
+					if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)) throw;
+					_lost = chosen;
+				}
+			return new Installer(_base, source);
+		}
+
+		void KeepFolder(string root)
+		{
+			Directory.CreateDirectory(_base);
+			File.WriteAllText(FolderNote, root, new UTF8Encoding(false));
+			_lost = null;
+		}
+
+		void ChooseFolder()
+		{
+			string chosen = FolderPicker.Ask(new System.Windows.Interop.WindowInteropHelper(_window).Handle, "Onde o Crownfall deve ficar? O launcher cria a pasta Crownfall", IoPath.GetDirectoryName(_installer.Root));
+			if (chosen == null) return;
+			ChangeFolder(chosen);
+		}
+
+		async void ChangeFolder(string chosen)
+		{
+			Installer from = _installer, to = null;
+			bool hadGame = from.Installed != null;
+			string trouble = await Carry(hadGame ? "Mudando" : "Aguarde", tell =>
+			{
+				string root = from.RootIn(chosen);
+				if (string.Equals(root, IoPath.GetFullPath(from.Root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+				to = from.CopyTo(root, tell, _stop.Token);
+				KeepFolder(root);
+				from.Leave();
+			});
+			if (_isLeaving) return;
+			if (trouble == null && to != null) _installer = to;
+			Settle(trouble ?? (to == null ? "O jogo já está nessa pasta." : hadGame ? "Pronto. O jogo agora está em " + to.Root : null));
+		}
+
+		/// What can be done now, with this to tell. Null: the usual words of a game to install.
+		void Settle(string status)
+		{
+			_isRepair = false;
+			if (_installer.IsUpToDate()) Show(Step.Play, "Jogar", status ?? "Tudo atualizado.");
+			else if (_installer.Installed == null && _installer.Latest != null) Show(Step.Install, "Instalar", status ?? InstallWords());
+			else Show(Step.Retry, "Tentar de novo", status ?? "Falta atualizar o jogo.");
+		}
+
+		string InstallWords()
+		{
+			return (_lost == null ? "" : "Não achei a pasta " + _lost + ". ") + "O jogo vai ocupar " + Size(_installer.Latest.Files.Sum(f => f.Size)) + " em " + _installer.Root;
 		}
 
 		/// WPF only takes letters from a file.
@@ -180,6 +249,9 @@ namespace Crownfall
 			// When an update fails, the version that is here still opens.
 			_repair.Content = step == Step.Retry && !_isRepair ? "Jogar sem atualizar" : "Reparar o jogo";
 			_repair.Visibility = step != Step.Working && step != Step.Looking && _installer.Installed != null && _installer.Latest != null && (step != Step.Retry || _isRepair || _installer.CanPlay()) ? Visibility.Visible : Visibility.Collapsed;
+			_folder.Visibility = step != Step.Working && step != Step.Looking ? Visibility.Visible : Visibility.Collapsed;
+			_folder.Content = _installer.Installed == null ? "Escolher a pasta" : "Mudar de pasta";
+			_folder.ToolTip = _installer.Root;
 			ShowVersion();
 		}
 
@@ -198,7 +270,7 @@ namespace Crownfall
 				else Show(Step.Retry, "Tentar de novo", trouble);
 			}
 			else if (_installer.IsUpToDate()) Show(Step.Play, "Jogar", "Tudo atualizado.");
-			else if (_installer.Installed == null) Show(Step.Install, "Instalar", "O jogo ocupa " + Size(_installer.Latest.Files.Sum(f => f.Size)) + ". Se fechar no meio, o download continua de onde parou.");
+			else if (_installer.Installed == null) Show(Step.Install, "Instalar", InstallWords());
 			else Work(false);
 		}
 
@@ -211,7 +283,7 @@ namespace Crownfall
 
 		void Play()
 		{
-			if (!TellNick(false)) { _nick.Focus(); return; }
+			if (!TellNick(false)) { _status.Text = "Escolha o seu nick para jogar."; _nick.Focus(); return; }
 			if (_installer.IsGameOpen()) { _status.Text = "O Crownfall já está aberto."; return; }
 			try
 			{
@@ -227,7 +299,21 @@ namespace Crownfall
 		async void Work(bool deep)
 		{
 			_isRepair = deep;
-			Show(Step.Working, deep ? "Reparando" : _installer.Installed == null ? "Instalando" : "Atualizando", "Conferindo os arquivos...");
+			string trouble = await Carry(deep ? "Reparando" : _installer.Installed == null ? "Instalando" : "Atualizando", tell =>
+			{
+				if (_installer.IsGameOpen()) throw new Trouble("Feche o Crownfall para atualizar.");
+				if (_lost != null) KeepFolder(_installer.Root);
+				_installer.Update(deep, tell, _stop.Token);
+			});
+			if (_isLeaving) return;
+			if (trouble != null) Show(Step.Retry, "Tentar de novo", trouble);
+			else { Show(Step.Play, "Jogar", deep ? "Tudo conferido. O jogo está inteiro." : "Pronto. Bom jogo!"); _go.Focus(); }
+		}
+
+		/// Does a long work with the road of progress on. Returns what went wrong, or null.
+		async Task<string> Carry(string button, Action<Action<string, long, long>> work)
+		{
+			Show(Step.Working, button, "Conferindo os arquivos...");
 			_done.Width = 0;
 			string trouble = null;
 			Stopwatch clock = Stopwatch.StartNew();
@@ -252,16 +338,13 @@ namespace Crownfall
 			};
 			try
 			{
-				if (_installer.IsGameOpen()) throw new Trouble("Feche o Crownfall para atualizar.");
-				await Task.Run(() => _installer.Update(deep, tell, _stop.Token));
+				await Task.Run(() => work(tell));
 			}
-			catch (OperationCanceledException) { return; }
+			catch (OperationCanceledException) { trouble = "Parado."; }
 			catch (Trouble t) { trouble = t.Message; }
 			catch (IOException e) { trouble = "Não deu para gravar o jogo: " + e.Message; }
 			catch (UnauthorizedAccessException) { trouble = "O Windows não deixou gravar na pasta do jogo."; }
-			if (_isLeaving) return;
-			if (trouble != null) Show(Step.Retry, "Tentar de novo", trouble);
-			else { Show(Step.Play, "Jogar", deep ? "Tudo conferido. O jogo está inteiro." : "Pronto. Bom jogo!"); _go.Focus(); }
+			return trouble;
 		}
 
 		static string Left(double seconds)

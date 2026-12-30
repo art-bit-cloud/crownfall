@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -333,6 +334,118 @@ namespace Crownfall
 					throw new Trouble("O Windows está segurando um arquivo do jogo. Feche o Crownfall e tente de novo.");
 				throw;
 			}
+		}
+
+		/// The folder of the game inside the one that was chosen. Throws Trouble when it is no good.
+		public string RootIn(string chosen)
+		{
+			string full = Path.GetFullPath(chosen);
+			if (full.StartsWith("\\\\"))
+				throw new Trouble("Escolha uma pasta deste computador.");
+			string to = string.Equals(Path.GetFileName(full.TrimEnd('\\')), "Crownfall", StringComparison.OrdinalIgnoreCase) ? full.TrimEnd('\\') : Path.Combine(full, "Crownfall");
+			string mine = Path.GetFullPath(Root).TrimEnd('\\');
+			if (string.Equals(to, mine, StringComparison.OrdinalIgnoreCase))
+				return mine;
+			if (to.StartsWith(mine + "\\", StringComparison.OrdinalIgnoreCase) || mine.StartsWith(to + "\\", StringComparison.OrdinalIgnoreCase))
+				throw new Trouble("Escolha uma pasta fora da pasta atual do jogo.");
+			try
+			{
+				Directory.CreateDirectory(to);
+				string proof = Path.Combine(to, "teste.novo");
+				File.WriteAllText(proof, "");
+				File.Delete(proof);
+			}
+			catch (Exception e)
+			{
+				if (e is IOException || e is UnauthorizedAccessException)
+					throw new Trouble("O Windows não deixa gravar nessa pasta. Escolha outra.");
+				throw;
+			}
+			return to;
+		}
+
+		/// Copies the installed game to another folder and checks the copy. What is here stays: see Leave().
+		public Installer CopyTo(string root, Action<string, long, long> tell, CancellationToken stop)
+		{
+			if (IsGameOpen())
+				throw new Trouble("Feche o Crownfall para mudar o jogo de pasta.");
+			Installer other = new Installer(root, _source) { Latest = Latest, Patience = Patience };
+			if (Installed == null)
+				return other;
+			List<GameFile> work = Installed.Files.Where(f => IsThere(f)).ToList();
+			long whole = work.Sum(f => f.Size), done = 0;
+			long free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(root))).AvailableFreeSpace;
+			if (free < whole + SpareRoom)
+				throw new Trouble(string.Format("Falta espaço nesse disco: libere mais {0:0.0} GB.", (whole + SpareRoom - free) / 1073741824.0 + 0.05));
+			byte[] buffer = new byte[1024 * 1024];
+			try
+			{
+				foreach (GameFile file in work)
+				{
+					string fresh = NewOf(other.PlaceOf(file.Path)), hash;
+					Directory.CreateDirectory(Path.GetDirectoryName(fresh));
+					using (SHA256 sum = new SHA256CryptoServiceProvider())
+					{
+						using (FileStream from = File.OpenRead(PlaceOf(file.Path)))
+						using (FileStream to = File.Create(fresh))
+						{
+							int read;
+							while ((read = from.Read(buffer, 0, buffer.Length)) > 0)
+							{
+								stop.ThrowIfCancellationRequested();
+								to.Write(buffer, 0, read);
+								sum.TransformBlock(buffer, 0, read, null, 0);
+								done += read;
+								tell("Mudando o jogo de pasta", done, whole);
+							}
+						}
+						sum.TransformFinalBlock(new byte[0], 0, 0);
+						hash = Manifest.Hex(sum.Hash);
+					}
+					if (Manifest.HashOf(fresh) != hash)
+						throw new Trouble("A cópia saiu com defeito. O jogo continua onde estava.");
+				}
+				stop.ThrowIfCancellationRequested();
+				foreach (GameFile file in work)
+					Swap(other.PlaceOf(file.Path));
+				File.WriteAllText(NewOf(other.InstalledList), Installed.ToJson(), new UTF8Encoding(false));
+				Swap(other.InstalledList);
+			}
+			catch
+			{
+				foreach (GameFile file in work)
+					Erase(NewOf(other.PlaceOf(file.Path)));
+				throw;
+			}
+			other.Installed = Installed;
+			return other;
+		}
+
+		/// Takes the game out of this folder, after it was copied: only its own files, never what someone else put here.
+		public void Leave()
+		{
+			foreach (Manifest one in new[] { Installed, Latest })
+				if (one != null)
+					foreach (GameFile file in one.Files)
+					{
+						Erase(PlaceOf(file.Path));
+						Erase(NewOf(PlaceOf(file.Path)));
+						for (string folder = Path.GetDirectoryName(PlaceOf(file.Path)); folder.Length >= GameFolder.Length; folder = Path.GetDirectoryName(folder))
+							EraseEmpty(folder);
+					}
+			Erase(InstalledList);
+			EraseEmpty(GameFolder);
+			EraseEmpty(Root);
+		}
+
+		static void Erase(string file)
+		{
+			try { File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+		}
+
+		static void EraseEmpty(string folder)
+		{
+			try { Directory.Delete(folder); } catch (IOException) { } catch (UnauthorizedAccessException) { }
 		}
 
 		string GamePath { get { return PlaceOf(Installed.Run); } }
