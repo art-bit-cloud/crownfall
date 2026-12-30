@@ -138,6 +138,8 @@ static func wait_until_queryable(region: NavigationRegion3D) -> bool:
 - `run.gd` não pode citar autoload nem classe que use um: dá erro ou trava. Carregue as suítes com `load()`.
 - Passou só com código 0, linha `TESTS_DONE`, nenhum `SCRIPT ERROR` e limite de tempo externo. `--quit-after` termina em 0 e não prova nada.
 - O preparador de shaders não funciona com `--headless`: exporte a versão final com janela.
+- Só o preparador não basta: a placa ainda monta cada imagem na primeira vez que ela aparece. `Rehearsal` mostra tudo atrás da cortina; coloque lá todo inimigo, golpe e efeito novo.
+- Peça de mapa grande e bando de inimigos entram aos poucos (`OpenWorld._enter_parts`, `Arena.raise_pack`), nunca num quadro só.
 - `.json` e `.csv` ficam fora do pacote se não entrarem no filtro. Nomes de arquivo em minúsculas.
 - Defina a pasta de save antes do primeiro save.
 

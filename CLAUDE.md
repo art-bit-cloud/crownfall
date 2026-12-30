@@ -47,6 +47,8 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 - Aponte `APPDATA` para uma pasta temporária antes de testar ou filmar, para não mexer no progresso de quem joga.
 - Só passou se terminar com `0 failed` e sem `SCRIPT ERROR`.
 - Gerar: `tools/build.ps1` testa e cria `build/Crownfall.exe`. Precisa dos modelos de exportação do Godot 4.8 (`tools/install_export_templates.ps1`).
+- **Gere o `.exe` sempre com janela, nunca com `--headless`** (o `build.ps1` já faz isso): sem janela, os shaders não vão prontos e o jogo trava por segundos em PC que nunca o abriu.
+- Travadas: abra o `.exe` com `-- --medir`. Cada quadro lento vai para `travadas.txt`, na pasta de progresso do jogo. Inimigo, golpe ou efeito novo entra em `scenes/areas/rehearsal.gd`, para a placa preparar a imagem atrás da cortina. Para medir como PC novo, use um `.exe` com outro nome: a placa guarda o que preparou pelo nome do programa.
 - Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2), `--group` (buffs em grupo), `--bench` (desempenho).
 
 ## Controles
