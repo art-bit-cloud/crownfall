@@ -40,6 +40,8 @@ var roller: LootRoller
 var wave: int
 ## Lap in which the hidden chest was opened.
 var chest_lap: int
+## The kings, the crown and where the story is.
+var campaign: Campaign = Campaign.new()
 var store: SaveStore = SaveStore.new()
 ## Only a real match writes. Tests and tools never do.
 var is_saving: bool = false
@@ -75,6 +77,7 @@ func reset() -> void:
 	boss_wins = 0
 	wave = 1
 	chest_lap = -1
+	campaign = Campaign.new()
 	looks = {}
 	body_look = BodyLook.new()
 	wings = null
@@ -190,6 +193,7 @@ func to_data() -> Dictionary:
 		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
+		"campaign": campaign.to_data(),
 	}
 
 
@@ -204,6 +208,7 @@ func from_data(data: Dictionary) -> void:
 	boss_wins = maxi(int(data.get("boss_wins", 0)), 0)
 	wave = maxi(int(data.get("wave", 1)), 1)
 	chest_lap = int(data.get("chest_lap", -1))
+	campaign = Campaign.from_data(data.get("campaign"))
 	var equipped: Variant = data.get("equipped")
 	if equipped is Array:
 		for saved: Variant in equipped:
