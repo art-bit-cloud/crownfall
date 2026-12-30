@@ -20,6 +20,8 @@ const LOYALTY: float = 1.5
 const LONGEST_BLOW: float = 45.0
 ## Outside the place of the pack by more than this, an enemy comes back.
 const LEASH: float = 12.0
+## And beyond this they give up on whoever ran away, and go back to walk around their place.
+const GIVES_UP: float = 7.0
 
 var net: Node
 var wave: int = 1
@@ -149,6 +151,9 @@ func _aim() -> void:
 	for enemy: RuledEnemy in enemies.values():
 		if enemy.state in [Enemy.State.CHASE, Enemy.State.WAIT]:
 			enemy.player = _nearest(enemy.global_position, enemy.player)
+			if not (_stage()["wakes"] as Rect2).grow(GIVES_UP).has_point(_flat(enemy.player.global_position)):
+				var home: Vector2 = (_stage()["spawn"] as Rect2).get_center()
+				enemy.blind(AIM_TICKS + 4, Vector3(home.x, enemy.global_position.y, home.y))
 
 
 ## The dead ones leave the count, and nobody stays out of reach.

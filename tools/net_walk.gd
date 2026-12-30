@@ -4,6 +4,8 @@ extends Node
 ## The window is small and leaves the focus and the mouse to who uses the computer.
 ## Open it with tools/net_try.sh. By hand: godot --path . -s res://tools/play.gd -- net_walk <nick> <class 0-6> <seconds> [address]
 
+## Farther than this an enemy is not worth a blow.
+const NEAR: float = 9.0
 const FOLDER: String = "user://net_saves"
 
 var _main: Main
@@ -53,9 +55,8 @@ func _run() -> void:
 		_main._begin_new(hero, BodyLook.new())
 	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
 	print("%s in the square" % _nick)
-	if OS.get_environment("WATCH") != "":
-		get_window().position.x += Net.seat * 920
-	else:
+	# With WATCH, tools/online_local.ps1 has already put it in its place.
+	if OS.get_environment("WATCH") == "":
 		get_window().position.y += Net.seat * 420
 	if OS.get_environment("HUNT") != "":
 		await _hunt(seconds)
@@ -93,8 +94,17 @@ func _hunt(seconds: float) -> void:
 	# Where the first pack wakes up.
 	var home: Vector3 = _main.player.global_position + Vector3(0.0, 0.0, -14.0)
 	while Time.get_ticks_msec() < ends:
+		if _main.is_in_square:
+			# He fell: back through the portal.
+			await _wait(1.0)
+			if not _main._is_moving:
+				_main._go_hunting()
+				await _until(func() -> bool: return not _main._is_moving)
+			continue
 		if _prey() == null:
-			await _walk_to(home)
+			var stage: Dictionary = Kingdom.STAGES[(_main.arena.wave - 1) % Arena.WAVES_PER_DANGER]
+			var middle: Vector2 = (stage["spawn"] as Rect2).get_center()
+			await _walk_to(home if _main.arena.wave == 1 else Vector3(middle.x, (stage["back"] as Vector3).y, middle.y))
 		var action: StringName = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge"][step % 6]
 		# The other one stays in the picture.
 		for number: int in Net.guests:
@@ -102,6 +112,9 @@ func _hunt(seconds: float) -> void:
 			if _main._company.hero_of(number).visible and there.length() > 0.5:
 				_main.camera_rig.look_to_open(Vector3(there.x, 0.0, there.z).normalized(), -16.0)
 		var prey: Enemy = _prey()
+		if prey != null and prey.global_position.distance_to(_main.player.global_position) > NEAR:
+			await _walk_to(prey.global_position)
+			continue
 		if prey != null:
 			var to: Vector3 = prey.global_position - _main.player.global_position
 			_main.camera_rig.look_to_open(Vector3(to.x, 0.0, to.z).normalized(), -16.0)
@@ -124,6 +137,10 @@ func _hunt(seconds: float) -> void:
 	_main._quit()
 
 
+func _is_near(enemy: Enemy) -> bool:
+	return enemy != null and enemy.global_position.distance_to(_main.player.global_position) < NEAR
+
+
 func _prey() -> Enemy:
 	var best: Enemy = null
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
@@ -142,17 +159,19 @@ func _tell_foes() -> void:
 	print("%s foes at %d, pack %d, own life %d: %s" % [_nick, Time.get_unix_time_from_system() * 1000.0, _main.arena.wave, _main.player.health.health, " ".join(all)])
 
 
-## The blows go forward: he comes back to where he began, or the two would part.
-func _walk_to(home: Vector3) -> void:
-	var gives_up: int = Time.get_ticks_msec() + 6000
-	var way: Vector3 = home - _main.player.global_position
-	if way.length() < 4.0:
+## By the ways of the map. Stops when somebody comes to fight.
+func _walk_to(goal: Vector3) -> void:
+	var gives_up: int = Time.get_ticks_msec() + 20000
+	if goal.distance_to(_main.player.global_position) < 4.0:
 		return
-	while way.length() > 1.0 and Time.get_ticks_msec() < gives_up:
-		_main.camera_rig.look_to_open(Vector3(way.x, 0.0, way.z).normalized(), -16.0)
-		_hold([&"move_forward"])
-		await _wait(0.05)
-		way = home - _main.player.global_position
+	var map: RID = _main.player.get_world_3d().navigation_map
+	for point: Vector3 in NavigationServer3D.map_get_path(map, _main.player.global_position, goal, true):
+		var way: Vector3 = point - _main.player.global_position
+		while Vector2(way.x, way.z).length() > 0.7 and Time.get_ticks_msec() < gives_up and not _is_near(_prey()) and not _main.is_in_square:
+			_main.camera_rig.look_to_open(Vector3(way.x, 0.0, way.z).normalized(), -16.0)
+			_hold([&"move_forward"])
+			await _wait(0.05)
+			way = point - _main.player.global_position
 	_hold([])
 
 
