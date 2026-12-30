@@ -16,6 +16,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Tirar as marcações vermelhas de ataque dos inimigos (podem ficar só invisíveis, sem apagar o código) e esboçar a barra de vida deles | Em andamento, branch `barra-dos-inimigos`, que sai do `main`. Premissa: "esboçar" é fazer uma primeira versão da barra dentro do jogo, para o dono ver e opinar |
 | 30/12 | Segurar a cutscene de abertura para depois; o Dornak e as peças dela ficam guardados | Pausada na branch `cutscene-abertura`; não mexer sem pedido |
 | 30/12 | Modelar dois ferreiros "transmorfos" (homens-dragão), secundários e pequenos, para o lobby: (1) o corpulento, escamas pretas e barriga clara, chifre quebrado com cinta de ferro, perna de pau, avental de couro, marreta; (2) o esguio, escamas claras, quatro chifres vermelhos, capa vinho, braço esquerdo mecânico de latão, ferramentas finas. O dono descreveu o lugar como "o lobby inspirado em PoE" | Branch `ferreiros`, só local. Falta o sim do dono para os créditos do Tripo. Premissa: o lobby é o Céu Cativo, onde a forja (`lobby.gd`) já tem lugar |
 | 30/12 | Carcaça simples para o lobo comer, feita no Blender, sem crédito do Tripo | Em andamento, branch `animais` |
