@@ -22,6 +22,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Visão de cima no lobby: rolar a roda além do zoom máximo sobe a câmera, e dá para andar e usar portal, espelho, mercador, forja e quadro clicando | **Aprovado pelo dono em 30/12** pelo vídeo, na branch `lobby-visao-de-cima` (6136ebf). Exceção à regra "só terceira pessoa", só no lobby. O protótipo foi feito no Pátio da Coroa: falta trazer o `main`, adaptar ao Céu Cativo, filmar, rodar todos os testes e juntar |
 | 30/12 | Final da história dos sete Reis, nas palavras do dono: "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos" | Falta na seção 10 do GDD da branch `caca-aos-reis`: quem estiver nela acrescenta, junto com a linha "História" da seção "O Céu Cativo", que ainda aponta para o título antigo. Sem definição: o que é a maldição e se o jogador escolhe no final. Não inventar |
 | 30/12 | Os magos (o Mago da Fumaça das batalhas) são amigos do herói: agradecem a ele, mandam XP e depois se juntam e desaparecem na fumaça. Não dá para bater neles, nem com golpe nem com habilidade | Feito na branch `batalhas`, em teste; falta o dono ver. O XP só vem para quem ajudou na luta (quem só assistiu não ganha, igual às outras). Detalhes em `docs/BATALHAS.md` da branch |
 | 30/12 | O mago das batalhas é bem branco, de chapéu, fuma muito e luta com habilidades de fumaça | Feito na branch `batalhas`, junto com o Ciclope; em teste. Tem cachimbo sempre aceso, baforada que cega, anel de fumaça que prende e sumir numa nuvem para aparecer em outro lugar |
@@ -60,7 +61,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 ## Esperando a opinião do dono
 
-`campo-aberto` (cutscene da chegada), `capataz-correntes`, `lobby-visao-de-cima`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
+`campo-aberto` (cutscene da chegada), `capataz-correntes`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
 
 ## Histórico
 
