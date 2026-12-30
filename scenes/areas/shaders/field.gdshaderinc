@@ -8,6 +8,9 @@ uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform sampler2D mask_map : filter_linear, repeat_disable;
 
 const float FIELD_SIZE = 1024.0;
+// Which part of the world the two images cover. As they are here: the field alone. The open world has larger images.
+uniform vec2 map_middle = vec2(0.0);
+uniform vec2 map_size = vec2(1024.0);
 
 float field_hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1137));
@@ -22,12 +25,12 @@ float field_noise(vec2 p) {
 }
 
 vec2 field_uv(vec2 p) {
-	return p / FIELD_SIZE + 0.5;
+	return (p - map_middle) / map_size + 0.5;
 }
 
 // The picture has a sample in each corner of the squares of 2 m.
 float field_height(vec2 p) {
-	return texture(height_map, (p / 2.0 + 256.0 + 0.5) / 513.0).r;
+	return texture(height_map, ((p - map_middle) / 2.0 + map_size * 0.25 + 0.5) / (map_size * 0.5 + 1.0)).r;
 }
 
 // Large patches where the summer dried the grass, and small ones inside them.

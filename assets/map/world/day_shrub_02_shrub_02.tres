@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_leaf.gdshader" id="1_2ifoq"]
+[ext_resource type="Texture2D" path="res://assets/models/map/shrub_02_shrub_02_diff_1k.png" id="2_ncimq"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_n4hrk"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_lq42a"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2ifoq")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_n4hrk")
+shader_parameter/mask_map = ExtResource("4_lq42a")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_ncimq")
+shader_parameter/cut = 0.42
+shader_parameter/tint = Vector3(0.8, 0.92, 0.72)
+shader_parameter/wind = 0.05
+shader_parameter/flutter = 0.0

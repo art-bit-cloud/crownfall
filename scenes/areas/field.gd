@@ -21,6 +21,10 @@ const KINDS: Array[Dictionary] = [
 	{"side": 10.0, "count": 620, "reach": Vector4(0.6, 1.2, 24.0, 32.0), "blades": 4, "joints": 1, "wide": 0.0036, "spread": 0.13, "tall": 0.62, "kind": 2},
 ]
 
+## The images of the ground and the part of the land they cover. The open world has larger ones.
+var maps: String = FIELD
+var land: Rect2 = Rect2(-HALF, -HALF, HALF * 2.0, HALF * 2.0)
+
 var _air: Environment
 var _heights: Image
 var _masks: Image
@@ -40,8 +44,8 @@ class Bed:
 
 
 func _ready() -> void:
-	_heights = (load(FIELD + "height.res") as Texture2D).get_image()
-	_masks = (load(FIELD + "mask.res") as Texture2D).get_image()
+	_heights = (load(maps + "height.res") as Texture2D).get_image()
+	_masks = (load(maps + "mask.res") as Texture2D).get_image()
 	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
 	chance.seed = 3
 	for data: Dictionary in KINDS:
@@ -99,8 +103,8 @@ func _light_hero(lit: bool) -> void:
 
 ## Height of the ground, by the place in the field.
 func height(x: float, z: float) -> float:
-	var at: Vector2 = (Vector2(x, z) + Vector2.ONE * HALF) / STEP
-	at = at.clampf(0.0, COUNT - 1.001)
+	var at: Vector2 = (Vector2(x, z) - land.position) / STEP
+	at = at.clamp(Vector2.ZERO, land.size / STEP - Vector2.ONE * 0.001)
 	var i: Vector2i = Vector2i(at)
 	var part: Vector2 = at - Vector2(i)
 	return lerpf(lerpf(_heights.get_pixel(i.x, i.y).r, _heights.get_pixel(i.x + 1, i.y).r, part.x),
@@ -114,7 +118,7 @@ func ground_point(x: float, z: float) -> Vector3:
 
 ## What the feet touch, by the place in the world.
 func surface_at(where: Vector3) -> StringName:
-	var at: Vector2i = Vector2i(Vector2(where.x - global_position.x, where.z - global_position.z) + Vector2.ONE * HALF).clampi(0, int(HALF) * 2 - 1)
+	var at: Vector2i = Vector2i(Vector2(where.x - global_position.x, where.z - global_position.z) - land.position).clamp(Vector2i.ZERO, Vector2i(land.size) - Vector2i.ONE)
 	return &"dirt" if _masks.get_pixelv(at).r > 0.4 else &"grass"
 
 
@@ -164,7 +168,7 @@ func _lay(bed: Bed, eye: Vector2) -> void:
 			var node: MultiMeshInstance3D = bed.nodes[posmod(cell.y, wide) * wide + posmod(cell.x, wide)]
 			var low: Vector2 = Vector2(cell) * bed.side
 			var center: Vector2 = low + Vector2.ONE * bed.side * 0.5
-			var is_near: bool = maxf(absf(center.x), absf(center.y)) < HALF and (center - eye).length() < bed.end + bed.side * 0.75
+			var is_near: bool = land.has_point(center) and (center - eye).length() < bed.end + bed.side * 0.75
 			node.visible = is_near
 			if is_near:
 				node.position = Vector3(low.x, height(center.x, center.y), low.y)
@@ -177,8 +181,10 @@ func _make_bed(data: Dictionary, chance: RandomNumberGenerator) -> Bed:
 	bed.around = ceili(bed.end / bed.side)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = GRASS
-	material.set_shader_parameter(&"height_map", load(FIELD + "height.res"))
-	material.set_shader_parameter(&"mask_map", load(FIELD + "mask.res"))
+	material.set_shader_parameter(&"height_map", load(maps + "height.res"))
+	material.set_shader_parameter(&"mask_map", load(maps + "mask.res"))
+	material.set_shader_parameter(&"map_middle", land.get_center())
+	material.set_shader_parameter(&"map_size", land.size)
 	material.set_shader_parameter(&"reach", data["reach"])
 	material.set_shader_parameter(&"tall", data["tall"])
 	material.set_shader_parameter(&"kind", data["kind"])
