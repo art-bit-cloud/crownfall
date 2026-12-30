@@ -1,0 +1,112 @@
+extends Node
+## The same pictures before and after a change of the finish: title, pause, numbers of damage, the characters from close and a roll.
+## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll]      Pictures in build/captures/polish_<tag>_*.png
+
+const AT: Vector3 = Vector3(-30.5, 2.6, 2.5)
+
+var _main: Main
+var _eye: Camera3D
+var _tag: String
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	DirAccess.make_dir_recursive_absolute("res://build/captures")
+	var words: PackedStringArray = OS.get_cmdline_user_args()
+	_tag = words[1]
+	Session.store.folder = "user://polish_saves"
+	Session.reset()
+	Session.level = 6
+	Session.is_saving = true
+	Session.save_now()
+	Session.finish_saving()
+	Session.is_saving = false
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.starts_in_menu = words.has("title")
+	(_main.get_node("World/Arena") as Arena).spawns_waves = false
+	add_child(_main)
+	await _wait(90)
+	if words.has("title"):
+		_main.main_menu._new.grab_focus()
+		await _shoot("title")
+		_main.call(&"_begin")
+		await _wait(60)
+	_main.player.health.setup(100000)
+	if words.has("fight"):
+		await _fight()
+	if words.has("close"):
+		await _close()
+	if words.has("roll"):
+		await _roll()
+	if words.has("title"):
+		_main.screens.open(_main.pause_menu)
+		await _shoot("pause")
+	get_tree().quit()
+
+
+func _fight() -> void:
+	_place()
+	_main.arena.effects.damage_number(AT + Vector3(3.0, 1.6, -1.2), 1284, false)
+	_main.arena.effects.damage_number(AT + Vector3(3.0, 2.0, 0.2), 7935, true)
+	_main.arena.effects.heal_number(AT + Vector3(2.0, 1.0, 1.4), 460)
+	await _wait(12)
+	await _shoot("numbers", 0)
+
+
+func _place() -> void:
+	_main.player.global_position = AT
+	_main.player.reset_physics_interpolation()
+	_main.player.visual.rotation.y = -PI / 2.0
+	_main.camera_rig.set("_yaw", -PI / 2.0)
+
+
+func _own_eye() -> void:
+	if _eye == null:
+		_eye = Camera3D.new()
+		_eye.fov = 38.0
+		add_child(_eye)
+	_eye.make_current()
+	(_main.get_node("GUI") as CanvasLayer).hide()
+
+
+func _close() -> void:
+	_own_eye()
+	for i: int in [0, 1, 4]:
+		_main.player.become(Session.CLASSES[i])
+		_place()
+		_main.player.set_armed(true)
+		await _wait(70)
+		var at: Vector3 = _main.player.global_position
+		_eye.look_at_from_position(at + Vector3(2.3, 1.5, 1.4), at + Vector3(0.0, 1.15, 0.0))
+		await _shoot("class%d" % i, 0)
+	_main.player.become(Session.CLASSES[0])
+
+
+## The way out of the roll, one picture each three ticks.
+func _roll() -> void:
+	_own_eye()
+	_place()
+	_main.player.set_armed(true)
+	await _wait(40)
+	Input.action_press(&"move_forward")
+	await _wait(20)
+	Input.action_press(&"dodge")
+	await _wait(2)
+	Input.action_release(&"dodge")
+	for shot: int in 14:
+		await _wait(3)
+		var at: Vector3 = _main.player.get_global_transform_interpolated().origin
+		_eye.look_at_from_position(at + Vector3(0.6, 1.3, -4.6), at + Vector3(0.0, 0.95, 0.0))
+		await _shoot("roll%02d" % shot, 0)
+	Input.action_release(&"move_forward")
+
+
+func _shoot(title: String, wait: int = 40) -> void:
+	await _wait(wait)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://build/captures/polish_%s_%s.jpg" % [_tag, title], 0.93)
+
+
+func _wait(ticks: int) -> void:
+	for i: int in ticks:
+		await get_tree().physics_frame
