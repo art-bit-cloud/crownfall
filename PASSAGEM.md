@@ -19,6 +19,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 | 30/12 | Antes de mexer, analisar o que outro Claude já fez; não refazer nem misturar | Regra fixa, no `CLAUDE.md` |
 | 30/12 | Rever os trabalhos abertos e finalizar o que ficou pela metade | Em andamento |
 | 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
+| 30/12 | Avaliar o que as contas já fizeram e finalizar o que falta, sem misturar nem refazer o trabalho de outro Claude | Em andamento. Ordem: Capataz (branch `capataz-novo`, já com o `main`, em testes), cutscene da chegada (`chegada-nova`), Vharog. Nada entra no `main` antes de terminar o envio ao GitHub |
 | 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais. O dono autorizou em 30/12 gastar cerca de 200 a 300 créditos nesses três e usar o pacote grátis da Quaternius (CC0) para correr, atacar e morrer (plano em `docs/ANIMAIS.md` da branch) |
 | 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
 | 30/12 | Projeto público e de código aberto, para jogar com os amigos | Feito: https://github.com/art-bit-cloud/crownfall |
