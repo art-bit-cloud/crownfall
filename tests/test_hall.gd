@@ -1,14 +1,43 @@
-extends "res://tests/test_throne.gd"
+extends TestCase
 ## The halls between the gate and the first king: three packs of weak ones, a fall that costs little, and the door to the throne.
-## The helpers are the ones of the court; its own tests are not run twice.
+
+const FOLDER: String = "user://test_saves"
 
 
-func test_the_king_rises_fights_and_falls_and_the_way_down_opens() -> void:
-	check(true, "in test_throne")
+func _until(done: Callable, ticks: int = 900) -> bool:
+	for i: int in ticks:
+		if done.call():
+			return true
+		await wait_ticks(1)
+	return false
 
 
-func test_the_dungeon_leads_to_the_captive_sky_and_to_the_first_light() -> void:
-	check(true, "in test_throne")
+func _open(chapter: StringName, has_fallen: bool) -> Main:
+	Session.store.folder = FOLDER
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	for file: String in DirAccess.get_files_at(FOLDER):
+		DirAccess.remove_absolute(FOLDER.path_join(file))
+	Session.reset()
+	Session.campaign.go_to(chapter)
+	if has_fallen:
+		Session.campaign.fell(Campaign.FIRST_KING)
+	Session.store.write(Session.to_data())
+	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	tree.root.add_child(main)
+	await wait_ticks(10)
+	main._continue()
+	return main
+
+
+func _close(main: Main) -> void:
+	# or what this one still had to write would fall on the file of the next one
+	Session.finish_saving()
+	Session.is_saving = false
+	tree.paused = false
+	main.queue_free()
+	await wait_ticks(5)
+	Session.store.folder = "user://saves"
+	Session.reset()
 
 
 ## Walks it all, from the gate to the throne, and every pack on the way.

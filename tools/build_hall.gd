@@ -31,7 +31,7 @@ func _build() -> void:
 	iron.roughness = 0.62
 	_keep("iron", iron)
 	# the windows far away in the nave: only light
-	for glow: Array in [["warm", Color(1.0, 0.50, 0.18) * 1.5], ["cold", Color(0.30, 0.42, 0.75) * 0.8]]:
+	for glow: Array in [["warm", Color(1.0, 0.50, 0.18) * 1.5], ["cold", Color(0.34, 0.42, 0.60) * 0.42]]:
 		var pane: StandardMaterial3D = StandardMaterial3D.new()
 		pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		pane.albedo_color = glow[1]
@@ -52,7 +52,7 @@ func _place_all() -> void:
 	_root.get_node(^"Land").free()
 	var air: Environment = (_root.get_node(^"WorldEnvironment") as WorldEnvironment).environment
 	air.volumetric_fog_density = 0.011
-	air.ambient_light_energy = 0.8
+	air.ambient_light_energy = 1.0
 	ResourceSaver.save(air, _out + "hall_air.tres")
 	_lane = 1.95
 	_hall()
@@ -99,7 +99,7 @@ func _pierced(a: Vector2, b: Vector2, top: float, thick: float, doors: Array[Dic
 		# over the opening
 		var over: Vector2 = a + way * float(door["at"])
 		var left: float = door["at"] - door["half"]
-		const STEPS: int = 8
+		const STEPS: int = 26
 		for i: int in STEPS:
 			var x: float = left + (i + 0.5) * door["half"] * 2.0 / STEPS
 			var low: float = base + _point(x - door["at"], door["half"], door["spring"], door["apex"])
@@ -147,13 +147,15 @@ func _hall() -> void:
 	_corridor(Vector3(-HALF, 0.0, -9.0), -1.0)
 	_corridor(Vector3(-HALF, 0.0, -27.0), -1.0)
 	_corridor(Vector3(HALF, 0.0, -15.0), 1.0)
-	for at: Vector3 in [Vector3(-6.9, 0.0, -1.0), Vector3(6.9, 0.0, -7.6), Vector3(-6.9, 0.0, -19.0), Vector3(6.6, 0.0, -24.4)]:
+	for at: Vector3 in [Vector3(-6.9, 0.0, -1.0), Vector3(6.9, 0.0, -7.6), Vector3(-6.9, 0.0, -19.0), Vector3(6.6, 0.0, -24.4), Vector3(-7.0, 0.0, -30.6)]:
 		_brazier(at, 1.25, 3.6)
 	for z: float in [-1.5, -22.5]:
 		for side: float in [-1.0, 1.0]:
 			_piece("banner", Vector3(side * (HALF - 0.75), 6.0, z), -90.0 * side, Vector3(1.0, 1.35, 1.0))
 	# the moon through the vault that fell
-	_light(Vector3(0.0, 9.0, -21.0), 16.0, 2.4, COLD)
+	_light(Vector3(0.0, 9.0, -21.0), 16.0, 3.4, COLD)
+	_light(Vector3(-1.0, 6.5, -33.0), 11.0, 3.0, COLD)
+	_light(Vector3(9.0, 4.0, -32.0), 10.0, 3.2)
 
 
 ## A way that goes on into the dark behind iron bars, with a torch at its end.
@@ -191,12 +193,12 @@ func _gallery() -> void:
 	_masonry(Vector2(HALF + 0.6, G_NORTH), Vector2(EAST, G_NORTH), -2.2, 1.05, 0.7, NAN, 0.05, false)
 	_at_box("trim", Vector3((HALF + EAST) * 0.5, 1.12, G_NORTH), Vector3(EAST - HALF - 0.6, 0.2, 0.95), 0.85)
 	_block(Vector3((HALF + EAST) * 0.5, 4.0, G_NORTH), Vector3(EAST - HALF, 12.0, 0.7), 0.0, _floor)
-	var bay: float = (EAST - HALF) / 4.0
-	for i: int in 4:
+	var bay: float = (EAST - HALF) / 2.0
+	for i: int in 2:
 		var x: float = HALF + bay * (i + 0.5)
-		_arch(Vector3(x, 0.0, G_NORTH), 0.0, bay * 0.5 - 0.7, 4.6, 8.2, 0.9)
-	for i: int in 5:
-		_at_box("flag", Vector3(HALF + bay * i, 4.8, G_NORTH), Vector3(1.0, 9.4, 1.0), 0.75)
+		_arch(Vector3(x, 0.0, G_NORTH), 0.0, bay * 0.5 - 1.1, 3.4, 8.4, 0.9)
+	for i: int in 3:
+		_at_box("flag", Vector3(HALF + bay * i, 4.8, G_NORTH), Vector3(2.0, 9.4, 1.0), 0.75)
 	_at_box("flag", Vector3((HALF + EAST) * 0.5, top + 0.2, (G_SOUTH + G_NORTH) * 0.5), Vector3(EAST - HALF + 2.0, 0.8, G_SOUTH - G_NORTH + 1.4), 0.32)
 	_at_box("flag", Vector3((HALF + EAST) * 0.5, top - 0.55, G_NORTH), Vector3(EAST - HALF, 1.3, 1.0), 0.6)
 	for i: int in 9:
@@ -232,7 +234,7 @@ func _nave() -> void:
 		var tall: Array[Dictionary] = []
 		for i: int in 7:
 			tall.append({"at": 5.0 + 9.5 * i, "half": 2.0, "sill": 4.0, "spring": 12.0, "apex": 15.5})
-		_wall(Vector2(x, G_NORTH), Vector2(x, NAVE_NORTH), DEEP, TOP, 1.4, tall, 0.0)
+		_wall(Vector2(x, G_NORTH), Vector2(x, NAVE_NORTH), DEEP, TOP + 7.0, 1.4, tall, 0.0)
 		for i: int in 7:
 			var z: float = G_NORTH - 5.0 - 9.5 * i
 			_at_box("cold", Vector3(x + side * 1.0, 9.5, z), Vector3(0.1, 13.0, 4.4))
@@ -241,11 +243,15 @@ func _nave() -> void:
 				_at_box("warm", Vector3(x - side * 0.75, DEEP + 3.2, z + 4.6), Vector3(0.2, 0.55, 0.35))
 				_light(Vector3(x - side * 2.0, DEEP + 3.6, z + 4.6), 11.0, 3.0)
 	var end: Array[Dictionary] = [{"at": 28.0, "half": 8.0, "sill": -2.0, "spring": 9.0, "apex": 19.0}]
-	_wall(Vector2(NAVE_WEST, NAVE_NORTH), Vector2(NAVE_EAST, NAVE_NORTH), DEEP, TOP, 1.4, end, 0.0)
+	_wall(Vector2(NAVE_WEST, NAVE_NORTH), Vector2(NAVE_EAST, NAVE_NORTH), DEEP, TOP + 7.0, 1.4, end, 0.0)
 	_at_box("cold", Vector3(middle.x, 8.0, NAVE_NORTH - 1.2), Vector3(17.0, 24.0, 0.1))
 	for i: int in 7:
 		_rib(Vector3(middle.x, 0.0, G_NORTH - 1.0 - 9.5 * i), 0.0, (NAVE_EAST - NAVE_WEST) * 0.5 - 0.6, 10.0, TOP + 6.0, 1.3, 1.8)
-	_at_box("flag", Vector3(middle.x, TOP + 6.6, middle.y), Vector3(NAVE_EAST - NAVE_WEST + 2.0, 0.8, long + 2.0), 0.15)
+	for j: int in 24:
+		for i: int in 20:
+			var tile: Vector2 = Vector2(NAVE_WEST - 1.0 + 2.9 * (i + 0.5), G_NORTH + 1.0 - long / 23.0 * (j + 0.5))
+			if ((tile - Vector2(middle.x + 5.0, middle.y - 4.0)) / Vector2(9.0, 13.0)).length() > _chance.randf_range(0.75, 1.1):
+				_at_box("flag", Vector3(tile.x, TOP + 6.6, tile.y), Vector3(2.92, 0.8, long / 23.0 + 0.02), _chance.randf_range(0.12, 0.2))
 	_light(Vector3(middle.x, 4.0, NAVE_NORTH + 14.0), 34.0, 5.0, COLD)
 	_light(Vector3(middle.x, -4.0, G_NORTH - 22.0), 26.0, 2.2, COLD)
 	# a pale way in the middle of the floor, with statues along it
@@ -262,8 +268,8 @@ func _ruin() -> void:
 	_block(Vector3(5.2, 0.6, -19.4), Vector3(2.6, 1.2, 2.6))
 	_block(Vector3(-6.6, 0.7, -34.8), Vector3(3.8, 1.4, 3.6))
 	_block(Vector3(4.4, 0.5, -36.2), Vector3(2.4, 1.0, 1.6))
-	_piece("statue", Vector3(-4.6, 0.55, -12.6), 60.0, Vector3.ONE * 1.1, Vector3(-86.0, 0.0, 9.0))
-	_block(Vector3(-6.2, 0.8, -13.6), Vector3(5.0, 1.6, 1.9), -30.0)
+	_piece("statue", Vector3(-6.0, 0.55, -16.2), 180.0, Vector3.ONE * 1.1, Vector3(-86.0, 0.0, 9.0))
+	_block(Vector3(-6.0, 0.8, -14.4), Vector3(1.9, 1.6, 5.0))
 	for thing: Array in [["broken_crate", Vector3(7.2, 0.0, 1.6), 25.0, 1.1], ["broken_knight", Vector3(7.5, 0.0, -11.2), -90.0, 0.95], ["broken_crate", Vector3(-7.2, 0.0, 2.8), 70.0, 1.0], ["rubble", Vector3(6.4, 0.0, -30.4), 140.0, 0.6],
 			["broken_crate", Vector3(HALF + 25.6, 0.0, -29.2), 15.0, 1.1], ["rubble", Vector3(HALF + 19.0, 0.0, -35.0), 40.0, 0.5]]:
 		_piece(thing[0], thing[1], thing[2], Vector3.ONE * (thing[3] as float))
