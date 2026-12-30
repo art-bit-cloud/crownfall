@@ -22,6 +22,9 @@ const PULL_END: float = 1.7
 const SLOT_TICKS: int = 150
 const REQUEST_RANGE: float = 5.5
 const PATH_TICKS: int = 15
+## Room between two bodies of a battle, as a share of their heights together, and how fast they make it.
+const BODY_ROOM: float = 0.36
+const ELBOW_SPEED: float = 5.0
 const SEPARATION: float = 1.2
 ## Share of the warning in which a leap is still on the ground.
 const CROUCH: float = 0.45
@@ -263,6 +266,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	if side != 0:
+		_elbow(delta)
 
 
 func speak(moment: String) -> void:
@@ -551,8 +556,8 @@ func _hurt_clip() -> StringName:
 
 func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
-		# who scrapes along a trunk does not fit through the straight way
-		if not is_on_wall() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
+		# in a battle, who scrapes along a trunk does not fit through the straight way
+		if not (side != 0 and is_on_wall()) and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
 			_path = PackedVector3Array([goal])
 		elif Ways.has_turn() or _path.is_empty():
 			_path = Ways.find(get_world_3d().navigation_map, global_position, goal)
@@ -587,6 +592,23 @@ func _separation() -> Vector3:
 		elif distance < SEPARATION:
 			push += away / distance * (1.0 - distance / SEPARATION)
 	return push
+
+
+## In a battle many want the same place: the bodies push each other aside, also in the middle of a blow.
+func _elbow(delta: float) -> void:
+	var push: Vector3 = Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var other: Enemy = node as Enemy
+		if other == self or other.side == 0:
+			continue
+		var away: Vector3 = global_position - other.global_position
+		away.y = 0.0
+		var distance: float = away.length()
+		var room: float = (data.height + other.data.height) * BODY_ROOM
+		if distance < room:
+			push += (away / distance if distance > 0.01 else Vector3(_strafe, 0.0, 0.0)) * (1.0 - distance / room)
+	if not push.is_zero_approx():
+		move_and_collide(push.limit_length(1.0) * ELBOW_SPEED * delta)
 
 
 func _attack_tick(delta: float) -> void:
@@ -701,8 +723,9 @@ func _on_hit_taken(hit: Hit) -> void:
 	_last_hit = hit
 	if hit.source == null:
 		hurt_by_player += mini(hit.damage, health.health)
-	visual.flash(Color(1.0, 1.0, 1.0, 0.2))
+	# many of them strike each other all the time: only the blows of the hero light the whole body
 	if hit.source == null:
+		visual.flash(Color(1.0, 1.0, 1.0, 0.2))
 		effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:

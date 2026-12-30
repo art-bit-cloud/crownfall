@@ -24,13 +24,14 @@ const GRUDGE_TICKS: int = 300
 const MOST_ON_HERO: int = 2
 ## One fighter thinks again about whom to fight in each of these ticks.
 const THINK_TICKS: int = 6
+const REHEARSAL: float = 0.6
 ## What a blow does to another fighter, for each kind: the Minotaur is alone against many.
 const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2}
 ## Who is on each side, and what evens the fight: the share of the blows of the first side.
 const SIDES: Array[Array] = [
-	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 0.88],
+	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
 	[[Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.3],
-	[[Arena.ZOMBIE, Arena.ZOMBIE, Arena.ZOMBIE], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 0.78],
+	[[Arena.ZOMBIE, Arena.ZOMBIE, Arena.ZOMBIE], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 0.87],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
 const LUCK: Vector2 = Vector2(0.78, 1.28)
@@ -74,8 +75,24 @@ func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void
 	_noise.unit_size = 26.0
 	_noise.attenuation_filter_cutoff_hz = 2400.0
 	add_child(_noise)
+	_rehearse()
 	if OS.get_cmdline_user_args().has("--batalha"):
 		_wait = 1.0
+
+
+## The first body of each kind stops the picture for some 0.4 s. So one of each comes at the start, under the ground, and goes away.
+func _rehearse() -> void:
+	var ahead: Vector3 = _player.global_position + _player.get_facing() * 7.0 + Vector3.DOWN * 7.0
+	for scene: PackedScene in HARM:
+		var body: Enemy = scene.instantiate()
+		body.setup(_player, _arena.director, _arena.effects, 1.0, 1.0)
+		body.is_announced = false
+		body.process_mode = Node.PROCESS_MODE_DISABLED
+		body.position = to_local(ahead)
+		add_child(body)
+		body.remove_from_group(&"enemies")
+		_known[scene] = body.data
+		get_tree().create_timer(REHEARSAL).timeout.connect(body.queue_free)
 
 
 func _physics_process(delta: float) -> void:
