@@ -41,6 +41,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 ## Onde está cada coisa
 
 - `docs/GDD.md`: a ficha completa, com números, mapa, classes e decisões. Leia só a seção da tarefa. Se outro texto divergir em um número, vale o GDD.
+- `docs/HISTORIA.md`: história e ordem dos acontecimentos. Na história, vale ele. O lobby se chama **Sky Lobby** (antes, Céu Cativo).
 - `docs/PROMPT.md`: visão e regras do projeto. `docs/CLASSES.md`: classes. `docs/BIBLIOTECA_TRIPO.md`: como trazer movimentos do Tripo. `docs/estudos/`: pesquisa de apoio.
 - `scenes/` (cena e script juntos), `scripts/` (regras sem cena), `data/` (ataques, itens, inimigos), `ui/`, `tests/`, `tools/` (filmar, medir, montar mapas), `art/` (scripts do Blender e modelos de origem).
 - `.claude/skills/`: comece por `rpg-combate-impacto-vfx`, `rpg-loot-progressao-interface` e `rpg-mapa-luz-desempenho`. As outras são guias gerais de Godot e de jogos.
