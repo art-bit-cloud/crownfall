@@ -2,12 +2,18 @@
 
 Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
 
-Atualizado em 30/12/2026, 05h05.
+Atualizado em 30/12/2026, 06h55.
 
 ## Agora
 
+- **Tudo pausado pelo dono em 30/12, 06h50 (limite de uso no fim).** Nada rodando; tudo no GitHub. Só retomar quando ele mandar. Onde cada trabalho parou:
+  - `ferreiros`: o dono **já disse "pode juntar"**. O `main` já foi trazido para a branch. Falta: rodar todos os testes, tag `antes-de-ferreiros`, juntar ao `main` e enviar. As imagens dele em `art/refs/` ficam só no computador, fora do Git.
+  - `hud-sobrio`: aprovado, já com a barra Brasa. Todos os grupos de teste passaram, menos `test_square_sketches`, sem resultado confirmado. Falta: rodar esse, trazer o `main` de novo, tag e juntar.
+  - `caca-aos-reis`: `mundo-aberto` juntado em commit WIP, **sem testar**. Falta: importar duas vezes (`ui/text.pt_BR.translation` ficou na versão antiga), trazer do commit 5906be4 só `scripts/ways.gd`, o uso dele em `enemy.gd` e `tests/test_world.gd`, e testar. Depois, ainda não começados: pátio em ruínas, textos dos itens, portal para o mundo aberto sem o Rei Migalha, missões no minimapa. Último ponto testado: ba5762c.
+  - `batalhas`: Ciclope e magos amigos prontos. Falta: medir as forças novas (Ciclope contra 3 magos; 2 magos contra Minotauro e zumbis), rodar `test_square`, medir o desempenho, rever em imagem a fumaça e a pele do Ciclope e mostrar ao dono.
+- **Retomado em 30/12:** `caca-aos-reis` (pasta `rpg-acao-reis`), por ordem do dono, nesta ordem: pátio do trono em ruínas; portal do lobby para o mundo aberto, com volta; missões no minimapa; GDD, todos os testes e mostrar a ele. Os 11 grupos de testes refeitos depois da junção passaram. As outras branches seguem paradas.
 - **Base:** `main` desta pasta e deste repositório. A pasta antiga `rpg-acao` parou em 8cb71b5: não use para trabalho novo.
-- **Próximo passo:** no `mundo-aberto`, fazer os inimigos acharem caminho e acertar as emendas do terreno (2 testes falhavam); depois conferir os pinheiros que tampam a câmera e o desempenho.
+- **Retomado em 30/12:** `mundo-aberto`, por ordem do dono: deixar o mapa mais leve sem mudar o visual aprovado, 20 travessias automáticas e GDD. Os 2 testes que falhavam estavam errados, não o mapa; a correção está em `batalhas` e `caca-aos-reis`. Quem cuida dessas branches traz a versão leve depois.
 - **Sendo feito agora:** animais para caçar, na branch `animais`, que saiu de `mundo-aberto`.
 
 ## Pedidos do dono
@@ -16,6 +22,8 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Visão de cima no lobby: rolar a roda além do zoom máximo sobe a câmera, e dá para andar e usar portal, espelho, mercador, forja e quadro clicando | **Aprovado pelo dono em 30/12** pelo vídeo, na branch `lobby-visao-de-cima` (6136ebf). Exceção à regra "só terceira pessoa", só no lobby. O protótipo foi feito no Pátio da Coroa: falta trazer o `main`, adaptar ao Céu Cativo, filmar, rodar todos os testes e juntar |
+| 30/12 | Final da história dos sete Reis, nas palavras do dono: "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos" | Falta na seção 10 do GDD da branch `caca-aos-reis`: quem estiver nela acrescenta, junto com a linha "História" da seção "O Céu Cativo", que ainda aponta para o título antigo. Sem definição: o que é a maldição e se o jogador escolhe no final. Não inventar |
 | 30/12 | Os magos (o Mago da Fumaça das batalhas) são amigos do herói: agradecem a ele, mandam XP e depois se juntam e desaparecem na fumaça. Não dá para bater neles, nem com golpe nem com habilidade | Feito na branch `batalhas`, em teste; falta o dono ver. O XP só vem para quem ajudou na luta (quem só assistiu não ganha, igual às outras). Detalhes em `docs/BATALHAS.md` da branch |
 | 30/12 | O mago das batalhas é bem branco, de chapéu, fuma muito e luta com habilidades de fumaça | Feito na branch `batalhas`, junto com o Ciclope; em teste. Tem cachimbo sempre aceso, baforada que cega, anel de fumaça que prende e sumir numa nuvem para aparecer em outro lugar |
 | 30/12 | Esboçar um HUD com menos cara de jogo de celular, a partir do HUD B ("gostei, mas nem tanto") | Esboço pronto na branch `hud-sobrio` (sai de `hud-b`), **aprovado pelo dono em 30/12**; rodando todos os testes para juntar ao `main`. Referência que ele mandou: painel único embaixo no centro, no estilo do LoL (só a organização). Capturas: `tools/hud_shots.gd`. Premissa: menor, fino, sem placas, brilho nem dourado por toda parte; retrato por classe e animações de dano, cura e escudo continuam. Só vai ao `main` depois de o dono aprovar |
@@ -25,7 +33,8 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 | 30/12 | Modelar dois ferreiros "transmorfos" (homens-dragão), secundários e pequenos, para o lobby: (1) o corpulento, escamas pretas e barriga clara, chifre quebrado com cinta de ferro, perna de pau, avental de couro, marreta; (2) o esguio, escamas claras, quatro chifres vermelhos, capa vinho, braço esquerdo mecânico de latão, ferramentas finas. O dono descreveu o lugar como "o lobby inspirado em PoE" | **Visual aprovado pelo dono em 30/12** (os dois e a forja), na branch `ferreiros`, só local. Prontos no Céu Cativo: trabalham, soltam faísca e som, e cumprimentam o herói que chega perto. Os dois modelos autorizados no Tripo já foram gastos. Todos os testes da branch passam. Falta: o dono mandar juntar ao `main` (só `docs/GDD.md` mudou dos dois lados); loja, conserto, nomes e falas ele ainda não definiu. As imagens dele (`art/refs/`) ficaram fora do Git |
 | 30/12 | Carcaça simples para o lobo comer, feita no Blender, sem crédito do Tripo | **Aprovado pelo dono em 30/12**, na branch `animais` (ac5a517). Não juntar ao `main` ainda: esperar o dono mandar. Detalhes em `docs/ANIMAIS.md` da branch |
 | 30/12 | Montar o começo da Caça aos Reis: (1) intro de Midland de uns 15 s no campo aberto, simples, feita no próprio jogo; (2) o Rei Migalha é o primeiro Rei provisório, sem nome nem falas, tratado como chefe; (3) sem mapa novo: o lobby antigo da escadaria (Pátio da Coroa) vira o lugar da luta, depois do Capataz, com o Rei sentado num trono no centro, sem o portal e com o fundo fechado; dali um calabouço leva ao Céu Cativo, que está "perfeito" e não muda | Feito na branch `caca-aos-reis` (já com `campo-aberto`, o Capataz novo e o `main`): do Novo jogo até a primeira parte da coroa acesa. Os 34 grupos de testes passaram. Falta o dono jogar e aprovar; só então entra no `main`. Perguntado a ele: pôr a Escadaria entre o portão e o trono |
-| 30/12 | Caça aos Reis, próximos passos: (1) sem trecho novo entre o portão e o trono; o pátio do Rei fica em ruínas e todo desordenado; (2) tirar o Rei Migalha da caçada: do lobby, o portal leva o herói ao mundo aberto, e as missões aparecem no minimapa; (3) trocar os textos de itens lendários que falam da Coroa como se já tivesse acabado | Em andamento, branch `caca-aos-reis` |
+| 30/12 | Regra para todas as conversas: quando o dono avisar que vai pausar, conferir o que dá para interromper sem corromper nada, esperar o obrigatório e salvar assim que terminar | Feito, no `CLAUDE.md` |
+| 30/12 | Caça aos Reis, próximos passos: (1) sem trecho novo entre o portão e o trono; o pátio do Rei fica em ruínas e todo desordenado; (2) tirar o Rei Migalha da caçada: do lobby, o portal leva o herói ao mundo aberto, e as missões aparecem no minimapa; (3) trocar os textos de itens lendários que falam da Coroa como se já tivesse acabado | Em andamento, branch `caca-aos-reis` (7d878fa). **Feito:** `mundo-aberto` já junto na branch; item (3), textos trocados; caminhos leves dos inimigos (`scripts/ways.gd`, veio de `batalhas`). O teste do cerco (`test_wits`) falhava às vezes com a versão de `batalhas` do `_walk_to`; em `caca-aos-reis` está corrigido, e a `batalhas` pode ter o mesmo problema. **Falta, nesta ordem:** repetir os testes de inimigos, mundo e chefes nesta versão; (1) ruínas em `tools/build_throne.gd`, sem mais colunas; (2) `_go_hunting` em `scenes/main/main.gd` levar ao mundo aberto (base: `start_world`, que hoje não salva), voltar ao lobby, atualizar `tests/test_square.gd`; missões no `ui/map/mini_map.gd` (o conteúdo delas não foi definido: não inventar nomes de Reis); GDD |
 | 30/12 | **LEMBRAR O DONO:** corvos saem do castelo espalhando a notícia da morte do Rei, depois que a primeira parte da Coroa acende. Ele pediu para anotar e ser lembrado. O corvo já existe em `scenes/opening/crow.gd` | Guardado para depois |
 | 30/12 | **História oficial, no lugar da "coroa que caiu do céu":** sete Reis mantinham a ordem em Midland e dividem o poder da Coroa, cada um no seu território; Midland está em colapso. O jogador é um simples aventureiro que toma o poder deles. A Coroa ainda NÃO caiu: é ele quem a derruba, e daí vem o nome Crownfall. O Céu Cativo é a sala secreta sob o castelo, com o selo da Coroa no chão. Corvos levam a notícia da morte do Rei, e os outros seis podem reforçar defesas, exércitos e territórios: em discussão, mas a progressão deve prever isso | Escrita na seção 10 do GDD, na branch `caca-aos-reis`. Corvos e reação ainda não feitos |
 | 30/12 | O pátio do primeiro Rei só aparece nessa luta; depois dela o jogador só vê o lobby (Céu Cativo). E não gastar trabalho protegendo save antigo: o jogo ainda não tem 20 minutos | Anotado; o pátio já funciona assim na branch `caca-aos-reis` |
@@ -41,6 +50,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 | 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
 | 30/12 | Avaliar o que as contas já fizeram e finalizar o que falta, sem misturar nem refazer o trabalho de outro Claude | Em andamento. Ordem: Capataz (branch `capataz-novo`, já com o `main`, em testes), cutscene da chegada (`chegada-nova`), Vharog. Nada entra no `main` antes de terminar o envio ao GitHub |
 | 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais. O dono autorizou em 30/12 gastar cerca de 200 a 300 créditos nesses três e usar o pacote grátis da Quaternius (CC0) para correr, atacar e morrer (plano em `docs/ANIMAIS.md` da branch) |
+| 30/12 | Deixar o mundo aberto mais leve (9,5 milhões de triângulos sem ninguém), sem mudar o visual aprovado | Em andamento, branch `mundo-aberto` |
 | 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
 | 30/12 | Projeto público e de código aberto, para jogar com os amigos | Feito: https://github.com/art-bit-cloud/crownfall |
 | 30/12 | Várias contas do Claude continuarem o mesmo projeto | Feito: rotina de passagem |
@@ -51,12 +61,13 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 ## Esperando a opinião do dono
 
-`campo-aberto` (cutscene da chegada), `capataz-correntes`, `lobby-visao-de-cima`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
+`campo-aberto` (cutscene da chegada), `capataz-correntes`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
 
 ## Histórico
 
 As dez etapas mais recentes, a mais nova em cima.
 
+- **30/12, 06h55:** pausa geral a pedido do dono; tudo salvo e enviado, com três skills novas do projeto em `.claude/skills/`.
 - **30/12, 06h32:** barra de vida "Brasa" nos inimigos e golpes sem marca vermelha no chão, no `main`. Todos os testes passam; o `test_ink` falhou uma vez ao abrir uma imagem com quatro testes juntos e passou três vezes sozinho.
 - **30/12, 05h50:** luz da coleta (XP em fios dourados, rastro e luz por raridade, ouro, cura), aprovada e juntada ao `main`.
 - **30/12, 05h:** rotina de passagem, licença MIT do código, branches `vharog` e `teste-dupla` atualizadas.
