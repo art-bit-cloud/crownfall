@@ -30,11 +30,11 @@ Quem pede pode não saber programar nem usar Git. Fale português do Brasil, em 
 
 ## Controles
 
-WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. Funciona com controle. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
+WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. No controle, as habilidades ficam nos quatro botões da frente, e a tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
 
 ## O que já está no `main`
 
-Tela inicial, Pátio da Coroa (lobby), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+Tela inicial, Pátio da Coroa (lobby), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
 
 ## O que está em andamento
 
