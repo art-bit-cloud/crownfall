@@ -8,7 +8,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 |---|---|---|
 | 1 | Entrar com nick, ver e ouvir os outros andando, esquivando e sacando a arma no lobby | Pronta no mesmo PC; falta o dono experimentar |
 | 2 | O mesmo pela VPS | **No ar desde 30/12/2026**, com o ok do dono: dois jogadores automáticos se viram pela internet, a partir do PC dele. Falta testar com um amigo, em outra casa: ele precisa do `.exe` desta branch |
-| 3 | Launcher: confere a versão, baixa a nova e abre o jogo | **Pronto e testado neste PC em 30/12/2026; falta o dono ver e deixar publicar.** Baixa do GitHub, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
+| 3 | Launcher: confere a versão, baixa a nova e abre o jogo | **Pronto; versão 0.1 publicada em 30/12/2026 com o ok do dono e instalada do GitHub neste PC. Falta testar no PC de um amigo.** Baixa do GitHub, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
 | 4 | Caçada em grupo: golpes, habilidades, inimigos, chefes e dano decididos no servidor; loot e XP de cada um | Aproveitar as regras de `teste-dupla` (alvo, levantar o outro, derrota só com todos caídos) |
 
 ## Como funciona
