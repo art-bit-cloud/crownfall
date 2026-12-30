@@ -43,3 +43,10 @@ Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repos
 - Medido na VPS com dois jogadores no lobby: 130 MB e uns 2% de um núcleo; atraso de 7 ms do PC do dono.
 - **A VPS tem outros serviços importantes do dono, em uso.** Não atualize pacotes, não reinicie a máquina e não toque em nada fora de `/opt/crownfall`. O instalador só chama o `apt` se faltar algo.
 - Mudou `Net.VERSION`? Atualize a VPS e o jogo dos amigos juntos.
+
+## Jogo para os amigos testarem
+
+- `build/Crownfall_teste_online.zip` (1,3 GB, só no computador do dono): `Crownfall.exe` e um `LEIA-ME.txt` com o endereço. Por causa do endereço, **não ponha esse ZIP no GitHub**.
+- Refazer: `godot_console --headless --path . --export-release Windows build/amigo/Crownfall.exe`, com os modelos de exportação instalados, e compactar a pasta `build/amigo`.
+- O `.exe` abre em tela cheia. Para testar em janela pequena, ponha um `override.cfg` ao lado dele, com o mesmo conteúdo de `tools/net_try.sh`, e apague antes de compactar.
+- Conferido em 30/12/2026: dois jogadores com o conteúdo do `.exe` se viram pela VPS, e o próprio arquivo abre no menu com "Jogar online".
