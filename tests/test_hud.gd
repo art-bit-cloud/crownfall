@@ -10,7 +10,7 @@ func test_every_class_has_its_portrait_and_its_drawings() -> void:
 	await tree.process_frame
 
 
-func test_the_portrait_and_the_name_change_with_the_class() -> void:
+func test_the_portrait_changes_with_the_class() -> void:
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	main.starts_in_menu = false
@@ -21,7 +21,7 @@ func test_the_portrait_and_the_name_change_with_the_class() -> void:
 	for hero: HeroClass in Session.CLASSES:
 		Session.choose(hero)
 		await wait_ticks(1)
-		check(hud._portrait.texture == HudArt.portrait(hero) and hud._hero_name.text == hud.tr(hero.name_key), "%s is shown" % hero.id)
+		check(hud._console.portrait == HudArt.portrait(hero), "%s is shown" % hero.id)
 		check(hud._skills[3].icon == HudArt.skill(hero, 3), "with the abilities of %s" % hero.id)
 	var health: HealthComponent = main.player.health
 	health.damage(floori(health.max_health * 0.5))
@@ -32,7 +32,7 @@ func test_the_portrait_and_the_name_change_with_the_class() -> void:
 	check(hud._health_bar.shield > 0.0, "the guard lies over the health")
 	check(hud._health_bar._gift_seconds > 0.0, "the healing enters little by little")
 	hud.set_calm(true)
-	check(not hud._skills[0].visible and hud._portrait.is_visible_in_tree(), "in the square only the hero stays")
+	check(hud._skills[0].modulate.a < 0.5 and hud._console.is_visible_in_tree(), "in the square the abilities rest")
 	main.queue_free()
 	Session.reset()
 	await tree.process_frame

@@ -4,8 +4,7 @@ extends Control
 
 const ART: String = "res://assets/ui/crownfall_b/"
 const SHADE: Texture2D = preload(ART + "paineis/sombra.png")
-const RING: Texture2D = preload(ART + "retratos/moldura.png")
-const PORTRAIT: Rect2 = Rect2(0.0, 0.0, 74.0, 74.0)
+const PORTRAIT: Rect2 = Rect2(0.0, 0.0, 60.0, 60.0)
 
 var status: StatusComponent
 var _portrait: Texture2D
@@ -20,16 +19,15 @@ func _init(p_status: StatusComponent, hero: HeroClass, title: String) -> void:
 	custom_minimum_size = Vector2(278.0, 74.0)
 	_portrait = HudArt.portrait(hero)
 	_name = GameScreen.make_label(title, &"HudLabel")
-	_name.position = Vector2(82.0, 0.0)
+	_name.position = Vector2(70.0, 2.0)
+	_name.add_theme_font_size_override(&"font_size", 19)
 	add_child(_name)
-	_bar.skin_ground = preload(ART + "barras/aliado_base.png")
-	_bar.skin_fill = preload(ART + "barras/aliado_vida.png")
-	_bar.skin_frame = preload(ART + "barras/aliado_aro.png")
-	_bar.position = Vector2(82.0, 43.0)
-	_bar.size = Vector2(186.0, 16.0)
+	_bar.color = Color(0.52, 0.11, 0.14)
+	_bar.position = Vector2(70.0, 34.0)
+	_bar.size = Vector2(180.0, 12.0)
 	add_child(_bar)
-	_row.side = 32.0
-	_row.position = Vector2(284.0, 35.0)
+	_row.side = 28.0
+	_row.position = Vector2(258.0, 26.0)
 	add_child(_row)
 	_row.follow(status)
 	status.received.connect(func(buff: BuffData, _from: StatusComponent, heals: int) -> void:
@@ -42,7 +40,7 @@ func _draw() -> void:
 	draw_texture_rect(SHADE, Rect2(-120.0, -42.0, 480.0, 150.0), false)
 	if _portrait != null:
 		draw_texture_rect(_portrait, PORTRAIT, false)
-	draw_texture_rect(RING, PORTRAIT, false)
+	draw_arc(PORTRAIT.get_center(), 28.0, 0.0, TAU, 48, HudConsole.BRONZE, 2.0, true)
 
 
 func _process(_delta: float) -> void:
