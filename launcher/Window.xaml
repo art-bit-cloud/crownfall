@@ -1,0 +1,89 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	Title="Crownfall" Width="960" Height="540" WindowStyle="None" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+	Background="#0B0F14" UseLayoutRounding="True" FontFamily="Segoe UI" Foreground="#D9D5CE" FontSize="14">
+	<Window.Resources>
+		<SolidColorBrush x:Key="Pale" Color="#F2E7D1"/>
+		<SolidColorBrush x:Key="Ember" Color="#E8A666"/>
+		<Style x:Key="Corner" TargetType="Button">
+			<Setter Property="Width" Value="44"/><Setter Property="Height" Value="34"/>
+			<Setter Property="Foreground" Value="#E6E1D8"/><Setter Property="Focusable" Value="False"/>
+			<Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="10"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="B" Background="#01000000"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+					<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#80000000"/></Trigger></ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+		<Style x:Key="Main" TargetType="Button">
+			<Setter Property="Height" Value="50"/><Setter Property="FontSize" Value="21"/><Setter Property="Foreground" Value="#FFF3DC"/>
+			<Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="B" BorderBrush="#E8A666" BorderThickness="1">
+						<Border.Background><LinearGradientBrush EndPoint="1,0"><GradientStop Color="#A8512B"/><GradientStop Color="#6E3019" Offset="1"/></LinearGradientBrush></Border.Background>
+						<Grid><Border x:Name="Light" Background="#FFC078" Opacity="0"/><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,3"/></Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.18"/></Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderThickness" Value="2"/><Setter TargetName="B" Property="BorderBrush" Value="#FFDDA8"/></Trigger>
+						<Trigger Property="IsPressed" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.05"/></Trigger>
+						<Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Background" Value="#CC1A2028"/><Setter TargetName="B" Property="BorderBrush" Value="#4A4F57"/><Setter Property="Foreground" Value="#A5A8AD"/></Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+		<Style x:Key="Quiet" TargetType="Button">
+			<Setter Property="Foreground" Value="#C9C4BA"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Background="#01000000" Padding="0,4"/>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="TextDecorations" Value="Underline"/></Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="T" Property="TextDecorations" Value="Underline"/></Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+	</Window.Resources>
+	<Grid x:Name="Whole">
+		<Image x:Name="Picture" Stretch="UniformToFill"/>
+		<Border Width="600" HorizontalAlignment="Left">
+			<Border.Background><LinearGradientBrush EndPoint="1,0">
+				<GradientStop Color="#F5070B11"/><GradientStop Color="#DB080D13" Offset="0.55"/><GradientStop Color="#00070B11" Offset="1"/>
+			</LinearGradientBrush></Border.Background>
+		</Border>
+		<Grid Width="372" HorizontalAlignment="Left" Margin="52,40,0,30">
+			<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+			<StackPanel>
+				<TextBlock x:Name="Name" Text="CROWNFALL" FontSize="46" Foreground="{StaticResource Pale}" Margin="-2,0,0,10"/>
+				<Rectangle Height="1" Fill="#66E8A666"/>
+			</StackPanel>
+			<StackPanel Grid.Row="1" Margin="0,16,0,0">
+				<TextBlock x:Name="NewsTitle" FontSize="13" Foreground="{StaticResource Ember}"/>
+				<ItemsControl x:Name="News" Margin="0,6,0,0" Focusable="False">
+					<ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,5" LineHeight="19"/></DataTemplate></ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</StackPanel>
+			<StackPanel Grid.Row="2">
+				<TextBlock Text="Seu nick" FontSize="13" Foreground="{StaticResource Ember}" Margin="0,0,0,5"/>
+				<TextBox x:Name="Nick" MaxLength="16" Height="40" FontSize="17" Padding="10,0" VerticalContentAlignment="Center" Background="#D9080B10" Foreground="{StaticResource Pale}"
+					CaretBrush="{StaticResource Pale}" SelectionBrush="#A8512B" BorderBrush="#73665A48" BorderThickness="0,0,0,2" AutomationProperties.Name="Seu nick"/>
+				<TextBlock x:Name="NickRule" FontSize="12" Foreground="#C9C4BA" Margin="0,4,0,10" Text="Aparece em cima do seu herói. De 3 a 16 letras ou números."/>
+				<Button x:Name="Go" Style="{StaticResource Main}" Content="Aguarde" IsEnabled="False"/>
+				<Grid Height="5" Margin="0,14,0,0" Background="#59FFFFFF" x:Name="Road" Visibility="Hidden"><Rectangle x:Name="Done" HorizontalAlignment="Left" Width="0" Fill="{StaticResource Ember}"/></Grid>
+				<TextBlock x:Name="Status" Margin="0,7,0,0" TextWrapping="Wrap" Height="36" Foreground="#E6E1D8" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+			</StackPanel>
+		</Grid>
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+			<Button x:Name="Small" Style="{StaticResource Corner}" Content="&#xE921;" ToolTip="Minimizar"/>
+			<Button x:Name="Close" Style="{StaticResource Corner}" Content="&#xE8BB;" ToolTip="Fechar"/>
+		</StackPanel>
+		<Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,12" Background="#A6070B11" Padding="12,3">
+			<StackPanel Orientation="Horizontal">
+				<TextBlock x:Name="Which" FontSize="12" Foreground="#D9D5CE" VerticalAlignment="Center"/>
+				<Button x:Name="Repair" Style="{StaticResource Quiet}" Content="Reparar o jogo" Margin="16,0,0,0" Visibility="Collapsed"/>
+			</StackPanel>
+		</Border>
+	</Grid>
+</Window>

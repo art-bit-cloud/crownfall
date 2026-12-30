@@ -236,3 +236,18 @@ func test_the_game_in_a_match() -> void:
 	Settings.file = options_before
 	Settings.nick = ""
 	Settings.match_address = ""
+
+
+func test_the_launcher_hands_over_the_nick() -> void:
+	var file_before: String = Settings.file
+	var nick_before: String = Settings.nick
+	Settings.file = "user://launcher_nick_test.cfg"
+	Settings.nick = "Antigo"
+	Settings.take_nick(["--lab", "--nick=João da  Silva"])
+	var saved: ConfigFile = ConfigFile.new()
+	check(saved.load(Settings.file) == OK and saved.get_value("net", "nick") == "João da Silva", "the nick of the launcher is kept")
+	Settings.take_nick(["--nick=a", "--nick="])
+	check(Settings.nick == "João da Silva", "one that is no good changes nothing")
+	DirAccess.remove_absolute(Settings.file)
+	Settings.file = file_before
+	Settings.nick = nick_before

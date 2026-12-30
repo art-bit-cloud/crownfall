@@ -8,7 +8,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 |---|---|---|
 | 1 | Entrar com nick, ver e ouvir os outros andando, esquivando e sacando a arma no lobby | Pronta no mesmo PC; falta o dono experimentar |
 | 2 | O mesmo pela VPS | **No ar desde 30/12/2026**, com o ok do dono: dois jogadores automáticos se viram pela internet, a partir do PC dele. Falta testar com um amigo, em outra casa: ele precisa do `.exe` desta branch |
-| 3 | Launcher: confere a versão, baixa a nova e abre o jogo | Não começado. **Baixa do GitHub**, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
+| 3 | Launcher: confere a versão, baixa a nova e abre o jogo | **Pronto e testado neste PC em 30/12/2026; falta o dono ver e deixar publicar.** Baixa do GitHub, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
 | 4 | Caçada em grupo: golpes, habilidades, inimigos, chefes e dano decididos no servidor; loot e XP de cada um | Aproveitar as regras de `teste-dupla` (alvo, levantar o outro, derrota só com todos caídos) |
 
 ## Como funciona
@@ -50,3 +50,16 @@ Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repos
 - Refazer: `godot_console --headless --path . --export-release Windows build/amigo/Crownfall.exe`, com os modelos de exportação instalados, e compactar a pasta `build/amigo`.
 - O `.exe` abre em tela cheia. Para testar em janela pequena, ponha um `override.cfg` ao lado dele, com o mesmo conteúdo de `tools/net_try.sh`, e apague antes de compactar.
 - Conferido em 30/12/2026: dois jogadores com o conteúdo do `.exe` se viram pela VPS, e o próprio arquivo abre no menu com "Jogar online".
+
+## Launcher e versões
+
+- `launcher/`: programa pequeno do Windows (1,3 MB, C# com o compilador que já vem no Windows; nada para o amigo instalar). `launcher/build.ps1` compila em `build/launcher/` e roda 28 conferências.
+- O jogo é cortado em blocos de cerca de 1 MB conforme o conteúdo. Cada versão publicada leva `manifesto.json` (lista dos blocos, com SHA-256), `crownfall-<versão>.dat` (só os blocos novos) e `CrownfallLauncher.exe`. Medido entre duas versões de verdade: 1,2 GB na primeira vez, 9 MB na atualização.
+- O jogo fica em `%LOCALAPPDATA%\Crownfall`. Download interrompido continua de onde parou; o arquivo novo só entra no lugar do antigo depois de conferido; sem internet, abre a versão instalada; "Reparar o jogo" confere tudo; o launcher também se atualiza.
+- O nick vai para o jogo por `-- "--nick=Nome"` e fica em `user://options.cfg`. O endereço da partida continua sendo digitado no jogo: não está em nenhum arquivo público.
+- Preparar uma versão: `tools/build_version.ps1 -Version 0.2 -Notes notas.txt -Last build\versoes\0.1\manifesto.json`. Não publica nada. As notas (até quatro linhas) aparecem na janela.
+- **Guardar o `manifesto.json` de cada versão publicada** (ou baixar o último da página de versões): sem ele, a seguinte obriga a baixar tudo. Nunca apagar uma versão antiga do GitHub: as novas usam blocos dela.
+- Publicar, só com o ok do dono: criar a versão `v<versão>` no GitHub com os três arquivos, marcada como a mais recente (não como pré-lançamento). A etiqueta tem de ser `v` mais o número.
+- Mudou o launcher: suba os três lugares de `1.0.0.0` (`Launcher.cs`, duas vezes, e `app.manifest`), senão os amigos não recebem o novo. Mudou a conversa de rede: suba `Net.VERSION` e atualize a VPS junto (com ok).
+- Testar sem publicar: `launcher/try_server.ps1 -Latest 0.1` e abrir o launcher com `--fonte=http://localhost:24598 --pasta=<pasta de teste>`. `--foto=x.png` fotografa sem mostrar a janela.
+- Sem assinatura digital (é paga), o Windows pode mostrar "O Windows protegeu o computador" na primeira vez: "Mais informações", "Executar assim mesmo".

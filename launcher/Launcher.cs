@@ -1,0 +1,308 @@
+// The window of the launcher. The work is in Installer.cs.
+// Usage: CrownfallLauncher.exe [--pasta=where the game stays] [--fonte=address of the versions] [--foto=picture.png: draws the window without showing it]
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using IoPath = System.IO.Path;
+
+[assembly: AssemblyTitle("Crownfall")]
+[assembly: AssemblyProduct("Crownfall")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+
+namespace Crownfall
+{
+	public class Launcher
+	{
+		enum Step { Looking, Install, Working, Play, Retry }
+
+		readonly Window _window;
+		readonly Installer _installer;
+		readonly TextBox _nick;
+		readonly Button _go, _repair;
+		readonly TextBlock _status, _which, _newsTitle, _nickRule;
+		readonly ItemsControl _news;
+		readonly Grid _road;
+		readonly Rectangle _done;
+		readonly string[] _args;
+		CancellationTokenSource _stop = new CancellationTokenSource();
+		Step _step = Step.Looking;
+		bool _isLeaving;
+
+		static Version Own { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
+
+		static string Option(string[] args, string name, string other)
+		{
+			string found = args.FirstOrDefault(a => a.StartsWith("--" + name + "="));
+			return found == null ? other : found.Substring(name.Length + 3);
+		}
+
+		[STAThread]
+		static int Main(string[] args)
+		{
+			string root = IoPath.GetFullPath(Option(args, "pasta", IoPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Crownfall")));
+			bool isFirst;
+			using (new Mutex(true, "CrownfallLauncher_" + Manifest.HashOf(Encoding.UTF8.GetBytes(root.ToLowerInvariant()), Encoding.UTF8.GetByteCount(root.ToLowerInvariant())).Substring(0, 16), out isFirst))
+			{
+				// The one of before is still leaving when a new launcher takes its place.
+				if (!isFirst && !args.Contains("--trocado"))
+				{
+					MessageBox.Show("O launcher do Crownfall já está aberto.", "Crownfall");
+					return 0;
+				}
+				try
+				{
+					new Application().Run(new Launcher(root, args)._window);
+				}
+				catch (Exception e)
+				{
+					MessageBox.Show("O launcher não conseguiu abrir.\n\n" + e.Message, "Crownfall");
+					return 1;
+				}
+			}
+			return 0;
+		}
+
+		static Stream Inside(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
+
+		T Find<T>(string name) where T : class { return (T)_window.FindName(name); }
+
+		Launcher(string root, string[] args)
+		{
+			_args = args;
+			_installer = new Installer(root, Option(args, "fonte", Installer.Source));
+			using (Stream xaml = Inside("Window.xaml"))
+				_window = (Window)XamlReader.Load(xaml);
+			_nick = Find<TextBox>("Nick"); _go = Find<Button>("Go"); _repair = Find<Button>("Repair"); _status = Find<TextBlock>("Status"); _which = Find<TextBlock>("Which");
+			_newsTitle = Find<TextBlock>("NewsTitle"); _news = Find<ItemsControl>("News"); _road = Find<Grid>("Road"); _done = Find<Rectangle>("Done"); _nickRule = Find<TextBlock>("NickRule");
+			BitmapImage picture = new BitmapImage();
+			picture.BeginInit(); picture.StreamSource = Inside("fundo.jpg"); picture.CacheOption = BitmapCacheOption.OnLoad; picture.EndInit();
+			Find<Image>("Picture").Source = picture;
+			_window.Icon = BitmapFrame.Create(Inside("icone.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+			FontFamily letters = Letters(root);
+			Find<TextBlock>("Name").FontFamily = letters;
+			_go.FontFamily = letters;
+			_nick.Text = SavedNick();
+			Find<Button>("Close").Click += (a, b) => _window.Close();
+			Find<Button>("Small").Click += (a, b) => _window.WindowState = WindowState.Minimized;
+			_window.MouseLeftButtonDown += (a, b) => { if (b.ButtonState == MouseButtonState.Pressed) _window.DragMove(); };
+			_window.Closing += (a, b) => { _isLeaving = true; _stop.Cancel(); };
+			_nick.TextChanged += (a, b) => TellNick(true);
+			_nick.KeyDown += (a, b) => { if (b.Key == Key.Enter && _go.IsEnabled) Go(); };
+			_go.Click += (a, b) => Go();
+			_repair.Click += (a, b) => Work(true);
+			ShowVersion();
+			string photo = Option(args, "foto", null);
+			if (photo != null)
+			{
+				_window.ShowInTaskbar = false; _window.ShowActivated = false;
+				_window.WindowStartupLocation = WindowStartupLocation.Manual; _window.Left = -5000; _window.Top = 0;
+				DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(double.Parse(Option(args, "espera", "2500"))) };
+				timer.Tick += (a, b) => { timer.Stop(); Photograph(photo); _window.Close(); };
+				_window.Loaded += (a, b) => timer.Start();
+			}
+			_window.Loaded += (a, b) => Look();
+		}
+
+		/// WPF only takes letters from a file.
+		static FontFamily Letters(string root)
+		{
+			try
+			{
+				string folder = IoPath.Combine(root, "letras");
+				string file = IoPath.Combine(folder, "gelasio.ttf");
+				Directory.CreateDirectory(folder);
+				using (Stream from = Inside("gelasio.ttf"))
+					if (!File.Exists(file) || new FileInfo(file).Length != from.Length)
+						using (FileStream to = File.Create(file))
+							from.CopyTo(to);
+				return new FontFamily(new Uri(folder + "\\"), "./#Gelasio");
+			}
+			catch (IOException) { return new FontFamily("Georgia"); }
+			catch (UnauthorizedAccessException) { return new FontFamily("Georgia"); }
+		}
+
+		/// The game keeps it: it can be changed there too.
+		static string SavedNick()
+		{
+			try
+			{
+				string options = File.ReadAllText(IoPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rpg-acao", "options.cfg"), Encoding.UTF8);
+				Match found = Regex.Match(options, "^nick=\"([^\"]*)\"", RegexOptions.Multiline);
+				return found.Success ? Installer.CleanNick(found.Groups[1].Value) : "";
+			}
+			catch (IOException) { return ""; }
+			catch (UnauthorizedAccessException) { return ""; }
+		}
+
+		bool TellNick(bool isTyping)
+		{
+			bool good = Installer.CleanNick(_nick.Text) != "";
+			bool isEmpty = _nick.Text.Trim() == "";
+			_nickRule.Text = good || (isTyping && isEmpty) ? "Aparece em cima do seu herói. De 3 a 16 letras ou números." : "O nick precisa ter de 3 a 16 letras ou números.";
+			_nickRule.Foreground = good || (isTyping && isEmpty) ? new SolidColorBrush(Color.FromRgb(0xC9, 0xC4, 0xBA)) : new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x7A));
+			return good;
+		}
+
+		void ShowVersion()
+		{
+			_which.Text = _installer.Installed == null ? "Jogo não instalado" : "Versão " + _installer.Installed.Version;
+			Manifest told = _installer.Latest ?? _installer.Installed;
+			_newsTitle.Text = told == null || told.Notes.Count == 0 ? "" : "Novidades da versão " + told.Version;
+			_news.ItemsSource = told == null ? null : told.Notes.Take(4).ToList();
+		}
+
+		void Show(Step step, string button, string status)
+		{
+			_step = step;
+			_go.Content = button;
+			_go.IsEnabled = step != Step.Looking && step != Step.Working;
+			_status.Text = status;
+			_road.Visibility = step == Step.Working ? Visibility.Visible : Visibility.Hidden;
+			_repair.Visibility = step != Step.Working && step != Step.Looking && _installer.Installed != null && _installer.Latest != null ? Visibility.Visible : Visibility.Collapsed;
+			ShowVersion();
+		}
+
+		async void Look()
+		{
+			Show(Step.Looking, "Aguarde", "Procurando atualizações...");
+			string trouble = null;
+			try { await Task.Run(() => _installer.Check()); }
+			catch (Trouble t) { trouble = t.Message; }
+			if (_isLeaving) return;
+			if (trouble == null && await ChangeLauncher()) return;
+			if (trouble != null)
+			{
+				// Without the net, or with the versions out of the air, what is here still opens.
+				if (_installer.CanPlay()) Show(Step.Play, "Jogar", trouble + " Dá para jogar com a versão que você tem.");
+				else Show(Step.Retry, "Tentar de novo", trouble);
+			}
+			else if (_installer.IsUpToDate()) Show(Step.Play, "Jogar", "Tudo atualizado.");
+			else if (_installer.Installed == null) Show(Step.Install, "Instalar", "O jogo ocupa " + Size(_installer.Latest.Files.Sum(f => f.Size)) + ". Se fechar no meio, o download continua de onde parou.");
+			else Work(false);
+		}
+
+		void Go()
+		{
+			if (_step == Step.Install) Work(false);
+			else if (_step == Step.Retry) { if (_installer.Latest == null) Look(); else Work(false); }
+			else if (_step == Step.Play) Play();
+		}
+
+		void Play()
+		{
+			if (!TellNick(false)) { _nick.Focus(); return; }
+			if (_installer.IsGameOpen()) { _status.Text = "O Crownfall já está aberto."; return; }
+			try
+			{
+				_installer.Play(Installer.CleanNick(_nick.Text)).Dispose();
+				_window.Close();
+			}
+			catch (System.ComponentModel.Win32Exception)
+			{
+				Show(Step.Play, "Jogar", "O Windows não deixou abrir o jogo. Se o antivírus o bloqueou, use \"Reparar o jogo\".");
+			}
+		}
+
+		async void Work(bool deep)
+		{
+			Show(Step.Working, deep ? "Reparando" : _installer.Installed == null ? "Instalando" : "Atualizando", "Conferindo os arquivos...");
+			_done.Width = 0;
+			string trouble = null;
+			Stopwatch clock = Stopwatch.StartNew();
+			long told = -1000, speedAt = 0, speedFrom = 0;
+			double speed = 0;
+			Action<string, long, long> tell = (what, done, whole) =>
+			{
+				long now = clock.ElapsedMilliseconds;
+				if (now - told < 100 && done != whole) return;
+				told = now;
+				if (what == "Baixando" && now - speedAt > 1000)
+				{
+					double latest = Math.Max(0, done - speedFrom) * 1000.0 / (now - speedAt);
+					speed = speedFrom == 0 ? latest : speed * 0.7 + latest * 0.3;
+					speedAt = now; speedFrom = done;
+				}
+				string text = whole == 0 ? what + "..." : what == "Baixando"
+					? string.Format("Baixando {0} de {1}{2}", Size(done), Size(whole), speed > 0 ? "  ·  " + Size((long)speed) + "/s" + Left((whole - done) / speed) : "")
+					: string.Format("{0}: {1}%", what, done * 100 / whole);
+				double share = whole == 0 ? 1.0 : (double)done / whole;
+				_window.Dispatcher.BeginInvoke((Action)(() => { if (_step != Step.Working) return; _status.Text = text; _done.Width = _road.ActualWidth * share; }));
+			};
+			try
+			{
+				if (_installer.IsGameOpen()) throw new Trouble("Feche o Crownfall para atualizar.");
+				await Task.Run(() => _installer.Update(deep, tell, _stop.Token));
+			}
+			catch (OperationCanceledException) { return; }
+			catch (Trouble t) { trouble = t.Message; }
+			catch (IOException e) { trouble = "Não deu para gravar o jogo: " + e.Message; }
+			catch (UnauthorizedAccessException) { trouble = "O Windows não deixou gravar na pasta do jogo."; }
+			if (_isLeaving) return;
+			if (trouble != null) Show(Step.Retry, "Tentar de novo", trouble);
+			else { Show(Step.Play, "Jogar", deep ? "Tudo conferido. O jogo está inteiro." : "Pronto. Bom jogo!"); _go.Focus(); }
+		}
+
+		static string Left(double seconds)
+		{
+			if (seconds < 60) return "  ·  menos de 1 min";
+			return seconds > 36000 ? "" : "  ·  " + Math.Ceiling(seconds / 60) + " min";
+		}
+
+		static string Size(long bytes)
+		{
+			return bytes >= 1073741824 ? string.Format("{0:0.0} GB", bytes / 1073741824.0) : bytes >= 1048576 ? string.Format("{0:0} MB", bytes / 1048576.0) : string.Format("{0:0} KB", bytes / 1024.0);
+		}
+
+		/// Puts the new launcher in the place of this one and opens it. Whatever goes wrong, this one goes on.
+		async Task<bool> ChangeLauncher()
+		{
+			string me = Assembly.GetExecutingAssembly().Location, old = me + ".antigo";
+			if (_args.Any(a => a.StartsWith("--foto="))) return false;
+			try
+			{
+				if (File.Exists(old)) File.Delete(old);
+				if (_args.Contains("--trocado")) return false;
+				string fresh = await Task.Run(() => _installer.FetchLauncher(Own));
+				if (fresh == null || _isLeaving) return false;
+				File.Move(me, old);
+				try { File.Move(fresh, me); }
+				catch { File.Move(old, me); throw; }
+				Process.Start(new ProcessStartInfo(me, string.Join(" ", _args.Concat(new[] { "--trocado" }).Select(a => "\"" + a.TrimEnd('\\') + "\""))) { UseShellExecute = false }).Dispose();
+				_window.Close();
+				return true;
+			}
+			catch (IOException) { }
+			catch (WebException) { }
+			catch (UnauthorizedAccessException) { }
+			catch (System.ComponentModel.Win32Exception) { }
+			return false;
+		}
+
+		void Photograph(string path)
+		{
+			FrameworkElement whole = Find<Grid>("Whole");
+			RenderTargetBitmap map = new RenderTargetBitmap(1440, 810, 144, 144, PixelFormats.Pbgra32);
+			map.Render(whole);
+			PngBitmapEncoder png = new PngBitmapEncoder();
+			png.Frames.Add(BitmapFrame.Create(map));
+			using (FileStream to = File.Create(path)) png.Save(to);
+		}
+	}
+}

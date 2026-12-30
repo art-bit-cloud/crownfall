@@ -51,7 +51,19 @@ func _ready() -> void:
 		volume = int(saved.get_value("audio", "volume", volume))
 		nick = str(saved.get_value("net", "nick", nick))
 		match_address = str(saved.get_value("net", "address", match_address))
+	take_nick(OS.get_cmdline_user_args())
 	_apply_volume()
+
+
+## The launcher asks for the nick and opens the game with it: "--nick=Name".
+func take_nick(words: PackedStringArray) -> void:
+	for word: String in words:
+		if not word.begins_with("--nick="):
+			continue
+		var asked: String = Net.clean_nick(word.trim_prefix("--nick="))
+		if asked != "" and asked != nick:
+			nick = asked
+			save()
 
 
 func save() -> void:
