@@ -39,7 +39,7 @@ func _run() -> void:
 	# Between the crown and a pillar, with the pillar behind the camera.
 	var at: Vector3 = Lobby._at(75.0, 15.0)
 	await _poses("square_pillar", square.to_global(at * 0.875 + Vector3.UP * 0.2), -at.normalized())
-	_main._go_hunting()
+	_main._go_to_ring()
 	await _until(func() -> bool: return not _main.is_in_square and _main.is_playing and not _main._is_moving)
 	_main.arena.spawns_waves = false
 	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):

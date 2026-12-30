@@ -29,7 +29,7 @@ static func from_before() -> Campaign:
 	old.chapter = &"hunt"
 	old.fallen = [FIRST_KING]
 	old.crown = [FIRST_KING]
-	old.regions = [&"ring"]
+	old.regions = [&"world"]
 	old.seen = [&"intro", &"gate", &"crown_1"]
 	return old
 

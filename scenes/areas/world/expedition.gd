@@ -1,7 +1,12 @@
 class_name Expedition
 extends Node3D
 ## One way out into the open world: two packs, a fire that keeps the hero, a chest in the ruin and the small map.
-## Whoever is beaten stays down until the next way out. A fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
+## Whoever is beaten stays down until the next way out. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
+## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
+
+signal pack_fell
+## He fell, and there is a square to go back to.
+signal fell
 
 const CAMP: Vector2 = Vector2(-22.0, 640.0)
 const CHEST: Vector2 = Vector2(41.5, 868.5)
@@ -20,9 +25,16 @@ const CHEST_REACH: float = 2.6
 const CHEST_COINS: int = 10
 const CHEST_GOLD: int = 6
 const FALL_SECONDS: float = 2.6
+## Behind the hero when he arrives.
+const GATE: Vector2 = Vector2(4.0, 489.5)
+const GATE_REACH: float = 4.2
+const GATE_SIZE: float = 0.5
+const GATE_LIGHT: Color = Color(0.50, 0.36, 1.0)
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
+var list: MissionList = MissionList.new()
+var is_at_gate: bool = false
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
 var has_opened: bool = false
@@ -36,10 +48,12 @@ var _fire: Node3D
 var _safe: Vector2 = OpenWorld.START
 var _before: Vector2 = OpenWorld.START
 var _fall_left: float = 0.0
+var _has_home: bool = false
 
 
-func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud) -> void:
+func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home: bool = false) -> void:
 	world = p_world
+	_has_home = has_home
 	_player = player
 	_arena = arena
 	_hud = hud
@@ -59,10 +73,19 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud) -> void:
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
 	map.add_mark(RUIN, &"MAP_RUIN", MiniMap.Kind.PLACE)
 	map.add_mark(CHEST, &"", MiniMap.Kind.CHEST)
+	hud.add_child(list)
+	list.follow(player, world)
+	if has_home:
+		_make_gate()
+		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
+	_tell_missions()
 
 
 func _exit_tree() -> void:
 	map.queue_free()
+	list.queue_free()
+	if is_at_gate:
+		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
 
@@ -72,7 +95,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if _player.is_dead():
 		_fall_left = FALL_SECONDS if _fall_left <= 0.0 else _fall_left - delta
-		if _fall_left <= 0.0:
+		if _fall_left <= 0.0 and _has_home:
+			set_physics_process(false)
+			fell.emit()
+		elif _fall_left <= 0.0:
 			_stand_up()
 		return
 	var here: Vector3 = world.to_local(_player.global_position)
@@ -93,7 +119,66 @@ func _physics_process(delta: float) -> void:
 		_hud.say_place(&"MAP_FIRE")
 	if not has_opened and beaten[1] and at.distance_to(CHEST) < CHEST_REACH:
 		_open_chest()
+	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
+		is_at_gate = not is_at_gate
+		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
 	_watch_packs(at)
+
+
+## What there is to do in this way out. For now only what the stretch already has: the owner has not decided the missions yet.
+## Each one: its text, where it is, and if it is done. The chest is only asked for when nobody guards it any more.
+func missions() -> Array[Dictionary]:
+	var all: Array[Dictionary] = [
+		{"title": &"MISSION_ROAD", "at": PACKS[0][0], "is_done": beaten[0]},
+		{"title": &"MISSION_RUIN", "at": PACKS[1][0], "is_done": beaten[1]},
+	]
+	if beaten[1]:
+		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
+	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
+		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
+	return all
+
+
+func _tell_missions() -> void:
+	var all: Array[Dictionary] = missions()
+	list.show_all(all)
+	map.goals.assign(all.filter(func(mission: Dictionary) -> bool: return not mission["is_done"]).map(func(mission: Dictionary) -> Vector2: return mission["at"]))
+
+
+## The gate of the square, seen from this side.
+func _make_gate() -> void:
+	var gate: MeshInstance3D = MeshInstance3D.new()
+	gate.mesh = load("res://assets/map/lobby/portal.res")
+	add_child(gate)
+	gate.global_position = world.ground_point(GATE.x, GATE.y) + Vector3.DOWN * 0.15
+	gate.scale = Vector3.ONE * GATE_SIZE
+	var veil: MeshInstance3D = MeshInstance3D.new()
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = Vector2(6.6, 6.6)
+	var glow: ShaderMaterial = ShaderMaterial.new()
+	glow.shader = load("res://scenes/areas/shaders/portal.gdshader")
+	sheet.material = glow
+	veil.mesh = sheet
+	veil.position.y = 4.75
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate.add_child(veil)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = GATE_LIGHT
+	light.light_energy = 3.0
+	light.omni_range = 8.0
+	add_child(light)
+	light.global_position = gate.global_position + Vector3(0.0, 2.4, 1.6)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	body.global_position = gate.global_position
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(9.2, 8.0, 3.6) * GATE_SIZE
+	shape.shape = box
+	shape.position.y = 4.0 * GATE_SIZE
+	body.add_child(shape)
 
 
 func _watch_packs(at: Vector2) -> void:
@@ -107,6 +192,8 @@ func _watch_packs(at: Vector2) -> void:
 		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			beaten[i] = true
 			_arena.effects.play(&"wave_clear")
+			pack_fell.emit()
+			_tell_missions()
 		elif at.distance_to(home) > PACK_LEAVES:
 			_send_away(i)
 
@@ -142,6 +229,7 @@ func _stand_up() -> void:
 func _open_chest() -> void:
 	has_opened = true
 	map.drop_mark(CHEST)
+	_tell_missions()
 	var where: Vector3 = _chest.global_position + Vector3.UP * 0.1
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:

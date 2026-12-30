@@ -18,9 +18,12 @@ const DOT_STEP: float = 7.0
 const ROAD: Color = Color(0.45, 0.78, 0.95, 0.85)
 const HERO: Color = Color(1.0, 0.56, 0.16)
 const ENEMY: Color = Color(0.95, 0.20, 0.14, 0.95)
+const GOAL: Color = Color(1.0, 0.76, 0.22)
 const COLORS: Dictionary[Kind, Color] = {Kind.FIRE: Color(0.42, 0.80, 1.0), Kind.PLACE: Color(0.86, 0.84, 0.96), Kind.CHEST: Color(1.0, 0.80, 0.34)}
 
 var marks: Array[Dictionary] = []
+## Where the open missions are. They are always seen: the far ones as an arrow at the edge.
+var goals: Array[Vector2] = []
 
 var _player: Player
 var _world: OpenWorld
@@ -131,6 +134,8 @@ func _draw_marks() -> void:
 		if _is_inside(at, 8.0):
 			_pen.draw_circle(at, 3.4, Color(0.0, 0.0, 0.0, 0.6), true, -1.0, true)
 			_pen.draw_circle(at, 2.5, ENEMY, true, -1.0, true)
+	for goal: Vector2 in goals:
+		_draw_goal(to_map(goal))
 	# an arrow and not only a dot: the map does not turn with the view
 	var way: Vector2 = Vector2.from_angle(-_player.view_yaw - PI * 0.5)
 	var middle: Vector2 = Vector2.ONE * SIDE * 0.5
@@ -139,6 +144,24 @@ func _draw_marks() -> void:
 	_pen.draw_colored_polygon(arrow, HERO)
 	arrow.append(arrow[0])
 	_pen.draw_polyline(arrow, Color(0.10, 0.04, 0.0, 0.9), 1.4, true)
+
+
+func _draw_goal(at: Vector2) -> void:
+	const ROOM: float = 15.0
+	if _is_inside(at, ROOM):
+		var beat: float = fmod(Time.get_ticks_msec() * 0.0007, 1.0)
+		_pen.draw_arc(at, 7.0 + beat * 9.0, 0.0, TAU, 32, Color(GOAL, 0.8 * (1.0 - beat)), 1.8, true)
+		_pen.draw_circle(at, 7.5, Color(0.0, 0.0, 0.0, 0.65), true, -1.0, true)
+		_pen.draw_circle(at, 7.5, GOAL, false, 1.8, true)
+		_pen.draw_circle(at, 3.0, GOAL, true, -1.0, true)
+		return
+	var middle: Vector2 = Vector2.ONE * SIDE * 0.5
+	var way: Vector2 = (at - middle).normalized()
+	var edge: Vector2 = middle + way * ((SIDE * 0.5 - ROOM) / maxf(absf(way.x), absf(way.y)))
+	var tip: PackedVector2Array = [edge + way * 9.0, edge - way * 6.0 + way.orthogonal() * 7.5, edge - way * 6.0 - way.orthogonal() * 7.5]
+	_pen.draw_colored_polygon(tip, GOAL)
+	tip.append(tip[0])
+	_pen.draw_polyline(tip, Color(0.0, 0.0, 0.0, 0.75), 1.6, true)
 
 
 func _draw_place(at: Vector2, kind: Kind, title: String) -> void:

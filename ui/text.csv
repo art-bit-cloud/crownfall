@@ -541,7 +541,7 @@ MASK_SCARF,Lenço escuro
 PLACE_SQUARE,Praça da Coroa
 PLACE_HEAVEN,O Céu Cativo
 PAUSE_CALM,%s  ·  Nível %d
-SQUARE_PORTAL,Partir para a caçada
+SQUARE_PORTAL,Partir para Midland
 SQUARE_MIRROR,Mudar aparência
 SQUARE_MERCHANT,Banca do mercador
 SQUARE_FORGE,Forja
@@ -565,6 +565,13 @@ PLACE_FIELD,Campos do Reino
 PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
 MAP_RUIN,Casa da Vigília
+MAP_GATE,Portal
+WORLD_GATE,Voltar ao Céu Cativo
+MISSION_ROAD,Derrote o bando da estrada
+MISSION_RUIN,Derrote o bando da Casa da Vigília
+MISSION_CHEST,Abra o baú
+MISSION_HOME,Volte ao Céu Cativo
+MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
 STORY_SKIP,Segure para pular

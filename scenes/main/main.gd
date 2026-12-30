@@ -1,7 +1,7 @@
 class_name Main
 extends Node3D
 ## Joins the world, the camera and the screens. The main menu is the open field before the castle. A match starts in the square, and the portal
-## there leads to the hunt in the kingdom; after a fall or after the king, the hero is back in the square.
+## there leads to the open world; after a fall, or by the gate that waits for him there, the hero is back in the square.
 
 ## The hero of the title stands with his back to the castle.
 const MENU_FACING: Vector3 = Vector3.BACK
@@ -34,7 +34,7 @@ var journey: Journey
 ## The court of the first king and what happens there. Null in the rest of the game.
 var court: ThroneCourt
 var throne: ThroneFight
-## Only with "-- --mundo": the open world being tried. Nothing there is saved.
+## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
 var expedition: Expedition
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
@@ -149,6 +149,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and is_in_square and event.is_action_pressed(&"interact"):
 		_use_spot()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
 
@@ -213,7 +216,16 @@ func start_world() -> void:
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("--classe="):
 			Session.choose(Session.find_class(word.get_slice("=", 1)))
+	_enter_world(false)
+	is_playing = true
+	hud.show()
+
+
+## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
+func _enter_world(has_home: bool) -> void:
 	arena.spawns_waves = false
+	arena.wave = Session.wave
+	Session.danger = Arena.wave_danger(Session.wave)
 	_enter_field(WORLD)
 	var world: OpenWorld = field as OpenWorld
 	world.prepare(OpenWorld.START)
@@ -225,9 +237,9 @@ func start_world() -> void:
 	hud.say_place(&"PLACE_WORLD")
 	expedition = Expedition.new()
 	$World.add_child(expedition)
-	expedition.begin(world, player, arena, hud)
-	is_playing = true
-	hud.show()
+	expedition.pack_fell.connect(_on_pack_fell)
+	expedition.fell.connect(_go_home)
+	expedition.begin(world, player, arena, hud, has_home)
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
@@ -456,6 +468,9 @@ func _leave_field() -> void:
 	if journey != null:
 		journey.queue_free()
 		journey = null
+	if expedition != null:
+		expedition.queue_free()
+		expedition = null
 	field.sleep()
 	field.queue_free()
 	field = null
@@ -487,7 +502,7 @@ func _enter_square() -> void:
 	square.wake(player, arena.effects)
 	is_in_square = true
 	Session.campaign.go_to(&"hunt")
-	Session.campaign.open(&"ring")
+	Session.campaign.open(&"world")
 	if square is LobbyHeaven:
 		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
@@ -498,19 +513,70 @@ func _enter_square() -> void:
 	hud.say_place(square.place)
 	music.play(&"music_camp")
 	music.set_ambience(square.ambience)
+	# while he walks to the portal, what is behind it is read in another thread
+	if begins_in_field:
+		for file: String in OpenWorld.first_files():
+			ResourceLoader.load_threaded_request(file)
 
 
-## Through the portal, with the same hero, to the pack where he stopped.
+## Through the portal, with the same hero, to the open world.
 func _go_hunting() -> void:
+	if _is_moving:
+		return
+	if OS.get_cmdline_user_args().has("--anel"):
+		_go_to_ring()
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(square.gate_sound)
+	await _fade(1.0)
+	_leave_square()
+	_enter_world(true)
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Back to the square: by the gate, or after a fall. What was on the ground comes along.
+func _go_home() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	if not player.is_dead():
+		arena.effects.play(square.gate_sound)
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_leave_field()
+	_enter_square()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Each pack that falls makes the next ones stronger, as in the hunt of the ring.
+func _on_pack_fell() -> void:
+	Session.wave += 1
+	arena.wave = Session.wave
+	Session.danger = Arena.wave_danger(Session.wave)
+	Session.save_now()
+
+
+func _leave_square() -> void:
+	square.sleep()
+	is_in_square = false
+	camera_rig.soft_radius = 0.0
+
+
+## The old hunt in the ring, with the king at its end. It is out of the way of the game, and the portal leads to it only with "-- --anel".
+func _go_to_ring() -> void:
 	if _is_moving:
 		return
 	_is_moving = true
 	player.has_controls = false
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
-	square.sleep()
-	is_in_square = false
-	camera_rig.soft_radius = 0.0
+	_leave_square()
 	pause_menu.calm_place = &""
 	player.input.is_peaceful = false
 	arena.set_away(false)

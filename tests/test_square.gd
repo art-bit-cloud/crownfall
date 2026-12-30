@@ -105,20 +105,48 @@ func test_the_whole_way_and_back() -> void:
 	Session.add_gold(77)
 	await _stand_at(main, &"portal")
 	await _press(&"interact")
-	check(await _until(_in_hunt.bind(main)), "the portal leads to the hunt")
-	check(main.arena.get_node("World").visible and not main.square.visible and main.player.is_armed, "the kingdom is back")
-	check(main.player.global_position.z < 100.0 and Session.gold == 77 and Session.body_look.hair == &"short", "the same hero, with the same gold")
+	check(await _until(_in_hunt.bind(main)), "the portal leads to the open world")
+	check(main.field is OpenWorld and main.expedition != null and not main.square.visible and not main.arena.get_node("World").visible, "only the open world is seen")
+	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
-	check((main.arena as Kingdom).place == &"PLACE_TRAIL", "the place is the trail: %s" % (main.arena as Kingdom).place)
+	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves")
+	check(main.expedition.map.goals.size() == 2 and main.expedition.list.get_child_count() == 2, "the missions are on the small map")
 
-	main.player.health.damage(1000000)
+	# the way back, by the gate
+	check(not main.expedition.is_at_gate, "the gate is some steps behind")
+	main.player.respawn((main.field as OpenWorld).ground_point(Expedition.GATE.x, Expedition.GATE.y + 3.0))
+	await wait_ticks(3)
+	check(main.expedition.is_at_gate and main.hud._near.visible, "the gate answers")
+	await _press(&"interact")
+	check(await _until(_in_square.bind(main)), "and leads back to the square")
+	check(main.field == null and main.expedition == null and main.player.is_on_floor(), "the open world is gone")
+	check(main.camera.far == main._sight, "and the eye sees as far as before")
+
+	# a mission done and a fall
+	await _stand_at(main, &"portal")
+	await _press(&"interact")
+	check(await _until(_in_hunt.bind(main)), "out again")
+	var world: OpenWorld = main.field
+	var wave: int = Session.wave
+	world.prepare(Expedition.PACKS[0][0])
+	main.player.respawn(world.ground_point(-20.0, 772.0))
+	main.player.health.setup(1000000)
+	await wait_ticks(5)
+	check(await _until(func() -> bool:
+		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
+			(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
+		return main.expedition.beaten[0]), "the pack of the road falls")
+	check(main.expedition.map.goals.size() == 1 and Session.wave == wave + 1, "its mission is done and the next ones are stronger")
+	var gold: int = Session.gold
+	main.player.health.damage(100000000)
 	check(await _until(_in_square.bind(main)), "a fall leads back to the square")
 	check(not main.player.is_dead() and main.player.health.health == main.player.health.max_health, "he stands up healed")
-	check(Session.gold == 77, "nothing was lost")
+	check(Session.gold >= gold and Session.wave == wave + 1, "nothing was lost")
+	gold = Session.gold
 	await _close(main)
 
 	main = await _open_game()
-	check(main.main_menu.visible and Session.gold == 77 and Session.body_look.mask == &"iron", "the match opens again")
+	check(main.main_menu.visible and Session.gold == gold and Session.body_look.mask == &"iron", "the match opens again")
 	main._begin()
 	check(await _until(_in_square.bind(main)), "continue also enters through the square")
 	await _close(main)
@@ -131,7 +159,7 @@ func test_the_king_falls_and_the_hunt_ends() -> void:
 	main._begin_new(Session.CLASSES[2])
 	check(await _until(_in_square.bind(main)), "the other classes go straight to the square")
 	Session.wave = 8
-	main._go_hunting()
+	main._go_to_ring()
 	check(await _until(_in_hunt.bind(main)), "the hunt goes on from the king")
 	main.player.global_position = Vector3(-34, 0.1, 0)
 	check(await _until(func() -> bool: return main.arena.alive_enemies() > 0), "the king comes")

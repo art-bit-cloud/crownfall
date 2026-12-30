@@ -61,6 +61,14 @@ func prepare(at: Vector2) -> void:
 			_place_piece(key, load(_file(key)))
 
 
+## What is needed to arrive at the start.
+static func first_files() -> Array[String]:
+	var files: Array[String] = [WORLD + "far.scn", "res://scenes/areas/world/world.tscn"]
+	for key: Vector2i in _wanted(START, COMES):
+		files.append(_file(key))
+	return files
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	if _hero == null:
