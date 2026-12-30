@@ -13,7 +13,7 @@ Atualizado em 30/12/2026, 06h55.
 - **`caca-aos-reis` (78dac12, pasta `rpg-acao-reis`): pronta para o dono jogar e aprovar.** Pátio em ruínas, portal do lobby para o mundo aberto com volta, missões provisórias no minimapa, nome Sky Lobby na tela e GDD. Os 35 grupos de testes passaram (o `test_throne` depois de corrigir o próprio teste). Falta: o dono aprovar; definir as missões; cutscene da Coroa e corvos; trazer o `main`; medir desempenho no `.exe`. Rever em imagem: `tools/throne_look.gd` e `tools/way_out_look.gd`.
 - **Base:** `main` desta pasta e deste repositório. A pasta antiga `rpg-acao` parou em 8cb71b5: não use para trabalho novo.
 - **`mundo-aberto`: mapa mais leve, pronto na branch.** Mesmo visual (fotos comparadas), de 9,2 para 5,5 milhões de triângulos; 20 travessias sem cair nem prender; GDD atualizado. Já está também na `caca-aos-reis` (27264b4), com os 36 arquivos de teste e 10 travessias passando. `animais` e `batalhas` ainda têm a versão pesada. Falta medir num PC fraco e no `.exe`.
-- **Online, etapa 1 pronta na branch `online`** (pasta `rpg-acao-online`): entrar com nick, ver os outros andando no lobby. Falta o dono experimentar (`tools/online_local.ps1`). **Servidor no ar na VPS desde 30/12, com o ok dele**; dois jogadores automáticos testados pela internet. A VPS tem outros serviços importantes: leia `docs/ONLINE.md` antes de tocar nela, e não ponha o endereço no repositório. O dono autorizou gerar o `.exe` de teste da branch para um amigo (em andamento). Tudo em `docs/ONLINE.md` da branch. Ainda não juntar ao `main`.
+- **Online, etapa 1 pronta na branch `online`** (pasta `rpg-acao-online`): entrar com nick, ver os outros andando no lobby. Falta o dono experimentar (`tools/online_local.ps1`). **Servidor no ar na VPS desde 30/12, com o ok dele**; dois jogadores automáticos testados pela internet. A VPS tem outros serviços importantes: leia `docs/ONLINE.md` antes de tocar nela, e não ponha o endereço no repositório. `.exe` de teste para os amigos gerado e conferido, só no computador do dono (`build/Crownfall_teste_online.zip` da pasta `rpg-acao-online`); falta um amigo entrar de outra casa. Tudo em `docs/ONLINE.md` da branch. Ainda não juntar ao `main`.
 - **Sendo feito agora:** animais para caçar, na branch `animais`, que saiu de `mundo-aberto`.
 
 ## Pedidos do dono
@@ -77,6 +77,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 As dez etapas mais recentes, a mais nova em cima.
 
+- **30/12, 09h45:** `.exe` de teste do online pronto. Dos 256 testes, só `test_the_pack_closes_around_the_player` falhou, por acaso: falha também no `main`, cerca de 1 vez em 6. Falta olhar isso.
 - **30/12:** Salões do Castelo, o trecho entre o portão e o trono, prontos na branch `entrada-castelo`.
 - **30/12, 09h15:** online, etapa 2: servidor instalado na VPS e testado pela internet.
 - **30/12, 09h10:** online, etapa 2 preparada: servidor de 38 MB para a VPS e instalador, com dois jogadores testados contra ele.
