@@ -518,12 +518,14 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
 		if HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
 			_path = PackedVector3Array([goal])
-		else:
-			_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true)
+			_path_index = 0
+		# without a turn the old way goes on from where it was
+		elif Ways.has_turn() or _path.is_empty():
+			_path = Ways.find(get_world_3d().navigation_map, global_position, goal)
 			# where nobody made a map of the ground, straight ahead
 			if _path.is_empty() or _path[0].distance_to(global_position) > 5.0:
 				_path = PackedVector3Array([goal])
-		_path_index = 0
+			_path_index = 0
 	var direction: Vector3 = Vector3.ZERO
 	while _path_index < _path.size():
 		direction = _path[_path_index] - global_position
