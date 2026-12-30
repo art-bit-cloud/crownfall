@@ -20,12 +20,15 @@ const CHEST_REACH: float = 2.6
 const CHEST_COINS: int = 10
 const CHEST_GOLD: int = 6
 const FALL_SECONDS: float = 2.6
+## A pack, a battle and the herds may stand at the same time.
+const MOST_ACTIVE: int = 19
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
 var herds: Herds = Herds.new()
+var battles: Battles = Battles.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -62,6 +65,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud) -> void:
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
 	map.add_mark(RUIN, &"MAP_RUIN", MiniMap.Kind.PLACE)
 	map.add_mark(CHEST, &"", MiniMap.Kind.CHEST)
+	arena.most = MOST_ACTIVE
+	add_child(battles)
+	battles.begin(world, player, arena, map)
 
 
 func _exit_tree() -> void:
@@ -134,6 +140,7 @@ func _send_away(index: int) -> void:
 
 func _stand_up() -> void:
 	herds.gather()
+	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():
 		if not beaten[i]:

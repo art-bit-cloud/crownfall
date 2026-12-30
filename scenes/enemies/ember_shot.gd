@@ -4,6 +4,10 @@ extends Node3D
 
 const BODY_RADIUS: float = 0.35
 
+## In a battle: who threw it and at whom. Null for the player.
+var source: Enemy
+var rival: Enemy
+
 var _player: Player
 var _effects: Effects
 var _direction: Vector3
@@ -39,11 +43,14 @@ func _physics_process(delta: float) -> void:
 		_burst()
 		return
 	global_position += step
-	var offset: Vector3 = _player.global_position - global_position
+	var has_rival: bool = is_instance_valid(rival) and rival.is_alive()
+	var foe: Node3D = rival if has_rival else _player
+	var offset: Vector3 = foe.global_position - global_position
 	offset.y = 0.0
 	var hit: Hit = Hit.new(_damage, _direction, _attack.knockback)
 	hit.burns = true
-	if offset.length() < _attack.radius + BODY_RADIUS and _player.hurtbox.take(hit):
+	hit.source = source if is_instance_valid(source) else null
+	if offset.length() < _attack.radius + BODY_RADIUS and (rival.hurtbox if has_rival else _player.hurtbox).take(hit):
 		_burst()
 
 

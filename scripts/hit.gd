@@ -18,6 +18,8 @@ var origin: Vector3 = Vector3.INF
 var place: Vector3 = Vector3.INF
 ## Share of the force of the attack.
 var power: float = 1.0
+## The enemy that struck another one. Null for the player.
+var source: Enemy
 
 
 func _init(p_damage: int, p_direction: Vector3, p_knockback: float, p_heavy: bool = false, p_critical: bool = false, p_skill: bool = false) -> void:
