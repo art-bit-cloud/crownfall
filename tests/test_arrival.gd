@@ -48,8 +48,8 @@ func test_the_guard_falls_and_the_gate_opens() -> void:
 	check(story.is_beaten(), "the guard falls")
 	check(await _until(func() -> bool: return story._block.disabled), "the bars go up")
 	main.player.respawn(story._ground(0.0, 12.0))
-	check(await _until(func() -> bool: return main.throne != null and not main._curtain.visible), "the gate leads to the court of the king")
-	check(main.field == null and main.court.visible and Session.campaign.chapter == &"throne", "only the court is left")
+	check(await _until(func() -> bool: return main.hall_walk != null and not main._curtain.visible), "the gate leads to the halls of the castle")
+	check(main.field == null and main.hall.visible and main.throne == null and Session.campaign.chapter == &"hall", "only the halls are left")
 	Session.is_saving = false
 	tree.paused = false
 	main.queue_free()

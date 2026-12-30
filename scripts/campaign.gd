@@ -3,8 +3,8 @@ extends RefCounted
 ## The hunt of the seven kings: only the facts. What follows from them (the light of the crown, what is open) is asked, never written.
 ## It belongs to the world and not to the hero, so that a second player may one day come with his own hero to the world of the first.
 
-## Where the story is, and where a saved match goes on: the way to the castle, the throne of the first king, the way down that he hid, and the hunt from the Captive Sky.
-const CHAPTERS: Array[StringName] = [&"road", &"throne", &"dungeon", &"hunt"]
+## Where the story is, and where a saved match goes on: the way to the castle, its halls, the throne of the first king, the way down that he hid, and the hunt from the Captive Sky.
+const CHAPTERS: Array[StringName] = [&"road", &"hall", &"throne", &"dungeon", &"hunt"]
 const KINGS: int = 7
 const FIRST_KING: StringName = &"king_1"
 

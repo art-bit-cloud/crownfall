@@ -17,6 +17,7 @@ const SQUARE_PITCH: float = -13.0
 const FIELD_PITCH: float = -9.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
+const HALL: String = "res://scenes/areas/lobby_hall.tscn"
 const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
 const CROWN_SECONDS: float = 1.6
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
@@ -31,6 +32,9 @@ var is_in_square: bool = false
 ## The one of the title, and of the beginning of a new match. Null in the rest of the game.
 var field: Field
 var journey: Journey
+## The halls between the gate and the court, and who is in them. Null in the rest of the game.
+var hall: CastleHall
+var hall_walk: HallWalk
 ## The court of the first king and what happens there. Null in the rest of the game.
 var court: ThroneCourt
 var throne: ThroneFight
@@ -344,7 +348,7 @@ func _continue() -> void:
 	match Session.campaign.chapter:
 		&"road":
 			_begin(true)
-		&"throne", &"dungeon":
+		&"hall", &"throne", &"dungeon":
 			_begin(false, true)
 		_:
 			_begin()
@@ -362,7 +366,10 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 		_start_journey()
 	elif at_throne:
 		_leave_field()
-		_enter_throne()
+		if Session.campaign.chapter == &"hall":
+			_enter_hall()
+		else:
+			_enter_throne()
 	else:
 		_leave_field()
 		_enter_square()
@@ -396,6 +403,37 @@ func _on_arrived() -> void:
 	arena.collect_all()
 	await _fade(1.0)
 	_leave_field()
+	Session.campaign.go_to(&"hall")
+	_enter_hall()
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+## The way inside, from the gate to the door of the throne.
+func _enter_hall() -> void:
+	hall = (load(HALL) as PackedScene).instantiate()
+	_go_inside(hall)
+	_put_hero(hall.spawn_point(), Vector3.FORWARD, false)
+	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
+	hud.say_place(hall.place)
+	hall_walk = HallWalk.new()
+	$World.add_child(hall_walk)
+	hall_walk.passed.connect(_on_hall_passed)
+	hall_walk.begin(hall, player, arena, hud, camera_rig)
+
+
+func _on_hall_passed() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	arena.clear_enemies()
+	hall_walk.queue_free()
+	hall_walk = null
+	hall.sleep()
+	hall.queue_free()
+	hall = null
 	Session.campaign.go_to(&"throne")
 	_enter_throne()
 	Session.save_now()
@@ -403,25 +441,30 @@ func _on_arrived() -> void:
 	_is_moving = false
 
 
-## Inside the walls: the court where the first king waits, or, after him, the dungeon under it.
-func _enter_throne() -> void:
-	court = (load(THRONE) as PackedScene).instantiate()
-	$World.add_child(court)
-	court.settle()
+## What every place inside the walls asks of the rest of the game.
+func _go_inside(inside: LobbyCourt) -> void:
+	$World.add_child(inside)
+	inside.settle()
 	arena.set_away(true)
 	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
 	if world != null:
-		world.environment = court.air()
-	court.wake(player, arena.effects)
-	pause_menu.calm_place = court.place
+		world.environment = inside.air()
+	inside.wake(player, arena.effects)
+	pause_menu.calm_place = inside.place
 	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	music.play(&"music_camp")
+	music.set_ambience(inside.ambience)
+
+
+## Inside the walls: the court where the first king waits, or, after him, the dungeon under it.
+func _enter_throne() -> void:
+	court = (load(THRONE) as PackedScene).instantiate()
+	_go_inside(court)
 	var is_beaten: bool = Session.campaign.has_fallen(Campaign.FIRST_KING)
 	_put_hero(court.to_global(ThroneCourt.DUNGEON_BORN) if is_beaten else court.spawn_point(), Vector3.FORWARD, false)
 	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
-	hud.set_calm(false, false)
 	hud.say_place(&"PLACE_DUNGEON" if is_beaten else court.place)
-	music.play(&"music_camp")
-	music.set_ambience(court.ambience)
 	throne = ThroneFight.new()
 	$World.add_child(throne)
 	throne.king_fell.connect(_on_first_king_fell)

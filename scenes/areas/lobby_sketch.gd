@@ -9,6 +9,7 @@ const SKETCHES: Dictionary[String, String] = {
 	"courtyard": "res://scenes/areas/lobby_courtyard.tscn",
 	"old": "res://scenes/areas/lobby.tscn",
 	"court": "res://scenes/areas/lobby_court.tscn",
+	"hall": "res://scenes/areas/lobby_hall.tscn",
 	"throne": "res://scenes/areas/lobby_throne.tscn",
 	"heaven": "res://scenes/areas/lobby_heaven.tscn",
 }
