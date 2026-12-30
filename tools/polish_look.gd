@@ -1,6 +1,6 @@
 extends Node
 ## The same pictures before and after a change of the finish: title, pause, numbers of damage, the characters from close and a roll.
-## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn]      Pictures in build/captures/polish_<tag>_*.png
+## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn] [noink]      Pictures in build/captures/polish_<tag>_*.png
 
 const AT: Vector3 = Vector3(-30.5, 2.6, 2.5)
 
@@ -32,6 +32,8 @@ func _ready() -> void:
 		_main.call(&"_begin")
 		await _wait(60)
 	_main.player.health.setup(100000)
+	if words.has("noink"):
+		RenderingServer.global_shader_parameter_set(&"ink_width", 0.0)
 	if words.has("fight"):
 		await _fight()
 	if words.has("close"):
@@ -73,7 +75,7 @@ func _own_eye() -> void:
 
 func _close() -> void:
 	_own_eye()
-	for i: int in [0, 1, 4]:
+	for i: int in [0, 0, 1, 4]:
 		_main.player.become(Session.CLASSES[i])
 		_place()
 		_main.player.set_armed(true)
@@ -82,6 +84,21 @@ func _close() -> void:
 		_eye.look_at_from_position(at + Vector3(2.3, 1.5, 1.4), at + Vector3(0.0, 1.15, 0.0))
 		await _shoot("class%d" % i, 0)
 	_main.player.become(Session.CLASSES[0])
+	_place()
+	_main.player.global_position += Vector3(0.0, 0.0, 9.0)
+	for kind: String in ["thief", "guardian"]:
+		var enemy: Enemy = (load("res://scenes/enemies/%s.tscn" % kind) as PackedScene).instantiate()
+		enemy.setup(_main.player, _main.arena.director, _main.arena.effects, 1.0, 0.0)
+		enemy.position = AT + Vector3(0.0, -1.0, 0.0)
+		_main.arena.get_node("Enemies").add_child(enemy)
+		await _wait(60)
+		enemy.set_physics_process(false)
+		var at: Vector3 = enemy.global_position
+		var ahead: Vector3 = -enemy.visual.global_basis.z
+		_eye.look_at_from_position(at + ahead * 2.9 + ahead.cross(Vector3.UP) * 1.2 + Vector3.UP * 1.6, at + Vector3.UP * 1.1)
+		await _wait(5)
+		await _shoot(kind, 0)
+		enemy.queue_free()
 
 
 ## The way out of the roll, one picture each three ticks: running on, and then stopping.

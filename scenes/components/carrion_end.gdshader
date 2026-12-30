@@ -25,8 +25,8 @@ void fragment() {
 	vec3 shine;
 	carrion(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open, shine);
 	NORMAL_MAP = bend;
-	NORMAL_MAP_DEPTH = 1.4;
+	NORMAL_MAP_DEPTH = 1.6;
 	AO = open;
-	AO_LIGHT_AFFECT = 0.45;
+	AO_LIGHT_AFFECT = 0.6;
 	EMISSION = shine + edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
 }

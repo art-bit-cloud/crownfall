@@ -39,9 +39,9 @@ void fragment() {
 	vec3 shine;
 	armour(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open, down, shine);
 	NORMAL_MAP = bend;
-	NORMAL_MAP_DEPTH = 1.35;
+	NORMAL_MAP_DEPTH = 1.6;
 	AO = open;
-	AO_LIGHT_AFFECT = 0.45;
+	AO_LIGHT_AFFECT = 0.6;
 	RIM = down;
 	RIM_TINT = 0.9;
 	EMISSION = shine + edge_color * smoothstep(0.07, 0.0, left) * step(0.001, dissolve) * 1.6;
