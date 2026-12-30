@@ -151,9 +151,9 @@ skin_frame = ExtResource("14")
 [node name="HealthText" type="Label" parent="."]
 unique_name_in_owner = true
 offset_left = 166.0
-offset_top = 74.0
+offset_top = 72.0
 offset_right = 461.0
-offset_bottom = 106.0
+offset_bottom = 104.0
 mouse_filter = 2
 theme_type_variation = &"HudLabel"
 theme_override_colors/font_color = Color(1, 0.957, 0.875, 1)
@@ -163,9 +163,9 @@ vertical_alignment = 1
 
 [node name="XpWord" type="Label" parent="."]
 offset_left = 149.0
-offset_top = 107.0
+offset_top = 105.0
 offset_right = 178.0
-offset_bottom = 131.0
+offset_bottom = 129.0
 mouse_filter = 2
 theme_type_variation = &"HudLabel"
 theme_override_colors/font_color = Color(0.937, 0.812, 0.58, 1)
