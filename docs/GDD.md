@@ -274,10 +274,12 @@ O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0
 
 | Raridade | Multiplicador | Peso | Sinal no chão |
 |---|---:|---:|---|
-| Comum | 1,00 | 76 | Branco, círculo, som curto |
+| Comum | 1,00 | 76 | Branco, círculo, sem feixe, som curto |
 | Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
 | Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
 | Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+
+O item cai, sobe a 0,95 m e gira acima dos corpos. O símbolo fica gravado em luz no chão, com o feixe atrás do item, e se apaga no lugar quando o item voa até o jogador. Fotos: `tools/loot_shots.gd`.
 
 ### Variações da arma
 
@@ -645,7 +647,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Som** (pedidos do usuário em 25/12/2026: trilha épica medieval, efeitos pesados, dano no estilo MMORPG e bola de fogo). `tools/import_sounds.js` copia o pacote e escreve `scripts/sound_bank.gd`; `scripts/sounds.gd` toca os efeitos, os dos inimigos vindos do lugar deles; `scripts/music.gd` troca as músicas: calma, bandos (continua por 9 s depois do bando), chefe, vitória e derrota. Canais: Music > MusicDuck, SFX > LootHero e Ambience, UI, com limitador no fim. O lendário baixa a música em 12 dB. Depois do chefe há 9 s antes do próximo bando.
 - **Crownfall (25/12/2026):** o dono do jogo deu o nome e enviou seis modelos feitos por ele com ChatGPT e Tripo (três inimigos e três personagens jogáveis), guardados em `art/tripo/`. `art/monsters.py` dá esqueleto, saia com ossos próprios e movimentos aos três inimigos; a corrente é desenhada pelo jogo (`scenes/enemies/chain.gd`). A pasta das partidas salvas continua `rpg-acao`, para nenhuma se perder.
 - **Textos (25/12/2026):** nomes e descrições dos 60 itens e as 32 falas são do usuário (`art/text/textos_rpg.csv`) e ficam em `ui/text.csv`. Cada item sorteia um dos 5 nomes do seu tipo e raridade; atributos e chances não mudam. O tipo de lâmina (Leve, Pesada) aparece ao lado da raridade. As falas aparecem só na tela, sem voz: o Capataz fala ao surgir e ao morrer; o Rei fala também com metade da vida, ao vencer e, com 7 s de silêncio entre elas, em provocações e golpes fortes. A mesma fala nunca sai duas vezes seguidas.
-- **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, e círculo de runas quando um inimigo surge (verde-água) ou o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
+- **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, chão que se rasga com luz fria quando um inimigo surge (`grave.gdshader`, 30/12/2026) e círculo de runas quando o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
 - **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
 
 Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Névoa volumétrica leve no mapa (custa pouco na placa medida; desligar nas opções em PCs fracos). Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
