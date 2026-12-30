@@ -1184,6 +1184,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			amount = minf(amount, struck.health.health - 1)
 		var is_metal: bool = struck != null and struck.data.is_armored
 		var hit: Hit = Hit.new(roundi(amount), push, attack.knockback, false, critical, _is_skill(attack))
+		hit.shoves = hero.combo.has(attack)
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()

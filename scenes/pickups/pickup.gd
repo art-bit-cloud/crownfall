@@ -7,7 +7,9 @@ enum Kind { GOLD, ORB, ITEM }
 const MAGNET_RANGE: float = 4.0
 const COLLECT_RANGE: float = 0.7
 const ORB_HEAL: float = 0.15
-const BEAM: Shader = preload("res://scenes/pickups/beam.gdshader")
+## An item floats over the bodies on the ground, so that it can be seen.
+const HOVER: float = 0.95
+const REST: float = 0.35
 const COIN: PackedScene = preload("res://assets/models/coin.glb")
 const ORB: PackedScene = preload("res://assets/models/orb.glb")
 
@@ -25,6 +27,7 @@ var _landed_ticks: int = 0
 var _fly_speed: float = 0.0
 var _is_flying: bool = false
 var _model: Node3D
+var _signal: LootSignal
 
 
 func _ready() -> void:
@@ -40,7 +43,6 @@ func _ready() -> void:
 			_model = scene.instantiate()
 			_model.scale = Vector3.ONE * 1.25
 			RarityGlow.paint(_model, item.rarity)
-			_add_signal()
 			effects.play(Rarity.SOUNDS[item.rarity])
 	add_child(_model)
 
@@ -49,16 +51,26 @@ func _physics_process(delta: float) -> void:
 	_ticks += 1
 	_model.rotation.y += 4.0 * delta
 	if _is_flying:
+		if _signal != null:
+			_signal.close()
+			_signal = null
+			if Settings.shows_effects:
+				add_child(LootSignal.tail(item.rarity))
 		_fly(delta)
 		return
 	if _landed_ticks == 0:
 		_velocity += Vector3.DOWN * 22.0 * delta
 		position += _velocity * delta
-		if position.y <= ground + 0.35:
-			position.y = ground + 0.35
+		if position.y <= ground + REST:
+			position.y = ground + REST
 			_landed_ticks = 1
+			if kind == Kind.ITEM:
+				_add_signal()
 		return
 	_landed_ticks += 1
+	if kind == Kind.ITEM:
+		var rise: float = ease(minf(_landed_ticks / 18.0, 1.0), 0.35)
+		position.y = ground + lerpf(REST, HOVER, rise) + sin(_landed_ticks * 0.05) * 0.04 * rise
 	var near: bool = global_position.distance_to(player.global_position) < MAGNET_RANGE
 	if kind == Kind.ITEM:
 		_is_flying = _landed_ticks > (72 if item.rarity == Rarity.LEGENDARY else 36)
@@ -99,45 +111,11 @@ func _fly(delta: float) -> void:
 		collect()
 
 
-## Shape on the ground and a beam, both in the rarity color.
+## The light stays where the item fell, even when the item floats and flies.
 func _add_signal() -> void:
-	var color: Color = Rarity.COLORS[item.rarity]
-	var points: PackedVector2Array = Rarity.shape(item.rarity)
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for index: int in Geometry2D.triangulate_polygon(points):
-		tool.add_vertex(Vector3(points[index].x, 0.0, points[index].y) * 0.75)
-	var mark: MeshInstance3D = MeshInstance3D.new()
-	mark.mesh = tool.commit()
-	mark.material_override = _glow(color, 0.55)
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mark.position.y = -0.3
-	add_child(mark)
-	var height: float = Rarity.BEAM_HEIGHT[item.rarity]
-	if height <= 0.0:
-		return
-	var cylinder: CylinderMesh = CylinderMesh.new()
-	cylinder.top_radius = 0.16 + 0.07 * item.rarity
-	cylinder.bottom_radius = cylinder.top_radius
-	cylinder.height = height
-	cylinder.radial_segments = 24
-	cylinder.cap_top = false
-	cylinder.cap_bottom = false
-	var beam: MeshInstance3D = MeshInstance3D.new()
-	beam.mesh = cylinder
-	var light: ShaderMaterial = ShaderMaterial.new()
-	light.shader = BEAM
-	light.set_shader_parameter(&"color", color)
-	beam.material_override = light
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.position.y = height * 0.5 - 0.3
-	add_child(beam)
-
-
-func _glow(color: Color, alpha: float) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(color, alpha)
-	return material
+	_signal = LootSignal.new()
+	_signal.top_level = true
+	add_child(_signal)
+	_signal.global_position = Vector3(global_position.x, global_position.y - REST, global_position.z)
+	_signal.reset_physics_interpolation()
+	_signal.setup(item.rarity, effects.slope(global_position), HOVER)
