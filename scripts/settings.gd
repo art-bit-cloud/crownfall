@@ -11,6 +11,8 @@ const ZOOM_NEAR: float = -2.5
 const ZOOM_FAR: float = 2.0
 
 var using_controller: bool = false
+## Which names the buttons have on the screen: the ones of the PlayStation or the ones of the Xbox, that any other controller also uses.
+var is_playstation: bool = false
 ## Menus change at once, without fades.
 var reduced_motion: bool = false
 ## 0 low, 1 medium, 2 high, 3 ultra: how many pictures, sparks and lights at once.
@@ -81,24 +83,49 @@ func amount(full: int) -> int:
 
 func _input(event: InputEvent) -> void:
 	var controller: bool = using_controller
+	var sony: bool = is_playstation
 	if event is InputEventJoypadButton:
 		controller = true
+		sony = _is_sony(event.device)
 	elif event is InputEventJoypadMotion:
-		controller = controller or absf((event as InputEventJoypadMotion).axis_value) > 0.5
+		if absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+			controller = true
+			sony = _is_sony(event.device)
 	elif event is InputEventKey or event is InputEventMouse:
 		controller = false
-	if controller != using_controller:
+	if controller != using_controller or sony != is_playstation:
 		using_controller = controller
+		is_playstation = sony
 		device_changed.emit()
+
+
+func _is_sony(device: int) -> bool:
+	return is_sony_pad(Input.get_joy_name(device), Input.get_joy_guid(device))
+
+
+## By the maker inside the id (054c), or by the name when the id says nothing.
+static func is_sony_pad(pad: String, guid: String) -> bool:
+	if guid.length() >= 12 and guid.substr(8, 4).to_lower() == "4c05":
+		return true
+	var words: String = pad.to_lower()
+	if words.contains("xbox") or words.contains("xinput"):
+		return false
+	for word: String in ["playstation", "dualsense", "dualshock", "sony", "ps3", "ps4", "ps5"]:
+		if words.contains(word):
+			return true
+	return false
 
 
 ## Short label of the button for an action on the device in use.
 func prompt(action: StringName) -> String:
 	for event: InputEvent in InputMap.action_get_events(action):
 		if using_controller and event is InputEventJoypadButton:
-			return PAD_NAMES.get((event as InputEventJoypadButton).button_index, "?")
+			var button: JoyButton = (event as InputEventJoypadButton).button_index
+			var other: String = PAD_NAMES.get(button, "?")
+			return SONY_NAMES.get(button, other) if is_playstation else other
 		if using_controller and event is InputEventJoypadMotion:
-			return "LT" if (event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+			var is_left: bool = (event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT
+			return ("L2" if is_left else "R2") if is_playstation else ("LT" if is_left else "RT")
 		if not using_controller and event is InputEventKey:
 			var code: Key = (event as InputEventKey).physical_keycode
 			return tr(&"KEY_SPACE") if code == KEY_SPACE else ("Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code))
@@ -128,6 +155,11 @@ func with_prompts(text: String) -> String:
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_BACK: "View",
-	JOY_BUTTON_START: "Menu", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_DPAD_UP: "▲", JOY_BUTTON_DPAD_DOWN: "▼",
+	JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_DPAD_UP: "▲", JOY_BUTTON_DPAD_DOWN: "▼",
 	JOY_BUTTON_DPAD_LEFT: "◀", JOY_BUTTON_DPAD_RIGHT: "▶",
+}
+
+const SONY_NAMES: Dictionary[int, String] = {
+	JOY_BUTTON_A: "✕", JOY_BUTTON_B: "○", JOY_BUTTON_X: "□", JOY_BUTTON_Y: "△",
+	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_BACK: "Create", JOY_BUTTON_START: "Options",
 }

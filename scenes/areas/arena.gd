@@ -59,6 +59,8 @@ var _way_wave: int = 0
 var _wait_ticks: int = 0
 var _respawn_ticks: int = 0
 var _is_fighting: bool = false
+## Who is still to come in this wave: [place, scene, seat]. One in each tick, so that the picture never stops.
+var _to_come: Array[Array] = []
 var _start: Vector3
 var _end_ticks: int = 0
 ## The hero is in another place: this one is hidden and stands still.
@@ -94,6 +96,7 @@ func start_at(number: int) -> void:
 	wave = maxi(number, 1)
 	spawns_waves = true
 	_is_fighting = false
+	_to_come.clear()
 	_end_ticks = 0
 	_wait_ticks = FIRST_WAIT_TICKS
 	player.respawn(_start)
@@ -150,6 +153,8 @@ func _physics_process(_delta: float) -> void:
 		if _end_ticks == 0:
 			hunt_ended.emit(true)
 		return
+	if not _to_come.is_empty():
+		_bring_next()
 	if not spawns_waves or _is_fighting:
 		return
 	_wait_ticks -= 1
@@ -252,9 +257,15 @@ func _start_wave() -> void:
 		_spawn_king(places[0])
 		return
 	for i: int in scenes.size():
-		var enemy: Enemy = spawn_enemy(places[i], scenes[i])
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
+		_to_come.append([places[i], scenes[i], TAU * i / scenes.size()])
+	_bring_next()
+
+
+func _bring_next() -> void:
+	var next: Array = _to_come.pop_front()
+	var enemy: Enemy = spawn_enemy(next[0], next[1])
+	if enemy != null:
+		enemy.seat = next[2]
 
 
 ## Where each one comes from: three sides, so that somebody is always behind the player.
@@ -304,7 +315,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
 		_reward(enemy, where, table)
-	if _is_fighting and alive_enemies() == 0 and not player.is_dead():
+	if _is_fighting and _to_come.is_empty() and alive_enemies() == 0 and not player.is_dead():
 		_is_fighting = false
 		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
 		if not is_boss_wave(wave):
@@ -364,6 +375,7 @@ func _restart_wave() -> void:
 
 
 func _clear_enemies() -> void:
+	_to_come.clear()
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()

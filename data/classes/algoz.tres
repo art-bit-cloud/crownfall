@@ -30,6 +30,7 @@ more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), Ext
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_GATES", &"SKILL_RETURN", &"SKILL_SENTENCE"])
 has_plain_look = true
+is_heavy = true
 shows_weapon = false
 weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"

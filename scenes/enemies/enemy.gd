@@ -763,6 +763,8 @@ func _parries(hit: Hit) -> bool:
 
 ## To the freer side, a little back. Nothing hurts it in the first half.
 func _roll_away() -> void:
+	if data.temper.roll_path.is_empty():
+		return
 	var toward: Vector3 = _toward_player()
 	var side: Vector3 = toward.cross(Vector3.UP)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
