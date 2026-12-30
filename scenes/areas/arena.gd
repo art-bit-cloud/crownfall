@@ -5,6 +5,8 @@ extends Node3D
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal player_fell
+## The hero of somebody else, in a match.
+signal ally_fell(nick: String)
 ## The hunt is over and the hero goes back to the square. Only with ends_in_square.
 signal hunt_ended(won: bool)
 signal boss_came(king: King)
@@ -59,6 +61,10 @@ var note: StringName = &""
 var _ways: Dictionary[int, int] = {}
 var _way_wave: int = 0
 var _wait_ticks: int = 0
+## Somebody still stands and may help this hero, who fell: the hunt goes on. See Rescue.
+var is_waited_for: bool = false
+## From 0 to 1, how near he is to be on his feet again.
+var help_part: float = 0.0
 var _respawn_ticks: int = 0
 var _is_fighting: bool = false
 ## Who is still to come in this wave: [place, scene, seat]. One in each tick, so that the picture never stops.
@@ -151,7 +157,13 @@ func set_camera(camera: Camera3D) -> void:
 func _physics_process(_delta: float) -> void:
 	if _is_away:
 		return
+	if _respawn_ticks > 0 and not player.is_dead():
+		# Somebody stood him up.
+		_respawn_ticks = 0
 	if _respawn_ticks > 0:
+		if is_waited_for:
+			_respawn_ticks = RESPAWN_TICKS
+			return
 		_respawn_ticks -= 1
 		if _respawn_ticks == 0:
 			if ends_in_square:

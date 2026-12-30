@@ -118,11 +118,14 @@ func _show_life(share: float) -> void:
 		if state != State.DEAD:
 			_change_state(State.DEAD)
 	elif state == State.DEAD:
-		state = State.MOVE
-		_state_ticks = 0
-		visual.play(_clip(&"idle"), 0, 0.2)
+		_change_state(State.RISE)
 	if not is_zero_approx(share):
 		health.health = maxi(roundi(share * health.max_health), 1)
+
+
+## His own computer stands him up, and the news tell it.
+func rise_again(_part: float) -> void:
+	pass
 
 
 func _do_deeds() -> void:
@@ -159,6 +162,9 @@ func _physics_process(delta: float) -> void:
 			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
 			if _state_ticks > DODGE_TICKS:
+				_change_state(State.MOVE)
+		State.RISE:
+			if _state_ticks >= RISE_TICKS:
 				_change_state(State.MOVE)
 	collision_mask = 0
 	_lean(delta)

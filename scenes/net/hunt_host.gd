@@ -70,8 +70,12 @@ func _sheet_of(number: int) -> HeroSheet:
 	return HeroSheet.from_data(net.guests[number].sheet)
 
 
+static func is_in_hunt(where: Vector3) -> bool:
+	return where.y > -100.0 and GROUND.has_point(Vector2(where.x, where.z))
+
+
 func _on_guest_moved(number: int, moment: PackedFloat32Array) -> void:
-	if not GROUND.has_point(Vector2(moment[1], moment[3])):
+	if not is_in_hunt(Vector3(moment[1], moment[2], moment[3])):
 		_lose_hero(number)
 		return
 	if not heroes.has(number):

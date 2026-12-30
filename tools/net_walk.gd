@@ -102,6 +102,27 @@ func _hunt(seconds: float) -> void:
 				_main._go_hunting()
 				await _until(func() -> bool: return not _main._is_moving)
 			continue
+		if _main.player.is_dead():
+			_hold([])
+			await _wait(0.5)
+			_take("down")
+			_tell_foes()
+			continue
+		var fallen: GuestHero = _fallen()
+		if fallen != null:
+			# First the friend.
+			var to_him: Vector3 = fallen.global_position - _main.player.global_position
+			if to_him.length() > 1.6:
+				_main.camera_rig.look_to_open(Vector3(to_him.x, 0.0, to_him.z).normalized(), -16.0)
+				_hold([&"move_forward"])
+				await _wait(0.1)
+				if to_him.length() < 2.4:
+					_hold([])
+			else:
+				_hold([])
+				await _wait(0.3)
+				_take("help")
+			continue
 		if _prey() == null:
 			var stage: Dictionary = Kingdom.STAGES[(_main.arena.wave - 1) % Arena.WAVES_PER_DANGER]
 			var middle: Vector2 = (stage["spawn"] as Rect2).get_center()
@@ -136,6 +157,13 @@ func _hunt(seconds: float) -> void:
 		_tell_foes()
 		step += 1
 	_main._quit()
+
+
+func _fallen() -> GuestHero:
+	for guest: GuestHero in _main._company.heroes():
+		if guest.is_dead() and guest.visible:
+			return guest
+	return null
 
 
 func _is_near(enemy: Enemy) -> bool:

@@ -15,3 +15,7 @@ NET_NO_ANSWER,A partida não respondeu. Confira o endereço e se ela está abert
 NET_FELL,A ligação com a partida caiu
 NET_TRAINING,Treino em grupo
 NET_BACK,Voltar ao lobby
+NET_ALLY_FELL,%s caiu!
+NET_HELP,Fique perto para levantar
+NET_WAIT_HELP,Você caiu. Espere alguém chegar perto
+NET_STANDING_UP,Levantando

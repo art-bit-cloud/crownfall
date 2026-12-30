@@ -35,10 +35,18 @@ func _ready() -> void:
 		horde.company = self
 		horde.arena = arena
 		add_child(horde)
+		var rescue: Rescue = Rescue.new()
+		rescue.company = self
+		rescue.arena = arena
+		add_child(rescue)
 
 
 func hero_of(number: int) -> GuestHero:
 	return _heroes.get(number)
+
+
+func heroes() -> Array[GuestHero]:
+	return _heroes.values()
 
 
 func _show_myself() -> void:

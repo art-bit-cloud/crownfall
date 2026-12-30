@@ -9,7 +9,7 @@ signal died
 signal acted(attack: AttackData, way: Vector3, reach: float)
 signal drank
 
-enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT }
+enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT, RISE }
 
 ## Struggles of who is held, on the bones that every class shares (art/caught.py).
 const CAUGHT: PackedScene = preload("res://assets/models/caught.glb")
@@ -56,6 +56,10 @@ const HAUNT_BACK: int = 14
 const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
+## He falls on his face, and gets up from there with the hands on the ground.
+const GET_UP: PackedScene = preload("res://assets/models/get_up.glb")
+const RISE_TICKS: int = 62
+const RISE_CLIP: StringName = &"get_up_front"
 ## Share of the brakes that is left while falling back.
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
@@ -256,7 +260,7 @@ func _physics_process(delta: float) -> void:
 	_count_down()
 	_update_lock()
 	var direction: Vector3 = ViewMath.ground_direction(input.way() if has_controls else Vector2.ZERO, view_yaw)
-	if state not in [State.DEAD, State.KNOCKDOWN, State.CAUGHT]:
+	if state not in [State.DEAD, State.KNOCKDOWN, State.CAUGHT, State.RISE]:
 		_use_buffer(direction)
 	match state:
 		State.MOVE:
@@ -287,6 +291,10 @@ func _physics_process(delta: float) -> void:
 		State.CAUGHT:
 			velocity = Vector3(0.0, velocity.y, 0.0)
 			visual.rotation.y = rotate_toward(visual.rotation.y, _caught_yaw, 14.0 * delta)
+		State.RISE:
+			_move(Vector3.ZERO, 1.0, delta)
+			if _state_ticks >= RISE_TICKS:
+				_change_state(State.MOVE)
 		State.DEAD:
 			_move(Vector3.ZERO, 1.0, delta)
 	hurtbox.invulnerable = is_invulnerable()
@@ -339,6 +347,11 @@ func try_look(look: BodyLook, rarity: int) -> void:
 
 func has_lock() -> bool:
 	return is_instance_valid(locked) and locked.is_alive()
+
+
+## Since the state of now began.
+func get_state_ticks() -> int:
+	return _state_ticks
 
 
 func get_dodge_cooldown() -> int:
@@ -398,13 +411,13 @@ func is_dead() -> bool:
 
 
 func is_invulnerable() -> bool:
-	return state == State.DEAD or state == State.KNOCKDOWN or state == State.CAUGHT or _hurt_safe > 0 \
+	return state == State.DEAD or state == State.KNOCKDOWN or state == State.CAUGHT or state == State.RISE or _hurt_safe > 0 \
 			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow() or _is_gone
 
 
 ## A dodge leaves a blow of the combo at any time. An ability comes out first, so it is never spent for nothing.
 func _can_dodge() -> bool:
-	return state not in [State.DODGE, State.DEAD, State.KNOCKDOWN, State.CAUGHT] and _dodge_cooldown == 0 and not _is_in_safe_blow() \
+	return state not in [State.DODGE, State.DEAD, State.KNOCKDOWN, State.CAUGHT, State.RISE] and _dodge_cooldown == 0 and not _is_in_safe_blow() \
 			and not (state == State.ATTACK and _is_skill(_attack) and not _is_blow_out())
 
 
@@ -450,7 +463,15 @@ func rise_again(part: float) -> void:
 		return
 	var waits: Array[int] = skill_ticks.duplicate()
 	var potion: int = potion_ticks
+	visual.learn(GET_UP)
+	# The clip starts with the hips in another place: the body goes to where they lie, as far as the walls let it.
+	var skeleton: Skeleton3D = visual.skeleton()
+	var away: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"hips")).origin \
+			- visual.global_transform * visual.first_hips(RISE_CLIP)
+	move_and_collide(Vector3(away.x, 0.0, away.z))
 	respawn(global_position)
+	_change_state(State.RISE)
+	_hurt_safe = RISE_TICKS + 45
 	skill_ticks.assign(waits)
 	potion_ticks = potion
 	health.health = maxi(roundi(health.max_health * part), 1)
@@ -473,7 +494,7 @@ func _change_state(new_state: State) -> void:
 	state = new_state
 	_state_ticks = 0
 	# Who falls or is held does not do later what was asked before.
-	if state in [State.KNOCKDOWN, State.CAUGHT, State.DEAD]:
+	if state in [State.KNOCKDOWN, State.CAUGHT, State.DEAD, State.RISE]:
 		_buffered = &""
 	if state != State.MOVE:
 		visual.stop_drinking()
@@ -511,6 +532,9 @@ func _change_state(new_state: State) -> void:
 		State.CAUGHT:
 			visual.learn(CAUGHT)
 			visual.play(&"caught", 0, 0.1)
+		State.RISE:
+			visual.learn(GET_UP)
+			visual.play(RISE_CLIP, RISE_TICKS, 0.18)
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
 			_sound(&"player_death")

@@ -6,7 +6,7 @@ extends Player
 const SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const OPEN_EVERY: int = 480
 const SEEK: float = 11.0
-const RISE_TICKS: int = 240
+const WAKE_TICKS: int = 240
 
 ## The one it follows.
 var friend: Player
@@ -53,7 +53,7 @@ func _think() -> void:
 	_orders.wanted_way = Vector2.ZERO
 	if is_dead():
 		_fallen += 1
-		if _fallen > RISE_TICKS:
+		if _fallen > WAKE_TICKS:
 			_fallen = 0
 			respawn(global_position)
 		return

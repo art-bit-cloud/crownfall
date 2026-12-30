@@ -13,6 +13,8 @@ var _player: Player
 var _arena: Arena
 var _notice_time: float = 0.0
 var _message_time: float = 0.0
+var _fallen: FallenPanel
+var _has_said_fall: bool = true
 ## Whoever owns the bar on the top.
 var _king: Enemy
 var _speech_time: float = 0.0
@@ -120,7 +122,10 @@ func _listen(arena: Arena) -> void:
 	arena.boss_came.connect(_on_boss_came)
 	arena.enemy_spoke.connect(_on_enemy_spoke)
 	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
-	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
+	arena.player_fell.connect(func() -> void: _has_said_fall = false)
+	arena.ally_fell.connect(func(nick: String) -> void: _show_notice(tr(&"NET_ALLY_FELL") % nick, Color(0.95, 0.55, 0.42)))
+	_fallen = FallenPanel.new()
+	_message.get_parent().add_child(_fallen)
 	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
 
 
@@ -148,12 +153,24 @@ func _process(delta: float) -> void:
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
+	_show_fall()
 	_xp_time -= delta
 	_xp_gain.modulate.a = clampf(_xp_time * 3.0, 0.0, 1.0) if _xp_time < GAIN_SECONDS else 0.0
 	_speech_time -= delta
 	_speech.modulate.a = clampf(_speech_time * 2.0, 0.0, 1.0)
 	_message_time -= delta
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
+
+
+## In a match, who fell waits for somebody. Alone, or with everybody on the ground, it is over.
+func _show_fall() -> void:
+	if _arena == null:
+		return
+	var waits: bool = _player.is_dead() and _arena.is_waited_for
+	_fallen.show_wait(waits, _arena.help_part)
+	if _player.is_dead() and not waits and not _has_said_fall and _player.get_state_ticks() > 6:
+		_has_said_fall = true
+		_say(tr(&"FELL"), 2.4)
 
 
 ## In the square there is nothing to fight: the abilities rest and the objective goes away.
