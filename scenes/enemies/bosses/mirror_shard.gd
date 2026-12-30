@@ -117,6 +117,7 @@ func _aim(chest: Vector3) -> void:
 	paint.set_shader_parameter(&"is_lane", true)
 	_mark.material_override = paint
 	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mark.visible = Effects.SHOWS_WARNINGS
 	add_sibling(_mark)
 	_mark.global_position = _boss.effects.ground(Vector3(global_position.x, target.global_position.y + 0.4, global_position.z)) + flat * _reach * 0.35 + Vector3.UP * 0.05
 	_mark.rotation.y = ViewMath.facing_yaw(flat)

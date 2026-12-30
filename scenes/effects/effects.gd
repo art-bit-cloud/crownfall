@@ -7,6 +7,9 @@ signal shook(strength: float)
 ## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
 const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
+## The red marks of the enemy blows on the ground. The owner took them out: the body of the enemy tells the blow.
+## They still exist, unseen, because the attacks count on them. True brings them back.
+const SHOWS_WARNINGS: bool = false
 
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
@@ -248,6 +251,7 @@ func ground_warning(enemy: Enemy, radius: float, arc_deg: float, ticks: int) -> 
 	enemy.visual.add_child(arc)
 	arc.position.y = 0.05
 	_lay(arc, enemy)
+	arc.visible = SHOWS_WARNINGS
 	_fill(arc, material, ticks)
 	return arc
 
@@ -260,6 +264,7 @@ func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
 	circle.position = where + Vector3.UP * 0.06
 	add_child(circle)
 	circle.quaternion = slope(where)
+	circle.visible = SHOWS_WARNINGS
 	_fill(circle, material, ticks)
 	return circle
 
@@ -278,6 +283,7 @@ func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node
 	enemy.visual.add_child(lane)
 	_lay(lane, enemy)
 	lane.position = lane.basis * Vector3(0.0, 0.0, -length * 0.5) + Vector3.UP * 0.05
+	lane.visible = SHOWS_WARNINGS
 	_fill(lane, material, ticks)
 	return lane
 
