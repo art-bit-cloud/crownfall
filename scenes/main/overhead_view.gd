@@ -104,7 +104,7 @@ func _make_lamp() -> Node3D:
 	var pale: StandardMaterial3D = StandardMaterial3D.new()
 	pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pale.albedo_color = Color(1.0, 0.8, 0.45, 0.55)
+	pale.albedo_color = Color(1.0, 0.8, 0.45, 0.4)
 	pale.disable_fog = true
 	line.material = pale
 	ring.mesh = line
@@ -339,7 +339,7 @@ func _process(delta: float) -> void:
 	_slide(delta)
 	var at: Vector2 = _pointer
 	_hover(spot_under(camera.project_ray_origin(at), camera.project_ray_normal(at)))
-	_label.position = (at + Vector2(22.0, 14.0)).min(get_viewport().get_visible_rect().size - _label.size - Vector2(16.0, 16.0))
+	_label.position = (at + Vector2(44.0, 18.0)).min(get_viewport().get_visible_rect().size - _label.size - Vector2(16.0, 16.0))
 
 
 func _rest() -> Vector3:

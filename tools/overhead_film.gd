@@ -4,6 +4,8 @@ extends Node
 
 const FOLDER: String = "user://overhead_saves"
 
+const FILM_DEVICE: int = 77
+
 var _main: Main
 var _tag: String
 var _shot: int = 0
@@ -22,6 +24,7 @@ func _run() -> void:
 		DirAccess.remove_absolute(FOLDER.path_join(file))
 	Session.store.folder = FOLDER
 	Session.reset()
+	get_tree().root.set_flag(Window.FLAG_NO_FOCUS, true)
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
 	_make_pointer()
@@ -96,6 +99,15 @@ func _make_pointer() -> void:
 	_at = get_tree().root.get_visible_rect().size * 0.5
 
 
+## Keys and clicks of whoever is at the computer would walk the hero away: they are told and kept out.
+func _input(event: InputEvent) -> void:
+	if event.device == FILM_DEVICE:
+		return
+	if not event is InputEventMouseMotion:
+		print("OUTSIDE %s" % event.as_text())
+	get_viewport().set_input_as_handled()
+
+
 func _process(_delta: float) -> void:
 	if _pointer != null:
 		_pointer.position = _at
@@ -124,6 +136,7 @@ func _point(place: Vector3) -> void:
 
 func _move() -> void:
 	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.device = FILM_DEVICE
 	move.position = _at
 	move.global_position = _at
 	get_tree().root.push_input(move, true)
@@ -131,6 +144,7 @@ func _move() -> void:
 
 func _button(which: MouseButton, is_pressed: bool) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.device = FILM_DEVICE
 	event.button_index = which
 	event.pressed = is_pressed
 	event.position = _at
@@ -165,6 +179,7 @@ func _until(done: Callable) -> void:
 			return
 		await get_tree().physics_frame
 	push_error("the film got stuck")
+	print("STUCK at %s in_square=%s moving=%s wanted=%s hovered=%s hand=%s focus=%s" % [_main.player.global_position, _main.is_in_square, _main._is_moving, _main.overhead.wanted(), _main.overhead.hovered, _main.player.input.is_walking_by_hand(), get_tree().root.has_focus()])
 
 
 func _take(title: String) -> void:
