@@ -303,3 +303,32 @@ func test_a_driven_blow_works_with_every_weapon() -> void:
 				check_near(now[1], AimAssist.lunge_distance(far), 0.06, "%s: the way" % tag)
 		weapon.blade = kept
 		await _close()
+
+
+## Mashing the dodge: it comes back in 50 ticks, and between two of them there is still time to be hit.
+func test_the_dodge_comes_back_but_never_covers_everything() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(hero)
+		await _rest()
+		# Who rises has a second of protection.
+		await wait_ticks(60)
+		var starts: Array[int] = []
+		var open: int = 0
+		var was: Player.State = _player.state
+		for i: int in 170:
+			if i % 4 == 0:
+				Input.action_press(&"dodge")
+			elif i % 4 == 2:
+				Input.action_release(&"dodge")
+			await wait_ticks(1)
+			if _player.state == Player.State.DODGE and was != Player.State.DODGE:
+				starts.append(i)
+			was = _player.state
+			if starts.size() == 1 and not _player.is_invulnerable():
+				open += 1
+		Input.action_release(&"dodge")
+		check(starts.size() >= 3, "%s: dodged %d times" % [hero.id, starts.size()])
+		if starts.size() >= 3:
+			check(starts[1] - starts[0] >= 50 and starts[1] - starts[0] <= 54, "%s: back in %d ticks" % [hero.id, starts[1] - starts[0]])
+		check(open >= 20, "%s: %d ticks open" % [hero.id, open])
+		await _close()

@@ -31,7 +31,7 @@ const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
-const DODGE_COOLDOWN: int = 54
+const DODGE_COOLDOWN: int = 50
 const DODGE_DISTANCE: float = 4.8
 ## The roll leaves fast and ends at the pace of the run. 1 would be a constant speed.
 const DODGE_PUSH: float = 1.42
