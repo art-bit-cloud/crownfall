@@ -146,12 +146,12 @@ ITEM_WEAPON_EPIC_5,Rosa do Cadafalso
 ITEM_WEAPON_EPIC_5_STORY,Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
 ITEM_WEAPON_LEGENDARY_1,Testamento da Fome
 ITEM_WEAPON_LEGENDARY_1_STORY,"Com este fio, o povo partiu o pão guardado no cofre dos reis."
-ITEM_WEAPON_LEGENDARY_2,Aurora sem Coroa
-ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a soberana fincou a espada no trono vazio."
+ITEM_WEAPON_LEGENDARY_2,Aurora de Midland
+ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a guardiã fincou a espada diante do trono."
 ITEM_WEAPON_LEGENDARY_3,A Viúva dos Estandartes
-ITEM_WEAPON_LEGENDARY_3_STORY,Os reis vencidos bordaram a bainha com fios de seus próprios mantos.
+ITEM_WEAPON_LEGENDARY_3_STORY,Sete Reis bordaram a bainha com fios de seus próprios mantos.
 ITEM_WEAPON_LEGENDARY_4,Fio do Último Edito
-ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que aboliu a coroa foi gravado nesta lâmina.
+ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que dividiu a Coroa em sete foi gravado nesta lâmina.
 ITEM_WEAPON_LEGENDARY_5,Juramento de Cinzamar
 ITEM_WEAPON_LEGENDARY_5_STORY,"Sobre este aço, os senhores do mar juraram sepultar o próprio reino."
 ITEM_ARMOR_COMMON_1,Gibão de Estopa
@@ -193,7 +193,7 @@ ITEM_ARMOR_LEGENDARY_3_STORY,Os sinos da capital viraram placas para o peito da 
 ITEM_ARMOR_LEGENDARY_4,Sudário do Sol Poente
 ITEM_ARMOR_LEGENDARY_4_STORY,"Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste."
 ITEM_ARMOR_LEGENDARY_5,O Peso da Sucessão
-ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com a coroa fundida ao peito.
+ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com o brasão fundido ao peito.
 ITEM_AMULET_COMMON_1,Botão de Osso
 ITEM_AMULET_COMMON_1_STORY,Um cordão de linho passa pelos furos gastos do botão.
 ITEM_AMULET_COMMON_2,Seixo da Barca
@@ -230,8 +230,8 @@ ITEM_AMULET_LEGENDARY_2,Relíquia da Mesa Vazia
 ITEM_AMULET_LEGENDARY_2_STORY,"Do banquete que encerrou a dinastia, restou apenas este caco de louça."
 ITEM_AMULET_LEGENDARY_3,Sol debaixo da Terra
 ITEM_AMULET_LEGENDARY_3_STORY,A joia da coroação foi sepultada com os mineiros que a extraíram.
-ITEM_AMULET_LEGENDARY_4,Cinzas de uma Coroa
-ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó do trono que o povo queimou.
+ITEM_AMULET_LEGENDARY_4,Cinzas de um Estandarte
+ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó da bandeira que o povo queimou.
 ITEM_AMULET_LEGENDARY_5,O Silêncio dos Herdeiros
 ITEM_AMULET_LEGENDARY_5_STORY,"Dentro do medalhão, o retrato da família real tem os rostos raspados."
 SAY_KING_ENTRANCE_1,Quem abriu as portas do meu túmulo?
@@ -295,13 +295,13 @@ ITEM_GAUNTLET_EPIC_3_STORY,"O campeão bateu no chão, e não no homem caído."
 ITEM_GAUNTLET_EPIC_4,Batida da Véspera
 ITEM_GAUNTLET_EPIC_4_STORY,"Três golpes no portão avisaram a cidade, tarde demais."
 ITEM_GAUNTLET_EPIC_5,Espinhos do Cadafalso
-ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos vieram de uma coroa desfeita.
+ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos foram arrancados de um cofre real.
 ITEM_GAUNTLET_LEGENDARY_1,Juízo da Fome
 ITEM_GAUNTLET_LEGENDARY_1_STORY,Com elas o povo abriu o cofre onde o rei guardava o pão.
 ITEM_GAUNTLET_LEGENDARY_2,Alvorada de Ferro
 ITEM_GAUNTLET_LEGENDARY_2_STORY,A soberana as deixou sobre o trono e saiu de mãos nuas.
 ITEM_GAUNTLET_LEGENDARY_3,O Luto dos Estandartes
-ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um rei vencido.
+ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um cavaleiro vencido.
 ITEM_GAUNTLET_LEGENDARY_4,Selo do Último Edito
 ITEM_GAUNTLET_LEGENDARY_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
 ITEM_GAUNTLET_LEGENDARY_5,Pacto de Cinzamar
