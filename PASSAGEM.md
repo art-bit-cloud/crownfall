@@ -22,7 +22,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
-| 30/12 | Continuar o launcher de onde parou, analisando antes o que já existe | Em andamento na branch `online`. Achados dois defeitos no launcher 1.0.0: (1) se o reparo falha, "Tentar de novo" não confere tudo e pode dizer que está pronto; (2) se a atualização falha, não há botão para abrir a versão já instalada. Correção em teste; publicar só com o ok do dono |
+| 30/12 | Continuar o launcher de onde parou, analisando antes o que já existe | Em andamento na branch `online`. Achados dois defeitos no launcher 1.0.0: (1) se o reparo falha, "Tentar de novo" não confere tudo e pode dizer que está pronto; (2) se a atualização falha, não há botão para abrir a versão já instalada. **Os dois corrigidos no launcher 1.0.1**, testado com falhas simuladas e com o launcher publicado se trocando pelo novo. Não publicado: vai junto com a versão 0.2 do jogo, com o ok do dono. Falta um amigo testar em outro PC |
 | 30/12 | Fazer a cutscene da primeira parte da Coroa acendendo no Sky Lobby, seguida dos corvos que saem do castelo com a notícia de que um Rei caiu: começa a Caça aos Reis | **Pronta na branch `cena-da-coroa`** (pasta `rpg-acao-entrada`), que sai da `caca-aos-reis`; **aprovada pelo dono em 30/12 e junta à `caca-aos-reis`** (dc7a4b0; volta: tag `antes-de-cena-da-coroa`). 27 s: lobby, parte da Coroa acende, corvos saem do castelo e se dividem em seis revoadas. 266 testes sem falha. Código: `scenes/areas/crown_scene.gd` e `crow_flock.gd`; fotos e filme: `tools/crown_look.gd`. Premissas: feita no próprio jogo, curta, dá para pular, sem créditos e sem inventar nomes dos Reis |
 | 30/12 | Pôr o HUD novo também na arena de teste dos chefes (`--chefes`), no lugar da barra simples dela | Pronto na branch `hud-sobrio` (6438e7e), 249 testes sem falha, imagem mostrada. **Aprovado pelo dono em 30/12 e juntado ao `main`** (tag de volta `antes-de-hud-na-arena`); `build/Crownfall.exe` gerado e conferido. Na arena, F4 recomeça e o R fica com a suprema |
 | 30/12 | Regra para todas as conversas: testes **em janela pequena; tela cheia somente se necessário** | Regra fixa, no `CLAUDE.md` ("Testar e gerar o .exe"). As branches antigas recebem a regra quando trouxerem o `main` |
@@ -81,6 +81,7 @@ As dez etapas mais recentes, a mais nova em cima.
 
 - **30/12:** pausa para troca de conta; versão 0.1 publicada no GitHub; `capataz-novo` enviada, que só existia no computador.
 - **30/12:** launcher pronto e testado neste PC, na branch `online`; versão 0.1 publicada com o ok do dono e instalada do GitHub neste PC. Falta o teste com um amigo.
+- **30/12:** launcher 1.0.1 na branch `online` (67edab0): dois defeitos corrigidos e testados; não publicado.
 - **30/12:** cena da Coroa e dos corvos aprovada pelo dono e junta à `caca-aos-reis`.
 - **30/12, 09h45:** `.exe` de teste do online pronto. Dos 256 testes, só `test_the_pack_closes_around_the_player` falhou, por acaso: falha também no `main`, cerca de 1 vez em 6. Falta olhar isso.
 - **30/12:** Salões do Castelo, o trecho entre o portão e o trono, prontos na branch `entrada-castelo`.
