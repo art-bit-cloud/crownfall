@@ -49,6 +49,8 @@ func test_pieces_join_and_come_and_go() -> void:
 	var main: Main = await _open()
 	var world: OpenWorld = main.field
 	check(world.pieces.size() >= 4, "the pieces around the start are there")
+	# it stands still while everything is measured
+	world.set_process(false)
 	for z: int in range(0, 4):
 		world.prepare(Vector2(0.0, 576.0 + z * 128.0))
 	for z: int in range(0, 4):
@@ -67,6 +69,7 @@ func test_pieces_join_and_come_and_go() -> void:
 			for off: float in [-0.05, 0.0, 0.05]:
 				worst = maxf(worst, absf(_floor(main, Vector2(line + off, z + 0.3)) - world.height(line + off, z + 0.3)))
 	check(worst < 0.12, "no gap and no step where they meet: %.3f m" % worst)
+	world.set_process(true)
 	for i: int in 40:
 		await tree.process_frame
 	check(world.pieces.size() < 16, "the far ones go away")

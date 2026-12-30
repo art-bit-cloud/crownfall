@@ -923,7 +923,7 @@ func _finish_pieces() -> void:
 				for off: Vector2 in [Vector2.ZERO, Vector2(2, 0), Vector2(2, 2), Vector2(0, 2)]:
 					var spot: Vector2 = (p + off).clamp(Vector2(LAND.position), Vector2(LAND.end))
 					corners.append(Vector3(spot.x, _high(spot), spot.y))
-				for c: int in [0, 1, 2, 0, 2, 3]:
+				for c: int in [0, 2, 1, 0, 3, 2] if (corners[1] - corners[0]).cross(corners[2] - corners[0]).y > 0.0 else [0, 1, 2, 0, 2, 3]:
 					faces.append(corners[c])
 		source.add_faces(faces, Transform3D())
 		for other: Vector2i in _pieces:
