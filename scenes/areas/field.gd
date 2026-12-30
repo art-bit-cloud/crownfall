@@ -247,14 +247,21 @@ func _make_bed(data: Dictionary, chance: RandomNumberGenerator) -> Bed:
 		var kept: int = order[i]
 		order[i] = order[j]
 		order[j] = kept
+	var places: Array[Transform3D] = []
+	places.resize(many.instance_count)
 	for i: int in many.instance_count:
 		var at: Vector2 = (Vector2(i % line, i / line) + Vector2(chance.randf(), chance.randf())) / line * bed.side
 		var size: float = chance.randf_range(0.8, 1.2)
-		many.set_instance_transform(order[i], Transform3D(Basis(Vector3.UP, chance.randf() * TAU).scaled(Vector3(size, 1.0, size)), Vector3(at.x, 0.0, at.y)))
+		places[order[i]] = Transform3D(Basis(Vector3.UP, chance.randf() * TAU).scaled(Vector3(size, 1.0, size)), Vector3(at.x, 0.0, at.y))
+		many.set_instance_transform(order[i], places[order[i]])
 	bed.many = many
 	if plain != null:
-		bed.light = many.duplicate()
+		bed.light = MultiMesh.new()
+		bed.light.transform_format = MultiMesh.TRANSFORM_3D
 		bed.light.mesh = plain
+		bed.light.instance_count = many.instance_count
+		for i: int in places.size():
+			bed.light.set_instance_transform(i, places[i])
 	var folder: Node3D = Node3D.new()
 	folder.name = "Grass%d" % _beds.size()
 	add_child(folder)
