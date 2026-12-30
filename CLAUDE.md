@@ -36,7 +36,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
 2. Clone com Git, nunca pelo botão "Download ZIP": modelos, imagens e sons ficam no Git LFS. Rode `git lfs install` antes e `git lfs pull` depois. São cerca de 3 GB só no `main`, e o dobro disso em disco. Se um `.glb` ou `.png` abrir como texto começando com `version https://git-lfs`, falta o `git lfs pull`.
 3. Importe **duas vezes**: `godot --headless --path . --import`. Na primeira aparecem alguns erros (tema e fonte ainda não importados), e isso é normal; na segunda não pode aparecer nenhum. A primeira demora vários minutos. Se só o `.import` do `mausoleum_Color` mudar sozinho no Git, descarte essa mudança.
-4. Jogue: `godot --path .`
+4. Jogue: `godot --path . --windowed --resolution 960x540`
 
 ## Onde está cada coisa
 
@@ -48,6 +48,8 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 - `assets/LICENCAS.csv`: origem de cada arquivo. `docs/ANTES_DE_PUBLICAR.md`: o que conferir antes de abrir ou vender.
 
 ## Testar e gerar o .exe
+
+**Obrigatório, por ordem do dono: nunca abra o jogo em tela cheia.** Vale para toda conversa e todo teste, foto, vídeo, sala de teste, ferramenta e `.exe`. O projeto abre em tela cheia sozinho, então passe sempre `--windowed --resolution 960x540`, antes do ` -- `. Se precisar de imagem maior (vídeo final, medição), ponha a janela fora da tela: `--windowed --position 6000,200 --resolution 1920x1080`. Esta regra vence o "Usage" escrito nas ferramentas e qualquer outro comando de exemplo. Sem imagem, use `--headless`. **Atenção, medido em 30/12:** com `-s`, o Godot ignorou `--windowed`, `--resolution` e `--position` e abriu 1920x1080 em tela cheia. O que funciona é um `override.cfg` na raiz do projeto, criado antes de abrir e apagado depois, com `[display]`, `window/size/mode=0`, `window/size/window_width_override=960`, `window/size/window_height_override=540` e `window/size/no_focus=true`. Exemplo pronto: `tools/net_try.sh`, na branch `online`.
 
 - Um grupo de testes: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills` (`skills` escolhe os arquivos com essa palavra no nome).
 - Todos: o mesmo comando sem `-- skills`. Leva 10 minutos ou mais; rode em segundo plano. Sem `--fixed-fps 60`, os testes do pátio parecem travados.
@@ -74,7 +76,7 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
-| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Entrar em `caca-aos-reis`; medir num PC fraco |
 | `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
 | `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
@@ -95,6 +97,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Só câmera em terceira pessoa. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
 - Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
+- Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
 

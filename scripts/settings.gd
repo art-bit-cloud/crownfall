@@ -146,7 +146,8 @@ func key_or_button(action: StringName) -> String:
 	if not using_controller:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
-				return OS.get_keycode_string((event as InputEventKey).physical_keycode)
+				var code: Key = (event as InputEventKey).physical_keycode
+				return tr(&"KEY_SPACE") if code == KEY_SPACE else OS.get_keycode_string(code)
 	return prompt(action)
 
 
