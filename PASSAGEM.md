@@ -16,6 +16,8 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Ajeitar a cabeça de todos os animais: ao pastar, o cervo dobra a cabeça para dentro do peito | Em andamento, branch `animais` |
+| 30/12 | Mostrar o jogo com os animais | Em andamento, branch `animais`: bandos mudados para clareiras, porque os pinheiros os tampavam |
 | 30/12 | Antes de mexer, analisar o que outro Claude já fez; não refazer nem misturar | Regra fixa, no `CLAUDE.md` |
 | 30/12 | Rever os trabalhos abertos e finalizar o que ficou pela metade | Em andamento |
 | 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
