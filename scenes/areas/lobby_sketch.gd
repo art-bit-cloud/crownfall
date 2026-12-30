@@ -8,6 +8,7 @@ const SKETCHES: Dictionary[String, String] = {
 	"courtyard": "res://scenes/areas/lobby_courtyard.tscn",
 	"old": "res://scenes/areas/lobby.tscn",
 	"court": "res://scenes/areas/lobby_court.tscn",
+	"heaven": "res://scenes/areas/lobby_heaven.tscn",
 }
 const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vector3(1.9, 0.0, 0.4), Vector3(-3.8, 0.0, 1.0), Vector3(3.8, 0.0, 1.0)]
 
@@ -17,6 +18,8 @@ const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vect
 @export var stands: Dictionary[StringName, Vector3]
 @export var turns: Dictionary[StringName, float]
 @export var crown_radius: float = 4.0
+## Where the camera looks at first, in degrees. Lower shows less floor.
+@export var pitch: float = -5.0
 ## Name, eye and what it looks at, for the pictures.
 @export var views: Array[Array]
 

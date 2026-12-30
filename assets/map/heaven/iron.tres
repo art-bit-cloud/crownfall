@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/captive_iron.gdshader" id="1_8qcwr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_8qcwr")
+shader_parameter/glow = null
+shader_parameter/glow_power = null
+shader_parameter/beat = null

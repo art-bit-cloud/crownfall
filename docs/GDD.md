@@ -804,6 +804,19 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 - **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
 - **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
 
+## O Céu Cativo: lobby celestial em avaliação (30/12/2026, pedido do dono)
+
+O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". O Pátio da Coroa continua sendo o do jogo até ele escolher.
+
+- **História:** a coroa que caiu do céu furou o pátio e arrastou um pedaço da noite. Aros de ferro, uma gaiola e oito correntes prendem esse céu embaixo do castelo.
+- **Como abrir:** `-- --square=heaven`. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
+- **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
+- **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
+- **Refazer:** `tools/build_heaven.gd` (mapa) e `tools/make_heaven_sounds.js` (sons). O que se mexe fica em `lobby_heaven.gd`.
+- **Sons:** ambiente, portal, aros, estrela, travessia e passos no vidro (`HeavenSounds`).
+- **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
+- **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
+
 ## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
 
 O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.
