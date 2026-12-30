@@ -23,6 +23,12 @@ Este projeto é continuado por contas diferentes do Claude, que não enxergam a 
 2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
 3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
 
+**Obrigatório, por ordem do dono: quando ele avisar que vai pausar, ou apressar por isso.** Vale para toda conversa sobre o Crownfall. Responda primeiro: "Preciso conferir tudo que é possível interromper sem corromper nada." Depois:
+1. Veja o que está rodando ou pela metade e separe em dois grupos: o que dá para parar já e o que tem de terminar (importação do Godot, geração do `.exe`, gravação de arquivo, commit, envio ao GitHub, junção de branches).
+2. Pare só o que você mesmo começou e que não estraga nada. Não comece nada novo.
+3. Diga ao dono, em poucas linhas, o que parou, o que ele precisa esperar e por quê.
+4. Assim que o obrigatório terminar, salve: commit (`WIP` se estiver incompleto), `PASSAGEM.md` e envio ao GitHub. Só então diga que pode pausar.
+
 Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
 
 ## Primeira vez num computador novo
