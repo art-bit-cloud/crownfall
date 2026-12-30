@@ -1,17 +1,12 @@
 class_name HudBar
 extends Control
-## Bar with a dark inside and a frame, plain or made of pictures. The part just lost stays pale for a moment.
+## Thin bar with a dark inside and a grey frame. The part just lost stays pale for a moment.
 
 const LOST_WAIT: float = 0.35
 const LOST_SPEED: float = 0.6
 
 @export var color: Color = Color("a72b36")
 @export var framed: bool = true
-## With pictures, the control is only the inside. The ground and the frame go beyond it by the margin.
-@export var skin_ground: Texture2D
-@export var skin_fill: Texture2D
-@export var skin_frame: Texture2D
-@export var skin_margin: Vector2 = Vector2(10.0, 6.0)
 
 var part: float = 1.0:
 	set(value):
@@ -77,36 +72,23 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var inside: Rect2 = Rect2(Vector2.ZERO, size)
-	var outside: Rect2 = inside.grow_individual(skin_margin.x, skin_margin.y, skin_margin.x, skin_margin.y)
-	if skin_fill != null:
-		draw_texture_rect(skin_ground, outside, false)
-	else:
-		draw_rect(inside, Color(0.03, 0.03, 0.036, 0.82))
+	draw_rect(inside, Color(0.03, 0.03, 0.036, 0.82))
 	if framed:
-		if skin_fill == null:
-			inside = inside.grow(-3.0)
+		inside = inside.grow(-3.0)
 		draw_rect(Rect2(inside.position, Vector2(inside.size.x * _lost, inside.size.y)), Color(0.86, 0.78, 0.68, 0.55))
 	var shown: float = part
 	if _gift_seconds > 0.0:
 		shown = minf(part, lerpf(_gift_from, part, smoothstep(0.0, 1.0, _gift_age / _gift_seconds)))
 	var filled: Rect2 = Rect2(inside.position, Vector2(inside.size.x * shown, inside.size.y))
-	if skin_fill != null:
-		draw_texture_rect_region(skin_fill, filled, Rect2(Vector2.ZERO, skin_fill.get_size() * Vector2(shown, 1.0)))
-	else:
-		draw_rect(filled, color)
+	draw_rect(filled, color)
 	if shown > _gift_from and _gift_seconds > 0.0:
 		var come: Rect2 = Rect2(inside.position + Vector2(inside.size.x * _gift_from, 0.0), Vector2(inside.size.x * (shown - _gift_from), inside.size.y))
 		draw_rect(come, Color(gift_color, 1.0 - smoothstep(1.0, 1.6, _gift_age / _gift_seconds)))
-	if skin_fill == null:
-		draw_rect(Rect2(filled.position, Vector2(filled.size.x, inside.size.y * 0.35)), Color(1, 1, 1, 0.10))
-	elif shown > 0.0 and shown < 1.0:
-		draw_rect(Rect2(maxf(filled.end.x - 2.0, 0.0), 0.0, 2.0, size.y), Color(1.0, 0.93, 0.85, 0.85))
+	draw_rect(Rect2(filled.position, Vector2(filled.size.x, inside.size.y * 0.35)), Color(1, 1, 1, 0.10))
 	if shield > 0.0:
 		var wide: float = inside.size.x * minf(shield, 1.0)
 		var from: float = minf(filled.end.x, inside.end.x - wide)
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y), Color(0.80, 0.89, 1.0, 0.92))
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y * 0.35), Color(1, 1, 1, 0.5))
-	if skin_frame != null:
-		draw_texture_rect(skin_frame, outside, false)
-	elif framed and skin_fill == null:
+	if framed:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.60, 0.60, 0.61, 0.8), false, 1.5)
