@@ -143,7 +143,7 @@ namespace Crownfall
 		{
 			try
 			{
-				string options = File.ReadAllText(IoPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rpg-acao", "options.cfg"), Encoding.UTF8);
+				string options = File.ReadAllText(IoPath.Combine(Environment.GetEnvironmentVariable("APPDATA") ?? "", "rpg-acao", "options.cfg"), Encoding.UTF8);
 				Match found = Regex.Match(options, "^nick=\"([^\"]*)\"", RegexOptions.Multiline);
 				return found.Success ? Installer.CleanNick(found.Groups[1].Value) : "";
 			}
