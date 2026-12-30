@@ -28,6 +28,9 @@ func _run() -> void:
 	_nick = args[1]
 	var hero: HeroClass = Session.CLASSES[args[2].to_int()]
 	var seconds: float = args[3].to_float()
+	# Always with a new hero, of the class that was asked for.
+	for file: String in DirAccess.get_files_at(FOLDER):
+		DirAccess.remove_absolute(FOLDER.path_join(file))
 	Session.store.folder = FOLDER
 	Session.reset()
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
@@ -86,6 +89,11 @@ func _hunt(seconds: float) -> void:
 	var step: int = Net.seat * 2
 	while Time.get_ticks_msec() < ends:
 		var action: StringName = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge"][step % 6]
+		# The other one stays in the picture.
+		for number: int in Net.guests:
+			var there: Vector3 = _main._company.hero_of(number).global_position - _main.player.global_position
+			if _main._company.hero_of(number).visible and there.length() > 0.5:
+				_main.camera_rig.look_to_open(Vector3(there.x, 0.0, there.z).normalized(), -16.0)
 		Input.action_press(action)
 		await _wait(0.12 if action != &"attack" else 1.2)
 		Input.action_release(action)

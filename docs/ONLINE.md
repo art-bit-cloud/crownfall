@@ -9,7 +9,10 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 | 1 | Entrar com nick, ver e ouvir os outros andando, esquivando e sacando a arma no lobby | Pronta no mesmo PC; falta o dono experimentar |
 | 2 | O mesmo pela VPS | **No ar desde 30/12/2026**, com o ok do dono: dois jogadores automáticos se viram pela internet, a partir do PC dele. Falta testar com um amigo, em outra casa: ele precisa do `.exe` desta branch |
 | 3 | Launcher: confere a versão, baixa a nova e abre o jogo | **Pronto; versão 0.1 publicada em 30/12/2026 com o ok do dono e instalada do GitHub neste PC. Testada com um amigo em outro PC em 30/12/2026: os dois se viram no lobby pela VPS.** **Versão 0.2 (launcher 1.0.1, mesmo jogo) publicada em 30/12/2026 com o ok do dono. Não tem `.dat`: usa os blocos da 0.1.** Baixa do GitHub, decisão do dono em 30/12/2026, pela página de versões (até 2 GB por arquivo). Pedir o ok dele antes de publicar lá. O endereço da VPS não vai nos arquivos públicos |
-| 4 | Caçada em grupo: golpes, habilidades, inimigos, chefes e dano decididos no servidor; loot e XP de cada um | Aproveitar as regras de `teste-dupla` (alvo, levantar o outro, derrota só com todos caídos) |
+| 4.1 | Combate em grupo: entrar juntos pelo portal, ver golpes, habilidades e poção um do outro ("Treino em grupo", ainda sem inimigos) | Feito e testado com dois jogadores automáticos no mesmo PC. Falta o dono jogar. Ainda não está na VPS nem no launcher |
+| 4.2 | Os mesmos inimigos para todos, com vida e dano iguais, decididos no servidor | A fazer, depois do ok na 4.1. Aproveitar as regras de `teste-dupla` (alvo mais perto, inimigos mais fortes em grupo) |
+| 4.3 | Um levanta o outro; derrota só com todos caídos | A fazer. Regras prontas em `teste-dupla` |
+| 4.4 | Loot e XP de cada um; depois, os chefes | A fazer |
 
 ## Como funciona
 
@@ -17,14 +20,24 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 - `scenes/net/server.tscn`: o servidor, sem imagem nem som. `scenes/net/company.gd`: mostra os outros e conta onde este herói está, 20 vezes por segundo. `scenes/net/guest_hero.gd`: o herói de outra pessoa, desenhado 0,12 s atrás para andar liso.
 - `ui/screens/online_screen.gd`: nick (3 a 16 letras ou números, sem repetir na partida) e endereço. Os dois ficam guardados nas opções. Textos em `ui/net_text.csv`.
 - Quem não tem partida salva escolhe a classe ao entrar. O herói e o progresso são os do próprio computador.
-- Na partida, a pausa para só o seu herói, e o portal avisa que a caçada em grupo ainda está sendo feita. Se o servidor cair, a pessoa continua sozinha no lobby.
+- Na partida, a pausa para só o seu herói, e o portal leva ao "Treino em grupo". A pausa de lá tem "Voltar ao lobby". Se o servidor cair, a pessoa volta ao lobby e continua sozinha. A caçada guardada de cada um não muda.
+
+**Combate em grupo, a regra que vale para todas as partes:**
+
+- Cada computador manda no próprio herói. O golpe de um amigo é refeito aqui só como imagem e som: não fere ninguém. Os buffs dele para o grupo chegam de verdade.
+- Os inimigos (4.2) serão do servidor: ele decide onde estão, a vida e o dano.
+- Um golpe viaja como "feito": hora, código, direção e alcance (`Net.tell_deed`). Código: 0 em diante é o combo, 10 em diante as habilidades, mais 20 a segunda parte, 30 a poção. O servidor confere e aceita até 12 por segundo de cada um.
+- Quem está a mais de 90 m, ou ainda no lobby, não aparece (`SIGHT`, em `company.gd`).
+- A sincronia não pode depender do mapa: a caçada em anel deve dar lugar ao mundo da branch `caca-aos-reis`.
+- `Net.VERSION` agora é 2: a VPS e o jogo publicado (0.2) ainda usam a 1. Atualize os dois juntos, com o ok do dono.
+- A melhorar: alguns sons e o tremor da tela das habilidades de um amigo chegam com força total, mesmo de longe.
 
 **Limites de agora:** não há senha: quem souber o endereço entra. O servidor não confere se o nível e os itens são verdadeiros. As duas coisas precisam ser resolvidas antes de abrir para desconhecidos.
 
 ## Experimentar no mesmo PC
 
 - Jogando: `powershell -ExecutionPolicy Bypass -File tools/online_local.ps1`. Abre o servidor e duas janelas pequenas, com progresso separado do jogo de verdade. O endereço é `127.0.0.1`.
-- Sozinho, com fotos: `tools/net_try.sh`. Testes: `test_net`.
+- Sozinho, com fotos: `tools/net_try.sh`. No treino, com todas as habilidades: `HUNT=1 ONE=2 TWO=6 tools/net_try.sh 9` (`ONE` e `TWO` são as classes, de 0 a 6). Testes: `test_net`.
 - O projeto abre em tela cheia e **ignora `--windowed`**. Janela pequena só com `override.cfg`, que os dois scripts criam e apagam. O dono pediu janela pequena em todo teste.
 
 ## Servidor na VPS
