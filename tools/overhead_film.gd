@@ -1,6 +1,6 @@
 extends Node
 ## The square seen from above, as a person plays it: the wheel, clicks on the ground, on the merchant, on the mirror and on the portal.
-## Usage: godot --path . --windowed --resolution 1920x1080 [--write-movie build/x.avi] --fixed-fps 60 -s res://tools/play.gd -- overhead_film <tag> --film
+## Usage: tools/film.sh [--write-movie build/x.avi] -- overhead_film <tag> --film     Never by hand: Godot would open the full screen.
 
 const FOLDER: String = "user://overhead_saves"
 

@@ -332,6 +332,8 @@ func _process(delta: float) -> void:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	_ears.global_transform = Transform3D(camera.global_basis, player.get_global_transform_interpolated().origin + Vector3.UP * 1.6)
+	# In front of the mirror he is seen from near, and the ring would lie at his feet.
+	_lamp.visible = player.has_controls
 	_lamp.global_position = player.get_global_transform_interpolated().origin
 	if not player.has_controls:
 		_hover(&"")

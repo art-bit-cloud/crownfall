@@ -1,4 +1,38 @@
 #!/bin/sh
-# Films without taking the focus. Usage: tools/film.sh out.avi <words for group_film.gd>
-out=$1; shift
-APPDATA="$(cygpath -w "$TEMP/crownfall_film")" godot_console --path . --windowed --position 6000,200 --resolution 1920x1080 --write-movie "$out" --fixed-fps 60 -s res://tools/group_film.gd -- --group --film "$@"
+# Films or photographs with a tool of tools/play.gd, never in the full screen: the window is off the screen and takes no focus.
+# With -s, Godot ignores --windowed, --resolution and --position, so they come from override.cfg, taken away at the end.
+# Usage: tools/film.sh [--write-movie build/x.avi] -- overhead_film <tag> --film     Only to see the settings: tools/film.sh --check
+cd "$(dirname "$0")/.." || exit 1
+[ -e override.cfg ] && { echo "override.cfg already exists"; exit 1; }
+trap 'rm -f override.cfg' EXIT INT TERM
+cat > override.cfg <<'CFG'
+[display]
+
+window/size/mode=0
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/size/no_focus=true
+window/size/initial_position_type=0
+window/size/initial_position=Vector2i(6000, 200)
+CFG
+if [ "$1" = "--check" ]; then
+	probe="$(mktemp -d)/probe.gd"
+	cat > "$probe" <<'GD'
+extends SceneTree
+func _initialize() -> void:
+	for key: String in ["mode", "window_width_override", "window_height_override", "no_focus", "initial_position_type", "initial_position"]:
+		print(key, " = ", ProjectSettings.get_setting("display/window/size/" + key))
+	quit()
+GD
+	godot --headless --path . -s "$(cygpath -m "$probe")" 2>&1 | grep " = "
+	exit
+fi
+movie=""
+[ "$1" = "--write-movie" ] && { movie="$2"; shift 2; }
+[ "$1" = "--" ] && shift
+APPDATA="$(cygpath -w "$TEMP/crownfall_film")"; export APPDATA; mkdir -p "$APPDATA"
+if [ -n "$movie" ]; then
+	godot --path . --write-movie "$movie" --fixed-fps 60 -s res://tools/play.gd -- "$@"
+else
+	godot --path . --fixed-fps 60 -s res://tools/play.gd -- "$@"
+fi
