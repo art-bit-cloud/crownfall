@@ -1536,13 +1536,7 @@ func _dress() -> void:
 
 ## Puts on what the sheet says. The body of the class comes from become().
 func show_sheet(sheet: HeroSheet) -> void:
-	if sheet.weapon_look != null:
-		visual.hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
-	else:
-		visual.hold(sheet.weapon.data.scene if hero.shows_weapon else null, sheet.weapon.rarity)
-	visual.wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
-	visual.take_look(sheet.body_look)
-	visual.wear(sheet.armor_rarity())
+	visual.show_sheet(sheet, hero)
 
 
 func _on_leveled_up(_level: int) -> void:

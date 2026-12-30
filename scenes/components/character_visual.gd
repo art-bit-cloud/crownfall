@@ -765,6 +765,17 @@ func take_look(look: BodyLook) -> void:
 	_look = look.copy()
 
 
+## Weapon, wings, look and armor of the sheet, on the body of that class.
+func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
+	if sheet.weapon_look != null:
+		hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
+	else:
+		hold(sheet.weapon.data.scene if hero.shows_weapon else null, sheet.weapon.rarity)
+	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
+	take_look(sheet.body_look)
+	wear(sheet.armor_rarity())
+
+
 ## The armor changes the body: some rarities have a set of their own. Without armor, -1.
 func wear(rarity: int) -> void:
 	dress(_look.set_path(rarity) if has_pieces() else "")
