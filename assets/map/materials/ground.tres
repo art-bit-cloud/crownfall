@@ -29,5 +29,6 @@ shader_parameter/slab_a = ExtResource("11_xnhxn")
 shader_parameter/slab_b = ExtResource("12_rxkii")
 shader_parameter/area = null
 shader_parameter/is_far = null
+shader_parameter/puddles = 1.0
 shader_parameter/saturation = null
 shader_parameter/tint = null

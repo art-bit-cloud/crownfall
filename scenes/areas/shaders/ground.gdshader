@@ -18,6 +18,8 @@ uniform sampler2D slab_a : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D slab_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 area = vec4(-80.0, -94.0, 160.0, 160.0);
 uniform bool is_far = false;
+// Puddles between the stones, where the damp is stronger. 0 leaves only the ones of the image.
+uniform float puddles = 0.0;
 uniform float saturation = 0.85;
 uniform vec3 tint = vec3(0.93, 0.95, 0.97);
 
@@ -93,6 +95,7 @@ void fragment() {
 	// Rain that did not dry: it stays in stains, and between the stones more than on top of them.
 	float stain = is_far ? 0.0 : soaked(place) * smoothstep(0.85, 0.35, color.a) * (1.0 - steep);
 	wet = max(wet, stain);
+	pool = max(pool, puddles * smoothstep(0.35, 0.80, stain) * smoothstep(0.62, 0.30, color.a));
 	albedo *= mix(1.0, 0.52, wet);
 	albedo = mix(albedo, vec3(0.016, 0.018, 0.019), pool * 0.85);
 	vec2 slope = extra.xy * 2.0 - 1.0;

@@ -42,20 +42,20 @@ const CURTAINS: Array[Dictionary] = [
 ## fog: the far away; ambient and power: what reaches the shadows; mist: in the whole air; beams: moonlight that is seen in the mist;
 ## rim: light on the outline of the characters; dust, ash and embers: what floats, from 0 to 1; damp: wet stains on stone and earth.
 const MOODS: Dictionary[StringName, Dictionary] = {
-	&"trail": {"fog": Color(0.072, 0.090, 0.122), "ambient": Color(0.40, 0.46, 0.59), "power": 0.48, "mist": 0.020, "moon": 1.90, "moon_color": Color(0.72, 0.81, 0.96),
-			"beams": 1.0, "rim": 1.4, "dust": 0.8, "ash": 0.0, "embers": 0.0, "damp": 0.85},
-	&"camp": {"fog": Color(0.070, 0.074, 0.090), "ambient": Color(0.45, 0.47, 0.55), "power": 0.42, "mist": 0.014, "moon": 1.60, "moon_color": Color(0.77, 0.84, 0.97),
-			"beams": 0.8, "rim": 1.1, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.6},
-	&"forest": {"fog": Color(0.066, 0.086, 0.094), "ambient": Color(0.43, 0.49, 0.53), "power": 0.42, "mist": 0.016, "moon": 1.75, "moon_color": Color(0.77, 0.86, 0.95),
-			"beams": 0.8, "rim": 1.4, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.95},
-	&"cemetery": {"fog": Color(0.070, 0.080, 0.104), "ambient": Color(0.43, 0.47, 0.56), "power": 0.42, "mist": 0.015, "moon": 1.90, "moon_color": Color(0.76, 0.83, 0.94),
-			"beams": 0.8, "rim": 1.4, "dust": 0.2, "ash": 1.0, "embers": 0.0, "damp": 0.85},
-	&"bridge": {"fog": Color(0.066, 0.082, 0.114), "ambient": Color(0.41, 0.46, 0.60), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.74, 0.82, 0.95),
-			"beams": 0.8, "rim": 1.2, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.9},
-	&"court": {"fog": Color(0.072, 0.083, 0.110), "ambient": Color(0.417, 0.461, 0.58), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.748, 0.818, 0.944),
-			"beams": 0.9, "rim": 1.2, "dust": 0.4, "ash": 0.15, "embers": 0.4, "damp": 1.0},
-	&"throne": {"fog": Color(0.078, 0.058, 0.068), "ambient": Color(0.42, 0.41, 0.52), "power": 0.44, "mist": 0.012, "moon": 1.50, "moon_color": Color(0.74, 0.77, 0.93),
-			"beams": 1.1, "rim": 1.2, "dust": 0.1, "ash": 0.5, "embers": 1.0, "damp": 1.0},
+	&"trail": {"fog": Color(0.072, 0.090, 0.122), "haze": Color(0.030, 0.047, 0.080), "ambient": Color(0.40, 0.46, 0.59), "power": 0.48, "mist": 0.020, "moon": 1.90, "moon_color": Color(0.72, 0.81, 0.96),
+			"beams": 1.0, "rim": 2.6, "dust": 0.8, "ash": 0.0, "embers": 0.0, "damp": 0.85},
+	&"camp": {"fog": Color(0.070, 0.074, 0.090), "haze": Color(0.028, 0.035, 0.052), "ambient": Color(0.45, 0.47, 0.55), "power": 0.42, "mist": 0.014, "moon": 1.60, "moon_color": Color(0.77, 0.84, 0.97),
+			"beams": 0.8, "rim": 2.2, "dust": 0.4, "ash": 0.0, "embers": 0.3, "damp": 0.6},
+	&"forest": {"fog": Color(0.066, 0.086, 0.094), "haze": Color(0.030, 0.046, 0.055), "ambient": Color(0.43, 0.49, 0.53), "power": 0.42, "mist": 0.016, "moon": 1.75, "moon_color": Color(0.77, 0.86, 0.95),
+			"beams": 0.8, "rim": 2.6, "dust": 0.9, "ash": 0.0, "embers": 0.0, "damp": 0.95},
+	&"cemetery": {"fog": Color(0.070, 0.080, 0.104), "haze": Color(0.035, 0.045, 0.066), "ambient": Color(0.43, 0.47, 0.56), "power": 0.42, "mist": 0.015, "moon": 1.90, "moon_color": Color(0.76, 0.83, 0.94),
+			"beams": 0.8, "rim": 2.8, "dust": 0.2, "ash": 1.0, "embers": 0.0, "damp": 0.85},
+	&"bridge": {"fog": Color(0.066, 0.082, 0.114), "haze": Color(0.030, 0.044, 0.075), "ambient": Color(0.41, 0.46, 0.60), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.74, 0.82, 0.95),
+			"beams": 0.8, "rim": 2.6, "dust": 0.4, "ash": 0.2, "embers": 0.0, "damp": 0.9},
+	&"court": {"fog": Color(0.072, 0.083, 0.110), "haze": Color(0.030, 0.040, 0.063), "ambient": Color(0.417, 0.461, 0.58), "power": 0.42, "mist": 0.012, "moon": 2.30, "moon_color": Color(0.748, 0.818, 0.944),
+			"beams": 0.9, "rim": 2.8, "dust": 0.4, "ash": 0.15, "embers": 0.4, "damp": 1.0},
+	&"throne": {"fog": Color(0.078, 0.058, 0.068), "haze": Color(0.030, 0.024, 0.034), "ambient": Color(0.42, 0.41, 0.52), "power": 0.44, "mist": 0.012, "moon": 1.50, "moon_color": Color(0.74, 0.77, 0.93),
+			"beams": 1.1, "rim": 2.8, "dust": 0.1, "ash": 0.5, "embers": 1.0, "damp": 1.0},
 }
 const MIST: Material = preload("res://assets/map/materials/mist.tres")
 const DOOR_DEPTH: float = 6.4
