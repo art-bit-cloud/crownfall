@@ -2,6 +2,8 @@ class_name Hud
 extends Control
 
 const NAME_SECONDS: float = 2.0
+const GAIN_SECONDS: float = 1.6
+const XP_LIGHT: Color = Color(1.0, 0.93, 0.70)
 const SPEECH_SECONDS: float = 3.6
 const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
 
@@ -13,6 +15,12 @@ var _king: King
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
 var _shown_skill: int = 0
+## What came in the last moment, added up beside the bar.
+var _xp_gain: Label = Label.new()
+var _xp_sum: int = 0
+var _xp_time: float = 0.0
+var _gold_shown: int = -1
+var _gold_tween: Tween
 ## Without fights: only the hero, the gold and what is near.
 var _is_calm: bool = false
 var _near: PanelContainer = PanelContainer.new()
@@ -64,6 +72,15 @@ func setup(player: Player, arena: Arena) -> void:
 	_boss_breach.position = Vector2(854.0, -24.0)
 	_boss_breach.size = Vector2(62.0, 62.0)
 	_boss_bar.add_child(_boss_breach)
+	_xp_bar.gift_color = XP_LIGHT
+	_xp_gain.theme_type_variation = &"HudHeading"
+	_xp_gain.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_xp_gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_gain.add_theme_font_size_override(&"font_size", 26)
+	_xp_gain.add_theme_color_override(&"font_color", XP_LIGHT)
+	_xp_gain.position = Vector2(550.0, 80.0)
+	_xp_gain.modulate.a = 0.0
+	add_child(_xp_gain)
 	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
@@ -77,6 +94,7 @@ func setup(player: Player, arena: Arena) -> void:
 	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
 	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
 	Session.xp_changed.connect(_show_xp)
+	Session.xp_gained.connect(_on_xp_gained)
 	Session.gold_changed.connect(_show_gold)
 	Session.item_found.connect(_on_item_found)
 	Session.item_recycled.connect(_on_item_recycled)
@@ -106,6 +124,8 @@ func _process(delta: float) -> void:
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
+	_xp_time -= delta
+	_xp_gain.modulate.a = clampf(_xp_time * 3.0, 0.0, 1.0) if _xp_time < GAIN_SECONDS else 0.0
 	_speech_time -= delta
 	_speech.modulate.a = clampf(_speech_time * 2.0, 0.0, 1.0)
 	_message_time -= delta
@@ -200,11 +220,35 @@ func _show_xp() -> void:
 	_level.text = tr(&"LEVEL_SHORT") % Session.level
 
 
+## The bar fills when the light reaches the hero.
+func _on_xp_gained(amount: int) -> void:
+	var late: float = XpWisps.FIRST_SECONDS if Settings.shows_effects else 0.0
+	_xp_bar.gather(float(amount) / Formulas.xp_to_next(Session.level), late, 0.35)
+	_xp_sum = _xp_sum + amount if _xp_time > 0.0 else amount
+	_xp_gain.text = "+%d XP" % _xp_sum
+	# Already on the screen: it only adds up.
+	_xp_time = GAIN_SECONDS + late if _xp_time <= 0.0 else maxf(_xp_time, GAIN_SECONDS)
+
+
 func _show_gold() -> void:
 	_gold.text = thousands(Session.gold)
+	if _gold_shown >= 0 and Session.gold > _gold_shown:
+		_shine_gold()
+	_gold_shown = Session.gold
 	var wide: float = _gold.get_theme_font(&"font").get_string_size(_gold.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
 	_coin.offset_right = _gold.offset_right - wide - 18.0
 	_coin.offset_left = _coin.offset_right - 34.0
+
+
+func _shine_gold() -> void:
+	if _gold_tween != null:
+		_gold_tween.kill()
+	_gold.modulate = Color(1.9, 1.6, 0.9)
+	_coin.pivot_offset = _coin.size / 2.0
+	_coin.scale = Vector2.ONE * (1.0 if Settings.reduced_motion else 1.35)
+	_gold_tween = create_tween().set_parallel()
+	_gold_tween.tween_property(_gold, ^"modulate", Color.WHITE, 0.35)
+	_gold_tween.tween_property(_coin, ^"scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 
 
 ## 1272 becomes 1.272.
