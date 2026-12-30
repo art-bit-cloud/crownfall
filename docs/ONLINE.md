@@ -7,7 +7,7 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 | Etapa | O que é | Situação |
 |---|---|---|
 | 1 | Entrar com nick, ver e ouvir os outros andando, esquivando e sacando a arma no lobby | Pronta no mesmo PC; falta o dono experimentar |
-| 2 | O mesmo pela VPS | **Pedir o ok do dono antes de instalar.** Falta gerar a versão de servidor para Linux e abrir a porta 24565 UDP |
+| 2 | O mesmo pela VPS | Pacote e instalador prontos, testados só no Windows. **Pedir o ok do dono antes de instalar** |
 | 3 | Launcher: confere a versão, baixa a nova e abre o jogo | Falta escolher de onde baixar (GitHub ou VPS) |
 | 4 | Caçada em grupo: golpes, habilidades, inimigos, chefes e dano decididos no servidor; loot e XP de cada um | Aproveitar as regras de `teste-dupla` (alvo, levantar o outro, derrota só com todos caídos) |
 
@@ -26,3 +26,18 @@ Pedido do dono em 30/12/2026. Branch `online`. Até cinco pessoas, só amigos. A
 - Jogando: `powershell -ExecutionPolicy Bypass -File tools/online_local.ps1`. Abre o servidor e duas janelas pequenas, com progresso separado do jogo de verdade. O endereço é `127.0.0.1`.
 - Sozinho, com fotos: `tools/net_try.sh`. Testes: `test_net`.
 - O projeto abre em tela cheia e **ignora `--windowed`**. Janela pequena só com `override.cfg`, que os dois scripts criam e apagam. O dono pediu janela pequena em todo teste.
+
+## Servidor na VPS
+
+Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repositório é público.** Instalar, atualizar ou remover exige o ok do dono.
+
+1. `powershell -ExecutionPolicy Bypass -File tools/build_server.ps1` cria `build/servidor` com `crownfall_servidor.pck` (uns 38 MB, sem imagens nem sons) e `install.sh`. Leva uns 6 minutos e não precisa de modelos de exportação: na VPS, quem abre o pacote é o Godot oficial para Linux.
+2. Copie: `scp -r build/servidor root@ENDERECO:/root/crownfall`
+3. Instale ou atualize: `ssh root@ENDERECO "bash /root/crownfall/install.sh"`. Ele baixa o Godot oficial, confere a assinatura, cria o serviço `crownfall` (volta sozinho se cair ou se a VPS reiniciar) e guarda o pacote anterior.
+4. Se a hospedagem tiver firewall no painel, libere 24565 **UDP** lá.
+5. Teste daqui: `ADDRESS=ENDERECO tools/net_try.sh 12`
+
+- Ver o que ele diz: `journalctl -u crownfall -n 50`. Parar: `systemctl stop crownfall`. Tirar tudo: `bash install.sh remove`.
+- Voltar à versão anterior: copie `/opt/crownfall/anterior.pck` por cima de `crownfall_servidor.pck` e rode `systemctl restart crownfall`.
+- O serviço roda em usuário próprio, sem acesso ao resto da VPS, com limite de 1 GB e de um núcleo. Medido no Windows, sem ninguém na partida: 157 MB e uns 5% de um núcleo.
+- Mudou `Net.VERSION`? Atualize a VPS e o jogo dos amigos juntos.
