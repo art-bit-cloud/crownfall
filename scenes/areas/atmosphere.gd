@@ -37,7 +37,7 @@ const CASTLE_SHADER: Shader = preload("res://scenes/areas/shaders/far_castle.gds
 const CASTLE_AT: Vector3 = Vector3(2.0, -8.0, -190.0)
 const CASTLE_HEIGHT: float = 76.0
 ## Share of the light of the outline that also comes from the front.
-const FILL: float = 0.22
+const FILL: float = 0.36
 
 @export var environment: Environment
 @export var moon: DirectionalLight3D

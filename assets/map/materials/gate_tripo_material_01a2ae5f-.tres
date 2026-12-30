@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/models/map/gate_Color_01a2ae5f-89d4-719c-af1a-e15870b2a5f2.jpg" id="2_lyty5"]
 [ext_resource type="Texture2D" path="res://assets/models/map/gate_NormalGL_01a2ae5f-89d4-719c-af1a-e15870b2a5f2.jpg" id="3_revb0"]
 [ext_resource type="Texture2D" path="res://assets/models/map/gate_ORM_01a2ae5f-89d4-719c-af1a-e15870b2a5f2.jpg" id="4_2ujlc"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="9_rock"]
 
 [resource]
 render_priority = 0
@@ -18,3 +19,5 @@ shader_parameter/metal = 0.0
 shader_parameter/moss_color = null
 shader_parameter/glow = 0.0
 shader_parameter/opens = false
+shader_parameter/masonry = 1.0
+shader_parameter/rock_map = ExtResource("9_rock")

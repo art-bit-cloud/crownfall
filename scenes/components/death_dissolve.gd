@@ -3,6 +3,7 @@ extends RefCounted
 ## Paints a model with the shader of the end, once, and then only changes how much of it is left.
 
 const SHADER: Shader = preload("res://scenes/components/death_dissolve.gdshader")
+const CARRION_END: Shader = preload("res://scenes/components/carrion_end.gdshader")
 const CHANNELS: Array[Vector4] = [Vector4(1, 0, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 0, 1, 0), Vector4(0, 0, 0, 1), Vector4(0.33, 0.33, 0.33, 0)]
 
 ## Bodies of the same model share the paint.
@@ -41,6 +42,12 @@ func at(share: float) -> void:
 static func _paint(source: Material) -> ShaderMaterial:
 	if _paints.has(source):
 		return _paints[source]
+	if source is ShaderMaterial and (source as ShaderMaterial).shader == Ink.CARRION:
+		var end: ShaderMaterial = source.duplicate() as ShaderMaterial
+		end.shader = CARRION_END
+		end.next_pass = null
+		_paints[source] = end
+		return end
 	var old: BaseMaterial3D = source as BaseMaterial3D
 	if old == null:
 		return null

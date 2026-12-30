@@ -52,8 +52,20 @@ void fragment() {
 	vec2 wall = abs(up.x) > abs(up.z) ? place.zy : place.xy;
 	vec2 dirt_uv = mix(p, wall, step(0.5, steep)) * 0.36;
 	a[2] = texture(dirt_a, dirt_uv); b[2] = texture(dirt_b, dirt_uv);
-	a[3] = texture(path_a, p * 0.30); b[3] = texture(path_b, p * 0.30);
-	a[4] = texture(slab_a, p * 0.40); b[4] = texture(slab_b, p * 0.40);
+	// The stones have height: from the side, the near one covers the joint behind it. Only close, where it is seen.
+	vec2 on_path = p;
+	vec2 on_slab = p;
+	vec3 eye = CAMERA_POSITION_WORLD - place;
+	float near = 1.0 - smoothstep(9.0, 20.0, length(eye));
+	if (near > 0.0 && mask.r + mask.g > 0.05) {
+		vec2 lean = eye.xz / max(eye.y, 0.35 * length(eye)) * 0.11 * near;
+		for (int i = 0; i < 3; i++) {
+			on_path = p - lean * (1.0 - textureLod(path_a, on_path * 0.30, 1.0).a);
+			on_slab = p - lean * (1.0 - textureLod(slab_a, on_slab * 0.40, 1.0).a);
+		}
+	}
+	a[3] = textureGrad(path_a, on_path * 0.30, dFdx(p) * 0.30, dFdy(p) * 0.30); b[3] = textureGrad(path_b, on_path * 0.30, dFdx(p) * 0.30, dFdy(p) * 0.30);
+	a[4] = textureGrad(slab_a, on_slab * 0.40, dFdx(p) * 0.40, dFdy(p) * 0.40); b[4] = textureGrad(slab_b, on_slab * 0.40, dFdx(p) * 0.40, dFdy(p) * 0.40);
 	// brings all of them to a similar brightness
 	a[0].rgb = mix(a[0].rgb, vec3(0.13, 0.11, 0.08), 0.35) * 0.9;
 	a[1].rgb *= 1.35;
@@ -84,6 +96,8 @@ void fragment() {
 		total += share;
 	}
 	color /= total;
+	// the joints between the stones hold earth and shade
+	color.rgb *= mix(1.0, mix(0.42, 1.16, smoothstep(0.18, 0.62, color.a)), clamp(mask.r + mask.g, 0.0, 1.0));
 	extra /= total;
 	float grey = dot(color.rgb, vec3(0.30, 0.59, 0.11));
 	vec3 albedo = mix(vec3(grey), color.rgb, saturation) * tint;
@@ -150,7 +164,7 @@ void fragment() {
 		extra.z = mix(extra.z, 0.92, broken);
 	}
 	NORMAL_MAP = vec3(clamp(slope, -0.95, 0.95) * 0.5 + 0.5, 1.0);
-	NORMAL_MAP_DEPTH = 1.1;
+	NORMAL_MAP_DEPTH = 1.45;
 	ALBEDO = albedo;
 	ROUGHNESS = mix(mix(max(extra.z, 0.62), 0.34, wet * 0.8), 0.20, pool);
 	SPECULAR = mix(mix(0.30, 0.45, wet * 0.7), 0.22, pool);

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/models/pillar_Color_01a2ae61-4174-7b71-b116-547a263fb956.png" id="2_a1sj7"]
 [ext_resource type="Texture2D" path="res://assets/models/pillar_NormalGL_01a2ae61-4174-7b71-b116-547a263fb956.png" id="3_klwod"]
 [ext_resource type="Texture2D" path="res://assets/models/pillar_ORM_01a2ae61-4174-7b71-b116-547a263fb956.png" id="4_57mjh"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="9_rock"]
 
 [resource]
 render_priority = 0
@@ -18,3 +19,5 @@ shader_parameter/metal = 0.0
 shader_parameter/moss_color = null
 shader_parameter/glow = 0.0
 shader_parameter/opens = true
+shader_parameter/masonry = 1.0
+shader_parameter/rock_map = ExtResource("9_rock")
