@@ -8,9 +8,9 @@ Você não precisa saber. O Claude faz a parte técnica.
 
 1. Instale o aplicativo do Claude no computador (Windows) e abra a parte **Code**.
 2. Crie uma pasta vazia, num disco com pelo menos **20 GB livres**, e escolha essa pasta no Claude.
-3. Cole o texto abaixo, com o link desta página no lugar indicado:
+3. Cole o texto abaixo:
 
-> Este é o meu jogo, o Crownfall: COLE O LINK AQUI
+> Este é o meu jogo, o Crownfall: https://github.com/art-bit-cloud/crownfall
 >
 > Baixe o projeto com Git e Git LFS (não use o ZIP), leia CLAUDE.md e PASSAGEM.md e instale o que faltar. Eu não sei programar, então faça a parte técnica e me explique em português simples. Primeiro, abra o jogo para eu jogar. Depois, me diga o que está pronto, o que espera minha opinião e o que você recomenda fazer agora.
 

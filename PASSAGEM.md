@@ -19,7 +19,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 | 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
 | 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais. O dono autorizou em 30/12 gastar cerca de 200 a 300 créditos nesses três e usar o pacote grátis da Quaternius (CC0) para correr, atacar e morrer (plano em `docs/ANIMAIS.md` da branch) |
 | 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
-| 30/12 | Projeto público e de código aberto, para jogar com os amigos | Preparado; o endereço fica no fim deste arquivo |
+| 30/12 | Projeto público e de código aberto, para jogar com os amigos | Feito: https://github.com/art-bit-cloud/crownfall |
 | 30/12 | Várias contas do Claude continuarem o mesmo projeto | Feito: rotina de passagem |
 | 30/12 | Trazer o Vharog e o modo de dois jogadores para esta pasta | Feito, nas branches `vharog` e `teste-dupla`, sem juntar ao `main` |
 | 30/12 | Gastar pouco limite: buscar direto, sem abrir tudo e sem vários agentes | Vale sempre |
@@ -40,4 +40,6 @@ As dez etapas mais recentes, a mais nova em cima.
 
 ## Endereço no GitHub
 
-Ainda não enviado.
+https://github.com/art-bit-cloud/crownfall
+
+Tudo está lá: `main`, todas as branches e as tags de volta.
