@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/mage_ring.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/mage_puff.tres" id="5"]
+[ext_resource type="Resource" path="res://data/attacks/mage_coil.tres" id="6"]
+
+[ext_resource type="Resource" path="res://data/impact/ember.tres" id="77"]
+
+[ext_resource type="Resource" path="res://data/tempers/mage.tres" id="78"]
+
+[resource]
+script = ExtResource("1")
+max_health = 460
+speed = 3.0
+preferred_range = 8.5
+xp = 24
+is_ranged = true
+height = 2.2
+attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+drops = ExtResource("3")
+sound_windup = &"ember_charge"
+sound_swing = &"ember_throw"
+sound_death = &"ember_death"
+mass = 0.9
+impact = ExtResource("77")
+temper = ExtResource("78")
+clip_walk_speed = 3.0
+clip_side_speed = 2.0
+varies = true

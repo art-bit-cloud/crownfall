@@ -586,6 +586,82 @@ def minotaur():
     finish(arm, "minotaur")
 
 
+# measured on the generated model at 2.2 m, hat and all
+MAGE_JOINTS = {"shoulder": (0.215, -0.06, 1.63), "elbow": (0.365, -0.07, 1.40), "wrist": (0.53, 0.0, 1.185), "hand": (0.575, 0.04, 1.09),
+               "neck": (0.105, 0.0, 1.765), "horns": (0, 0, 1.80), "beard": (0.055, 0.075, 1.70), "spine": (0, -0.03, 1.20), "hip": (0.115, -0.02, 1.07), "knee": (0.17, -0.05, 0.60), "ankle": (0.245, -0.10, 0.12),
+               "reach": (0, 0, 0.90),
+               "gap": ((0.90, 0.41, 0.03), (1.09, 0.39, 0.03), (1.185, 0.36, 0.03), (1.30, 0.31, 0.03), (1.40, 0.265, 0.03), (1.50, 0.245, 0.04), (1.62, 0.225, 0.05), (1.80, 0.225, 0.05))}
+
+
+def pipe(gear, up):
+    """The pipe between the lips: a bent stem of dark wood with a ring of old gold, and a bowl with the coal alight."""
+    gear.loft([(0.018, 0.098, 1.829 + up, 0.006, 0.004), (0.020, 0.150, 1.822 + up, 0.006, 0.005), (0.024, 0.205, 1.800 + up, 0.008, 0.007), (0.028, 0.250, 1.775 + up, 0.010, 0.010)], "sack", "head", 8)
+    gear.loft([(0.023, 0.196, 1.806 + up, 0.010, 0.009), (0.024, 0.208, 1.799 + up, 0.011, 0.010)], "gold", "head", 10)
+    gear.loft([(0.029, 0.262, 1.752 + up, 0.004, 0.004), (0.029, 0.264, 1.760 + up, 0.020, 0.020), (0.029, 0.266, 1.785 + up, 0.027, 0.027), (0.029, 0.268, 1.815 + up, 0.025, 0.025), (0.029, 0.269, 1.826 + up, 0.022, 0.022)], "sack", "head", 12)
+    gear.loft([(0.029, 0.269, 1.822 + up, 0.026, 0.026), (0.029, 0.269, 1.830 + up, 0.026, 0.026)], "gold", "head", 12)
+    gear.loft([(0.029, 0.269, 1.822 + up, 0.018, 0.018), (0.029, 0.269, 1.834 + up, 0.014, 0.014), (0.029, 0.269, 1.838 + up, 0.002, 0.002)], "flame", "head", 10)
+
+
+def mage():
+    """Mago da Fumaça: pale, with a wide hat and a pipe that never goes out."""
+    reset()
+    kit = forge()
+    body = kit["load"]("mage_v1", 90, 2.2, 17000, 1024, 1.5)
+    body.name = body.data.name = "Mage"
+    joints = kit["stand"](body, MAGE_JOINTS, None, fingers=(16, 14), arm_down=(0.24, 0.0, -1), fore_down=(0.12, 0.10, -1), toes=10)
+    gear = kit["Part"]("Gear")
+    pipe(gear, joints["head"].z - MAGE_JOINTS["neck"][2])
+    legs_of(joints)
+    joints["grip_r"] = joints["hand_r"].copy()
+    print("MAGE HEAD", joints["head"])
+    arm = rig(body, gear.build(), joints=joints)
+    pack.mage(arm)
+    finish(arm, "mage")
+
+
+# measured on the generated model at 2.25 m, the size of the Minotauro, whose movements it takes; it grows at the end
+CYCLOPS_JOINTS = {"shoulder": (0.34, -0.12, 1.73), "elbow": (0.62, -0.08, 1.53), "wrist": (0.90, 0.02, 1.18), "hand": (0.91, 0.06, 1.02),
+                  "neck": (0.14, 0.02, 1.95), "horns": (0, 0, 2.12), "beard": (0.13, 0.16, 1.84), "spine": (0, -0.04, 1.40), "hip": (0.19, 0.0, 1.08), "knee": (0.34, -0.01, 0.68),
+                  "ankle": (0.43, -0.10, 0.14), "reach": (0, 0, 0.70),
+                  "gap": ((0.70, 0.60, 0.04), (0.98, 0.58, 0.04), (1.17, 0.57, 0.05), (1.30, 0.50, 0.04), (1.42, 0.43, 0.04), (1.51, 0.40, 0.03), (1.59, 0.36, 0.04), (1.73, 0.33, 0.06), (1.95, 0.33, 0.06))}
+CYCLOPS_GROWS = 1.45
+
+
+def enlarge(arm, k):
+    """The whole of it bigger: the skin, the bones and what the clips move."""
+    for mesh in arm.children:
+        mesh.data.transform(Matrix.Scale(k, 4))
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone in arm.data.edit_bones:
+        bone.head, bone.tail = bone.head * k, bone.head * k + (bone.tail - bone.head)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for action in bpy.data.actions:
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for curve in bag.fcurves:
+                        if curve.data_path.endswith("location"):
+                            for key in curve.keyframe_points:
+                                key.co.y *= k
+                                key.handle_left.y *= k
+                                key.handle_right.y *= k
+
+
+def cyclops():
+    """Ciclope: a giant with one eye, that tears stones from the ground."""
+    reset()
+    kit = forge()
+    body = kit["load"]("cyclops_v1", 90, 2.25, 21000, 2048, 1.35)
+    body.name = body.data.name = "Cyclops"
+    joints = kit["stand"](body, CYCLOPS_JOINTS, {"half": 0.24, "front": 0.16, "back": -0.20, "top": 1.16, "low": 0.42}, fingers=(24, 20), arm_down=(0.42, 0.0, -1), fore_down=(0.24, 0.16, -1), toes=14)
+    legs_of(joints)
+    arm = rig(body, joints=joints)
+    pack.cyclops(arm)
+    enlarge(arm, CYCLOPS_GROWS)
+    finish(arm, "cyclops")
+
+
 # measured on the generated models at 1.95 m
 EMBER_JOINTS = {"shoulder": (0.23, -0.09, 1.34), "elbow": (0.45, -0.04, 1.29), "wrist": (0.67, 0.05, 1.19), "hand": (0.75, 0.13, 1.14),
                 "neck": (0.13, -0.05, 1.50), "spine": (0, -0.06, 1.07), "hip": (0.13, -0.03, 0.85), "knee": (0.28, 0.04, 0.55), "ankle": (0.39, -0.07, 0.12)}
@@ -869,7 +945,7 @@ def champion(name):
     finish(heroes.ALL[name](sys.modules[__name__]), name)
 
 
-BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "zombie": zombie, "minotaur": minotaur, "overseer": overseer, "king": king}
+BUILDS = {"hero": hero, "skeleton": skeleton, "ember": ember, "zombie": zombie, "minotaur": minotaur, "mage": mage, "cyclops": cyclops, "overseer": overseer, "king": king}
 for item in ("sword_balanced", "sword_light", "sword_broad", "sword_legendary", "armor", "amulet", "coin", "orb", "pillar", "wall", "brazier",
              "gate", "statue", "rubble", "candles", "tree", "castle"):
     BUILDS[item] = lambda item=item: gear(item)

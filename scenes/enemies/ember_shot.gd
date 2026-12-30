@@ -14,6 +14,7 @@ var _direction: Vector3
 var _attack: AttackData
 var _damage: int = 0
 var _flown: float = 0.0
+var _burns: bool = true
 
 
 func setup(player: Player, effects: Effects, direction: Vector3, attack: AttackData, damage: int) -> void:
@@ -27,9 +28,13 @@ func setup(player: Player, effects: Effects, direction: Vector3, attack: AttackD
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	_dress()
+	reset_physics_interpolation()
+
+
+func _dress() -> void:
 	add_child(Effects.coal(0.2))
 	Sounds.add_loop(self, &"ember_fly_loop", 0.0, 16.0)
-	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:
@@ -48,10 +53,16 @@ func _physics_process(delta: float) -> void:
 	var offset: Vector3 = foe.global_position - global_position
 	offset.y = 0.0
 	var hit: Hit = Hit.new(_damage, _direction, _attack.knockback)
-	hit.burns = true
+	hit.burns = _burns
 	hit.source = source if is_instance_valid(source) else null
 	if offset.length() < _attack.radius + BODY_RADIUS and (rival.hurtbox if has_rival else _player.hurtbox).take(hit):
+		_reached(foe)
 		_burst()
+
+
+## It got somebody: the hero or another enemy.
+func _reached(_foe: Node3D) -> void:
+	pass
 
 
 func _burst() -> void:

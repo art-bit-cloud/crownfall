@@ -26,12 +26,15 @@ const MOST_ON_HERO: int = 2
 const THINK_TICKS: int = 6
 const REHEARSAL: float = 0.6
 ## What a blow does to another fighter, for each kind: the Minotaur is alone against many.
-const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2}
+const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45}
 ## Who is on each side, and what evens the fight: the share of the blows of the first side.
 const SIDES: Array[Array] = [
 	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
 	[[Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.3],
 	[[Arena.ZOMBIE, Arena.ZOMBIE, Arena.ZOMBIE], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 0.87],
+	[[Arena.CYCLOPS], [Arena.MAGE, Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.0],
+	[[Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.ZOMBIE, Arena.ZOMBIE], 1.35],
+	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
 const LUCK: Vector2 = Vector2(0.78, 1.28)
