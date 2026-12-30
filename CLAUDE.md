@@ -16,12 +16,14 @@ Este projeto é continuado por contas diferentes do Claude, que não enxergam a 
 
 **Obrigatório, por ordem do dono:** todo pedido e toda decisão dele sobre o jogo entram em `PASSAGEM.md` na mesma hora, com commit, antes de começar o trabalho. Todo avanço também. Quem recebe só o link do projeto tem de conseguir continuar. Escreva o pedido com clareza, sem copiar conversa.
 
+**Obrigatório, por ordem do dono: analise antes de mexer.** Veja o que outro Claude já fez no assunto: `PASSAGEM.md`, os commits (`git log --all --oneline -- <pasta>`) e as branches. Não refaça o que está pronto, não misture dois trabalhos e não sobrescreva o do outro. Se já existe uma branch do assunto, continue nela; assunto novo, branch nova a partir do `main`, em pasta própria (`git worktree add`). Na dúvida sobre qual versão vale, pergunte.
+
 **A cada etapa pronta, e antes de um trabalho longo:**
 1. Faça commit na branch do trabalho, mesmo incompleto (comece a mensagem com `WIP`).
 2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
 3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
 
-Uma conta trabalha por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
+Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
 
 ## Primeira vez num computador novo
 
