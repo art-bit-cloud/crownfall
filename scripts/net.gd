@@ -12,11 +12,16 @@ signal guest_changed(number: int)
 signal guest_left(number: int)
 signal guest_moved(number: int, moment: PackedFloat32Array)
 signal guest_acted(number: int, deed: PackedFloat32Array)
+## The enemies of the match, for a player. See FoeNews.
+signal foes_told(news: Array)
+signal foes_moved(time: float, places: PackedFloat32Array)
+## Only for the server: somebody says that his blow landed on an enemy.
+signal blow_claimed(number: int, blow: PackedFloat32Array)
 
 enum Phase { OFF, CALLING, INSIDE }
 
 ## Both sides must speak the same version. Raise it with every change of what is sent.
-const VERSION: int = 2
+const VERSION: int = 3
 const PORT: int = 24565
 const MOST_PLAYERS: int = 5
 const NICK_MIN: int = 3
@@ -24,8 +29,8 @@ const NICK_MAX: int = 16
 const CALL_SECONDS: float = 8.0
 ## Moments sent in a second.
 const RATE: int = 20
-## Seconds of the sender, x, y, z, turn of the body, push of the feet, armed, dodges so far.
-const MOMENT: int = 8
+## Seconds of the sender, x, y, z, turn of the body, push of the feet, armed, dodges so far, share of the life (0: he fell).
+const MOMENT: int = 9
 ## What somebody did: seconds of the sender, which blow, the way of it, metres to who it is for (-1: nobody).
 const DEED: int = 4
 ## Which blow: from 0 the ones of the combo, from here the abilities, from there their second parts, and the potion.
@@ -34,6 +39,8 @@ const SECOND: int = 20
 const POTION: int = 30
 ## More than this in a second is not a hand that plays.
 const MOST_DEEDS: int = 12
+## Blows that land in a second. An ability may strike a whole pack several times.
+const MOST_BLOWS: int = 120
 const SHEET_BYTES: int = 4096
 ## Farther than this from the middle of the world nobody has anything to do.
 const WORLD_EDGE: float = 4000.0
@@ -51,6 +58,7 @@ class Guest:
 	var sheet: Dictionary = {}
 	## Only for the server: deeds in this second.
 	var deeds: int = 0
+	var blows: int = 0
 
 
 var phase: Phase = Phase.OFF
@@ -202,6 +210,12 @@ func tell(moment: PackedFloat32Array) -> void:
 		_take_moment.rpc_id(1, moment)
 
 
+## This hero struck an enemy. The server takes the life away.
+func claim_blow(blow: PackedFloat32Array) -> void:
+	if is_on():
+		_take_blow.rpc_id(1, blow)
+
+
 func tell_deed(deed: PackedFloat32Array) -> void:
 	if is_on():
 		_take_deed.rpc_id(1, deed)
@@ -252,6 +266,16 @@ func _show_deed(number: int, deed: PackedFloat32Array) -> void:
 	if guests.has(number):
 		guest_acted.emit(number, deed)
 
+
+@rpc("authority", "call_remote", "reliable", 2)
+func _show_foes(news: Array) -> void:
+	foes_told.emit(news)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 3)
+func _move_foes(time: float, places: PackedFloat32Array) -> void:
+	foes_moved.emit(time, places)
+
 #endregion
 
 
@@ -283,6 +307,7 @@ func _on_peer_disconnected(number: int) -> void:
 		return
 	print("Saiu: %s (%d na partida)" % [guests[number].nick, guests.size() - 1])
 	guests.erase(number)
+	guest_left.emit(number)
 	for other: int in guests:
 		_lose_guest.rpc_id(other, number)
 
@@ -335,6 +360,7 @@ func _take_sheet(data: Dictionary) -> void:
 	var guest: Guest = guests[number]
 	var is_new: bool = guest.sheet.is_empty()
 	guest.sheet = sheet
+	guest_changed.emit(number)
 	for other: int in guests:
 		if other == number:
 			continue
@@ -348,6 +374,7 @@ func _take_moment(moment: PackedFloat32Array) -> void:
 	var number: int = multiplayer.get_remote_sender_id()
 	if is_server and guests.has(number) and is_good_moment(moment):
 		_moments[number] = moment
+		guest_moved.emit(number, moment)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -358,9 +385,30 @@ func _take_deed(deed: PackedFloat32Array) -> void:
 	guests[number].deeds += 1
 	if guests[number].deeds > MOST_DEEDS:
 		return
+	guest_acted.emit(number, deed)
 	for other: int in guests:
 		if other != number and not guests[other].sheet.is_empty():
 			_show_deed.rpc_id(other, number, deed)
+
+
+@rpc("any_peer", "call_remote", "reliable", 2)
+func _take_blow(blow: PackedFloat32Array) -> void:
+	var number: int = multiplayer.get_remote_sender_id()
+	if not is_server or not guests.has(number) or not FoeNews.is_good_blow(blow):
+		return
+	guests[number].blows += 1
+	if guests[number].blows <= MOST_BLOWS:
+		blow_claimed.emit(number, blow)
+
+
+func tell_foes(number: int, news: Array) -> void:
+	if is_server and guests.has(number):
+		_show_foes.rpc_id(number, news)
+
+
+func move_foes(number: int, time: float, places: PackedFloat32Array) -> void:
+	if is_server and guests.has(number):
+		_move_foes.rpc_id(number, time, places)
 
 
 ## Nobody gets his own back.
@@ -386,6 +434,7 @@ func _process(delta: float) -> void:
 			_second = 0.0
 			for guest: Guest in guests.values():
 				guest.deeds = 0
+				guest.blows = 0
 		for number: int in _nameless.keys():
 			_nameless[number] += delta
 			if _nameless[number] > NAME_SECONDS:
