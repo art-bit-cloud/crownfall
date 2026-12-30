@@ -66,7 +66,7 @@ func _where() -> String:
 	if main == null or main.player == null:
 		return ""
 	var at: Vector3 = main.player.global_position
-	return "(%d, %d) %s, %d enemies%s" % [at.x, at.z, Player.State.find_key(main.player.state), get_tree().get_nodes_in_group(&"enemies").size(), "" if main.is_playing else ", menu"]
+	return "(%d, %d) %s, %d enemies%s" % [at.x, at.z, Player.State.find_key(main.player.state), get_tree().get_nodes_in_group(&"enemies").size(), ", curtain" if main._curtain.visible else ""]
 
 
 func _exit_tree() -> void:
