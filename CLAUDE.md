@@ -56,7 +56,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 - Aponte `APPDATA` para uma pasta temporária antes de testar ou filmar, para não mexer no progresso de quem joga.
 - Só passou se terminar com `0 failed` e sem `SCRIPT ERROR`.
 - Gerar: `tools/build.ps1` testa e cria `build/Crownfall.exe`. Precisa dos modelos de exportação do Godot 4.8 (`tools/install_export_templates.ps1`).
-- Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2), `--group` (buffs em grupo), `--bench` (desempenho).
+- Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2, recomeçar F4), `--group` (buffs em grupo), `--bench` (desempenho).
 
 ## Controles
 
