@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_tusk"
+startup_ticks = 34
+active_ticks = 6
+recovery_ticks = 26
+damage = 104.0
+radius = 1.8
+arc_deg = 110.0
+knockback = 5.0
+max_range = 2.1
+cooldown_ticks = 60
+path = PackedFloat32Array(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.007, 0.027, 0.059, 0.101, 0.151, 0.207, 0.269, 0.334, 0.4, 0.466, 0.531, 0.593, 0.649, 0.699, 0.741, 0.773, 0.793, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)

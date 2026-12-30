@@ -25,6 +25,7 @@ var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
+var herds: Herds = Herds.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -54,6 +55,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud) -> void:
 	add_child(_fire)
 	_fire.global_position = world.ground_point(CAMP.x, CAMP.y)
 	(_fire.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+	add_child(herds)
+	herds.begin(world, player, arena)
 	hud.add_child(map)
 	map.follow(player, world)
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
@@ -130,6 +133,7 @@ func _send_away(index: int) -> void:
 
 
 func _stand_up() -> void:
+	herds.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():
 		if not beaten[i]:

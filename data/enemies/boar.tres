@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/animal_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/boar.tres" id="3"]
+[ext_resource type="Resource" path="res://data/impact/animal.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/boar_charge.tres" id="40"]
+[ext_resource type="Resource" path="res://data/attacks/boar_tusk.tres" id="41"]
+
+[resource]
+script = ExtResource("1")
+max_health = 820
+speed = 1.1
+run_speed = 5.0
+preferred_range = 6.5
+xp = 20
+height = 1.2
+mass = 2.0
+stagger = 1
+nature = 2
+forget = 34.0
+roam_radius = 8.0
+turn = 3.6
+break_ticks = 55
+clip_walk_speed = 0.67
+clip_run_speed = 2.7
+is_limp = false
+attacks = Array[ExtResource("2")]([ExtResource("40"), ExtResource("41")])
+drops = ExtResource("3")
+impact = ExtResource("4")
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"

@@ -1,0 +1,103 @@
+class_name Herds
+extends Node3D
+## The game of the open world, in small herds that live far enough from the road of the packs. A herd stands only while the hero is around,
+## and comes back some time after the last of it fell, when he is not looking at the place.
+
+const WOLF: PackedScene = preload("res://scenes/enemies/wolf.tscn")
+const STAG: PackedScene = preload("res://scenes/enemies/stag.tscn")
+const BOAR: PackedScene = preload("res://scenes/enemies/boar.tscn")
+## Its place and who is in it.
+const PLACES: Array[Array] = [
+	[Vector2(38.0, 578.0), [STAG, STAG, STAG]],
+	[Vector2(-62.0, 600.0), [BOAR, BOAR]],
+	[Vector2(78.0, 676.0), [WOLF, WOLF, WOLF]],
+	[Vector2(-84.0, 700.0), [STAG, STAG, STAG]],
+	[Vector2(60.0, 782.0), [BOAR, BOAR]],
+	[Vector2(-80.0, 838.0), [WOLF, WOLF, WOLF]],
+	[Vector2(-22.0, 900.0), [STAG, STAG]],
+	[Vector2(80.0, 902.0), [WOLF, WOLF, WOLF, WOLF]],
+]
+const COMES: float = 72.0
+const GOES: float = 104.0
+## Seconds until a hunted herd comes back, and how far the hero has to be then.
+const RETURNS: float = 90.0
+const UNSEEN: float = 42.0
+const ROOM: float = 3.2
+## All the herds together: the packs need their own places among the ones that may stand at once.
+const MOST: int = 8
+
+var herds: Array[Array] = []
+var waits: Array[float] = []
+
+var _world: OpenWorld
+var _player: Player
+var _arena: Arena
+
+
+func begin(world: OpenWorld, player: Player, arena: Arena) -> void:
+	_world = world
+	_player = player
+	_arena = arena
+	for place: Array in PLACES:
+		herds.append([])
+		waits.append(0.0)
+
+
+func _physics_process(delta: float) -> void:
+	if _player == null:
+		return
+	var here: Vector3 = _world.to_local(_player.global_position)
+	for i: int in PLACES.size():
+		_watch(i, Vector2(here.x, here.z).distance_to(PLACES[i][0]), delta)
+
+
+func alive() -> int:
+	var total: int = 0
+	for herd: Array in herds:
+		total += herd.filter(_lives).size()
+	return total
+
+
+## Takes everybody away, as when the hero falls. Nobody counts as hunted.
+func gather() -> void:
+	for i: int in herds.size():
+		_send_away(i)
+
+
+func _watch(index: int, distance: float, delta: float) -> void:
+	if herds[index].is_empty():
+		waits[index] = maxf(waits[index] - delta, 0.0)
+		var is_near: bool = distance < COMES and (waits[index] == 0.0)
+		if is_near and distance > UNSEEN and alive() + PLACES[index][1].size() <= MOST:
+			_raise(index)
+	elif not herds[index].any(_lives):
+		herds[index] = []
+		waits[index] = RETURNS
+	elif distance > GOES and herds[index].filter(_lives).all(func(one: Animal) -> bool: return one.global_position.distance_to(_player.global_position) > UNSEEN):
+		_send_away(index)
+
+
+static func _lives(one: Variant) -> bool:
+	return is_instance_valid(one) and (one as Animal).is_alive()
+
+
+func _raise(index: int) -> void:
+	var scenes: Array = PLACES[index][1]
+	var herd: Array[Animal] = []
+	for i: int in scenes.size():
+		var at: Vector2 = PLACES[index][0] + Vector2(ROOM, 0.0).rotated(TAU * i / scenes.size() + randf())
+		var animal: Animal = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, scenes[i]) as Animal
+		if animal != null:
+			animal.seat = TAU * i / scenes.size()
+			herd.append(animal)
+	for animal: Animal in herd:
+		animal.herd = herd
+	herds[index] = herd
+
+
+func _send_away(index: int) -> void:
+	for one: Variant in herds[index]:
+		if is_instance_valid(one) and (one as Animal).is_alive():
+			(one as Animal).remove_from_group(&"enemies")
+			(one as Animal).queue_free()
+	herds[index] = []

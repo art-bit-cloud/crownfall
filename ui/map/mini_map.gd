@@ -124,7 +124,8 @@ func _draw_marks() -> void:
 			_draw_place(at, mark["kind"], tr(mark["title"]) if mark["title"] != &"" else "")
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or not enemy.is_alive():
+		# game that means no harm is found with the eyes
+		if enemy == null or not enemy.is_alive() or (enemy is Animal and not (enemy as Animal).is_hunting()):
 			continue
 		var place: Vector3 = _world.to_local(enemy.global_position)
 		var at: Vector2 = to_map(Vector2(place.x, place.z))
