@@ -551,7 +551,8 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - `EncounterDirector`: capacidade 4; golpe comum custa 1, pesado custa 2; 12 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
 - Percepção só por distância; quando um percebe, o bando todo vem.
 - O bando nasce em três grupos, em lados diferentes, e cada inimigo tem um lugar no círculo em volta do jogador. Vindo todo junto, um golpe pegava o bando inteiro.
-- Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
+- **Sem marca vermelha no chão (pedido do dono em 30/12/2026):** o corpo e o som do inimigo avisam o golpe. As áreas e os tempos das tabelas não mudaram; as marcas só ficaram invisíveis (`Effects.SHOWS_WARNINGS`). O Bispo de Cera também fica assim. Sem fintas. Quem está fora da tela não inicia ataque.
+- **Barra de vida "Brasa" (escolhida pelo dono em 30/12/2026, entre sete):** risco rasgado vermelho que queima onde a vida acaba; chama e faíscas crescem conforme ela cai, com um clarão a cada golpe. Comum: 0,9 m, aparece ao levar dano e some após 4 s. Elite: 1,6 m, sempre visível, com dois fios dourados. Chefe: barra na tela.
 - Malha de navegação estática; novo caminho a cada 15 ticks no máximo, escalonado; inimigos se repelem por código simples, sem avoidance.
 
 ## 10. História e texto
@@ -758,7 +759,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 | Segurar o botão ficar monótono | M2: a pessoa para de se mover | Mais impacto e recargas menores antes de novos sistemas |
 | Repetir a mesma área cansar | M7: ninguém passa da volta 3 | Mais composições, depois a criatura do tesouro |
 | Tempos reais fugirem da simulação | M4: comparar com `sim_loot.gd` | Ajustar vida e queda, uma variável por vez |
-| Avisos sumirem no meio dos efeitos | M8: golpe tomado sem ser visto | Limitar efeitos; aviso inimigo sempre por cima |
+| Golpe inimigo sumir no meio dos efeitos, já sem marca no chão | M8: golpe tomado sem ser visto | Limitar efeitos; pose e som do golpe bem legíveis |
 | Clipes não baterem com os tempos | M3 | Acelerar o clipe; os ticks mandam |
 | Escopo crescer | Algo fora deste arquivo | Entra um, sai outro de custo igual |
 
@@ -789,7 +790,7 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - Só muda a imagem, sem tocar no mapa, nos personagens nem no céu. Fica em `scenes/areas/night_finish.gd` e nos shaders `gothic*` da pasta `scenes/areas/shaders`.
 - Saturação de 18% na pedra, tom levemente frio, contraste de 1,65, cantos escurecidos e grão leve. Ao longe a cor volta aos poucos, para a névoa combinar com o céu.
 - Grama marcada por stencil e pintada de verde musgo. Além de 36 m ela encolhe até sumir, em vez de ficar transparente.
-- Capa, brasa, fogo, cristal e runas guardam a cor. Avisos vermelhos, feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
+- Capa, brasa, fogo, cristal e runas guardam a cor. Feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
 - Vale no mapa. A sala de testes continua com a luz neutra. `-- --plain` desliga, para comparar; `tools/look_shots.gd` fotografa sete pontos com e sem ele.
 
 ## Ragdoll híbrido e impacto (26/12/2026, pedido do dono)
