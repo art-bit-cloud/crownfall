@@ -103,19 +103,26 @@ func bring_to(share: float) -> void:
 
 # --- the place ---------------------------------------------------------------
 
-## The common air of the arena, greener, thicker and later in the day.
+## The common air of the arena, with the painted sky and a haze that turns the distance into layers.
 func _darken() -> void:
 	var world: WorldEnvironment = $Environment
 	var air: Environment = world.environment.duplicate(true) as Environment
-	var sky: ProceduralSkyMaterial = air.sky.sky_material as ProceduralSkyMaterial
-	if sky != null:
-		sky.sky_top_color = Color(0.05, 0.065, 0.075)
-		sky.sky_horizon_color = Color(0.27, 0.30, 0.28)
-		sky.ground_horizon_color = Color(0.17, 0.19, 0.17)
-		sky.ground_bottom_color = Color(0.03, 0.04, 0.03)
-	air.ambient_light_energy = 1.15
-	air.volumetric_fog_density = 0.014
-	air.volumetric_fog_albedo = Color(0.60, 0.66, 0.62)
+	var paint: ShaderMaterial = VharogMarsh.paint("sky")
+	paint.set_shader_parameter(&"panorama", load("res://assets/map/field/field_sky.png"))
+	air.sky = Sky.new()
+	air.sky.sky_material = paint
+	air.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	air.background_mode = Environment.BG_SKY
+	air.ambient_light_energy = 1.0
+	air.fog_enabled = true
+	air.fog_light_color = Color(0.105, 0.138, 0.108).linear_to_srgb()
+	air.fog_sun_scatter = 0.08
+	air.fog_density = 0.0046
+	air.fog_aerial_perspective = 0.55
+	air.fog_sky_affect = 0.0
+	air.volumetric_fog_density = 0.0035
+	air.volumetric_fog_albedo = Color(0.66, 0.66, 0.52)
+	air.volumetric_fog_sky_affect = 0.0
 	world.environment = air
 
 
