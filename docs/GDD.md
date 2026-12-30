@@ -808,12 +808,12 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 - **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
 - **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
 
-## O Céu Cativo: lobby celestial em avaliação (30/12/2026, pedido do dono)
+## O Céu Cativo: o lobby do jogo (30/12/2026, aprovado pelo dono)
 
-O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". O Pátio da Coroa continua sendo o do jogo até ele escolher.
+O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
 
 - **História:** a coroa que caiu do céu furou o pátio e arrastou um pedaço da noite. Aros de ferro, uma gaiola e oito correntes prendem esse céu embaixo do castelo.
-- **Como abrir:** `-- --square=heaven`. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
+- **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
 - **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
 - **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
 - **Refazer:** `tools/build_heaven.gd` (mapa) e `tools/make_heaven_sounds.js` (sons). O que se mexe fica em `lobby_heaven.gd`.
@@ -837,7 +837,7 @@ O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos queb
 
 Como ficou: nasce-se num patamar três metros acima do pátio, e o tapete desce a escada, passa queimado junto da cratera e sobe até o portal, no terraço ao pé do castelo. À esquerda ficam a forja, o espelho e uma arcada desabada; à direita, o mercador, o quadro e um memorial ao rei que caiu. Cada loja tem luz própria. As arcadas têm um degrau com rampa: o herói não sobe 40 cm sozinho. Fora dos muros só há silhuetas, sem luz nem névoa, para que o fundo nunca fique mais claro que a noite.
 
-Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. É o lobby do jogo desde 28/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
+Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. Foi o lobby do jogo de 28 a 30/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
 
 O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos montados pedra por pedra por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
 

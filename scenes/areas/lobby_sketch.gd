@@ -1,6 +1,7 @@
 class_name LobbySketch
 extends Lobby
-## A square built by a tool, with its places written in the scene. The court (LobbyCourt) is the one of the game; the others are kept to be looked at:
+## A square built by a tool, with its places written in the scene. The Captive Sky (LobbyHeaven) is the one of the game; the others are kept to be looked at:
+## "-- --square=court" is the court at the foot of the castle, the one of before;
 ## "-- --square=old" is the round square of before, "-- --square=cathedral" and "-- --square=courtyard" are the first sketches.
 
 const SKETCHES: Dictionary[String, String] = {

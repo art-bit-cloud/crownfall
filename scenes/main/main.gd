@@ -12,7 +12,7 @@ const FADE_SECONDS: float = 0.35
 const SQUARE_PITCH: float = -13.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
-const SQUARE: String = "res://scenes/areas/lobby_court.tscn"
+const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
 @export var starts_in_menu: bool = true

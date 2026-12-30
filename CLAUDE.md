@@ -34,7 +34,7 @@ WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprem
 
 ## O que já está no `main`
 
-Tela inicial, Pátio da Coroa (lobby), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+Tela inicial, O Céu Cativo (lobby; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
 
 ## O que está em andamento
 
