@@ -33,7 +33,8 @@ void vertex() {
 
 	float away = distance(vec3(root.x, ground + field_at.y, root.z), CAMERA_POSITION_WORLD);
 	float shown = smoothstep(reach.x, reach.y, away + (chance - 0.5) * 3.0) * (1.0 - smoothstep(reach.z, reach.w, away + (chance - 0.5) * 3.0));
-	shown *= step(max(abs(p.x), abs(p.y)), FIELD_SIZE * 0.5 - 4.0);
+	vec2 to_edge = map_size * 0.5 - 4.0 - abs(p - map_middle);
+	shown *= step(0.0, min(to_edge.x, to_edge.y));
 	float grown = mask.b;
 	if (kind == 0) {
 		shown *= smoothstep(0.62, 0.20, mask.r + (chance - 0.5) * 0.5);

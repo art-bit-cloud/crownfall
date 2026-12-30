@@ -9,6 +9,7 @@ const MENU_TURN: float = -0.22
 ## From the start of the road the mountains are far.
 const FIELD_SIGHT: float = 6000.0
 const FIELD: String = "res://scenes/areas/field.tscn"
+const WORLD: String = "res://scenes/areas/world/world.tscn"
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
@@ -33,6 +34,8 @@ var journey: Journey
 ## The court of the first king and what happens there. Null in the rest of the game.
 var court: ThroneCourt
 var throne: ThroneFight
+## Only with "-- --mundo": the open world being tried. Nothing there is saved.
+var expedition: Expedition
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
@@ -94,7 +97,9 @@ func _ready() -> void:
 		trial.arena = arena
 		trial.hud = hud
 		add_child(trial)
-	if starts_in_menu and not Bench.is_wanted() and not GroupTrial.is_wanted():
+	if OpenWorld.is_wanted():
+		start_world()
+	elif starts_in_menu and not Bench.is_wanted() and not GroupTrial.is_wanted():
 		ResourceLoader.load_threaded_request(_square_scene())
 		_enter_menu()
 	else:
@@ -189,8 +194,8 @@ func _enter_menu() -> void:
 	screens.open(main_menu)
 
 
-func _enter_field() -> void:
-	field = (load(FIELD) as PackedScene).instantiate()
+func _enter_field(scene: String = FIELD) -> void:
+	field = (load(scene) as PackedScene).instantiate()
 	$World.add_child(field)
 	field.settle()
 	arena.set_away(true)
@@ -199,6 +204,30 @@ func _enter_field() -> void:
 		world.environment = field.air()
 	field.wake(player)
 	music.set_ambience(&"amb_court")
+
+
+## Straight to the first stretch of the open world, with the hero of the saved match, or with "--classe=" another one. The save is only read.
+func start_world() -> void:
+	Session.is_saving = false
+	Session.load_save()
+	for word: String in OS.get_cmdline_user_args():
+		if word.begins_with("--classe="):
+			Session.choose(Session.find_class(word.get_slice("=", 1)))
+	arena.spawns_waves = false
+	_enter_field(WORLD)
+	var world: OpenWorld = field as OpenWorld
+	world.prepare(OpenWorld.START)
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_WORLD"
+	_put_hero(world.ground_point(OpenWorld.START.x, OpenWorld.START.y), Vector3.BACK, false)
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_WORLD")
+	expedition = Expedition.new()
+	$World.add_child(expedition)
+	expedition.begin(world, player, arena, hud)
+	is_playing = true
+	hud.show()
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
