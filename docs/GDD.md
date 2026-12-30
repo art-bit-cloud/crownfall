@@ -336,7 +336,7 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
-- **Tela nova (teste de 30/12/2026, à espera da aprovação do dono; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
+- **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 
 ### Ouro: um único uso
