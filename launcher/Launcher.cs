@@ -23,8 +23,8 @@ using IoPath = System.IO.Path;
 
 [assembly: AssemblyTitle("Crownfall")]
 [assembly: AssemblyProduct("Crownfall")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace Crownfall
 {
@@ -44,6 +44,8 @@ namespace Crownfall
 		CancellationTokenSource _stop = new CancellationTokenSource();
 		Step _step = Step.Looking;
 		bool _isLeaving;
+		/// The last work was a repair: trying again has to read everything again.
+		bool _isRepair;
 
 		static Version Own { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
 
@@ -106,7 +108,7 @@ namespace Crownfall
 			_nick.TextChanged += (a, b) => TellNick(true);
 			_nick.KeyDown += (a, b) => { if (b.Key == Key.Enter && _go.IsEnabled) Go(); };
 			_go.Click += (a, b) => Go();
-			_repair.Click += (a, b) => Work(true);
+			_repair.Click += (a, b) => { if (_step == Step.Retry && !_isRepair) Play(); else Work(true); };
 			ShowVersion();
 			string photo = Option(args, "foto", null);
 			if (photo != null)
@@ -175,7 +177,9 @@ namespace Crownfall
 			_go.IsEnabled = step != Step.Looking && step != Step.Working;
 			_status.Text = status;
 			_road.Visibility = step == Step.Working ? Visibility.Visible : Visibility.Hidden;
-			_repair.Visibility = step != Step.Working && step != Step.Looking && _installer.Installed != null && _installer.Latest != null ? Visibility.Visible : Visibility.Collapsed;
+			// When an update fails, the version that is here still opens.
+			_repair.Content = step == Step.Retry && !_isRepair ? "Jogar sem atualizar" : "Reparar o jogo";
+			_repair.Visibility = step != Step.Working && step != Step.Looking && _installer.Installed != null && _installer.Latest != null && (step != Step.Retry || _isRepair || _installer.CanPlay()) ? Visibility.Visible : Visibility.Collapsed;
 			ShowVersion();
 		}
 
@@ -201,7 +205,7 @@ namespace Crownfall
 		void Go()
 		{
 			if (_step == Step.Install) Work(false);
-			else if (_step == Step.Retry) { if (_installer.Latest == null) Look(); else Work(false); }
+			else if (_step == Step.Retry) { if (_installer.Latest == null) Look(); else Work(_isRepair); }
 			else if (_step == Step.Play) Play();
 		}
 
@@ -222,6 +226,7 @@ namespace Crownfall
 
 		async void Work(bool deep)
 		{
+			_isRepair = deep;
 			Show(Step.Working, deep ? "Reparando" : _installer.Installed == null ? "Instalando" : "Atualizando", "Conferindo os arquivos...");
 			_done.Width = 0;
 			string trouble = null;

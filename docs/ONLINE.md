@@ -55,11 +55,11 @@ Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repos
 
 - `launcher/`: programa pequeno do Windows (1,3 MB, C# com o compilador que já vem no Windows; nada para o amigo instalar). `launcher/build.ps1` compila em `build/launcher/` e roda 28 conferências.
 - O jogo é cortado em blocos de cerca de 1 MB conforme o conteúdo. Cada versão publicada leva `manifesto.json` (lista dos blocos, com SHA-256), `crownfall-<versão>.dat` (só os blocos novos) e `CrownfallLauncher.exe`. Medido entre duas versões de verdade: 1,2 GB na primeira vez, 9 MB na atualização.
-- O jogo fica em `%LOCALAPPDATA%\Crownfall`. Download interrompido continua de onde parou; o arquivo novo só entra no lugar do antigo depois de conferido; sem internet, abre a versão instalada; "Reparar o jogo" confere tudo; o launcher também se atualiza.
+- O jogo fica em `%LOCALAPPDATA%\Crownfall`. Download interrompido continua de onde parou; o arquivo novo só entra no lugar do antigo depois de conferido; sem internet, abre a versão instalada; "Reparar o jogo" confere tudo; se a atualização falha, "Jogar sem atualizar" abre a versão instalada (1.0.1, ainda não publicada: vai junto com a versão 0.2); o launcher também se atualiza.
 - O nick vai para o jogo por `-- "--nick=Nome"` e fica em `user://options.cfg`. O endereço da partida continua sendo digitado no jogo: não está em nenhum arquivo público.
 - Preparar uma versão: `tools/build_version.ps1 -Version 0.2 -Notes notas.txt -Last build\versoes\0.1\manifesto.json`. Não publica nada. As notas (até quatro linhas) aparecem na janela.
 - **Guardar o `manifesto.json` de cada versão publicada** (ou baixar o último da página de versões): sem ele, a seguinte obriga a baixar tudo. Nunca apagar uma versão antiga do GitHub: as novas usam blocos dela.
 - Publicar, só com o ok do dono: criar a versão `v<versão>` no GitHub com os três arquivos, marcada como a mais recente (não como pré-lançamento). A etiqueta tem de ser `v` mais o número.
-- Mudou o launcher: suba os três lugares de `1.0.0.0` (`Launcher.cs`, duas vezes, e `app.manifest`), senão os amigos não recebem o novo. Mudou a conversa de rede: suba `Net.VERSION` e atualize a VPS junto (com ok).
+- Mudou o launcher: suba os três lugares de `1.0.1.0` (`Launcher.cs`, duas vezes, e `app.manifest`), senão os amigos não recebem o novo. Mudou a conversa de rede: suba `Net.VERSION` e atualize a VPS junto (com ok).
 - Testar sem publicar: `launcher/try_server.ps1 -Latest 0.1` e abrir o launcher com `--fonte=http://localhost:24598 --pasta=<pasta de teste>`. `--foto=x.png` fotografa sem mostrar a janela.
 - Sem assinatura digital (é paga), o Windows pode mostrar "O Windows protegeu o computador" na primeira vez: "Mais informações", "Executar assim mesmo".
