@@ -2,16 +2,25 @@ class_name BuffRow
 extends Control
 ## The buffs of one hero, each one with a clock around it. The guard also says how much of it is left.
 
-const FRAME: Color = Color(0.62, 0.58, 0.50, 0.75)
-const BACK: Color = Color(0.045, 0.048, 0.056, 0.82)
+const ART: String = "res://assets/ui/crownfall_b/efeitos/"
+const GROUNDS: Dictionary[BuffData.Kind, Texture2D] = {
+	BuffData.Kind.GUARD: preload(ART + "base_escudo.png"), BuffData.Kind.MIGHT: preload(ART + "base_forca.png"),
+	BuffData.Kind.HASTE: preload(ART + "base_pressa.png"), BuffData.Kind.MEND: preload(ART + "base_cura.png"),
+	BuffData.Kind.WARD: preload(ART + "base_forca.png"),
+}
+## The ward has no drawing in this set: it uses its own icon in its color.
+const SIGNS: Dictionary[BuffData.Kind, Texture2D] = {
+	BuffData.Kind.GUARD: preload(ART + "escudo.png"), BuffData.Kind.MIGHT: preload(ART + "forca.png"),
+	BuffData.Kind.HASTE: preload(ART + "pressa.png"), BuffData.Kind.MEND: preload(ART + "cura.png"),
+}
 const COLORS: Dictionary[BuffData.Kind, Color] = {
-	BuffData.Kind.GUARD: Color(0.78, 0.88, 1.0), BuffData.Kind.MIGHT: Color(1.0, 0.97, 0.90),
-	BuffData.Kind.HASTE: Color(0.45, 0.95, 1.0), BuffData.Kind.MEND: Color(0.50, 1.0, 0.62),
+	BuffData.Kind.GUARD: Color("a6ddff"), BuffData.Kind.MIGHT: Color("ffdf8d"),
+	BuffData.Kind.HASTE: Color("d0b9ff"), BuffData.Kind.MEND: Color("93f4c5"),
 	BuffData.Kind.WARD: Color(1.0, 0.80, 0.38),
 }
 const NEW_SECONDS: float = 0.3
 
-@export var side: float = 46.0
+@export var side: float = 40.0
 
 var status: StatusComponent
 var _news: Dictionary[BuffData.Kind, float] = {}
@@ -44,15 +53,45 @@ func _draw() -> void:
 			continue
 		var fresh: float = _news.get(kind, 0.0) / NEW_SECONDS
 		_draw_one(Rect2(at, 0.0, side, side).grow(side * 0.14 * fresh), slot, COLORS[kind], fresh)
-		at += side + 10.0
+		at += side + 6.0
 
 
 func _draw_one(box: Rect2, slot: StatusComponent.Slot, color: Color, fresh: float) -> void:
-	var middle: Vector2 = box.get_center()
-	var reach: float = box.size.x * 0.5
+	var kind: BuffData.Kind = slot.buff.kind
+	draw_texture_rect(GROUNDS[kind], box, false)
+	var room: Rect2 = box.grow(-box.size.x * 0.125)
+	if SIGNS.has(kind):
+		draw_texture_rect(SIGNS[kind], room, false)
+	else:
+		draw_texture_rect(slot.buff.icon, room.grow(-2.0), false, color)
+	if fresh > 0.0:
+		draw_texture_rect(SIGNS.get(kind, slot.buff.icon), room, false, Color(1.0, 1.0, 1.0, fresh))
+	# The clock empties from the top, as a hand that goes around the frame.
 	var left: float = float(slot.ticks) / maxi(slot.total, 1)
-	draw_circle(middle, reach, BACK, true, -1.0, true)
-	draw_texture_rect(slot.buff.icon, box.grow(-reach * 0.34), false, color.lerp(Color.WHITE, fresh))
-	draw_arc(middle, reach - 2.0, 0.0, TAU, 40, Color(FRAME, 0.35), 3.0, true)
-	# The clock empties from the top, as a hand that goes around.
-	draw_arc(middle, reach - 2.0, -PI * 0.5 + TAU * (1.0 - left), PI * 1.5, 40, color, 3.5, true)
+	var line: PackedVector2Array = _rest_of_frame(box.grow(-box.size.x * 0.045), 1.0 - left)
+	if line.size() > 1:
+		draw_polyline(line, color.lerp(Color.WHITE, 0.35), 2.5, true)
+
+
+## The frame with cut corners, clockwise from the top, without its first part.
+func _rest_of_frame(box: Rect2, gone: float) -> PackedVector2Array:
+	var cut: float = box.size.x * 0.2
+	var a: Vector2 = box.position
+	var b: Vector2 = box.end
+	var corners: PackedVector2Array = [Vector2((a.x + b.x) * 0.5, a.y), Vector2(b.x - cut, a.y), Vector2(b.x, a.y + cut), Vector2(b.x, b.y - cut),
+			Vector2(b.x - cut, b.y), Vector2(a.x + cut, b.y), Vector2(a.x, b.y - cut), Vector2(a.x, a.y + cut), Vector2(a.x + cut, a.y), Vector2((a.x + b.x) * 0.5, a.y)]
+	var whole: float = 0.0
+	for i: int in corners.size() - 1:
+		whole += corners[i].distance_to(corners[i + 1])
+	var skip: float = whole * clampf(gone, 0.0, 1.0)
+	var line: PackedVector2Array = []
+	for i: int in corners.size() - 1:
+		var long: float = corners[i].distance_to(corners[i + 1])
+		if skip >= long:
+			skip -= long
+			continue
+		if line.is_empty():
+			line.append(corners[i].move_toward(corners[i + 1], skip))
+			skip = 0.0
+		line.append(corners[i + 1])
+	return line
