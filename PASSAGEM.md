@@ -76,7 +76,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 As dez etapas mais recentes, a mais nova em cima.
 
-- **30/12, 08h50:** HUD sóbrio no `main` (painel único e baixo, retrato por classe), já com os ferreiros. Todos os 33 arquivos de teste passaram.
+- **30/12, 08h50:** HUD sóbrio no `main` (painel único e baixo, retrato por classe), já com os ferreiros, e `build/Crownfall.exe` gerado com os dois. A arena `--chefes` ainda usa a barra simples dela, sem o HUD novo. Todos os 33 arquivos de teste passaram.
 - **30/12:** ferreiro, mercador e forja nova no lobby, aprovados e juntados ao `main`. O `.exe` não foi gerado com eles: sai junto com o HUD sóbrio.
 - **30/12, 08h41:** Caça aos Reis: ruínas, ida e volta ao mundo aberto e missões no minimapa prontas na branch, à espera do dono.
 - **30/12, 08h25:** história e ordem do jogo organizadas em `docs/HISTORIA.md`; o lobby passa a se chamar Sky Lobby.
