@@ -10,7 +10,7 @@
 - Bater em alguém faz ele virar contra você por 5 s; no máximo dois ao mesmo tempo. Quem vence fica parado e só ataca se você chegar perto.
 - Prêmio: só a parte da vida que o jogador tirou. Assistir não paga nada. Nunca item.
 - `scripts/ways.gd`: a busca de caminho olha só os pedaços próximos e faz no máximo duas buscas por tick.
-- Seis lutas: 2 Minotauros contra 3 esqueletos e 2 zumbis; 1 Minotauro contra 3 esqueletos; 3 zumbis contra 3 esqueletos; Ciclope contra 3 magos; 2 magos contra Minotauro e 2 zumbis; Ciclope contra 2 Minotauros. O equilíbrio está em `SIDES` e `HARM`.
+- Seis lutas: 2 Minotauros contra 3 esqueletos e 2 zumbis; 1 Minotauro contra 3 esqueletos; 3 zumbis contra 3 esqueletos; Ciclope contra 3 magos; 3 magos contra 2 Minotauros e 1 zumbi; Ciclope contra 2 Minotauros. O equilíbrio está em `SIDES` e `HARM`.
 
 ## Mago da Fumaça (`scenes/enemies/mage/`)
 Bem branco, de chapéu, cachimbo sempre aceso. Bola de fumaça com brasa, anel que prende os pés, baforada que cega quem está contra ele, e some numa nuvem quando alguém chega perto.
@@ -22,14 +22,20 @@ Bem branco, de chapéu, cachimbo sempre aceso. Bola de fumaça com brasa, anel q
 3,26 m, raio 0,7. Soco, tapa de costas, dois punhos no chão, pisão, e arranca uma pedra e joga onde marcou. Um golpe forte quebra a pedra na mão dele. Arena de teste: letra `c`.
 
 ## Medido (RTX 5070, 1080p, 30/12/2026)
-| | Sem batalha | Com 7 lutadores |
-|---|---|---|
-| Quadro do meio | 11,0 ms | 11,1 ms |
-| 95% dos quadros | 12,0 ms | 13,0 ms |
+Com o mapa leve do `mundo-aberto`, já junto nesta branch:
 
+| | Sem batalha | Ciclope contra 3 magos |
+|---|---|---|
+| Quadro do meio | 7,2 ms | 7,8 ms |
+| 95% dos quadros | 8,7 ms | 9,6 ms |
+
+- Antes do mapa leve: 11,0 ms sem batalha e 11,1 ms com 7 lutadores.
+- Pior quadro da primeira luta com magos e Ciclope: 50 ms na primeira vez que o jogo abriu com ela, 23 ms na segunda. Luta seguinte: 14 ms.
+- Quem ganha, medido: Ciclope 3 x 3 magos (força 2,0); 3 magos 6 x 4 Minotauros e zumbi (1,2); Ciclope 3 x 3 dois Minotauros (0,68). Três magos prendem tanto com os anéis que a força quase não muda o resultado: para equilibrar, mude quem está do outro lado.
+- As oito clareiras conferidas no mapa leve: tronco mais próximo entre 9,8 e 18,5 m.
 - Primeira batalha travava 431 ms; com o ensaio no começo (`_rehearse`), pior quadro de 22 a 35 ms.
 - Busca de caminho: de 2,4 ms para 0,2 a 0,4 ms.
-- **O pesado é o próprio mundo aberto:** 9,5 milhões de triângulos sem ninguém. Num PC fraco isso vem antes das batalhas. Não medido em PC fraco.
+- **O pesado é o próprio mundo aberto:** 5,7 milhões de triângulos sem ninguém. Num PC fraco isso vem antes das batalhas. Não medido em PC fraco.
 
 ## Os dois testes que falhavam no mundo aberto
 Os testes é que estavam errados, não o mapa: um pedia caminho em pedaços já descarregados e atravessava a porta da ruína achando que era muro; o outro comparava triângulos com altura suave. O caminho dos inimigos já funcionava.
