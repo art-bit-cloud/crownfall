@@ -12,6 +12,10 @@ var _changed: Dictionary[String, Material] = {}
 
 func _ready() -> void:
 	super()
+	_color_pieces()
+
+
+func _color_pieces() -> void:
 	# The things that the court shares with the hunt have here a color of their own: the hunt keeps its own.
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var piece: MeshInstance3D = node as MeshInstance3D

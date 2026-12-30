@@ -90,6 +90,7 @@ var _guide_left: float = 0.0
 var _find_left: float = 0.0
 var _lamp: OmniLight3D = OmniLight3D.new()
 var _written: String = ""
+var intro: MidlandScene
 
 
 func begin(field: Field, player: Player, arena: Arena, hud: Hud, rig: CameraRig, bars: StoryBars) -> void:
@@ -139,6 +140,33 @@ func begin(field: Field, player: Player, arena: Arena, hud: Hud, rig: CameraRig,
 	_chest.add_child(_lamp)
 	Session.item_found.connect(_on_item_found)
 	_worn = Session.inventory.equipped.duplicate()
+	if Session.campaign.has_seen(&"gate"):
+		_wait_at_gate()
+
+
+## Who already saw the guard come out goes on in front of him, and not at the beginning of the road.
+func _wait_at_gate() -> void:
+	_has_come = true
+	_beaten.fill(true)
+	for what: Lesson in Lesson.values():
+		if what not in [Lesson.NONE, Lesson.ENTER, Lesson.EQUIP, Lesson.BAG]:
+			done[what] = true
+	arrival.resume()
+
+
+## The first look at the land. Behind the curtain, before the person takes the hero.
+func show_land(rig: CameraRig, bars: StoryBars) -> void:
+	intro = MidlandScene.new()
+	intro.setup(_field, _crows, _player, rig, bars)
+	add_child(intro)
+	_hud.hide()
+	intro.ended.connect(func() -> void:
+		Session.campaign.see(&"intro")
+		Session.save_now()
+		_on_story_ended()
+		intro.queue_free()
+		intro = null)
+	await intro.play()
 
 
 func _exit_tree() -> void:
@@ -147,7 +175,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _player == null or _is_over or arrival.is_running or (_has_come and not arrival.is_done):
+	if _player == null or _is_over or intro != null or arrival.is_running or (_has_come and not arrival.is_done):
 		return
 	if _player.is_dead():
 		_fall_left = FALL_SECONDS if _fall_left <= 0.0 else _fall_left - delta
@@ -203,6 +231,8 @@ func _come() -> void:
 
 
 func _on_story_ended() -> void:
+	if arrival.is_done and Session.campaign.see(&"gate"):
+		Session.save_now()
 	_hud.show()
 	_before = _player.global_position
 	_yaw = _player.view_yaw

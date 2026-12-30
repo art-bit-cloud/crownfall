@@ -20,6 +20,7 @@ var _black: ColorRect = _rect()
 var _top: ColorRect = _rect()
 var _low: ColorRect = _rect()
 var _title: Label = GameScreen.make_label("", &"TitleLabel")
+var _line: Label = GameScreen.make_label("", &"HudHeading")
 var _hint: HBoxContainer = HBoxContainer.new()
 var _ring: Ring = Ring.new()
 
@@ -64,11 +65,7 @@ func _ready() -> void:
 	add_child(_top)
 	add_child(_low)
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_title.text = "  ".join(tr(&"GAME_NAME").to_upper().split(""))
 	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# low, so that neither the face nor the blade is behind it
-	_title.anchor_top = 0.56
-	_title.anchor_bottom = 0.90
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override(&"font_size", 112)
@@ -78,6 +75,15 @@ func _ready() -> void:
 	_title.add_theme_constant_override(&"shadow_outline_size", 12)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title)
+	_line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_line.add_theme_font_size_override(&"font_size", 40)
+	add_child(_line)
+	# low, so that neither the face nor the blade is behind it
+	write(tr(&"GAME_NAME"), "")
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -90,6 +96,17 @@ func _ready() -> void:
 	_process(0.0)
 
 
+## The name of the game, or of the place that the scene shows, and a line under it.
+## high: in the sky, for a scene that has the land below.
+func write(title: String, line: String, high: bool = false) -> void:
+	_title.anchor_top = 0.16 if high else 0.56
+	_title.anchor_bottom = 0.44 if high else 0.90
+	_line.anchor_top = 0.41 if high else 0.80
+	_line.anchor_bottom = 0.49 if high else 0.88
+	_title.text = "  ".join(title.to_upper().split(""))
+	_line.text = line
+
+
 func _process(_delta: float) -> void:
 	_black.modulate.a = black
 	_black.visible = black > 0.0
@@ -98,6 +115,8 @@ func _process(_delta: float) -> void:
 	_low.offset_top = -tall
 	_title.modulate.a = title_shown
 	_title.visible = title_shown > 0.0
+	_line.modulate.a = title_shown
+	_line.visible = title_shown > 0.0
 	_title.pivot_offset = _title.size * 0.5
 	_title.scale = Vector2.ONE * (0.965 + title_age * 0.012)
 	_hint.modulate.a = maxf(hint_shown, 1.0 if hold > 0.0 else 0.0)

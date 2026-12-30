@@ -16,6 +16,8 @@ const SQUARE_PITCH: float = -13.0
 const FIELD_PITCH: float = -9.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
+const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
+const CROWN_SECONDS: float = 1.6
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -28,6 +30,9 @@ var is_in_square: bool = false
 ## The one of the title, and of the beginning of a new match. Null in the rest of the game.
 var field: Field
 var journey: Journey
+## The court of the first king and what happens there. Null in the rest of the game.
+var court: ThroneCourt
+var throne: ThroneFight
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
@@ -102,7 +107,7 @@ func _setup_screens() -> void:
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
 	main_menu.confirm = confirm
-	main_menu.continued.connect(_begin)
+	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
 	main_menu.class_wanted.connect(_ask_other_class)
 	main_menu.body_wanted.connect(_ask_other_body)
@@ -293,8 +298,19 @@ func _change_class(hero: HeroClass) -> void:
 	screens.back()
 
 
+## A saved match goes on from its chapter.
+func _continue() -> void:
+	match Session.campaign.chapter:
+		&"road":
+			_begin(true)
+		&"throne", &"dungeon":
+			_begin(false, true)
+		_:
+			_begin()
+
+
 ## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
-func _begin(in_field: bool = false) -> void:
+func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	screens.has_root = false
 	screens.close_all()
 	await _fade(1.0)
@@ -303,6 +319,9 @@ func _begin(in_field: bool = false) -> void:
 	arena.ends_in_square = true
 	if in_field:
 		_start_journey()
+	elif at_throne:
+		_leave_field()
+		_enter_throne()
 	else:
 		_leave_field()
 		_enter_square()
@@ -311,6 +330,8 @@ func _begin(in_field: bool = false) -> void:
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
+	if in_field and not Session.campaign.has_seen(&"intro"):
+		await journey.show_land(camera_rig, _bars)
 	await _open_curtain()
 
 
@@ -334,10 +355,71 @@ func _on_arrived() -> void:
 	arena.collect_all()
 	await _fade(1.0)
 	_leave_field()
-	_enter_square()
+	Session.campaign.go_to(&"throne")
+	_enter_throne()
 	Session.save_now()
 	await _open_curtain()
 	_is_moving = false
+
+
+## Inside the walls: the court where the first king waits, or, after him, the dungeon under it.
+func _enter_throne() -> void:
+	court = (load(THRONE) as PackedScene).instantiate()
+	$World.add_child(court)
+	court.settle()
+	arena.set_away(true)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = court.air()
+	court.wake(player, arena.effects)
+	pause_menu.calm_place = court.place
+	player.input.is_peaceful = false
+	var is_beaten: bool = Session.campaign.has_fallen(Campaign.FIRST_KING)
+	_put_hero(court.to_global(ThroneCourt.DUNGEON_BORN) if is_beaten else court.spawn_point(), Vector3.FORWARD, false)
+	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_DUNGEON" if is_beaten else court.place)
+	music.play(&"music_camp")
+	music.set_ambience(court.ambience)
+	throne = ThroneFight.new()
+	$World.add_child(throne)
+	throne.king_fell.connect(_on_first_king_fell)
+	throne.passed.connect(_on_passed)
+	throne.begin(court, player, arena, hud, camera_rig, _bars, music, is_beaten)
+
+
+func _on_first_king_fell() -> void:
+	Session.campaign.fell(Campaign.FIRST_KING)
+	Session.campaign.go_to(&"dungeon")
+	Session.save_now()
+
+
+## Out of the dungeon: the Captive Sky, for the first time.
+func _on_passed() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	_leave_throne()
+	_enter_square()
+	Session.save_now()
+	await _open_curtain()
+	await get_tree().create_timer(CROWN_SECONDS, false).timeout
+	if square is LobbyHeaven and Session.campaign.light(Campaign.FIRST_KING):
+		(square as LobbyHeaven).parts.light_up(Campaign.FIRST_KING, arena.effects)
+		Session.save_now()
+		hud.say_place(&"CROWN_FIRST")
+	_is_moving = false
+
+
+func _leave_throne() -> void:
+	arena.clear_enemies()
+	throne.queue_free()
+	throne = null
+	court.sleep()
+	court.queue_free()
+	court = null
+	hud.show_lesson(&"", [] as Array[Array], &"", false)
 
 
 func _leave_field() -> void:
@@ -375,6 +457,10 @@ func _enter_square() -> void:
 		world.environment = square.air()
 	square.wake(player, arena.effects)
 	is_in_square = true
+	Session.campaign.go_to(&"hunt")
+	Session.campaign.open(&"ring")
+	if square is LobbyHeaven:
+		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
 	pause_menu.calm_place = square.place
 	player.input.is_peaceful = true

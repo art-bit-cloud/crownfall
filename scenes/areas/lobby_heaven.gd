@@ -18,6 +18,8 @@ var _hum: AudioStreamPlayer3D
 var _call: float = 0.0
 var _until_fall: float = 3.0
 var _fall: float = 1.0
+## The light of the kings who fell.
+var parts: CrownParts = CrownParts.new()
 
 @onready var _wheels: Array[Node3D] = [$Wheels/WheelInner, $Wheels/WheelMiddle, $Wheels/WheelOuter, $Wheels/Signs]
 @onready var _cages: Array[Node3D] = [$Cage/CageOuter, $Cage/CageMiddle, $Cage/CageInner]
@@ -38,6 +40,10 @@ func _ready() -> void:
 	_veil = ($Gate/Veil as MeshInstance3D).mesh.surface_get_material(0)
 	_light_candles()
 	_fill_the_air()
+	add_child(parts)
+	for node: Node in $Pieces.get_children():
+		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).mesh.resource_path.ends_with("crown.res"):
+			parts.follow(node)
 	Sounds.add_loop($Heart, &"heaven_star_loop", 0.0, 22.0)
 	Sounds.add_loop($Wheels, &"heaven_wheels_loop", 0.2, 26.0)
 	var gate: Node3D = $Gate

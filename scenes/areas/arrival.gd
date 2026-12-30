@@ -451,6 +451,13 @@ func finish() -> void:
 	began.emit()
 
 
+## A match that goes on from here: the scene was already seen.
+func resume() -> void:
+	guard = _call_guard()
+	_is_leaving = true
+	finish()
+
+
 ## The hero fell: the guard waits at the gate again, and nobody has to see the scene twice.
 func again() -> void:
 	guard = _call_guard()

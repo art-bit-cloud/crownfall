@@ -39,6 +39,7 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _speech: RichTextLabel = %Speech
 @onready var _notice: Label = %Notice
 @onready var _boss_bar: HudBar = %BossBar
+@onready var _boss_name: Label = $BossBar/BossName
 @onready var _card: ItemCard = %ItemCard
 
 
@@ -237,7 +238,9 @@ func _on_boss_came(king: King) -> void:
 	king.health.changed.connect(_show_boss_health)
 	_show_boss_health(king.health.health, king.health.max_health)
 	_boss_breach.follow(king.breach)
-	_say(tr(&"BOSS_NAME"), 2.8)
+	_boss_name.text = king.title
+	if king.title != &"":
+		_say(tr(king.title), 2.8)
 
 
 func _on_enemy_spoke(voice: String, line: StringName) -> void:

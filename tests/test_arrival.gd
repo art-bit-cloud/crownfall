@@ -22,6 +22,11 @@ func test_the_guard_falls_and_the_gate_opens() -> void:
 	await wait_ticks(10)
 	main._begin_new(Session.CLASSES[2])
 	check(await _until(func() -> bool: return main.journey != null and not main._curtain.visible), "a new game starts in the field")
+	check(await _until(func() -> bool: return main.journey.intro != null and main.journey.intro.is_running), "the land is shown first")
+	check(not main.player.has_controls and not main.hud.visible, "nobody plays while it is shown")
+	main.journey.intro.skip()
+	check(await _until(func() -> bool: return main.journey.intro == null), "it can be skipped")
+	check(main.player.has_controls and main.hud.visible and main.camera.current and Session.campaign.has_seen(&"intro"), "and the hero is ready")
 	var story: Arrival = main.journey.arrival
 	main.player.respawn(story._ground(0.0, Arrival.HERO_FROM))
 	check(await _until(func() -> bool: return story.is_running), "the scene begins on the hill")
@@ -43,8 +48,8 @@ func test_the_guard_falls_and_the_gate_opens() -> void:
 	check(story.is_beaten(), "the guard falls")
 	check(await _until(func() -> bool: return story._block.disabled), "the bars go up")
 	main.player.respawn(story._ground(0.0, 12.0))
-	check(await _until(func() -> bool: return main.is_in_square and not main._curtain.visible), "the gate leads to the square")
-	check(main.field == null and main.square.visible, "only the square is left")
+	check(await _until(func() -> bool: return main.throne != null and not main._curtain.visible), "the gate leads to the court of the king")
+	check(main.field == null and main.court.visible and Session.campaign.chapter == &"throne", "only the court is left")
 	Session.is_saving = false
 	tree.paused = false
 	main.queue_free()
