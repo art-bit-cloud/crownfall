@@ -12,6 +12,10 @@ const FADE_SECONDS: float = 0.35
 const SQUARE_PITCH: float = -13.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
+## The pointer of the whole game: dark iron with a golden edge, and all gold over what can be used. Its tip is the first pixels.
+const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
+const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
+const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -57,6 +61,8 @@ func _ready() -> void:
 		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
+	Input.set_custom_mouse_cursor(POINTER, Input.CURSOR_ARROW, POINTER_TIP)
+	Input.set_custom_mouse_cursor(POINTER_USE, Input.CURSOR_POINTING_HAND, POINTER_TIP)
 	HitStop.clear()
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true

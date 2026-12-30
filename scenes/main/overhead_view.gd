@@ -20,12 +20,13 @@ const PATIENCE: int = 50
 const HELD_EVERY: int = 8
 ## How far from the ground that can be walked a click may fall.
 const NEAR_WAY: float = 0.7
-## With the pointer at the border of the picture, the view slides that way, inside the court.
+## With the pointer at the border of the picture, the view slides that way, no farther than where the hero can go.
 const BORDER: float = 24.0
 const SLIDE: float = 26.0
-const COURT: Rect2 = Rect2(-26.0, -34.0, 48.0, 62.0)
+## At rest the view leans from the hero to the middle of the room by this share, to show less of what is outside.
+const LEAN: float = 0.45
 ## Pieces that step aside when they stand between the lens and the ground where the hero can be. Their shadows stay.
-const ASIDE: String = "court_wall"
+const ASIDE: Array[String] = ["court_wall", "dead_tree", "namaqualand", "rock_face"]
 const GATE: String = "gate_"
 
 var player: Player
@@ -51,7 +52,11 @@ var _mark_tween: Tween
 var _label: Label
 var _ears: AudioListener3D
 var _rig: CameraRig
+## So small in the picture, the hero has a lamp and a thin ring of his own.
+var _lamp: Node3D
 var _aside: Array[GeometryInstance3D] = []
+## The ground that the hero can reach, from above, in the square.
+var _room: Rect2
 
 
 func _ready() -> void:
@@ -70,6 +75,8 @@ func _ready() -> void:
 	_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_mark.hide()
 	add_child(_mark)
+	_lamp = _make_lamp()
+	add_child(_lamp)
 	var front: CanvasLayer = CanvasLayer.new()
 	add_child(front)
 	_label = GameScreen.make_label("", &"HudLabel")
@@ -81,9 +88,38 @@ func _ready() -> void:
 	add_child(_ears)
 
 
+func _make_lamp() -> Node3D:
+	var lamp: Node3D = Node3D.new()
+	lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var light: OmniLight3D = OmniLight3D.new()
+	light.position = Vector3(-1.6, 3.4, 2.2)
+	light.light_color = Color(1.0, 0.86, 0.66)
+	light.light_energy = 2.6
+	light.omni_range = 6.5
+	lamp.add_child(light)
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var line: TorusMesh = TorusMesh.new()
+	line.inner_radius = 0.74
+	line.outer_radius = 0.82
+	var pale: StandardMaterial3D = StandardMaterial3D.new()
+	pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pale.albedo_color = Color(1.0, 0.8, 0.45, 0.55)
+	pale.disable_fog = true
+	line.material = pale
+	ring.mesh = line
+	ring.scale.y = 0.3
+	ring.position.y = 0.06
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lamp.add_child(ring)
+	lamp.hide()
+	return lamp
+
+
 func _exit_tree() -> void:
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
+	if _map.is_valid():
 		NavigationServer3D.free_rid(_map)
 
 
@@ -94,9 +130,6 @@ func setup(p_square: Lobby, p_player: Player, p_rig: CameraRig) -> void:
 	_rig = p_rig
 	_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_active(_map, true)
-	_region = NavigationServer3D.region_create()
-	NavigationServer3D.region_set_map(_region, _map)
-	NavigationServer3D.region_set_transform(_region, square.global_transform)
 	_mesh = NavigationMesh.new()
 	_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_mesh.geometry_collision_mask = 1
@@ -105,11 +138,19 @@ func setup(p_square: Lobby, p_player: Player, p_rig: CameraRig) -> void:
 	_mesh.agent_max_climb = 0.25
 	var source: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(_mesh, source, square)
-	NavigationServer3D.bake_from_source_geometry_data_async(_mesh, source, func() -> void:
-		if _region.is_valid():
-			NavigationServer3D.region_set_navigation_mesh(_region, _mesh))
+	NavigationServer3D.bake_from_source_geometry_data_async(_mesh, source, _on_drawn)
 	for data: Dictionary in Lobby.SPOTS:
 		_learn(data["id"])
+
+
+## The region is born with its ways: one put empty on the map and filled later could stay empty, when both fell on the same moment.
+func _on_drawn() -> void:
+	if not is_inside_tree():
+		return
+	_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_transform(_region, square.global_transform)
+	NavigationServer3D.region_set_navigation_mesh(_region, _mesh)
+	NavigationServer3D.region_set_map(_region, _map)
 
 
 ## The ways are drawn in the background, a moment after the square opens. Before that a click would lead nowhere.
@@ -121,9 +162,11 @@ func turn_on() -> void:
 	is_on = true
 	_pointer = get_viewport().get_visible_rect().size * 0.5
 	_ears.make_current()
-	if _aside.is_empty():
+	if not _room.has_area():
 		_find_aside()
 	_step_aside(true)
+	_lamp.show()
+	_rig.pan = _rest()
 	changed.emit()
 
 
@@ -135,6 +178,7 @@ func turn_off() -> void:
 	_hover(&"")
 	_ears.clear_current()
 	_step_aside(false)
+	_lamp.hide()
 	changed.emit()
 
 
@@ -288,6 +332,7 @@ func _process(delta: float) -> void:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	_ears.global_transform = Transform3D(camera.global_basis, player.get_global_transform_interpolated().origin + Vector3.UP * 1.6)
+	_lamp.global_position = player.get_global_transform_interpolated().origin
 	if not player.has_controls:
 		_hover(&"")
 		return
@@ -297,10 +342,15 @@ func _process(delta: float) -> void:
 	_label.position = (at + Vector2(22.0, 14.0)).min(get_viewport().get_visible_rect().size - _label.size - Vector2(16.0, 16.0))
 
 
+func _rest() -> Vector3:
+	var middle: Vector2 = _room.get_center()
+	return _flat(square.to_global(Vector3(middle.x, 0.0, middle.y)) - player.global_position) * LEAN
+
+
 ## Back to the hero as soon as he walks.
 func _slide(delta: float) -> void:
 	if is_walking() or player.input.is_walking_by_hand():
-		_rig.pan = _rig.pan.lerp(Vector3.ZERO, 1.0 - exp(-3.0 * delta))
+		_rig.pan = _rig.pan.lerp(_rest(), 1.0 - exp(-3.0 * delta))
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var push: Vector2 = Vector2(float(_pointer.x > size.x - BORDER) - float(_pointer.x < BORDER), float(_pointer.y > size.y - BORDER) - float(_pointer.y < BORDER))
@@ -308,7 +358,7 @@ func _slide(delta: float) -> void:
 		return
 	var here: Vector3 = square.to_local(player.global_position)
 	var goal: Vector3 = here + _rig.pan + ViewMath.ground_direction(push, _rig.get_view_yaw()) * SLIDE * delta
-	_rig.pan = Vector3(clampf(goal.x, COURT.position.x, COURT.end.x) - here.x, 0.0, clampf(goal.z, COURT.position.y, COURT.end.y) - here.z)
+	_rig.pan = Vector3(clampf(goal.x, _room.position.x, _room.end.x) - here.x, 0.0, clampf(goal.z, _room.position.y, _room.end.y) - here.z)
 
 
 ## Every tall piece that hides some ground of the court from the lens.
@@ -325,12 +375,19 @@ func _find_aside() -> void:
 		for corner: int in polygon:
 			points.append(square.to_global(corners[corner]) + Vector3.UP)
 		points.append(square.to_global(middle) + Vector3.UP)
+	if points.is_empty():
+		return
+	var first: Vector3 = square.to_local(points[0])
+	_room = Rect2(first.x, first.z, 0.0, 0.0)
+	for point: Vector3 in points:
+		var here: Vector3 = square.to_local(point)
+		_room = _room.expand(Vector2(here.x, here.z))
 	var way: Vector3 = _rig.high_way()
 	for node: Node in square.find_children("*", "GeometryInstance3D", true, false):
 		var piece: GeometryInstance3D = node as GeometryInstance3D
 		if node.name.begins_with(GATE):
 			_aside.append(piece)
-		if not node.name.begins_with(ASIDE):
+		if not ASIDE.any(func(word: String) -> bool: return node.name.begins_with(word)):
 			continue
 		# Only the heart of the wall: its rough sides reach over the ground in front of it.
 		var box: AABB = (piece.global_transform * piece.get_aabb())
@@ -363,7 +420,11 @@ func _hover(id: StringName) -> void:
 
 
 func _piece_of(id: StringName) -> Node3D:
-	return square.get_node_or_null("Mirror" if id == &"mirror" else "Pieces/" + id) as Node3D
+	if id == &"mirror":
+		return square.get_node_or_null(^"Mirror") as Node3D
+	var piece: Node3D = square.get_node_or_null("Pieces/" + id) as Node3D
+	# The portal of the Captive Sky is a gate of its own.
+	return square.get_node_or_null(^"Gate") as Node3D if piece == null and id == &"portal" else piece
 
 
 func _meshes_of(id: StringName) -> Array[MeshInstance3D]:

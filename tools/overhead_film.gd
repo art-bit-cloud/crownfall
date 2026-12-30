@@ -7,7 +7,7 @@ const FOLDER: String = "user://overhead_saves"
 var _main: Main
 var _tag: String
 var _shot: int = 0
-var _pointer: Polygon2D
+var _pointer: Sprite2D
 var _at: Vector2
 
 
@@ -37,7 +37,7 @@ func _run() -> void:
 	await _wait(1.4)
 	_pointer.show()
 	await _take("above")
-	await _point(_main.square.to_global(Vector3(3.0, 0.0, 8.0)))
+	await _point(_main.square.to_global(Vector3(-6.0, 0.0, 12.0)))
 	await _click()
 	await _wait(1.0)
 	await _take("walk")
@@ -49,6 +49,13 @@ func _run() -> void:
 	await _arrive()
 	await _wait(0.8)
 	await _take("merchant")
+	for id: StringName in [&"board", &"forge"] as Array[StringName]:
+		await _point(_center(id))
+		await _wait(0.4)
+		await _take(id)
+		await _click()
+		await _arrive()
+		await _wait(0.4)
 	await _point(_center(&"mirror"))
 	await _wait(0.4)
 	await _take("mirror_hover")
@@ -60,11 +67,6 @@ func _run() -> void:
 	_main.screens.close_all()
 	await _wait(0.8)
 	_pointer.show()
-	await _point(_main.square.to_global(Vector3(8.5, 4.0, -16.0)))
-	print("CLICK %s ray %s spot %s" % [_at, _main.overhead.ground_under(_main.camera.project_ray_origin(_at), _main.camera.project_ray_normal(_at)), _main.overhead.hovered])
-	await _click()
-	await _arrive()
-	await _take("stairs")
 	await _point(_center(&"portal"))
 	await _wait(0.5)
 	await _take("portal_hover")
@@ -86,8 +88,9 @@ func _make_pointer() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 90
 	add_child(layer)
-	_pointer = Polygon2D.new()
-	_pointer.polygon = PackedVector2Array([Vector2.ZERO, Vector2(0, 26), Vector2(6, 20), Vector2(11, 30), Vector2(15, 28), Vector2(10, 18), Vector2(18, 18)])
+	_pointer = Sprite2D.new()
+	_pointer.centered = false
+	_pointer.offset = -Main.POINTER_TIP
 	_pointer.hide()
 	layer.add_child(_pointer)
 	_at = get_tree().root.get_visible_rect().size * 0.5
@@ -96,6 +99,8 @@ func _make_pointer() -> void:
 func _process(_delta: float) -> void:
 	if _pointer != null:
 		_pointer.position = _at
+		var over: bool = _main != null and _main.overhead.hovered != &""
+		_pointer.texture = Main.POINTER_USE if over else Main.POINTER
 
 
 func _point(place: Vector3) -> void:

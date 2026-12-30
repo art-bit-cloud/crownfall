@@ -4,7 +4,9 @@ extends TestCase
 const FOLDER: String = "user://test_saves_overhead"
 
 
-func _open_square() -> Main:
+## The square of the game, or another one of LobbySketch.SKETCHES.
+func _open_square(which: String = "") -> Main:
+	LobbySketch.wanted = which
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	for file: String in DirAccess.get_files_at(FOLDER):
 		DirAccess.remove_absolute(FOLDER.path_join(file))
@@ -26,6 +28,7 @@ func _close(main: Main) -> void:
 	Input.action_release(&"move_forward")
 	main.queue_free()
 	await tree.process_frame
+	LobbySketch.wanted = ""
 	Session.store.folder = "user://saves"
 	Session.reset()
 	Settings.zoom = -0.5
@@ -73,26 +76,36 @@ func test_the_wheel_goes_up_and_comes_back() -> void:
 	await _go_up(main)
 	check(main.overhead.is_on and main.camera_rig.is_high, "past the last notch the camera climbs")
 	check(main.camera.global_position.y - main.player.global_position.y > 25.0, "high above: %s" % main.camera.global_position)
-	check(not main.overhead._aside.is_empty(), "the walls in front step aside")
+	check(not main.overhead._aside.is_empty() and main.overhead._lamp.visible, "the walls in front step aside, and the hero has a light")
 	for i: int in 8:
 		await _press(MOUSE_BUTTON_WHEEL_UP)
 	await wait_ticks(70)
 	check(not main.overhead.is_on and main.camera.global_position.distance_to(main.player.global_position) < 12.0, "and back behind the hero")
 	check(is_equal_approx(main.camera.fov, 60.0), "with the same lens")
 	check(main.overhead._aside.all(func(piece: GeometryInstance3D) -> bool: return piece.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON), "the walls are back")
+	check(not main.overhead._lamp.visible, "and the light goes out")
 	await _close(main)
 
 
 func test_a_click_walks_and_the_keys_win() -> void:
-	var main: Main = await _open_square()
+	# around the crown, that is in the way
+	await _walks("", [Vector3(-6.0, 0.0, 12.0), Vector3(6.0, 0.0, -11.0), Vector3(-9.0, 0.0, 3.0)])
+
+
+func test_a_click_climbs_the_stairs_of_the_court() -> void:
+	await _walks("court", [Vector3(3.0, 0.0, 8.0), Vector3(8.5, 4.0, -16.5), Vector3(-15.0, 8.0, -20.0)])
+
+
+func _walks(which: String, places: Array[Vector3]) -> void:
+	var main: Main = await _open_square(which)
 	await _go_up(main)
-	for local: Vector3 in [Vector3(3.0, 0.0, 8.0), Vector3(8.5, 4.0, -16.5), Vector3(-15.0, 8.0, -20.0)] as Array[Vector3]:
+	for local: Vector3 in places:
 		var place: Vector3 = main.square.to_global(local)
 		await _click_on(main, place)
 		check(main.overhead.is_walking(), "a click on %s is a way" % local)
 		await _until(func() -> bool: return not main.overhead.is_walking())
 		check(main.player.global_position.distance_to(place) < 1.0, "he got to %s: %s" % [local, main.square.to_local(main.player.global_position)])
-	await _click_on(main, main.square.to_global(Vector3(3.0, 0.0, 8.0)))
+	await _click_on(main, main.square.to_global(places[0]))
 	Input.action_press(&"move_forward")
 	await wait_ticks(3)
 	check(not main.overhead.is_walking() and main.player.input.led == Vector2.ZERO, "a key takes him back")
@@ -100,7 +113,15 @@ func test_a_click_walks_and_the_keys_win() -> void:
 
 
 func test_every_place_can_be_clicked() -> void:
-	var main: Main = await _open_square()
+	await _uses_all("")
+
+
+func test_every_place_of_the_court_can_be_clicked() -> void:
+	await _uses_all("court")
+
+
+func _uses_all(which: String) -> void:
+	var main: Main = await _open_square(which)
 	await _go_up(main)
 	for id: StringName in [&"merchant", &"board", &"forge", &"mirror"] as Array[StringName]:
 		await _click_on(main, main.overhead._boxes[id].get_center())
@@ -123,7 +144,7 @@ func test_every_place_can_be_clicked() -> void:
 
 ## From the mirror the ray to the stairs crosses the top of a wall, which is flat and has a floor of its own on the map of the ways.
 func test_the_top_of_a_wall_is_not_a_place() -> void:
-	var main: Main = await _open_square()
+	var main: Main = await _open_square("court")
 	await _go_up(main)
 	main.player.global_position = main.square.spot_point(&"mirror")
 	main.player.reset_physics_interpolation()
