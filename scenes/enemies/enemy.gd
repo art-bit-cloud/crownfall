@@ -142,6 +142,16 @@ func has_rival() -> bool:
 	return is_instance_valid(rival) and rival.is_alive()
 
 
+## A friend of the hero: he neither strikes it nor is struck by it.
+func is_friend() -> bool:
+	return false
+
+
+## Everybody whose body takes room.
+func _others() -> Array[Node]:
+	return get_tree().get_nodes_in_group(&"enemies") + get_tree().get_nodes_in_group(&"friends")
+
+
 ## Whom it fights now.
 func _foe() -> Node3D:
 	return rival if has_rival() else player
@@ -581,7 +591,7 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 
 func _separation() -> Vector3:
 	var push: Vector3 = Vector3.ZERO
-	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+	for node: Node in _others():
 		if node == self:
 			continue
 		var away: Vector3 = global_position - (node as Enemy).global_position
@@ -597,7 +607,7 @@ func _separation() -> Vector3:
 ## In a battle many want the same place: the bodies push each other aside, also in the middle of a blow.
 func _elbow(delta: float) -> void:
 	var push: Vector3 = Vector3.ZERO
-	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+	for node: Node in _others():
 		var other: Enemy = node as Enemy
 		if other == self or other.side == 0:
 			continue
@@ -686,7 +696,7 @@ func _strike(attack: AttackData) -> void:
 		_pull(attack)
 		return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var mask: int = HitQuery.PLAYER_HURTBOX_MASK | (HitQuery.ENEMY_HURTBOX_MASK if side != 0 else 0)
+	var mask: int = (0 if is_friend() else HitQuery.PLAYER_HURTBOX_MASK) | (HitQuery.ENEMY_HURTBOX_MASK | HitQuery.FRIEND_HURTBOX_MASK if side != 0 else 0)
 	for target: Hurtbox in HitQuery.find(space, global_position, get_facing(), attack.radius, attack.arc_deg, mask):
 		var other: Enemy = target.owner as Enemy
 		if other != null and (other.side == 0 or other.side == side):
@@ -1075,6 +1085,7 @@ func _on_died() -> void:
 	# The blow that kills may be the one that closes it.
 	breach.forget.call_deferred()
 	remove_from_group(&"enemies")
+	remove_from_group(&"friends")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)
 	effects.play_at(data.sound_death, global_position)

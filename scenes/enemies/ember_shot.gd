@@ -7,6 +7,8 @@ const BODY_RADIUS: float = 0.35
 ## In a battle: who threw it and at whom. Null for the player.
 var source: Enemy
 var rival: Enemy
+## Thrown by a friend of the hero: it passes through him.
+var spares_hero: bool = false
 
 var _player: Player
 var _effects: Effects
@@ -49,6 +51,8 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position += step
 	var has_rival: bool = is_instance_valid(rival) and rival.is_alive()
+	if spares_hero and not has_rival:
+		return
 	var foe: Node3D = rival if has_rival else _player
 	var offset: Vector3 = foe.global_position - global_position
 	offset.y = 0.0

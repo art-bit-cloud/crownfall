@@ -100,7 +100,7 @@ func _land() -> void:
 	_effects.scars.break_at(_to, _attack.radius * 0.7)
 	_effects.quake(_to, _attack.radius, &"brute_slam")
 	_effects.dust(_to + Vector3.UP * 0.3, Vector3.UP, 16)
-	var mask: int = HitQuery.PLAYER_HURTBOX_MASK | (HitQuery.ENEMY_HURTBOX_MASK if _side != 0 else 0)
+	var mask: int = HitQuery.PLAYER_HURTBOX_MASK | (HitQuery.ENEMY_HURTBOX_MASK | HitQuery.FRIEND_HURTBOX_MASK if _side != 0 else 0)
 	for target: Hurtbox in HitQuery.find(get_world_3d().direct_space_state, _to, Vector3.FORWARD, _attack.radius, 360.0, mask):
 		var other: Enemy = target.owner as Enemy
 		if other != null and (other.side == 0 or other.side == _side):

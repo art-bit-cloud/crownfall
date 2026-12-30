@@ -4,7 +4,7 @@ extends Control
 const NAME_SECONDS: float = 2.0
 const SPEECH_SECONDS: float = 3.6
 const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
-const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "MAGE": &"MAGE_NAME"}
 
 var _player: Player
 var _arena: Arena

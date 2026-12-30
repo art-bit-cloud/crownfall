@@ -24,6 +24,8 @@ const GRUDGE_TICKS: int = 300
 const MOST_ON_HERO: int = 2
 ## One fighter thinks again about whom to fight in each of these ticks.
 const THINK_TICKS: int = 6
+## Share of the experience of the fallen that the mages give.
+const THANKS: float = 0.5
 const REHEARSAL: float = 0.6
 ## What a blow does to another fighter, for each kind: the Minotaur is alone against many.
 const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45}
@@ -32,7 +34,7 @@ const SIDES: Array[Array] = [
 	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
 	[[Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.3],
 	[[Arena.ZOMBIE, Arena.ZOMBIE, Arena.ZOMBIE], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 0.87],
-	[[Arena.CYCLOPS], [Arena.MAGE, Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.0],
+	[[Arena.CYCLOPS], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 1.0],
 	[[Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.ZOMBIE, Arena.ZOMBIE], 1.35],
 	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
 ]
@@ -62,6 +64,9 @@ var _grudges: Dictionary[Enemy, int] = {}
 var _turns: Array[EncounterDirector] = []
 var _noise: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _noise_wait: float = 0.0
+## The hero struck somebody who fought his friends.
+var _hero_helped: bool = false
+var _farewell: MageFarewell
 
 
 func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void:
@@ -154,6 +159,7 @@ func start(where: Vector2, sides: Array) -> void:
 			sum.fighters.append(BattleSum.Fighter.new(scene, i + 1, kind.max_health, kind.attacks[0].damage * _harm(scene, i + 1)))
 	bodies.assign(sum.fighters.map(func(_one: BattleSum.Fighter) -> Enemy: return null))
 	_left = PATIENCE
+	_hero_helped = false
 	state = State.FAR
 	_map.add_mark(place, &"MAP_BATTLE", MiniMap.Kind.BATTLE)
 
@@ -234,6 +240,8 @@ func _bring_next() -> void:
 	# they were fighting before the hero came: nobody climbs out of the ground
 	body._change_state(Enemy.State.CHASE)
 	body.side = one.side
+	if body is SmokeMage:
+		(body as SmokeMage).befriend()
 	body.rival_harm = _harm(one.scene, one.side)
 	body.health.health = maxi(roundi(body.health.max_health * one.life), 1)
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
@@ -244,6 +252,7 @@ func _bring_next() -> void:
 func _on_hit(hit: Hit, body: Enemy) -> void:
 	if hit.source == null:
 		_grudges[body] = _ticks + GRUDGE_TICKS
+		_hero_helped = true
 		_choose_for(body)
 
 
@@ -266,11 +275,13 @@ func _fight() -> void:
 		if living.all(func(one: Enemy) -> bool: return one.side == first):
 			state = State.OVER
 			_map.drop_mark(place)
+			if living[0].is_friend():
+				_say_farewell(living)
 
 
 ## The nearest one of the other side whom few others fight. The hero, when he hurt it or stands beside it with nobody else to fight.
 func _choose_for(body: Enemy) -> void:
-	if not _lives(body) or body.state not in [Enemy.State.CHASE, Enemy.State.WAIT, Enemy.State.HURT]:
+	if _farewell != null or not _lives(body) or body.state not in [Enemy.State.CHASE, Enemy.State.WAIT, Enemy.State.HURT]:
 		return
 	var is_angry: bool = _grudges.get(body, 0) > _ticks and not _player.is_dead()
 	var others_on_hero: int = bodies.filter(func(one: Variant) -> bool: return one != body and _lives(one) and (one as Enemy).rival == null and not (one as Enemy).stays).size()
@@ -294,7 +305,21 @@ func _choose_for(body: Enemy) -> void:
 		body.fight(best, _turns[body.side - 1])
 		return
 	body.fight(null, _arena.director)
-	body.stays = not is_angry and body.global_position.distance_to(_player.global_position) > NOTICES
+	body.stays = body.is_friend() or not is_angry and body.global_position.distance_to(_player.global_position) > NOTICES
+
+
+## The mages thank who helped them, with a part of what the fallen were worth, and are gone. Nobody is thanked for watching.
+func _say_farewell(living: Array[Enemy]) -> void:
+	var worth: float = 0.0
+	for one: BattleSum.Fighter in sum.fighters:
+		if one.side != living[0].side:
+			worth += _data_of(one.scene).xp
+	_farewell = MageFarewell.new()
+	_farewell.mages.assign(living)
+	_farewell.player = _player
+	_farewell.effects = _arena.effects
+	_farewell.gift = roundi(worth * THANKS) if _hero_helped else 0
+	add_child(_farewell)
 
 
 func _remember() -> void:
@@ -305,11 +330,15 @@ func _remember() -> void:
 
 
 func _send_away() -> void:
+	if _farewell != null:
+		_farewell.queue_free()
+		_farewell = null
 	_to_come.clear()
 	_grudges.clear()
 	for i: int in bodies.size():
 		if _lives(bodies[i]):
 			bodies[i].remove_from_group(&"enemies")
+			bodies[i].remove_from_group(&"friends")
 			bodies[i].queue_free()
 		bodies[i] = null
 

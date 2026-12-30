@@ -86,13 +86,29 @@ func _film() -> void:
 		await _wait(6)
 		Input.action_release(&"attack")
 		await _wait(22)
-	await _wait(90)
+	await _wait(60)
+	if _battles.bodies.any(func(one: Variant) -> bool: return Battles._lives(one) and (one as Enemy).is_friend()):
+		await _film_thanks()
+
+
+## The mages won: what is left of the others falls, and the hero stays there to hear them.
+func _film_thanks() -> void:
+	for one: Variant in _battles.bodies:
+		if Battles._lives(one) and not (one as Enemy).is_friend():
+			(one as Enemy).perish()
+	for i: int in 660:
+		await get_tree().physics_frame
+		for one: Variant in _battles.bodies:
+			if Battles._lives(one):
+				var way: Vector3 = (one as Enemy).global_position - _main.player.global_position
+				_main.camera_rig._yaw += clampf(angle_difference(_main.camera_rig._yaw, ViewMath.facing_yaw((way * Vector3(1.0, 0.0, 1.0)).normalized())), -0.05, 0.05)
+				break
 
 
 func _nearest() -> Enemy:
 	var best: Enemy = null
 	for one: Variant in _battles.bodies:
-		if Battles._lives(one) and (best == null or _far(one) < _far(best)):
+		if Battles._lives(one) and not (one as Enemy).is_friend() and (best == null or _far(one) < _far(best)):
 			best = one
 	return best
 
@@ -120,12 +136,12 @@ func _measure() -> void:
 	_put(PLACE + Vector2(0.0, -14.0))
 	await get_tree().create_timer(6.0).timeout
 	await _time("empty")
-	_battles.start(PLACE, Battles.SIDES[0])
-	await _time("battle of 7")
+	_battles.start(PLACE, Battles.SIDES[_kind])
+	await _time("battle")
 	_battles.finish()
 	_battles._wait = INF
 	await get_tree().create_timer(1.0).timeout
-	_battles.start(PLACE, Battles.SIDES[0])
+	_battles.start(PLACE, Battles.SIDES[_kind])
 	await _time("again")
 
 

@@ -606,7 +606,7 @@ def mage():
     """Mago da Fumaça: pale, with a wide hat and a pipe that never goes out."""
     reset()
     kit = forge()
-    body = kit["load"]("mage_v1", 90, 2.2, 17000, 1024, 1.5)
+    body = kit["load"]("mage_v1", 90, 2.2, 17000, 1024, 1.12)
     body.name = body.data.name = "Mage"
     joints = kit["stand"](body, MAGE_JOINTS, None, fingers=(16, 14), arm_down=(0.24, 0.0, -1), fore_down=(0.12, 0.10, -1), toes=10)
     gear = kit["Part"]("Gear")
@@ -652,7 +652,15 @@ def cyclops():
     """Ciclope: a giant with one eye, that tears stones from the ground."""
     reset()
     kit = forge()
-    body = kit["load"]("cyclops_v1", 90, 2.25, 21000, 2048, 1.35)
+    body = kit["load"]("cyclops_v1", 90, 2.25, 21000, 2048, 1.1)
+    # it came polished as if it was wet
+    for image in {n.image for slot in body.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.endswith("rm")}:
+        p = kit["read"](image)
+        p[:, :, 1] = 0.42 + 0.58 * p[:, :, 1]
+        image.pixels.foreach_set(p.ravel())
+        image.update()
+        image.pack()
+        print("DRIED", image.name)
     body.name = body.data.name = "Cyclops"
     joints = kit["stand"](body, CYCLOPS_JOINTS, {"half": 0.24, "front": 0.16, "back": -0.20, "top": 1.16, "low": 0.42}, fingers=(24, 20), arm_down=(0.42, 0.0, -1), fore_down=(0.24, 0.16, -1), toes=14)
     legs_of(joints)

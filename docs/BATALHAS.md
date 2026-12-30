@@ -10,7 +10,16 @@
 - Bater em alguém faz ele virar contra você por 5 s; no máximo dois ao mesmo tempo. Quem vence fica parado e só ataca se você chegar perto.
 - Prêmio: só a parte da vida que o jogador tirou. Assistir não paga nada. Nunca item.
 - `scripts/ways.gd`: a busca de caminho olha só os pedaços próximos e faz no máximo duas buscas por tick.
-- Três lutas: 2 Minotauros contra 3 esqueletos e 2 zumbis; 1 Minotauro contra 3 esqueletos; 3 zumbis contra 3 esqueletos. O equilíbrio está em `SIDES` e `HARM`.
+- Seis lutas: 2 Minotauros contra 3 esqueletos e 2 zumbis; 1 Minotauro contra 3 esqueletos; 3 zumbis contra 3 esqueletos; Ciclope contra 3 magos; 2 magos contra Minotauro e 2 zumbis; Ciclope contra 2 Minotauros. O equilíbrio está em `SIDES` e `HARM`.
+
+## Mago da Fumaça (`scenes/enemies/mage/`)
+Bem branco, de chapéu, cachimbo sempre aceso. Bola de fumaça com brasa, anel que prende os pés, baforada que cega quem está contra ele, e some numa nuvem quando alguém chega perto.
+- **É amigo do herói** (pedido do dono, 30/12): `befriend()` tira o mago do grupo `enemies` e põe o corpo na camada `friend_hurtbox`. Golpe, habilidade e mira do herói nunca o encontram, e ele nunca fere o herói. Quem luta contra ele acerta normalmente.
+- Fim da luta (`mage_farewell.gd`): um agradece, cada um manda uma brasa de XP, e depois eles se juntam e somem na mesma fumaça. O XP é metade do que valem os inimigos daquela luta, e **só para quem ajudou** (acertou algum inimigo). Quem só assistiu não ganha nada, como nas outras lutas.
+- Com `side` 0 (arena de teste, letra `f`) ele ainda é inimigo, só para teste.
+
+## Ciclope (`scenes/enemies/cyclops/`)
+3,26 m, raio 0,7. Soco, tapa de costas, dois punhos no chão, pisão, e arranca uma pedra e joga onde marcou. Um golpe forte quebra a pedra na mão dele. Arena de teste: letra `c`.
 
 ## Medido (RTX 5070, 1080p, 30/12/2026)
 | | Sem batalha | Com 7 lutadores |
@@ -26,9 +35,7 @@
 Os testes é que estavam errados, não o mapa: um pedia caminho em pedaços já descarregados e atravessava a porta da ruína achando que era muro; o outro comparava triângulos com altura suave. O caminho dos inimigos já funcionava.
 
 ## O que os cinco estudos recomendam para o que falta
-**Magos:** partir do Lança-Brasa. `EmberShot` já aceita `rival` e `source`. Reserva de 12 projéteis e no máximo 2 luzes por batalha.
-
-**Ciclope:** esqueleto humano, base no Minotauro. Se o raio do corpo passar de 0,75 m, precisa de um segundo mapa de caminhos; até lá, só em clareira.
+**Gigantes:** se o raio do corpo passar de 0,75 m, precisa de um segundo mapa de caminhos.
 
 **Dragão** (combinar com o pedido dos dragões, para não fazer dois):
 - Voa por curvas, sem física nem navegação. Rondar a 7 m de altura, rasante com fogo a 2,5 m, pousar por 8 a 10 s.

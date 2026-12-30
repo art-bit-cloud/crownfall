@@ -598,3 +598,8 @@ SKILL_TOLL,Badalada
 SKILL_MANTLE,Manto de Bronze
 SKILL_VIGIL,Vigília
 SKILL_LAST_TOLL,Último Toque
+MAGE_NAME,Mago da Fumaça
+SAY_MAGE_THANKS_1,Boa briga. Fica com um pouco do que a fumaça sabe.
+SAY_MAGE_THANKS_2,Devemos uma a você. Aceite antes que esfrie.
+SAY_MAGE_THANKS_3,Obrigado. Sozinhos a gente teria virado cinza.
+SAY_MAGE_THANKS_4,Você luta bem para quem não fuma.

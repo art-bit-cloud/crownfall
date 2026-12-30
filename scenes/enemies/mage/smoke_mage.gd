@@ -2,7 +2,7 @@ class_name SmokeMage
 extends Enemy
 ## Mago da Fumaça: pale, with a wide hat and a pipe that never goes out. Everything he does is smoke. He throws coils with a coal inside,
 ## blows rings that close around the legs, breathes a cloud over whoever comes near, and when he is reached he is only smoke:
-## he comes back somewhere else.
+## he comes back somewhere else. In the battles he is a friend of the hero, and at the end he thanks and leaves (MageFarewell).
 
 const RING: StringName = &"attack_ring"
 const PUFF: StringName = &"attack_puff"
@@ -25,7 +25,9 @@ const BOWL: Vector3 = Vector3(0.05, 0.09, -0.36)
 
 var _vanish_wait: int = 90
 var _pipe: CPUParticles3D
-var _bowl: Node3D
+## Where he goes when the battle is over, instead of looking for somebody to fight.
+var _meeting: Vector3 = Vector3.INF
+var _is_friend: bool = false
 
 
 func _ready() -> void:
@@ -45,11 +47,63 @@ func _physics_process(delta: float) -> void:
 	_pipe.emitting = is_alive() and visual.visible
 
 
+func is_friend() -> bool:
+	return _is_friend
+
+
+## The hero's blows, skills and aim look for the group and the layer of the enemies: out of both, they pass through him.
+func befriend() -> void:
+	_is_friend = true
+	remove_from_group(&"enemies")
+	add_to_group(&"friends")
+	hurtbox.collision_layer = HitQuery.FRIEND_HURTBOX_MASK
+	hurtbox.guard = func(hit: Hit) -> bool: return hit.source == null or _parries(hit)
+
+
+## Never the hero: with no other to fight, he only stands.
+func _has_nobody() -> bool:
+	return super() or (_is_friend and not has_rival())
+
+
+func meet(where: Vector3) -> void:
+	_meeting = where
+
+
+func has_met() -> bool:
+	return state == State.CHASE and Vector2(global_position.x - _meeting.x, global_position.z - _meeting.z).length() < 0.6
+
+
+func pipe_point() -> Vector3:
+	return _from_head(BOWL)
+
+
+## He folds over himself, and there is only smoke.
+func leave_for_good() -> void:
+	_change_state(State.WAIT)
+	set_physics_process(false)
+	visual.play(_way_clip(&"vanish"), data.temper.roll_ticks, 0.1)
+	var end: Tween = create_tween()
+	end.tween_interval(GONE_FROM / 60.0)
+	end.tween_callback(func() -> void:
+		SmokeCloud.puff(effects, global_position + Vector3.UP * 1.1, 16, 1.7)
+		queue_free())
+
+
 func _from_head(offset: Vector3) -> Vector3:
 	return visual.bone_point(&"head") + visual.global_basis * offset
 
 
 func _approach(delta: float) -> void:
+	if _meeting.is_finite():
+		if has_met():
+			_brake(delta, 20.0)
+			_face(_toward_player(), 5.0 * delta)
+			_stand(0.25)
+		else:
+			_walk_to(_meeting, data.speed, delta)
+			_face((_meeting - global_position) * Vector3(1.0, 0.0, 1.0), 7.0 * delta)
+			_roam()
+		return
 	if _vanish_wait == 0 and not _has_nobody() and not has_lost_player() and global_position.distance_to(_foe().global_position) < TOO_NEAR:
 		_roll_away()
 		if state == State.ROLL:
@@ -126,10 +180,10 @@ func _change_state(new_state: State) -> void:
 func _warn() -> Node3D:
 	match _attack.animation:
 		PUFF:
-			return effects.ground_warning(self, _attack.radius, _attack.arc_deg, _attack.startup_ticks)
+			return null if _is_friend else effects.ground_warning(self, _attack.radius, _attack.arc_deg, _attack.startup_ticks)
 		RING:
 			_draws()
-			return effects.lane_warning(self, _attack.reach * 0.6, _attack.radius * 2.0, _attack.startup_ticks)
+			return null if _is_friend else effects.lane_warning(self, _attack.reach * 0.6, _attack.radius * 2.0, _attack.startup_ticks)
 	var ball: Node3D = Node3D.new()
 	var coal: Node3D = SmokeLook.ember(0.075)
 	coal.scale = Vector3.ONE * 0.1
@@ -157,6 +211,7 @@ func _throw(attack: AttackData) -> void:
 	shot.setup(player, effects, way, attack, roundi(attack.damage * damage_mult))
 	shot.source = self if side != 0 else null
 	shot.rival = rival if has_rival() else null
+	shot.spares_hero = _is_friend
 	shot.position = from
 	effects.add_child(shot)
 	if shot.is_ring:
