@@ -4,6 +4,9 @@ extends RefCounted
 
 const MAX_STOP: int = 5
 const LIGHT: int = 2
+## Metres that a common body goes back for each point of knockback of a combo blow, and how fast it loses that speed.
+const SHOVE: float = 0.22
+const SHOVE_BRAKE: float = 28.0
 
 var stop_ticks: int
 var shake: float
@@ -21,7 +24,7 @@ static func of(attack: AttackData, mass: float, critical: bool, killed: bool) ->
 	if wanted <= LIGHT:
 		impact.stop_ticks = GameFeel.ticks(feel.light_ms) if wanted > 0 else 0
 	else:
-		impact.stop_ticks = clampi(wanted, GameFeel.ticks(feel.heavy_ms_min), GameFeel.ticks(feel.heavy_ms_max))
+		impact.stop_ticks = clampi(wanted, GameFeel.ticks(feel.heavy_ms_min), GameFeel.ticks(feel.critical_ms_max if critical else feel.heavy_ms_max))
 	impact.shake = (0.015 * mini(wanted, 8) + (0.05 if attack.hit_stop > 2 else 0.0) + (0.04 if critical else 0.0)) * feel.shake
 	impact.push = push_of(attack.knockback, mass)
 	impact.lean = lean_of(attack.knockback, mass, critical)
@@ -30,6 +33,13 @@ static func of(attack: AttackData, mass: float, critical: bool, killed: bool) ->
 
 static func push_of(knockback: float, mass: float) -> float:
 	return knockback / sqrt(maxf(mass, 0.2))
+
+
+## Speed that a blow gives to whoever stays on his feet. The blows of the combo are measured by the way that the body goes.
+static func shove_of(hit: Hit, mass: float) -> float:
+	if not hit.shoves or hit.knockback <= 0.0:
+		return push_of(hit.knockback, mass)
+	return sqrt(2.0 * SHOVE_BRAKE * SHOVE * hit.knockback / maxf(mass, 0.2))
 
 
 static func lean_of(knockback: float, mass: float, critical: bool) -> float:

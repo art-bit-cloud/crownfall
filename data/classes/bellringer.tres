@@ -36,4 +36,5 @@ weapon_word = "STAFF"
 drop_path = "res://scenes/gear/bellstaff.tscn"
 trail_color = Color(1, 0.78, 0.38, 1)
 is_heavy = true
+has_driven_blows = true
 marks = PackedInt32Array(2, 3, 4)

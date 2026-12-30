@@ -9,6 +9,8 @@ const WIDTHS: Array[float] = [0.0, 1.8, 3.8]
 ## Lights are not outlined.
 const LIGHTS: Array[String] = ["glow", "soul", "life", "Spirit", "flame"]
 
+const Paint: GDScript = preload("res://scenes/components/character_paint.gd")
+
 static var _twins: Dictionary[Material, Material] = {}
 
 
@@ -36,7 +38,9 @@ static func _twin(source: Material) -> Material:
 	if paint == null or paint.next_pass != null or LIGHTS.has(paint.resource_name) or paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return null
 	if not _twins.has(source):
-		var twin: BaseMaterial3D = paint.duplicate() as BaseMaterial3D
+		var twin: Material = Paint.of(paint)
+		if twin == null:
+			twin = paint.duplicate() as Material
 		twin.next_pass = LINE
 		_twins[source] = twin
 	return _twins[source]

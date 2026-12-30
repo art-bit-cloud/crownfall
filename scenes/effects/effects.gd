@@ -4,6 +4,8 @@ extends Node3D
 
 signal shook(strength: float)
 
+## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
+const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
 
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
@@ -227,6 +229,12 @@ func bolt(from: Vector3, direction: Vector3, reach: float, color: Color) -> void
 	_vfx.bolt(from, direction, reach, color)
 
 
+## The ground opens under an enemy that rises.
+func unearth(where: Vector3, radius: float) -> void:
+	_vfx.grave(where, slope(where), radius, 1.5, GRAVE_LIGHT)
+	lamp(where + Vector3.UP * 0.4, GRAVE_LIGHT, 0.8, 3.0, 0.9)
+
+
 ## Runes under whoever arrives.
 func arrival(where: Vector3, radius: float, color: Color = Vfx.SPIRIT) -> void:
 	_vfx.circle(where, radius, color, 1.1)
@@ -251,7 +259,7 @@ func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
 	var circle: MeshInstance3D = Vfx.fan(radius, 360.0, material)
 	circle.position = where + Vector3.UP * 0.06
 	add_child(circle)
-	circle.quaternion = _slope(where)
+	circle.quaternion = slope(where)
 	_fill(circle, material, ticks)
 	return circle
 
@@ -277,10 +285,10 @@ func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node
 ## The marks follow the ramps.
 func _lay(mark: Node3D, enemy: Enemy) -> void:
 	var yaw: Quaternion = Quaternion(Vector3.UP, enemy.visual.global_rotation.y)
-	mark.quaternion = yaw.inverse() * _slope(enemy.global_position) * yaw
+	mark.quaternion = yaw.inverse() * slope(enemy.global_position) * yaw
 
 
-func _slope(where: Vector3) -> Quaternion:
+func slope(where: Vector3) -> Quaternion:
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.5, where + Vector3.DOWN, HitQuery.WORLD_MASK)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 	return Quaternion(Vector3.UP, hit["normal"]) if not hit.is_empty() else Quaternion.IDENTITY

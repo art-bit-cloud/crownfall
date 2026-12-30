@@ -1,0 +1,96 @@
+# Crownfall: guia para o Claude
+
+RPG de ação 3D para PC (Windows), em Godot 4.8 com GDScript. Terceira pessoa, fantasia sombria. O ciclo é: matar, coletar, equipar, ficar mais forte, repetir.
+
+Quem pede pode não saber programar nem usar Git. Fale português do Brasil, em frases curtas e sem termo técnico. Faça você a instalação, os comandos e o Git, e mostre o resultado em imagem ou vídeo do jogo rodando.
+
+## Passagem entre contas: faça sempre, sem ninguém pedir
+
+Este projeto é continuado por contas diferentes do Claude, que não enxergam a conversa nem a memória uma da outra. O recado passa por esta pasta e pelo GitHub. O limite de uso pode acabar no meio, então salve por etapa, não só no fim.
+
+**Ao começar:**
+1. Leia `PASSAGEM.md` e veja `git status`, `git branch -vv` e `git worktree list`.
+2. Se houver `origin`, rode `git fetch` e traga o que falta só por avanço direto (`git merge --ff-only`). Se houver mudança dos dois lados, não force: junte com cuidado.
+3. Se houver mudança sem commit que não é sua, outro Claude pode estar trabalhando. Não mexa nela: pergunte.
+4. Diga em poucas linhas onde o projeto parou.
+
+**Obrigatório, por ordem do dono:** todo pedido e toda decisão dele sobre o jogo entram em `PASSAGEM.md` na mesma hora, com commit, antes de começar o trabalho. Todo avanço também. Quem recebe só o link do projeto tem de conseguir continuar. Escreva o pedido com clareza, sem copiar conversa.
+
+**Obrigatório, por ordem do dono: analise antes de mexer.** Veja o que outro Claude já fez no assunto: `PASSAGEM.md`, os commits (`git log --all --oneline -- <pasta>`) e as branches. Não refaça o que está pronto, não misture dois trabalhos e não sobrescreva o do outro. Se já existe uma branch do assunto, continue nela; assunto novo, branch nova a partir do `main`, em pasta própria (`git worktree add`). Na dúvida sobre qual versão vale, pergunte.
+
+**A cada etapa pronta, e antes de um trabalho longo:**
+1. Faça commit na branch do trabalho, mesmo incompleto (comece a mensagem com `WIP`).
+2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
+3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
+
+Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
+
+## Primeira vez num computador novo
+
+1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
+2. Clone com Git, nunca pelo botão "Download ZIP": modelos, imagens e sons ficam no Git LFS. Rode `git lfs install` antes e `git lfs pull` depois. São cerca de 3 GB só no `main`, e o dobro disso em disco. Se um `.glb` ou `.png` abrir como texto começando com `version https://git-lfs`, falta o `git lfs pull`.
+3. Importe **duas vezes**: `godot --headless --path . --import`. Na primeira aparecem alguns erros (tema e fonte ainda não importados), e isso é normal; na segunda não pode aparecer nenhum. A primeira demora vários minutos. Se só o `.import` do `mausoleum_Color` mudar sozinho no Git, descarte essa mudança.
+4. Jogue: `godot --path .`
+
+## Onde está cada coisa
+
+- `docs/GDD.md`: a ficha completa, com números, mapa, classes e decisões. Leia só a seção da tarefa. Se outro texto divergir em um número, vale o GDD.
+- `docs/PROMPT.md`: visão e regras do projeto. `docs/CLASSES.md`: classes. `docs/BIBLIOTECA_TRIPO.md`: como trazer movimentos do Tripo. `docs/estudos/`: pesquisa de apoio.
+- `scenes/` (cena e script juntos), `scripts/` (regras sem cena), `data/` (ataques, itens, inimigos), `ui/`, `tests/`, `tools/` (filmar, medir, montar mapas), `art/` (scripts do Blender e modelos de origem).
+- `.claude/skills/`: comece por `rpg-combate-impacto-vfx`, `rpg-loot-progressao-interface` e `rpg-mapa-luz-desempenho`. As outras são guias gerais de Godot e de jogos.
+- `assets/LICENCAS.csv`: origem de cada arquivo. `docs/ANTES_DE_PUBLICAR.md`: o que conferir antes de abrir ou vender.
+
+## Testar e gerar o .exe
+
+- Um grupo de testes: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills` (`skills` escolhe os arquivos com essa palavra no nome).
+- Todos: o mesmo comando sem `-- skills`. Leva 10 minutos ou mais; rode em segundo plano. Sem `--fixed-fps 60`, os testes do pátio parecem travados.
+- Aponte `APPDATA` para uma pasta temporária antes de testar ou filmar, para não mexer no progresso de quem joga.
+- Só passou se terminar com `0 failed` e sem `SCRIPT ERROR`.
+- Gerar: `tools/build.ps1` testa e cria `build/Crownfall.exe`. Precisa dos modelos de exportação do Godot 4.8 (`tools/install_export_templates.ps1`).
+- Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2), `--group` (buffs em grupo), `--bench` (desempenho).
+
+## Controles
+
+WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. No controle, as habilidades ficam nos quatro botões da frente, e a tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
+
+## O que já está no `main`
+
+Tela inicial, O Céu Cativo (lobby; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+
+## O que está em andamento
+
+Cada item fica numa branch e **só entra no `main` depois que quem decide pelo jogo vir e aprovar**.
+
+| Branch | O que tem | O que falta |
+|---|---|---|
+| `campo-aberto` | Caminho até o castelo e cutscene da chegada, com o Capataz novo no portão | Ver o vídeo e aprovar |
+| `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
+| `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
+| `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
+| `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
+| `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
+
+Ordem sugerida, depois de cada aprovação: `campo-aberto`, `capataz-correntes` (a primeira já traz o Capataz novo, então confira o que sobra), `vharog`, `cutscene-abertura`. Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.
+
+Ao juntar: `project.godot` das branches pode trocar a pasta de save ou a cena inicial, e as antigas têm teclas antigas. Mantenha o do `main` nesses pontos.
+
+Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novos; medir em um PC mais fraco; seção 17 do GDD.
+
+## Gosto e decisões do dono
+
+- Visual primeiro: fantasia sombria no estilo Cabal, armadura negra com dourado, capa vermelha. Pegue a sensação, nunca nomes ou arte de outros jogos.
+- Nada de filtro de desenho ou de pintura por cima da tela: foi reprovado com força. O visual melhora no material de cada coisa (aço, ouro, couro, pano, pele, osso, pedra).
+- Personagem novo ganha material em `scenes/components/character_paint.gd`: uma linha com o começo do nome da imagem de cor. Sem a linha, fica com o material simples do modelo, como o Ceifador, de propósito.
+- Golpe com peso e transição suave: quadril primeiro, depois tronco e mãos, arma por último, volta lenta. Nada duro ou travado. Braços caídos perto do corpo, não abertos.
+- Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
+- Só câmera em terceira pessoa. Habilidades em Q, E, F e R, como no LoL.
+- Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; lobby; relevo do campo aberto.
+- Cenário: chega de pilares e colunas.
+- Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
+
+## Modelos e movimentos
+
+Os modelos vieram do Tripo AI (pago por créditos) e o Blender só limpa, ajusta ao esqueleto e monta. Antes de gastar créditos ou qualquer dinheiro, diga a lista exata e espere o sim. Sem Tripo, dá para continuar todo o código, os mapas e os ajustes. O `main` tem tudo o que é preciso para jogar.

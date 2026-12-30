@@ -6,11 +6,13 @@ Botão esquerdo (segure): atacar
 {interact}: interagir  |  {equip}: equipar o item achado
 {stance}: entrar ou sair da postura de combate
 {inventory}: inventário
-{lock} ou botão do meio: travar a mira"
-HINT_PAD,"Analógico: andar  |  X (segure): atacar
-L3: entrar ou sair da postura de combate
-View: inventário
-R3: travar a mira"
+{lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
+HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar
+{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {dodge}: esquivar  |  {potion}: poção
+{interact}: interagir no pátio  |  {equip}: equipar o item achado
+{stance}: entrar ou sair da postura de combate
+{inventory}: inventário
+{lock}: travar a mira  |  {zoom_out} {zoom_in}: afastar ou aproximar a câmera"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -71,12 +73,20 @@ LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d
 POWER,Poder %d
 POWER_GAIN,+%d Poder
-EQUIP_HINT,[%s] Equipar
+EQUIP,Equipar
 EQUIPPED,Equipado!
 RECYCLED,"Item fraco virou %d de ouro"
 INVENTORY,Inventário
-STATS,"Nível %d   |   Ataque %d   |   Vida %d"
-BAG,"Itens melhores: %d de %d"
+BAG,Mochila
+BAG_COUNT,%d / %d
+EQUIPPED,Equipados
+ITEM_NOW,Equipado
+ITEM_NEW,Novo
+STAT_LEVEL,Nível
+STAT_ATTACK,Ataque
+STAT_LIFE,Vida
+HERO_TURN,"Arraste para girar  |  Roda do mouse: aproximar"
+HERO_TURN_PAD,Analógico direito: girar e aproximar
 BAG_EMPTY,Nenhum item melhor agora. Continue batendo!
 EQUIP_BEST,Equipar melhores
 EMPTY,Vazio
@@ -401,8 +411,8 @@ LOOK_PLAIN_ITEM,Arma equipada
 LOOK_PLAIN_FISTS,Mãos livres
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
-WINGS_HIDE,Ocultar asas: %s
-GEAR_EFFECTS,Efeitos: %s
+WINGS_SHOW,Exibir asas
+GEAR_EFFECTS,Efeitos
 YES,sim
 NO,não
 CLASS_NECROMANCER_ABOUT,Um cajado e a energia verde dos mortos. Ataca de longe.
@@ -529,6 +539,7 @@ MASK_BONE,Meia máscara de osso
 MASK_IRON,Ferro rachado
 MASK_SCARF,Lenço escuro
 PLACE_SQUARE,Praça da Coroa
+PLACE_HEAVEN,O Céu Cativo
 PAUSE_CALM,%s  ·  Nível %d
 SQUARE_PORTAL,Partir para a caçada
 SQUARE_MIRROR,Mudar aparência

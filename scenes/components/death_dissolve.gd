@@ -41,6 +41,10 @@ func at(share: float) -> void:
 static func _paint(source: Material) -> ShaderMaterial:
 	if _paints.has(source):
 		return _paints[source]
+	var end: ShaderMaterial = Ink.Paint.ending(source)
+	if end != null:
+		_paints[source] = end
+		return end
 	var old: BaseMaterial3D = source as BaseMaterial3D
 	if old == null:
 		return null

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/models/map/throne_Color_01a2aeca-06c8-79cb-a534-57b212e314b8.jpg" id="2_tbel5"]
 [ext_resource type="Texture2D" path="res://assets/models/map/throne_NormalGL_01a2aeca-06c8-79cb-a534-57b212e314b8.jpg" id="3_yaw6h"]
 [ext_resource type="Texture2D" path="res://assets/models/map/throne_ORM_01a2aeca-06c8-79cb-a534-57b212e314b8.jpg" id="4_oic15"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="9_rock"]
 
 [resource]
 render_priority = 0
@@ -18,3 +19,5 @@ shader_parameter/metal = 1.0
 shader_parameter/moss_color = null
 shader_parameter/glow = 0.0
 shader_parameter/opens = false
+shader_parameter/masonry = 1.0
+shader_parameter/rock_map = ExtResource("9_rock")

@@ -1,0 +1,28 @@
+CROWNFALL - COMECE AQUI
+
+Você não precisa saber programar.
+
+1. Se for usar outro computador, copie esta pasta inteira para ele.
+   Use um HD ou pen drive com 20 GB livres, em formato NTFS ou exFAT.
+2. Abra o aplicativo do Claude e entre na parte "Code".
+3. Escolha esta pasta.
+4. Cole o texto abaixo e envie.
+
+------------------------------------------------------------
+Esta pasta é o jogo Crownfall, que estou continuando.
+Leia CLAUDE.md e PASSAGEM.md antes de tudo. O projeto já está
+baixado, então pule a parte de clonar. Instale o que faltar.
+
+Eu não sei programar: faça a parte técnica e me explique em
+português simples. Primeiro, abra o jogo para eu jogar.
+Depois, me diga o que está pronto, o que espera uma opinião
+e o que você recomenda fazer agora.
+
+Siga a parte "Passagem entre contas" do CLAUDE.md: salve o
+progresso a cada etapa, atualize o PASSAGEM.md e envie ao
+GitHub do projeto. Não gaste dinheiro e não apague nada sem
+me perguntar.
+------------------------------------------------------------
+
+Depois é só pedir com as suas palavras.
+Exemplo: "deixa esse chefe mais difícil".

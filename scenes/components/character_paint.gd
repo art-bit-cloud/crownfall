@@ -1,0 +1,81 @@
+extends RefCounted
+## What each character is made of. The images of the models say only the color: these looks tell the shaders which grey is steel,
+## which cloth keeps its own color and where there is skin. Who is not here keeps the plain material, as the Ceifador.
+
+const ARMOUR: Shader = preload("res://scenes/components/armour.gdshader")
+const ARMOUR_END: Shader = preload("res://scenes/components/armour_end.gdshader")
+const CARRION: Shader = preload("res://scenes/components/carrion.gdshader")
+const CARRION_END: Shader = preload("res://scenes/components/carrion_end.gdshader")
+const SCRATCHES: Texture2D = preload("res://assets/models/hero_metal_normal.png")
+const THREADS: Texture2D = preload("res://assets/models/hero_cloth_normal.png")
+
+## By the start of the name of the color image.
+const WORN: Dictionary[String, Dictionary] = {
+	"hero_Color": {},
+	"set_eagle": {},
+	"ruin_": {},
+	"fighter_": {&"own_cloth": 1.0, &"skin": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.7, &"asks_metal": 1.0, &"shade": Vector3(0.52, 0.42, 0.34)},
+	"ninja_": {&"own_cloth": 1.0, &"skin": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 1.0, &"asks_metal": 0.75, &"blackened": 0.8, &"shade": Vector3(0.62, 0.60, 0.64)},
+	"necromancer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.8, &"asks_metal": 1.0, &"shade": Vector3(0.40, 0.35, 0.38)},
+	"algoz_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 0.85, &"blackened": 0.95, &"shade": Vector3(0.36, 0.34, 0.39)},
+	"bellringer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.66, 0.60, 0.50)},
+	"king_Color": {&"own_cloth": 1.0, &"gilded": 0.4, &"shade": Vector3(0.75, 0.72, 0.70)},
+	"overseer_Color": {&"own_cloth": 1.0, &"gilded": 0.3, &"shade": Vector3(0.80, 0.76, 0.70)},
+	"guardian_": {&"own_cloth": 1.0, &"gilded": 0.35, &"shade": Vector3(0.72, 0.70, 0.68)},
+	"bishop_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.80, 0.72, 0.60)},
+	"duelist_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.8, &"shade": Vector3(0.78, 0.82, 1.25)},
+}
+const DEAD: Dictionary[String, Dictionary] = {
+	"skeleton_Color": {},
+	"zombie_Color": {&"iron_share": 0.0, &"bone": Color(0.60, 0.62, 0.50)},
+	"minotaur_Color": {},
+	"chainer_": {&"bone": Color(0.62, 0.54, 0.47)},
+	"devourer_": {&"iron_share": 0.0, &"bone": Color(0.55, 0.53, 0.50)},
+	"ember_Color": {&"iron_share": 0.4, &"embers": 1.0},
+}
+
+
+## Null for who keeps the plain material.
+static func of(paint: BaseMaterial3D) -> ShaderMaterial:
+	if paint.albedo_texture == null or paint.normal_texture == null or paint.roughness_texture == null:
+		return null
+	var file: String = paint.albedo_texture.resource_path.get_file()
+	var made: ShaderMaterial = _look(file, WORN, ARMOUR)
+	if made == null:
+		made = _look(file, DEAD, CARRION)
+	if made == null:
+		return null
+	made.set_shader_parameter(&"albedo_map", paint.albedo_texture)
+	made.set_shader_parameter(&"normal_map", paint.normal_texture)
+	made.set_shader_parameter(&"orm_map", paint.roughness_texture)
+	made.set_shader_parameter(&"scratch_map", SCRATCHES)
+	made.set_shader_parameter(&"thread_map", THREADS)
+	if paint.emission_enabled and paint.emission_texture != null:
+		made.set_shader_parameter(&"glow_map", paint.emission_texture)
+		made.set_shader_parameter(&"glow", paint.emission_energy_multiplier)
+	return made
+
+
+static func _look(file: String, looks: Dictionary[String, Dictionary], shader: Shader) -> ShaderMaterial:
+	for start: String in looks:
+		if file.begins_with(start):
+			var made: ShaderMaterial = ShaderMaterial.new()
+			made.shader = shader
+			for value: StringName in looks[start]:
+				made.set_shader_parameter(value, looks[start][value])
+			return made
+	return null
+
+
+static func is_ours(paint: Material) -> bool:
+	return paint is ShaderMaterial and (paint as ShaderMaterial).shader in [ARMOUR, CARRION]
+
+
+## The same paint going away. Null for who is not painted here.
+static func ending(paint: Material) -> ShaderMaterial:
+	if not is_ours(paint):
+		return null
+	var end: ShaderMaterial = paint.duplicate() as ShaderMaterial
+	end.shader = ARMOUR_END if end.shader == ARMOUR else CARRION_END
+	end.next_pass = null
+	return end

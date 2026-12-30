@@ -91,6 +91,7 @@ func test_the_whole_way_and_back() -> void:
 	main.body_screen._action.call(main.body_screen._look.copy())
 	await wait_ticks(3)
 	check(main.is_playing and main.screens.top() == null and main.player.has_controls, "the hero is free again")
+	Session.finish_saving()
 	check(Session.body_look.hair == &"short" and BodyLook.from_data(Session.store.read()["body"]).hair == &"short", "the new look is in the save")
 	await _press(&"interact")
 	await _press(&"pause")

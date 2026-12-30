@@ -1,7 +1,7 @@
 extends Node
 ## A whole fight against one of the bosses of the sketches, seen from the side, with a hero that plays by himself. The order of
 ## the blows is fixed, so that all of them are seen.
-## Usage: godot --path . --fixed-fps 60 --resolution 1280x720 --write-movie out.avi -s res://tools/play.gd -- boss_duel <boss> [classes to skip] [stills=folder]
+## Usage: godot --path . --fixed-fps 60 --resolution 1280x720 --write-movie out.avi -s res://tools/play.gd -- boss_duel <boss> [classes to skip] [stills=folder] [low]
 
 const FIRST: Dictionary[StringName, Array] = {&"bishop": ["slam", "toll", "grab", "sweep", "pray"], &"duelist": ["slash", "cast", "lunge", "guard"]}
 const SECOND: Dictionary[StringName, Array] = {&"bishop": ["hands", "wave", "low_grab", "crown"], &"duelist": []}
@@ -19,6 +19,8 @@ var _eye: Camera3D = Camera3D.new()
 var _middle: Vector3 = Vector3(0.0, 1.2, 2.0)
 var _angle: float = 1.0
 var _away: float = 9.0
+## The camera near the floor, that shows the horizon.
+var _low: bool = OS.get_cmdline_user_args().has("low")
 
 
 func _ready() -> void:
@@ -128,8 +130,8 @@ func _process(delta: float) -> void:
 		_angle = lerp_angle(_angle, best, ease * 0.4)
 	var place: Vector3 = _middle + Vector3(sin(_angle), 0.0, cos(_angle)) * _away
 	var flat: Vector2 = Vector2(place.x, place.z).limit_length(11.0)
-	_eye.global_position = Vector3(flat.x, _middle.y + 0.36 * _away, flat.y)
-	_eye.look_at(_middle)
+	_eye.global_position = Vector3(flat.x, _middle.y + (0.12 if _low else 0.36) * _away, flat.y)
+	_eye.look_at(_middle + (Vector3.UP * 0.12 * _away if _low else Vector3.ZERO))
 
 
 func _play() -> void:

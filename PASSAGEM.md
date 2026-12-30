@@ -1,0 +1,47 @@
+# Passagem: estado atual
+
+Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
+
+Atualizado em 30/12/2026, 05h05.
+
+## Agora
+
+- **Base:** `main` desta pasta e deste repositório. A pasta antiga `rpg-acao` parou em 8cb71b5: não use para trabalho novo.
+- **Próximo passo:** no `mundo-aberto`, fazer os inimigos acharem caminho e acertar as emendas do terreno (2 testes falhavam); depois conferir os pinheiros que tampam a câmera e o desempenho.
+- **Sendo feito agora:** animais para caçar, na branch `animais`, que saiu de `mundo-aberto`.
+
+## Pedidos do dono
+
+Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
+
+| Data | Pedido | Situação |
+|---|---|---|
+| 30/12 | Antes de mexer, analisar o que outro Claude já fez; não refazer nem misturar | Regra fixa, no `CLAUDE.md` |
+| 30/12 | Rever os trabalhos abertos e finalizar o que ficou pela metade | Em andamento |
+| 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
+| 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais. O dono autorizou em 30/12 gastar cerca de 200 a 300 créditos nesses três e usar o pacote grátis da Quaternius (CC0) para correr, atacar e morrer (plano em `docs/ANIMAIS.md` da branch) |
+| 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
+| 30/12 | Projeto público e de código aberto, para jogar com os amigos | Feito: https://github.com/art-bit-cloud/crownfall |
+| 30/12 | Várias contas do Claude continuarem o mesmo projeto | Feito: rotina de passagem |
+| 30/12 | Trazer o Vharog e o modo de dois jogadores para esta pasta | Feito, nas branches `vharog` e `teste-dupla`, sem juntar ao `main` |
+| 30/12 | Gastar pouco limite: buscar direto, sem abrir tudo e sem vários agentes | Vale sempre |
+
+Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e no `docs/GDD.md`.
+
+## Esperando a opinião do dono
+
+`campo-aberto` (cutscene da chegada), `capataz-correntes`, `lobby-visao-de-cima`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
+
+## Histórico
+
+As dez etapas mais recentes, a mais nova em cima.
+
+- **30/12, 05h:** rotina de passagem, licença MIT do código, branches `vharog` e `teste-dupla` atualizadas.
+- **30/12, madrugada:** lobby Céu Cativo, luz e cor novas, materiais dos personagens, inventário novo, golpes que empurram, mapas do Bispo e da Duelista no `main`; protótipos `mundo-aberto` e `lobby-visao-de-cima`.
+- **29/12:** Lutador, poção, buffs, Sineira e inimigos novos no `main`.
+
+## Endereço no GitHub
+
+https://github.com/art-bit-cloud/crownfall
+
+Tudo está lá: `main`, todas as branches e as tags de volta.

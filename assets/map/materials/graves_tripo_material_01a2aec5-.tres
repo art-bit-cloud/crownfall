@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/models/map/graves_Color_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="2_cnqxq"]
 [ext_resource type="Texture2D" path="res://assets/models/map/graves_NormalGL_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="3_65ewx"]
 [ext_resource type="Texture2D" path="res://assets/models/map/graves_ORM_01a2aec5-fccb-7a0e-aa77-f1d9c9522a18.jpg" id="4_8ipj6"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="9_rock"]
 
 [resource]
 render_priority = 0
@@ -18,3 +19,5 @@ shader_parameter/metal = 0.0
 shader_parameter/moss_color = null
 shader_parameter/glow = 0.0
 shader_parameter/opens = true
+shader_parameter/masonry = 1.0
+shader_parameter/rock_map = ExtResource("9_rock")

@@ -104,6 +104,8 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
 
+**Recuo dos golpes comuns (aprovado pelo dono em 30/12/2026):** cada ponto de `knockback` de um golpe do combo leva um corpo comum 0,22 m para trás (Golpe 1 do Guerreiro 0,2 m para 0,7 m; final do combo 1,5 m para 2 m). Quem é pesado recua menos. Quem já está atacando recua metade e não para, e o aviso no chão vai junto; salto e investida não mudam de lugar. Habilidades continuam com o empurrão próprio.
+
 ### Efeitos das classes (pedido do usuário em 26/12/2026)
 
 70 folhas animadas, 14 por classe, em `assets/fx/`. São lidas quando a classe é escolhida, nunca no meio da luta. Até 8, 16, 32 ou 48 ao mesmo tempo, conforme a qualidade (Baixa, Média, Alta, Ultra). As folhas laranja do Guerreiro foram puxadas para aço, porque laranja no chão é aviso de perigo. As que não têm golpe próprio esperam as próximas habilidades e podem ser vistas na sala de testes.
@@ -114,20 +116,22 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 |---|---|---|
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
-| Atacar (segurar repete) | Botão esquerdo | X |
-| Redemoinho (habilidade 1) | Q ou botão direito | RT |
-| Habilidade 2 | E | RB |
-| Habilidade 3 | F | LT |
-| Habilidade 4 (a mais forte) | R | Y |
-| Esquivar | Espaço | B |
-| Poção | 1 | LB |
+| Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
+| Redemoinho (habilidade 1) | Q ou botão direito | X (□) |
+| Habilidade 2 | E | Y (△) |
+| Habilidade 3 | F | B (○) |
+| Habilidade 4 (a mais forte) | R | A (✕) |
+| Esquivar | Espaço | LB (L1) |
+| Poção | 1 | LT (L2) |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir | G | A |
+| Interagir (só no pátio) | G | A (✕) |
 | Equipar o item do cartão | V | Direcional para cima |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
+
+**Controle (pedido e aprovado pelo dono em 30/12/2026):** as habilidades ficam nos quatro botões da frente. A tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
@@ -156,7 +160,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
-- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início. Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -192,6 +196,12 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 - Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
 - Aproxima na hora quando há parede e volta a 4 m/s. Campo de visão de 60°.
+- **Combate mais solto, aprovado pelo dono em 30/12/2026:** zoom do jogador de 4,5 a 9 m, em passos de 0,5, padrão de 6,5 m, salvo nas opções. Roda do mouse, ou direcional para os lados no controle; com a mira travada, a roda continua trocando de alvo. O tremor virou uma onda com 60% da força, em vez de um lugar sorteado por quadro. Pausa pesada de no máximo 67 ms (antes 85); no crítico, segue em 85.
+- **Comandos (mesma aprovação):** habilidade apertada durante um golpe do combo espera o golpe terminar; durante outra habilidade, espera 24 ticks. Um clique de ataque não toma o lugar dela. A esquiva encerra a pausa do impacto.
+- **Emenda (mesma aprovação):** a esquiva não apaga mais uma habilidade. Pedida no preparo, espera a habilidade sair e então corta o resto. Outra habilidade corta a recuperação 2 ticks depois de a anterior, ou o golpe do combo, terminar o que veio fazer (`_done_at`). Preparo, dano e recarga não mudaram. Nos golpes do combo a esquiva continua cortando na hora. Quem cai ou é agarrado perde o comando guardado.
+- **Peso (mesma aprovação):** o Algoz passou a ter peso no corpo, e a Ninja troca de golpe com passagem de pose. Sem alvo perto, 75% da corrida entra no golpe e se apaga em 12 ticks. O corpo inclina de leve ao arrancar e parar também durante o golpe.
+- **Avanço e giro do golpe (mesma aprovação):** nos golpes comuns de Guerreiro, Lutador, Algoz e Sineira, com alvo, o avanço ganha velocidade e freia no contato, partindo da velocidade de quem chega. A distância e o tick do golpe não mudam. No preparo, o golpe gira atrás do alvo a 4 rad/s, até 20° para cada lado, e trava 3 ticks antes do contato.
+- **Engasgos (mesma aprovação):** o save é escrito em segundo plano (`Session.finish_saving` espera terminar ao sair e antes de ler); o bando nasce um inimigo por tick; na primeira caçada, `Rehearsal` mostra inimigos e efeitos uma vez atrás da cortina.
 - **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
 
 ## 5. Progressão
@@ -274,10 +284,12 @@ O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0
 
 | Raridade | Multiplicador | Peso | Sinal no chão |
 |---|---:|---:|---|
-| Comum | 1,00 | 76 | Branco, círculo, som curto |
+| Comum | 1,00 | 76 | Branco, círculo, sem feixe, som curto |
 | Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
 | Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
 | Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+
+O item cai, sobe a 0,95 m e gira acima dos corpos. O símbolo fica gravado em luz no chão, com o feixe atrás do item, e se apaga no lugar quando o item voa até o jogador. Fotos: `tools/loot_shots.gd`.
 
 ### Variações da arma
 
@@ -328,6 +340,7 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 
 ### Ouro: um único uso
@@ -416,7 +429,7 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 - Quem cai volta para a entrada do lugar e enfrenta o mesmo bando.
 - O baú da gruta dá ouro uma vez por volta (30 x Perigo). A barricada fica para depois.
 - Inimigo que fica atrás da névoa ou longe demais volta para a luta; o herói também, se sair do mapa.
-- Cada lugar tem sua luz, névoa, som de fundo e som de passo.
+- Cada lugar tem sua luz, névoa, som de fundo e som de passo. A lua manda na pedra e o fogo só perto da chama: `MOODS` e `fire`, em `kingdom.gd`, dizem quanto de cada um o lugar tem.
 - A câmera só é empurrada por muros, portões, pilares e pelo relevo. As peças soltas se abrem em pontinhos quando ficam na frente dela.
 - Ordem para refazer: `art/map/make_ground.py`, `nature.py`, `pieces.py`, `place.py` (Blender) e `tools/build_map.gd`.
 - `tests/test_kingdom.gd` percorre três voltas sozinho e confere caminhos, portões e quedas.
@@ -554,6 +567,27 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
+### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+
+Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+
+- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
+- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
+- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
+- **Frase:** "A coroa caiu. O céu veio junto."
+- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
+- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+
+**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+
+1. Atravessa o campo aberto até o castelo.
+2. O Capataz aparece no portão.
+3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
+4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
+5. Daí em diante a sala é o refúgio dele.
+
+Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
+
 ## 11. Interface e acessibilidade
 
 - **HUD fixo:** vida, poção e habilidades embaixo à esquerda; XP embaixo ao centro; ouro e objetivo em cima à direita; cartão de item à direita; vida do chefe em cima; números de dano no mundo.
@@ -651,7 +685,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Som** (pedidos do usuário em 25/12/2026: trilha épica medieval, efeitos pesados, dano no estilo MMORPG e bola de fogo). `tools/import_sounds.js` copia o pacote e escreve `scripts/sound_bank.gd`; `scripts/sounds.gd` toca os efeitos, os dos inimigos vindos do lugar deles; `scripts/music.gd` troca as músicas: calma, bandos (continua por 9 s depois do bando), chefe, vitória e derrota. Canais: Music > MusicDuck, SFX > LootHero e Ambience, UI, com limitador no fim. O lendário baixa a música em 12 dB. Depois do chefe há 9 s antes do próximo bando.
 - **Crownfall (25/12/2026):** o dono do jogo deu o nome e enviou seis modelos feitos por ele com ChatGPT e Tripo (três inimigos e três personagens jogáveis), guardados em `art/tripo/`. `art/monsters.py` dá esqueleto, saia com ossos próprios e movimentos aos três inimigos; a corrente é desenhada pelo jogo (`scenes/enemies/chain.gd`). A pasta das partidas salvas continua `rpg-acao`, para nenhuma se perder.
 - **Textos (25/12/2026):** nomes e descrições dos 60 itens e as 32 falas são do usuário (`art/text/textos_rpg.csv`) e ficam em `ui/text.csv`. Cada item sorteia um dos 5 nomes do seu tipo e raridade; atributos e chances não mudam. O tipo de lâmina (Leve, Pesada) aparece ao lado da raridade. As falas aparecem só na tela, sem voz: o Capataz fala ao surgir e ao morrer; o Rei fala também com metade da vida, ao vencer e, com 7 s de silêncio entre elas, em provocações e golpes fortes. A mesma fala nunca sai duas vezes seguidas.
-- **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, e círculo de runas quando um inimigo surge (verde-água) ou o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
+- **Efeitos dos golpes** com imagens que o usuário gerou no ChatGPT (25/12/2026), preparadas por `art/vfx.py` e animadas em `scenes/effects/vfx.gd`: rastro no tamanho exato do acerto, estrela e faíscas no impacto, anel no Giro, labareda e fumaça na brasa, rachadura e poeira nas pancadas do Capataz e do Rei, chão que se rasga com luz fria quando um inimigo surge (`grave.gdshader`, 30/12/2026) e círculo de runas quando o herói sobe de nível (ouro). Branco e ciano são do herói; vermelho-alaranjado continua só para perigo.
 - **Fogo de tocha e vela é ouro pálido**, porque vermelho-alaranjado é só perigo.
 
 Luz em tempo real simples: um sol com sombra, ambiente, glow leve, tochas sem sombra. Névoa volumétrica leve no mapa (custa pouco na placa medida; desligar nas opções em PCs fracos). Sem SDFGI e sem root motion. Cenário apagado; cor forte só no que importa. Vermelho-alaranjado é só perigo.
@@ -801,6 +835,19 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 - **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
 - **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
 
+## O Céu Cativo: o lobby do jogo (30/12/2026, aprovado pelo dono)
+
+O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
+
+- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
+- **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
+- **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
+- **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
+- **Refazer:** `tools/build_heaven.gd` (mapa) e `tools/make_heaven_sounds.js` (sons). O que se mexe fica em `lobby_heaven.gd`.
+- **Sons:** ambiente, portal, aros, estrela, travessia e passos no vidro (`HeavenSounds`).
+- **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
+- **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
+
 ## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
 
 O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.
@@ -817,7 +864,7 @@ O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos queb
 
 Como ficou: nasce-se num patamar três metros acima do pátio, e o tapete desce a escada, passa queimado junto da cratera e sobe até o portal, no terraço ao pé do castelo. À esquerda ficam a forja, o espelho e uma arcada desabada; à direita, o mercador, o quadro e um memorial ao rei que caiu. Cada loja tem luz própria. As arcadas têm um degrau com rampa: o herói não sobe 40 cm sozinho. Fora dos muros só há silhuetas, sem luz nem névoa, para que o fundo nunca fique mais claro que a noite.
 
-Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. É o lobby do jogo desde 28/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
+Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. Foi o lobby do jogo de 28 a 30/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
 
 O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos montados pedra por pedra por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
 
@@ -865,6 +912,7 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 - **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
 - **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
 - **Onde estão:** `tools/place_props.gd` espalha as peças e grava `scenes/areas/props_court.tscn` (lobby, 28) e `props_kingdom.tscn` (caçada, 49). Na caçada cada peça procura sozinha a borda mais próxima, fora do chão onde os inimigos andam, então a navegação não muda.
+- **Personagens (aprovado pelo dono em 30/12/2026):** `scenes/components/character_paint.gd` diz do que cada um é feito. `armour.gdshaderinc` cuida de aço, ouro, pano, couro e pele (classes, Rei, Capataz de armadura, Guardião, Bispo e Duelista); `carrion.gdshaderinc`, de osso, carne e ferro velho (esqueleto, zumbi, Minotauro, Capataz das Correntes, Devorador e o esqueleto coroado). O shader descobre a matéria pela cor da imagem. O Ceifador e as armas ficam com o material simples, menos a Ruína dos Reis. Muros e chão ganham relevo em `prop.gdshader` e `ground.gdshader`.
 - **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
 - **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
 - **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.
