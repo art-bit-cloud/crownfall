@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pictures of the bars over the enemies in the real map, whole, hurt and in the middle of a blow.
 ## Usage: godot --path . --windowed --resolution 1600x900 -s res://tools/enemy_bars.gd
+## With --write-movie out.avi --fixed-fps 60 and "-- film" at the end, the life goes down blow by blow instead.
 
 const KINDS: PackedStringArray = ["thief", "zombie", "minotaur", "guardian"]
 
@@ -35,6 +36,10 @@ func _run() -> void:
 	_camera.global_position = Vector3(0.0, 2.9, 27.6)
 	_camera.look_at(Vector3(0.0, 1.5, 20.5))
 	await _wait(70)
+	if "film" in OS.get_cmdline_user_args():
+		await _film(player, enemies)
+		quit()
+		return
 	await _shoot("inteiros")
 	for i: int in enemies.size():
 		var health: Node = enemies[i].get("health")
@@ -48,7 +53,43 @@ func _run() -> void:
 	await _shoot("atacando")
 	for enemy: Node3D in enemies:
 		print(enemy.name, " mark: ", enemy.get("_warning"), " seen: ", enemy.get("_warning") != null and enemy.get("_warning").visible)
+	# The fire grows as the life goes down.
+	_main.get("hud").hide()
+	player.hide()
+	for part: float in [0.9, 0.5, 0.15]:
+		for enemy: Node3D in enemies:
+			var health: Node = enemy.get("health")
+			health.set("health", int(health.get("max_health") * part) + 1)
+			health.call("damage", 1)
+		await _wait(50)
+		_camera.global_position = enemies[3].global_position + Vector3(-0.4, 2.6, 3.4)
+		_camera.look_at(enemies[3].global_position + Vector3(-0.4, 2.7, 0.0))
+		await _wait(2)
+		await _shoot("vida_%d" % roundi(part * 100.0))
 	quit()
+
+
+## The elite and the skeleton stand still and lose a little at a time.
+func _film(player: Node3D, enemies: Array[Node3D]) -> void:
+	_main.get("hud").hide()
+	player.hide()
+	for enemy: Node3D in [enemies[1], enemies[2]]:
+		enemy.queue_free()
+	enemies = [enemies[0], enemies[3]]
+	enemies[0].global_position = Vector3(-1.0, 0.05, 20.5)
+	enemies[1].global_position = Vector3(1.2, 0.05, 20.5)
+	for enemy: Node3D in enemies:
+		enemy.set_physics_process(false)
+		enemy.get("visual").call("play", &"idle_0" if enemy.get("visual").call("has_clip", &"idle_0") else &"walk")
+	_camera.global_position = Vector3(0.1, 2.2, 25.2)
+	_camera.look_at(Vector3(0.1, 1.9, 20.5))
+	await _wait(30)
+	for blow: int in 9:
+		for enemy: Node3D in enemies:
+			var health: Node = enemy.get("health")
+			health.call("damage", int(health.get("max_health") * 0.105))
+		await _wait(50)
+	await _wait(60)
 
 
 func _wait(ticks: int) -> void:
