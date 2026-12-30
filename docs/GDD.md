@@ -568,16 +568,17 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
-### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+### A história: os sete Reis (decidida pelo dono em 30/12/2026)
 
-Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre eles, e cada um ainda governa o seu território, mas o reino está entrando em colapso. O jogador começa como um simples aventureiro e, ao longo da jornada, toma o poder dos sete.
 
-- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
-- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
-- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
-- **Frase:** "A coroa caiu. O céu veio junto."
-- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
-- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+- **O nome do jogo:** a Coroa ainda não caiu. Quem a derruba é o jogador.
+- **Céu Cativo:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
+- **A Coroa do centro:** sete partes, uma por Rei. Cada parte acende quando o Rei dela é derrotado.
+- **Corvos (em discussão):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
+- **Reação dos Reis (em discussão):** os outros seis passam a ver o jogador como ameaça e podem reforçar defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
+- **Sem definição:** nomes, histórias, territórios e ordem dos Reis; funções do mercador, da forja e do quadro.
+- **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
 
 **A primeira chegada (decidida pelo dono em 30/12/2026; feita na branch `caca-aos-reis`, à espera de aprovação):**
 
