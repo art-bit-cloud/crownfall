@@ -189,6 +189,7 @@ func _gallery() -> void:
 	_piece("gate_door", Vector3(HALF + 15.5, 0.0, G_SOUTH + 0.2), 180.0, Vector3(0.9, 0.85, 1.0))
 	_piece("gate_door", Vector3(HALF + 17.7, 0.0, G_SOUTH + 0.2), 180.0, Vector3(0.9, 0.85, 1.0))
 	_block(Vector3(HALF + 16.6, 3.0, G_SOUTH + 0.2), Vector3(3.6, 6.0, 0.8))
+	_at_box("flag", Vector3(HALF + 16.6, 2.6, G_SOUTH + 0.75), Vector3(4.4, 5.4, 0.3), 0.12)
 	# open to the nave: a parapet, and nobody falls over it
 	_masonry(Vector2(HALF + 0.6, G_NORTH), Vector2(EAST, G_NORTH), -2.2, 1.05, 0.7, NAN, 0.05, false)
 	_at_box("trim", Vector3((HALF + EAST) * 0.5, 1.12, G_NORTH), Vector3(EAST - HALF - 0.6, 0.2, 0.95), 0.85)
