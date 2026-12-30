@@ -573,11 +573,12 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre eles, e cada um ainda governa o seu território, mas o reino está entrando em colapso. O jogador começa como um simples aventureiro e, ao longo da jornada, toma o poder dos sete.
 
 - **O nome do jogo:** a Coroa ainda não caiu. Quem a derruba é o jogador.
+- **O final, nas palavras do dono:** "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos."
 - **Céu Cativo:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
 - **A Coroa do centro:** sete partes, uma por Rei. Cada parte acende quando o Rei dela é derrotado.
 - **Corvos (em discussão):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
 - **Reação dos Reis (em discussão):** os outros seis passam a ver o jogador como ameaça e podem reforçar defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
-- **Sem definição:** nomes, histórias, territórios e ordem dos Reis; funções do mercador, da forja e do quadro.
+- **Sem definição:** o que é a maldição e se o jogador escolhe algo no final; nomes, histórias, territórios e ordem dos Reis; funções do mercador, da forja e do quadro.
 - **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
 
 **A primeira chegada (decidida pelo dono em 30/12/2026; feita na branch `caca-aos-reis`, à espera de aprovação):**
@@ -841,7 +842,7 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 
 O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
 
-- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
+- **História:** a sala escondida embaixo do castelo. Ver "A história: os sete Reis" na seção 10.
 - **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
 - **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
 - **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
