@@ -150,7 +150,10 @@ func _tell() -> void:
 	floors.resize(8)
 	for path: String in SURFACES:
 		if ResourceLoader.has_cached(path):
-			var material: ShaderMaterial = load(path)
+			var material: ShaderMaterial = load(path) as ShaderMaterial
+			# In the pack of the server the materials are left out.
+			if material == null:
+				continue
 			material.set_shader_parameter(&"scars", places)
 			material.set_shader_parameter(&"scar_floors", floors)
 			material.set_shader_parameter(&"scar_count", open.size())
