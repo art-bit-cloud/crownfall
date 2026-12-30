@@ -6,16 +6,16 @@ extends Node3D
 const WOLF: PackedScene = preload("res://scenes/enemies/wolf.tscn")
 const STAG: PackedScene = preload("res://scenes/enemies/stag.tscn")
 const BOAR: PackedScene = preload("res://scenes/enemies/boar.tscn")
-## Its place and who is in it.
+## Its place and who is in it. The places are glades: no trunk within some 12 m, or the pines hide the animals.
 const PLACES: Array[Array] = [
-	[Vector2(38.0, 578.0), [STAG, STAG, STAG]],
-	[Vector2(-62.0, 600.0), [BOAR, BOAR]],
-	[Vector2(78.0, 676.0), [WOLF, WOLF, WOLF]],
-	[Vector2(-84.0, 700.0), [STAG, STAG, STAG]],
-	[Vector2(60.0, 782.0), [BOAR, BOAR]],
-	[Vector2(-80.0, 838.0), [WOLF, WOLF, WOLF]],
-	[Vector2(-22.0, 900.0), [STAG, STAG]],
-	[Vector2(80.0, 902.0), [WOLF, WOLF, WOLF, WOLF]],
+	[Vector2(94.0, 560.0), [STAG, STAG, STAG]],
+	[Vector2(-110.0, 686.0), [BOAR, BOAR]],
+	[Vector2(82.0, 722.0), [WOLF, WOLF, WOLF]],
+	[Vector2(-92.0, 740.0), [STAG, STAG, STAG]],
+	[Vector2(52.0, 764.0), [BOAR, BOAR]],
+	[Vector2(-80.0, 842.0), [WOLF, WOLF, WOLF]],
+	[Vector2(-26.0, 902.0), [STAG, STAG]],
+	[Vector2(130.0, 878.0), [WOLF, WOLF, WOLF, WOLF]],
 ]
 const COMES: float = 72.0
 const GOES: float = 104.0

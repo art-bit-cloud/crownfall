@@ -19,3 +19,12 @@ Equipamento continua caindo só de chefe.
 **Créditos gastos:** 0. Estimativa da leva: 200 a 300 (a ferramenta não mostra preço nem saldo).
 
 **Falta:** resposta do dono; gerar e mostrar os três; movimentos; grupos que reaparecem; loot; teste; vídeo.
+
+## Atualização de 30/12/2026
+
+- O dono autorizou os créditos e o pacote da Quaternius. Os três animais têm corpo, movimentos, comportamento, loot e bandos (`scenes/areas/world/herds.gd`).
+- Bandos mudados para clareiras: os pinheiros tampavam os animais.
+- Cabeça corrigida a pedido do dono: ao pastar, o pescoço girava demais e a cabeça entrava no peito. O limite é `NECK_FLOOR`, em `art/animals.py`; vale para pastar e para a presada do javali.
+- Refazer os modelos: `blender -b --factory-startup --python art/animals.py -- wolf stag boar`, depois importar.
+- Filmar: `tools/animals_film.gd`, com `act=stag`, `act=boar` ou `act=wolf`.
+- Falta: o dono ver e aprovar. Os 2 testes que falham em `test_world.gd` são do `mundo-aberto` (emendas e caminho dos inimigos).

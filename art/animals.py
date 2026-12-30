@@ -295,6 +295,30 @@ def reach_down(spec, clip, frames, tracks, found):
                 pose[other] = (middle + around @ (place - middle), around @ basis)
 
 
+# How far down each part of the neck may point, in degrees, and where it starts to slow down. The source has long necks that fold back
+# to reach the ground; ours would go into the chest.
+NECK_FLOOR = {"neck": (-58, -30), "neck2": (-64, -36), "head": (-72, -44)}
+
+
+def keep_the_neck_open(frames, found):
+    """The neck goes down and ahead, and the head hangs from it with the muzzle to the ground, never back into the chest."""
+    order = ["neck", "neck2", "head"]
+    after = {"neck": "neck2", "neck2": "head", "head": "tip"}
+    for pose in frames:
+        place = pose["neck"][0].copy()
+        for name in order:
+            basis = pose[name][1]
+            way = basis @ Vector((0, 1, 0))
+            pitch = math.degrees(math.atan2(way.z, way.y))
+            if pitch > 90:
+                pitch -= 360
+            floor, slow = NECK_FLOOR[name]
+            kept = pitch if pitch >= slow else floor + (slow - floor) * math.exp((pitch - slow) / (slow - floor))
+            basis = Matrix.Rotation(math.radians(kept - pitch), 3, "X") @ basis
+            pose[name] = (place.copy(), basis)
+            place = place + basis @ Vector((0, (found[after[name]] - found[name]).length, 0))
+
+
 def lay_on_the_ground(rig, poses, places, weights, bones):
     """The body that falls is thicker than the one of the source: lifts it so that nothing goes under the ground."""
     rest = {b.name: np.array(b.matrix_local.inverted()) for b in rig.data.bones}
@@ -371,6 +395,9 @@ def make(name):
     places, weights, bones = skin(body, rig)
     poses = solve(spec, found, rig, tracks)
     reach_down(spec, "graze", poses["graze"], tracks, found)
+    for clip in ("graze", "attack_tusk"):
+        if clip in poses:
+            keep_the_neck_open(poses[clip], found)
     lay_on_the_ground(rig, poses["death"], places, weights, bones)
     measure(name, poses)
     for clip, frames in poses.items():
