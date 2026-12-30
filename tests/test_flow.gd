@@ -181,3 +181,125 @@ func test_a_pack_comes_one_by_one() -> void:
 	check(most == 1, "one in each tick, got %d" % most)
 	check(before == wanted, "all of them came, %d of %d" % [before, wanted])
 	await _close()
+
+
+const DRIVEN: Array[StringName] = [&"warrior", &"fighter", &"algoz", &"bellringer"]
+
+
+## By the same way of the button.
+func _ask_blow(blow: int) -> void:
+	_player._combo_memory = 60
+	_player._combo_index = blow
+	_player._buffered = &"attack"
+	_player._buffer_ticks = 10
+
+
+## One blow of the combo on a target at that distance. Returns the tick of the hit, or -1, and the way done until the contact.
+func _one_blow(hero: HeroClass, blow: int, far: float, runs: bool) -> Array:
+	await _rest()
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(0.0, 0.05, 6.0)
+	_player.visual.rotation.y = 0.0
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, 6.0 - far))
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_ticks(2)
+	if runs:
+		_player.velocity = Vector3(0.0, 0.0, -_player.speed)
+	var from: float = _player.global_position.z
+	var life: int = enemy.health.health
+	_ask_blow(blow)
+	var hit: int = -1
+	var way: float = 0.0
+	var first: float = 0.0
+	for i: int in 45:
+		await wait_ticks(1)
+		if _player.state != Player.State.ATTACK:
+			continue
+		if first == 0.0:
+			first = -_player.velocity.z
+		if _player._state_ticks == _player._startup:
+			way = from - _player.global_position.z
+		if hit < 0 and enemy.health.health < life:
+			hit = _player._state_ticks
+	enemy.free()
+	return [hit, way, first]
+
+
+## The same distances of before, hit in the same tick. The step does its whole way and does not lose the run.
+func test_a_driven_blow_reaches_what_it_reached() -> void:
+	for hero: HeroClass in Session.CLASSES.filter(func(one: HeroClass) -> bool: return DRIVEN.has(one.id)):
+		check(hero.has_driven_blows, "%s drives" % hero.id)
+		await _open(hero)
+		for blow: int in hero.combo.size():
+			for far: float in [2.0, 3.0, 4.0, 4.45]:
+				for runs: bool in [false, true]:
+					var tag: String = "%s %d at %.1f%s" % [hero.id, blow, far, " running" if runs else ""]
+					hero.has_driven_blows = false
+					var before: Array = await _one_blow(hero, blow, far, runs)
+					hero.has_driven_blows = true
+					var now: Array = await _one_blow(hero, blow, far, runs)
+					check(before[0] == now[0], "%s: hit at %d, before at %d" % [tag, now[0], before[0]])
+					check_near(now[1], AimAssist.lunge_distance(far), 0.06, "%s: the way" % tag)
+					if runs and AimAssist.lunge_distance(far) >= 1.99:
+						check(now[2] >= _player.speed - 0.3, "%s: the run goes on, %.1f" % [tag, now[2]])
+		await _close()
+
+
+func test_the_blow_turns_a_little_after_the_target() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(hero)
+		await _rest()
+		_player.global_position = Vector3(0.0, 0.05, 6.0)
+		_player.visual.rotation.y = 0.0
+		var enemy: Enemy = _enemy(Vector3(0.0, 0.05, 3.2))
+		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+		await wait_ticks(2)
+		var last: AttackData = hero.combo.back()
+		_ask_blow(hero.combo.size() - 1)
+		await wait_ticks(1)
+		while _player._attack != last or _player.state != Player.State.ATTACK:
+			await wait_ticks(1)
+		var first: Vector3 = _player._first_direction
+		var locked: Vector3 = first
+		var most: float = 0.0
+		for i: int in _player._startup:
+			enemy.global_position.x += 0.25
+			await wait_ticks(1)
+			most = maxf(most, rad_to_deg(first.angle_to(_player._direction)))
+			if _player._state_ticks == _player._startup - Player.TRACK_ENDS:
+				locked = _player._direction
+		if DRIVEN.has(hero.id):
+			check(most > 8.0 and most < 20.1, "%s: turned %.1f" % [hero.id, most])
+			check(locked.is_equal_approx(_player._direction), "%s: still before the contact" % hero.id)
+		else:
+			check(most < 0.01, "%s: as before" % hero.id)
+		await _rest()
+		_player.global_position = Vector3(0.0, 0.05, 6.0)
+		enemy.global_position = Vector3(0.0, 0.05, 3.2)
+		await wait_ticks(2)
+		_ask_blow(hero.combo.size() - 1)
+		await wait_ticks(2)
+		enemy.free()
+		await wait_ticks(20)
+		check(_player._direction.is_normalized(), "%s: nobody there any more" % hero.id)
+		await _close()
+
+
+## The light weapon has the shortest arm and the broad one the longest startup.
+func test_a_driven_blow_works_with_every_weapon() -> void:
+	for hero: HeroClass in Session.CLASSES.filter(func(one: HeroClass) -> bool: return DRIVEN.has(one.id)):
+		await _open(hero)
+		var weapon: ItemData = Session.inventory.equipped[ItemData.Slot.WEAPON].data
+		var kept: ItemData.Blade = weapon.blade
+		for blade: ItemData.Blade in [ItemData.Blade.LIGHT, ItemData.Blade.BROAD]:
+			weapon.blade = blade
+			for far: float in [3.5, 4.45]:
+				var tag: String = "%s blade %d at %.1f" % [hero.id, blade, far]
+				hero.has_driven_blows = false
+				var before: Array = await _one_blow(hero, 0, far, true)
+				hero.has_driven_blows = true
+				var now: Array = await _one_blow(hero, 0, far, true)
+				check(before[0] == now[0], "%s: hit at %d, before at %d" % [tag, now[0], before[0]])
+				check_near(now[1], AimAssist.lunge_distance(far), 0.06, "%s: the way" % tag)
+		weapon.blade = kept
+		await _close()

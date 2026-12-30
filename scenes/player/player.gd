@@ -24,6 +24,10 @@ const FOLLOW_REST: int = 14
 const CARRY_TICKS: int = 12
 const CARRY_SHARE: float = 0.75
 const LIGHT_BRIDGE: float = 0.06
+## A driven blow turns after its target: radians per second, the most for each side, and how many ticks before the contact it stops.
+const TRACK_SPEED: float = 4.0
+const TRACK_LIMIT: float = deg_to_rad(20.0)
+const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
@@ -179,6 +183,11 @@ var _stop_ticks: int = 0
 var _done_at: int = 0
 ## Metres per second that the run gives to the blow.
 var _carry_speed: float = 0.0
+## The step of a driven blow: metres until the contact, and metres that the speed of the arrival would make in that time.
+var _is_driven: bool = false
+var _drive: float = 0.0
+var _drive_in: float = 0.0
+var _first_direction: Vector3 = Vector3.FORWARD
 var _last_yaw: float = 0.0
 ## Radians per second of the turn, for who has weight.
 var _twist: float = 0.0
@@ -738,6 +747,10 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
 	_lunge_speed = 0.0 if is_skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_is_driven = hero.has_driven_blows and not is_skill and attack.aim_range <= 0.0 and _target != null
+	_first_direction = _direction
+	_drive = AimAssist.lunge_distance(target_distance) if _is_driven else 0.0
+	_drive_in = minf(clampf(velocity.dot(_direction), 0.0, speed) * _startup / 60.0, 3.0 * _drive)
 	# The run goes into the blow, but not through whoever is in front.
 	_carry_speed = clampf(velocity.dot(_direction), 0.0, speed) * CARRY_SHARE if not is_skill and _target == null and hero.is_heavy else 0.0
 	_travel_speed = 0.0
@@ -774,7 +787,9 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	elif _travel_speed > 0.0 and _state_ticks > _attack.travel_from and _state_ticks <= _startup:
 		velocity = Vector3(_direction.x * _travel_speed, velocity.y, _direction.z * _travel_speed)
 	elif _state_ticks <= _startup:
-		var ahead: float = maxf(_lunge_speed, _carry_speed * (1.0 - float(_state_ticks) / CARRY_TICKS))
+		if _is_driven:
+			_track_target(delta)
+		var ahead: float = (_drive_way(_state_ticks) - _drive_way(_state_ticks - 1)) * 60.0 if _is_driven else maxf(_lunge_speed, _carry_speed * (1.0 - float(_state_ticks) / CARRY_TICKS))
 		velocity = Vector3(_direction.x * ahead, velocity.y, _direction.z * ahead)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
@@ -801,6 +816,25 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
 	if is_over or (_can_chain() and not direction.is_zero_approx()):
 		_change_state(State.MOVE)
+
+
+## Metres done until that tick of a driven blow. It begins with the speed of the arrival and ends still.
+func _drive_way(tick: int) -> float:
+	var s: float = float(tick) / _startup
+	return _drive * s * s * (3.0 - 2.0 * s) + _drive_in * s * (1.0 - s) * (1.0 - s)
+
+
+func _track_target(delta: float) -> void:
+	if _state_ticks > _startup - TRACK_ENDS or not is_instance_valid(_target) or not _target.is_alive():
+		return
+	var to: Vector3 = Vector3(_target.global_position.x - global_position.x, 0.0, _target.global_position.z - global_position.z)
+	if to.length() < 0.1:
+		return
+	var turned: float = _first_direction.signed_angle_to(_direction, Vector3.UP)
+	var wanted: float = clampf(_first_direction.signed_angle_to(to, Vector3.UP), -TRACK_LIMIT, TRACK_LIMIT)
+	_direction = _first_direction.rotated(Vector3.UP, move_toward(turned, wanted, TRACK_SPEED * delta))
+	if _aim_left <= 0.0:
+		_face(_direction)
 
 
 ## The body sinks in its own shadow, the shadow runs, and he stands up at the end of the way.
