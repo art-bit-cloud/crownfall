@@ -330,6 +330,11 @@ func hit(where: Vector3, critical: bool, armored: bool) -> void:
 	_billboard(SPARKS, where, size * 1.25, 0.24, STEEL, 3.0, 0.35)
 
 
+## A short star of light in any color.
+func flare(where: Vector3, size: float, seconds: float, color: Color, power: float) -> void:
+	_billboard(STAR, where, size, seconds, color, power, 0.45)
+
+
 ## Opens along the ground, from the middle to the edge.
 func ring(where: Vector3, radius: float, color: Color, seconds: float, power: float) -> void:
 	# In the picture the line is at 86% of the half size.

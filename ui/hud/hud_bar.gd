@@ -29,6 +29,8 @@ var shield: float = 0.0:
 ## What was healed enters little by little, lighter than the rest.
 const GIFT: Color = Color(0.50, 1.0, 0.62)
 
+var gift_color: Color = GIFT
+
 var _lost: float = 1.0
 var _gift_from: float = 0.0
 var _gift_age: float = 0.0
@@ -43,6 +45,16 @@ func fill(share: float, late: float, seconds: float) -> void:
 	_gift_seconds = seconds
 	set_process(true)
 	queue_redraw()
+
+
+## Like fill, but what comes while the last one still waits enters together with it.
+func gather(share: float, late: float, seconds: float) -> void:
+	if _gift_seconds > 0.0 and _gift_age < _gift_seconds:
+		_gift_from = minf(_gift_from, maxf(part - share, 0.0))
+		set_process(true)
+		queue_redraw()
+	else:
+		fill(share, late, seconds)
 
 
 func _process(delta: float) -> void:
@@ -71,7 +83,7 @@ func _draw() -> void:
 	draw_rect(filled, color)
 	if shown > _gift_from and _gift_seconds > 0.0:
 		var come: Rect2 = Rect2(inside.position + Vector2(inside.size.x * _gift_from, 0.0), Vector2(inside.size.x * (shown - _gift_from), inside.size.y))
-		draw_rect(come, Color(GIFT, 1.0 - smoothstep(1.0, 1.6, _gift_age / _gift_seconds)))
+		draw_rect(come, Color(gift_color, 1.0 - smoothstep(1.0, 1.6, _gift_age / _gift_seconds)))
 	draw_rect(Rect2(filled.position, Vector2(filled.size.x, inside.size.y * 0.35)), Color(1, 1, 1, 0.10))
 	if shield > 0.0:
 		var wide: float = inside.size.x * minf(shield, 1.0)
