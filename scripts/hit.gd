@@ -8,6 +8,8 @@ var heavy: bool
 var critical: bool
 ## Comes from an ability of the player, not from the combo.
 var skill: bool
+## A blow of the combo of the hero: it drives the body back, see Impact.shove_of.
+var shoves: bool = false
 ## Comes with a sound of fire, so the cry of the player is softer.
 var burns: bool = false
 ## Who says how the body is thrown. Null uses the knockback only.

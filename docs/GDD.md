@@ -104,6 +104,8 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
 
+**Recuo dos golpes comuns (aprovado pelo dono em 30/12/2026):** cada ponto de `knockback` de um golpe do combo leva um corpo comum 0,22 m para trás (Golpe 1 do Guerreiro 0,2 m para 0,7 m; final do combo 1,5 m para 2 m). Quem é pesado recua menos. Quem já está atacando recua metade e não para, e o aviso no chão vai junto; salto e investida não mudam de lugar. Habilidades continuam com o empurrão próprio.
+
 ### Efeitos das classes (pedido do usuário em 26/12/2026)
 
 70 folhas animadas, 14 por classe, em `assets/fx/`. São lidas quando a classe é escolhida, nunca no meio da luta. Até 8, 16, 32 ou 48 ao mesmo tempo, conforme a qualidade (Baixa, Média, Alta, Ultra). As folhas laranja do Guerreiro foram puxadas para aço, porque laranja no chão é aviso de perigo. As que não têm golpe próprio esperam as próximas habilidades e podem ser vistas na sala de testes.
@@ -158,7 +160,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
-- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início. Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -336,6 +338,7 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 
 ### Ouro: um único uso

@@ -73,12 +73,20 @@ LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d
 POWER,Poder %d
 POWER_GAIN,+%d Poder
-EQUIP_HINT,[%s] Equipar
+EQUIP,Equipar
 EQUIPPED,Equipado!
 RECYCLED,"Item fraco virou %d de ouro"
 INVENTORY,Inventário
-STATS,"Nível %d   |   Ataque %d   |   Vida %d"
-BAG,"Itens melhores: %d de %d"
+BAG,Mochila
+BAG_COUNT,%d / %d
+EQUIPPED,Equipados
+ITEM_NOW,Equipado
+ITEM_NEW,Novo
+STAT_LEVEL,Nível
+STAT_ATTACK,Ataque
+STAT_LIFE,Vida
+HERO_TURN,"Arraste para girar  |  Roda do mouse: aproximar"
+HERO_TURN_PAD,Analógico direito: girar e aproximar
 BAG_EMPTY,Nenhum item melhor agora. Continue batendo!
 EQUIP_BEST,Equipar melhores
 EMPTY,Vazio
@@ -403,8 +411,8 @@ LOOK_PLAIN_ITEM,Arma equipada
 LOOK_PLAIN_FISTS,Mãos livres
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
-WINGS_HIDE,Ocultar asas: %s
-GEAR_EFFECTS,Efeitos: %s
+WINGS_SHOW,Exibir asas
+GEAR_EFFECTS,Efeitos
 YES,sim
 NO,não
 CLASS_NECROMANCER_ABOUT,Um cajado e a energia verde dos mortos. Ataca de longe.

@@ -209,3 +209,57 @@ func test_pauses_stay_in_their_limits() -> void:
 		for i: int in 4:
 			var ms: float = Impact.of(attack, 1.0, i % 2 == 1, i > 1).stop_ticks / 0.06
 			check(ms == 0.0 or (ms > 20.0 and ms < 40.0) or (ms >= 50.0 and ms <= 90.0), "%s stops for %.0f ms" % [file, ms])
+
+
+## Metres that one blow of the combo sends a body on its feet.
+func _shoved(enemy: Enemy, attack: String, shoves: bool = true) -> float:
+	var hit: Hit = _blow(1, Vector3.FORWARD, attack)
+	hit.shoves = shoves
+	enemy._receiver.stand()
+	var from: Vector3 = enemy.global_position
+	enemy.hurtbox.take(hit)
+	await wait_ticks(40)
+	return from.z - enemy.global_position.z
+
+
+func test_the_combo_drives_them_back() -> void:
+	await _open()
+	var thief: Enemy = _enemy(Vector3(0.0, 0.05, -4.0))
+	for attack: AttackData in thief.data.attacks:
+		thief._cooldowns[attack] = 100000
+	thief._wits = null
+	await wait_ticks(Enemy.SPAWN_TICKS + 5)
+	var light: float = await _shoved(thief, "attack_1")
+	check(light > 0.6 and light < 1.0, "a common blow is seen: %.2f m" % light)
+	var jab: float = await _shoved(thief, "fighter_jab")
+	check(jab > 0.2 and jab < light, "a jab sends him less: %.2f m" % jab)
+	var other: float = await _shoved(thief, "attack_1", false)
+	check(other < 0.35, "an ability keeps its own way: %.2f m" % other)
+	var big: Enemy = _enemy(Vector3(4.0, 0.05, -4.0), KINDS[3])
+	big._wits = null
+	for attack: AttackData in big.data.attacks:
+		big._cooldowns[attack] = 100000
+	await wait_ticks(Enemy.SPAWN_TICKS + 5)
+	var heavy: float = await _shoved(big, "attack_1")
+	check(heavy > 0.05 and heavy < light * 0.7, "the heavy one gives little ground: %.2f m" % heavy)
+	await _close()
+
+
+func test_who_strikes_gives_ground_and_still_strikes() -> void:
+	await _open()
+	var thief: Enemy = _enemy(Vector3(0.0, 0.05, -4.0))
+	thief._wits = null
+	await wait_ticks(Enemy.SPAWN_TICKS + 5)
+	thief._attack = load("res://data/attacks/thief_swing.tres")
+	thief._change_state(Enemy.State.ATTACK)
+	await wait_ticks(roundi(thief._attack.startup_ticks * Enemy.COMMITTED) + 2)
+	var from: Vector3 = thief.global_position
+	var hit: Hit = _blow(1, Vector3.FORWARD)
+	hit.shoves = true
+	thief.hurtbox.take(hit)
+	await wait_ticks(14)
+	check(thief.state == Enemy.State.ATTACK, "the blow goes on")
+	var gone: float = from.z - thief.global_position.z
+	check(gone > 0.2 and gone < 0.6, "half of the way: %.2f m" % gone)
+	check(thief._warning != null and (thief._warning.global_position - thief.global_position).length() < 0.2, "the warning goes with him")
+	await _close()
