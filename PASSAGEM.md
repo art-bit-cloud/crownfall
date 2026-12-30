@@ -16,6 +16,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | O mago das batalhas é bem branco, de chapéu, fuma muito e luta com habilidades de fumaça | Em andamento, branch `batalhas`. Ideia: cachimbo sempre aceso, baforada que cega, anel de fumaça que prende e sumir numa nuvem para aparecer em outro lugar |
 | 30/12 | Pôr no jogo o HUD B, já aprovado pelo dono: vida, experiência, nível, moldura dourada, retrato que muda com a classe (sete) e o resto do desenho (barra de habilidades, chefe, cartão de item). Usar a arte pronta, manter as animações de dano, cura e escudo, juntar ao `main` e mostrar uma captura real do jogo antes de dar por concluído | Em andamento, branch `hud-b`, que sai do `main` |
 | 30/12 | Tirar as marcações vermelhas de ataque dos inimigos (podem ficar só invisíveis, sem apagar o código) e esboçar a barra de vida deles | Branch `barra-dos-inimigos`, que sai do `main`. Marcações já invisíveis (`Effects.SHOWS_WARNINGS`). O primeiro esboço da barra (ferro com pontas, vermelho por dentro) foi reprovado: "feio". O dono pediu mais esboços; em andamento, em `tools/bar_sketches.gd` |
 | 30/12 | Segurar a cutscene de abertura para depois; o Dornak e as peças dela ficam guardados | Pausada na branch `cutscene-abertura`; não mexer sem pedido |
