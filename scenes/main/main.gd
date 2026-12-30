@@ -4,6 +4,8 @@ extends Node3D
 ## there leads to the hunt in the kingdom; after a fall or after the king, the hero is back in the square.
 
 ## The hero of the title stands with his back to the castle.
+## Metres to the side of each one of a match, when they come out of the portal.
+const MATCH_PLACES: Array[float] = [0.0, 1.5, -1.5, 3.0, -3.0]
 const MENU_FACING: Vector3 = Vector3.BACK
 const MENU_TURN: float = -0.22
 const FIELD: String = "res://scenes/areas/field.tscn"
@@ -126,6 +128,7 @@ func _setup_screens() -> void:
 	pause_menu.arena = arena
 	pause_menu.resumed.connect(screens.close_all)
 	pause_menu.menu_wanted.connect(_leave_to_menu)
+	pause_menu.square_wanted.connect(_return_to_square)
 	get_viewport().gui_focus_changed.connect(func(_control: Control) -> void: arena.effects.play(&"ui_move"))
 
 
@@ -277,6 +280,12 @@ func _on_match_lost(why: StringName) -> void:
 	_company = null
 	_on_screens_changed()
 	hud.say_place(why)
+	while _is_moving:
+		await get_tree().process_frame
+	# The hunt of the group has no packs of its own.
+	if not is_in_square:
+		await _return_to_square()
+		hud.say_place(why)
 
 
 func _ask_new_game() -> void:
@@ -403,16 +412,14 @@ func _enter_square() -> void:
 		_company = Company.new()
 		_company.player = player
 		_company.effects = arena.effects
-		_company.step_sound = square.step_sound
 		$World.add_child(_company)
+	if _company != null:
+		_company.step_sound = square.step_sound
 
 
 ## Through the portal, with the same hero, to the pack where he stopped.
 func _go_hunting() -> void:
 	if _is_moving:
-		return
-	if Net.is_on():
-		hud.say_place(&"NET_NO_HUNT")
 		return
 	_is_moving = true
 	player.has_controls = false
@@ -426,7 +433,14 @@ func _go_hunting() -> void:
 	pause_menu.calm_place = &""
 	player.input.is_peaceful = false
 	arena.set_away(false)
-	arena.start_at(Session.wave)
+	arena.note = &"NET_TRAINING" if Net.is_on() else &""
+	arena.start_at(1 if Net.is_on() else Session.wave)
+	if Net.is_on():
+		# Everybody goes to the same place, side by side, and nobody waits there yet.
+		arena.spawns_waves = false
+		player.global_position += arena.first_view().cross(Vector3.UP) * MATCH_PLACES[Net.seat]
+	if _company != null:
+		_company.step_sound = &"footstep_dirt"
 	_put_hero(player.global_position, arena.first_view(), true)
 	hud.set_calm(false)
 	player.has_controls = false
@@ -438,6 +452,13 @@ func _go_hunting() -> void:
 
 ## Falling costs only the way back: what was on the ground is collected, and the portal leads to the same pack.
 func _on_hunt_ended(_won: bool) -> void:
+	_return_to_square()
+
+
+func _return_to_square() -> void:
+	if _is_moving or is_in_square:
+		return
+	screens.close_all()
 	_is_moving = true
 	player.has_controls = false
 	arena.collect_all()

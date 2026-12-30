@@ -66,12 +66,15 @@ static func pulse(effects: Effects, who: Node3D, tint: Color, power: float, late
 	paint.set_shader_parameter(&"seed", randf())
 	card.material_override = paint
 	effects.add_child(card)
+	# He may leave the match before the end.
+	var held: WeakRef = weakref(who)
 	var draw: Callable = func(t: float) -> void:
+		var body: Node3D = held.get_ref()
 		paint.set_shader_parameter(&"t", t)
 		var eye: Camera3D = card.get_viewport().get_camera_3d()
-		if is_instance_valid(who) and eye != null:
+		if body != null and eye != null:
 			# It stands on the ground and turns to the eye.
-			var feet: Vector3 = who.get_global_transform_interpolated().origin
+			var feet: Vector3 = body.get_global_transform_interpolated().origin
 			var toward: Vector3 = eye.global_position - feet
 			toward.y = 0.0
 			toward = toward.normalized()

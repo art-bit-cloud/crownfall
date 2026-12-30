@@ -51,6 +51,9 @@ func _run() -> void:
 	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
 	print("%s in the square" % _nick)
 	get_window().position.y += Net.seat * 420
+	if OS.get_environment("HUNT") != "":
+		await _hunt(seconds)
+		return
 	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
 	var step: int = 0
 	while Time.get_ticks_msec() < ends:
@@ -70,6 +73,30 @@ func _run() -> void:
 			var guest: GuestHero = _main._company.hero_of(number)
 			print("%s sees %s (%s) at %.1v, state %d, fps %d" % [_nick, guest.nick, guest.hero.id, guest.global_position, guest.state, Engine.get_frames_per_second()])
 	_hold([])
+	_main._quit()
+
+
+## Through the portal, and there each one does everything that the class has.
+func _hunt(seconds: float) -> void:
+	_main._go_hunting()
+	await _until(func() -> bool: return not _main.is_in_square and not _main._is_moving)
+	print("%s in the hunt at %.1v" % [_nick, _main.player.global_position])
+	await _wait(2.0)
+	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	var step: int = Net.seat * 2
+	while Time.get_ticks_msec() < ends:
+		var action: StringName = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge"][step % 6]
+		Input.action_press(action)
+		await _wait(0.12 if action != &"attack" else 1.2)
+		Input.action_release(action)
+		for i: int in 3:
+			await _wait(0.3)
+			_take(action)
+			for number: int in Net.guests:
+				var guest: GuestHero = _main._company.hero_of(number)
+				print("%s sees %s (%s) at %.1v, state %d, blow %s, fps %d" % [_nick, guest.nick, guest.hero.id, guest.global_position, guest.state,
+						guest.current_attack().animation if guest.current_attack() != null else &"-", Engine.get_frames_per_second()])
+		step += 1
 	_main._quit()
 
 

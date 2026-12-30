@@ -5,6 +5,9 @@ extends CharacterBody3D
 signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
 signal died
+## A blow or an ability began, that way. reach: metres to who it is for, or -1.
+signal acted(attack: AttackData, way: Vector3, reach: float)
+signal drank
 
 enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT }
 
@@ -483,7 +486,7 @@ func _change_state(new_state: State) -> void:
 			_state_ticks = 1
 			_dodge_cooldown = DODGE_COOLDOWN
 			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else LIGHT_BRIDGE)
-			effects.play(&"dodge")
+			_sound(&"dodge")
 			if hero.melts:
 				visual.flash(MELT_COLOR, MELT_GONE + 1, true)
 				effects.shadow_run(self, float(MELT_BACK) / Engine.physics_ticks_per_second)
@@ -510,7 +513,7 @@ func _change_state(new_state: State) -> void:
 			visual.play(&"caught", 0, 0.1)
 		State.DEAD:
 			visual.play(&"death", 45, 0.05)
-			effects.play(&"player_death")
+			_sound(&"player_death")
 			effects.card(hero.id, &"death", global_position + Vector3.UP, 2.5)
 
 
@@ -521,7 +524,7 @@ func _toggle_stance() -> void:
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
 	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
 	if not hero.id in [&"fighter", &"algoz"]:
-		effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
+		_sound(&"sword_draw" if is_armed else &"sword_sheathe")
 
 
 ## An attack never waits for the sword.
@@ -721,7 +724,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_blade_damage = 1.0
 	var is_skill: bool = _is_skill(attack)
 	if not is_skill:
-		var weapon: ItemData = Session.inventory.equipped[ItemData.Slot.WEAPON].data
+		var weapon: ItemData = _weapon()
 		pace = weapon.get_speed()
 		_reach = weapon.get_reach()
 		_blade_damage = weapon.get_damage()
@@ -772,6 +775,16 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else LIGHT_BRIDGE, 1.0, attack.contact, maxi(_startup - 1, 2))
 	if is_skill and not attack.is_quiet:
 		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
+	acted.emit(attack, _direction, target_distance)
+
+
+func _weapon() -> ItemData:
+	return Session.inventory.equipped[ItemData.Slot.WEAPON].data
+
+
+## A sound of this body. The hero of this computer hears himself as he is; the others are heard from where they are.
+func _sound(sound: StringName) -> void:
+	effects.play(sound)
 
 
 func _attack_tick(direction: Vector3, delta: float) -> void:
@@ -796,7 +809,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 	var sound: StringName = &"spin" if _attack == hero.skill and _attack.vanish_from == 0 else (&"swing_heavy" if _attack.hit_stop > 2 else &"swing")
 	if _state_ticks == maxi(_startup + 1 - Sounds.lead_ticks(sound), 1):
-		effects.play(sound)
+		_sound(sound)
 	visual.draw_trails(_state_ticks > _startup - 3 and _state_ticks <= _startup + _active + 3)
 	if _state_ticks == _startup + 1:
 		_choose_spot()
@@ -898,7 +911,7 @@ func _show_again() -> void:
 
 
 func _leave_shadow() -> void:
-	effects.play(&"dodge")
+	_sound(&"dodge")
 	effects.card(hero.id, &"dodge", global_position + Vector3.UP, 2.6)
 	effects.shadow_puff(global_position, 10)
 
@@ -1472,7 +1485,12 @@ func _drink() -> void:
 		return
 	potion_ticks = POTION_COOLDOWN
 	heal(POTION_HEAL)
-	effects.play(&"potion")
+	drank.emit()
+	_show_drink()
+
+
+func _show_drink() -> void:
+	_sound(&"potion")
 	var pose: DrinkPose = visual.drink_pose()
 	if state != State.MOVE or pose == null:
 		_glow_of_potion()

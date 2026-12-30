@@ -1,6 +1,8 @@
 class_name GuestHero
 extends Player
 ## The hero of somebody else. It is drawn a moment behind what arrives, so that the way is smooth. It decides nothing here.
+## His blows and abilities happen again here only as a picture: they hurt nobody, because who counts them is his own computer.
+## What an ability gives to the allies around is worth here too, and that is how it reaches the hero of this computer.
 
 const SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const FONT: Font = preload("res://assets/fonts/gelasio.ttf")
@@ -8,6 +10,8 @@ const FONT: Font = preload("res://assets/fonts/gelasio.ttf")
 const BEHIND: float = 0.12
 ## Farther than this he did not walk: he is there at once.
 const JUMP: float = 4.0
+## A blow that arrives later than this is not shown any more.
+const TOO_LATE: float = 0.6
 const NICK_COLOR: Color = Color(0.93, 0.84, 0.66)
 
 var sheet: HeroSheet
@@ -15,6 +19,10 @@ var nick: String
 
 var _moments: Array[PackedFloat32Array] = []
 var _clock: float = 0.0
+## What he did and was not shown yet. See Net.DEED.
+var _deeds: Array[PackedFloat32Array] = []
+## Metres from him to who the blow is for, or -1.
+var _reach_of_aim: float = -1.0
 var _dodges: int = -1
 var _name: Label3D
 
@@ -75,15 +83,60 @@ func hear(moment: PackedFloat32Array) -> void:
 	_moments.append(moment)
 
 
+## He did something. See Net.DEED.
+func hear_deed(deed: PackedFloat32Array) -> void:
+	if not _moments.is_empty():
+		_deeds.append(deed)
+
+
+## The number that says which blow it is, or -1.
+static func code_of(p_hero: HeroClass, attack: AttackData) -> int:
+	var skill: int = p_hero.skill_index(attack)
+	if skill >= 0:
+		return Net.SKILL + skill
+	for i: int in p_hero.skills().size():
+		if p_hero.skills()[i].second == attack:
+			return Net.SECOND + i
+	return p_hero.combo.find(attack)
+
+
+## Null when his class has no such blow.
+static func attack_of(p_hero: HeroClass, code: int) -> AttackData:
+	var kind: int = code / Net.SKILL
+	var index: int = code % Net.SKILL
+	if kind == 0:
+		return p_hero.combo[index] if index < p_hero.combo.size() else null
+	if index >= p_hero.skills().size():
+		return null
+	return p_hero.skills()[index] if kind == 1 else p_hero.skills()[index].second
+
+
+func _do_deeds() -> void:
+	while not _deeds.is_empty() and _deeds[0][0] <= _clock:
+		var deed: PackedFloat32Array = _deeds.pop_front()
+		if _clock - deed[0] > TOO_LATE:
+			continue
+		if int(deed[1]) == Net.POTION:
+			_show_drink()
+			continue
+		var attack: AttackData = attack_of(hero, int(deed[1]))
+		if attack != null:
+			_reach_of_aim = deed[3]
+			_start_attack(attack, Vector3.FORWARD.rotated(Vector3.UP, deed[2]))
+
+
 func _physics_process(delta: float) -> void:
 	if _moments.is_empty():
 		return
 	_state_ticks += 1
 	_count_down()
 	var push: float = _follow(delta)
+	_do_deeds()
 	match state:
 		State.MOVE:
 			_play_steps(_steps_of(Vector3.FORWARD * push))
+		State.ATTACK:
+			_attack_tick(get_facing() * push, delta)
 		State.DODGE:
 			if hero.melts:
 				_melt_tick()
@@ -144,6 +197,48 @@ func _dress() -> void:
 
 func _feel(_impact: Impact) -> void:
 	pass
+
+
+func _weapon() -> ItemData:
+	return sheet.weapon.data
+
+
+func _sound(sound: StringName) -> void:
+	effects.play_at(sound, global_position + Vector3.UP)
+
+
+func _find_target(_way: Vector3, _reach_most: float = 0.0) -> Enemy:
+	return null
+
+
+## Where his computer said that the blow goes.
+func _choose_spot() -> void:
+	_spot = global_position + _direction * _attack.ahead
+	if _attack.at_target:
+		_spot += _direction * (minf(_reach_of_aim, _attack.aim_range + 1.0) if _reach_of_aim >= 0.0 else minf(_attack.aim_range, 4.0))
+
+
+func _strike() -> void:
+	pass
+
+
+func _land(_target_box: Hurtbox, _blow: AttackData, _push: Vector3, _share: float, _order: int) -> void:
+	pass
+
+
+## His place comes with the news: here he only goes out of sight and comes back.
+func _vanish_tick() -> void:
+	if _state_ticks == _attack.vanish_from:
+		_is_gone = true
+		visual.visible = false
+		_leave_shadow()
+	elif _is_gone and _state_ticks >= _attack.vanish_until:
+		_show_again()
+		_leave_shadow()
+
+
+func appear_at(_where: Vector3, way: Vector3) -> void:
+	turn_at_once(way)
 
 
 func _on_health_changed(_now: int, _maximum: int) -> void:

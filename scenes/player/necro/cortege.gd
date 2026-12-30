@@ -8,7 +8,7 @@ const REST_ALONE: int = 420
 
 
 func _open(_spot: Vector3) -> void:
-	var living: Array[Node] = get_tree().get_nodes_in_group(&"cortege").filter(func(node: Node) -> bool: return (node as DeadSoldier).obeys())
+	var living: Array[Node] = get_tree().get_nodes_in_group(&"cortege").filter(func(node: Node) -> bool: return (node as DeadSoldier).obeys(player))
 	if living.is_empty():
 		_call_the_dead()
 	else:

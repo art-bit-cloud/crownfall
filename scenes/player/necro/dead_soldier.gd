@@ -61,8 +61,9 @@ func _ready() -> void:
 
 
 ## Still there to be told what to do.
-func obeys() -> bool:
-	return _state in [State.RISE, State.HUNT, State.STRIKE]
+## who: only the ones that this hero called. Null asks for any.
+func obeys(who: Player = null) -> bool:
+	return _state in [State.RISE, State.HUNT, State.STRIKE] and (who == null or who == _player)
 
 
 ## Runs to somebody and bursts. The others wait a little, so that the bursts come one after the other.
@@ -206,7 +207,7 @@ func _crumble() -> void:
 	_wait = -1
 	_go(State.END)
 	_effects.dust(global_position, Vector3.UP, 5)
-	if is_instance_valid(_player) and not get_tree().get_nodes_in_group(&"cortege").any(func(node: Node) -> bool: return (node as DeadSoldier).obeys()):
+	if is_instance_valid(_player) and not get_tree().get_nodes_in_group(&"cortege").any(func(node: Node) -> bool: return (node as DeadSoldier).obeys(_player)):
 		Cortege.rest_of(_player, Cortege.REST_ALONE)
 
 

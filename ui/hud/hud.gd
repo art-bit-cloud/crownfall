@@ -143,7 +143,7 @@ func _process(delta: float) -> void:
 	_action_name.modulate.a = clampf(_name_time * 3.0, 0.0, 1.0)
 	_health_bar.shield = _player.status.shield_part()
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = _arena.objective() if _arena != null else ""
+	_objective.text = "" if _arena == null else tr(_arena.note) if _arena.note != &"" else _arena.objective()
 	_breach_text.modulate.a = move_toward(_breach_text.modulate.a, float(_boss_breach.is_open()), delta / (BREACH_IN if _boss_breach.is_open() else BREACH_OUT))
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta

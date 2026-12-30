@@ -22,11 +22,14 @@ static func bloom(effects: Effects, who: Player, tint: Color, power: float) -> v
 	paint.set_shader_parameter(&"power", power * Settings.effects_power)
 	card.material_override = paint
 	effects.add_child(card)
+	# He may leave the match before the end.
+	var held: WeakRef = weakref(who)
 	var draw: Callable = func(t: float) -> void:
+		var body: Node3D = held.get_ref()
 		paint.set_shader_parameter(&"t", t)
 		var eye: Camera3D = card.get_viewport().get_camera_3d()
-		if is_instance_valid(who) and eye != null:
-			var middle: Vector3 = who.get_global_transform_interpolated().origin + Vector3.UP * 1.6
+		if body != null and eye != null:
+			var middle: Vector3 = body.get_global_transform_interpolated().origin + Vector3.UP * 1.6
 			# In front of the body.
 			card.global_transform = Transform3D(eye.global_basis.orthonormalized(), middle + (eye.global_position - middle).normalized() * 0.55)
 	draw.call(0.0)

@@ -201,9 +201,12 @@ func gust(who: Node3D, direction: Vector3, seconds: float, power: float, amount:
 	tube.rotation.y = ViewMath.facing_yaw(direction)
 	tube.scale.z = 0.1
 	var grow: Tween = tube.create_tween()
+	# He may leave the match in the middle of it.
+	var runner: WeakRef = weakref(who)
 	grow.tween_method(func(value: float) -> void:
-		if is_instance_valid(who):
-			var reach: float = maxf((who.global_position - from).dot(direction) + 0.35, 0.1)
+		var now: Node3D = runner.get_ref()
+		if now != null:
+			var reach: float = maxf((now.global_position - from).dot(direction) + 0.35, 0.1)
 			if value * 0.55 <= seconds:
 				tube.scale.z = reach
 				material.set_shader_parameter(&"reach", reach)
@@ -313,9 +316,11 @@ func soul_way(from: Vector3, to: Node3D, height: float, amount: int) -> void:
 	add_child(tail)
 	tail.global_position = from
 	var tween: Tween = tail.create_tween()
+	var taker: WeakRef = weakref(to)
 	tween.tween_method(func(t: float) -> void:
-		if is_instance_valid(to):
-			var goal: Vector3 = to.global_position + Vector3.UP * height
+		var now: Node3D = taker.get_ref()
+		if now != null:
+			var goal: Vector3 = now.global_position + Vector3.UP * height
 			tail.global_position = from.lerp(goal, t) + Vector3.UP * sin(PI * t) * 0.7, 0.0, 1.0, 0.34).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.tween_callback(func() -> void: tail.emitting = false)
 	tween.tween_interval(0.5)

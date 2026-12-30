@@ -52,6 +52,8 @@ const HALF_SIZE: float = 15.0
 @export var ends_in_square: bool = false
 
 var wave: int = 1
+## In the place of the objective, when there is no pack to look for.
+var note: StringName = &""
 
 ## Which pack each place had last, and the wave it was chosen for.
 var _ways: Dictionary[int, int] = {}

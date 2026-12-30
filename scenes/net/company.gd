@@ -1,6 +1,9 @@
 class_name Company
 extends Node3D
-## The other people of the match in the square. It draws each one and tells them where this hero is.
+## The other people of the match. It draws each one and tells them where this hero is and what he does.
+
+## Farther than this somebody is in another place: he is not seen, and what he does is not shown.
+const SIGHT: float = 90.0
 
 var player: Player
 var effects: Effects
@@ -18,7 +21,10 @@ func _ready() -> void:
 	Net.guest_changed.connect(func(number: int) -> void: _heroes[number].dress_as(_sheet_of(number)))
 	Net.guest_left.connect(_say_goodbye)
 	Net.guest_moved.connect(func(number: int, moment: PackedFloat32Array) -> void: _heroes[number].hear(moment))
+	Net.guest_acted.connect(_on_guest_acted)
 	Session.stats_changed.connect(_show_myself)
+	player.acted.connect(_tell_blow)
+	player.drank.connect(func() -> void: Net.tell_deed(PackedFloat32Array([_time, Net.POTION, 0.0, -1.0])))
 	for number: int in Net.guests:
 		_welcome(number)
 	_show_myself()
@@ -42,7 +48,7 @@ func _welcome(number: int) -> void:
 	# Unseen until the first news of where he is.
 	guest.position = Vector3(0.0, -200.0, 0.0)
 	add_child(guest)
-	guest.visual.stepped.connect(func(is_running: bool) -> void: effects.play_at(step_sound, guest.global_position, 1.0 if is_running else 0.92))
+	guest.visual.stepped.connect(func(is_running: bool) -> void: if guest.visible: effects.play_at(step_sound, guest.global_position, 1.0 if is_running else 0.92))
 
 
 func _say_goodbye(number: int) -> void:
@@ -52,8 +58,25 @@ func _say_goodbye(number: int) -> void:
 	guest.queue_free()
 
 
+func _tell_blow(attack: AttackData, way: Vector3, reach: float) -> void:
+	var code: int = GuestHero.code_of(player.hero, attack)
+	if code >= 0:
+		Net.tell_deed(PackedFloat32Array([_time, code, ViewMath.facing_yaw(way), reach]))
+
+
+func _on_guest_acted(number: int, deed: PackedFloat32Array) -> void:
+	if _is_near(_heroes[number]):
+		_heroes[number].hear_deed(deed)
+
+
+func _is_near(guest: GuestHero) -> bool:
+	return guest.global_position.distance_to(player.global_position) < SIGHT
+
+
 func _physics_process(delta: float) -> void:
 	_time += delta
+	for guest: GuestHero in _heroes.values():
+		guest.visible = _is_near(guest)
 	var is_dodging: bool = player.state == Player.State.DODGE
 	if is_dodging and not _was_dodging:
 		_dodges += 1

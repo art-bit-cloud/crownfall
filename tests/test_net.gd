@@ -72,6 +72,9 @@ func test_only_good_sheets_and_moments_pass() -> void:
 	check(not NET.is_good_moment(PackedFloat32Array([1, NAN, 0, 0, 0, 1, 0, 0])), "not a number")
 	check(not NET.is_good_moment(PackedFloat32Array([1, 9e9, 0, 0, 0, 1, 0, 0])), "too far")
 	check(not NET.is_good_moment(PackedFloat32Array([1, 0])), "too short")
+	check(NET.is_good_deed(PackedFloat32Array([1, 12, 0.5, -1])), "a good deed")
+	for bad: Array in [[1, 12, 0.5], [1, NAN, 0, 0], [1, 31, 0, 0], [1, -1, 0, 0], [1, 0, 0, 900]]:
+		check(not NET.is_good_deed(PackedFloat32Array(bad)), "refuses %s" % [bad])
 
 
 func test_two_people_meet_and_part() -> void:
@@ -103,6 +106,14 @@ func test_two_people_meet_and_part() -> void:
 		return not heard.is_empty()), "the moments arrive")
 	check(not heard.is_empty() and heard[0] == sent, "as they were sent")
 	check(own.is_empty(), "and nobody hears himself")
+	var deeds: Array[PackedFloat32Array] = []
+	bia.guest_acted.connect(func(_number: int, deed: PackedFloat32Array) -> void: deeds.append(deed))
+	ana.tell_deed(PackedFloat32Array([1, 99, 0, 0]))
+	var blow: PackedFloat32Array = PackedFloat32Array([1.5, 11, 0.5, 4])
+	for i: int in NET.MOST_DEEDS * 3:
+		ana.tell_deed(blow)
+	check(await _until(func() -> bool: return deeds.size() >= NET.MOST_DEEDS - 1), "the blows arrive")
+	check(not deeds.is_empty() and deeds[0] == blow and deeds.size() <= NET.MOST_DEEDS, "only the good ones, and not without end: %d" % deeds.size())
 	ana.leave()
 	check(await _until(func() -> bool: return bia.guests.is_empty()), "who leaves disappears")
 	check(await _until(func() -> bool: return server.guests.size() == 1), "and gives the place back")
@@ -174,7 +185,51 @@ func test_the_hero_of_somebody_else() -> void:
 	await tree.process_frame
 
 
-## The whole game against a server: the menu, the square with somebody else, a pause that stops nobody, the closed portal and the fall of the server.
+## Every blow, ability and second part of every class happens here as a picture: it ends, leaves him whole and in sight, and hurts nobody.
+func test_the_blows_of_somebody_else_hurt_nobody() -> void:
+	Session.reset()
+	var arena: Arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	arena.spawns_waves = false
+	tree.root.add_child(arena)
+	var enemy: Enemy = arena.spawn_enemy(Vector3(0, 0.05, 3.0))
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	for index: int in Session.CLASSES.size():
+		var hero: HeroClass = Session.CLASSES[index]
+		var guest: GuestHero = GuestHero.make("Ana", _sheet(index), arena.effects)
+		arena.add_child(guest)
+		var codes: Array[int] = [Net.POTION]
+		for blow: AttackData in hero.combo + hero.skills():
+			codes.append(GuestHero.code_of(hero, blow))
+			check(GuestHero.attack_of(hero, codes.back()) == blow, "%s: the number says which blow" % hero.id)
+			if blow.second != null:
+				codes.append(GuestHero.code_of(hero, blow.second))
+				check(GuestHero.attack_of(hero, codes.back()) == blow.second, "%s: also the second part" % hero.id)
+		check(GuestHero.attack_of(hero, 9) == null and GuestHero.attack_of(hero, 19) == null, "%s: a blow that is not there" % hero.id)
+		var tick: int = 0
+		for code: int in codes:
+			var begins: int = tick + 6
+			var began: bool = false
+			var is_over: bool = false
+			while tick < begins + 260 and not is_over:
+				var time: float = tick / 60.0
+				if tick % 3 == 0:
+					guest.hear(PackedFloat32Array([time, 0.0, 0.05, 5.0, 0.0, 0.0, 1.0, 0.0]))
+				if tick == begins:
+					guest.hear_deed(PackedFloat32Array([time, code, 0.0, 2.0]))
+				await wait_ticks(1)
+				tick += 1
+				began = began or guest.state == Player.State.ATTACK
+				is_over = tick > begins + 30 and guest.state == Player.State.MOVE
+			check(began == (code != Net.POTION) and is_over, "%s: blow %d begins and ends" % [hero.id, code])
+			check(guest.visual.visible and guest.global_position.distance_to(Vector3(0, 0.05, 5)) < 0.1, "%s: seen in his place after blow %d" % [hero.id, code])
+		guest.queue_free()
+		await wait_ticks(2)
+	check(enemy.health.health == enemy.health.max_health, "nobody is hurt by a picture")
+	arena.queue_free()
+	await tree.process_frame
+
+
+## The whole game against a server: the menu, the square with somebody else, a pause that stops nobody, the hunt together and the fall of the server.
 func test_the_game_in_a_match() -> void:
 	var folder: String = "user://test_net_saves"
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -217,11 +272,32 @@ func test_the_game_in_a_match() -> void:
 	check(not tree.paused and not main.player.has_controls, "the pause stops only the own hero")
 	main.screens.close_all()
 	check(main.player.has_controls, "and gives it back")
+	var hunt: int = Session.wave
 	main._go_hunting()
-	check(main.is_in_square and not main._is_moving, "nobody hunts yet")
+	check(await _until(func() -> bool: return not main.is_in_square and not main._is_moving), "through the portal")
+	check(not main.arena.spawns_waves and main.arena.alive_enemies() == 0 and Session.wave == hunt, "the place of the group, without packs, and the own hunt is the same")
+	await wait_ticks(3)
+	check(not guest.visible, "who stayed in the square is not seen")
+	var near: Vector3 = main.player.global_position + Vector3(2, 0, 0)
+	for i: int in 3:
+		bia.tell(PackedFloat32Array([2 + i * 0.05, near.x, near.y, near.z, 0, 0, 1, 0]))
+		await _until(func() -> bool: return guest._moments.back()[0] >= 2 + i * 0.05 - 0.001)
+	check(await _until(func() -> bool: return guest.visible and guest.global_position.distance_to(near) < 0.1), "who comes after is by her side")
+	var heard: Array[PackedFloat32Array] = []
+	bia.guest_acted.connect(func(_number: int, deed: PackedFloat32Array) -> void: heard.append(deed))
+	main.player._start_attack(main.player.hero.skill, Vector3.RIGHT)
+	check(await _until(func() -> bool: return heard.size() == 1), "her ability is told")
+	check(not heard.is_empty() and int(heard[0][1]) == Net.SKILL and absf(heard[0][2] - ViewMath.facing_yaw(Vector3.RIGHT)) < 0.01, "which one and the way")
+	main.screens.open(main.pause_menu)
+	check(main.pause_menu._back.visible, "the pause has the way back")
+	main.pause_menu.square_wanted.emit()
+	check(await _until(func() -> bool: return main.is_in_square and not main._is_moving), "back in the square")
+	main._go_hunting()
+	check(await _until(func() -> bool: return not main.is_in_square and not main._is_moving), "out again")
 	server.leave()
 	check(await _until(func() -> bool: return main._company == null), "the server fell: the others are gone")
-	check(not Net.is_on() and main.is_in_square and main.player.has_controls, "and she goes on alone")
+	check(await _until(func() -> bool: return main.is_in_square and not main._is_moving), "she is brought back to the square")
+	check(not Net.is_on() and main.player.has_controls, "and she goes on alone")
 	main.screens.open(main.pause_menu)
 	check(tree.paused, "alone, the pause stops again")
 	Session.is_saving = false

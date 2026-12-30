@@ -11,11 +11,12 @@ signal guest_came(number: int)
 signal guest_changed(number: int)
 signal guest_left(number: int)
 signal guest_moved(number: int, moment: PackedFloat32Array)
+signal guest_acted(number: int, deed: PackedFloat32Array)
 
 enum Phase { OFF, CALLING, INSIDE }
 
 ## Both sides must speak the same version. Raise it with every change of what is sent.
-const VERSION: int = 1
+const VERSION: int = 2
 const PORT: int = 24565
 const MOST_PLAYERS: int = 5
 const NICK_MIN: int = 3
@@ -25,11 +26,21 @@ const CALL_SECONDS: float = 8.0
 const RATE: int = 20
 ## Seconds of the sender, x, y, z, turn of the body, push of the feet, armed, dodges so far.
 const MOMENT: int = 8
+## What somebody did: seconds of the sender, which blow, the way of it, metres to who it is for (-1: nobody).
+const DEED: int = 4
+## Which blow: from 0 the ones of the combo, from here the abilities, from there their second parts, and the potion.
+const SKILL: int = 10
+const SECOND: int = 20
+const POTION: int = 30
+## More than this in a second is not a hand that plays.
+const MOST_DEEDS: int = 12
 const SHEET_BYTES: int = 4096
 ## Farther than this from the middle of the world nobody has anything to do.
 const WORLD_EDGE: float = 4000.0
 ## Seconds that the server waits for the name of who connected.
 const NAME_SECONDS: float = 5.0
+## Milliseconds without an answer before somebody is given up, at least and at most. A new place stops a slow computer for some seconds.
+const PATIENCE: Vector2i = Vector2i(25000, 45000)
 
 
 class Guest:
@@ -38,6 +49,8 @@ class Guest:
 	var seat: int = 0
 	## Empty until he is in the square.
 	var sheet: Dictionary = {}
+	## Only for the server: deeds in this second.
+	var deeds: int = 0
 
 
 var phase: Phase = Phase.OFF
@@ -52,6 +65,7 @@ var _calling: float = 0.0
 var _moments: Dictionary[int, PackedFloat32Array] = {}
 var _nameless: Dictionary[int, float] = {}
 var _since_sent: int = 0
+var _second: float = 0.0
 
 
 func _ready() -> void:
@@ -59,9 +73,18 @@ func _ready() -> void:
 	(multiplayer as SceneMultiplayer).server_relay = false
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.connected_to_server.connect(func() -> void: _hello.rpc_id(1, VERSION, _nick))
+	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void: _end.call_deferred(&"NET_NO_ANSWER"))
 	multiplayer.server_disconnected.connect(func() -> void: _end.call_deferred(&"NET_FELL"))
+
+
+func _on_connected() -> void:
+	_wait_for(1)
+	_hello.rpc_id(1, VERSION, _nick)
+
+
+func _wait_for(number: int) -> void:
+	(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(number).set_timeout(0, PATIENCE.x, PATIENCE.y)
 
 
 ## In a match with other people.
@@ -126,6 +149,15 @@ static func is_good_moment(moment: PackedFloat32Array) -> bool:
 	return Vector3(moment[1], moment[2], moment[3]).length() < WORLD_EDGE
 
 
+static func is_good_deed(deed: PackedFloat32Array) -> bool:
+	if deed.size() != DEED:
+		return false
+	for value: float in deed:
+		if not is_finite(value):
+			return false
+	return deed[1] >= 0.0 and deed[1] <= POTION and deed[3] >= -1.0 and deed[3] < 100.0
+
+
 #region The player
 
 func call_server(address: String, port: int, nick: String) -> void:
@@ -170,6 +202,11 @@ func tell(moment: PackedFloat32Array) -> void:
 		_take_moment.rpc_id(1, moment)
 
 
+func tell_deed(deed: PackedFloat32Array) -> void:
+	if is_on():
+		_take_deed.rpc_id(1, deed)
+
+
 @rpc("authority", "call_remote", "reliable")
 func _welcome(p_seat: int) -> void:
 	seat = p_seat
@@ -209,6 +246,12 @@ func _show_moments(all: Dictionary) -> void:
 		if guests.has(number):
 			guest_moved.emit(number, all[number])
 
+
+@rpc("authority", "call_remote", "reliable")
+func _show_deed(number: int, deed: PackedFloat32Array) -> void:
+	if guests.has(number):
+		guest_acted.emit(number, deed)
+
 #endregion
 
 
@@ -228,6 +271,7 @@ func serve(port: int = PORT) -> Error:
 func _on_peer_connected(number: int) -> void:
 	if is_server:
 		_nameless[number] = 0.0
+		_wait_for(number)
 
 
 func _on_peer_disconnected(number: int) -> void:
@@ -306,6 +350,19 @@ func _take_moment(moment: PackedFloat32Array) -> void:
 		_moments[number] = moment
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func _take_deed(deed: PackedFloat32Array) -> void:
+	var number: int = multiplayer.get_remote_sender_id()
+	if not is_server or not guests.has(number) or not is_good_deed(deed):
+		return
+	guests[number].deeds += 1
+	if guests[number].deeds > MOST_DEEDS:
+		return
+	for other: int in guests:
+		if other != number and not guests[other].sheet.is_empty():
+			_show_deed.rpc_id(other, number, deed)
+
+
 ## Nobody gets his own back.
 func _pass_moments() -> void:
 	for number: int in guests:
@@ -324,6 +381,11 @@ func _process(delta: float) -> void:
 		if _calling > CALL_SECONDS:
 			_end(&"NET_NO_ANSWER")
 	if is_server:
+		_second += delta
+		if _second >= 1.0:
+			_second = 0.0
+			for guest: Guest in guests.values():
+				guest.deeds = 0
 		for number: int in _nameless.keys():
 			_nameless[number] += delta
 			if _nameless[number] > NAME_SECONDS:

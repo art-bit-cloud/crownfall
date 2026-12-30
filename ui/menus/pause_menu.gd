@@ -4,6 +4,8 @@ extends GameScreen
 
 signal resumed
 signal menu_wanted
+## Back to the square, from the hunt of a match with other people.
+signal square_wanted
 
 var confirm: ConfirmScreen
 var inventory: GameScreen
@@ -17,6 +19,7 @@ var _continue: MenuOption
 var _quality: MenuOption
 var _graphics: MenuOption
 var _shake: MenuOption
+var _back: MenuOption
 
 
 func _ready() -> void:
@@ -45,15 +48,18 @@ func _ready() -> void:
 	_graphics = make_option(&"OPTION_GRAPHICS", _change_graphics)
 	_shake = make_option(&"OPTION_SHAKE", _change_shake)
 	_continue = make_option(&"CONTINUE", resumed.emit)
+	_back = make_option(&"NET_BACK", square_wanted.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
 			_graphics, _quality, _shake, VolumeOption.new(),
-			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
+			_back, make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 
 
 func opened() -> void:
-	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level] if calm_place == &"" else tr(&"PAUSE_CALM") % [tr(calm_place), Session.level]
+	var calm: StringName = calm_place if calm_place != &"" else arena.note
+	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level] if calm == &"" else tr(&"PAUSE_CALM") % [tr(calm), Session.level]
+	_back.visible = Net.is_on() and calm_place == &""
 	_write_options()
 	_write_keys()
 

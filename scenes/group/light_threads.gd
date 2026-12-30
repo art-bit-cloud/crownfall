@@ -21,8 +21,11 @@ var _shape: ImmediateMesh = ImmediateMesh.new()
 ## From the giver to the ally. height: where it enters. It turns around its own way, as a braid.
 static func send(effects: Effects, from: Vector3, to: Player, height: float, braid: float, count: int, wide: float, tint: Color, power: float, arrived: Callable) -> void:
 	var seconds: float = clampf(from.distance_to(to.global_position) / PACE, 0.22, 0.5)
+	# He may leave the match before the end.
+	var held: WeakRef = weakref(to)
 	var way: Callable = func(t: float, number: int) -> Vector3:
-		var goal: Vector3 = to.get_global_transform_interpolated().origin + Vector3.UP * height if is_instance_valid(to) else from
+		var body: Node3D = held.get_ref()
+		var goal: Vector3 = body.get_global_transform_interpolated().origin + Vector3.UP * height if body != null else from
 		var ahead: Vector3 = goal - from
 		var side: Vector3 = ahead.cross(Vector3.UP).normalized() if ahead.length() > 0.1 else Vector3.RIGHT
 		var angle: float = number * TAU / count + t * 9.0
@@ -34,8 +37,10 @@ static func send(effects: Effects, from: Vector3, to: Player, height: float, bra
 ## Up around the legs, from the ground.
 static func coil(effects: Effects, who: Player, count: int, wide: float, seconds: float, tint: Color, power: float) -> void:
 	var start: float = randf() * TAU
+	var held: WeakRef = weakref(who)
 	var way: Callable = func(t: float, number: int) -> Vector3:
-		var feet: Vector3 = who.get_global_transform_interpolated().origin if is_instance_valid(who) else Vector3.ZERO
+		var body: Node3D = held.get_ref()
+		var feet: Vector3 = body.get_global_transform_interpolated().origin if body != null else Vector3.ZERO
 		var angle: float = start + number * TAU / count - t * 7.5
 		var far: float = lerpf(1.9, 0.48, 1.0 - pow(1.0 - t, 2.2))
 		return feet + Vector3(cos(angle) * far, 0.10 + 1.25 * t * t, sin(angle) * far)
@@ -45,8 +50,10 @@ static func coil(effects: Effects, who: Player, count: int, wide: float, seconds
 ## From the air around into the breast.
 static func draw_in(effects: Effects, who: Player, count: int, wide: float, seconds: float, tint: Color, power: float) -> void:
 	var start: float = randf() * TAU
+	var held: WeakRef = weakref(who)
 	var way: Callable = func(t: float, number: int) -> Vector3:
-		var middle: Vector3 = who.get_global_transform_interpolated().origin + Vector3.UP * 1.35 if is_instance_valid(who) else Vector3.ZERO
+		var body: Node3D = held.get_ref()
+		var middle: Vector3 = body.get_global_transform_interpolated().origin + Vector3.UP * 1.35 if body != null else Vector3.ZERO
 		var own: float = fposmod(number * 0.618, 1.0)
 		var angle: float = start + number * TAU / count + t * (2.2 + own)
 		var left: float = pow(1.0 - t, 1.5)

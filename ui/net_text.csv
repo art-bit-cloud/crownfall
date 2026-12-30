@@ -13,4 +13,5 @@ NET_FULL,A partida está cheia
 NET_OTHER_VERSION,A sua versão do jogo é diferente da versão da partida
 NET_NO_ANSWER,A partida não respondeu. Confira o endereço e se ela está aberta
 NET_FELL,A ligação com a partida caiu
-NET_NO_HUNT,A caçada em grupo ainda está sendo feita
+NET_TRAINING,Treino em grupo
+NET_BACK,Voltar ao lobby
