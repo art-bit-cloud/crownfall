@@ -843,6 +843,15 @@ O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mai
 - **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
 - **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
 
+
+### Ferreiro e mercador (30/12/2026, falta o dono aprovar)
+
+- Dois homens-dragão pequenos e secundários. O ferreiro (1,75 m até a ponta do chifre) trabalha na forja; o mercador (1,60 m) fica na banca, olhando uma moeda.
+- **Quando o herói chega perto**, cada um para o que faz e o cumprimenta; quando ele sai, voltam ao trabalho. Ainda não há fala, nome, loja nem conserto: a tecla continua mostrando "em breve".
+- **Trabalho do ferreiro:** volta de 7 s com três marretadas (1,0, 2,5 e 4,0 s), com faísca, clarão e som de bigorna no instante do golpe.
+- **Forja nova:** boca com presas, olhos em brasa, coroa partida e chifres, um deles quebrado, como o do dono dela. A forja antiga ficou só no Pátio da Coroa.
+- **Onde está:** `scenes/areas/lobby_folk.gd` (os dois), `scenes/areas/lobby_heaven.gd` (lugares), `art/folk.py`, `art/folk_moves.py` e `art/smithy.py` (modelos). Fotos e filme: `tools/folk_look.gd`. Teste: `tests/test_lobby_folk.gd`.
+
 ## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
 
 O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.

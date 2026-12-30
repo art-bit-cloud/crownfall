@@ -83,7 +83,7 @@ class Maker:
 def smith(g):
     AT, turn, Line, build, wave, tail = (g[k] for k in ("AT", "turn", "Line", "build", "wave", "tail"))
     steel, wood = sheet("Iron", (0.10, 0.095, 0.09), 0.85, 0.46), sheet("Handle", (0.17, 0.085, 0.038), 0.0, 0.68)
-    hide, hot = sheet("Hide", (0.055, 0.028, 0.018), 0.0, 0.8), sheet("Hot", (1.0, 0.24, 0.03), 0.0, 0.5, 5.0)
+    hide, hot = sheet("Hide", (0.055, 0.028, 0.018), 0.0, 0.8), sheet("glow", (1.0, 0.24, 0.03), 0.0, 0.5, 5.0)
     # At rest the fist goes around a bar that lies along X, with the thumb to the middle of the body.
     grip = {"r": AT["curl_r"] + V((0.0, 0.045, -0.02)), "l": AT["curl_l"] + V((0.0, 0.045, -0.02))}
     FAR = 0.43

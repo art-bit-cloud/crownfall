@@ -12,6 +12,11 @@ const EFFECTS: Dictionary[StringName, Array] = {
 	&"heaven_gate": [
 		[preload("res://assets/audio/heaven/heaven_gate.wav"), -3.0],
 	],
+	&"anvil": [
+		[preload("res://assets/audio/heaven/anvil_1.wav"), -11.0],
+		[preload("res://assets/audio/heaven/anvil_2.wav"), -11.0],
+		[preload("res://assets/audio/heaven/anvil_3.wav"), -11.0],
+	],
 }
 
 const SONGS: Dictionary[StringName, Array] = {
