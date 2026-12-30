@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 Settings="*res://scripts/settings.gd"
 Session="*res://scripts/session.gd"
+Net="*res://scripts/net.gd"
 
 [debug]
 
@@ -865,7 +866,7 @@ zoom_out={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://ui/text.pt_BR.translation", "res://ui/group_text.pt_BR.translation")
+locale/translations=PackedStringArray("res://ui/text.pt_BR.translation", "res://ui/group_text.pt_BR.translation", "res://ui/net_text.pt_BR.translation")
 locale/fallback="pt_BR"
 
 [layer_names]

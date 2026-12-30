@@ -29,6 +29,8 @@ var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
 var _is_moving: bool = false
 var _is_dressing: bool = false
+## The others of a match on the net. Null alone.
+var _company: Company
 
 @onready var arena: Arena = $World/Arena
 @onready var player: Player = $World/Arena/Player
@@ -43,6 +45,7 @@ var _is_dressing: bool = false
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
 @onready var music: Music = $Music
+@onready var online_screen: OnlineScreen = OnlineScreen.new()
 @onready var _curtain: ColorRect = $GUI/Curtain
 
 
@@ -93,6 +96,11 @@ func _setup_screens() -> void:
 	main_menu.continued.connect(_begin)
 	main_menu.new_game.connect(_ask_new_game)
 	main_menu.class_wanted.connect(_ask_other_class)
+	online_screen.hide()
+	screens.add_child(online_screen)
+	main_menu.online_wanted.connect(func() -> void: screens.open(online_screen))
+	online_screen.entered.connect(_enter_match)
+	Net.lost.connect(_on_match_lost)
 	main_menu.body_wanted.connect(_ask_other_body)
 	main_menu.quit_wanted.connect(_quit)
 	class_screen.previewed.connect(player.become)
@@ -134,7 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and screens.top() == null and not Bench.is_wanted() and not OS.get_cmdline_user_args().has("--film"):
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and is_playing and not Net.is_on() and screens.top() == null and not Bench.is_wanted() and not OS.get_cmdline_user_args().has("--film"):
 		screens.open(pause_menu)
 
 
@@ -143,9 +151,16 @@ func _on_screens_changed() -> void:
 	if _is_dressing and screens.top() == null:
 		_end_mirror()
 	var stops: bool = is_playing and screens.top() != null
-	if get_tree().paused and not stops:
-		player.hush()
-	get_tree().paused = stops
+	if Net.is_on():
+		# The match does not stop for one of them: only his hero waits.
+		if is_playing and not _is_moving:
+			if not stops and not player.has_controls:
+				player.hush()
+			player.has_controls = not stops
+	else:
+		if get_tree().paused and not stops:
+			player.hush()
+		get_tree().paused = stops
 	hud.visible = is_playing and not stops
 	_update_mouse()
 
@@ -213,6 +228,24 @@ func _make_view(place: Vector3, facing: Vector3) -> Node3D:
 	lamp.omni_range = 5.5
 	view.add_child(lamp)
 	return view
+
+
+## With the hero of the save, or with a new one when there is none.
+func _enter_match() -> void:
+	if Session.has_save():
+		_begin()
+	else:
+		_ask_new_game()
+
+
+## The others are gone. Who was already playing goes on alone.
+func _on_match_lost(why: StringName) -> void:
+	if _company == null:
+		return
+	_company.queue_free()
+	_company = null
+	_on_screens_changed()
+	hud.say_place(why)
 
 
 func _ask_new_game() -> void:
@@ -328,16 +361,25 @@ func _enter_square() -> void:
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
 	pause_menu.calm_place = square.place
 	player.input.is_peaceful = true
-	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
+	_put_hero(square.spawn_point(Net.seat), Vector3.FORWARD, false)
 	hud.set_calm(true)
 	hud.say_place(square.place)
 	music.play(&"music_camp")
 	music.set_ambience(square.ambience)
+	if Net.is_on() and _company == null:
+		_company = Company.new()
+		_company.player = player
+		_company.effects = arena.effects
+		_company.step_sound = square.step_sound
+		$World.add_child(_company)
 
 
 ## Through the portal, with the same hero, to the pack where he stopped.
 func _go_hunting() -> void:
 	if _is_moving:
+		return
+	if Net.is_on():
+		hud.say_place(&"NET_NO_HUNT")
 		return
 	_is_moving = true
 	player.has_controls = false
@@ -445,12 +487,14 @@ func _on_wave_cleared(wave: int) -> void:
 func _leave_to_menu() -> void:
 	_save_match()
 	await _fade(1.0)
+	Net.leave()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 
 func _quit() -> void:
 	_save_match()
+	Net.leave()
 	get_tree().quit()
 
 

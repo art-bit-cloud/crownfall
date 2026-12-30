@@ -4,6 +4,7 @@ extends GameScreen
 
 signal continued
 signal new_game
+signal online_wanted
 signal class_wanted
 signal body_wanted
 signal quit_wanted
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_new = make_option(&"NEW_GAME", new_game.emit)
 	box.add_child(_continue)
 	box.add_child(_new)
+	box.add_child(make_option(&"NET_PLAY", online_wanted.emit))
 	_change = make_option(&"CLASS_CHANGE", class_wanted.emit)
 	box.add_child(_change)
 	_body = make_option(&"BODY_CHANGE", body_wanted.emit)

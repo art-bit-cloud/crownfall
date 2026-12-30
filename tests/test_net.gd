@@ -1,0 +1,174 @@
+extends TestCase
+## The match on the net: what the server accepts, who sees whom, and how the hero of somebody else moves. The lines are real, on this computer.
+
+const PORT: int = 24599
+const NET: GDScript = preload("res://scripts/net.gd")
+
+var _made: Array[Node] = []
+
+
+## Another computer: the same rules, with a line of its own.
+func _computer(title: String) -> Node:
+	var root: Node = Node.new()
+	root.name = title
+	tree.root.add_child(root)
+	tree.set_multiplayer(SceneMultiplayer.new(), root.get_path())
+	var net: Node = NET.new()
+	net.name = "Net"
+	root.add_child(net)
+	_made.append(root)
+	return net
+
+
+func _close() -> void:
+	for root: Node in _made:
+		root.get_node(^"Net").leave()
+		var path: NodePath = root.get_path()
+		root.queue_free()
+		await tree.process_frame
+		tree.set_multiplayer(null, path)
+	_made.clear()
+
+
+## In real time: the line does not follow the clock of the tests.
+func _until(done: Callable) -> bool:
+	var ends: int = Time.get_ticks_msec() + 4000
+	while not done.call():
+		if Time.get_ticks_msec() > ends:
+			return false
+		OS.delay_msec(4)
+		await tree.process_frame
+	return true
+
+
+func _sheet(index: int) -> HeroSheet:
+	return Session.sheet(Session.CLASSES[index])
+
+
+func test_nicks() -> void:
+	check(NET.clean_nick("  João  da Silva ") == "João da Silva", "accents and single spaces stay")
+	check(NET.clean_nick("ab") == "", "too short")
+	check(NET.clean_nick("[b]Rei\n\t") == "bRei", "marks leave: %s" % NET.clean_nick("[b]Rei\n\t"))
+	check(NET.clean_nick("a".repeat(900)).length() == NET.NICK_MAX, "too long is cut")
+
+
+func test_addresses() -> void:
+	check(NET.read_address(" jogo.exemplo.com ") == ["jogo.exemplo.com", NET.PORT], "without a port")
+	check(NET.read_address("10.0.0.2:7000") == ["10.0.0.2", 7000], "with a port")
+	for bad: String in ["", "a b", "x:0", "x:99999", "x:y", "a:1:2"]:
+		check(NET.read_address(bad)[1] == 0, "refuses '%s'" % bad)
+
+
+func test_only_good_sheets_and_moments_pass() -> void:
+	Session.reset()
+	for index: int in Session.CLASSES.size():
+		var data: Dictionary = _sheet(index).to_data()
+		check(NET.clean_sheet(data) == data, "the sheet of %s passes whole" % Session.CLASSES[index].id)
+	check(NET.clean_sheet({"level": []}).is_empty(), "a list as level")
+	check(NET.clean_sheet({"weapon": {"rarity": "x"}}).is_empty(), "a word as rarity")
+	check(NET.clean_sheet({"class": "a".repeat(9000)}).is_empty(), "too big")
+	check(NET.clean_sheet({"class": "?", "weapon": null})["weapon"] != null, "nobody has empty hands")
+	check(NET.is_good_moment(PackedFloat32Array([1, 0, 0, 1000, 0, 1, 0, 0])), "a good moment")
+	check(not NET.is_good_moment(PackedFloat32Array([1, NAN, 0, 0, 0, 1, 0, 0])), "not a number")
+	check(not NET.is_good_moment(PackedFloat32Array([1, 9e9, 0, 0, 0, 1, 0, 0])), "too far")
+	check(not NET.is_good_moment(PackedFloat32Array([1, 0])), "too short")
+
+
+func test_two_people_meet_and_part() -> void:
+	Session.reset()
+	var server: Node = _computer("Server")
+	var ana: Node = _computer("Ana")
+	var bia: Node = _computer("Bia")
+	check(server.serve(PORT) == OK, "the door opens")
+	ana.call_server("127.0.0.1", PORT, "Ana")
+	check(await _until(ana.is_on), "Ana is in")
+	ana.show_sheet(_sheet(0))
+	bia.call_server("127.0.0.1", PORT, "Bia")
+	check(await _until(bia.is_on), "Bia is in")
+	check(ana.seat != bia.seat, "each one is born in a place")
+	await _until(func() -> bool: return not server.guests.values()[0].sheet.is_empty())
+	check(ana.guests.is_empty() and bia.guests.is_empty(), "nobody is seen before being in the square")
+	bia.show_sheet(_sheet(2))
+	check(await _until(func() -> bool: return ana.guests.size() == 1 and bia.guests.size() == 1), "they see each other")
+	if ana.guests.size() == 1 and bia.guests.size() == 1:
+		check(ana.guests.values()[0].nick == "Bia" and bia.guests.values()[0].nick == "Ana", "with the names")
+		check(ana.guests.values()[0].sheet["class"] == String(Session.CLASSES[2].id), "with the class")
+	var heard: Array[PackedFloat32Array] = []
+	var own: Array[int] = []
+	bia.guest_moved.connect(func(_number: int, moment: PackedFloat32Array) -> void: heard.append(moment))
+	ana.guest_moved.connect(func(number: int, _moment: PackedFloat32Array) -> void: own.append(number))
+	var sent: PackedFloat32Array = PackedFloat32Array([1.5, 3, 0, 1007, 0.5, 1, 0, 2])
+	check(await _until(func() -> bool:
+		ana.tell(sent)
+		return not heard.is_empty()), "the moments arrive")
+	check(not heard.is_empty() and heard[0] == sent, "as they were sent")
+	check(own.is_empty(), "and nobody hears himself")
+	ana.leave()
+	check(await _until(func() -> bool: return bia.guests.is_empty()), "who leaves disappears")
+	check(await _until(func() -> bool: return server.guests.size() == 1), "and gives the place back")
+	await _close()
+
+
+func test_who_does_not_fit_hears_why() -> void:
+	var server: Node = _computer("Server")
+	server.serve(PORT)
+	var first: Node = _computer("First")
+	first.call_server("127.0.0.1", PORT, "Rei")
+	await _until(first.is_on)
+	var whys: Array[StringName] = []
+	var second: Node = _computer("Second")
+	second.lost.connect(func(why: StringName) -> void: whys.append(why))
+	second.call_server("127.0.0.1", PORT, "rei")
+	await _until(func() -> bool: return whys.size() == 1)
+	second.call_server("127.0.0.1", PORT, "x")
+	await _until(func() -> bool: return whys.size() == 2)
+	for i: int in NET.MOST_PLAYERS - 1:
+		var more: Node = _computer("More%d" % i)
+		more.call_server("127.0.0.1", PORT, "Mais %d" % i)
+		check(await _until(more.is_on), "number %d fits" % (i + 2))
+	second.call_server("127.0.0.1", PORT, "Sobra")
+	await _until(func() -> bool: return whys.size() == 3)
+	check(whys == [&"NET_NICK_TAKEN", &"NET_BAD_NICK", &"NET_FULL"], "the reasons: %s" % [whys])
+	first.lost.connect(func(why: StringName) -> void: whys.append(why))
+	server.leave()
+	await _until(func() -> bool: return whys.size() == 4)
+	check(whys.back() == &"NET_FELL" and not first.is_on(), "when the server ends, everybody knows")
+	await _close()
+
+
+## Every class: walks behind the news, dodges once for each dodge, draws the weapon and stops when the news stop.
+func test_the_hero_of_somebody_else() -> void:
+	Session.reset()
+	var arena: Arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	arena.spawns_waves = false
+	tree.root.add_child(arena)
+	for index: int in Session.CLASSES.size():
+		var tag: String = Session.CLASSES[index].id
+		var guest: GuestHero = GuestHero.make("Ana", _sheet(index), arena.effects)
+		arena.add_child(guest)
+		check(guest.hero == Session.CLASSES[index], "%s has the class of the sheet" % tag)
+		var dodged: int = 0
+		var before: Player.State = guest.state
+		var most: float = 0.0
+		var last: Vector3 = Vector3.INF
+		for tick: int in 180:
+			var time: float = tick / 60.0
+			if tick % 3 == 0 and tick < 120:
+				guest.hear(PackedFloat32Array([time, time * 6.0, 0.05, 6.0, -PI * 0.5, 1.0, 1.0 if tick > 90 else 0.0, 1.0 if tick >= 30 else 0.0]))
+			await wait_ticks(1)
+			if last != Vector3.INF:
+				most = maxf(most, last.distance_to(guest.global_position))
+			last = guest.global_position
+			if guest.state == Player.State.DODGE and before != guest.state:
+				dodged += 1
+			before = guest.state
+			if tick == 100:
+				check(absf(guest.global_position.x - (time - GuestHero.BEHIND) * 6.0) < 0.6, "%s is a moment behind: %.2f at %.2f" % [tag, guest.global_position.x, time * 6.0])
+		check(dodged == 1, "%s dodges once, not %d" % [tag, dodged])
+		check(most < 0.25, "%s goes without jumps: %.2f in a tick" % [tag, most])
+		check(guest.is_armed, "%s draws" % tag)
+		check(guest.visual.visible and is_zero_approx(guest.visual.position.y), "%s is seen after the dodge" % tag)
+		check(guest.velocity.length() < 0.1, "%s stops with the news" % tag)
+		guest.queue_free()
+	arena.queue_free()
+	await tree.process_frame

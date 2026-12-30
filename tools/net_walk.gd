@@ -1,0 +1,89 @@
+extends Node
+## One person of a match on the net, playing alone, to look at two windows. Open the server and then this one twice, each with its own APPDATA.
+## It takes pictures and writes what it sees.
+## Usage: godot --path . --windowed -s res://tools/play.gd -- net_walk <nick> <class 0-6> <seconds> [address]
+
+const FOLDER: String = "user://net_saves"
+
+var _main: Main
+var _nick: String
+var _shot: int = 0
+var _held: Array[StringName] = []
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_nick = args[1]
+	var hero: HeroClass = Session.CLASSES[args[2].to_int()]
+	var seconds: float = args[3].to_float()
+	Session.store.folder = FOLDER
+	Session.reset()
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await _wait(1.0)
+	_main.screens.open(_main.online_screen)
+	_main.online_screen._nick.text = _nick
+	_main.online_screen._address.text = args[4] if args.size() > 4 else "127.0.0.1"
+	await _wait(0.5)
+	_take("screen")
+	_main.online_screen._call()
+	await _until(func() -> bool: return Net.is_on() or Net.phase == Net.Phase.OFF)
+	print("%s inside: %s" % [_nick, Net.is_on()])
+	if not Net.is_on():
+		await _wait(0.4)
+		_take("refused")
+		get_tree().quit(1)
+		return
+	if _main.screens.is_open(_main.class_screen):
+		_main._begin_new(hero, BodyLook.new())
+	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
+	print("%s in the square" % _nick)
+	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	var step: int = 0
+	while Time.get_ticks_msec() < ends:
+		# Aside, stop, back, dodge: always in front of the crown.
+		_hold([[&"move_left"], [], [&"move_right"], [&"move_right"], [], [&"move_left"]][step % 6])
+		if step % 6 in [2, 5]:
+			Input.action_press(&"dodge")
+		if step % 6 == 4:
+			Input.action_press(&"stance")
+		await _wait(0.45)
+		_take("walk")
+		Input.action_release(&"dodge")
+		Input.action_release(&"stance")
+		await _wait(0.35)
+		step += 1
+		for number: int in Net.guests:
+			var guest: GuestHero = _main._company.hero_of(number)
+			print("%s sees %s (%s) at %.1v, state %d, fps %d" % [_nick, guest.nick, guest.hero.id, guest.global_position, guest.state, Engine.get_frames_per_second()])
+	_hold([])
+	_main._quit()
+
+
+func _hold(actions: Array) -> void:
+	for action: StringName in _held:
+		Input.action_release(action)
+	_held.assign(actions)
+	for action: StringName in _held:
+		Input.action_press(action)
+
+
+func _take(what: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_shot += 1
+	DirAccess.make_dir_recursive_absolute("res://build/net")
+	get_viewport().get_texture().get_image().save_png("res://build/net/%s_%02d_%s.png" % [_nick, _shot, what])
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+func _until(done: Callable) -> void:
+	while not done.call():
+		await get_tree().process_frame

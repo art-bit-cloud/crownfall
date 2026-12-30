@@ -32,6 +32,9 @@ var volume: int = 40:
 		volume = clampi(value, 0, 100)
 		_apply_volume()
 		volume_changed.emit()
+## The name over the hero in the matches with friends, and the address of the last one.
+var nick: String = ""
+var match_address: String = ""
 var file: String = "user://options.cfg"
 
 var _zoom_rest: Timer
@@ -46,6 +49,8 @@ func _ready() -> void:
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
 		zoom = clampf(float(saved.get_value("video", "zoom", zoom)), ZOOM_NEAR, ZOOM_FAR)
 		volume = int(saved.get_value("audio", "volume", volume))
+		nick = str(saved.get_value("net", "nick", nick))
+		match_address = str(saved.get_value("net", "address", match_address))
 	_apply_volume()
 
 
@@ -56,6 +61,8 @@ func save() -> void:
 	saved.set_value("video", "shake", shake)
 	saved.set_value("video", "zoom", zoom)
 	saved.set_value("audio", "volume", volume)
+	saved.set_value("net", "nick", nick)
+	saved.set_value("net", "address", match_address)
 	saved.save(file)
 
 
