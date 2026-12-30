@@ -31,6 +31,8 @@ func _init() -> void:
 	_add(&"lock", [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _pad(JOY_BUTTON_RIGHT_STICK)])
 	_add(&"lock_left", [_mouse(MOUSE_BUTTON_WHEEL_UP)])
 	_add(&"lock_right", [_mouse(MOUSE_BUTTON_WHEEL_DOWN)])
+	_add(&"zoom_in", [_mouse(MOUSE_BUTTON_WHEEL_UP), _pad(JOY_BUTTON_DPAD_RIGHT)])
+	_add(&"zoom_out", [_mouse(MOUSE_BUTTON_WHEEL_DOWN), _pad(JOY_BUTTON_DPAD_LEFT)])
 	_add(&"ui_accept", [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _pad(JOY_BUTTON_A)])
 	_add(&"ui_cancel", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_B)])
 	quit(ProjectSettings.save())

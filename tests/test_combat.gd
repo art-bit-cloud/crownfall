@@ -313,3 +313,39 @@ func test_stance_key_puts_the_sword_away_and_an_attack_draws_it() -> void:
 	check(player.state == Player.State.ATTACK and player.is_armed, "the attack comes at once")
 	check((player.visual._weapon as BoneAttachment3D).bone_name == CharacterVisual.HAND, "with the sword in the hand")
 	await _close()
+
+
+func test_an_ability_asked_during_a_blow_comes_out_after_it() -> void:
+	for asked_at: int in [3, 10, 16]:
+		await _open()
+		var player: Player = _arena.player
+		_dummy(Vector3(0, 0.05, -1.5))
+		player._start_attack(player.hero.combo[2], Vector3.ZERO)
+		await wait_ticks(asked_at)
+		await _press(&"spin")
+		await _press(&"attack")
+		check(player.is_using(player.hero.combo[2]), "the blow is not cut")
+		var came: bool = false
+		for i: int in 50:
+			await wait_ticks(1)
+			came = came or player.is_using(player.hero.skills()[0])
+		check(came, "Q asked at tick %d comes out, even with a click after it" % asked_at)
+		await _close()
+
+
+func test_the_dodge_ends_the_pause_of_the_blow() -> void:
+	await _open()
+	await _press(&"attack")
+	await wait_ticks(3)
+	HitStop.request(30)
+	await wait_ticks(2)
+	check(HitStop.is_active(), "paused")
+	await _press(&"dodge")
+	await wait_ticks(1)
+	check(_arena.player.state == Player.State.DODGE and not HitStop.is_active(), "the dodge comes out at once")
+	_arena.player._dodge_cooldown = 40
+	HitStop.request(5)
+	await wait_ticks(2)
+	await _press(&"dodge")
+	check(HitStop.is_active(), "a dodge that is not ready does not end it")
+	await _close()

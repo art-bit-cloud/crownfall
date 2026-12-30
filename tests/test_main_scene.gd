@@ -332,3 +332,42 @@ func test_every_ready_class_has_the_clips_and_hits() -> void:
 		check(enemy.health.health < before, "%s did not hurt anyone" % hero.id)
 		await _close(main)
 	Session.reset()
+
+
+func _wheel(button: MouseButton) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func test_zoom_by_wheel_and_pad() -> void:
+	var before: float = Settings.zoom
+	Settings.zoom = 0.0
+	var main: Main = await _open_main()
+	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
+	await wait_ticks(90)
+	check_near(camera.position.z, main.camera_rig.distance, 0.1, "no zoom")
+	for i: int in 20:
+		_wheel(MOUSE_BUTTON_WHEEL_UP)
+	await wait_ticks(90)
+	check_near(camera.position.z, main.camera_rig.distance + Settings.ZOOM_NEAR, 0.1, "the wheel comes near and stops at the limit")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "the pad goes away")
+	_dummy(main, Vector3(0.0, 0.05, -4.0))
+	await _tap_lock()
+	check(main.player.has_lock(), "locked")
+	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "with the aim locked the wheel is of the targets")
+	main.camera_rig.shake(0.3)
+	var last: float = camera.h_offset
+	var most: float = 0.0
+	for i: int in 10:
+		await tree.process_frame
+		most = maxf(most, absf(camera.h_offset))
+	check(most > 0.0 and most <= 0.3 * CameraRig.SHAKE_SHARE + 0.001 and last == 0.0, "the shake is softer")
+	Settings.zoom = before
+	await _close(main)

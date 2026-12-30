@@ -14,6 +14,8 @@ const CAUGHT: PackedScene = preload("res://assets/models/caught.glb")
 const CAUGHT_SAFE_TICKS: int = 50
 
 const BUFFER_TICKS: int = 10
+## An ability asked in the middle of something waits longer: it is a decision, not a repeated tap.
+const SKILL_BUFFER_TICKS: int = 24
 const COMBO_MEMORY_TICKS: int = 24
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
@@ -223,7 +225,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_read_buffer()
 	if HitStop.is_active():
-		return
+		if _buffered != &"dodge" or not _can_dodge():
+			return
+		HitStop.clear()
 	_state_ticks += 1
 	_count_down()
 	_update_lock()
@@ -372,6 +376,10 @@ func is_dead() -> bool:
 func is_invulnerable() -> bool:
 	return state == State.DEAD or state == State.KNOCKDOWN or state == State.CAUGHT or _hurt_safe > 0 \
 			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow() or _is_gone
+
+
+func _can_dodge() -> bool:
+	return state not in [State.DODGE, State.DEAD, State.KNOCKDOWN, State.CAUGHT] and _dodge_cooldown == 0 and not _is_in_safe_blow()
 
 
 func _is_in_safe_blow() -> bool:
@@ -546,7 +554,8 @@ func _count_down() -> void:
 	_mire_ticks = maxi(_mire_ticks - 1, 0)
 	if _mire_ticks == 0 or state == State.DODGE:
 		mire = 1.0
-	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
+	if not _waits_for_blow():
+		_buffer_ticks = maxi(_buffer_ticks - 1, 0)
 	if _buffer_ticks == 0:
 		_buffered = &""
 	if state != State.ATTACK:
@@ -555,7 +564,12 @@ func _count_down() -> void:
 			_combo_index = 0
 
 
-## One slot, last command wins. Holding attack repeats it.
+## The ability that was asked during a blow of the combo stays until the blow lets go.
+func _waits_for_blow() -> bool:
+	return SKILLS.has(_buffered) and state == State.ATTACK and not _is_skill(_attack)
+
+
+## One slot, last command wins, but a tap of attack does not take the place of an ability. Holding attack repeats it.
 ## A command that is far from ready does not take the slot, so mashing it never stops the attack.
 func _read_buffer() -> void:
 	if not has_controls:
@@ -570,9 +584,11 @@ func _read_buffer() -> void:
 		if skill >= hero.skills().size():
 			continue
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
+		if action == &"attack" and SKILLS.has(_buffered):
+			continue
 		if input.asks(action) and wait <= BUFFER_TICKS:
 			_buffered = action
-			_buffer_ticks = BUFFER_TICKS + 1
+			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
 	if _buffered == &"" and input.holds(&"attack"):
 		_buffered = &"attack"
 		_buffer_ticks = 2
@@ -589,7 +605,7 @@ func _use_buffer(direction: Vector3) -> void:
 			or (state == State.DODGE and _state_ticks > DODGE_CHAIN)
 	match _buffered:
 		&"dodge":
-			if state == State.DODGE or _dodge_cooldown > 0 or _is_in_safe_blow():
+			if not _can_dodge():
 				return
 			if not direction.is_zero_approx():
 				_direction = direction.normalized()

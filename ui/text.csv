@@ -6,11 +6,11 @@ Botão esquerdo (segure): atacar
 {interact}: interagir  |  {equip}: equipar o item achado
 {stance}: entrar ou sair da postura de combate
 {inventory}: inventário
-{lock} ou botão do meio: travar a mira"
+{lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  X (segure): atacar
 L3: entrar ou sair da postura de combate
 View: inventário
-R3: travar a mira"
+R3: travar a mira  |  {zoom_out} {zoom_in}: afastar ou aproximar a câmera"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair

@@ -192,6 +192,8 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 - Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
 - Aproxima na hora quando há parede e volta a 4 m/s. Campo de visão de 60°.
+- **Teste de 30/12/2026, à espera da aprovação do dono:** zoom do jogador de 4,5 a 9 m, em passos de 0,5, padrão de 6,5 m, salvo nas opções. Roda do mouse, ou direcional para os lados no controle; com a mira travada, a roda continua trocando de alvo. O tremor virou uma onda com 60% da força, em vez de um lugar sorteado por quadro. Pausa pesada de no máximo 67 ms (antes 85); no crítico, segue em 85.
+- **Comandos (mesmo teste):** habilidade apertada durante um golpe do combo espera o golpe terminar; durante outra habilidade, espera 24 ticks. Um clique de ataque não toma o lugar dela. A esquiva encerra a pausa do impacto.
 - **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
 
 ## 5. Progressão
