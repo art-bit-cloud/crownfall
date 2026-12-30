@@ -19,7 +19,6 @@ const FIELD_PITCH: float = -9.0
 const SQUARE_SOFT_RADIUS: float = 0.7
 const HALL: String = "res://scenes/areas/lobby_hall.tscn"
 const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
-const CROWN_SECONDS: float = 1.6
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -38,6 +37,8 @@ var hall_walk: HallWalk
 ## The court of the first king and what happens there. Null in the rest of the game.
 var court: ThroneCourt
 var throne: ThroneFight
+## The first part of the crown and the crows. Null in the rest of the game.
+var crown_scene: CrownScene
 ## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
 var expedition: Expedition
 ## Tools and tests that want the square at once turn it off.
@@ -380,6 +381,8 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	_update_mouse()
 	if in_field and not Session.campaign.has_seen(&"intro"):
 		await journey.show_land(camera_rig, _bars)
+	if is_in_square:
+		await _show_crown()
 	await _open_curtain()
 
 
@@ -470,12 +473,16 @@ func _enter_throne() -> void:
 	throne.king_fell.connect(_on_first_king_fell)
 	throne.passed.connect(_on_passed)
 	throne.begin(court, player, arena, hud, camera_rig, _bars, music, is_beaten)
+	# the castle that the crows leave is read while he walks down
+	if is_beaten:
+		ResourceLoader.load_threaded_request(FIELD)
 
 
 func _on_first_king_fell() -> void:
 	Session.campaign.fell(Campaign.FIRST_KING)
 	Session.campaign.go_to(&"dungeon")
 	Session.save_now()
+	ResourceLoader.load_threaded_request(FIELD)
 
 
 ## Out of the dungeon: the Captive Sky, for the first time.
@@ -487,13 +494,34 @@ func _on_passed() -> void:
 	_leave_throne()
 	_enter_square()
 	Session.save_now()
+	await _show_crown()
 	await _open_curtain()
-	await get_tree().create_timer(CROWN_SECONDS, false).timeout
-	if square is LobbyHeaven and Session.campaign.light(Campaign.FIRST_KING):
-		(square as LobbyHeaven).parts.light_up(Campaign.FIRST_KING, arena.effects)
-		Session.save_now()
-		hud.say_place(&"CROWN_FIRST")
 	_is_moving = false
+
+
+## Behind the curtain, the first time in the lobby after the first king: his part of the crown takes fire, and the crows tell the others.
+## Who closes the game before its end sees it the next time.
+func _show_crown() -> void:
+	if not square is LobbyHeaven or not Session.campaign.has_fallen(Campaign.FIRST_KING) or Campaign.FIRST_KING in Session.campaign.crown:
+		return
+	var land: Field = (load(FIELD) as PackedScene).instantiate()
+	$World.add_child(land)
+	land.settle()
+	land.sleep()
+	_put_hero(square.to_global(CrownScene.HERO), (square.global_position - square.to_global(CrownScene.HERO)).normalized(), false)
+	hud.hide()
+	crown_scene = CrownScene.new()
+	crown_scene.setup(square, land, arena.get_node_or_null(^"WorldEnvironment"), player, arena.effects, music, camera_rig, _bars)
+	$World.add_child(crown_scene)
+	crown_scene.ended.connect(func() -> void:
+		Session.campaign.light(Campaign.FIRST_KING)
+		Session.campaign.see(&"crown_1")
+		Session.save_now()
+		hud.show()
+		hud.say_place(&"CROWN_FIRST")
+		crown_scene.queue_free()
+		crown_scene = null)
+	await crown_scene.play()
 
 
 func _leave_throne() -> void:
