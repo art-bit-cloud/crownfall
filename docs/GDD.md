@@ -872,11 +872,16 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 
 ## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
 
-O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. O Novo jogo começa nele: a estrada ensina os comandos e termina na luta com o Capataz, no portão do castelo. Vencer abre o portão, que leva ao pátio. Quem continua uma partida vai direto ao pátio.
 
 - **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
 - **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
 - **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
 - **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
-- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Castelo:** pedras, ameias, janelas, grade e portas feitas por `tools/castle_mason.gd`, para ser visto de perto, com uma versão leve para longe. A grade e as portas se movem.
+- **Caminho:** `scenes/areas/journey.gd` mostra as lições (as teclas vêm dos comandos configurados) e chama a cena da chegada.
+- **Chegada ao castelo:** `scenes/areas/arrival.gd`, uns 29 segundos num relógio só. O herói sobe o morro, os corvos fogem, o céu fecha, a grade sobe, o Capataz sai arrastando as correntes e urra, o herói saca a arma, aparece CROWNFALL e a luta começa sem corte. Segurar Espaço (A no controle) pula. Cair na luta não repete a cena. O Capataz daqui tem 42% da vida e 60% do dano do das caçadas.
+- **Classes na cena:** a última tomada baixa a mira conforme a altura da cabeça de cada classe, para o título não cobrir o rosto. O Algoz e o Lutador lutam com manoplas, então não sacam nada.
+- **Sons da cena:** as correntes são geradas por `art/arrival_sounds.py` (Blender); passos, grade e urro são os que o jogo já tinha.
+- **Teste e filme da cena:** `tests/test_arrival.gd` e `tools/arrival_look.gd <nome> <classe> film`.
 - **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.

@@ -47,6 +47,8 @@ void fragment() {
 	}
 	ALBEDO = image.rgb * tint * mix(0.75, 1.25, tone) * field_clouds(where.xz);
 	BACKLIGHT = image.rgb * tint * 0.6;
+	// the light that goes from leaf to leaf inside a crown, which the shadows do not know
+	EMISSION = ALBEDO * 0.16 * step(0.001, flutter);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

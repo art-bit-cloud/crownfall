@@ -34,6 +34,8 @@ const PACE: float = 2.22
 ## Metres between the beginning of his clip and its end.
 const BEHIND: float = 5.78
 const BARS_HIGH: float = 4.3
+## Height of the bone of the head for which the last shot was made. For who is lower, or crouches, the lens looks lower, and the title stays off the face.
+const HEAD: float = 1.78
 ## How strong the guard is here, beside the one of the hunts: the hero has only just begun.
 const HEALTH: float = 0.42
 const HARM: float = 0.6
@@ -57,6 +59,10 @@ const NOISES: Array[Array] = [
 	[CROWS_FLY, "opening/crows", 2.0, Vector3(-5.6, 15.0, 21.5)], [BARS_UP, "sfx/gate_open", 0.0, Vector3(0, 3, 18)],
 	[DOORS, "sfx/gate_open", -3.0, Vector3(0, 2, 17)], [BARS_FALL, "sfx/hit_wall_1", 6.0, Vector3(0, 1, 18.6)], [BARS_FALL + 0.03, "sfx/king_slam_2", 1.0, Vector3(0, 1, 18.6)],
 	[TITLE, "opening/bell", 0.0, Vector3(0, 12, 10)],
+	[COMES + 0.2, "opening/chain_drag", 1.0, Vector3(0, 0.5, 18)], [PULLS + 3.75, "opening/chain_pull", 0.0, Vector3(0, 1.2, 23)], [PULLS + 5.25, "opening/chain_pull", 2.0, Vector3(0, 1.6, 23)],
+	[PULLS + 5.75, "sfx/king_roar", 3.0, Vector3(0, 2.4, 23.5)],
+	# his feet, as in his clip
+	[PULLS + 0.33, "sfx/brute_step_1", -1.0, Vector3(0, 0.2, 21)], [PULLS + 0.83, "sfx/brute_step_2", -1.0, Vector3(0, 0.2, 21)], [PULLS + 1.33, "sfx/brute_step_3", -1.0, Vector3(0, 0.2, 21)], [PULLS + 1.83, "sfx/brute_step_1", -1.0, Vector3(0, 0.2, 21)], [PULLS + 2.33, "sfx/brute_step_2", -1.0, Vector3(0, 0.2, 21)], [PULLS + 2.93, "sfx/brute_step_3", -1.0, Vector3(0, 0.2, 21)],
 ]
 const CROWS: Array[Vector3] = [Vector3(-6.6, 14.72, 21.85), Vector3(-5.9, 14.72, 21.85), Vector3(-4.6, 14.72, 21.85), Vector3(-3.3, 13.72, 21.85), Vector3(-7.9, 13.72, 21.85), Vector3(4.6, 14.72, 21.85), Vector3(6.5, 14.72, 21.85)]
 
@@ -89,6 +95,7 @@ var _air: Environment
 var _air_was: Dictionary[StringName, float] = {}
 var _home: Transform3D
 var _home_fov: float = 60.0
+var _drop: float = 0.0
 
 
 func setup(field: Field, player: Player, arena: Arena, rig: CameraRig, layer: StoryBars) -> void:
@@ -207,6 +214,7 @@ func _process(delta: float) -> void:
 			_sound(noise[1], noise[2], noise[3])
 	_run_world()
 	_shaken = move_toward(_shaken, 0.0, delta * 0.9)
+	_follow_head(delta)
 	_see(clock)
 	_lamp.light_energy = 2.6 * smoothstep(DRAW - 0.4, DRAW, clock) * (1.0 - smoothstep(HOME + 0.8, END - 0.3, clock))
 	_layer.black = maxf(1.0 - clock / 0.9, 0.0) if not _is_leaving else _layer.black
@@ -314,6 +322,15 @@ func _find_home() -> void:
 	_home_fov = lens.fov
 
 
+func _follow_head(delta: float) -> void:
+	if clock < WALK_END or clock > HOME + 1.0:
+		return
+	var bones: Skeleton3D = _player.visual.find_children("*", "Skeleton3D", true, false)[0]
+	var head: Vector3 = bones.to_global(bones.get_bone_global_pose(bones.find_bone("head")).origin)
+	var goal: float = clampf(HEAD - (head.y - _player.global_position.y), 0.0, 0.8)
+	_drop = goal if clock < DRAW - 0.4 else lerpf(_drop, goal, 1.0 - exp(-delta * 3.0))
+
+
 func _see(now: float) -> void:
 	var from: Transform3D
 	var fov: float
@@ -332,6 +349,8 @@ func _see(now: float) -> void:
 	var after: Array = shot[mini(i + 2, shot.size() - 1)]
 	var spot: Vector3 = (a[1] as Vector3).cubic_interpolate_in_time(b[1], before[1], after[1], share, b[0] - a[0], minf(before[0] - a[0], -0.001), maxf(after[0] - a[0], b[0] - a[0] + 0.001)) if shot.size() > 2 else (a[1] as Vector3).lerp(b[1], share)
 	var aim: Vector3 = (a[2] as Vector3).lerp(b[2], share)
+	if shot == SHOTS[-1]:
+		aim.y -= _drop
 	from = Transform3D(Basis.IDENTITY, _castle.to_global(spot)).looking_at(_castle.to_global(aim))
 	fov = lerpf(a[3], b[3], share)
 	if now >= HOME:
@@ -344,7 +363,7 @@ func _see(now: float) -> void:
 		var turn: float = start.signed_angle_to(goal, Vector3.UP)
 		var around: Vector3 = Vector3(start.x, 0.0, start.z).normalized().rotated(Vector3.UP, turn * t) * lerpf(Vector2(start.x, start.z).length(), Vector2(goal.x, goal.z).length(), t)
 		spot = hero + around + Vector3.UP * (lerpf(start.y, goal.y, t) + sin(t * PI) * 1.3)
-		var first: Vector3 = _castle.to_global(SHOTS[-1][-1][2])
+		var first: Vector3 = _castle.to_global(SHOTS[-1][-1][2]) + Vector3.DOWN * _drop
 		var last: Vector3 = _home.origin - _home.basis.z * 7.0
 		from = Transform3D(Basis.IDENTITY, spot).looking_at(first.lerp(last, t))
 		fov = lerpf(fov, _home_fov, t)
