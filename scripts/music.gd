@@ -69,7 +69,7 @@ func set_ambience(next: StringName) -> void:
 	if _place_sound == next:
 		return
 	_place_sound = next
-	var entry: Array = SoundBank.SONGS[next]
+	var entry: Array = Sounds.song(next)
 	if _change != null:
 		_change.kill()
 	_change = create_tween()

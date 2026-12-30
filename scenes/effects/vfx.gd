@@ -28,10 +28,12 @@ const CLEAVE_SHADER: Shader = preload("res://scenes/effects/cleave.gdshader")
 const RAZOR_SHADER: Shader = preload("res://scenes/effects/razor.gdshader")
 const GUST_SHADER: Shader = preload("res://scenes/effects/gust.gdshader")
 const SHADE_SHADER: Shader = preload("res://scenes/effects/shade.gdshader")
+const GRAVE_SHADER: Shader = preload("res://scenes/effects/grave.gdshader")
 const WIND: Color = Color(0.72, 0.90, 1.0)
 const EMBER: Color = Color(1.0, 0.30, 0.10)
 
 static var _flame_mesh: QuadMesh
+static var _clod_mesh: SphereMesh
 static var _shard_mesh: QuadMesh
 static var _smoke_mesh: QuadMesh
 static var _shadow_mesh: QuadMesh
@@ -359,7 +361,66 @@ func crack(where: Vector3, radius: float) -> void:
 	tween.tween_callback(mark.queue_free)
 
 
-## Runes on the ground: who arrives, who calls and who grows stronger.
+## The ground opens for whoever rises from it: a torn hole with cold light, earth that jumps and a low mist.
+func grave(where: Vector3, slope: Quaternion, radius: float, seconds: float, color: Color) -> void:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2.ONE * radius * 4.0
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = GRAVE_SHADER
+	material.render_priority = -1
+	material.set_shader_parameter(&"noise", NOISE)
+	material.set_shader_parameter(&"tint", Vector3(color.r, color.g, color.b))
+	material.set_shader_parameter(&"luck", randf())
+	var mark: MeshInstance3D = MeshInstance3D.new()
+	mark.mesh = plane
+	mark.material_override = material
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mark)
+	mark.global_position = where + Vector3.UP * 0.06
+	mark.quaternion = slope * Quaternion(Vector3.UP, randf() * TAU)
+	var tween: Tween = mark.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.0, 1.0, seconds)
+	tween.tween_callback(mark.queue_free)
+	var clods: CPUParticles3D = _particles(_clods(), Settings.amount(16), 0.8, 1.0)
+	clods.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	clods.emission_ring_axis = Vector3.UP
+	clods.emission_ring_height = 0.05
+	clods.emission_ring_radius = radius * 0.9
+	clods.emission_ring_inner_radius = radius * 0.5
+	clods.spread = 28.0
+	clods.gravity = Vector3.DOWN * 12.0
+	clods.initial_velocity_min = 1.8
+	clods.initial_velocity_max = 4.2
+	clods.angle_max = 360.0
+	clods.angular_velocity_min = -400.0
+	clods.angular_velocity_max = 400.0
+	var shrink: Curve = Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(0.75, 0.9))
+	shrink.add_point(Vector2(1.0, 0.0))
+	clods.scale_amount_curve = shrink
+	_once(clods, where)
+	var mist: CPUParticles3D = smoke(Settings.amount(9), 1.1, radius * 1.1, Color(0.10, 0.20, 0.18, 0.34))
+	mist.emission_sphere_radius = radius * 0.6
+	mist.gravity = Vector3.UP * 0.7
+	_once(mist, where + Vector3.UP * 0.2)
+
+
+static func _clods() -> SphereMesh:
+	if _clod_mesh == null:
+		var earth: StandardMaterial3D = StandardMaterial3D.new()
+		earth.albedo_color = Color(0.11, 0.10, 0.095)
+		earth.roughness = 1.0
+		_clod_mesh = SphereMesh.new()
+		_clod_mesh.radius = 0.045
+		_clod_mesh.height = 0.06
+		_clod_mesh.radial_segments = 5
+		_clod_mesh.rings = 2
+		_clod_mesh.material = earth
+	return _clod_mesh
+
+
+## Runes on the ground: who calls and who grows stronger.
 func circle(where: Vector3, radius: float, color: Color, seconds: float) -> void:
 	var mark: MeshInstance3D = _flat(CIRCLE, where + Vector3.UP * 0.07, radius * 2.0 / 0.78, color, 1.5, true)
 	var material: StandardMaterial3D = mark.material_override

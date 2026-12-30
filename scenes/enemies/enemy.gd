@@ -152,7 +152,7 @@ func _ready() -> void:
 	_stand(0.0)
 	if is_announced:
 		effects.play_at(&"enemy_spawn", global_position)
-		effects.arrival(global_position, data.height * 0.45)
+		effects.unearth(global_position, data.height * 0.36)
 	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
