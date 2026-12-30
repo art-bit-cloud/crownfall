@@ -13,6 +13,8 @@ func _empty_folder() -> void:
 func _open_game() -> Main:
 	Session.store.folder = FOLDER
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	# the road before it has its own test tool
+	main.begins_in_field = false
 	tree.root.add_child(main)
 	await wait_ticks(10)
 	return main
