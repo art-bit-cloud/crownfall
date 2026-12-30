@@ -17,7 +17,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 | Data | Pedido | Situação |
 |---|---|---|
 | 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
-| 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais |
+| 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais. Nenhum crédito gasto; espera o sim do dono para a lista e para os movimentos (plano em `docs/ANIMAIS.md` da branch) |
 | 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
 | 30/12 | Projeto público e de código aberto, para jogar com os amigos | Preparado; o endereço fica no fim deste arquivo |
 | 30/12 | Várias contas do Claude continuarem o mesmo projeto | Feito: rotina de passagem |
