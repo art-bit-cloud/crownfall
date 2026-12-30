@@ -156,3 +156,17 @@ func test_the_top_of_a_wall_is_not_a_place() -> void:
 	place = main.overhead.ground_under(stair + main.camera_rig.high_way() * 45.0, -main.camera_rig.high_way())
 	check(place.is_finite() and place.distance_to(stair) < 1.5 and main.overhead.go_to(place), "the stairs behind it: %s" % place)
 	await _close(main)
+
+
+func test_who_lives_in_the_sky_can_be_clicked() -> void:
+	var main: Main = await _open_square()
+	var sky: LobbyHeaven = main.square
+	for data: Dictionary in Lobby.SPOTS:
+		var id: StringName = data["id"]
+		check(main.overhead._boxes.has(id), "%s can be found from above" % id)
+	for pair: Array in [[&"forge", sky._smith], [&"merchant", sky._trader]]:
+		var box: AABB = main.overhead._boxes.get(pair[0], AABB())
+		var who: LobbyFolk = pair[1]
+		check(box.has_point(who.global_position + Vector3.UP * 0.8), "%s is part of the %s" % [who.name, pair[0]])
+		check(box.size.x < 7.0 and box.size.y < 7.0 and box.size.z < 7.0, "the %s has the size of a stand: %s" % [pair[0], box.size])
+	await _close(main)

@@ -431,13 +431,19 @@ func _piece_of(id: StringName) -> Node3D:
 
 func _meshes_of(id: StringName) -> Array[MeshInstance3D]:
 	var found: Array[MeshInstance3D] = []
+	var pieces: Array[Node] = []
 	var piece: Node3D = _piece_of(id)
-	if piece == null:
-		return found
-	if piece is MeshInstance3D:
-		found.append(piece as MeshInstance3D)
-	for node: Node in piece.find_children("*", "MeshInstance3D", true, false):
-		found.append(node as MeshInstance3D)
+	if piece != null:
+		pieces.append(piece)
+	# What the square puts there by script, and who works there, is in the group of the place.
+	for node: Node in get_tree().get_nodes_in_group(Lobby.SPOT_GROUP + id):
+		if square.is_ancestor_of(node):
+			pieces.append(node)
+	for one: Node in pieces:
+		if one is MeshInstance3D:
+			found.append(one as MeshInstance3D)
+		for node: Node in one.find_children("*", "MeshInstance3D", true, false):
+			found.append(node as MeshInstance3D)
 	return found
 
 

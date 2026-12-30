@@ -189,6 +189,15 @@ const loop = (name, volume, channels) => { let top = 1e-9; for (const x of chann
   loop('heaven_star_loop', -10.0, [y]);
 }
 
+// The anvil of the smith: a hard click, a short low knock of the stump and the steel that rings, each time a little different.
+[[1870, 0.0], [1790, 0.6], [1945, 1.3]].forEach(([hz, turn], i) => {
+  const ring = new Float64Array(secs(1.3)), click = new Float64Array(secs(0.03));
+  for (const [ratio, part, life] of [[1, 0.8, 0.30], [1.007, 0.5, 0.26], [1.52, 0.5, 0.20], [2.34, 0.55, 0.13], [3.61, 0.35, 0.07], [4.83, 0.25, 0.04], [0.41, 0.45, 0.10]])
+    for (let k = 0; k < ring.length; k++) { const t = k / SR; ring[k] += Math.sin(2 * Math.PI * hz * ratio * t + turn * ratio) * Math.exp(-t / life) * Math.min(t / 0.0006, 1) * part; }
+  for (let k = 0; k < click.length; k++) click[k] = (rnd() * 2 - 1) * Math.exp(-k / SR / 0.004);
+  once('anvil_' + (i + 1), -11.0, cut(room(mix([ring, 0.62], [filter(click, 'high', 1800), 0.55], [body(230, 95, 0.015, 0.05, 0.25), 0.6], [cut(speed(read('hit_armor_' + (i + 1)), 0.9), 0.16), 0.30]), 0.45, 0.5), 1.5, 0.6));
+});
+
 const out = ['class_name HeavenSounds', '## Written by tools/make_heaven_sounds.js. Do not edit by hand.', '', '## The same shapes as in SoundBank.', 'const EFFECTS: Dictionary[StringName, Array] = {'];
 for (const name in effects) out.push(`\t&"${name}": [`, ...effects[name].map(([file, volume]) => `\t\t[preload("res://${TO}${file}.wav"), ${volume.toFixed(1)}],`), '\t],');
 out.push('}', '', 'const SONGS: Dictionary[StringName, Array] = {');
