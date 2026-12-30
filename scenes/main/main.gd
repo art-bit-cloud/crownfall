@@ -97,6 +97,10 @@ func _ready() -> void:
 		var bench: Bench = Bench.new()
 		bench.arena = arena
 		add_child(bench)
+	if HitchLog.is_wanted():
+		var log: HitchLog = HitchLog.new()
+		log.main = self
+		add_child(log)
 	if GroupTrial.is_wanted():
 		var trial: GroupTrial = GroupTrial.new()
 		trial.arena = arena
