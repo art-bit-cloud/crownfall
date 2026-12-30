@@ -36,6 +36,8 @@ func _ready() -> void:
 	gate_sound = &"heaven_gate"
 	step_sound = &"footstep_sky"
 	# before super(), which makes the fires tremble and gives them their sound
+	_smith.add_to_group(SPOT_GROUP + "forge")
+	_trader.add_to_group(SPOT_GROUP + "merchant")
 	_build_forge()
 	super()
 	_settle(_smith, SMITH_AT)
@@ -61,6 +63,7 @@ func _build_forge() -> void:
 	forge.position = _at(FORGE_AT.x, FORGE_AT.y)
 	forge.rotation_degrees.y = -FORGE_AT.x
 	forge.add_to_group(&"fires")
+	forge.add_to_group(SPOT_GROUP + "forge")
 	add_child(forge)
 	# the anvil comes in the same file, and stands where he strikes
 	var anvil: Node3D = forge.find_child("Anvil", true, false)
