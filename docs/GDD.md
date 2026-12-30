@@ -950,9 +950,9 @@ O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu 
 
 ## Mundo aberto: Vale da Vigília (30/12/2026, pedido do dono)
 
-O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar para história e farm, e um minimapa translúcido. Viu as imagens e aprovou ("ficou bom"). É um protótipo: fica fora do Novo jogo e não grava progresso.
+O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar para história e farm, e um minimapa translúcido. Viu as imagens e aprovou ("ficou bom"). O portal do Sky Lobby leva até ele, com volta.
 
-- **Ver:** `godot --path . -- --mundo` (com `--classe=` escolhe o herói).
+- **Ver:** `godot --path . -- --mundo` (com `--classe=` escolhe o herói; aberto assim, não grava progresso).
 - **Tamanho:** uma faixa de 512 x 512 m emendada no fim do campo aberto, que não mudou. Estrada, riacho com vau, bosque, dois grupos de inimigos, fogueira e a ruína da Casa da Vigília, sem pilares.
 - **Terreno:** feito uma vez, com semente fixa, por `tools/build_world.gd`: camadas de ruído, degraus de pedra, erosão por 52 mil gotas e o leito do riacho. Todo mundo joga o mesmo mapa.
 - **Pedaços:** 16 de 128 m, em `assets/map/world/`. Só os próximos ficam carregados, cada um com seu mapa de caminhos para os inimigos. Longe, entram um relevo simples e pinheiros em imagem.
@@ -962,5 +962,5 @@ O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar par
 - **Gráfico Baixo e Médio:** a sombra do sol vai menos longe (70 e 115 m, contra 170), e o Baixo não tem os raios de luz na névoa. Alto e Ultra não mudaram.
 - **Medido** no projeto (não no `.exe`), RTX 5070, 1920x1080, qualidade 2, sem inimigos, média de quatro lugares, com outros programas usando a placa: de 9,2 para 5,5 milhões de triângulos e de 12,7 para 10,0 ms de placa por quadro. No gráfico Baixo, de 5,4 para 3,2 ms.
 - **Travessias:** o herói automático cruza a faixa da estrada até dentro da ruína, ida e volta, por dez linhas diferentes, duas vezes cada: 20 de 20, sem cair nem prender. A porta da ruína fica do lado oposto ao da estrada.
-- **Falta:** jogar, medir num PC fraco e no `.exe`, e decidir como o herói chega aqui.
+- **Falta:** jogar e medir num PC fraco e no `.exe`.
 - **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.
