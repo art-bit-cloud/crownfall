@@ -24,7 +24,7 @@ func _ready() -> void:
 	Session.choose(Session.find_class(words[2] if words.size() > 2 else "warrior"))
 	Session.campaign.go_to(&"throne")
 	# what the road gives: the weapon of the cart, the armor of the chest and the experience of the packs and of the guard
-	if words.has("fight"):
+	if words.has("fight") or words.has("--film"):
 		Session.level = 3
 		Session.equip(Journey._find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.RARE, 4))
 		Session.equip(Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
