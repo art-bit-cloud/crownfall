@@ -104,6 +104,8 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
 
+**Recuo dos golpes comuns (aprovado pelo dono em 30/12/2026):** cada ponto de `knockback` de um golpe do combo leva um corpo comum 0,22 m para trás (Golpe 1 do Guerreiro 0,2 m para 0,7 m; final do combo 1,5 m para 2 m). Quem é pesado recua menos. Quem já está atacando recua metade e não para, e o aviso no chão vai junto; salto e investida não mudam de lugar. Habilidades continuam com o empurrão próprio.
+
 ### Efeitos das classes (pedido do usuário em 26/12/2026)
 
 70 folhas animadas, 14 por classe, em `assets/fx/`. São lidas quando a classe é escolhida, nunca no meio da luta. Até 8, 16, 32 ou 48 ao mesmo tempo, conforme a qualidade (Baixa, Média, Alta, Ultra). As folhas laranja do Guerreiro foram puxadas para aço, porque laranja no chão é aviso de perigo. As que não têm golpe próprio esperam as próximas habilidades e podem ser vistas na sala de testes.

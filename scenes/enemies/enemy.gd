@@ -102,6 +102,8 @@ var _wits: EnemyWits
 var _roll_way: Vector3 = Vector3.ZERO
 var _roll_clip: StringName = &""
 var _retreat_ticks: int = 0
+## Ground given while he strikes, apart from the way of the attack.
+var _slide: Vector3 = Vector3.ZERO
 ## After the bite of two: does not ask for a turn.
 var _sated_ticks: int = 0
 ## The hold in which this one takes part, by who grabbed.
@@ -191,7 +193,9 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			_attack_tick(delta)
 		State.HURT:
-			_brake(delta, 28.0)
+			# The same way back to every side, unlike _brake.
+			var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, Impact.SHOVE_BRAKE * delta)
+			velocity = Vector3(ground.x, velocity.y, ground.z)
 			if _is_dizzy:
 				_sway()
 			if _state_ticks >= _hurt_ticks:
@@ -230,7 +234,10 @@ func _physics_process(delta: float) -> void:
 			return
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	velocity += _slide
 	move_and_slide()
+	velocity -= _slide
+	_slide = Vector3.ZERO if is_on_wall() else _slide.move_toward(Vector3.ZERO, Impact.SHOVE_BRAKE * delta)
 
 
 func speak(moment: String) -> void:
@@ -269,6 +276,7 @@ func _change_state(new_state: State) -> void:
 		hurtbox.invulnerable = false
 	state = new_state
 	_state_ticks = 0
+	_slide = Vector3.ZERO
 	match state:
 		State.CHASE:
 			visual.position.y = 0.0
@@ -685,13 +693,15 @@ func _on_hit_taken(hit: Hit) -> void:
 		return
 	if hit.attack != null and hit.attack.stun_ticks > 0:
 		stun(hit.attack.stun_ticks, not hit.attack.is_starless)
-		velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
+		_shove(hit)
 		return
 	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)
 	if not breaks:
 		if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
+			_give_ground(hit)
 			return
 		if _is_committed() and not hit.skill:
+			_give_ground(hit)
 			return
 	if _wits != null and not breaks and _wits.learns(hit):
 		_face(-hit.direction, TAU)
@@ -701,7 +711,24 @@ func _on_hit_taken(hit: Hit) -> void:
 	_face(-hit.direction, TAU)
 	_hurt_ticks = data.impact.broken_ticks if breaks else HURT_TICKS
 	_change_state(State.HURT)
-	velocity = hit.direction * Impact.push_of(hit.knockback, data.mass)
+	_shove(hit)
+
+
+## Who does not stop still goes back. In a blow it is half of the way and the warning goes with him; a leap or a run already has its place.
+func _give_ground(hit: Hit) -> void:
+	if not hit.shoves:
+		return
+	if state in [State.CHASE, State.WAIT]:
+		_shove(hit)
+	elif state == State.ATTACK and _attack.shape in [AttackData.Shape.ARC, AttackData.Shape.SHOT]:
+		_slide = Vector3(hit.direction.x, 0.0, hit.direction.z).normalized() * Impact.shove_of(hit, data.mass) * 0.7
+
+
+func _shove(hit: Hit) -> void:
+	var speed: float = Impact.shove_of(hit, data.mass)
+	velocity = Vector3(hit.direction.x, 0.0, hit.direction.z).normalized() * speed
+	if hit.shoves and speed > 8.0:
+		effects.dust(global_position, hit.direction, 8)
 
 
 func _answer(answer: EnemyWits.Answer) -> void:
