@@ -39,6 +39,8 @@ extends Resource
 @export var haunts: bool = false
 ## The body has weight: it leans into the start, brakes before it turns, and goes from one blow to the next without a cut.
 @export var is_heavy: bool = false
+## The blows of the combo are driven by the step: the body gains speed and stops at the contact, and still turns a little after the target.
+@export var has_driven_blows: bool = false
 ## Damage done to the back of an enemy.
 @export var back_mult: float = 1.0
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.

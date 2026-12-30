@@ -6,6 +6,7 @@ extends Resource
 @export_range(0, 60) var light_ms: int = 33
 @export_range(0, 120) var heavy_ms_min: int = 50
 @export_range(0, 120) var heavy_ms_max: int = 85
+@export_range(0, 120) var critical_ms_max: int = 85
 @export_group("Camera")
 @export_range(0.0, 3.0) var shake: float = 1.0
 @export_range(0.05, 1.0) var slow_scale: float = 0.35

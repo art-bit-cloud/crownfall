@@ -14,6 +14,20 @@ const CAUGHT: PackedScene = preload("res://assets/models/caught.glb")
 const CAUGHT_SAFE_TICKS: int = 50
 
 const BUFFER_TICKS: int = 10
+## An ability asked in the middle of something waits longer: it is a decision, not a repeated tap.
+const SKILL_BUFFER_TICKS: int = 24
+## An ability cuts what is left of the blow or ability before it, this long after that one did its part.
+const CUT_TICKS: int = 2
+## After the second blow of an ability, before walking or striking again.
+const FOLLOW_REST: int = 14
+## Ticks in which the run dies out in a blow, and the share of it that goes in.
+const CARRY_TICKS: int = 12
+const CARRY_SHARE: float = 0.75
+const LIGHT_BRIDGE: float = 0.06
+## A driven blow turns after its target: radians per second, the most for each side, and how many ticks before the contact it stops.
+const TRACK_SPEED: float = 4.0
+const TRACK_LIMIT: float = deg_to_rad(20.0)
+const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
@@ -165,6 +179,15 @@ var _is_shouldered: bool = true
 var _guard_ticks: int = 0
 var _hoist_ticks: int = 0
 var _stop_ticks: int = 0
+## Tick in which the blow did everything it came to do.
+var _done_at: int = 0
+## Metres per second that the run gives to the blow.
+var _carry_speed: float = 0.0
+## The step of a driven blow: metres until the contact, and metres that the speed of the arrival would make in that time.
+var _is_driven: bool = false
+var _drive: float = 0.0
+var _drive_in: float = 0.0
+var _first_direction: Vector3 = Vector3.FORWARD
 var _last_yaw: float = 0.0
 ## Radians per second of the turn, for who has weight.
 var _twist: float = 0.0
@@ -223,7 +246,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_read_buffer()
 	if HitStop.is_active():
-		return
+		if _buffered != &"dodge" or not _can_dodge():
+			return
+		HitStop.clear()
 	_state_ticks += 1
 	_count_down()
 	_update_lock()
@@ -296,7 +321,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.embody(hero.model)
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
-	visual.bridge_poses(hero.is_heavy)
+	visual.bridge_poses(true)
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
@@ -374,6 +399,12 @@ func is_invulnerable() -> bool:
 			or (state == State.DODGE and _state_ticks <= DODGE_SAFE_TICKS) or _is_in_safe_blow() or _is_gone
 
 
+## A dodge leaves a blow of the combo at any time. An ability comes out first, so it is never spent for nothing.
+func _can_dodge() -> bool:
+	return state not in [State.DODGE, State.DEAD, State.KNOCKDOWN, State.CAUGHT] and _dodge_cooldown == 0 and not _is_in_safe_blow() \
+			and not (state == State.ATTACK and _is_skill(_attack) and not _is_blow_out())
+
+
 func _is_in_safe_blow() -> bool:
 	return state == State.ATTACK and _attack.is_safe and _state_ticks <= _startup + _active + 6
 
@@ -438,6 +469,9 @@ func _change_state(new_state: State) -> void:
 	_pierced = null
 	state = new_state
 	_state_ticks = 0
+	# Who falls or is held does not do later what was asked before.
+	if state in [State.KNOCKDOWN, State.CAUGHT, State.DEAD]:
+		_buffered = &""
 	if state != State.MOVE:
 		visual.stop_drinking()
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
@@ -448,7 +482,7 @@ func _change_state(new_state: State) -> void:
 		State.DODGE:
 			_state_ticks = 1
 			_dodge_cooldown = DODGE_COOLDOWN
-			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else 0.03)
+			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else LIGHT_BRIDGE)
 			effects.play(&"dodge")
 			if hero.melts:
 				visual.flash(MELT_COLOR, MELT_GONE + 1, true)
@@ -546,7 +580,8 @@ func _count_down() -> void:
 	_mire_ticks = maxi(_mire_ticks - 1, 0)
 	if _mire_ticks == 0 or state == State.DODGE:
 		mire = 1.0
-	_buffer_ticks = maxi(_buffer_ticks - 1, 0)
+	if not _waits_for_blow():
+		_buffer_ticks = maxi(_buffer_ticks - 1, 0)
 	if _buffer_ticks == 0:
 		_buffered = &""
 	if state != State.ATTACK:
@@ -555,7 +590,25 @@ func _count_down() -> void:
 			_combo_index = 0
 
 
-## One slot, last command wins. Holding attack repeats it.
+## The ability that was asked during a blow or a dodge stays until it lets go. So does the dodge asked during an ability.
+func _waits_for_blow() -> bool:
+	if _buffered == &"dodge":
+		return state == State.ATTACK and _is_skill(_attack) and not _attack.is_safe
+	return SKILLS.has(_buffered) and state in [State.ATTACK, State.DODGE]
+
+
+## The ability came out: from here on it may be cut without losing anything.
+func _is_blow_out() -> bool:
+	return _state_ticks > _done_at and not _is_gone and _held == null and _pierced == null
+
+
+func _can_cut() -> bool:
+	if state == State.DODGE:
+		return _state_ticks > (DODGE_CHAIN if hero.melts or hero.step != "" else DODGE_LAND)
+	return state == State.ATTACK and _is_blow_out() and _state_ticks > _done_at + CUT_TICKS
+
+
+## One slot, last command wins, but a tap of attack does not take the place of an ability. Holding attack repeats it.
 ## A command that is far from ready does not take the slot, so mashing it never stops the attack.
 func _read_buffer() -> void:
 	if not has_controls:
@@ -570,9 +623,11 @@ func _read_buffer() -> void:
 		if skill >= hero.skills().size():
 			continue
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
+		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
+			continue
 		if input.asks(action) and wait <= BUFFER_TICKS:
 			_buffered = action
-			_buffer_ticks = BUFFER_TICKS + 1
+			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
 	if _buffered == &"" and input.holds(&"attack"):
 		_buffered = &"attack"
 		_buffer_ticks = 2
@@ -589,7 +644,7 @@ func _use_buffer(direction: Vector3) -> void:
 			or (state == State.DODGE and _state_ticks > DODGE_CHAIN)
 	match _buffered:
 		&"dodge":
-			if state == State.DODGE or _dodge_cooldown > 0 or _is_in_safe_blow():
+			if not _can_dodge():
 				return
 			if not direction.is_zero_approx():
 				_direction = direction.normalized()
@@ -599,7 +654,7 @@ func _use_buffer(direction: Vector3) -> void:
 			_change_state(State.DODGE)
 		&"spin", &"skill_2", &"skill_3", &"skill_4":
 			var index: int = SKILLS.find(_buffered)
-			if not can_act or skill_ticks[index] > 0:
+			if not (can_act or _can_cut()) or skill_ticks[index] > 0:
 				return
 			var skill: AttackData = hero.skills()[index]
 			if _second_of == index:
@@ -619,7 +674,9 @@ func _use_buffer(direction: Vector3) -> void:
 
 
 func _can_chain() -> bool:
-	return _attack.chain_from >= 0 and _state_ticks > _startup + _active + _chain_from
+	if _attack.follow != null:
+		return _is_blow_out() and _state_ticks > _done_at + FOLLOW_REST
+	return _chain_from >= 0 and _state_ticks > _startup + _active + _chain_from
 
 
 func is_using(attack: AttackData) -> bool:
@@ -672,6 +729,9 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_active = roundi(attack.active_ticks / pace)
 	_recovery = roundi(attack.recovery_ticks / pace)
 	_chain_from = roundi(attack.chain_from / pace)
+	if is_skill and attack.chain_from < 0:
+		_chain_from = _recovery / 2
+	_done_at = _startup + _active
 	_already_hit.clear()
 	_team.begin()
 	_stopped_time = false
@@ -687,6 +747,12 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 		_direction = wanted.normalized() if not wanted.is_zero_approx() else get_facing()
 	_lunge_speed = 0.0 if is_skill or attack.aim_range > 0.0 else AimAssist.lunge_distance(target_distance) * 60.0 / _startup
+	_is_driven = hero.has_driven_blows and not is_skill and attack.aim_range <= 0.0 and _target != null
+	_first_direction = _direction
+	_drive = AimAssist.lunge_distance(target_distance) if _is_driven else 0.0
+	_drive_in = minf(clampf(velocity.dot(_direction), 0.0, speed) * _startup / 60.0, 3.0 * _drive)
+	# The run goes into the blow, but not through whoever is in front.
+	_carry_speed = clampf(velocity.dot(_direction), 0.0, speed) * CARRY_SHARE if not is_skill and _target == null and hero.is_heavy else 0.0
 	_travel_speed = 0.0
 	if attack.travel > 0.0:
 		# To the target, or half of the way when there is nobody.
@@ -703,7 +769,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 		_aim_yaw = angle_difference(visual.rotation.y, before)
 		_aim_left = 1.0
 		visual.rotation.y = before
-	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else 0.03, 1.0, attack.contact, maxi(_startup - 1, 2))
+	visual.play(clip, _startup + _active + _recovery, HEAVY_BRIDGE if hero.is_heavy else LIGHT_BRIDGE, 1.0, attack.contact, maxi(_startup - 1, 2))
 	if is_skill and not attack.is_quiet:
 		effects.card(hero.id, &"aura", global_position, 2.4 if not attack.is_safe else 4.0, 0.0, self, (_startup + _active) / 60.0)
 
@@ -721,7 +787,10 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	elif _travel_speed > 0.0 and _state_ticks > _attack.travel_from and _state_ticks <= _startup:
 		velocity = Vector3(_direction.x * _travel_speed, velocity.y, _direction.z * _travel_speed)
 	elif _state_ticks <= _startup:
-		velocity = Vector3(_direction.x * _lunge_speed, velocity.y, _direction.z * _lunge_speed)
+		if _is_driven:
+			_track_target(delta)
+		var ahead: float = (_drive_way(_state_ticks) - _drive_way(_state_ticks - 1)) * 60.0 if _is_driven else maxf(_lunge_speed, _carry_speed * (1.0 - float(_state_ticks) / CARRY_TICKS))
+		velocity = Vector3(_direction.x * ahead, velocity.y, _direction.z * ahead)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
@@ -747,6 +816,25 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 	var is_over: bool = _state_ticks >= _startup + _active + _recovery
 	if is_over or (_can_chain() and not direction.is_zero_approx()):
 		_change_state(State.MOVE)
+
+
+## Metres done until that tick of a driven blow. It begins with the speed of the arrival and ends still.
+func _drive_way(tick: int) -> float:
+	var s: float = float(tick) / _startup
+	return _drive * s * s * (3.0 - 2.0 * s) + _drive_in * s * (1.0 - s) * (1.0 - s)
+
+
+func _track_target(delta: float) -> void:
+	if _state_ticks > _startup - TRACK_ENDS or not is_instance_valid(_target) or not _target.is_alive():
+		return
+	var to: Vector3 = Vector3(_target.global_position.x - global_position.x, 0.0, _target.global_position.z - global_position.z)
+	if to.length() < 0.1:
+		return
+	var turned: float = _first_direction.signed_angle_to(_direction, Vector3.UP)
+	var wanted: float = clampf(_first_direction.signed_angle_to(to, Vector3.UP), -TRACK_LIMIT, TRACK_LIMIT)
+	_direction = _first_direction.rotated(Vector3.UP, move_toward(turned, wanted, TRACK_SPEED * delta))
+	if _aim_left <= 0.0:
+		_face(_direction)
 
 
 ## The body sinks in its own shadow, the shadow runs, and he stands up at the end of the way.
@@ -857,6 +945,7 @@ func appear_at(where: Vector3, direction: Vector3) -> void:
 ## The blow of now starts to count only in that tick of the ability.
 func hold_blow(ticks: int) -> void:
 	_startup = _attack.rite_from + ticks
+	_done_at = _startup + _active
 
 
 func turn_at_once(direction: Vector3) -> void:
@@ -895,6 +984,7 @@ func _follow_tick() -> void:
 	var target: Hurtbox = _pierced
 	_pierced = null
 	_held = null
+	_done_at = _state_ticks
 	if not is_instance_valid(target):
 		return
 	_stopped_time = false
@@ -1321,7 +1411,8 @@ func _lean(delta: float) -> void:
 	visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
 	if hero.is_heavy:
 		var pace: float = velocity.dot(get_facing())
-		var pushed: float = (pace - _last_pace) / delta if state == State.MOVE else 0.0
+		# In a blow the body still feels the start and the stop, at half.
+		var pushed: float = (pace - _last_pace) / delta * (1.0 if state == State.MOVE else (0.5 if state == State.ATTACK and not _is_gone else 0.0))
 		_last_pace = pace
 		visual.rotation.x = lerpf(visual.rotation.x, clampf(-pushed * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), 1.0 - exp(-11.0 * delta))
 	elif visual.rotation.x != 0.0:

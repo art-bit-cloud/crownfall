@@ -353,6 +353,9 @@ func _go_hunting() -> void:
 	arena.start_at(Session.wave)
 	_put_hero(player.global_position, arena.first_view(), true)
 	hud.set_calm(false)
+	player.has_controls = false
+	await Rehearsal.play(arena)
+	player.has_controls = true
 	await _open_curtain()
 	_is_moving = false
 
@@ -456,6 +459,7 @@ func _save_match() -> void:
 	if is_playing and Session.is_saving:
 		arena.collect_all()
 		Session.save_now()
+		Session.finish_saving()
 	Session.is_saving = false
 
 

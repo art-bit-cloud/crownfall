@@ -27,6 +27,11 @@ const LIFT_AHEAD: float = 0.4
 ## Room that a new view looks for, before it accepts the direction that was asked.
 const OPEN_ROOM: float = 5.0
 const LOCK_TURN: float = 7.0
+const ZOOM_STEP: float = 0.5
+const ZOOM_RATE: float = 10.0
+## The shake is a wave, not a new place at each frame, that looked like a stutter.
+const SHAKE_SHARE: float = 0.6
+const SHAKE_WAVE: Vector2 = Vector2(58.0, 83.0)
 
 @export var distance: float = 7.0
 @export_range(-60.0, -15.0) var start_pitch: float = -35.0
@@ -44,7 +49,10 @@ var target: Player
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _shake: float = 0.0
+var _shake_time: float = 0.0
 var _lift: float = 0.0
+## Distance in use: the one of the place plus the zoom of the player.
+var _far: float = 7.0
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 @onready var _camera: Camera3D = $Camera3D
@@ -69,6 +77,7 @@ func _process(delta: float) -> void:
 	var lift: float = _needed_lift()
 	_lift = lerpf(_lift, lift, 1.0 - exp(-(LIFT_RATE if lift > _lift else LIFT_BACK_RATE) * delta))
 	target.camera_slip *= exp(-SLIP_RATE * delta)
+	_far = lerpf(_far, distance + Settings.zoom, 1.0 - exp(-ZOOM_RATE * delta))
 	_place()
 	var free: float = _free_distance()
 	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
@@ -78,17 +87,24 @@ func _process(delta: float) -> void:
 		soft = lerpf(_camera.position.z, soft, 1.0 - exp(-SOFT_RATE * delta))
 	_camera.position.z = minf(minf(free, soft), _camera.position.z + BACK_OFF_SPEED * delta)
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
-	_camera.h_offset = randf_range(-_shake, _shake)
-	_camera.v_offset = randf_range(-_shake, _shake)
+	_shake_time = _shake_time + delta if _shake > 0.0 else 0.0
+	_camera.h_offset = sin(_shake_time * SHAKE_WAVE.x) * _shake * SHAKE_SHARE
+	_camera.v_offset = sin(_shake_time * SHAKE_WAVE.y) * _shake * SHAKE_SHARE
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and target != null and target.has_controls:
 		_look((event as InputEventMouseMotion).screen_relative * mouse_sensitivity)
+	elif target != null and target.has_controls and not (event is InputEventMouseButton and target.has_lock()):
+		# With the aim locked, the wheel changes the target.
+		var steps: int = int(event.is_action_pressed(&"zoom_out")) - int(event.is_action_pressed(&"zoom_in"))
+		if steps != 0:
+			Settings.change_zoom(steps * ZOOM_STEP)
 
 
 func follow(player: Player) -> void:
 	target = player
+	_far = distance + Settings.zoom
 	_lift = _needed_lift()
 	_place()
 	_camera.position.z = _free_distance()
@@ -166,7 +182,7 @@ func _needed_lift() -> float:
 		if free > most + 0.1:
 			most = free
 			best = lift
-		if free >= minf(ROOM, distance):
+		if free >= minf(ROOM, _far):
 			break
 		lift += LIFT_STEP
 	_lift = now
@@ -177,5 +193,5 @@ func _needed_lift() -> float:
 func _free_distance(radius: float = CAMERA_RADIUS) -> float:
 	(_query.shape as SphereShape3D).radius = radius
 	_query.transform = Transform3D(Basis.IDENTITY, global_position)
-	_query.motion = global_basis.z * distance
-	return distance * get_world_3d().direct_space_state.cast_motion(_query)[0]
+	_query.motion = global_basis.z * _far
+	return _far * get_world_3d().direct_space_state.cast_motion(_query)[0]

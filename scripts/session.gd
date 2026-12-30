@@ -43,6 +43,9 @@ var chest_lap: int
 var store: SaveStore = SaveStore.new()
 ## Only a real match writes. Tests and tools never do.
 var is_saving: bool = false
+## What waits to be written, always the newest, and the task that writes. The disk never holds the picture.
+var _to_write: Dictionary = {}
+var _writing: int = -1
 ## Look of the weapon of each class. Without a choice, the first one of the class.
 var looks: Dictionary[StringName, StringName] = {}
 var wings: GearData
@@ -113,7 +116,12 @@ func _ready() -> void:
 	stats_changed.connect(save_now)
 
 
+func _exit_tree() -> void:
+	finish_saving()
+
+
 func _process(delta: float) -> void:
+	_write_next()
 	_since_save += delta
 	if _unsaved >= 0.0:
 		_unsaved += delta
@@ -131,15 +139,38 @@ func save_now() -> void:
 		return
 	_unsaved = -1.0
 	_since_save = 0.0
-	store.write(to_data())
+	_to_write = to_data()
+
+
+func _write_next() -> void:
+	if _writing >= 0:
+		if not WorkerThreadPool.is_task_completed(_writing):
+			return
+		WorkerThreadPool.wait_for_task_completion(_writing)
+		_writing = -1
+	if not _to_write.is_empty():
+		_writing = WorkerThreadPool.add_task(store.write.bind(_to_write))
+		_to_write = {}
+
+
+## Returns when nothing is left to write. Call it before reading the file and before leaving.
+func finish_saving() -> void:
+	if _writing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_writing)
+		_writing = -1
+	if not _to_write.is_empty():
+		store.write(_to_write)
+		_to_write = {}
 
 
 func has_save() -> bool:
+	finish_saving()
 	return not store.read().is_empty()
 
 
 ## False when there is nothing good to load. The hero stays new then.
 func load_save() -> bool:
+	finish_saving()
 	reset()
 	var data: Dictionary = store.read()
 	if data.is_empty():

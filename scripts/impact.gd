@@ -21,7 +21,7 @@ static func of(attack: AttackData, mass: float, critical: bool, killed: bool) ->
 	if wanted <= LIGHT:
 		impact.stop_ticks = GameFeel.ticks(feel.light_ms) if wanted > 0 else 0
 	else:
-		impact.stop_ticks = clampi(wanted, GameFeel.ticks(feel.heavy_ms_min), GameFeel.ticks(feel.heavy_ms_max))
+		impact.stop_ticks = clampi(wanted, GameFeel.ticks(feel.heavy_ms_min), GameFeel.ticks(feel.critical_ms_max if critical else feel.heavy_ms_max))
 	impact.shake = (0.015 * mini(wanted, 8) + (0.05 if attack.hit_stop > 2 else 0.0) + (0.04 if critical else 0.0)) * feel.shake
 	impact.push = push_of(attack.knockback, mass)
 	impact.lean = lean_of(attack.knockback, mass, critical)
