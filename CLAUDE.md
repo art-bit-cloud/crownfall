@@ -78,7 +78,6 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
 | `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Já está na `caca-aos-reis`. Medir num PC fraco |
 | `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
-| `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
 
 Ordem sugerida, depois de cada aprovação: `campo-aberto`, `capataz-correntes` (a primeira já traz o Capataz novo, então confira o que sobra), `vharog`, `cutscene-abertura`. Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.
@@ -94,7 +93,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Personagem novo ganha material em `scenes/components/character_paint.gd`: uma linha com o começo do nome da imagem de cor. Sem a linha, fica com o material simples do modelo, como o Ceifador, de propósito.
 - Golpe com peso e transição suave: quadril primeiro, depois tronco e mãos, arma por último, volta lenta. Nada duro ou travado. Braços caídos perto do corpo, não abertos.
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
-- Só câmera em terceira pessoa. Habilidades em Q, E, F e R, como no LoL.
+- Só câmera em terceira pessoa. Única exceção, aprovada em 30/12: no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
 - Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.

@@ -202,7 +202,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 - **Peso (mesma aprovação):** o Algoz passou a ter peso no corpo, e a Ninja troca de golpe com passagem de pose. Sem alvo perto, 75% da corrida entra no golpe e se apaga em 12 ticks. O corpo inclina de leve ao arrancar e parar também durante o golpe.
 - **Avanço e giro do golpe (mesma aprovação):** nos golpes comuns de Guerreiro, Lutador, Algoz e Sineira, com alvo, o avanço ganha velocidade e freia no contato, partindo da velocidade de quem chega. A distância e o tick do golpe não mudam. No preparo, o golpe gira atrás do alvo a 4 rad/s, até 20° para cada lado, e trava 3 ticks antes do contato.
 - **Engasgos (mesma aprovação):** o save é escrito em segundo plano (`Session.finish_saving` espera terminar ao sair e antes de ler); o bando nasce um inimigo por tick; na primeira caçada, `Rehearsal` mostra inimigos e efeitos uma vez atrás da cortina.
-- **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
+- **É a única câmera do combate.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário. A exceção, aprovada em 30/12/2026, existe só no lobby: ver "Visão de cima do lobby", na seção do Céu Cativo.
 
 ## 5. Progressão
 
@@ -768,7 +768,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 Enquanto não houver resposta, vale a recomendação.
 
 1. **Tema e tom:** o visual já é fantasia sombria (seção 13). Falta decidir se a história e o nome "O Rei Migalha" continuam bem-humorados. Responder antes do M8.
-2. **Câmera:** decidido em 25/12/2026: só a terceira pessoa.
+2. **Câmera:** decidido em 25/12/2026: só a terceira pessoa. Em 30/12/2026 o dono aprovou uma exceção, só no lobby: a visão de cima.
 3. **Baixar músicas e efeitos da seção 13:** todos gratuitos. Os modelos não são mais necessários.
 4. **Modelos de exportação do Godot 4.8:** instalados neste PC em 25/12/2026.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
@@ -844,6 +844,15 @@ O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mai
 - **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
 - **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
 
+
+### Visão de cima do lobby e ponteiro do mouse (30/12/2026, aprovados pelo dono)
+
+- **Só no lobby.** Três voltas da roda além do zoom máximo e a câmera sobe para uma vista inclinada do salão inteiro; rolar de volta, na distância mais perto, desce para a terceira pessoa.
+- **Andar:** clique no chão, ou segure o botão para o herói seguir o ponteiro. WASD continua valendo e cancela o clique.
+- **Usar:** passar o ponteiro acende o lugar e mostra o nome; clicar leva o herói até lá. O espelho e o portal abrem sozinhos na chegada.
+- **Ver melhor:** o herói ganha uma luz e um anel fino; paredes, árvores e rochas da frente somem e deixam só a sombra. Encostar o ponteiro na borda desliza a vista.
+- **Ponteiro:** ferro escuro com borda dourada, todo dourado sobre o que dá para clicar. Vale para o jogo inteiro (`assets/ui/cursor/`).
+- **Onde está:** `scenes/main/overhead_view.gd` e `camera_rig.gd`. Teste: `tests/test_overhead.gd`. Filme: `tools/film.sh -- overhead_film <nome> --film`. O FPS nesta vista ainda não foi medido.
 
 ### Ferreiro e mercador (30/12/2026, visual aprovado pelo dono)
 
