@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/captive_sky.gdshader" id="1_kbipr"]
+[ext_resource type="Texture2D" path="res://assets/map/heaven/clouds.res" id="2_1v4l7"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_kbipr")
+shader_parameter/noise = ExtResource("2_1v4l7")
+shader_parameter/radius = 20.6
+shader_parameter/power = null
+shader_parameter/fall_from = null
+shader_parameter/fall_to = null
+shader_parameter/fall = null
+shader_parameter/steps = null
+shader_parameter/deep = null
+shader_parameter/violet = null
+shader_parameter/blue = null
+shader_parameter/rose = null

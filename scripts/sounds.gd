@@ -104,7 +104,9 @@ func _take(sound: StringName, ring_name: StringName) -> Node:
 	if now - _last_played.get(sound, -1000) < REPEAT_MSEC:
 		return null
 	_last_played[sound] = now
-	var variations: Array = GroupSounds.EFFECTS[sound] if GroupSounds.EFFECTS.has(sound) else SoundBank.EFFECTS[sound]
+	var variations: Array = GroupSounds.EFFECTS.get(sound, HeavenSounds.EFFECTS.get(sound, []))
+	if variations.is_empty():
+		variations = SoundBank.EFFECTS[sound]
 	var pick: int = randi() % variations.size()
 	if pick == _last_variation.get(sound, -1):
 		pick = (pick + 1) % variations.size()
@@ -132,7 +134,17 @@ func _duck_music() -> void:
 	_duck.tween_method(set_volume, DUCK_DB, 0.0, 0.8)
 
 
-static func looped(entry: Array) -> AudioStreamOggVorbis:
+## A song, an ambience or a sound that goes on, by its name.
+static func song(sound: StringName) -> Array:
+	return HeavenSounds.SONGS[sound] if HeavenSounds.SONGS.has(sound) else SoundBank.SONGS[sound]
+
+
+static func looped(entry: Array) -> AudioStream:
+	if entry[0] is AudioStreamWAV:
+		var wave: AudioStreamWAV = entry[0]
+		wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wave.loop_end = roundi(wave.get_length() * wave.mix_rate)
+		return wave
 	var stream: AudioStreamOggVorbis = entry[0]
 	stream.loop = entry[2] >= 0.0
 	stream.loop_offset = maxf(entry[2], 0.0)
@@ -141,7 +153,7 @@ static func looped(entry: Array) -> AudioStreamOggVorbis:
 
 ## A sound that stays with a thing, such as the flames of a brazier.
 static func add_loop(thing: Node3D, sound: StringName, height: float, reach: float) -> void:
-	var entry: Array = SoundBank.SONGS[sound]
+	var entry: Array = song(sound)
 	var fire: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	fire.stream = looped(entry)
 	fire.volume_db = entry[1]

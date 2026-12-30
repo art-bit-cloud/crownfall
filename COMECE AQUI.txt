@@ -10,7 +10,7 @@ Você não precisa saber programar.
 
 ------------------------------------------------------------
 Esta pasta é o jogo Crownfall, que estou continuando.
-Leia o arquivo CLAUDE.md antes de tudo. O projeto já está
+Leia CLAUDE.md e PASSAGEM.md antes de tudo. O projeto já está
 baixado, então pule a parte de clonar. Instale o que faltar.
 
 Eu não sei programar: faça a parte técnica e me explique em
@@ -18,8 +18,10 @@ português simples. Primeiro, abra o jogo para eu jogar.
 Depois, me diga o que está pronto, o que espera uma opinião
 e o que você recomenda fazer agora.
 
-Não publique nada na internet, não gaste dinheiro e não
-apague nada sem me perguntar.
+Siga a parte "Passagem entre contas" do CLAUDE.md: salve o
+progresso a cada etapa, atualize o PASSAGEM.md e envie ao
+GitHub do projeto. Não gaste dinheiro e não apague nada sem
+me perguntar.
 ------------------------------------------------------------
 
 Depois é só pedir com as suas palavras.

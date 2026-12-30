@@ -64,6 +64,8 @@ func _rebuild(parts: Array[Node]) -> void:
 				paint = paint.duplicate()
 				paint.next_pass = null
 				# Under the floor the lamps fall on the wrong side: the image brings a little light of its own.
+				if Ink.Paint.is_ours(paint):
+					(paint as ShaderMaterial).set_shader_parameter(&"lift", 0.9)
 				var solid: BaseMaterial3D = paint as BaseMaterial3D
 				if solid != null and solid.albedo_texture != null:
 					solid.emission_enabled = true

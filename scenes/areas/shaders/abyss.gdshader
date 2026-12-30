@@ -32,5 +32,7 @@ void fragment() {
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	float touch = clamp((VERTEX.z - behind.z / behind.w) / thickness, 0.0, 1.0);
 	ALBEDO = color * (0.45 + smoke * 1.1);
-	ALPHA = clamp(smoke * 1.55 - 0.15, 0.0, 0.92) * touch;
+	// no straight cut where the sheet ends
+	vec2 rim = smoothstep(vec2(0.0), vec2(0.32, 0.20), UV) * smoothstep(vec2(1.0), vec2(0.68, 0.80), UV);
+	ALPHA = clamp(smoke * 1.55 - 0.15, 0.0, 0.92) * touch * rim.x * rim.y;
 }

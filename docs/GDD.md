@@ -336,6 +336,7 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 ### Coleta e inventário
 
 - Ouro e orbes voam até o jogador a 4 m. Itens saltam, ficam 0,6 s no chão (lendário, 1,2 s) e também voam.
+- **Luz da coleta (aprovada pelo dono em 30/12/2026, sem som novo):** a XP é paga na morte, e fios de luz dourada saem do corpo e entram no herói em 0,75 s; a barra enche quando chegam, com "+N XP" somando ao lado. Ouro, cura e item deixam rastro. Item gira em volta do herói na cor da raridade: raro tem anel no chão, épico tem clarão, lendário tem o círculo dourado. No máximo 12 mortes com fios ao mesmo tempo. Filmar: `tools/collect_film.gd`.
 - **Melhor:** cartão lateral por 6 s com seta verde "▲ +18 Poder". Uma tecla equipa. Ignorado, vai ao inventário.
 - **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
@@ -429,7 +430,7 @@ A fórmula não tem teto, mas a primeira entrega só é balanceada até o Perigo
 - Quem cai volta para a entrada do lugar e enfrenta o mesmo bando.
 - O baú da gruta dá ouro uma vez por volta (30 x Perigo). A barricada fica para depois.
 - Inimigo que fica atrás da névoa ou longe demais volta para a luta; o herói também, se sair do mapa.
-- Cada lugar tem sua luz, névoa, som de fundo e som de passo.
+- Cada lugar tem sua luz, névoa, som de fundo e som de passo. A lua manda na pedra e o fogo só perto da chama: `MOODS` e `fire`, em `kingdom.gd`, dizem quanto de cada um o lugar tem.
 - A câmera só é empurrada por muros, portões, pilares e pelo relevo. As peças soltas se abrem em pontinhos quando ficam na frente dela.
 - Ordem para refazer: `art/map/make_ground.py`, `nature.py`, `pieces.py`, `place.py` (Blender) e `tools/build_map.gd`.
 - `tests/test_kingdom.gd` percorre três voltas sozinho e confere caminhos, portões e quedas.
@@ -550,7 +551,8 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - `EncounterDirector`: capacidade 4; golpe comum custa 1, pesado custa 2; 12 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
 - Percepção só por distância; quando um percebe, o bando todo vem.
 - O bando nasce em três grupos, em lados diferentes, e cada inimigo tem um lugar no círculo em volta do jogador. Vindo todo junto, um golpe pegava o bando inteiro.
-- Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
+- **Sem marca vermelha no chão (pedido do dono em 30/12/2026):** o corpo e o som do inimigo avisam o golpe. As áreas e os tempos das tabelas não mudaram; as marcas só ficaram invisíveis (`Effects.SHOWS_WARNINGS`). O Bispo de Cera também fica assim. Sem fintas. Quem está fora da tela não inicia ataque.
+- **Barra de vida "Brasa" (escolhida pelo dono em 30/12/2026, entre sete):** risco rasgado vermelho que queima onde a vida acaba; chama e faíscas crescem conforme ela cai, com um clarão a cada golpe. Comum: 0,9 m, aparece ao levar dano e some após 4 s. Elite: 1,6 m, sempre visível, com dois fios dourados. Chefe: barra na tela.
 - Malha de navegação estática; novo caminho a cada 15 ticks no máximo, escalonado; inimigos se repelem por código simples, sem avoidance.
 
 ## 10. História e texto
@@ -560,6 +562,27 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Dona Quitéria, no acampamento, fala em balões de até 60 caracteres. Opcional, nunca trava o controle.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
+
+### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+
+Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+
+- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
+- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
+- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
+- **Frase:** "A coroa caiu. O céu veio junto."
+- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
+- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+
+**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+
+1. Atravessa o campo aberto até o castelo.
+2. O Capataz aparece no portão.
+3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
+4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
+5. Daí em diante a sala é o refúgio dele.
+
+Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
 
 ## 11. Interface e acessibilidade
 
@@ -736,7 +759,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 | Segurar o botão ficar monótono | M2: a pessoa para de se mover | Mais impacto e recargas menores antes de novos sistemas |
 | Repetir a mesma área cansar | M7: ninguém passa da volta 3 | Mais composições, depois a criatura do tesouro |
 | Tempos reais fugirem da simulação | M4: comparar com `sim_loot.gd` | Ajustar vida e queda, uma variável por vez |
-| Avisos sumirem no meio dos efeitos | M8: golpe tomado sem ser visto | Limitar efeitos; aviso inimigo sempre por cima |
+| Golpe inimigo sumir no meio dos efeitos, já sem marca no chão | M8: golpe tomado sem ser visto | Limitar efeitos; pose e som do golpe bem legíveis |
 | Clipes não baterem com os tempos | M3 | Acelerar o clipe; os ticks mandam |
 | Escopo crescer | Algo fora deste arquivo | Entra um, sai outro de custo igual |
 
@@ -767,7 +790,7 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - Só muda a imagem, sem tocar no mapa, nos personagens nem no céu. Fica em `scenes/areas/night_finish.gd` e nos shaders `gothic*` da pasta `scenes/areas/shaders`.
 - Saturação de 18% na pedra, tom levemente frio, contraste de 1,65, cantos escurecidos e grão leve. Ao longe a cor volta aos poucos, para a névoa combinar com o céu.
 - Grama marcada por stencil e pintada de verde musgo. Além de 36 m ela encolhe até sumir, em vez de ficar transparente.
-- Capa, brasa, fogo, cristal e runas guardam a cor. Avisos vermelhos, feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
+- Capa, brasa, fogo, cristal e runas guardam a cor. Feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
 - Vale no mapa. A sala de testes continua com a luz neutra. `-- --plain` desliga, para comparar; `tools/look_shots.gd` fotografa sete pontos com e sem ele.
 
 ## Ragdoll híbrido e impacto (26/12/2026, pedido do dono)
@@ -808,6 +831,19 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 - **Tapete (pedido do dono em 28/12/2026):** malha própria que segue as lajes e os degraus, com 2,5 cm de espessura; desenho em `art/carpet.py`, desgaste e queimado em `carpet.gdshader`.
 - **Fotos:** `tools/square_look.gd`, aberto por `tools/play.gd`.
 
+## O Céu Cativo: o lobby do jogo (30/12/2026, aprovado pelo dono)
+
+O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
+
+- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
+- **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
+- **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
+- **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
+- **Refazer:** `tools/build_heaven.gd` (mapa) e `tools/make_heaven_sounds.js` (sons). O que se mexe fica em `lobby_heaven.gd`.
+- **Sons:** ambiente, portal, aros, estrela, travessia e passos no vidro (`HeavenSounds`).
+- **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
+- **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
+
 ## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
 
 O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos quebrados da catedral. Construído por `tools/build_court.gd` em `scenes/areas/lobby_court.tscn`; abre com `-- --square=court`.
@@ -824,7 +860,7 @@ O dono escolheu o pátio em degraus ao pé do castelo, com o tapete e arcos queb
 
 Como ficou: nasce-se num patamar três metros acima do pátio, e o tapete desce a escada, passa queimado junto da cratera e sobe até o portal, no terraço ao pé do castelo. À esquerda ficam a forja, o espelho e uma arcada desabada; à direita, o mercador, o quadro e um memorial ao rei que caiu. Cada loja tem luz própria. As arcadas têm um degrau com rampa: o herói não sobe 40 cm sozinho. Fora dos muros só há silhuetas, sem luz nem névoa, para que o fundo nunca fique mais claro que a noite.
 
-Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. É o lobby do jogo desde 28/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
+Medido no ultra, 1920x1076, RTX 5070: mediana de 5,5 a 6,5 ms por quadro (155 a 180 FPS), pior quadro 9,2 ms. Foi o lobby do jogo de 28 a 30/12/2026. A praça redonda de antes continua no projeto e abre com `-- --square=old`.
 
 O saldo acabou na terceira peça. O resto foi feito sem o Tripo: pilares e arcos montados pedra por pedra por `tools/build_court.gd`, fachada e pontas de torre recortadas do castelo que já existia.
 
@@ -872,6 +908,7 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 - **Refazer:** `art/props/make.py` (Blender) e depois `tools/build_props.gd` (Godot).
 - **Materiais:** `forged.gdshader` usa o metal e a rugosidade da própria imagem. `flame.gdshader` desenha línguas, fumaça e fagulhas em uma malha só.
 - **Onde estão:** `tools/place_props.gd` espalha as peças e grava `scenes/areas/props_court.tscn` (lobby, 28) e `props_kingdom.tscn` (caçada, 49). Na caçada cada peça procura sozinha a borda mais próxima, fora do chão onde os inimigos andam, então a navegação não muda.
+- **Personagens (aprovado pelo dono em 30/12/2026):** `scenes/components/character_paint.gd` diz do que cada um é feito. `armour.gdshaderinc` cuida de aço, ouro, pano, couro e pele (classes, Rei, Capataz de armadura, Guardião, Bispo e Duelista); `carrion.gdshaderinc`, de osso, carne e ferro velho (esqueleto, zumbi, Minotauro, Capataz das Correntes, Devorador e o esqueleto coroado). O shader descobre a matéria pela cor da imagem. O Ceifador e as armas ficam com o material simples, menos a Ruína dos Reis. Muros e chão ganham relevo em `prop.gdshader` e `ground.gdshader`.
 - **Fogo de verdade:** braseiro, tocha, fogueira do acampamento e a coroa do lobby usam a mesma folha de 64 quadros (`assets/map/textures/fire_sheet.png`), simulada no Blender por `art/props/fire.py` e juntada por `fire_sheet.py`. A cor nasce em `fire.gdshaderinc`. A vela é uma gota desenhada em `flame.gdshader`.
 - **O braseiro novo tomou o lugar do antigo** no lobby e na caçada, porque usa os mesmos arquivos de malha.
 - **Fotos:** `tools/brazier_look.gd` e `tools/props_look.gd`, abertos por `tools/play.gd`.

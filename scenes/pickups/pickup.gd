@@ -26,6 +26,7 @@ var _ticks: int = 0
 var _landed_ticks: int = 0
 var _fly_speed: float = 0.0
 var _is_flying: bool = false
+var _has_trail: bool = false
 var _model: Node3D
 var _signal: LootSignal
 
@@ -51,6 +52,8 @@ func _physics_process(delta: float) -> void:
 	_ticks += 1
 	_model.rotation.y += 4.0 * delta
 	if _is_flying:
+		if not _has_trail:
+			_add_trail()
 		if _signal != null:
 			_signal.close()
 			_signal = null
@@ -92,12 +95,14 @@ func collect() -> void:
 		Kind.GOLD:
 			effects.play(&"coin")
 			Session.add_gold(amount)
+			effects.gold_taken(player)
 		Kind.ORB:
 			effects.play(&"item_pickup")
 			player.heal(ORB_HEAL)
+			effects.orb_taken(player)
 		Kind.ITEM:
 			effects.play(&"item_pickup")
-			effects.coin_burst(player.global_position + Vector3.UP, Rarity.COLORS[item.rarity], 20)
+			effects.item_taken(player, item.rarity)
 			Session.collect(item)
 
 
@@ -107,8 +112,21 @@ func _fly(delta: float) -> void:
 	_fly_speed = minf(_fly_speed + 40.0 * delta, 26.0)
 	var goal: Vector3 = player.global_position + Vector3.UP
 	global_position = global_position.move_toward(goal, _fly_speed * delta)
+	# It shrinks into the light instead of vanishing at full size.
+	scale = Vector3.ONE * clampf(global_position.distance_to(goal) / 2.0, 0.35, 1.0)
 	if global_position.distance_to(goal) < COLLECT_RANGE:
 		collect()
+
+
+func _add_trail() -> void:
+	_has_trail = true
+	match kind:
+		Kind.GOLD:
+			effects.pickup_trail(self, Vfx.GOLD * 0.7, 0.08, 0.0)
+		Kind.ORB:
+			effects.pickup_trail(self, Effects.HEAL_LIGHT, 0.13, 0.5)
+		Kind.ITEM:
+			effects.pickup_trail(self, LootSignal.tone(item.rarity), 0.16 + 0.05 * item.rarity, 0.6 + 0.15 * item.rarity)
 
 
 ## The light stays where the item fell, even when the item floats and flies.

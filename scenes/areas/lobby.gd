@@ -32,6 +32,12 @@ const FIRE_RADIUS: float = 1.7
 ## Wet stains on the stone, as in Kingdom.MOODS.
 const DAMP: float = 0.4
 
+## What the game says and plays here.
+var place: StringName = &"PLACE_SQUARE"
+var ambience: StringName = &"amb_court"
+var gate_sound: StringName = &"gate_open"
+var step_sound: StringName = &"footstep_stone"
+
 var _flames: Array[OmniLight3D] = []
 var _power: PackedFloat32Array = []
 var _time: float = 0.0
@@ -159,7 +165,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_player_stepped(is_running: bool) -> void:
-	_effects.play_at(&"footstep_stone", _player.global_position, 1.0 if is_running else 0.92)
+	_effects.play_at(step_sound, _player.global_position, 1.0 if is_running else 0.92)
 
 
 ## In the map, what comes near the lens is drawn in dots. Here the solid pieces already push the camera, so they stay whole.

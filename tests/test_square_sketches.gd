@@ -1,7 +1,8 @@
 extends "res://tests/test_square.gd"
 ## The two sketches of the new square keep the rules of the square: birth, mirror, portal, hunt and back, and nobody falls out.
 
-const ROADS: Dictionary[String, Array] = {
+## By sketch: places from the birth to the portal.
+var roads: Dictionary[String, Array] = {
 	"cathedral": [Vector3(0, 0, 16), Vector3(3.5, 0, 2), Vector3(1, 0, -10), Vector3(0, 3, -18), Vector3(0, 3, -19.9)],
 	"courtyard": [Vector3(3, 0, 13), Vector3(7, 0, 0), Vector3(8.5, 0, -6), Vector3(8.5, 4, -17), Vector3(8.5, 8, -28), Vector3(8.5, 8, -29.9)],
 	"court": [Vector3(3, 0, 13), Vector3(4.5, 0, 2), Vector3(8.5, 0, -6), Vector3(8.5, 4, -17), Vector3(8.5, 8, -28), Vector3(8.5, 8, -29.9)],
@@ -9,7 +10,7 @@ const ROADS: Dictionary[String, Array] = {
 
 
 func test_the_whole_way_and_back() -> void:
-	for title: String in ROADS:
+	for title: String in roads:
 		LobbySketch.wanted = title
 		await super()
 	LobbySketch.wanted = ""
@@ -28,14 +29,14 @@ func test_an_old_save_enters_through_the_square() -> void:
 
 
 func test_nobody_leaves_the_square() -> void:
-	for title: String in ROADS:
+	for title: String in roads:
 		LobbySketch.wanted = title
 		_empty_folder()
 		var main: Main = await _open_game()
 		main._begin_new(Session.CLASSES[0])
 		await _until(_in_square.bind(main))
 		var square: LobbySketch = main.square
-		var places: Array[Vector3] = [square.born, square.stands[&"portal"], ROADS[title][1]]
+		var places: Array[Vector3] = [square.born, square.stands[&"portal"], roads[title][1]]
 		for start: Vector3 in places:
 			for i: int in 16:
 				var around: float = TAU * i / 16.0
@@ -55,14 +56,14 @@ func test_nobody_leaves_the_square() -> void:
 
 ## Walking, without a jump and without being put there.
 func test_the_portal_is_reached_on_foot() -> void:
-	for title: String in ROADS:
+	for title: String in roads:
 		LobbySketch.wanted = title
 		_empty_folder()
 		var main: Main = await _open_game()
 		main._begin_new(Session.CLASSES[0])
 		await _until(_in_square.bind(main))
 		var ticks: int = 0
-		for place: Vector3 in ROADS[title]:
+		for place: Vector3 in roads[title]:
 			var goal: Vector3 = main.square.to_global(place)
 			for i: int in 500:
 				var way: Vector3 = goal - main.player.global_position
@@ -82,7 +83,7 @@ func test_the_portal_is_reached_on_foot() -> void:
 
 
 func test_every_player_has_a_place_and_every_spot_can_be_reached() -> void:
-	for title: String in ROADS:
+	for title: String in roads:
 		LobbySketch.wanted = title
 		_empty_folder()
 		var main: Main = await _open_game()

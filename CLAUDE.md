@@ -4,6 +4,33 @@ RPG de ação 3D para PC (Windows), em Godot 4.8 com GDScript. Terceira pessoa, 
 
 Quem pede pode não saber programar nem usar Git. Fale português do Brasil, em frases curtas e sem termo técnico. Faça você a instalação, os comandos e o Git, e mostre o resultado em imagem ou vídeo do jogo rodando.
 
+## Passagem entre contas: faça sempre, sem ninguém pedir
+
+Este projeto é continuado por contas diferentes do Claude, que não enxergam a conversa nem a memória uma da outra. O recado passa por esta pasta e pelo GitHub. O limite de uso pode acabar no meio, então salve por etapa, não só no fim.
+
+**Ao começar:**
+1. Leia `PASSAGEM.md` e veja `git status`, `git branch -vv` e `git worktree list`.
+2. Se houver `origin`, rode `git fetch` e traga o que falta só por avanço direto (`git merge --ff-only`). Se houver mudança dos dois lados, não force: junte com cuidado.
+3. Se houver mudança sem commit que não é sua, outro Claude pode estar trabalhando. Não mexa nela: pergunte.
+4. Diga em poucas linhas onde o projeto parou.
+
+**Obrigatório, por ordem do dono:** todo pedido e toda decisão dele sobre o jogo entram em `PASSAGEM.md` na mesma hora, com commit, antes de começar o trabalho. Todo avanço também. Quem recebe só o link do projeto tem de conseguir continuar. Escreva o pedido com clareza, sem copiar conversa.
+
+**Obrigatório, por ordem do dono: analise antes de mexer.** Veja o que outro Claude já fez no assunto: `PASSAGEM.md`, os commits (`git log --all --oneline -- <pasta>`) e as branches. Não refaça o que está pronto, não misture dois trabalhos e não sobrescreva o do outro. Se já existe uma branch do assunto, continue nela; assunto novo, branch nova a partir do `main`, em pasta própria (`git worktree add`). Na dúvida sobre qual versão vale, pergunte.
+
+**A cada etapa pronta, e antes de um trabalho longo:**
+1. Faça commit na branch do trabalho, mesmo incompleto (comece a mensagem com `WIP`).
+2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
+3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
+
+**Obrigatório, por ordem do dono: quando ele avisar que vai pausar, ou apressar por isso.** Vale para toda conversa sobre o Crownfall. Responda primeiro: "Preciso conferir tudo que é possível interromper sem corromper nada." Depois:
+1. Veja o que está rodando ou pela metade e separe em dois grupos: o que dá para parar já e o que tem de terminar (importação do Godot, geração do `.exe`, gravação de arquivo, commit, envio ao GitHub, junção de branches).
+2. Pare só o que você mesmo começou e que não estraga nada. Não comece nada novo.
+3. Diga ao dono, em poucas linhas, o que parou, o que ele precisa esperar e por quê.
+4. Assim que o obrigatório terminar, salve: commit (`WIP` se estiver incompleto), `PASSAGEM.md` e envio ao GitHub. Só então diga que pode pausar.
+
+Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
+
 ## Primeira vez num computador novo
 
 1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
@@ -34,7 +61,7 @@ WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprem
 
 ## O que já está no `main`
 
-Tela inicial, Pátio da Coroa (lobby), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+Tela inicial, O Céu Cativo (lobby; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
 
 ## O que está em andamento
 
@@ -45,7 +72,10 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `campo-aberto` | Caminho até o castelo e cutscene da chegada, com o Capataz novo no portão | Ver o vídeo e aprovar |
 | `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
-| `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria | Aprovar; escolher lugar, prêmio, vida e dano. Base antiga |
+| `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
+| `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
 
 Ordem sugerida, depois de cada aprovação: `campo-aberto`, `capataz-correntes` (a primeira já traz o Capataz novo, então confira o que sobra), `vharog`, `cutscene-abertura`. Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.
@@ -57,11 +87,13 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 ## Gosto e decisões do dono
 
 - Visual primeiro: fantasia sombria no estilo Cabal, armadura negra com dourado, capa vermelha. Pegue a sensação, nunca nomes ou arte de outros jogos.
+- Nada de filtro de desenho ou de pintura por cima da tela: foi reprovado com força. O visual melhora no material de cada coisa (aço, ouro, couro, pano, pele, osso, pedra).
+- Personagem novo ganha material em `scenes/components/character_paint.gd`: uma linha com o começo do nome da imagem de cor. Sem a linha, fica com o material simples do modelo, como o Ceifador, de propósito.
 - Golpe com peso e transição suave: quadril primeiro, depois tronco e mãos, arma por último, volta lenta. Nada duro ou travado. Braços caídos perto do corpo, não abertos.
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; lobby; relevo do campo aberto.
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); lobby; relevo do campo aberto.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
 

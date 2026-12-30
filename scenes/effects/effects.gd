@@ -6,7 +6,13 @@ signal shook(strength: float)
 
 ## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
 const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
+const HEAL_LIGHT: Color = Color(0.22, 1.0, 0.42)
+## With more than this at once, the rest of the experience comes without strands.
+const MOST_WISPS: int = 12
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
+## The red marks of the enemy blows on the ground. The owner took them out: the body of the enemy tells the blow.
+## They still exist, unseen, because the attacks count on them. True brings them back.
+const SHOWS_WARNINGS: bool = false
 
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
@@ -248,6 +254,7 @@ func ground_warning(enemy: Enemy, radius: float, arc_deg: float, ticks: int) -> 
 	enemy.visual.add_child(arc)
 	arc.position.y = 0.05
 	_lay(arc, enemy)
+	arc.visible = SHOWS_WARNINGS
 	_fill(arc, material, ticks)
 	return arc
 
@@ -260,6 +267,7 @@ func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
 	circle.position = where + Vector3.UP * 0.06
 	add_child(circle)
 	circle.quaternion = slope(where)
+	circle.visible = SHOWS_WARNINGS
 	_fill(circle, material, ticks)
 	return circle
 
@@ -278,6 +286,7 @@ func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node
 	enemy.visual.add_child(lane)
 	_lay(lane, enemy)
 	lane.position = lane.basis * Vector3(0.0, 0.0, -length * 0.5) + Vector3.UP * 0.05
+	lane.visible = SHOWS_WARNINGS
 	_fill(lane, material, ticks)
 	return lane
 
@@ -490,6 +499,62 @@ func _at_mouth(_share: float, jet: CPUParticles3D, enemy: Variant) -> void:
 
 func coin_burst(where: Vector3, color: Color, amount: int) -> void:
 	_burst(where, Vector3.UP, amount, color, 5.0, 60.0)
+
+
+## Experience that leaves the body and enters the hero.
+func xp_wisps(from: Vector3, to: Node3D, xp: int) -> void:
+	if not Settings.shows_effects or get_tree().get_node_count_in_group(&"xp_wisps") >= MOST_WISPS:
+		return
+	var wisps: XpWisps = XpWisps.new()
+	wisps.add_to_group(&"xp_wisps")
+	add_child(wisps)
+	wisps.run(from + Vector3.UP * 0.5, to, Settings.amount(clampi(2 + xp / 10, 3, 14)))
+	wisps.arrived.connect(func() -> void: _vfx.flare(to.global_position + Vector3.UP * 1.1, 0.7, 0.16, XpWisps.GOLD, 1.1))
+
+
+## The strand behind gold, an orb or an item on its way to the hero.
+func pickup_trail(of: Node3D, color: Color, width: float, head: float) -> void:
+	if not Settings.shows_effects:
+		return
+	var trail: PickupTrail = PickupTrail.new()
+	add_child(trail)
+	trail.follow(of, color, width, head)
+
+
+func gold_taken(who: Node3D) -> void:
+	if Settings.shows_effects:
+		_vfx.flare(who.global_position + Vector3.UP * 1.1, 0.6, 0.14, Vfx.GOLD, 1.0)
+
+
+func orb_taken(who: Node3D) -> void:
+	_absorb(who, HEAL_LIGHT, 2, 0.5)
+	if Settings.shows_effects:
+		_vfx.ring(ground(who.global_position), 0.9, HEAL_LIGHT, 0.4, 0.8)
+
+
+## The better the item, the more light enters the hero.
+func item_taken(who: Node3D, rarity: int) -> void:
+	if not Settings.shows_effects:
+		return
+	var color: Color = LootSignal.tone(rarity)
+	var chest: Vector3 = who.global_position + Vector3.UP * 1.1
+	_absorb(who, color, 2 + rarity, 0.45 + 0.08 * rarity)
+	_vfx.flare(chest, 1.1 + 0.35 * rarity, 0.2 + 0.03 * rarity, color, 1.6)
+	coin_burst(chest, Rarity.COLORS[rarity], 8 + 6 * rarity)
+	if rarity >= Rarity.RARE:
+		_vfx.ring(ground(who.global_position), 1.0 + 0.4 * rarity, color, 0.45, 1.2)
+	if rarity >= Rarity.EPIC:
+		lamp(chest, color, 1.6, 4.0, 0.5)
+	if rarity == Rarity.LEGENDARY:
+		_vfx.circle(ground(who.global_position), 1.7, color, 1.3)
+
+
+func _absorb(who: Node3D, color: Color, amount: int, seconds: float) -> void:
+	if not Settings.shows_effects:
+		return
+	var swirl: AbsorbSwirl = AbsorbSwirl.new()
+	add_child(swirl)
+	swirl.run(who, color, Settings.amount(amount), seconds)
 
 
 func level_up(player: Node3D) -> void:

@@ -9,11 +9,11 @@ const GLOW_SHADER: Shader = preload("res://scenes/areas/shaders/fire_glow.gdshad
 const MIST_SHADER: Shader = preload("res://scenes/areas/shaders/ground_mist.gdshader")
 ## Low mist: middle of the box, its size, the ground under it, its height and how thick it is.
 const LOW_MIST: Array[Dictionary] = [
-	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.245, "tint": Color(0.62, 0.74, 0.95)},
-	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.315, "tint": Color(0.62, 0.85, 0.80)},
-	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.473, "tint": Color(0.64, 0.74, 1.0)},
+	{"at": Vector3(0, 0.9, 32), "size": Vector3(34, 2.6, 38), "bottom": 0.0, "height": 1.3, "thick": 0.184, "tint": Color(0.66, 0.73, 0.84)},
+	{"at": Vector3(43, 0.9, 1.5), "size": Vector3(42, 2.8, 32), "bottom": 0.0, "height": 1.5, "thick": 0.173, "tint": Color(0.66, 0.74, 0.77)},
+	{"at": Vector3(40, 3.9, -46), "size": Vector3(38, 2.8, 34), "bottom": 3.0, "height": 1.5, "thick": 0.236, "tint": Color(0.66, 0.72, 0.82)},
 	{"at": Vector3(-8, 3.7, -46), "size": Vector3(32, 2.0, 32), "bottom": 3.0, "height": 0.9, "thick": 0.157, "tint": Color(0.75, 0.80, 0.92)},
-	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.157, "tint": Color(0.95, 0.72, 0.66)},
+	{"at": Vector3(-41, 0.7, 0), "size": Vector3(42, 2.2, 42), "bottom": 0.0, "height": 1.0, "thick": 0.157, "tint": Color(0.84, 0.74, 0.74)},
 ]
 ## By quality, from low to ultra: cells of the volumetric fog, fires with shadow, share of what floats.
 ## Shafts of moonlight: where they touch the ground, how many and how strong. They show up only among the trees.
@@ -31,8 +31,13 @@ const OPEN: float = 2.5
 ## Beyond this the haze of the finish has already closed, in meters, and nothing is drawn. Tall things go farther: they stand out of the haze.
 const SIGHT: float = 58.0
 const SIGHT_BY_HEIGHT: float = 4.5
-## Share of the color of the fog of the place that is left where the night closes.
-const HAZE: float = 0.5
+## The castle where the hunt ends, over the woods to the north: seen from most places when the player looks up.
+const CASTLE: Mesh = preload("res://assets/map/meshes/castle.res")
+const CASTLE_SHADER: Shader = preload("res://scenes/areas/shaders/far_castle.gdshader")
+const CASTLE_AT: Vector3 = Vector3(2.0, -8.0, -190.0)
+const CASTLE_HEIGHT: float = 76.0
+## Share of the light of the outline that also comes from the front.
+const FILL: float = 0.36
 
 @export var environment: Environment
 @export var moon: DirectionalLight3D
@@ -44,7 +49,10 @@ const HAZE: float = 0.5
 var _now: Dictionary = {}
 var _tween: Tween
 var _painting: ShaderMaterial
+var _castle: ShaderMaterial
 var _rim: DirectionalLight3D
+## Weak and from the side of the lens: whoever stands in the shadow keeps his shape.
+var _fill: DirectionalLight3D
 var _fires: Array[OmniLight3D] = []
 var _shadowed: Array[OmniLight3D] = []
 var _low_mist: Array[FogVolume] = []
@@ -66,7 +74,7 @@ func _ready() -> void:
 	# The lamp over the hero washed the stones around him like a torch that nobody carries. Now only characters take it.
 	var lamp: OmniLight3D = hero.get_node_or_null(^"Glow") as OmniLight3D
 	if lamp != null:
-		lamp.light_energy = 3.6
+		lamp.light_energy = 5.0
 		lamp.light_cull_mask = 2
 		lamp.light_color = Color(0.86, 0.90, 1.0)
 	Settings.graphics_changed.connect(apply_quality)
@@ -75,7 +83,26 @@ func _ready() -> void:
 		_painting = sky.mesh.surface_get_material(0) as ShaderMaterial
 		for sheet: ShaderMaterial in [finish.material, _painting]:
 			sheet.set_shader_parameter(&"night", 1.0)
+		_raise_castle()
 		_hide_far.call_deferred()
+
+
+## Drawn after the finish, like the sky, so that the haze does not swallow it.
+func _raise_castle() -> void:
+	_castle = ShaderMaterial.new()
+	_castle.shader = CASTLE_SHADER
+	_castle.render_priority = 1
+	_castle.set_shader_parameter(&"height", CASTLE_HEIGHT)
+	var box: AABB = CASTLE.get_aabb()
+	var size: float = CASTLE_HEIGHT / box.size.y
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.mesh = CASTLE
+	piece.material_override = _castle
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	piece.scale = Vector3.ONE * size
+	piece.position = CASTLE_AT - Vector3.UP * box.position.y * size
+	add_child(piece)
 
 
 ## What the night hides costs nothing.
@@ -116,8 +143,9 @@ func rest() -> void:
 func _breathe() -> void:
 	environment.fog_light_color = _now["fog"]
 	if finish.material != null:
-		var fog: Color = (_now["fog"] as Color).lerp(Color(0.030, 0.040, 0.062), 0.45) * HAZE
-		for sheet: ShaderMaterial in [finish.material, _painting]:
+		# What is far melts into the same color as the foot of the sky. It is light already, not a color of the screen.
+		var fog: Color = _now["haze"]
+		for sheet: ShaderMaterial in [finish.material, _painting, _castle]:
 			sheet.set_shader_parameter(&"haze", Vector3(fog.r, fog.g, fog.b))
 	environment.ambient_light_color = _now["ambient"]
 	environment.ambient_light_energy = _now["power"]
@@ -127,6 +155,8 @@ func _breathe() -> void:
 	moon.light_volumetric_fog_energy = _now["beams"]
 	_rim.light_energy = _now["rim"]
 	_rim.light_color = (_now["moon_color"] as Color).lerp(Color.WHITE, 0.25)
+	_fill.light_energy = float(_now["rim"]) * FILL
+	_fill.light_color = _rim.light_color
 	_set_amount(_dust, _now["dust"])
 	_set_amount(_ash, _now["ash"])
 	_set_amount(_embers, _now["embers"])
@@ -148,6 +178,7 @@ func _process(_delta: float) -> void:
 	# Always behind the characters as the camera sees them, a little to the side of the moon.
 	var back: Vector3 = Vector3(from.basis.z.x, 0.0, from.basis.z.z).normalized()
 	_rim.global_basis = Basis.looking_at(back.rotated(Vector3.UP, 0.5) + Vector3.DOWN * 0.75)
+	_fill.global_basis = Basis.looking_at(-back.rotated(Vector3.UP, -0.6) + Vector3.DOWN * 0.6)
 	var middle: Vector3 = from.origin - back * 9.0
 	for what: GPUParticles3D in [_dust, _ash, _embers]:
 		what.global_position = middle
@@ -181,11 +212,26 @@ func _tune_fires() -> void:
 			light.omni_range *= 1.15
 			light.light_volumetric_fog_energy = 1.25
 			light.add_to_group(&"flicker")
+		light.light_energy *= _fire_share(light.global_position)
 		if light.omni_range > 9.0:
 			_fires.append(light)
 	for node: Node in get_tree().get_nodes_in_group(&"fires"):
 		if world.is_ancestor_of(node):
 			(node as Node3D).add_child(_sparks())
+
+
+## How much of its light a fire keeps, by the place where it stands. Outside of all of them, the nearest one counts.
+func _fire_share(where: Vector3) -> float:
+	var at: Vector2 = Vector2(where.x, where.z)
+	var share: float = 1.0
+	var nearest: float = INF
+	for place: Dictionary in Kingdom.PLACES:
+		var rect: Rect2 = place["rect"]
+		var away: float = at.distance_to(at.clamp(rect.position, rect.end))
+		if away < nearest:
+			nearest = away
+			share = place["fire"]
+	return share
 
 
 ## One soft halo for each fire, all in a single draw.
@@ -251,15 +297,21 @@ func _make_shafts() -> void:
 		_shafts.append(shafts)
 
 
-## Only the characters (layer 2) take it.
 func _make_rim() -> void:
-	_rim = DirectionalLight3D.new()
-	_rim.light_cull_mask = 2
-	_rim.light_specular = 0.7
-	_rim.light_volumetric_fog_energy = 0.0
-	_rim.shadow_enabled = false
-	_rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	add_child(_rim)
+	_rim = _character_light(0.7)
+	_fill = _character_light(0.2)
+
+
+## Only the characters (layer 2) take it.
+func _character_light(shine: float) -> DirectionalLight3D:
+	var light: DirectionalLight3D = DirectionalLight3D.new()
+	light.light_cull_mask = 2
+	light.light_specular = shine
+	light.light_volumetric_fog_energy = 0.0
+	light.shadow_enabled = false
+	light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(light)
+	return light
 
 
 func _speck_mesh(size: float, shines: bool) -> QuadMesh:
@@ -393,6 +445,8 @@ func apply_quality() -> void:
 		volume.visible = level > 0
 	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][level], level < 3, 0.5, 2, 50.0, 300.0)
 	environment.ssil_enabled = level >= 2
+	environment.ssr_enabled = level >= 2
+	environment.ssr_max_steps = 64 if level > 2 else 32
 	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if level > 2 else RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 4, 50.0, 300.0)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][level], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][level])

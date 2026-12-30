@@ -10,10 +10,9 @@ const FIELD: String = "res://scenes/areas/field.tscn"
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
-const COURT_PITCH: float = -5.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
-const SQUARE: String = "res://scenes/areas/lobby_court.tscn"
+const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
 @export var starts_in_menu: bool = true
@@ -335,7 +334,7 @@ func _square_scene() -> String:
 
 ## The court is tall: there the camera begins lower, with less floor in the picture.
 func _square_pitch() -> float:
-	return COURT_PITCH if square is LobbySketch else SQUARE_PITCH
+	return (square as LobbySketch).pitch if square is LobbySketch else SQUARE_PITCH
 
 
 ## Behind the curtain.
@@ -354,13 +353,13 @@ func _enter_square() -> void:
 	is_in_square = true
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
 	camera_rig.can_rise = true
-	pause_menu.calm_place = &"PLACE_SQUARE"
+	pause_menu.calm_place = square.place
 	player.input.is_peaceful = true
 	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
 	hud.set_calm(true)
-	hud.say_place(&"PLACE_SQUARE")
+	hud.say_place(square.place)
 	music.play(&"music_camp")
-	music.set_ambience(&"amb_court")
+	music.set_ambience(square.ambience)
 
 
 ## Through the portal, with the same hero, to the pack where he stopped.
@@ -369,7 +368,7 @@ func _go_hunting() -> void:
 		return
 	_is_moving = true
 	player.has_controls = false
-	arena.effects.play(&"gate_open")
+	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
 	_look_from_behind(true)
 	camera_rig.can_rise = false
