@@ -1,11 +1,43 @@
-# Passagem
+# Passagem: estado atual
 
-A nota mais nova fica no topo. Guarde as últimas dez. Regras no `CLAUDE.md`, em "Passagem entre contas".
+Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
 
-## 30/12/2026, manhã
+Atualizado em 30/12/2026, 05h05.
 
-- **Onde está:** `main` com o lobby Céu Cativo, luz e cor novas, materiais dos personagens, inventário novo, golpes que empurram e os mapas do Bispo e da Duelista.
-- **O que mudou agora:** rotina de passagem entre contas, licença MIT para o código, e as branches `vharog` (pântano aprovado) e `teste-dupla` (tela de escolha para cada jogador) atualizadas a partir das pastas antigas.
-- **Em andamento:** `mundo-aberto` e `lobby-visao-de-cima`, dois protótipos.
-- **Próximo passo:** no `mundo-aberto`, fazer os inimigos acharem caminho e acertar as emendas do terreno (2 testes falhavam); conferir os pinheiros que tampam a câmera.
-- **Atenção:** esta pasta é a base. A pasta antiga `rpg-acao` parou em 8cb71b5 e não deve ser usada para trabalho novo.
+## Agora
+
+- **Base:** `main` desta pasta e deste repositório. A pasta antiga `rpg-acao` parou em 8cb71b5: não use para trabalho novo.
+- **Próximo passo:** no `mundo-aberto`, fazer os inimigos acharem caminho e acertar as emendas do terreno (2 testes falhavam); depois conferir os pinheiros que tampam a câmera e o desempenho.
+- **Sendo feito agora:** animais para caçar, na branch `animais`, que saiu de `mundo-aberto`.
+
+## Pedidos do dono
+
+Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
+
+| Data | Pedido | Situação |
+|---|---|---|
+| 30/12 | Tudo o que for pedido, decidido e feito entra neste contexto e no Git, sempre. Quem receber só o link tem de conseguir continuar | Regra fixa |
+| 30/12 | Animais feitos no Tripo, espalhados pelo mundo aberto, para farmar | Em andamento, branch `animais`: lobo, cervo e javali primeiro, com imagens antes de fazer mais |
+| 30/12 | Mundo aberto com minimapa | Aprovado pelas imagens ("ficou bom"); continua protótipo na branch `mundo-aberto` |
+| 30/12 | Projeto público e de código aberto, para jogar com os amigos | Preparado; o endereço fica no fim deste arquivo |
+| 30/12 | Várias contas do Claude continuarem o mesmo projeto | Feito: rotina de passagem |
+| 30/12 | Trazer o Vharog e o modo de dois jogadores para esta pasta | Feito, nas branches `vharog` e `teste-dupla`, sem juntar ao `main` |
+| 30/12 | Gastar pouco limite: buscar direto, sem abrir tudo e sem vários agentes | Vale sempre |
+
+Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e no `docs/GDD.md`.
+
+## Esperando a opinião do dono
+
+`campo-aberto` (cutscene da chegada), `capataz-correntes`, `lobby-visao-de-cima`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
+
+## Histórico
+
+As dez etapas mais recentes, a mais nova em cima.
+
+- **30/12, 05h:** rotina de passagem, licença MIT do código, branches `vharog` e `teste-dupla` atualizadas.
+- **30/12, madrugada:** lobby Céu Cativo, luz e cor novas, materiais dos personagens, inventário novo, golpes que empurram, mapas do Bispo e da Duelista no `main`; protótipos `mundo-aberto` e `lobby-visao-de-cima`.
+- **29/12:** Lutador, poção, buffs, Sineira e inimigos novos no `main`.
+
+## Endereço no GitHub
+
+Ainda não enviado.

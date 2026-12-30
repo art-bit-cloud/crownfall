@@ -14,9 +14,11 @@ Este projeto é continuado por contas diferentes do Claude, que não enxergam a 
 3. Se houver mudança sem commit que não é sua, outro Claude pode estar trabalhando. Não mexa nela: pergunte.
 4. Diga em poucas linhas onde o projeto parou.
 
+**Obrigatório, por ordem do dono:** todo pedido e toda decisão dele sobre o jogo entram em `PASSAGEM.md` na mesma hora, com commit, antes de começar o trabalho. Todo avanço também. Quem recebe só o link do projeto tem de conseguir continuar. Escreva o pedido com clareza, sem copiar conversa.
+
 **A cada etapa pronta, e antes de um trabalho longo:**
 1. Faça commit na branch do trabalho, mesmo incompleto (comece a mensagem com `WIP`).
-2. Atualize o topo de `PASSAGEM.md`: o que mudou, o que falta, o próximo passo, a branch. No `main`, em commit próprio.
+2. Atualize `PASSAGEM.md`: "Agora", a situação do pedido e uma linha no histórico. Sempre no `main`, em commit próprio, mudando só as suas linhas.
 3. Envie com `git push origin <branch>` e `git push origin main`. Nunca use `--force`.
 
 Uma conta trabalha por vez. Não ponha no projeto senhas, chaves, email, caminhos com nome de usuário nem assuntos pessoais: o repositório é público. Decisão sobre o gosto do dono vai em "Gosto e decisões do dono", aqui embaixo.
@@ -64,6 +66,7 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
 | `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa. Abre com `-- --mundo` | Inimigos acharem caminho, emendas (2 testes falhavam), travessias, desempenho, GDD |
+| `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
 | `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
 
