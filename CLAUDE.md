@@ -89,13 +89,14 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 ## Gosto e decisões do dono
 
 - Visual primeiro: fantasia sombria no estilo Cabal, armadura negra com dourado, capa vermelha. Pegue a sensação, nunca nomes ou arte de outros jogos.
+- Sem contorno preto nos personagens: era aprovado, e em 30/12 o dono mandou tirar.
 - Nada de filtro de desenho ou de pintura por cima da tela: foi reprovado com força. O visual melhora no material de cada coisa (aço, ouro, couro, pano, pele, osso, pedra).
 - Personagem novo ganha material em `scenes/components/character_paint.gd`: uma linha com o começo do nome da imagem de cor. Sem a linha, fica com o material simples do modelo, como o Ceifador, de propósito.
 - Golpe com peso e transição suave: quadril primeiro, depois tronco e mãos, arma por último, volta lenta. Nada duro ou travado. Braços caídos perto do corpo, não abertos.
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Única exceção, aprovada em 30/12: no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; contorno fino de tinta; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto.
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.

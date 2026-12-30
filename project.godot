@@ -898,5 +898,5 @@ damp={
 }
 ink_width={
 "type": "float",
-"value": 1.8
+"value": 0.0
 }
