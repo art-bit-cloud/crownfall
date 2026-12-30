@@ -16,6 +16,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Batalhas espontâneas pelo mundo aberto: dragões, magos, Ciclopes e outros lutando entre si. O dragão voa, mergulha e pousa, e não precisa ser acertável com espada: no ar, fica para os magos e ataques de longe | Em andamento, branch `batalhas`, que sai de `animais`. Ordem: estudo de otimização com 5 agentes (pedido do dono); inimigos acharem caminho; batalha de teste com Minotauro contra zumbis e esqueletos; magos e Ciclope; dragão por último, combinado com o pedido dos dragões. O dono aceita gastar créditos do Tripo, mas falta mostrar a lista exata |
 | 30/12 | Criar dragões no mundo aberto | O dono vai abrir a conversa ele mesmo. Sair de `animais`, em branch própria; primeiro o plano com ideias; nenhum crédito sem o sim dele |
 | 30/12 | Ajeitar a cabeça de todos os animais: ao pastar, o cervo dobra a cabeça para dentro do peito | Corrigido nos três, na branch `animais` (f7b5719); falta o dono ver |
 | 30/12 | Mostrar o jogo com os animais | Em andamento, branch `animais`: bandos mudados para clareiras, porque os pinheiros os tampavam |
