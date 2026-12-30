@@ -95,6 +95,15 @@ func test_a_herd_pays_and_comes_back() -> void:
 	await _close(main)
 
 
+func test_no_herd_lives_in_the_stream() -> void:
+	var stream: Array[Vector2] = (load("res://tools/build_world.gd") as Script).get_script_constant_map()["STREAM"]
+	for place: Array in Herds.PLACES:
+		var away: float = INF
+		for i: int in stream.size() - 1:
+			away = minf(away, Geometry2D.get_closest_point_to_segment(place[0], stream[i], stream[i + 1]).distance_to(place[0]))
+		check(away > 18.0, "%s is dry: the water is %.0f m away" % [place[0], away])
+
+
 func test_no_herd_stands_in_a_wall() -> void:
 	var main: Main = await _open()
 	var world: OpenWorld = main.field
@@ -105,3 +114,30 @@ func test_no_herd_stands_in_a_wall() -> void:
 			steep = maxf(steep, absf(world.height(at.x + way.x * 5.0, at.y + way.y * 5.0) - world.height(at.x, at.y)) / 5.0)
 		check(steep < 0.45, "%s is a place to live: slope %.2f" % [at, steep])
 	await _close(main)
+
+
+func test_every_animal_eats_with_sound_and_crumbs() -> void:
+	for scene: PackedScene in [Herds.WOLF, Herds.STAG, Herds.BOAR]:
+		var main: Main = await _open()
+		var animal: Animal = _call(main, scene, 5.0)
+		var beast: AnimalData = animal.data as AnimalData
+		for sound: StringName in [beast.sound_tear, beast.sound_chew, beast.sound_murmur]:
+			check(sound == &"" or AnimalSounds.EFFECTS.has(sound), "%s asks for %s" % [animal.name, sound])
+		var bites: Array[int] = [0, 0]
+		animal.ate.connect(func(is_tear: bool) -> void: bites[int(is_tear)] += 1)
+		# Nobody disturbs it. The data belongs to all of its kind, so it goes back at the end.
+		var notice: float = beast.notice
+		beast.notice = 0.0
+		animal._eats = true
+		animal._calm_ticks = 100000
+		await wait_ticks(roundi(animal.visual._animation.get_animation(&"graze").length * 60.0 / animal._tempo) + 40)
+		check(animal.visual.current_clip() == "graze", "%s eats: %s" % [animal.name, animal.visual.current_clip()])
+		check(bites[1] >= beast.tears.size() - 2, "%s takes %d bites" % [animal.name, bites[1]])
+		check(bites[0] >= beast.chews.size() - 4, "%s chews %d times" % [animal.name, bites[0]])
+		animal.rouse()
+		await wait_ticks(30)
+		bites.fill(0)
+		await wait_ticks(60)
+		check(bites[0] + bites[1] == 0, "%s stops eating when it wakes" % animal.name)
+		await _close(main)
+		beast.notice = notice

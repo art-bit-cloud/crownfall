@@ -1,16 +1,20 @@
 extends Node
 ## The hero hunts the game of the open world with the camera of the game: a stag that runs, two boars, a pack of wolves.
-## Usage: godot --path . --windowed --position 6000,200 --resolution 1280x720 --fixed-fps 60 [--write-movie build/films/animals.avi] -s res://tools/play.gd -- animals_film --mundo --film [act=stag,boar,wolf] [every=ticks of a picture]
+## Usage: godot --path . --windowed --position 6000,200 --resolution 1280x720 --fixed-fps 60 [--write-movie build/films/animals.avi] -s res://tools/play.gd -- animals_film --mundo --film [act=stag,boar,wolf] [every=ticks of a picture] [meal]
+## With the word meal, only how they eat, from near; with far too, from where the camera of the game sees them.
 
 const ACTS: Dictionary[String, int] = {"stag": 0, "boar": 1, "wolf": 2}
 ## Pictures from the side before the hero comes in, in ticks.
 const WATCHED: int = 260
+const MEAL: int = 420
 
 var _main: Main
 var _world: OpenWorld
 var _herds: Herds
 var _eye: Camera3D = Camera3D.new()
 var _every: int = 0
+var _is_meal: bool = false
+var _is_far: bool = false
 var _act: String = ""
 var _tick: int = 0
 
@@ -25,6 +29,10 @@ func _ready() -> void:
 			acts = word.trim_prefix("act=").split(",")
 		elif word.begins_with("every="):
 			_every = int(word.trim_prefix("every="))
+		elif word == "meal":
+			_is_meal = true
+		elif word == "far":
+			_is_far = true
 	DirAccess.make_dir_recursive_absolute("res://build/captures/animals")
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
@@ -40,7 +48,10 @@ func _ready() -> void:
 	for act: String in acts:
 		_act = act
 		_tick = 0
-		await _hunt(ACTS[act])
+		if _is_meal:
+			await _dine(ACTS[act])
+		else:
+			await _hunt(ACTS[act])
 	print("ANIMALS_FILM done")
 	get_tree().quit()
 
@@ -87,6 +98,31 @@ func _hunt(index: int) -> void:
 		Input.action_release(&"attack")
 		await _wait(24)
 	await _wait(150)
+
+
+## One of the herd eats in front of the camera, seen from its side.
+func _dine(index: int) -> void:
+	_herds.gather()
+	_herds.set_physics_process(false)
+	var home: Vector2 = Herds.PLACES[index][0]
+	var from: Vector2 = home + (Vector2(0.0, home.y) - home).normalized() * 40.0
+	_world.prepare(home)
+	_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, _way(from, home), true)
+	await _wait(10)
+	_herds._raise(index)
+	var star: Animal = _herds.herds[index][0]
+	for one: Animal in _herds.herds[index]:
+		one._eats = true
+		one._calm_ticks = 100000
+	star.visual.rotation.y = 0.0
+	_eye.fov = 40.0
+	_eye.look_at_from_position(star.global_position + Vector3(2.7, 1.15, -1.7), star.global_position + Vector3(0.0, 0.55, -0.55))
+	if _is_far:
+		_eye.fov = _main.camera.fov
+		_eye.look_at_from_position(_world.ground_point(home.x + 9.0, home.y + 17.0) + Vector3.UP * 2.6, star.global_position + Vector3.UP * 0.6)
+	_eye.make_current()
+	_main.hud.visible = false
+	await _wait(MEAL)
 
 
 func _way(from: Vector2, to: Vector2) -> Vector3:

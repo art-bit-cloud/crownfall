@@ -3,6 +3,8 @@ extends Enemy
 ## Game of the open world. It lives around its place, eats and walks, and only then hunts, flees or charges, as its nature says.
 ## It goes where it looks: four legs do not walk sideways around the hero as the packs do.
 
+signal ate(is_tear: bool)
+
 enum Mood { CALM, HUNT, FLEE }
 
 ## Slower than this it stands; from this share of the way between walking and running, it runs.
@@ -15,6 +17,11 @@ const EATS: float = 0.6
 ## How near to the front the hero has to be for it to strike, in radians.
 const AHEAD: float = 0.5
 const SLOPE_LIMIT: float = 0.45
+## A mouth higher than this has nothing in the grass: the head is still on its way.
+const MOUTH_LOW: float = 0.62
+const CHEW: float = 0.35
+## How often it gives voice with a bite.
+const MURMURS: float = 0.3
 
 var mood: Mood = Mood.CALM
 ## Where it lives, in the world.
@@ -26,6 +33,8 @@ var _calm_ticks: int = 0
 var _break_left: int = 0
 var _eats: bool = false
 var _swerve: float = 0.0
+## Where the clip of eating was a moment ago. Below zero, it was not eating.
+var _meal_share: float = -1.0
 
 @onready var _beast: AnimalData = data as AnimalData
 
@@ -199,14 +208,55 @@ func _go(goal: Vector3, speed: float, delta: float) -> void:
 ## The legs follow the real speed, so that the feet stay on the ground.
 func _move_legs() -> void:
 	if state not in [State.CHASE, State.WAIT]:
+		_meal_share = -1.0
 		return
 	var speed: float = _flat(velocity).length()
 	if speed < STANDS:
-		visual.roam(&"graze" if _eats and mood == Mood.CALM else &"idle", _tempo, 0.35, randf())
-	elif speed < lerpf(_beast.speed, _beast.run_speed, RUNS):
+		var eats: bool = _eats and mood == Mood.CALM
+		# It begins with the head going down or already there.
+		visual.roam(&"graze" if eats else &"idle", _tempo, 0.35, randf() * (0.55 if eats else 1.0))
+		_eat(eats)
+		return
+	_meal_share = -1.0
+	if speed < lerpf(_beast.speed, _beast.run_speed, RUNS):
 		visual.roam(&"walk", clampf(speed / data.clip_walk_speed, 0.5, 1.7), 0.25)
 	else:
 		visual.roam(&"run", clampf(speed / _beast.clip_run_speed, 0.6, 1.9), 0.2)
+
+
+## Each bite and each turn of the jaw, in the moment in which the clip shows them.
+func _eat(is_eating: bool) -> void:
+	if not is_eating:
+		_meal_share = -1.0
+		return
+	var before: float = _meal_share
+	_meal_share = visual.clip_share()
+	if before < 0.0:
+		return
+	if _passed(_beast.tears, before, _meal_share):
+		_take_a_bite(true)
+	elif _passed(_beast.chews, before, _meal_share):
+		_take_a_bite(false)
+
+
+static func _passed(moments: PackedFloat32Array, before: float, now: float) -> bool:
+	for moment: float in moments:
+		if (before < moment and moment <= now) if now >= before else (moment > before or moment <= now):
+			return true
+	return false
+
+
+func _take_a_bite(is_tear: bool) -> void:
+	var mouth: Vector3 = visual.bone_place(&"head", _beast.muzzle)
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	# Measured in the body, which leans with the slope.
+	if (is_tear and visual.to_local(mouth).y > MOUTH_LOW) or eye == null or eye.global_position.distance_to(mouth) > Sounds.NATURE_REACH:
+		return
+	ate.emit(is_tear)
+	effects.feed(_beast.meal, mouth, get_facing(), 1.0 if is_tear else CHEW)
+	effects.murmur(_beast.sound_tear if is_tear else _beast.sound_chew, mouth, _beast.meal_pitch)
+	if is_tear and _beast.sound_murmur != &"" and randf() < MURMURS:
+		effects.murmur(_beast.sound_murmur, mouth)
 
 
 ## A charge lowers the head first, and runs only when it counts.

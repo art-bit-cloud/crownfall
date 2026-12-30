@@ -35,6 +35,7 @@ ANIMALS = {
         "hind": [(-.28, .46), (-.25, .33), (-.40, .22), (-.385, .06), (-.34, .0)], "hind_y": (.09, -.04),
         "clips": {"idle": "Idle", "walk": "Walk", "run": "Gallop", "graze": "Eating", "hurt": "Idle_HitReact1", "death": "Death", "attack_gore": "Attack_Headbutt"},
         "rigid": lambda p: p.z > .765 and p.x > .15,
+        "eats": {"from": 42, "to": 258, "every": 36, "tug": (5, 7, 13), "side": 7},
     },
     "boar": {
         "source": "Bull", "reach": (.10, .25, .10, .0), "length": 1.75, "middle": -.005,
@@ -44,6 +45,7 @@ ANIMALS = {
         "hind": [(-.28, .42), (-.25, .27), (-.355, .18), (-.335, .06), (-.295, .0)], "hind_y": (.05, -.115),
         "hind_r": [(-.24, .42), (-.16, .27), (-.255, .17), (-.22, .06), (-.17, .0)],
         "clips": {"idle": "Idle", "walk": "Walk", "run": "Gallop", "graze": "Eating", "hurt": "Idle_HitReact1", "death": "Death", "attack_tusk": "Attack_Headbutt", "attack_charge": "Idle_Headlow"},
+        "eats": {"from": 22, "to": 130, "every": 27, "tug": (7, 9, 17), "side": 5},
     },
 }
 BODY_FROM = {"hips": "Back", "spine": "Torso", "chest": "Torso2", "neck": "Neck1", "neck2": "Neck3", "head": "Head"}
@@ -319,6 +321,37 @@ def keep_the_neck_open(frames, found):
             place = place + basis @ Vector((0, (found[after[name]] - found[name]).length, 0))
 
 
+def swing_neck(pose, found, turns):
+    """Turns each part of the neck by its own angles, up and to the side in degrees, and carries what hangs from it."""
+    order = ["neck", "neck2", "head"]
+    after = {"neck": "neck2", "neck2": "head", "head": "tip"}
+    place = pose["neck"][0].copy()
+    for name, (up, side) in zip(order, turns):
+        basis = Matrix.Rotation(math.radians(side), 3, "Z") @ Matrix.Rotation(math.radians(up), 3, "X") @ pose[name][1]
+        pose[name] = (place.copy(), basis)
+        place = place + basis @ Vector((0, (found[after[name]] - found[name]).length, 0))
+
+
+def nibble(name, spec, frames, found):
+    """The source keeps the head still while it eats. Here it takes the grass, tears it with a tug and chews twice, bite after bite,
+    each one a little to the other side. Prints the moments of the clip for the data of the game."""
+    eats = spec["eats"]
+    ease = lambda t: t * t * (3 - 2 * t)
+    keys = [(0.0, 0.0), (0.20, -0.35), (0.28, -0.35), (0.42, 1.0), (0.52, 0.55), (0.62, 0.85), (0.72, 0.50), (0.82, 0.75), (1.0, 0.0)]
+    count = (eats["to"] - eats["from"]) // eats["every"]
+    for k in range(count * eats["every"] + 1):
+        bite, share = divmod(k / eats["every"], 1.0)
+        i = max(j for j in range(len(keys) - 1) if keys[j][0] <= share)
+        (a, x), (b, y) = keys[i], keys[i + 1]
+        up = x + (y - x) * ease((share - a) / (b - a))
+        # To the side only between two bites, and back in the middle at both ends.
+        here = 0.0 if bite >= count else (-1.0) ** bite * math.sin(math.pi * share)
+        swing_neck(frames[eats["from"] + k], found, [(up * tug, here * eats["side"] * part) for tug, part in zip(eats["tug"], (0.4, 0.7, 1.0))])
+    long = len(frames) - 1
+    at = lambda share: ", ".join("%.3f" % ((eats["from"] + (n + share) * eats["every"]) / long) for n in range(count))
+    print("BITES", name, "tears", at(0.34), "| chews", at(0.57), "|", at(0.77))
+
+
 def lay_on_the_ground(rig, poses, places, weights, bones):
     """The body that falls is thicker than the one of the source: lifts it so that nothing goes under the ground."""
     rest = {b.name: np.array(b.matrix_local.inverted()) for b in rig.data.bones}
@@ -398,6 +431,8 @@ def make(name):
     for clip in ("graze", "attack_tusk"):
         if clip in poses:
             keep_the_neck_open(poses[clip], found)
+    if "eats" in spec:
+        nibble(name, spec, poses["graze"], found)
     lay_on_the_ground(rig, poses["death"], places, weights, bones)
     measure(name, poses)
     for clip, frames in poses.items():

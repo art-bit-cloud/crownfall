@@ -241,6 +241,12 @@ func bone_point(bone: StringName) -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin if index >= 0 else global_position + Vector3.UP
 
 
+## A place along a bone, in metres from where it begins.
+func bone_place(bone: StringName, along: float) -> Vector3:
+	var index: int = _skeleton.find_bone(bone) if _skeleton != null else -1
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(index) * Vector3(0.0, along, 0.0)) if index >= 0 else global_position
+
+
 ## The hand or the foot that is farther ahead.
 func striking_point(_clip: StringName, direction: Vector3) -> Vector3:
 	var best: Vector3 = global_position + Vector3.UP * 1.3
@@ -437,6 +443,11 @@ func _count_steps() -> void:
 
 func current_clip() -> String:
 	return _animation.current_animation if _animation != null else ""
+
+
+## How far the clip of now has gone, from 0 to 1.
+func clip_share() -> float:
+	return _animation.current_animation_position / _animation.current_animation_length if _animation != null and _animation.is_playing() else 0.0
 
 
 func has_clip(clip: StringName) -> bool:

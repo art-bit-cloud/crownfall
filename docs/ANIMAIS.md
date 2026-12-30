@@ -28,3 +28,13 @@ Equipamento continua caindo só de chefe.
 - Refazer os modelos: `blender -b --factory-startup --python art/animals.py -- wolf stag boar`, depois importar.
 - Filmar: `tools/animals_film.gd`, com `act=stag`, `act=boar` ou `act=wolf`.
 - Falta: o dono ver e aprovar. Os 2 testes que falham em `test_world.gd` são do `mundo-aberto` (emendas e caminho dos inimigos).
+
+## Comendo: efeito e som (30/12/2026)
+
+- Cervo arranca capim, javali fuça a terra e grunhe, lobo rasga carne e rosna. Cada mordida tem puxada da cabeça, efeito e som no mesmo instante.
+- Momentos das mordidas: `tears` e `chews` em `data/enemies/*.tres`. O `art/animals.py` imprime os do cervo e do javali (linha BITES); se mudar o movimento, copie os números.
+- Sons: `node tools/make_animal_sounds.js` refaz `assets/audio/animals` e `scripts/animal_sounds.gd`. Têm vozes próprias (`Sounds.murmur`), para não calar os golpes.
+- Partículas: `Vfx.feed`. Crescem com a distância, porque lobo e cervo só comem a uns 20 m da câmera.
+- Filmar: `animals_film ... meal` (de perto) ou `meal far` (distância do jogo).
+- Lugar novo de bando: longe da água (há teste) e a mais de 72 m dos grupos de inimigos.
+- O lobo ainda come sem uma presa visível no chão.
