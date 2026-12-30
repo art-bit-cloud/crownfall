@@ -8,7 +8,7 @@ Quem pede pode não saber programar nem usar Git. Fale português do Brasil, em 
 
 1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
 2. Clone com Git, nunca pelo botão "Download ZIP": modelos, imagens e sons ficam no Git LFS. Rode `git lfs install` antes e `git lfs pull` depois. São cerca de 3 GB só no `main`, e o dobro disso em disco. Se um `.glb` ou `.png` abrir como texto começando com `version https://git-lfs`, falta o `git lfs pull`.
-3. Importe: `godot --headless --path . --import`. A primeira vez demora vários minutos.
+3. Importe **duas vezes**: `godot --headless --path . --import`. Na primeira aparecem alguns erros (tema e fonte ainda não importados), e isso é normal; na segunda não pode aparecer nenhum. A primeira demora vários minutos. Se só o `.import` do `mausoleum_Color` mudar sozinho no Git, descarte essa mudança.
 4. Jogue: `godot --path .`
 
 ## Onde está cada coisa
