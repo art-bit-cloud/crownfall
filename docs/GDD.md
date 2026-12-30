@@ -561,6 +561,27 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
+### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+
+Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+
+- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
+- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
+- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
+- **Frase:** "A coroa caiu. O céu veio junto."
+- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
+- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+
+**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+
+1. Atravessa o campo aberto até o castelo.
+2. O Capataz aparece no portão.
+3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
+4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
+5. Daí em diante a sala é o refúgio dele.
+
+Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
+
 ## 11. Interface e acessibilidade
 
 - **HUD fixo:** vida, poção e habilidades embaixo à esquerda; XP embaixo ao centro; ouro e objetivo em cima à direita; cartão de item à direita; vida do chefe em cima; números de dano no mundo.
@@ -812,7 +833,7 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 
 O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
 
-- **História:** a coroa que caiu do céu furou o pátio e arrastou um pedaço da noite. Aros de ferro, uma gaiola e oito correntes prendem esse céu embaixo do castelo.
+- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
 - **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
 - **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
 - **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
