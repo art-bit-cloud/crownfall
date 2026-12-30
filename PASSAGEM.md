@@ -22,7 +22,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
-| 30/12 | Pôr o HUD novo também na arena de teste dos chefes (`--chefes`), no lugar da barra simples dela | Pronto na branch `hud-sobrio` (6438e7e), 249 testes sem falha, imagem mostrada. **Falta o sim do dono** para juntar ao `main` e gerar o `.exe`. Na arena, F4 recomeça e o R fica com a suprema |
+| 30/12 | Pôr o HUD novo também na arena de teste dos chefes (`--chefes`), no lugar da barra simples dela | Pronto na branch `hud-sobrio` (6438e7e), 249 testes sem falha, imagem mostrada. **Aprovado pelo dono em 30/12 e juntado ao `main`** (tag de volta `antes-de-hud-na-arena`); `.exe` sendo gerado. Na arena, F4 recomeça e o R fica com a suprema |
 | 30/12 | Regra para todas as conversas: **nunca abrir o jogo em tela cheia** nos testes; sempre em janela pequena | Regra fixa, no `CLAUDE.md` ("Testar e gerar o .exe"). As branches antigas recebem a regra quando trouxerem o `main` |
 | 30/12 | Online: um **launcher** para os amigos, **criação do nick** e **atualizações futuras** chegando sozinhas para eles | Pedido junto com o online, branch `online`. O nick está feito na etapa 1 (aparece em cima do herói). Launcher e atualizações vêm depois que a conexão funcionar: o launcher confere a versão, baixa a nova e abre o jogo. O servidor já recusa versão diferente. Falta definir com o dono de onde os arquivos serão baixados (GitHub ou VPS) |
 | 30/12 | Trocar a setinha branca da visão de cima por um cursor com a cara do jogo (ferro escuro com dourado), que muda sobre o que dá para clicar | **Pronto na branch `lobby-visao-de-cima`** (`assets/ui/cursor/`, vale para o jogo todo). **Aprovado pelo dono em 30/12**; entrando no `main` |
@@ -79,7 +79,7 @@ As dez etapas mais recentes, a mais nova em cima.
 
 - **30/12, 09h:** visão de cima adaptada ao Céu Cativo e ponteiro novo do mouse, na branch `lobby-visao-de-cima`; espera o dono aprovar o vídeo.
 - **30/12, 09h:** online, etapa 1, na branch `online`: servidor, nick e heróis dos amigos no lobby. Medido também: `--windowed` sozinho não tira o jogo da tela cheia (aviso no `CLAUDE.md`).
-- **30/12, 08h50:** HUD sóbrio no `main` (painel único e baixo, retrato por classe), já com os ferreiros, e `build/Crownfall.exe` gerado com os dois. A arena `--chefes` ainda usa a barra simples dela, sem o HUD novo. Todos os 33 arquivos de teste passaram.
+- **30/12, 08h50:** HUD sóbrio no `main` (painel único e baixo, retrato por classe), já com os ferreiros, e `build/Crownfall.exe` gerado com os dois. Todos os 33 arquivos de teste passaram.
 - **30/12:** ferreiro, mercador e forja nova no lobby, aprovados e juntados ao `main`. O `.exe` não foi gerado com eles: sai junto com o HUD sóbrio.
 - **30/12, 08h41:** Caça aos Reis: ruínas, ida e volta ao mundo aberto e missões no minimapa prontas na branch, à espera do dono.
 - **30/12, 08h25:** história e ordem do jogo organizadas em `docs/HISTORIA.md`; o lobby passa a se chamar Sky Lobby.
