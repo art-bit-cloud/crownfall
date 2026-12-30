@@ -161,6 +161,8 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
 - **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Saída do rolamento (pedido do dono em 30/12/2026, espera a opinião dele):** do tick 20 em diante o Guerreiro já sai do agachamento correndo ou, sem direção apertada, freando com um passo. Só a imagem mudou: distância, proteção e recarga são as mesmas.
+- **Virada com peso (mesmo pedido):** nas seis classes pesadas a meia-volta correndo leva cerca de 0,55 s, com começo e fim suaves. A cabeça olha primeiro, o peito vai atrás e o quadril chega por último (`turn_lead.gd`). O corpo só inclina pelo empurrão real (arrancar, frear, curva), não por girar.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -586,6 +588,7 @@ Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva 
 
 ## 11. Interface e acessibilidade
 
+- **Letra (pedido do dono em 30/12/2026, espera a opinião dele):** Cinzel em títulos, menus e números de dano; Alegreya nos textos. O tema sai de `tools/make_theme.gd`.
 - **HUD fixo (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
 - **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
 - **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.

@@ -297,7 +297,7 @@ func _tell_look(gear: GearData) -> void:
 
 
 func _story(key: StringName) -> void:
-	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _on_item_pressed(item: ItemInstance) -> void:

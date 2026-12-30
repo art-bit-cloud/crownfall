@@ -1,6 +1,6 @@
 extends Node
 ## The same pictures before and after a change of the finish: title, pause, numbers of damage, the characters from close and a roll.
-## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn] [noink]      Pictures in build/captures/polish_<tag>_*.png
+## Usage: tools/film.sh -- polish_look <tag> [title] [fight] [close] [roll] [turn] [noink] [movie]      Pictures in build/captures/polish_<tag>_*.png
 
 const AT: Vector3 = Vector3(-30.5, 2.6, 2.5)
 
@@ -34,6 +34,8 @@ func _ready() -> void:
 	_main.player.health.setup(100000)
 	if words.has("noink"):
 		RenderingServer.global_shader_parameter_set(&"ink_width", 0.0)
+	if words.has("movie"):
+		await _movie()
 	if words.has("fight"):
 		await _fight()
 	if words.has("close"):
@@ -46,6 +48,32 @@ func _ready() -> void:
 		_main.screens.open(_main.pause_menu)
 		await _shoot("pause")
 	get_tree().quit()
+
+
+## With --write-movie: runs, sharp turns, rolls that go on and that stop, from the side and near.
+func _movie() -> void:
+	_own_eye()
+	get_tree().process_frame.connect(_follow)
+	_place()
+	_main.player.set_armed(true)
+	_main.camera_rig.set("_yaw", PI / 2.0)
+	await _wait(60)
+	for step: Array in [[&"move_forward", 40], [&"move_back", 55], [&"move_left", 35], [&"move_right", 50], [&"move_forward", 25], [&"dodge", 60], [&"move_back", 45], [&"dodge", 28], [&"", 60]]:
+		if step[0] == &"dodge":
+			Input.action_press(&"dodge")
+			await _wait(2)
+			Input.action_release(&"dodge")
+		else:
+			for key: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right"]:
+				Input.action_release(key)
+			if step[0] != &"":
+				Input.action_press(step[0])
+		await _wait(step[1])
+
+
+func _follow() -> void:
+	var at: Vector3 = _main.player.get_global_transform_interpolated().origin
+	_eye.look_at_from_position(at + Vector3(0.8, 1.7, 6.2), at + Vector3(0.0, 1.0, 0.0))
 
 
 func _fight() -> void:
