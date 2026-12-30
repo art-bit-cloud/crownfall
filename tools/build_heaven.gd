@@ -539,13 +539,15 @@ func _shops() -> void:
 	var stands: Dictionary[StringName, Vector3] = {}
 	var turns: Dictionary[StringName, float] = {}
 	for id: StringName in PLACES:
-		stands[id] = _at(PLACES[id], 17.4 if id != &"portal" else 17.6)
+		# the smith and his anvil stand in front of the forge (LobbyFolk), and the hero in front of them
+		stands[id] = _at(PLACES[id], 17.6 if id == &"portal" else 16.5 if id == &"forge" else 17.4)
 		turns[id] = -PLACES[id]
 	_root.set("stands", stands)
 	_root.set("turns", turns)
 	for id: StringName in [&"merchant", &"forge", &"board"] as Array[StringName]:
 		var around: float = PLACES[id]
-		_piece(OWN + "%s.res" % id, _at(around, 20.3), -around)
+		if id != &"forge":
+			_piece(OWN + "%s.res" % id, _at(around, 20.3), -around)
 		_block(_at(around, 20.4) + Vector3.UP * 1.5, Vector3(5.0 if id != &"board" else 4.0, 3.0, 1.8), -around)
 		_light(_at(around, 18.2) + Vector3.UP * 3.2, 8.5, 1.7, Color(1.0, 0.66, 0.38))
 	_brazier(_at(PLACES[&"merchant"] - 12.0, 19.6), 1.2)
