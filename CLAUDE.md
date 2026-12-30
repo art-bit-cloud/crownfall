@@ -36,7 +36,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 1. Instale Git, Git LFS e Godot **4.8 estável, versão padrão (sem .NET)**. No Windows, tente `winget install Git.Git GitHub.GitLFS GodotEngine.GodotEngine`. Confira a versão com `godot --version`.
 2. Clone com Git, nunca pelo botão "Download ZIP": modelos, imagens e sons ficam no Git LFS. Rode `git lfs install` antes e `git lfs pull` depois. São cerca de 3 GB só no `main`, e o dobro disso em disco. Se um `.glb` ou `.png` abrir como texto começando com `version https://git-lfs`, falta o `git lfs pull`.
 3. Importe **duas vezes**: `godot --headless --path . --import`. Na primeira aparecem alguns erros (tema e fonte ainda não importados), e isso é normal; na segunda não pode aparecer nenhum. A primeira demora vários minutos. Se só o `.import` do `mausoleum_Color` mudar sozinho no Git, descarte essa mudança.
-4. Jogue: `godot --path .`
+4. Jogue: `godot --path . --windowed --resolution 960x540`
 
 ## Onde está cada coisa
 
@@ -48,6 +48,8 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 - `assets/LICENCAS.csv`: origem de cada arquivo. `docs/ANTES_DE_PUBLICAR.md`: o que conferir antes de abrir ou vender.
 
 ## Testar e gerar o .exe
+
+**Obrigatório, por ordem do dono: nunca abra o jogo em tela cheia.** Vale para toda conversa e todo teste, foto, vídeo, sala de teste, ferramenta e `.exe`. O projeto abre em tela cheia sozinho, então passe sempre `--windowed --resolution 960x540`, antes do ` -- `. Se precisar de imagem maior (vídeo final, medição), ponha a janela fora da tela: `--windowed --position 6000,200 --resolution 1920x1080`. Esta regra vence o "Usage" escrito nas ferramentas e qualquer outro comando de exemplo. Sem imagem, use `--headless`.
 
 - Um grupo de testes: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills` (`skills` escolhe os arquivos com essa palavra no nome).
 - Todos: o mesmo comando sem `-- skills`. Leva 10 minutos ou mais; rode em segundo plano. Sem `--fixed-fps 60`, os testes do pátio parecem travados.

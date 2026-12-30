@@ -24,7 +24,7 @@ godot_console --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills
 
 ## Filmar e fotografar
 
-- `godot --path . -s res://tools/play.gd -- <ferramenta> <argumentos>` roda uma ferramenta de `tools/` que é um nó. O começo de cada arquivo diz como usar.
+- **Nunca em tela cheia** (regra no `CLAUDE.md`). `godot --path . --windowed --resolution 960x540 -s res://tools/play.gd -- <ferramenta> <argumentos>` roda uma ferramenta de `tools/` que é um nó. O começo de cada arquivo diz como usar.
 - Habilidade: `tools/skill_film.gd -- "Nome" class=N`. Classes: 0 Guerreiro; a ordem está em `Session.CLASSES`.
 - `tools/film.sh` grava sem roubar o foco da janela, e `tools/to_mp4.py` converte. Vídeo para celular: menos de 30 MB. Confira o som junto da imagem.
 - Veja você mesmo as imagens antes de mostrar. Compare antes e depois com a mesma câmera.
@@ -32,7 +32,7 @@ godot_console --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills
 
 ## Medir
 
-Só no `.exe`: `Crownfall.exe --disable-vsync -- --bench`. Com outro Godot aberto o tempo por quadro dobra. Anote a placa de vídeo.
+Só no `.exe`: `Crownfall.exe --windowed --position 6000,200 --resolution 1920x1080 --disable-vsync -- --bench`. Com outro Godot aberto o tempo por quadro dobra. Anote a placa de vídeo.
 
 ## Juntar ao `main`
 
