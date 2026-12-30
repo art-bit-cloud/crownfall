@@ -104,6 +104,8 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 `Impact` calcula pausa, tremor, empurrão e inclinação do corpo no mesmo lugar, pelo golpe, pela massa do inimigo e pelo crítico. Inimigo comum morto vira ragdoll, até 6 ao mesmo tempo; os colossais caem com animação própria. O tremor vai de 0 a 100% na pausa.
 
+**Recuo dos golpes comuns (aprovado pelo dono em 30/12/2026):** cada ponto de `knockback` de um golpe do combo leva um corpo comum 0,22 m para trás (Golpe 1 do Guerreiro 0,2 m para 0,7 m; final do combo 1,5 m para 2 m). Quem é pesado recua menos. Quem já está atacando recua metade e não para, e o aviso no chão vai junto; salto e investida não mudam de lugar. Habilidades continuam com o empurrão próprio.
+
 ### Efeitos das classes (pedido do usuário em 26/12/2026)
 
 70 folhas animadas, 14 por classe, em `assets/fx/`. São lidas quando a classe é escolhida, nunca no meio da luta. Até 8, 16, 32 ou 48 ao mesmo tempo, conforme a qualidade (Baixa, Média, Alta, Ultra). As folhas laranja do Guerreiro foram puxadas para aço, porque laranja no chão é aviso de perigo. As que não têm golpe próprio esperam as próximas habilidades e podem ser vistas na sala de testes.
@@ -114,20 +116,22 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 |---|---|---|
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
-| Atacar (segurar repete) | Botão esquerdo | X |
-| Redemoinho (habilidade 1) | Q ou botão direito | RT |
-| Habilidade 2 | E | RB |
-| Habilidade 3 | F | LT |
-| Habilidade 4 (a mais forte) | R | Y |
-| Esquivar | Espaço | B |
-| Poção | 1 | LB |
+| Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
+| Redemoinho (habilidade 1) | Q ou botão direito | X (□) |
+| Habilidade 2 | E | Y (△) |
+| Habilidade 3 | F | B (○) |
+| Habilidade 4 (a mais forte) | R | A (✕) |
+| Esquivar | Espaço | LB (L1) |
+| Poção | 1 | LT (L2) |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir | G | A |
+| Interagir (só no pátio) | G | A (✕) |
 | Equipar o item do cartão | V | Direcional para cima |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
+
+**Controle (pedido e aprovado pelo dono em 30/12/2026):** as habilidades ficam nos quatro botões da frente. A tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
@@ -156,7 +160,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
-- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início. Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -192,6 +196,12 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 - Distância de 7 m (9 m no chefe), encurtada por consulta de forma própria em `_process` (o `SpringArm3D` só atualiza a 60 Hz e tremia perto de parede em monitor mais rápido), inclinação inicial de -35°, limites de -60° a -15°. Folhagem e bordas decorativas ficam fora da máscara de colisão dela.
 - Ligar a interpolação de física 3D. **[Fato]** A documentação orienta mover a câmera em `_process`, seguindo `get_global_transform_interpolated()` do alvo, com a interpolação desligada no nó que gira [2]. Ao teleportar o jogador, chamar `reset_physics_interpolation()`.
 - Aproxima na hora quando há parede e volta a 4 m/s. Campo de visão de 60°.
+- **Combate mais solto, aprovado pelo dono em 30/12/2026:** zoom do jogador de 4,5 a 9 m, em passos de 0,5, padrão de 6,5 m, salvo nas opções. Roda do mouse, ou direcional para os lados no controle; com a mira travada, a roda continua trocando de alvo. O tremor virou uma onda com 60% da força, em vez de um lugar sorteado por quadro. Pausa pesada de no máximo 67 ms (antes 85); no crítico, segue em 85.
+- **Comandos (mesma aprovação):** habilidade apertada durante um golpe do combo espera o golpe terminar; durante outra habilidade, espera 24 ticks. Um clique de ataque não toma o lugar dela. A esquiva encerra a pausa do impacto.
+- **Emenda (mesma aprovação):** a esquiva não apaga mais uma habilidade. Pedida no preparo, espera a habilidade sair e então corta o resto. Outra habilidade corta a recuperação 2 ticks depois de a anterior, ou o golpe do combo, terminar o que veio fazer (`_done_at`). Preparo, dano e recarga não mudaram. Nos golpes do combo a esquiva continua cortando na hora. Quem cai ou é agarrado perde o comando guardado.
+- **Peso (mesma aprovação):** o Algoz passou a ter peso no corpo, e a Ninja troca de golpe com passagem de pose. Sem alvo perto, 75% da corrida entra no golpe e se apaga em 12 ticks. O corpo inclina de leve ao arrancar e parar também durante o golpe.
+- **Avanço e giro do golpe (mesma aprovação):** nos golpes comuns de Guerreiro, Lutador, Algoz e Sineira, com alvo, o avanço ganha velocidade e freia no contato, partindo da velocidade de quem chega. A distância e o tick do golpe não mudam. No preparo, o golpe gira atrás do alvo a 4 rad/s, até 20° para cada lado, e trava 3 ticks antes do contato.
+- **Engasgos (mesma aprovação):** o save é escrito em segundo plano (`Session.finish_saving` espera terminar ao sair e antes de ler); o bando nasce um inimigo por tick; na primeira caçada, `Rehearsal` mostra inimigos e efeitos uma vez atrás da cortina.
 - **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
 
 ## 5. Progressão
@@ -330,6 +340,7 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 
 ### Ouro: um único uso

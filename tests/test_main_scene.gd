@@ -326,9 +326,84 @@ func test_every_ready_class_has_the_clips_and_hits() -> void:
 		var enemy: Enemy = _dummy(main, main.player.global_position + Vector3(0, 0, -1.4))
 		enemy.health.setup(1000000)
 		var before: int = enemy.health.health
-		_button(JOY_BUTTON_X, true)
+		_button(JOY_BUTTON_RIGHT_SHOULDER, true)
 		await wait_ticks(90)
-		_button(JOY_BUTTON_X, false)
+		_button(JOY_BUTTON_RIGHT_SHOULDER, false)
 		check(enemy.health.health < before, "%s did not hurt anyone" % hero.id)
 		await _close(main)
 	Session.reset()
+
+
+func _wheel(button: MouseButton) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func test_zoom_by_wheel_and_pad() -> void:
+	var before: float = Settings.zoom
+	Settings.zoom = 0.0
+	var main: Main = await _open_main()
+	var camera: Camera3D = main.camera_rig.get_node("Camera3D")
+	await wait_ticks(90)
+	check_near(camera.position.z, main.camera_rig.distance, 0.1, "no zoom")
+	for i: int in 20:
+		_wheel(MOUSE_BUTTON_WHEEL_UP)
+	await wait_ticks(90)
+	check_near(camera.position.z, main.camera_rig.distance + Settings.ZOOM_NEAR, 0.1, "the wheel comes near and stops at the limit")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "the pad goes away")
+	_dummy(main, Vector3(0.0, 0.05, -4.0))
+	await _tap_lock()
+	check(main.player.has_lock(), "locked")
+	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "with the aim locked the wheel is of the targets")
+	main.camera_rig.shake(0.3)
+	var last: float = camera.h_offset
+	var most: float = 0.0
+	for i: int in 10:
+		await tree.process_frame
+		most = maxf(most, absf(camera.h_offset))
+	check(most > 0.0 and most <= 0.3 * CameraRig.SHAKE_SHARE + 0.001 and last == 0.0, "the shake is softer")
+	Settings.zoom = before
+	await _close(main)
+
+
+func test_the_screen_names_the_buttons_of_the_controller_in_use() -> void:
+	Settings.using_controller = true
+	Settings.is_playstation = false
+	check(Player.SKILLS.map(Settings.prompt) == ["X", "Y", "B", "A"], "the abilities on the buttons of the front")
+	check([&"attack", &"dodge", &"potion"].map(Settings.prompt) == ["RB", "LB", "LT"], "the others on the back")
+	Settings.is_playstation = true
+	check(Player.SKILLS.map(Settings.prompt) == ["□", "△", "○", "✕"], "the drawings of the PlayStation")
+	check([&"attack", &"dodge", &"potion"].map(Settings.prompt) == ["R1", "L1", "L2"], "and its names on the back")
+	check(not Settings.with_prompts(TranslationServer.translate(&"HINT_PAD")).contains("{"), "every button of the pause has a name")
+	Settings.is_playstation = false
+	Settings.using_controller = false
+	check(Settings.is_sony_pad("PS5 Controller", "") and Settings.is_sony_pad("DualSense Wireless Controller", ""), "by the name")
+	check(Settings.is_sony_pad("Wireless Controller", "030000004c050000cc09000000000000"), "by the maker")
+	check(not Settings.is_sony_pad("Xbox Wireless Controller", "030000005e040000130b000000000000"), "an Xbox one")
+	check(not Settings.is_sony_pad("Generic USB Joystick", ""), "a stranger")
+
+
+## A button of the front both chooses in a menu and strikes: closing the menu with it does not strike.
+func test_closing_a_menu_does_not_use_an_ability() -> void:
+	var main: Main = await _open_main()
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		main.screens.open(main.pause_menu)
+		await tree.process_frame
+		_button(button, true)
+		await wait_ticks(8)
+		_button(button, false)
+		await wait_ticks(4)
+		check(not tree.paused and main.player.state == Player.State.MOVE, "button %d only closed it" % button)
+		check(main.player.skill_ticks.max() == 0, "nothing was used")
+	_button(JOY_BUTTON_A, true)
+	await wait_ticks(3)
+	_button(JOY_BUTTON_A, false)
+	check(main.player.state == Player.State.ATTACK and main.player.skill_ticks[3] > 0, "and then it is the last ability")
+	await _close(main)
