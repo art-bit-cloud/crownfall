@@ -30,7 +30,8 @@ static func puff(effects: Effects, where: Vector3, amount: int, size: float) -> 
 	var puffs: CPUParticles3D = SmokeLook.wisp(amount, 0.75, size, 0.55)
 	puffs.preprocess = 0.0
 	puffs.one_shot = true
-	puffs.explosiveness = 0.9
+	# all of them at once: the ones still to come are drawn in black
+	puffs.explosiveness = 1.0
 	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	puffs.emission_sphere_radius = size * 0.35
 	puffs.initial_velocity_max = 1.8

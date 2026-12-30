@@ -177,18 +177,18 @@ func test_the_mages_thank_and_leave() -> void:
 		if voice == "MAGE":
 			said.append(line))
 	var xp: int = Session.xp
-	var end: MageFarewell = await _farewell(41)
+	var end: MageFarewell = await _farewell(21)
 	var nearest: float = INF
 	for i: int in 700:
 		await wait_ticks(1)
 		if end._step == MageFarewell.Step.TOGETHER:
-			check(Session.xp - xp == 41, "first the gift, then they walk")
+			check(Session.xp - xp == 21, "first the gift, then they walk")
 			nearest = end.mages[0].global_position.distance_to(end.mages[1].global_position)
 		if tree.get_nodes_in_group(&"friends").is_empty():
 			break
 	check(nearest < 2.6, "they come together")
 	check(said.size() == 1 and _arena.tr(said[0]) != String(said[0]), "one of them thanks")
-	check(Session.xp - xp == 41, "the whole gift arrives")
+	check(Session.xp - xp == 21, "the whole gift arrives")
 	check(tree.get_nodes_in_group(&"friends").is_empty(), "and they are gone")
 	await _close()
 

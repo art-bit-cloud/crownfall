@@ -34,8 +34,8 @@ const SIDES: Array[Array] = [
 	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
 	[[Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 1.3],
 	[[Arena.ZOMBIE, Arena.ZOMBIE, Arena.ZOMBIE], [Arena.THIEF, Arena.THIEF, Arena.THIEF], 0.87],
-	[[Arena.CYCLOPS], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 1.0],
-	[[Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.ZOMBIE, Arena.ZOMBIE], 1.35],
+	[[Arena.CYCLOPS], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 1.9],
+	[[Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.ZOMBIE, Arena.ZOMBIE], 3.0],
 	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
