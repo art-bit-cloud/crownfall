@@ -59,7 +59,10 @@ func _push(action: String, down: bool) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _world == "menu" and _time > _seconds:
+	if _world == "menu" and OS.get_cmdline_user_args().has("pick") and not _asked and _time > 1.0:
+		_asked = true
+		_try_pick()
+	if _world == "menu" and not _asked and _time > _seconds:
 		await _picture("menu")
 		get_tree().quit()
 	if not Duo.is_here():
@@ -201,3 +204,41 @@ func _picture(title: String) -> void:
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute("res://build/duo")
 	get_viewport().get_texture().get_image().save_jpg("res://build/duo/%s.jpg" % title, 0.85)
+
+
+## Chooses as the two would: the first with the controller, the second with the keyboard.
+func _try_pick() -> void:
+	(get_tree().current_scene as DuoMenu)._ask_classes(&"bishop")
+	await get_tree().create_timer(1.0).timeout
+	await _picture("pick_a")
+	for i: int in 6:
+		_pad(JOY_BUTTON_DPAD_RIGHT)
+		await get_tree().create_timer(0.1).timeout
+	_key(KEY_A)
+	await get_tree().create_timer(1.0).timeout
+	_key(KEY_ENTER)
+	await get_tree().create_timer(0.3).timeout
+	await _picture("pick_b")
+	_pad(JOY_BUTTON_A)
+	await get_tree().create_timer(4.0).timeout
+	print("no jogo: ", tr(Duo.lead.hero.name_key), " e ", tr(Duo.partner.hero.name_key))
+	_key(KEY_1)
+	await get_tree().create_timer(0.5).timeout
+	await _picture("pick_c")
+	get_tree().quit()
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+
+
+func _pad(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = down
+		Input.parse_input_event(event)

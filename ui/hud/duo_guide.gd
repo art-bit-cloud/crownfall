@@ -93,23 +93,28 @@ func _write(who: Player, number: int) -> void:
 	title.modulate = Duo.COLORS[number]
 	column.add_child(title)
 	column.add_child(HSeparator.new())
-	var skills: Array[AttackData] = who.hero.skills()
-	for i: int in skills.size():
-		var key: StringName = who.hero.key_of(i)
-		_row(column, who.hero.icon_of(i), tr(key), DuoHud.SKILL_KEYS[number][i], WAITS.get(key, roundi(skills[i].cooldown_ticks / 60.0)), ABOUT.get(key, "") + _breach(skills[i]), number)
+	write_skills(column, who.hero, number)
 	_row(column, DODGE_ICON, tr(&"SKILL_DODGE"), DuoHud.DODGE_KEYS[number], 0, "Rola para o lado em que está andando. Durante a esquiva nenhum golpe acerta.", number)
 	_row(column, POTION_ICON, tr(&"SKILL_POTION"), DuoHud.POTION_KEYS[number], roundi(Player.POTION_COOLDOWN / 60.0), "Recupera metade da vida.", number)
 
 
+## The four abilities of a class, with the keys of this player.
+static func write_skills(column: Control, hero: HeroClass, number: int) -> void:
+	var skills: Array[AttackData] = hero.skills()
+	for i: int in skills.size():
+		var key: StringName = hero.key_of(i)
+		_row(column, hero.icon_of(i), TranslationServer.translate(key), DuoHud.SKILL_KEYS[number][i], WAITS.get(key, roundi(skills[i].cooldown_ticks / 60.0)), ABOUT.get(key, "") + _breach(skills[i]), number)
+
+
 ## Brecha: the ability of one opens it, and the ability of the other closes it with more damage.
-func _breach(skill: AttackData) -> String:
+static func _breach(skill: AttackData) -> String:
 	var use: AttackData.BreachUse = skill.breach
 	if use == AttackData.BreachUse.NONE and skill.follow != null:
 		use = skill.follow.breach
 	return ["", " Abre Brecha.", " Fecha Brecha."][use]
 
 
-func _row(column: Control, icon: Texture2D, title: String, key: String, wait: int, about: String, number: int) -> void:
+static func _row(column: Control, icon: Texture2D, title: String, key: String, wait: int, about: String, number: int) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 22)
 	column.add_child(row)

@@ -20,7 +20,8 @@ const HELP: Array[String] = [
 ]
 
 var _about: Label = Label.new()
-var _classes: Array[MenuOption] = []
+var _pick: DuoPick
+var _was: Control
 
 
 func _ready() -> void:
@@ -48,10 +49,10 @@ func _ready() -> void:
 	title.uppercase = true
 	title.add_theme_font_size_override(&"font_size", 84)
 	left.add_child(title)
-	left.add_child(GameScreen.make_label("Teste para dois jogadores. Escolha o mundo:", &"HudLabel"))
+	left.add_child(GameScreen.make_label("Teste para dois jogadores. Escolha o mundo e depois os personagens:", &"HudLabel"))
 	left.add_child(HSeparator.new())
 	for data: Array in WORLDS:
-		var option: MenuOption = GameScreen.make_option(data[1], _open.bind(data[0]))
+		var option: MenuOption = GameScreen.make_option(data[1], _ask_classes.bind(data[0]))
 		option.focus_entered.connect(func() -> void: _about.text = data[2])
 		left.add_child(option)
 		if data[0] == Duo.world:
@@ -68,14 +69,8 @@ func _ready() -> void:
 		var help: Label = GameScreen.make_label(HELP[i], &"HudLabel")
 		help.modulate = Duo.COLORS[i]
 		right.add_child(help)
-		var choice: MenuOption = GameScreen.make_option(&"", _next_class.bind(i))
-		choice.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		choice.focus_entered.connect(func() -> void: _about.text = "Aperte para trocar a classe.")
-		_classes.append(choice)
-		right.add_child(choice)
 		right.add_child(HSeparator.new())
 	right.add_child(GameScreen.make_label("A tela é uma só: a câmera se afasta quando vocês se separam.\nQuem anda muito na frente chama o outro para perto.\nSe um cair, o outro levanta ficando 3 segundos ao lado.\nTecla 1, ou direcional para a esquerda: o que faz cada habilidade.\nStart ou Esc: pausar ou voltar para cá.", &"HudLabel"))
-	_write_classes()
 
 
 func _column(page: Control) -> VBoxContainer:
@@ -86,15 +81,27 @@ func _column(page: Control) -> VBoxContainer:
 	return column
 
 
-func _next_class(number: int) -> void:
-	var ready_ones: Array[HeroClass] = Session.CLASSES.filter(func(one: HeroClass) -> bool: return one.is_ready)
-	Duo.classes[number] = ready_ones[(ready_ones.find(Duo.classes[number]) + 1) % ready_ones.size()]
-	_write_classes()
+## The world is chosen: now each one chooses who he is.
+func _ask_classes(world: StringName) -> void:
+	if _pick != null:
+		return
+	Duo.world = world
+	_was = get_viewport().gui_get_focus_owner()
+	if _was != null:
+		_was.release_focus()
+	_pick = DuoPick.new()
+	_pick.chosen.connect(_open.bind(world), CONNECT_DEFERRED)
+	_pick.given_up.connect(_close_pick, CONNECT_DEFERRED)
+	# the button that opened it does not choose in it
+	await get_tree().process_frame
+	add_child(_pick)
 
 
-func _write_classes() -> void:
-	for i: int in 2:
-		_classes[i].text = "Classe do jogador %d:  %s  >" % [i + 1, tr(Duo.classes[i].name_key)]
+func _close_pick() -> void:
+	_pick.queue_free()
+	_pick = null
+	if _was != null:
+		_was.grab_focus()
 
 
 func _open(world: StringName) -> void:
