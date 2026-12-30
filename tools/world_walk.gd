@@ -1,9 +1,9 @@
 extends Node
-## The hero crosses the stretch by himself, from the field to the ruin.
+## The hero crosses the stretch by himself, from the field to the ruin, around it and in through its door.
 ## Usage: godot --path . [--headless --fixed-fps 60 | --windowed ... --disable-vsync] -s res://tools/play.gd -- world_walk --mundo --film [times=20] [first=0] [bench] [fight] [graphics=2]
 ## times: crossings, each one by another line. bench: time of each picture. fight: the packs rise and he fights them, for the films.
 
-const ROUTE: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-24, 636), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834), Vector2(34, 846), Vector2(39, 859)]
+const ROUTE: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-24, 636), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834), Vector2(28, 848), Vector2(26, 862), Vector2(31, 876), Vector2(40.2, 874.5), Vector2(39.5, 867)]
 
 var _main: Main
 var _world: OpenWorld
@@ -55,7 +55,7 @@ func _ready() -> void:
 		_main._put_hero(_world.ground_point(line[0].x, line[0].y) + Vector3.UP * 0.05, Vector3(line[1].x - line[0].x, 0.0, line[1].y - line[0].y).normalized(), words.has("fight"))
 		for i: int in range(1, line.size()):
 			var way: Vector2 = (line[i] - line[i - 1]).normalized().orthogonal()
-			await _go(line[i] + way * (aside if i < line.size() - 1 and i > 1 else 0.0))
+			await _go(line[i] + way * (aside if i < line.size() - 1 and i > 1 and line[i].y < 845.0 else 0.0))
 			if words.has("fight"):
 				await _fight()
 		print("CROSSING %d ends %.1f m from the goal, pieces %d, memory %d MB, video %d MB" % [number, _here().distance_to(line[-1]), _world.pieces.size(), OS.get_static_memory_usage() / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])

@@ -35,6 +35,7 @@ static func is_wanted() -> bool:
 func _init() -> void:
 	maps = WORLD
 	land = LAND
+	fine_until = [7.0, 30.0, INF, 11.0, 9.0]
 
 
 func _ready() -> void:
@@ -52,6 +53,15 @@ func settle() -> void:
 	_open_air = _air
 	_air = _open_air.duplicate()
 	_tell(_far)
+	Settings.graphics_changed.connect(_lighten)
+	_lighten()
+
+
+## Weaker cards draw the shadows of the sun less far, and no shafts of light. From the third level on everything is as it was approved.
+func _lighten() -> void:
+	var level: int = Settings.graphics_quality
+	($Sun as DirectionalLight3D).directional_shadow_max_distance = ([70.0, 115.0, 170.0, 170.0] as Array[float])[level]
+	_air.volumetric_fog_enabled = level > 0
 
 
 ## Everything around a place at once, for who arrives there behind the curtain.
