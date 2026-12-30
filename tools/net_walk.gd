@@ -1,7 +1,8 @@
 extends Node
 ## One person of a match on the net, playing alone, to look at two windows. Open the server and then this one twice, each with its own APPDATA.
 ## It takes pictures and writes what it sees.
-## Usage: godot --path . --windowed -s res://tools/play.gd -- net_walk <nick> <class 0-6> <seconds> [address]
+## The window is small and leaves the focus and the mouse to who uses the computer.
+## Open it with tools/net_try.sh. By hand: godot --path . -s res://tools/play.gd -- net_walk <nick> <class 0-6> <seconds> [address]
 
 const FOLDER: String = "user://net_saves"
 
@@ -12,7 +13,14 @@ var _held: Array[StringName] = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_window().unfocusable = true
 	_run.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _run() -> void:
@@ -42,6 +50,7 @@ func _run() -> void:
 		_main._begin_new(hero, BodyLook.new())
 	await _until(func() -> bool: return _main.is_in_square and not _main._curtain.visible)
 	print("%s in the square" % _nick)
+	get_window().position.y += Net.seat * 420
 	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
 	var step: int = 0
 	while Time.get_ticks_msec() < ends:

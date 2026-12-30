@@ -10,3 +10,6 @@ __pycache__/
 art/map/out/
 modelos_chatgpt/*
 !modelos_chatgpt/.gdignore
+
+# Small windows of tools/net_try.sh
+override.cfg

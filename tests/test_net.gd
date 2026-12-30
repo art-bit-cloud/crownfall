@@ -172,3 +172,67 @@ func test_the_hero_of_somebody_else() -> void:
 		guest.queue_free()
 	arena.queue_free()
 	await tree.process_frame
+
+
+## The whole game against a server: the menu, the square with somebody else, a pause that stops nobody, the closed portal and the fall of the server.
+func test_the_game_in_a_match() -> void:
+	var folder: String = "user://test_net_saves"
+	DirAccess.make_dir_recursive_absolute(folder)
+	for file: String in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	var folder_before: String = Session.store.folder
+	var options_before: String = Settings.file
+	Session.store.folder = folder
+	Settings.file = folder.path_join("options.cfg")
+	var server: Node = _computer("Server")
+	server.serve(PORT)
+	var bia: Node = _computer("Bia")
+	bia.call_server("127.0.0.1", PORT, "Bia")
+	await _until(bia.is_on)
+	bia.show_sheet(_sheet(2))
+	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	tree.root.add_child(main)
+	await wait_ticks(10)
+	var screen: OnlineScreen = main.online_screen
+	main.screens.open(screen)
+	screen._nick.text = "x"
+	screen._address.text = "127.0.0.1:%d" % PORT
+	screen._call()
+	check(Net.phase == Net.Phase.OFF, "a bad nick does not even call")
+	screen._nick.text = "bia"
+	screen._call()
+	await _until(func() -> bool: return Net.phase == Net.Phase.OFF)
+	check(screen._news.text == "NET_NICK_TAKEN" and not screen._enter.disabled, "the screen says why and lets try again")
+	screen._nick.text = "Ana"
+	screen._call()
+	check(await _until(Net.is_on), "Ana is in")
+	check(main.screens.top() == main.class_screen, "without a save, she chooses a hero")
+	main._begin_new(Session.CLASSES[1], BodyLook.new())
+	check(await _until(func() -> bool: return main.is_in_square and not main._curtain.visible), "she is in the square")
+	check(await _until(func() -> bool: return bia.guests.size() == 1 and Net.guests.size() == 1), "both know it")
+	var guest: GuestHero = main._company.hero_of(Net.guests.keys()[0])
+	bia.tell(PackedFloat32Array([1, 2, 0, 1008, 0, 0, 0, 0]))
+	check(await _until(func() -> bool: return guest.global_position.distance_to(Vector3(2, 0, 1008)) < 0.1), "Bia is where she says")
+	main.screens.open(main.pause_menu)
+	check(not tree.paused and not main.player.has_controls, "the pause stops only the own hero")
+	main.screens.close_all()
+	check(main.player.has_controls, "and gives it back")
+	main._go_hunting()
+	check(main.is_in_square and not main._is_moving, "nobody hunts yet")
+	server.leave()
+	check(await _until(func() -> bool: return main._company == null), "the server fell: the others are gone")
+	check(not Net.is_on() and main.is_in_square and main.player.has_controls, "and she goes on alone")
+	main.screens.open(main.pause_menu)
+	check(tree.paused, "alone, the pause stops again")
+	Session.is_saving = false
+	Session.finish_saving()
+	tree.paused = false
+	main.queue_free()
+	await tree.process_frame
+	await _close()
+	Net.leave()
+	Session.reset()
+	Session.store.folder = folder_before
+	Settings.file = options_before
+	Settings.nick = ""
+	Settings.match_address = ""
