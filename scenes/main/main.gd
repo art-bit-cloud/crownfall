@@ -412,6 +412,7 @@ func _enter_square() -> void:
 		_company = Company.new()
 		_company.player = player
 		_company.effects = arena.effects
+		_company.arena = arena
 		$World.add_child(_company)
 	if _company != null:
 		_company.step_sound = square.step_sound
@@ -536,6 +537,9 @@ func _end_mirror() -> void:
 
 
 func _on_wave_cleared(wave: int) -> void:
+	# The pack of the group is not the one of the own hunt.
+	if Net.is_on():
+		return
 	Session.wave = wave + 1
 	Session.save_now()
 

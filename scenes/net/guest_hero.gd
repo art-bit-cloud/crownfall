@@ -111,6 +111,20 @@ static func attack_of(p_hero: HeroClass, code: int) -> AttackData:
 	return p_hero.skills()[index] if kind == 1 else p_hero.skills()[index].second
 
 
+## He fell, or he is on his feet again.
+func _show_life(share: float) -> void:
+	if share <= 0.0:
+		_deeds.clear()
+		if state != State.DEAD:
+			_change_state(State.DEAD)
+	elif state == State.DEAD:
+		state = State.MOVE
+		_state_ticks = 0
+		visual.play(_clip(&"idle"), 0, 0.2)
+	if not is_zero_approx(share):
+		health.health = maxi(roundi(share * health.max_health), 1)
+
+
 func _do_deeds() -> void:
 	while not _deeds.is_empty() and _deeds[0][0] <= _clock:
 		var deed: PackedFloat32Array = _deeds.pop_front()
@@ -174,6 +188,9 @@ func _follow(delta: float) -> float:
 	else:
 		velocity = (global_position - before) / delta
 	var now: PackedFloat32Array = b if share >= 0.5 else a
+	_show_life(now[8])
+	if state == State.DEAD:
+		return 0.0
 	if int(now[7]) != _dodges:
 		_dodges = int(now[7])
 		_direction = -Basis(Vector3.UP, now[4]).z

@@ -90,15 +90,25 @@ func _hunt(seconds: float) -> void:
 	await _wait(2.0)
 	var ends: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
 	var step: int = Net.seat * 2
-	var home: Vector3 = _main.player.global_position
+	# Where the first pack wakes up.
+	var home: Vector3 = _main.player.global_position + Vector3(0.0, 0.0, -14.0)
 	while Time.get_ticks_msec() < ends:
-		await _walk_to(home)
+		if _prey() == null:
+			await _walk_to(home)
 		var action: StringName = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge"][step % 6]
 		# The other one stays in the picture.
 		for number: int in Net.guests:
 			var there: Vector3 = _main._company.hero_of(number).global_position - _main.player.global_position
 			if _main._company.hero_of(number).visible and there.length() > 0.5:
 				_main.camera_rig.look_to_open(Vector3(there.x, 0.0, there.z).normalized(), -16.0)
+		var prey: Enemy = _prey()
+		if prey != null:
+			var to: Vector3 = prey.global_position - _main.player.global_position
+			_main.camera_rig.look_to_open(Vector3(to.x, 0.0, to.z).normalized(), -16.0)
+			if to.length() > 2.2:
+				_hold([&"move_forward"])
+				await _wait(minf((to.length() - 1.8) / 6.0, 0.8))
+				_hold([])
 		Input.action_press(action)
 		await _wait(0.12 if action != &"attack" else 1.2)
 		Input.action_release(action)
@@ -109,8 +119,27 @@ func _hunt(seconds: float) -> void:
 				var guest: GuestHero = _main._company.hero_of(number)
 				print("%s sees %s (%s) at %.1v, state %d, blow %s, fps %d" % [_nick, guest.nick, guest.hero.id, guest.global_position, guest.state,
 						guest.current_attack().animation if guest.current_attack() != null else &"-", Engine.get_frames_per_second()])
+		_tell_foes()
 		step += 1
 	_main._quit()
+
+
+func _prey() -> Enemy:
+	var best: Enemy = null
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy.is_alive() and (best == null or enemy.global_position.distance_to(_main.player.global_position) < best.global_position.distance_to(_main.player.global_position)):
+			best = enemy
+	return best
+
+
+## Number, state, life and place of each enemy, to compare with the other window.
+func _tell_foes() -> void:
+	var all: PackedStringArray = []
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: GuestEnemy = node as GuestEnemy
+		all.append("%d:%s:%d(%.1f,%.1f)" % [enemy.number, Enemy.State.keys()[enemy.state], enemy.health.health, enemy.global_position.x, enemy.global_position.z])
+	print("%s foes at %d, pack %d, own life %d: %s" % [_nick, Time.get_unix_time_from_system() * 1000.0, _main.arena.wave, _main.player.health.health, " ".join(all)])
 
 
 ## The blows go forward: he comes back to where he began, or the two would part.

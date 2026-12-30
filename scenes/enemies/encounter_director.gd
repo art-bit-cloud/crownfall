@@ -10,6 +10,9 @@ const REPEAT_TICKS: int = 150
 ## Enemies outside this camera never start an attack. Null skips the check.
 var camera: Camera3D
 
+## How much the blows of the same moment may weigh together.
+var capacity: int = CAPACITY
+
 var _holders: Dictionary[Enemy, int] = {}
 var _wait_ticks: int = 0
 var _ticks: int = 0
@@ -26,7 +29,7 @@ func _physics_process(_delta: float) -> void:
 func request(enemy: Enemy, cost: int, is_urgent: bool = false) -> bool:
 	if _holders.has(enemy):
 		return true
-	if (_wait_ticks > 0 and not is_urgent) or used() + cost > CAPACITY or not is_on_screen(enemy):
+	if (_wait_ticks > 0 and not is_urgent) or used() + cost > capacity or not is_on_screen(enemy):
 		return false
 	_holders[enemy] = cost
 	_wait_ticks = TICKS_BETWEEN_STARTS
@@ -36,7 +39,7 @@ func request(enemy: Enemy, cost: int, is_urgent: bool = false) -> bool:
 ## A heavy blow needs more room than the place it already has. Takes it when there is.
 func fits(enemy: Enemy, cost: int) -> bool:
 	var held: int = _holders.get(enemy, 0)
-	if used() - held + maxi(cost, held) > CAPACITY:
+	if used() - held + maxi(cost, held) > capacity:
 		return false
 	_holders[enemy] = maxi(cost, held)
 	return true

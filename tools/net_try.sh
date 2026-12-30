@@ -41,4 +41,4 @@ walk Bruno "${TWO:-4}" & b=$!
 wait $a $b
 [ -n "$server" ] && kill "$server" 2>/dev/null
 [ -z "$ADDRESS" ] && grep -E 'Entrou|Saiu' build/net/server.txt
-grep -hE 'sees|inside|exit|SCRIPT ERROR' build/net/Ana.txt build/net/Bruno.txt
+grep -hE 'sees|foes|inside|exit|SCRIPT ERROR' build/net/Ana.txt build/net/Bruno.txt

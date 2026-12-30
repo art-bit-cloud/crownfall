@@ -128,6 +128,15 @@ func set_away(away: bool) -> void:
 			_hidden.append(piece)
 
 
+func is_away() -> bool:
+	return _is_away
+
+
+## An enemy that somebody else made.
+func take_in(enemy: Enemy) -> void:
+	_enemies.add_child(enemy)
+
+
 ## What is on the ground goes to the player, so that leaving loses nothing.
 func collect_all() -> void:
 	for pickup: Node in _pickups.get_children():

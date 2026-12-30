@@ -16,4 +16,7 @@ func _ready() -> void:
 		printerr("Não deu para abrir a porta %d: %s" % [port, error_string(failed)])
 		get_tree().quit(1)
 		return
+	var host: HuntHost = HuntHost.new()
+	host.name = "HuntHost"
+	add_child(host)
 	print("Servidor do Crownfall aberto na porta %d (UDP), versão %d" % [port, Net.VERSION])

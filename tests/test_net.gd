@@ -68,9 +68,9 @@ func test_only_good_sheets_and_moments_pass() -> void:
 	check(NET.clean_sheet({"weapon": {"rarity": "x"}}).is_empty(), "a word as rarity")
 	check(NET.clean_sheet({"class": "a".repeat(9000)}).is_empty(), "too big")
 	check(NET.clean_sheet({"class": "?", "weapon": null})["weapon"] != null, "nobody has empty hands")
-	check(NET.is_good_moment(PackedFloat32Array([1, 0, 0, 1000, 0, 1, 0, 0])), "a good moment")
-	check(not NET.is_good_moment(PackedFloat32Array([1, NAN, 0, 0, 0, 1, 0, 0])), "not a number")
-	check(not NET.is_good_moment(PackedFloat32Array([1, 9e9, 0, 0, 0, 1, 0, 0])), "too far")
+	check(NET.is_good_moment(PackedFloat32Array([1, 0, 0, 1000, 0, 1, 0, 0, 1])), "a good moment")
+	check(not NET.is_good_moment(PackedFloat32Array([1, NAN, 0, 0, 0, 1, 0, 0, 1])), "not a number")
+	check(not NET.is_good_moment(PackedFloat32Array([1, 9e9, 0, 0, 0, 1, 0, 0, 1])), "too far")
 	check(not NET.is_good_moment(PackedFloat32Array([1, 0])), "too short")
 	check(NET.is_good_deed(PackedFloat32Array([1, 12, 0.5, -1])), "a good deed")
 	for bad: Array in [[1, 12, 0.5], [1, NAN, 0, 0], [1, 31, 0, 0], [1, -1, 0, 0], [1, 0, 0, 900]]:
@@ -100,7 +100,7 @@ func test_two_people_meet_and_part() -> void:
 	var own: Array[int] = []
 	bia.guest_moved.connect(func(_number: int, moment: PackedFloat32Array) -> void: heard.append(moment))
 	ana.guest_moved.connect(func(number: int, _moment: PackedFloat32Array) -> void: own.append(number))
-	var sent: PackedFloat32Array = PackedFloat32Array([1.5, 3, 0, 1007, 0.5, 1, 0, 2])
+	var sent: PackedFloat32Array = PackedFloat32Array([1.5, 3, 0, 1007, 0.5, 1, 0, 2, 0.5])
 	check(await _until(func() -> bool:
 		ana.tell(sent)
 		return not heard.is_empty()), "the moments arrive")
@@ -165,7 +165,7 @@ func test_the_hero_of_somebody_else() -> void:
 		for tick: int in 180:
 			var time: float = tick / 60.0
 			if tick % 3 == 0 and tick < 120:
-				guest.hear(PackedFloat32Array([time, time * 6.0, 0.05, 6.0, -PI * 0.5, 1.0, 1.0 if tick > 90 else 0.0, 1.0 if tick >= 30 else 0.0]))
+				guest.hear(PackedFloat32Array([time, time * 6.0, 0.05, 6.0, -PI * 0.5, 1.0, 1.0 if tick > 90 else 0.0, 1.0 if tick >= 30 else 0.0, 1]))
 			await wait_ticks(1)
 			if last != Vector3.INF:
 				most = maxf(most, last.distance_to(guest.global_position))
@@ -213,7 +213,7 @@ func test_the_blows_of_somebody_else_hurt_nobody() -> void:
 			while tick < begins + 260 and not is_over:
 				var time: float = tick / 60.0
 				if tick % 3 == 0:
-					guest.hear(PackedFloat32Array([time, 0.0, 0.05, 5.0, 0.0, 0.0, 1.0, 0.0]))
+					guest.hear(PackedFloat32Array([time, 0.0, 0.05, 5.0, 0.0, 0.0, 1.0, 0.0, 1]))
 				if tick == begins:
 					guest.hear_deed(PackedFloat32Array([time, code, 0.0, 2.0]))
 				await wait_ticks(1)
@@ -266,7 +266,7 @@ func test_the_game_in_a_match() -> void:
 	check(await _until(func() -> bool: return main.is_in_square and not main._curtain.visible), "she is in the square")
 	check(await _until(func() -> bool: return bia.guests.size() == 1 and Net.guests.size() == 1), "both know it")
 	var guest: GuestHero = main._company.hero_of(Net.guests.keys()[0])
-	bia.tell(PackedFloat32Array([1, 2, 0, 1008, 0, 0, 0, 0]))
+	bia.tell(PackedFloat32Array([1, 2, 0, 1008, 0, 0, 0, 0, 1]))
 	check(await _until(func() -> bool: return guest.global_position.distance_to(Vector3(2, 0, 1008)) < 0.1), "Bia is where she says")
 	main.screens.open(main.pause_menu)
 	check(not tree.paused and not main.player.has_controls, "the pause stops only the own hero")
@@ -280,7 +280,7 @@ func test_the_game_in_a_match() -> void:
 	check(not guest.visible, "who stayed in the square is not seen")
 	var near: Vector3 = main.player.global_position + Vector3(2, 0, 0)
 	for i: int in 3:
-		bia.tell(PackedFloat32Array([2 + i * 0.05, near.x, near.y, near.z, 0, 0, 1, 0]))
+		bia.tell(PackedFloat32Array([2 + i * 0.05, near.x, near.y, near.z, 0, 0, 1, 0, 1]))
 		await _until(func() -> bool: return guest._moments.back()[0] >= 2 + i * 0.05 - 0.001)
 	check(await _until(func() -> bool: return guest.visible and guest.global_position.distance_to(near) < 0.1), "who comes after is by her side")
 	var heard: Array[PackedFloat32Array] = []

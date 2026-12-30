@@ -662,6 +662,12 @@ func _face(direction: Vector3, max_step: float) -> void:
 
 
 func _on_hit_taken(hit: Hit) -> void:
+	_show_hit(hit)
+	_answer_hit(hit)
+
+
+## The number, the light and the body that bends.
+func _show_hit(hit: Hit) -> void:
 	_last_hit = hit
 	visual.flash(Color(1.0, 1.0, 1.0, 0.2))
 	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
@@ -675,6 +681,10 @@ func _on_hit_taken(hit: Hit) -> void:
 	else:
 		visual.jolt(hit.direction, Impact.lean_of(hit.knockback, data.mass, hit.critical) * 0.7)
 		visual.flinch(hit.point(global_position, data.height), way, clampf((0.35 + hit.poise() * 0.016) * (1.0 - data.impact.impact_resistance) / sqrt(data.mass), 0.12, 1.0))
+
+
+## What the blow makes it do.
+func _answer_hit(hit: Hit) -> void:
 	if hit.damage >= health.health or state in [State.SPAWN, State.ROAR]:
 		return
 	if state == State.HELD:
@@ -769,25 +779,38 @@ func _guard_tick(delta: float) -> void:
 
 ## Called by the hurtbox before a blow counts. True when the guard stops it.
 func _parries(hit: Hit) -> bool:
+	if not _stops(hit):
+		return false
+	_ring_out(hit)
+	_counter()
+	return true
+
+
+func _stops(hit: Hit) -> bool:
 	if state != State.GUARD or hit.skill or hit.heavy:
 		return false
 	var from: Vector3 = Vector3(-hit.direction.x, 0.0, -hit.direction.z).normalized()
-	if get_facing().dot(from) < cos(deg_to_rad(data.temper.guard_arc_deg * 0.5)):
-		return false
+	return get_facing().dot(from) >= cos(deg_to_rad(data.temper.guard_arc_deg * 0.5))
+
+
+func _ring_out(hit: Hit) -> void:
+	var from: Vector3 = Vector3(-hit.direction.x, 0.0, -hit.direction.z).normalized()
 	var where: Vector3 = global_position + get_facing() * 0.55 + Vector3.UP * data.height * 0.68
 	effects.hit_burst(where, from, true, true)
 	effects.play_at(&"hit_armor", where, 1.25)
 	effects.shake(0.25)
 	HitStop.request(PARRY_STOP)
 	player.parried(global_position, PARRY_PUSH)
+
+
+func _counter() -> void:
 	_face(_toward_player(), TAU)
 	if data.temper.counter == null:
 		_change_state(State.CHASE)
-		return true
+		return
 	director.claim(self, data.temper.counter.cost)
 	_attack = data.temper.counter
 	_change_state(State.ATTACK)
-	return true
 
 
 ## To the freer side, a little back. Nothing hurts it in the first half.

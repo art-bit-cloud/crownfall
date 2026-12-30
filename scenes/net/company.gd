@@ -7,6 +7,8 @@ const SIGHT: float = 90.0
 
 var player: Player
 var effects: Effects
+## Where the enemies of the match appear.
+var arena: Arena
 var step_sound: StringName = &"footstep_stone"
 
 var _heroes: Dictionary[int, GuestHero] = {}
@@ -28,6 +30,11 @@ func _ready() -> void:
 	for number: int in Net.guests:
 		_welcome(number)
 	_show_myself()
+	if arena != null:
+		var horde: Horde = Horde.new()
+		horde.company = self
+		horde.arena = arena
+		add_child(horde)
 
 
 func hero_of(number: int) -> GuestHero:
@@ -92,4 +99,4 @@ func moment() -> PackedFloat32Array:
 	if player.has_controls and player.state == Player.State.MOVE:
 		push = minf(player.input.way().length(), Player.WALK_FACTOR if player.input.holds(&"walk") else 1.0)
 	var at: Vector3 = player.global_position
-	return PackedFloat32Array([_time, at.x, at.y, at.z, player.visual.rotation.y, push, 1.0 if player.is_armed else 0.0, _dodges])
+	return PackedFloat32Array([_time, at.x, at.y, at.z, player.visual.rotation.y, push, 1.0 if player.is_armed else 0.0, _dodges, float(player.health.health) / player.health.max_health])
