@@ -16,6 +16,15 @@ const WALKS: Array[PackedVector2Array] = [
 	[Vector2(7.5, 22.0), Vector2(11.0, 38.0), Vector2(4.0, 58.0), Vector2(12.0, 84.0), Vector2(6.0, 112.0)],
 ]
 const TOAD: Vector3 = Vector3(-50.0, -7.0, -122.0)
+## The bell tower that sank: the mark of the other side, behind who enters.
+const TOWER: Vector3 = Vector3(-26.0, -2.5, 118.0)
+## Huts beside the walks, with a light in the window: place, turn away from the island, size.
+const HUTS: Array[Array] = [
+	[Vector2(-9.0, -62.0), 0.45, 1.35], [Vector2(-61.0, -68.0), -0.5, 1.5], [Vector2(-38.0, -92.0), 0.3, 1.5],
+	[Vector2(20.0, 45.0), -0.4, 1.3], [Vector2(-7.0, 63.0), 0.5, 1.4], [Vector2(23.0, 92.0), -0.3, 1.5],
+]
+## How far along the first walk the arch of roots stands.
+const ARCH_AT: float = 24.0
 
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _isles: FastNoiseLite = FastNoiseLite.new()
@@ -42,6 +51,7 @@ func _ready() -> void:
 	_make_plants()
 	_make_woods()
 	_make_landmark()
+	_make_people()
 	for walk: PackedVector2Array in WALKS:
 		_make_walk(walk)
 	_make_mist()
@@ -245,7 +255,11 @@ func _make_woods() -> void:
 			continue
 		stood.append(at)
 		var size: float = _dice.randf_range(1.1, 1.9) + far * 0.009
-		_put("tree", Vector3(at.x, height(at.x, at.y) - 0.3 * size, at.y), _dice.randf() * TAU, Vector3(size, size * _dice.randf_range(0.95, 1.35), size), _dice.randf_range(-0.10, 0.10))
+		# One in three still has leaves.
+		var has_leaves: bool = stood.size() % 3 == 0
+		_put("willow" if has_leaves else "tree", Vector3(at.x, height(at.x, at.y) - 0.3 * size, at.y), _dice.randf() * TAU, Vector3(size, size * _dice.randf_range(0.95, 1.35), size), _dice.randf_range(-0.10, 0.10))
+		if has_leaves:
+			VharogSwamp.make_dull(get_child(-1), Color(0.60, 0.66, 0.52))
 	for i: int in 16:
 		var angle: float = TAU * i / 16.0 + _dice.randf_range(-0.12, 0.12)
 		var far: float = _dice.randf_range(30.0, 85.0)
@@ -259,6 +273,11 @@ func _is_lane(at: Vector2) -> bool:
 	if absf(at.angle_to(toad)) < 0.17 and at.length() < toad.length() + 25.0:
 		return true
 	if absf(at.angle_to(Vector2(0.5, -0.866))) < 0.13:
+		return true
+	var tower: Vector2 = Vector2(TOWER.x, TOWER.z)
+	if absf(at.angle_to(tower)) < 0.19 and at.length() < tower.length() + 20.0:
+		return true
+	if HUTS.any(func(hut: Array) -> bool: return at.distance_to(hut[0]) < 9.0 or (absf(at.angle_to(hut[0])) < 0.13 and at.length() < (hut[0] as Vector2).length())):
 		return true
 	for walk: PackedVector2Array in WALKS:
 		for i: int in walk.size() - 1:
@@ -276,12 +295,44 @@ func _make_landmark() -> void:
 		_put("ruin", spot[0], spot[1], Vector3.ONE * spot[2], _dice.randf_range(-0.10, 0.10))
 
 
-## Planks over posts. The first metres fell into the water: that is why nobody leaves by there.
-func _make_walk(walk: PackedVector2Array) -> void:
+## Somebody lives here: huts with a light, an arch of roots over the walk, and the tower whose bell nobody rings.
+func _make_people() -> void:
+	# The open side of the tower, where the bell is seen, looks at the island.
+	_put("tower", TOWER, atan2(TOWER.z, -TOWER.x), Vector3.ONE * 1.8)
+	var pane: CylinderMesh = CylinderMesh.new()
+	pane.top_radius = 0.33
+	pane.bottom_radius = 0.33
+	pane.height = 0.02
+	pane.radial_segments = 12
+	pane.rings = 0
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(5.0, 2.7, 0.75)
+	for hut: Array in HUTS:
+		var at: Vector2 = hut[0]
+		var home: Node3D = _put("hut", Vector3(at.x, height(at.x, at.y) - 0.15, at.y), atan2(-at.x, -at.y) + float(hut[1]), Vector3.ONE * float(hut[2]))
+		# the two round windows of the model
+		for window: Vector3 in [Vector3(0.50, 4.92, 0.42), Vector3(-0.25, 4.85, -1.46)]:
+			var lit: MeshInstance3D = _show(pane, glow)
+			lit.reparent(home, false)
+			lit.transform = Transform3D(Basis(Vector3.UP, 0.30) * Basis(Vector3.RIGHT, PI * 0.5), window)
+	var curve: Curve2D = _curve(WALKS[0])
+	var under: Vector2 = curve.sample_baked(ARCH_AT)
+	var way: Vector2 = curve.sample_baked(ARCH_AT + 1.0) - curve.sample_baked(ARCH_AT - 1.0)
+	_put("arch", Vector3(under.x, height(under.x, under.y) - 0.3, under.y), atan2(-way.y, way.x), Vector3.ONE * 1.5)
+
+
+func _curve(walk: PackedVector2Array) -> Curve2D:
 	var curve: Curve2D = Curve2D.new()
 	for i: int in walk.size():
 		var way: Vector2 = (walk[mini(i + 1, walk.size() - 1)] - walk[maxi(i - 1, 0)]) * 0.2
 		curve.add_point(walk[i], -way, way)
+	return curve
+
+
+## Planks over posts. The first metres fell into the water: that is why nobody leaves by there.
+func _make_walk(walk: PackedVector2Array) -> void:
+	var curve: Curve2D = _curve(walk)
 	var planks: Array[Transform3D] = []
 	var length: float = curve.get_baked_length()
 	var at: float = 0.0

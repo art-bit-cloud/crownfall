@@ -20,11 +20,13 @@ const PIECES: Array[Array] = [
 	["log", Vector3(-12.2, 0.0, 9.6), 38.0, 1.0], ["log", Vector3(14.4, 0.0, 7.4), 118.0, 0.85],
 	["rocks", Vector3(-14.6, 0.0, 0.4), 15.0, 1.0], ["rocks", Vector3(13.8, 0.0, -11.2), 190.0, 1.15], ["rocks", Vector3(5.6, 0.0, 15.4), 80.0, 0.9],
 	["boat", Vector3(-5.4, -0.05, 17.4), 24.0, 1.1],
+	["shrine", Vector3(-16.2, 0.0, -6.4), -21.5, 1.1],
+	["fungus", Vector3(16.7, 0.0, -2.2), 70.0, 1.25], ["fungus", Vector3(-10.6, 0.0, -15.8), 10.0, 1.3], ["fungus", Vector3(-16.4, 0.0, 9.2), 150.0, 1.0], ["fungus", Vector3(9.0, 0.0, 17.4), 240.0, 1.4],
 ]
 ## Which pieces stop who walks, with the size of the box.
 const BLOCKS: Dictionary[String, Vector3] = {
 	"log": Vector3(4.4, 1.5, 1.3), "rocks": Vector3(2.9, 1.7, 2.2), "ruin": Vector3(6.4, 3.0, 0.9), "ruin_low": Vector3(6.4, 2.6, 0.7), "boat": Vector3(4.2, 1.3, 1.7),
-	"idol": Vector3(4.2, 5.2, 4.1),
+	"idol": Vector3(4.2, 5.2, 4.1), "shrine": Vector3(2.0, 2.8, 2.5), "fungus": Vector3(1.0, 2.2, 1.0),
 }
 
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -52,6 +54,8 @@ func _ready() -> void:
 		return Transform3D(Basis(Vector3.UP, _dice.randf() * TAU).scaled(Vector3.ONE * _dice.randf_range(0.7, 1.3)), Vector3(sin(angle) * far, -0.23, cos(angle) * far)))
 	_light(Vector3(0.0, 5.6, -16.4), Color(0.45, 0.95, 0.25), 2.6, 11.0)
 	_light(Vector3(-3.6, 2.0, 16.6), Color(1.0, 0.62, 0.28), 1.6, 6.5)
+	# the candles of the shrine
+	_light(Vector3(-14.8, 1.7, -5.85), Color(1.0, 0.62, 0.28), 1.8, 5.0)
 	_make_mist()
 	_make_fireflies()
 
@@ -62,6 +66,8 @@ func _put(piece: String, where: Vector3, turn: float, size: float) -> void:
 	add_child(thing)
 	if piece == "idol":
 		make_stone(thing)
+	elif piece == "fungus":
+		make_dull(thing, Color(0.86, 0.84, 0.76))
 	if BLOCKS.has(piece):
 		var shape: BoxShape3D = BoxShape3D.new()
 		shape.size = BLOCKS[piece] * size
@@ -80,6 +86,16 @@ static func make_stone(thing: Node) -> void:
 		paint.albedo_color = Color(0.62, 0.50, 0.56)
 		paint.metallic = 0.0
 		paint.roughness = 0.9
+		drawn.material_override = paint
+
+
+## Less shine and a darker color, for what came out of Tripo as if varnished.
+static func make_dull(thing: Node, tint: Color) -> void:
+	for drawn: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+		var paint: StandardMaterial3D = drawn.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		paint.albedo_color = tint
+		paint.metallic = 0.0
+		paint.metallic_specular = 0.2
 		drawn.material_override = paint
 
 

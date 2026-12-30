@@ -1,6 +1,6 @@
 # Peças do Tripo para o pântano do Vharog
 
-Situação: **não geradas**. Só gerar depois do sim do dono. São 6 modelos de texto para modelo com textura, uma tentativa cada, sem esqueleto. Refazer uma peça precisa de outro sim.
+Situação: **geradas e colocadas no pântano em 29/12/2026**, com o sim do dono, uma tentativa cada. Texto para modelo HD v3.1, com textura padrão (2K), sem esqueleto, limite de 24 mil faces. A ferramenta não mostra o preço nem o saldo: conferir no painel do Tripo. Refazer uma peça precisa de outro sim.
 
 Final de todos os pedidos: `stylized dark fantasy game prop, hand painted look, muted olive and brown colors, wet old materials, single object, no ground, no base`
 
@@ -13,4 +13,4 @@ Final de todos os pedidos: `stylized dark fantasy game prop, hand painted look, 
 | `swamp_fungus_v1.glb` | Cogumelos altos, cor e escala | `cluster of tall swamp mushrooms of different heights, wide drooping caps with gills, pale stems` |
 | `swamp_arch_v1.glb` | Arco de raízes, dá vontade de passar para o outro lado | `natural archway made of two huge intertwined tree roots, hanging moss, a few small lanterns tied to it` |
 
-Depois de baixar: pôr cada nome em `PIECES` de `art/vharog/swamp.py`, rodar o script, colocar em `scenes/lab/vharog_marsh.gd` e registrar em `assets/LICENCAS.csv`.
+Onde estão: cabanas (`HUTS`, com janela acesa), torre (`TOWER`), arco (`ARCH_AT`, sobre a passarela da frente) e salgueiros (um terço das árvores de `_make_woods`) em `scenes/lab/vharog_marsh.gd`; santuário e cogumelos em `PIECES` de `scenes/lab/vharog_swamp.gd`. Medidas e faces em `art/vharog/swamp.py`.
