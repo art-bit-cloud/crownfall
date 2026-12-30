@@ -7,6 +7,7 @@ const COMES_IN: float = 0.18
 const GOES_OUT: float = 0.15
 const SLIDE: float = 16.0
 const TIMER: Rect2 = Rect2(16, 146, 426, 5)
+const SHINE_SECONDS: float = 0.55
 const SOFT: Color = Color(0.76, 0.73, 0.66)
 const GAIN: Color = Color(0.6, 0.92, 0.75)
 
@@ -20,6 +21,8 @@ var _gain: Label
 var _hint: HBoxContainer
 var _body: Control = Control.new()
 var _timer: ColorRect = ColorRect.new()
+## Light in the color of the rarity when the card comes in.
+var _shine: ColorRect = ColorRect.new()
 
 
 func _ready() -> void:
@@ -38,6 +41,14 @@ func _ready() -> void:
 	_timer.size = TIMER.size
 	_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.add_child(_timer)
+	var light: CanvasItemMaterial = CanvasItemMaterial.new()
+	light.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_shine.material = light
+	_shine.position = Vector2(6, 6)
+	_shine.size = Vector2(446, 150)
+	_shine.z_index = 1
+	_shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_child(_shine)
 	Settings.device_changed.connect(_write_hint)
 	hide()
 
@@ -49,6 +60,8 @@ func _process(delta: float) -> void:
 	_timer.size.x = TIMER.size.x * clampf(_time_left / SHOW_SECONDS, 0.0, 1.0)
 	var come: float = clampf((SHOW_SECONDS - _time_left) / COMES_IN, 0.0, 1.0)
 	_body.position.x = 0.0 if Settings.reduced_motion else SLIDE * (1.0 - come) * (1.0 - come)
+	var shine: float = clampf((SHOW_SECONDS - _time_left) / SHINE_SECONDS, 0.0, 1.0)
+	_shine.color.a = 0.55 * (1.0 - shine) * (1.0 - shine)
 	_body.modulate.a = minf(come, clampf(_time_left / GOES_OUT, 0.0, 1.0))
 	if _time_left <= 0.0:
 		clear()
@@ -68,6 +81,7 @@ func show_item(new_item: ItemInstance, gain: int) -> void:
 	_name.add_theme_color_override(&"font_color", Rarity.COLORS[item.rarity].lerp(Color.WHITE, 0.35 if item.rarity in [Rarity.RARE, Rarity.EPIC] else 0.0))
 	_write(_rarity, "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[item.data.slot]), item.kind_text()], 21)
 	_write(_gain, tr(&"POWER_GAIN") % gain, 28)
+	_shine.color = Color(Rarity.COLORS[item.rarity], 0.0)
 	_write_hint()
 	_body.modulate.a = 0.0
 	show()

@@ -340,6 +340,7 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 	for i: int in items.size():
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
+	effects.xp_wisps(where, player, enemy.data.xp)
 
 
 ## A pack may die in the air.
