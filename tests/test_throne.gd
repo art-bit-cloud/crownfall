@@ -30,6 +30,8 @@ func _open(chapter: StringName, has_fallen: bool) -> Main:
 
 
 func _close(main: Main) -> void:
+	# or what this one still had to write would fall on the file of the next one
+	Session.finish_saving()
 	Session.is_saving = false
 	tree.paused = false
 	main.queue_free()

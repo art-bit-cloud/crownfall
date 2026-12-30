@@ -570,14 +570,16 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 
 ### A história: os sete Reis (decidida pelo dono em 30/12/2026)
 
+Para a história e a ordem das cenas vale `docs/HISTORIA.md` (no `main`). O lobby se chama **Sky Lobby**, no lugar de Céu Cativo.
+
 Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre eles, e cada um ainda governa o seu território, mas o reino está entrando em colapso. O jogador começa como um simples aventureiro e, ao longo da jornada, toma o poder dos sete.
 
 - **O nome do jogo:** a Coroa ainda não caiu. Quem a derruba é o jogador.
 - **O final, nas palavras do dono:** "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos."
-- **Céu Cativo:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
+- **Sky Lobby:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
 - **A Coroa do centro:** sete partes, uma por Rei. Cada parte acende quando o Rei dela é derrotado.
-- **Corvos (em discussão):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
-- **Reação dos Reis (em discussão):** os outros seis passam a ver o jogador como ameaça e podem reforçar defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
+- **Corvos (decidido; falta fazer):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
+- **Reação dos Reis (decidida; falta fazer):** os outros seis passam a ver o jogador como ameaça e reforçam defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
 - **Dois dos sete já existem (decidido pelo dono):** o Bispo de Cera e a Duelista de Espelhos. Hoje só na arena de teste (`--chefes`); os nomes atuais ficam até o dono dizer outra coisa. O **Vharog não é um dos sete**: é um chefe comum.
 - **Sem definição:** o que é a maldição e se o jogador escolhe algo no final; nomes, histórias, territórios e ordem dos outros Reis, e o lugar, a ordem e o prêmio do Bispo e da Duelista; funções do mercador, da forja e do quadro.
 - **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
@@ -588,11 +590,11 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 2. **Estrada e Capataz:** o campo ensina os controles e o Capataz guarda o portão.
 3. **O primeiro Rei:** no antigo Pátio da Coroa, sem portal, com o fundo fechado e em ruínas: arcos e colunas quebrados, estátuas e braseiros no chão, muralha do fundo sem o topo, entulho nas bordas. O meio e a escada ficam livres para a luta (`_ruin` em `tools/build_throne.gd`). Provisório: usa o corpo do Rei Migalha, sem nome e sem falas. Espera sentado, levanta quando o herói chega e luta como chefe. Quem cai volta à entrada do pátio e não revê a cena.
 4. **Calabouço:** com o Rei morto, a porta atrás do trono sobe e a escada desce até a luz roxa.
-5. **Céu Cativo:** o herói chega e a primeira das sete partes da coroa acende. Daí em diante o jogador só vê o lobby; o pátio não volta.
+5. **Sky Lobby:** o herói chega e a primeira das sete partes da coroa acende. Daí em diante o jogador só vê o lobby; o pátio não volta.
 
 **Do lobby para o mundo aberto (30/12/2026; na mesma branch, à espera de aprovação):**
 
-- O portal do Céu Cativo leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
+- O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
 - **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
 - **Força dos inimigos:** cada bando vencido soma 1 em `Session.wave`, com os mesmos números dos bandos da caçada.
 - **Missões:** marca dourada no minimapa, seta na borda quando está longe, e lista com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).

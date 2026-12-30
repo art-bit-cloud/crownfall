@@ -539,7 +539,7 @@ MASK_BONE,Meia máscara de osso
 MASK_IRON,Ferro rachado
 MASK_SCARF,Lenço escuro
 PLACE_SQUARE,Praça da Coroa
-PLACE_HEAVEN,O Céu Cativo
+PLACE_HEAVEN,Sky Lobby
 PAUSE_CALM,%s  ·  Nível %d
 SQUARE_PORTAL,Partir para Midland
 SQUARE_MIRROR,Mudar aparência
@@ -566,11 +566,11 @@ PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
-WORLD_GATE,Voltar ao Céu Cativo
+WORLD_GATE,Voltar ao Sky Lobby
 MISSION_ROAD,Derrote o bando da estrada
 MISSION_RUIN,Derrote o bando da Casa da Vigília
 MISSION_CHEST,Abra o baú
-MISSION_HOME,Volte ao Céu Cativo
+MISSION_HOME,Volte ao Sky Lobby
 MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
