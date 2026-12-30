@@ -17,6 +17,7 @@ var _names: Array[Label] = []
 var _lives: Array[Label] = []
 var _states: Array[Label] = []
 var _slots: Array[Array] = []
+var _buffs: Array[BuffRow] = []
 var _guide: DuoGuide = DuoGuide.new()
 
 
@@ -63,6 +64,10 @@ func _ready() -> void:
 		row[4].icon = DuoGuide.POTION_ICON
 		row[5].icon = DuoGuide.DODGE_ICON
 		_slots.append(row)
+		var buffs: BuffRow = BuffRow.new()
+		buffs.position = Vector2(0.0, -66.0)
+		card.add_child(buffs)
+		_buffs.append(buffs)
 	# over every other screen of the game
 	var top: CanvasLayer = CanvasLayer.new()
 	top.layer = 90
@@ -109,6 +114,8 @@ func _process(_delta: float) -> void:
 		# in the game the corner of the first one is of the common screen
 		_cards[i].visible = is_playing and (i == 1 or not Duo.lead.get_parent() is Arena)
 		var who: Player = Duo.heroes(Duo.lead)[i]
+		if _buffs[i].status != who.status:
+			_buffs[i].follow(who.status)
 		_names[i].text = "%d  %s  (%s)" % [i + 1, tr(who.hero.name_key), DEVICES[i]]
 		_lives[i].text = "%d / %d" % [who.health.health, who.health.max_health]
 		_bars[i].part = float(who.health.health) / who.health.max_health

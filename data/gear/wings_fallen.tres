@@ -62,6 +62,14 @@ offset = Vector3(0, 1.37, 0.11)
 turn_deg = Vector3(0, 0, 0)
 size = 1.120
 
+[sub_resource type="Resource" id="fit_6"]
+script = ExtResource("3")
+hero = &"bellringer"
+offset = Vector3(0, 1.32, 0.015)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+rest_room = Vector2(0.12, 0.285)
+
 [resource]
 script = ExtResource("1")
 id = &"wings_fallen"
@@ -71,5 +79,5 @@ kind = 1
 icon = ExtResource("4")
 scene_path = "res://scenes/gear/wings_fallen.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0")])
-fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6")])
 mist = 1

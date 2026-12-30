@@ -42,6 +42,7 @@ const DUO_NEAREST: float = 8.0
 const DUO_BASE: float = 5.5
 const DUO_SPREAD: float = 0.72
 const DUO_RATE: float = 6.0
+const DUO_WIDEST: float = 95.0
 const DUO_BACK_OFF: float = 18.0
 const DUO_JUMP: float = 7.0
 const DUO_PITCH: float = deg_to_rad(-20.0)
@@ -49,6 +50,8 @@ const DUO_MOUSE: float = 0.6
 
 var target: Player
 var _reach: float = 7.0
+## The angle of the lens with room behind it. 0 until the first picture of the two.
+var _lens: float = 0.0
 var _middle: Vector3 = Vector3.INF
 
 var _yaw: float = 0.0
@@ -89,6 +92,8 @@ func _process(delta: float) -> void:
 	if soft < _camera.position.z:
 		soft = lerpf(_camera.position.z, soft, 1.0 - exp(-SOFT_RATE * delta))
 	_camera.position.z = minf(minf(free, soft), _camera.position.z + (DUO_BACK_OFF if _is_duo() else BACK_OFF_SPEED) * delta)
+	if _is_duo():
+		_open_lens(delta)
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
 	_camera.h_offset = randf_range(-_shake, _shake)
 	_camera.v_offset = randf_range(-_shake, _shake)
@@ -189,6 +194,15 @@ func _turn_to_lock(delta: float) -> void:
 	_yaw = lerp_angle(_yaw, ViewMath.facing_yaw(way), 1.0 - exp(-rate * delta))
 	if _pitch < LOCK_PITCH:
 		_pitch = lerpf(_pitch, LOCK_PITCH, 1.0 - exp(-4.0 * delta))
+
+
+## Against a wall there is no room to go back: the lens opens instead, so that both stay in the picture.
+func _open_lens(delta: float) -> void:
+	if _lens == 0.0:
+		_lens = _camera.fov
+	var lack: float = maxf(_reach / maxf(_camera.position.z, 1.0), 1.0)
+	var wanted: float = minf(rad_to_deg(atan(tan(deg_to_rad(_lens) * 0.5) * lack)) * 2.0, DUO_WIDEST)
+	_camera.fov = lerpf(_camera.fov, wanted, 1.0 - exp(-DUO_RATE * delta))
 
 
 func _place() -> void:

@@ -868,7 +868,7 @@ func _become_king() -> void:
 	var body: CapsuleShape3D = CapsuleShape3D.new()
 	body.radius = KING_RADIUS
 	body.height = KING_HEIGHT
-	_make_room(body)
+	_fit_in(body)
 	for owner_of_shape: Node in [self, hurtbox]:
 		var shape: CollisionShape3D = owner_of_shape.get_node(^"Shape") as CollisionShape3D
 		shape.shape = body
@@ -891,7 +891,7 @@ func _become_king() -> void:
 
 
 ## A wider body needs room: near a wall he comes out of it by the shortest way.
-func _make_room(body: CapsuleShape3D) -> void:
+func _fit_in(body: CapsuleShape3D) -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = body

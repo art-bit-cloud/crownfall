@@ -231,6 +231,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _watch_distance() -> void:
+	# hands hold him: he is not taken out of them
+	if lead.is_caught() or partner.is_caught():
+		_pushed.clear()
+		return
 	var apart: Vector3 = partner.global_position - lead.global_position
 	if apart.y > LOST_BELOW:
 		bring(lead, partner)

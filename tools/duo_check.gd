@@ -16,6 +16,12 @@ var _falls: int = 0
 var _was_dead: Array[bool] = [false, false]
 var _started: bool = false
 var _step: int = 0
+var _is_falling: bool = OS.get_cmdline_user_args().has("fall")
+var _fell: bool = false
+var _stood: bool = false
+var _spot: Vector3
+var _is_listening: bool = false
+var _gifts: Dictionary[String, int] = {}
 var _asked: bool = false
 var _was: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _stuck: Array[int] = [0, 0]
@@ -30,6 +36,11 @@ func _ready() -> void:
 	if _world == "menu":
 		get_tree().change_scene_to_file(Duo.MENU)
 		return
+	for arg: String in args:
+		if arg.begins_with("classes="):
+			Duo.classes.clear()
+			for number: String in arg.trim_prefix("classes=").split(","):
+				Duo.classes.append(Session.CLASSES[int(number)])
 	if args.has("others"):
 		Duo.classes.assign([Session.CLASSES[3], Session.CLASSES[4]])
 	Duo.is_on = true
@@ -81,8 +92,16 @@ func _process(delta: float) -> void:
 				for k: int in who.get_slide_collision_count():
 					seen.append(str(story.get_path_to(who.get_slide_collision(k).get_collider() as Node)) + str(who.get_slide_collision(k).get_position().snappedf(0.1)))
 			print("castelo ", seen, " tranca=", not story._block.disabled, " espera=", main.journey._gate_left)
+	if _is_falling and _time > 6.0 and not _fell:
+		_fell = true
+		_spot = Duo.partner.global_position
+		Duo.lead.health.damage(99999)
+	if _fell and not _stood and not Duo.lead.is_dead():
+		_stood = true
+		print("levantou aos %.1f s com %d; o amigo tem %d e andou %.1f m" % [_time, Duo.lead.health.health, Duo.partner.health.health, Duo.partner.global_position.distance_to(_spot)])
 	if _time > _seconds:
 		print("%s: os dois na tela em %.1f%% de %d quadros; maior distancia %.1f; quedas %d; fps %d" % [_world, 100.0 * _seen / maxi(_frames, 1), _frames, _worst, _falls, Engine.get_frames_per_second()])
+		print("passou de um para o outro: ", _gifts)
 		get_tree().quit()
 	if not Duo.lead.has_controls or not Duo.lead.is_physics_processing():
 		return
@@ -92,7 +111,14 @@ func _process(delta: float) -> void:
 	for who: Player in Duo.heroes(Duo.lead):
 		all_in = all_in and eye.is_position_in_frustum(who.get_global_transform_interpolated().origin + Vector3.UP * 1.0)
 	_seen += 1 if all_in else 0
-	if not all_in and Engine.get_process_frames() % 400 == 0:
+	if not _is_listening:
+		_is_listening = true
+		for who: Player in Duo.heroes(Duo.lead):
+			who.status.received.connect(func(buff: BuffData, from: StatusComponent, _heals: int) -> void:
+				if from != who.status:
+					var line: String = "%s: %d -> %d" % [tr(buff.name_key), Duo.number_of(from.body() as Player) + 1, Duo.number_of(who) + 1]
+					_gifts[line] = _gifts.get(line, 0) + 1)
+	if not all_in and Engine.get_process_frames() % 60 == 0:
 		var rig: CameraRig = eye.get_parent() as CameraRig
 		print("FORA lead=%s partner=%s z=%.1f alcance=%.1f giro=%s" % [Duo.lead.global_position, Duo.partner.global_position, eye.position.z, rig._reach, rig.rotation_degrees])
 	_worst = maxf(_worst, Duo.lead.global_position.distance_to(Duo.partner.global_position))
@@ -129,7 +155,7 @@ func _drive(who: Player, prefix: String, number: int) -> void:
 		if _stuck[number] > 110:
 			_stuck[number] = 0
 		elif _stuck[number] > 40:
-			way = way.rotated(Vector3.UP, 1.75 if number == 0 else -1.75)
+			way = way.rotated(Vector3.UP, 1.75 if (number + int(_time / 12.0)) % 2 == 0 else -1.75)
 	_was[number] = who.global_position
 	var stick: Vector3 = Vector3.ZERO
 	if way.length() > far:
@@ -142,6 +168,8 @@ func _drive(who: Player, prefix: String, number: int) -> void:
 	_push(prefix + "attack", foe != null and way.length() < 3.2)
 	_push(prefix + "skill_2", foe != null and beat % 40 < 2)
 	_push(prefix + "spin", foe != null and beat % 55 < 2)
+	_push(prefix + "skill_3", foe != null and beat % 70 < 2)
+	_push(prefix + "skill_4", foe != null and (beat % 90 < 2 if not _is_falling else Duo.other_of(who).is_dead()))
 	_push(prefix + "dodge", foe != null and beat % 23 < 2)
 	_push(prefix + "potion", who.health.health * 2 < who.health.max_health and beat % 9 < 2)
 

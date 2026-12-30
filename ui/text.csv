@@ -53,6 +53,9 @@ SKILL_STUN,Golpe Atordoante
 SKILL_IMPALE,Empalar
 SKILL_CROWN,Queda da Coroa
 SKILL_QUAKE,Abalo
+SKILL_STONE,Pedrada
+SKILL_RUSH,Investida
+SKILL_WAR_CRY,Grito de Guerra
 SKILL_POTION,Poção
 KEY_SPACE,Espaço
 MOUSE_LEFT,Esq.
@@ -587,3 +590,11 @@ VHAROG_NAME,"Vharog, Senhor do Pântano"
 VHAROG_KING,"Vharog, Rei Sapo do Brejo"
 VHAROG_KEYS,"R: recomeçar  |  F2: metade da vida  |  F3: um quinto da vida  |  Esc: sair"
 VHAROG_AGAIN,"R: lutar de novo  |  Esc: sair"
+CLASS_BELLRINGER,Sineira
+CLASS_BELLRINGER_ABOUT,Cega que ouve tudo. O sino do cajado protege o grupo e fere quem chega perto.
+GEAR_BELLSTAFF,Cajado do Último Toque
+GEAR_BELLSTAFF_ABOUT,O sino rachado ainda responde quando alguém cai.
+SKILL_TOLL,Badalada
+SKILL_MANTLE,Manto de Bronze
+SKILL_VIGIL,Vigília
+SKILL_LAST_TOLL,Último Toque

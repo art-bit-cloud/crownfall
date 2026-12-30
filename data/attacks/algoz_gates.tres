@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
 
+[ext_resource type="Resource" path="res://data/buffs/guard.tres" id="guard"]
+
 [resource]
 script = ExtResource("1")
 animation = &"skill_2"
@@ -21,9 +23,11 @@ fx_place = 3
 fx_size = 6.6
 fx_hit = &"attack_4"
 fx_hit_size = 1.9
-launch = 9.0
-lift = 2.6
+launch = 2.4
+lift = 2.0
 tumble = 3.0
 poise = 80.0
 strike_height = 0.65
 is_radial = true
+breach = 1
+gives = ExtResource("guard")

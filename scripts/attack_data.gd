@@ -3,7 +3,8 @@ extends Resource
 ## Timing in ticks of 1/60 s. For the player, damage multiplies Attack; for enemies it is the damage.
 
 ## ARC: in front or all around. LEAP: jumps on a marked spot. LANE: runs along a marked lane. SHOT: throws. LASH: a chain that flies ahead and pulls.
-enum Shape { ARC, LEAP, LANE, SHOT, LASH }
+## GRAB: holds the player from behind, and another one of the kind comes to bite (Grapple).
+enum Shape { ARC, LEAP, LANE, SHOT, LASH, GRAB }
 
 ## What the blow of the player draws in the air. SLASH: the arc of a blade. PUNCH: the air pushed by a fist. QUAKE: the floor breaks.
 ## CRASH: a blade that ends on the floor. CROSS: two arcs at once. BOLT: energy from the point of the staff.
@@ -12,6 +13,9 @@ enum Trail { SLASH, PUNCH, QUAKE, CRASH, CROSS, BOLT, NONE, REAP, FELL, RAZOR, R
 
 ## Where the picture of the class appears when the blow starts to count.
 enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND }
+
+## What an ability does to the breach of whoever it hits. See Breach.
+enum BreachUse { NONE, OPENS, CLOSES }
 
 @export var animation: StringName
 @export var startup_ticks: int = 8
@@ -28,6 +32,11 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var hit_stop: int = 2
 @export var cooldown_ticks: int = 0
 @export var trail: Trail = Trail.SLASH
+## Radius of the ground that stays broken where the blow falls. Zero leaves it whole.
+@export var scar: float = 0.0
+## How long that ground stays hot, and what each ally who steps on it gets.
+@export var scar_ticks: int = 0
+@export var scar_gives: BuffData
 ## Director slots used by an enemy attack.
 @export var cost: int = 1
 ## Distance at which an enemy starts the attack.
@@ -47,6 +56,23 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var at_target: bool = false
 ## Souls that leave the point of the staff and look for a target. They carry the damage, except in an ability with a circle.
 @export var shots: int = 0
+## Metres ahead at each tick of the clip, for an enemy whose movement carries the body (art/paths.py writes it). The feet stay on the ground.
+## The floor shakes when it counts, whatever the radius.
+@export var quakes: bool = false
+## What comes out of the mouth while the blow counts, up to the radius.
+@export var spews: bool = false
+@export var path: PackedFloat32Array = []
+@export_subgroup("Grab")
+## The bite of the one that comes to the front, and the weaker one of who holds when nobody comes. They count at startup_ticks.
+@export var pair_bite: AttackData
+@export var own_bite: AttackData
+## Longest wait for the other one, and how far it may be when it is called.
+@export var hold_ticks: int = 80
+@export var call_range: float = 7.0
+## Nobody of the pack grabs again before this long.
+@export var pack_wait: int = 480
+## Ticks in which the ones who held and bit step back and do not strike, so that he can leave.
+@export var sated_ticks: int = 110
 @export_group("Picture")
 ## Names in FxCatalog.
 @export var fx_cast: StringName
@@ -79,7 +105,7 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export var is_starless: bool = false
 ## Centre of the blow, in metres ahead of the player.
 @export var ahead: float = 0.0
-## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target.
+## How far the player may go during the blow, and the tick in which he leaves. He stops at stand_off from the target; below zero he goes the whole way.
 @export var travel: float = 0.0
 @export var travel_from: int = 0
 @export var stand_off: float = 1.6
@@ -123,6 +149,10 @@ enum Place { NOWHERE, FRONT, HANDS, SELF_FLOOR, TARGET, TARGET_FLOOR, LEFT_HAND 
 @export_file("*.gd") var rite: String = ""
 ## The rite starts in this tick of the attack instead, and strikes when startup_ticks have passed. Zero waits for the first tick that counts.
 @export var rite_from: int = 0
+@export_group("Team")
+@export var breach: BreachUse = BreachUse.NONE
+## Goes to the hero and to the allies around when the blow hits somebody.
+@export var gives: BuffData
 @export_group("")
 ## Only after half of the health is gone.
 @export var when_angry: bool = false

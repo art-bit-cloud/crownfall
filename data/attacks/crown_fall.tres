@@ -34,3 +34,4 @@ travel = 7
 travel_from = 36
 stand_off = 1.6
 is_safe = true
+breach = 2

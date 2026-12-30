@@ -26,6 +26,9 @@ func _close() -> void:
 
 func _enemy(where: Vector3, scene: PackedScene = Arena.THIEF, life: int = 100000) -> Enemy:
 	var enemy: Enemy = scene.instantiate()
+	# The one that rolls out of an ability is measured in test_wits.gd.
+	enemy.data = enemy.data.duplicate()
+	enemy.data.temper = null
 	enemy.setup(_arena.player, _arena.director, _arena.effects, 1.0, 0.0)
 	enemy.position = where
 	_arena.get_node("Enemies").add_child(enemy)

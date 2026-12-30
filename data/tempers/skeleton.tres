@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Temper" format=3]
+
+[ext_resource type="Script" path="res://scripts/temper.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/thief_counter.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+reaction_ticks = 9
+hurry = 1.3
+parry_after = 2
+parry_chance = 0.45
+parry_ready_chance = 0.12
+guard_ticks = 48
+guard_arc_deg = 150.0
+parry_cooldown = 330
+counter = ExtResource("2")
+roll_chance = 0.4
+roll_safe_ticks = 16
+roll_cooldown = 260
+punish_chance = 0.7
+retreat_ticks = 40
+prowl = 0.7
+roll_path = PackedFloat32Array(0, 0.006, 0.012, 0.021, 0.036, 0.058, 0.091, 0.139, 0.208, 0.3, 0.418, 0.559, 0.721, 0.897, 1.079, 1.258, 1.426, 1.578, 1.71, 1.822, 1.917, 2, 2.077, 2.153, 2.23, 2.308, 2.384, 2.457, 2.522, 2.578, 2.626, 2.665, 2.698, 2.698, 2.698, 2.698, 2.698, 2.698, 2.698, 2.698, 2.698)
