@@ -66,11 +66,18 @@ var _sight: float
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
+## On the curtain, while a place gets ready.
+var _waiting: Label = GameScreen.make_label(&"PREPARING", &"HudLabel")
 
 
 func _ready() -> void:
 	$GUI.add_child(_bars)
 	$GUI.move_child(_bars, hud.get_index() + 1)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_waiting.hide()
+	_curtain.add_child(_waiting)
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -204,6 +211,7 @@ func _enter_menu() -> void:
 	(_menu_view.get_child(0) as Camera3D).make_current()
 	screens.has_root = true
 	screens.open(main_menu)
+	_unveil_title()
 
 
 func _enter_field(scene: String = FIELD) -> void:
@@ -505,6 +513,7 @@ func _on_passed() -> void:
 	_leave_throne()
 	_enter_square()
 	Session.save_now()
+	await _rehearse()
 	await _show_crown()
 	await _open_curtain()
 	_is_moving = false
@@ -633,6 +642,7 @@ func _go_home() -> void:
 	await _fade(1.0)
 	_leave_field()
 	_enter_square()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -681,25 +691,49 @@ func _on_hunt_ended(_won: bool) -> void:
 	Session.save_now()
 	await _fade(1.0)
 	_enter_square()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
 
-## Behind the curtain: the graphics card gets ready for who and what this place will show.
+## Behind the curtain: the graphics card gets ready for this place, for who is in it and for what they do.
 func _rehearse() -> void:
-	if is_in_square:
-		return
 	var had_controls: bool = player.has_controls
 	player.has_controls = false
-	if expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS, 2))
+	_waiting.show()
+	# no lesson counts and nobody wakes up with what the hero shows here
+	var stories: Array = [expedition, journey, hall_walk, throne].filter(func(story: Node) -> bool: return story != null)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_in_square:
+		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
+	elif expedition != null:
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS, 2), field)
 	elif journey != null:
-		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]))
+		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:
-		await Rehearsal.play(arena, &"hall", _troop(HallWalk.PACKS, 2))
+		await Rehearsal.play(arena, &"hall", _troop(HallWalk.PACKS, 2), hall)
 	elif throne != null:
-		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene])
+		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene], court)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_INHERIT
+	_waiting.hide()
 	player.has_controls = had_controls
+
+
+## The title is the first thing that a new computer has to prepare.
+func _unveil_title() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	_waiting.show()
+	# nobody presses what he does not see
+	get_viewport().gui_disable_input = true
+	await Rehearsal.unveil(field, get_tree())
+	get_viewport().gui_disable_input = false
+	_waiting.hide()
+	await _open_curtain()
 
 
 ## Each kind once.

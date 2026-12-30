@@ -6,12 +6,42 @@ extends RefCounted
 
 const HUNT: Array[PackedScene] = [Arena.THIEF, Arena.EMBER, Arena.ZOMBIE, Arena.MINOTAUR, Arena.DEVOURER, Arena.OVERSEER, Arena.CHAINER, Arena.GUARDIAN, Arena.KING]
 const FRAMES: int = 2
+## Of the scenery, in each picture.
+const PARTS: int = 12
+## What the hero does, so that his own blows and abilities are ready too. Faster than in the game, and only once in each computer.
+const MOVES: Array[StringName] = [&"attack", &"attack", &"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"potion", &"dodge"]
+const HASTE: float = 3.0
+## Ticks of the game that a move and the last rites may take.
+const MOVE_LIMIT: int = 200
+const REST_LIMIT: int = 240
+const FILE: String = "user://prepared.cfg"
 
 ## Each place has its own light, and the open field its own smoothing, so what was prepared for one is not ready for the other.
 static var _done: Dictionary[StringName, bool] = {}
 
 
-static func play(arena: Arena, place: StringName, troop: Array[PackedScene]) -> void:
+## In place of the person: asks for one thing, once.
+class Rehearsed extends HeroInput:
+	var next: StringName = &""
+
+	func way() -> Vector2:
+		return Vector2.ZERO
+
+	func holds(_action: StringName) -> bool:
+		return false
+
+	func asks(action: StringName) -> bool:
+		if action != next:
+			return false
+		next = &""
+		return true
+
+	func side_push() -> float:
+		return 0.0
+
+
+## land: the place itself, which appears part by part. With everything in the first picture, a weak computer looks dead for many seconds.
+static func play(arena: Arena, place: StringName, troop: Array[PackedScene], land: Node3D = null) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	# Another class, another smoothing: other pictures.
@@ -20,8 +50,12 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene]) -> 
 		return
 	_done[key] = true
 	var tree: SceneTree = arena.get_tree()
+	await unveil(land, tree)
 	# the camera takes its new place first
 	await _draw(tree)
+	# where nobody fights, the place is enough
+	if troop.is_empty():
+		return
 	var eye: Camera3D = arena.get_viewport().get_camera_3d()
 	if eye == null:
 		return
@@ -47,7 +81,9 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene]) -> 
 			arena.effects.spew(enemy, 2.0, 20)
 		await _draw(tree)
 		enemy.visual.outline(Enemy.GUARD_LIGHT)
+		enemy.breach.opened.emit(true)
 		await _draw(tree)
+		enemy.breach.closed.emit(false, null)
 		enemy.visual.flash(Color.WHITE)
 		await _draw(tree)
 		DeathDissolve.new(enemy.visual).at(0.4)
@@ -62,9 +98,79 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene]) -> 
 	for i: int in 12:
 		await _draw(tree)
 	props.queue_free()
+	if not _is_known(key):
+		await _show_moves(arena, tree)
+		_know(key)
 	arena.effects.scars.clear()
 	AudioServer.set_bus_mute(sounds, was_mute)
 	arena.spawns_waves = spawns
+
+
+static func unveil(land: Node3D, tree: SceneTree) -> void:
+	if land == null or DisplayServer.get_name() == "headless":
+		return
+	var parts: Array[Node] = land.find_children("*", "GeometryInstance3D", true, false).filter(func(part: Node) -> bool: return (part as Node3D).visible)
+	for part: Node3D in parts:
+		part.hide()
+	await _draw(tree)
+	for i: int in parts.size():
+		if is_instance_valid(parts[i]):
+			(parts[i] as Node3D).show()
+		if i % PARTS == PARTS - 1:
+			await tree.process_frame
+
+
+static func _show_moves(arena: Arena, tree: SceneTree) -> void:
+	var player: Player = arena.player
+	var place: Vector3 = player.global_position
+	var yaw: float = player.visual.rotation.y
+	var was_armed: bool = player.is_armed
+	var person: HeroInput = player.input
+	var script: Rehearsed = Rehearsed.new()
+	player.input = script
+	player.has_controls = true
+	Engine.time_scale = HASTE
+	for move: StringName in MOVES:
+		script.next = move
+		var from: int = Engine.get_physics_frames()
+		var began: bool = false
+		while Engine.get_physics_frames() - from < MOVE_LIMIT and not tree.paused:
+			await tree.process_frame
+			began = began or player.state != Player.State.MOVE
+			if player.state == Player.State.MOVE and (began or Engine.get_physics_frames() - from > 30):
+				break
+	var rests: int = Engine.get_physics_frames()
+	while Engine.get_physics_frames() - rests < REST_LIMIT and not tree.paused and arena.effects.get_children().any(func(node: Node) -> bool: return node is Rite):
+		await tree.process_frame
+	for node: Node in arena.effects.get_children():
+		if node is Rite:
+			node.queue_free()
+	await tree.process_frame
+	Engine.time_scale = 1.0
+	player.input = person
+	player.has_controls = false
+	player.visual.show()
+	player.respawn(place)
+	player.set_armed(was_armed)
+	player.visual.rotation.y = yaw
+	player.hush()
+
+
+## Another card or another version of the game has everything to make again.
+static func _mark() -> String:
+	return "%s %d" % [RenderingServer.get_video_adapter_name(), FileAccess.get_modified_time(OS.get_executable_path())]
+
+
+static func _is_known(key: StringName) -> bool:
+	var saved: ConfigFile = ConfigFile.new()
+	return saved.load(FILE) == OK and saved.get_value("prepared", String(key).replace(" ", "_"), "") == _mark()
+
+
+static func _know(key: StringName) -> void:
+	var saved: ConfigFile = ConfigFile.new()
+	saved.load(FILE)
+	saved.set_value("prepared", String(key).replace(" ", "_"), _mark())
+	saved.save(FILE)
 
 
 static func _show_effects(arena: Arena, where: Vector3) -> void:
