@@ -12,6 +12,7 @@ func _run() -> void:
 	Session.store.folder = FOLDER
 	Session.reset()
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.begins_in_field = false
 	get_tree().root.add_child(_main)
 	await _wait(1.0)
 	_main._begin_new(Session.CLASSES[0], BodyLook.new())

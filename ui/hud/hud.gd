@@ -3,6 +3,7 @@ extends Control
 
 const NAME_SECONDS: float = 2.0
 const SPEECH_SECONDS: float = 3.6
+const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
 const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
 
 var _player: Player
@@ -16,6 +17,7 @@ var _shown_skill: int = 0
 ## Without fights: only the hero, the gold and what is near.
 var _is_calm: bool = false
 var _near: PanelContainer = PanelContainer.new()
+var _lesson: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
 ## Beside the health bar of the boss, and under the one of the hero.
@@ -58,6 +60,14 @@ func setup(player: Player, arena: Arena) -> void:
 	_near.add_theme_stylebox_override(&"panel", plate)
 	add_child(_near)
 	_near.hide()
+	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_lesson.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_lesson.offset_top = -170
+	_lesson.offset_bottom = -170
+	_lesson.add_theme_stylebox_override(&"panel", plate)
+	_lesson.hide()
+	add_child(_lesson)
 	_buffs.position = Vector2(114.0, 118.0)
 	add_child(_buffs)
 	_buffs.follow(player.status)
@@ -112,11 +122,13 @@ func _process(delta: float) -> void:
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
 
 
-## In the square there is nothing to fight, so the abilities and the objective go away.
-func set_calm(calm: bool) -> void:
+## In the square there is nothing to fight, so the abilities and the objective go away. In the open field only the objective does.
+func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 	_is_calm = calm
-	for part: Control in [_potion, _dodge, _action_name, _objective, $ObjectiveLine]:
+	for part: Control in [_potion, _dodge, _action_name]:
 		part.visible = not calm
+	_objective.visible = has_objective
+	$ObjectiveLine.visible = has_objective
 	_king = null
 	_speech_time = 0.0
 	_show_skill()
@@ -132,6 +144,48 @@ func show_near(place: StringName, is_ready: bool) -> void:
 	_near_name = place
 	_near_ready = is_ready
 	_write_near()
+
+
+## A lesson of the first map, that stays until it is done. Each hint: what is written on the button, the text, and if it was done.
+func show_lesson(title: StringName, hints: Array[Array], about: StringName, is_new: bool) -> void:
+	for child: Node in _lesson.get_children():
+		_lesson.remove_child(child)
+		child.queue_free()
+	_lesson.hide()
+	if hints.is_empty():
+		return
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override(&"separation", 8)
+	_lesson.add_child(lines)
+	if title != &"":
+		var head: Label = GameScreen.make_label(title, &"CapLabel")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(head)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 30)
+	lines.add_child(row)
+	for hint: Array in hints:
+		var part: Control = KeyHints.make_hint(hint[0], hint[1]) if hint[0] != "" else GameScreen.make_label(hint[1], &"HudLabel")
+		if hint[2]:
+			part.modulate = LEARNED
+		row.add_child(part)
+	if about != &"":
+		var text: Label = GameScreen.make_label(about, &"HudLabel")
+		text.add_theme_font_size_override(&"font_size", 20)
+		text.modulate = Color(1.0, 1.0, 1.0, 0.82)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(text)
+	_lesson.show()
+	_lesson.reset_size()
+	if is_new:
+		_lesson.modulate.a = 0.0
+		create_tween().tween_property(_lesson, ^"modulate:a", 1.0, 0.35)
+
+
+## A better item is waiting on the card for the key.
+func has_card() -> bool:
+	return _card.item != null
 
 
 func _write_near() -> void:

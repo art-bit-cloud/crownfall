@@ -42,6 +42,14 @@ vec3 field_grass(vec2 p) {
 	return mix(green, vec3(0.245, 0.182, 0.064), field_dry(p) * 0.75);
 }
 
+// The one wind of the field: long waves that run over the grass, the flowers and the crowns of the trees at the same time.
+const vec2 FIELD_WAY = vec2(0.9439, 0.3304);
+
+float field_gust(vec2 p) {
+	float wave = field_noise(p * 0.11 - FIELD_WAY * TIME * 0.95) * 0.75 + field_noise(p * 0.42 - FIELD_WAY * TIME * 1.9) * 0.25;
+	return smoothstep(0.25, 0.85, wave);
+}
+
 // Clouds that pass: whole stretches of the field in the shade, and others in the sun.
 float field_clouds(vec2 p) {
 	vec2 at = p * 0.0052 + TIME * vec2(0.012, 0.005);

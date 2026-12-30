@@ -24,6 +24,7 @@ func _run() -> void:
 	var hero: Resource = session.get("CLASSES")[index]
 	_name = hero.get("id")
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.begins_in_field = false
 	root.add_child(_main)
 	await _wait(120)
 	_main.call("_ask_new_game")

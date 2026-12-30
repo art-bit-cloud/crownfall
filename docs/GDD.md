@@ -514,11 +514,17 @@ Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e q
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 4.200 / 2,3 m/s; 2,85 m de altura, barra de vida |
-| Açoite | Arco de 150° até 3,8 m; aviso 42, ativo 8, recuperação 54 ticks; dano 160 |
-| Fisgada | Faixa de 7,2 x 1,3 m; aviso 48, ativo 6, recuperação 62 ticks; dano 120, derruba e puxa o herói até 1,7 m dele |
-| Redemoinho | Só com metade da vida ou menos; círculo de 3,8 m; aviso 58, ativo 24, recuperação 68 ticks; dano 210, derruba |
-| Reação | Nunca interrompido; ao morrer, cai de joelhos onde está |
+| Vida / velocidade | 4.200 / 2,7 m/s; 2,85 m de altura, barra de vida |
+| Açoite, Revés e Pancada | Sequência de um a três golpes. Aviso / ativo / recuperação: 38 / 8 / 44, 28 / 8 / 46 e 40 / 5 / 56 ticks; dano 160, 150 e 220 |
+| Fisgada | Aviso 44, ativo 6, recuperação 60 ticks; dano 120, puxa o herói. Se acertar, vem a batida no chão: aviso 42, ativo 5, recuperação 52, dano 200 |
+| Redemoinho | Só com metade da vida ou menos; anda atrás do herói e só fere onde a corrente está; aviso 54, ativo 60, recuperação 58 ticks; dano 190 |
+| Guarda | Responde ao começo de um golpe do herói: a corrente esticada deixa passar 15% do dano e ele devolve um chute (aviso 26, dano 140). Habilidade quebra a guarda |
+| Passo de lado | A outra resposta ao golpe do herói, 42 ticks |
+| Fúria | Na metade da vida: urro e pisada (raio 4,4 m, dano 140). Depois, 25% mais rápido, avisos 16% mais curtos, descansa menos e emenda mais golpes |
+| Tonteio | Cada um dura menos: 100%, 60%, 30%, e então nenhum, até passar 540 ticks |
+| Chegada | `Chainer.arrive()`, 468 ticks: começa 5,8 m atrás no ritmo do andar (2,22 m/s), freia do tick 130 ao 192, puxa as correntes e urra; serve para a cutscene |
+
+Os números da luta ficam no topo de `scenes/enemies/chainer.gd` e em `data/attacks/chainer_*.tres`. Os movimentos vêm da biblioteca e do texto para movimento do Tripo (`art/capataz.py`, fontes em `art/tripo/chainer_*`).
 
 Os dois grandes não têm contorno dourado: o tamanho e a barra já os distinguem, e o contorno escondia a armadura.
 
@@ -914,11 +920,16 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 
 ## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
 
-O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. O Novo jogo começa nele: a estrada ensina os comandos e termina na luta com o Capataz, no portão do castelo. Vencer abre o portão, que leva ao pátio. Quem continua uma partida vai direto ao pátio.
 
 - **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
 - **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
 - **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
 - **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
-- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Castelo:** pedras, ameias, janelas, grade e portas feitas por `tools/castle_mason.gd`, para ser visto de perto, com uma versão leve para longe. A grade e as portas se movem.
+- **Caminho:** `scenes/areas/journey.gd` mostra as lições (as teclas vêm dos comandos configurados) e chama a cena da chegada.
+- **Chegada ao castelo:** `scenes/areas/arrival.gd`, uns 29 segundos num relógio só. O herói sobe o morro, os corvos fogem, o céu fecha, a grade sobe, o Capataz sai arrastando as correntes e urra, o herói saca a arma, aparece CROWNFALL e a luta começa sem corte. Segurar Espaço (A no controle) pula. Cair na luta não repete a cena. O Capataz daqui tem 42% da vida e 60% do dano do das caçadas.
+- **Classes na cena:** a última tomada baixa a mira conforme a altura da cabeça de cada classe, para o título não cobrir o rosto. O Algoz e o Lutador lutam com manoplas, então não sacam nada.
+- **Sons da cena:** as correntes são geradas por `art/arrival_sounds.py` (Blender); passos, grade e urro são os que o jogo já tinha.
+- **Teste e filme da cena:** `tests/test_arrival.gd` e `tools/arrival_look.gd <nome> <classe> film`.
 - **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.
