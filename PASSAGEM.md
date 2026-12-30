@@ -22,6 +22,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Pôr o HUD novo também na arena de teste dos chefes (`--chefes`), no lugar da barra simples dela | Em andamento na branch `hud-sobrio` |
 | 30/12 | Regra para todas as conversas: **nunca abrir o jogo em tela cheia** nos testes; sempre em janela pequena | Regra fixa, no `CLAUDE.md` ("Testar e gerar o .exe"). As branches antigas recebem a regra quando trouxerem o `main` |
 | 30/12 | Online: um **launcher** para os amigos, **criação do nick** e **atualizações futuras** chegando sozinhas para eles | Pedido junto com o online, branch `online`. O nick entra na etapa 1 (aparece em cima do herói). Launcher e atualizações vêm depois que a conexão funcionar: o launcher confere a versão, baixa a nova e abre o jogo. O servidor já recusa versão diferente. Falta definir com o dono de onde os arquivos serão baixados (GitHub ou VPS) |
 | 30/12 | Trocar a setinha branca da visão de cima por um cursor com a cara do jogo (ferro escuro com dourado), que muda sobre o que dá para clicar | Em andamento, branch `lobby-visao-de-cima`, já com o `main` e adaptada ao Céu Cativo; falta corrigir um defeito nos cliques, testar e mostrar o vídeo |
