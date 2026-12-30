@@ -1,12 +1,13 @@
 class_name BossLab
 extends Node3D
 ## A place apart to fight the two bosses of the sketches. Usage: Crownfall.exe -- --chefes. Nothing is saved, nothing of the kingdom is loaded.
-## Keys: F5 the bishop, F6 the duelist, F7 another class, R again, F2 the second part, F3 little health, Esc leaves.
+## Keys: F5 the bishop, F6 the duelist, F7 another class, F4 again (R too, when the fight is over), F2 the second part, F3 little health, Esc leaves.
 
 const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"bishop": preload("res://scenes/enemies/bosses/wax_bishop.tscn"), &"duelist": preload("res://scenes/enemies/bosses/mirror_duelist.tscn"),
 }
-const NAMES: Dictionary[StringName, String] = {&"bishop": "BOSS_BISHOP", &"duelist": "BOSS_DUELIST"}
+const NAMES: Dictionary[StringName, StringName] = {&"bishop": &"BOSS_BISHOP", &"duelist": &"BOSS_DUELIST"}
+const HUD: PackedScene = preload("res://ui/hud/hud.tscn")
 const HERO_PLACE: Vector3 = Vector3(0.0, 0.05, 8.5)
 ## The camera nearer the floor than in the kingdom: here there is a horizon to see.
 const VIEW: float = -18.0
@@ -15,12 +16,10 @@ const BOSS_PLACE: Vector3 = Vector3(0.0, 0.05, -3.5)
 var which: StringName = &"bishop"
 var boss: GrandBoss
 var director: EncounterDirector = EncounterDirector.new()
+var hud: Hud = HUD.instantiate()
 
 var _hall: BossVista
 var _mirror: FloorMirror
-var _bar: HudBar = HudBar.new()
-var _name: Label = Label.new()
-var _own_bar: HudBar = HudBar.new()
 var _hint: Label = Label.new()
 
 @onready var player: Player = $Player
@@ -77,6 +76,7 @@ func restart() -> void:
 	boss.setup(player, director, effects, 1.0, 1.0)
 	boss.position = BOSS_PLACE
 	add_child(boss)
+	hud.show_boss(boss, NAMES[which])
 	boss.visual.rotation.y = PI
 	rig.look_to(Vector3.FORWARD, VIEW)
 
@@ -101,13 +101,11 @@ func change_class() -> void:
 func _physics_process(_delta: float) -> void:
 	HitStop.advance()
 	player.view_yaw = rig.get_view_yaw()
-	_own_bar.part = float(player.health.health) / player.health.max_health
-	var is_here: bool = is_instance_valid(boss) and boss.is_alive()
-	_bar.visible = is_here
-	if is_here:
-		_bar.part = float(boss.health.health) / boss.health.max_health
-		_name.text = tr(NAMES[which])
-	_hint.text = tr("BOSS_KEYS") if is_here and not player.is_dead() else tr("BOSS_AGAIN")
+	_hint.text = tr(&"BOSS_KEYS" if _is_fighting() else &"BOSS_AGAIN").replace("  |  ", "\n")
+
+
+func _is_fighting() -> bool:
+	return is_instance_valid(boss) and boss.is_alive() and not player.is_dead()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -121,8 +119,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			call_boss(&"duelist")
 		KEY_F7:
 			change_class()
-		KEY_R:
+		KEY_F4:
 			restart()
+		KEY_R:
+			# In the fight this key is the last ability.
+			if not _is_fighting():
+				restart()
 		KEY_F2:
 			bring_to(0.5)
 		KEY_F3:
@@ -156,27 +158,14 @@ func _build_bars() -> void:
 	var gui: CanvasLayer = CanvasLayer.new()
 	gui.name = "Gui"
 	add_child(gui)
-	for part: Control in [_bar, _own_bar, _hint]:
-		gui.add_child(part)
-	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_bar.offset_left = -420.0
-	_bar.offset_right = 420.0
-	_bar.offset_top = 84.0
-	_bar.offset_bottom = 106.0
-	_bar.add_child(_name)
-	_name.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_name.offset_top = -48.0
-	_name.offset_bottom = -4.0
-	_name.theme_type_variation = &"HudHeading"
-	_name.add_theme_font_size_override(&"font_size", 32)
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_own_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_own_bar.offset_left = 60.0
-	_own_bar.offset_right = 440.0
-	_own_bar.offset_top = -90.0
-	_own_bar.offset_bottom = -66.0
+	gui.add_child(hud)
+	hud.setup(player)
+	hud.add_child(_hint)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.offset_left = 60.0
-	_hint.offset_top = -54.0
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.offset_left = 48.0
+	_hint.offset_bottom = -36.0
 	_hint.add_theme_font_size_override(&"font_size", 20)
-	_hint.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	_hint.add_theme_constant_override(&"outline_size", 6)
+	_hint.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
+	_hint.modulate = Color(1.0, 1.0, 1.0, 0.8)

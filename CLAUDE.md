@@ -49,14 +49,14 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 
 ## Testar e gerar o .exe
 
-**Obrigatório, por ordem do dono: nunca abra o jogo em tela cheia.** Vale para toda conversa e todo teste, foto, vídeo, sala de teste, ferramenta e `.exe`. O projeto abre em tela cheia sozinho, então passe sempre `--windowed --resolution 960x540`, antes do ` -- `. Se precisar de imagem maior (vídeo final, medição), ponha a janela fora da tela: `--windowed --position 6000,200 --resolution 1920x1080`. Esta regra vence o "Usage" escrito nas ferramentas e qualquer outro comando de exemplo. Sem imagem, use `--headless`. **Atenção, medido em 30/12:** com `-s`, o Godot ignorou `--windowed`, `--resolution` e `--position` e abriu 1920x1080 em tela cheia. O que funciona é um `override.cfg` na raiz do projeto, criado antes de abrir e apagado depois, com `[display]`, `window/size/mode=0`, `window/size/window_width_override=960`, `window/size/window_height_override=540` e `window/size/no_focus=true`. Exemplo pronto: `tools/net_try.sh`, na branch `online`.
+**Obrigatório, por ordem do dono: abra o jogo em janela pequena.** Tela cheia só se for necessário, quando o teste não dá para fazer em janela (por exemplo, testar a própria tela cheia). Vale para toda conversa e todo teste, foto, vídeo, sala de teste, ferramenta e `.exe`. O projeto abre em tela cheia sozinho, então passe sempre `--windowed --resolution 960x540`, antes do ` -- `. Se precisar de imagem maior (vídeo final, medição), ponha a janela fora da tela: `--windowed --position 6000,200 --resolution 1920x1080`. Esta regra vence o "Usage" escrito nas ferramentas e qualquer outro comando de exemplo. Sem imagem, use `--headless`. **Atenção, medido em 30/12:** com `-s`, o Godot ignorou `--windowed`, `--resolution` e `--position` e abriu 1920x1080 em tela cheia. O que funciona é um `override.cfg` na raiz do projeto, criado antes de abrir e apagado depois, com `[display]`, `window/size/mode=0`, `window/size/window_width_override=960`, `window/size/window_height_override=540` e `window/size/no_focus=true`. Exemplo pronto: `tools/net_try.sh`, na branch `online`.
 
 - Um grupo de testes: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd -- skills` (`skills` escolhe os arquivos com essa palavra no nome).
 - Todos: o mesmo comando sem `-- skills`. Leva 10 minutos ou mais; rode em segundo plano. Sem `--fixed-fps 60`, os testes do pátio parecem travados.
 - Aponte `APPDATA` para uma pasta temporária antes de testar ou filmar, para não mexer no progresso de quem joga.
 - Só passou se terminar com `0 failed` e sem `SCRIPT ERROR`.
 - Gerar: `tools/build.ps1` testa e cria `build/Crownfall.exe`. Precisa dos modelos de exportação do Godot 4.8 (`tools/install_export_templates.ps1`).
-- Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2), `--group` (buffs em grupo), `--bench` (desempenho).
+- Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2, recomeçar F4), `--group` (buffs em grupo), `--bench` (desempenho).
 
 ## Controles
 
@@ -76,7 +76,7 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 | `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
-| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Entrar em `caca-aos-reis`; medir num PC fraco |
+| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Já está na `caca-aos-reis`. Medir num PC fraco |
 | `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
 | `lobby-visao-de-cima` | Protótipo do lobby visto de cima, com clique para andar | Ver e aprovar |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |

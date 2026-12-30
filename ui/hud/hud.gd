@@ -13,7 +13,8 @@ var _player: Player
 var _arena: Arena
 var _notice_time: float = 0.0
 var _message_time: float = 0.0
-var _king: King
+## Whoever owns the bar on the top.
+var _king: Enemy
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
 var _shown_name: StringName = &"POTION_NAME"
@@ -47,11 +48,13 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _speech: RichTextLabel = %Speech
 @onready var _notice: Label = %Notice
 @onready var _boss_bar: HudBar = %BossBar
+@onready var _boss_name: Label = %BossName
 @onready var _breach_text: Label = %BreachText
 @onready var _card: ItemCard = %ItemCard
 
 
-func setup(player: Player, arena: Arena) -> void:
+## Without an arena (the room of the bosses) there are no waves and no places to tell.
+func setup(player: Player, arena: Arena = null) -> void:
 	_player = player
 	_arena = arena
 	_near.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -98,12 +101,8 @@ func setup(player: Player, arena: Arena) -> void:
 	player.status.received.connect(func(buff: BuffData, from: StatusComponent, heals: int) -> void:
 		if buff.kind == BuffData.Kind.MEND and heals > 0:
 			_health_bar.fill(float(heals) / player.health.max_health, 0.3, buff.look.birth_seconds))
-	arena.wave_started.connect(_on_wave_started)
-	arena.boss_came.connect(_on_boss_came)
-	arena.enemy_spoke.connect(_on_enemy_spoke)
-	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
-	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
-	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
+	if arena != null:
+		_listen(arena)
 	Session.xp_changed.connect(_show_xp)
 	Session.xp_gained.connect(_on_xp_gained)
 	Session.gold_changed.connect(_show_gold)
@@ -114,6 +113,15 @@ func setup(player: Player, arena: Arena) -> void:
 	_show_skill()
 	_show_xp()
 	_show_gold()
+
+
+func _listen(arena: Arena) -> void:
+	arena.wave_started.connect(_on_wave_started)
+	arena.boss_came.connect(_on_boss_came)
+	arena.enemy_spoke.connect(_on_enemy_spoke)
+	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
+	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
+	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
 
 
 func _process(delta: float) -> void:
@@ -135,7 +143,7 @@ func _process(delta: float) -> void:
 	_action_name.modulate.a = clampf(_name_time * 3.0, 0.0, 1.0)
 	_health_bar.shield = _player.status.shield_part()
 	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = _arena.objective()
+	_objective.text = _arena.objective() if _arena != null else ""
 	_breach_text.modulate.a = move_toward(_breach_text.modulate.a, float(_boss_breach.is_open()), delta / (BREACH_IN if _boss_breach.is_open() else BREACH_OUT))
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
@@ -219,11 +227,16 @@ func _on_wave_started(wave: int) -> void:
 
 
 func _on_boss_came(king: King) -> void:
-	_king = king
-	king.health.changed.connect(_show_boss_health)
-	_show_boss_health(king.health.health, king.health.max_health)
-	_boss_breach.follow(king.breach)
-	_say(tr(&"BOSS_NAME"), 2.8)
+	show_boss(king, &"BOSS_NAME")
+
+
+func show_boss(boss: Enemy, title: StringName) -> void:
+	_king = boss
+	_boss_name.text = title
+	boss.health.changed.connect(_show_boss_health)
+	_show_boss_health(boss.health.health, boss.health.max_health)
+	_boss_breach.follow(boss.breach)
+	_say(tr(title), 2.8)
 
 
 func _on_enemy_spoke(voice: String, line: StringName) -> void:
