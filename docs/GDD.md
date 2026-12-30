@@ -844,7 +844,7 @@ O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mai
 - **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
 
 
-### Ferreiro e mercador (30/12/2026, falta o dono aprovar)
+### Ferreiro e mercador (30/12/2026, visual aprovado pelo dono)
 
 - Dois homens-dragão pequenos e secundários. O ferreiro (1,75 m até a ponta do chifre) trabalha na forja; o mercador (1,60 m) fica na banca, olhando uma moeda.
 - **Quando o herói chega perto**, cada um para o que faz e o cumprimenta; quando ele sai, voltam ao trabalho. Ainda não há fala, nome, loja nem conserto: a tecla continua mostrando "em breve".
