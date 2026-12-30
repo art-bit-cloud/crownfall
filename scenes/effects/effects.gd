@@ -5,6 +5,7 @@ extends Node3D
 signal shook(strength: float)
 
 ## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
+const NUMBERS: Font = preload("res://ui/number_font.tres")
 const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
 const HEAL_LIGHT: Color = Color(0.22, 1.0, 0.42)
 ## With more than this at once, the rest of the experience comes without strands.
@@ -156,12 +157,12 @@ func soul_way(from: Vector3, to: Node3D, height: float) -> void:
 
 
 func damage_number(where: Vector3, amount: int, critical: bool) -> void:
-	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.88, 0.3) if critical else Color.WHITE,
-			84 if critical else 56)
+	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.70, 0.27) if critical else Color(0.96, 0.91, 0.80),
+			104 if critical else 66, Color(0.30, 0.03, 0.02) if critical else Color(0.05, 0.035, 0.03))
 
 
 func heal_number(where: Vector3, amount: int) -> void:
-	_number(where, "+%d" % amount, Color(0.45, 1.0, 0.5), 60)
+	_number(where, "+%d" % amount, Color(0.62, 0.90, 0.52), 66)
 
 
 func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE, power: float = 1.0) -> void:
@@ -575,8 +576,10 @@ func _set_progress(value: float, material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"progress", value)
 
 
-func _number(where: Vector3, text: String, color: Color, size: int) -> void:
+func _number(where: Vector3, text: String, color: Color, size: int, edge: Color = Color(0.05, 0.035, 0.03)) -> void:
 	var label: Label3D = Label3D.new()
+	label.font = NUMBERS
+	label.outline_modulate = edge
 	label.text = text
 	label.modulate = color
 	label.font_size = size

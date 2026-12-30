@@ -61,6 +61,7 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
 var _is_limp: bool = false
@@ -103,6 +104,7 @@ func embody(scene: PackedScene) -> void:
 	_reaction = null
 	_rest = null
 	_bridge = null
+	_lead = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -326,6 +328,8 @@ func go_limp() -> void:
 		_rest.let_go()
 	if _bridge != null:
 		_bridge.let_go()
+	if _lead != null:
+		_lead.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -452,9 +456,26 @@ func bridge_poses(on: bool) -> void:
 		_skeleton.add_child(_bridge)
 		# before the cape, the arms at rest and the flinch, that work over the final pose
 		_skeleton.move_child(_bridge, 0)
+		_lead = TurnLead.new()
+		_skeleton.add_child(_lead)
+		_skeleton.move_child(_lead, 1)
 	else:
 		_bridge.queue_free()
 		_bridge = null
+		_lead.queue_free()
+		_lead = null
+
+
+## Right after a clip begins: the way to it goes over the feet, as who gets up from a crouch.
+func rise(seconds: float) -> void:
+	if _bridge != null:
+		_bridge.cross(seconds, true)
+
+
+## The head and the chest go ahead of the hips to where the body still has to turn, in radians.
+func lead_turn(left: float) -> void:
+	if _lead != null:
+		_lead.left = left
 
 
 ## The arm that brings the potion to the mouth, over the clips. Null in who has no arms of ours.

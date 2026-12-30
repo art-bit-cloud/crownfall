@@ -103,6 +103,62 @@ func _refresh() -> void:
 	_best_button.disabled = bag.is_empty()
 	_best_button.modulate.a = 0.45 if bag.is_empty() else 1.0
 	_tell(bag[0] if not bag.is_empty() else Session.inventory.equipped[ItemData.Slot.WEAPON])
+	_link()
+
+
+## The arrows walk by rows: down and up keep to the same side of the page, and only left and right cross to the other one.
+func _link() -> void:
+	var left: Array[Array] = _rows([_equipped, _looks])
+	var right: Array[Array] = _rows([_bag])
+	right.append([_close_button] if _best_button.disabled else [_best_button, _close_button])
+	for side: Array[Array] in [left, right] as Array[Array]:
+		var other: Array[Array] = right if side == left else left
+		for row: int in side.size():
+			for at: int in side[row].size():
+				var button: Button = side[row][at]
+				_lead(button, SIDE_TOP, _beside(side[row - 1], button) if row > 0 else button)
+				_lead(button, SIDE_BOTTOM, _beside(side[row + 1], button) if row < side.size() - 1 else button)
+				var before: Button = side[row][at - 1] if at > 0 else button
+				var after: Button = side[row][at + 1] if at < side[row].size() - 1 else button
+				if side == right and before == button:
+					before = _level(other, button).back()
+				if side == left and after == button:
+					after = _level(other, button).front()
+				_lead(button, SIDE_LEFT, before)
+				_lead(button, SIDE_RIGHT, after)
+
+
+## What takes the focus in these groups, from the top to the bottom and from the left to the right.
+## One that is off for now keeps its place, or the arrow would go to the side.
+func _rows(groups: Array[Control]) -> Array[Array]:
+	var rows: Array[Array] = []
+	for group: Control in groups:
+		for child: Node in group.get_children():
+			var button: Button = child as Button
+			if button == null or button.focus_mode == Control.FOCUS_NONE:
+				continue
+			if rows.is_empty() or not is_equal_approx((rows.back()[0] as Button).position.y, button.position.y):
+				rows.append([])
+			rows.back().append(button)
+	return rows
+
+
+func _lead(button: Button, side: Side, to: Button) -> void:
+	button.set_focus_neighbor(side, button.get_path_to(to))
+
+
+## The one of the row that begins nearest below or above the beginning of this one.
+func _beside(row: Array, button: Button) -> Button:
+	return row.reduce(func(best: Button, one: Button) -> Button:
+		return one if absf(one.position.x - button.position.x) < absf(best.position.x - button.position.x) else best)
+
+
+## The row of the other side at the same height.
+func _level(rows: Array[Array], button: Button) -> Array:
+	var middle: float = button.position.y + button.size.y * 0.5
+	return rows.reduce(func(best: Array, row: Array) -> Array:
+		var far: Callable = func(one: Button) -> float: return absf(one.position.y + one.size.y * 0.5 - middle)
+		return row if far.call(row[0]) < far.call(best[0]) else best)
 
 
 func _add_equipped(slot: int) -> void:
@@ -241,7 +297,7 @@ func _tell_look(gear: GearData) -> void:
 
 
 func _story(key: StringName) -> void:
-	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _on_item_pressed(item: ItemInstance) -> void:

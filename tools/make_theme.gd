@@ -1,5 +1,6 @@
 extends SceneTree
 ## Writes ui/theme.tres, the only place with the colors and sizes of the interface.
+## Also ui/number_font.tres, the letters of the damage over the enemies.
 ## Usage: godot --headless --path . -s res://tools/make_theme.gd
 
 const IVORY: Color = Color("f2e7d1")
@@ -11,14 +12,14 @@ const COAL: Color = Color(0.063, 0.067, 0.086, 0.92)
 const LIFE: Color = Color("a72b36")
 
 var _theme: Theme = Theme.new()
+var _plain: FontVariation
 
 
 func _initialize() -> void:
-	var serif: FontVariation = FontVariation.new()
-	serif.base_font = load("res://assets/fonts/gelasio.ttf")
-	serif.variation_opentype = {"wght": 450}
-	# straight figures: 1.272 and not old style
-	serif.opentype_features = {"lnum": 1}
+	var serif: FontVariation = _font("cinzel", 600)
+	_plain = _font("alegreya", 500)
+	_theme.default_font = _plain
+	ResourceSaver.save(_font("cinzel", 800), "res://ui/number_font.tres")
 	_theme.default_font_size = 24
 	_theme.set_color(&"font_color", &"Label", IVORY)
 	_label(&"TitleLabel", 60, IVORY, serif)
@@ -47,10 +48,17 @@ func _initialize() -> void:
 	quit()
 
 
-func _spaced(pixels: int) -> FontVariation:
+func _font(file: String, weight: int) -> FontVariation:
 	var font: FontVariation = FontVariation.new()
-	# Without a base, it uses the font of the engine.
-	font.variation_embolden = 0.5
+	font.base_font = load("res://assets/fonts/%s.ttf" % file)
+	font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	# straight figures: 1.272 and not old style
+	font.opentype_features = {"lnum": 1}
+	return font
+
+
+func _spaced(pixels: int) -> FontVariation:
+	var font: FontVariation = _plain.duplicate()
 	font.spacing_glyph = pixels
 	return font
 
