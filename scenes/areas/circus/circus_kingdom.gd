@@ -95,7 +95,7 @@ static func air() -> Environment:
 	air.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.ambient_light_color = Color(0.60, 0.68, 0.82)
-	air.ambient_light_energy = 0.27
+	air.ambient_light_energy = 0.33
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	air.adjustment_saturation = 0.92
 	air.tonemap_exposure = 0.92
@@ -113,7 +113,7 @@ static func air() -> Environment:
 static func light(key: DirectionalLight3D, rim: DirectionalLight3D) -> void:
 	key.basis = Basis.looking_at(-Vector3(-0.95, 0.62, 0.42).normalized())
 	key.light_color = Color(0.80, 0.86, 1.0)
-	key.light_energy = 0.55
+	key.light_energy = 0.72
 	key.light_specular = 0.0
 	key.directional_shadow_max_distance = 90.0
 	rim.basis = Basis.looking_at(-Vector3(0.12, 0.28, -1.0).normalized())

@@ -13,7 +13,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"tent": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(14.0, 0.05, -92.0)],
 	"arrive": [Vector3(0.0, 2.6, 36.0), Vector3(0.0, 6.0, 0.0), 75.0, Vector3(-0.6, 0.05, 27.0)],
 	"out": [Vector3(3.0, 2.2, -4.0), Vector3(0.0, 4.0, 30.0), 62.0, Vector3(0.5, 0.05, 6.0)],
-	"faces": [Vector3(-1.2, 1.5, -30.5), Vector3(-4.5, 1.1, -36.0), 50.0, Vector3(4.0, 0.05, -20.0)],
+	"faces": [Vector3(-3.4, 1.35, -30.8), Vector3(-3.6, 1.15, -36.0), 48.0, Vector3(-2.6, 0.05, -27.0)],
 	"mid": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(4.0, 0.05, -68.0)],
 	"above": [Vector3(60.0, 90.0, 60.0), Vector3(2.0, 0.0, -80.0), 62.0, Vector3(-0.6, 0.05, 15.0)],
 }
@@ -50,6 +50,11 @@ func _ready() -> void:
 			eye.fov = lens
 			eye.look_at_from_position(from, VIEWS[view][1])
 			eye.make_current()
+		lab.land.hero = lab.player if lens == 0.0 else null
+		if view == "faces":
+			lab.land.hero = lab.player
+			for doll: Node3D in lab.land._dolls:
+				lab.land._face_hero(doll)
 			lab.land.hero = null
 		for i: int in 70:
 			await get_tree().process_frame
