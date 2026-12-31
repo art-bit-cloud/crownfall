@@ -353,7 +353,8 @@ func _shine(here: Vector3) -> void:
 		aim = _king.position + Vector3.UP * 1.4
 	# in the fight his mask has to be read
 	_spot.light_energy = 0.0 if not on else FIGHT_LIGHT if has_fight() else 13.0
-	_spot.look_at(global_position + aim)
+	# straight below it, the usual up would have no side
+	_spot.look_at(global_position + aim, Vector3.RIGHT)
 
 
 # --- the fight ----------------------------------------------------------------

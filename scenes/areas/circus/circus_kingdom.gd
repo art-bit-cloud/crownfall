@@ -50,7 +50,19 @@ const HUSH: float = 1.1
 const BLACKOUT: float = 3.6
 const BLACKOUT_REACH: float = 13.0
 
+## Guests that sit by the way and are not only guests: metres from its middle, and z.
+const SLEEPERS: Array[Vector2] = [
+	Vector2(-3.6, -21.0), Vector2(3.6, -30.0), Vector2(3.7, -63.0), Vector2(-3.6, -67.0), Vector2(-3.7, -80.0), Vector2(3.6, -86.0),
+	Vector2(3.7, -99.0), Vector2(-3.6, -103.0), Vector2(-4.6, -105.5), Vector2(3.7, -117.0), Vector2(-3.7, -120.0),
+]
+## Who gets up among the ones that surround the hero in the dark.
+const AMBUSH: Array[int] = [1, 3, 5]
+## Where the hero stands up again after the blackout.
+const HALF_WAY: float = -38.0
+
 var suns: Array[DirectionalLight3D] = []
+## Makes a doll that fights, at a place of the world and with a turn: raise.call(where, turn). Without it nobody ever gets up.
+var raise: Callable
 
 var _dolls: Array[Node3D] = []
 var _hung: Array[Node3D] = []
@@ -146,6 +158,7 @@ func _lay_ground() -> void:
 		&"mud_a": load("res://assets/textures/map/mud_forest_a.png"), &"mud_b": load("res://assets/textures/map/mud_forest_b.png"),
 		&"dirt_a": load("res://assets/textures/map/brown_mud_02_a.png"), &"dirt_b": load("res://assets/textures/map/brown_mud_02_b.png"),
 		&"leaf_a": load("res://assets/textures/map/forest_leaves_03_a.png"), &"leaf_b": load("res://assets/textures/map/forest_leaves_03_b.png"),
+		&"origin": global_position,
 	})
 	floor_mesh.position = Vector3(0.0, 0.0, -80.0)
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -396,7 +409,7 @@ func _haunt(delta: float, eye: Camera3D) -> void:
 	if _king_rest > 0.0 or _king_spot + 1 >= KING_SPOTS.size():
 		return
 	var next: Vector3 = Vector3(KING_SPOTS[_king_spot + 1].x, 0.0, KING_SPOTS[_king_spot + 1].y)
-	if hero.global_position.distance_to(next) > 30.0 or is_unseen(eye, next):
+	if _here().distance_to(next) > 30.0 or is_unseen(eye, to_global(next)):
 		_go_to_spot(_king_spot + 1)
 
 
@@ -404,7 +417,7 @@ func _haunt(delta: float, eye: Camera3D) -> void:
 func _kill_lamps() -> void:
 	for lamp: Dictionary in _way_lamps:
 		var light: OmniLight3D = lamp.light
-		if lamp.burns and hero.global_position.z < light.position.z - 9.0:
+		if lamp.burns and _here().z < light.position.z - 9.0:
 			lamp.burns = false
 			light.set_meta(&"dead", true)
 			for piece: Node3D in lamp.pieces:
@@ -461,9 +474,40 @@ func _surround() -> void:
 		var turn: float = TAU * (i + 0.5) / _circle.size()
 		var guest: Node3D = _circle[i]
 		guest.global_position = hero.global_position + Vector3(sin(turn), 0.0, cos(turn)) * (3.6 + 0.5 * (i % 2))
-		guest.global_position.y = 0.0
+		guest.position.y = 0.0
 		_give_seat(guest)
 		_face_hero(guest)
+		if raise.is_valid() and i in AMBUSH:
+			_change_for_fighter(guest)
+
+
+## The guest leaves, and one that can get up is in its place. Only the box is the same.
+func _change_for_fighter(guest: Node3D) -> void:
+	_dolls.erase(guest)
+	(guest.get_meta(&"head") as Node3D).hide()
+	raise.call(guest.global_position, guest.global_rotation.y)
+
+
+## They sit down by the way. The hero has to be in his place already.
+func seat_sleepers() -> void:
+	for spot: Vector2 in SLEEPERS:
+		var where: Vector3 = Vector3(lane_x(spot.y) + spot.x, 0.0, spot.y)
+		var turn: float = -signf(spot.x) * 0.85
+		var holder: Node3D = Node3D.new()
+		holder.position = where
+		holder.rotation.y = turn
+		add_child(holder)
+		_give_seat(holder)
+		raise.call(to_global(where), global_rotation.y + turn)
+
+
+## After the blackout nobody has to come all the way again.
+func rise_at() -> Vector3:
+	return to_global(Vector3(lane_x(HALF_WAY), 0.05, HALF_WAY) if _is_red else START)
+
+
+func _here() -> Vector3:
+	return to_local(hero.global_position)
 
 
 func _process(delta: float) -> void:
@@ -484,9 +528,9 @@ func _process(delta: float) -> void:
 		return
 	for pupil: Node3D in _pupils:
 		var home: float = pupil.get_meta(&"home")
-		pupil.position.x = lerpf(pupil.position.x, home + clampf((hero.global_position.x - home) * 0.16, -1.0, 1.0), 1.0 - exp(-2.0 * delta))
+		pupil.position.x = lerpf(pupil.position.x, home + clampf((_here().x - home) * 0.16, -1.0, 1.0), 1.0 - exp(-2.0 * delta))
 	# it turns by itself and stops when somebody comes to look
-	var near: bool = hero.global_position.distance_to(CAROUSEL) < 12.0 or (_dark_time >= 0.0 and _dark_time < BLACKOUT + 2.0)
+	var near: bool = _here().distance_to(CAROUSEL) < 12.0 or (_dark_time >= 0.0 and _dark_time < BLACKOUT + 2.0)
 	_wheel_speed = move_toward(_wheel_speed, 0.0 if near else 0.22, delta * (0.9 if _dark_time >= 0.0 and _dark_time < HUSH else 0.16))
 	_wheel.rotate_object_local(Vector3.UP, _wheel_speed * delta)
 	_music.pitch_scale = (0.45 if _is_red else 0.62) + 0.38 * _wheel_speed / 0.22
@@ -497,20 +541,20 @@ func _process(delta: float) -> void:
 	_follow(eye)
 	_kill_lamps()
 	_haunt(delta, eye)
-	if _dark_time < 0.0 and hero.global_position.distance_to(CAROUSEL) < BLACKOUT_REACH:
+	if _dark_time < 0.0 and _here().distance_to(CAROUSEL) < BLACKOUT_REACH:
 		_dark_time = 0.0
-		_cry(&"hush", CAROUSEL + Vector3.UP * 2.0, 2.0)
+		_cry(&"hush", to_global(CAROUSEL + Vector3.UP * 2.0), 2.0)
 
 
 ## One of them sits down behind the hero again, whenever he goes on, and each time nearer.
 func _follow(eye: Camera3D) -> void:
-	var here: Vector3 = hero.global_position
-	if here.z > -30.0 or here.distance_to(_follower.global_position) < 19.0 or not is_unseen(eye, _follower.global_position):
+	var here: Vector3 = _here()
+	if here.z > -30.0 or here.distance_to(_follower.position) < 19.0 or not is_unseen(eye, _follower.global_position):
 		return
 	var back: float = maxf(12.0 - 2.2 * _visits, 5.5)
 	var place: Vector3 = Vector3(lane_x(here.z + back) - 1.6, 0.0, here.z + back)
-	if is_unseen(eye, place):
-		_follower.global_position = place
+	if is_unseen(eye, to_global(place)):
+		_follower.position = place
 		_face_hero(_follower)
 		_visits += 1
 

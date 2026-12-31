@@ -9,6 +9,10 @@ const KINGS: int = 7
 const FIRST_KING: StringName = &"king_1"
 ## The Bispo de Cera.
 const BISHOP: StringName = &"king_2"
+## The king of the circus, and what the hero takes from him (Session.gifts).
+const JESTER: StringName = &"king_3"
+const MASK: StringName = &"jester_mask"
+const DAGGERS: StringName = &"jester_daggers"
 
 var chapter: StringName = &"road"
 ## Who fell, and whose part of the crown is lit. The king falls at his throne; the part is lit when the hero comes to the crown.
@@ -38,6 +42,11 @@ static func from_before() -> Campaign:
 
 func has_fallen(king: StringName) -> bool:
 	return king in fallen
+
+
+## The gate of the circus is on the portal after the Bispo de Cera, until its king falls.
+func hears_circus() -> bool:
+	return has_fallen(BISHOP) and not has_fallen(JESTER)
 
 
 ## True when it is the first time.

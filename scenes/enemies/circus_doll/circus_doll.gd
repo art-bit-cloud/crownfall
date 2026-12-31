@@ -15,7 +15,7 @@ const CREEP: float = 5.0
 const LURCH: float = 2.7
 const WALK_CLIP: float = 1.2
 ## Seconds that it stays still while it is looked at from near, and how long it goes on after that or after a blow.
-const PATIENCE: float = 2.6
+const PATIENCE: float = 2.0
 const NEAR: float = 9.0
 const LOOSE: float = 5.0
 ## The head bends to one side before it stops pretending.

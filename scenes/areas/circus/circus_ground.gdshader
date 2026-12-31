@@ -12,6 +12,9 @@ uniform sampler2D leaf_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 middle = vec2(4.0, -95.0);
 uniform vec3 plaza = vec3(-3.0, -50.0, 11.0);
 
+// Where the land stands in the world.
+uniform vec3 origin = vec3(0.0);
+
 varying vec3 place;
 
 // The same as CircusKingdom.lane_x.
@@ -21,7 +24,7 @@ float lane_x(float z) {
 }
 
 void vertex() {
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origin;
 	float far = length(place.xz - middle);
 	float hill = night_noise(place.xz * 0.012) * 0.65 + night_noise(place.xz * 0.034) * 0.35;
 	VERTEX.y += smoothstep(150.0, 340.0, far) * (8.0 + 46.0 * hill);
