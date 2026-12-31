@@ -64,3 +64,23 @@ O dono quer o tipo do Shaco: ágil, traiçoeiro, duas adagas. Mantém da identid
 - Ainda: braços e pernas podiam ser mais compridos (dá para esticar no Blender, sem crédito); a coroa segue limpa (dá para gastar no material).
 - Pontas do chapéu e abas do casaco pedem movimento próprio.
 - Adagas de estaca de tenda e modelo 3D: só com novo ok do dono.
+
+## Modelo 3D parado (31/12/2026), à espera do dono
+
+- `art/meshy/circus_king_v1.glb`: 30 mil triângulos, imagens de 2048. Meshy 7.5 com textura Meshy 7, 30 créditos. Tarefa `01a2ccf8-3ebe-7606-83ed-cbe36101f413`. Fotos: `docs/estudos/esbocos/rei_do_circo_3d.png`.
+- Total gasto no Rei: 50 créditos. Saldo: 726.
+- Ainda não está no jogo. Falta, com ok: adagas (24), esqueleto (6), movimentos (3 cada).
+- `art/turnaround.py`: passe o caminho completo da foto; com caminho relativo ela foi parar em `C:\docs`.
+
+## Mapa do circo (proposta de 31/12/2026, sem ok ainda)
+
+Pedido do dono, com peças do Meshy. Fim de tarde virando noite, névoa baixa, lâmpadas quentes. As cores do Rei: vinho, creme e preto-azulado, com ouro só no que é dele. Sem pilares nem colunas.
+
+1. **A Boca:** a entrada é a boca costurada, enorme, na lona. Atravessar é entrar no reino.
+2. **Rua das Barracas:** caminho torto entre barracas e carroças. Primeira luta. As caixas-surpresa podem abrir quando o herói passa.
+3. **Carrossel Quebrado:** praça redonda com o carrossel tombado. Segunda luta.
+4. **Grande Lona:** picadeiro redondo e livre no meio, bonecos na plateia, o trono no alto. Luta com o Rei.
+
+**No Meshy, 8 peças:** portal-boca, barraca, carroça-jaula, cavalo de carrossel, caixa-surpresa, canhão, trono, boneco da plateia. Cada uma: imagem (4) + modelo de poucos triângulos (10) + textura (10) = 24. Total 192, mais 4 da arte do lugar = **196**. Sobrariam 530.
+
+**Sem crédito, no Blender e no Godot:** chão, lona grande, cercas, cordas, bandeirinhas, lâmpadas, arquibancada, luz e névoa.
