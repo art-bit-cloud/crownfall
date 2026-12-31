@@ -4,6 +4,7 @@ extends Node
 ## Usage: tools/world_baseline.sh <tag> <mode> [level=2] [view=wood ...]
 ##   photos   one picture of each place, in clear weather
 ##   foes     the bands of enemies among the plants, from where the hero would meet them
+##   pieces   the trunk, the stump, the broken trunk and the boulder of art/meshy/world, from near, two of each
 ##   weather  the four weathers in three places: picture and cost
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
@@ -92,6 +93,8 @@ func _ready() -> void:
 				for k: int in 70:
 					await get_tree().process_frame
 				await _shoot("foes%d" % i)
+		"pieces":
+			await _pieces()
 		"weather":
 			await _weathers()
 		"cost":
@@ -388,3 +391,31 @@ func _walk() -> void:
 	print("ANDAR %d quadros: meio %.2f ms, 95%% ate %.2f, 99%% ate %.2f, pior %.2f; placa meio %.2f, 95%% ate %.2f" % [times.size(), times[times.size() / 2], times[int(times.size() * 0.95)], times[int(times.size() * 0.99)], times[-1], card[card.size() / 2], card[int(card.size() * 0.95)]])
 	for line: String in slow:
 		print("LENTO ", line)
+
+
+func _pieces() -> void:
+	for kind: Array in [["log", 5.5, 0.4], ["stump", 3.6, 0.5], ["snag", 9.0, 3.0], ["rock", 7.0, 1.0]]:
+		_world.prepare(Vector2(0, 720))
+		var found: Array[Vector3] = []
+		for node: Node in _world.find_children("*", "GeometryInstance3D", true, false):
+			var single: MeshInstance3D = node as MeshInstance3D
+			var many: MultiMeshInstance3D = node as MultiMeshInstance3D
+			if single and single.mesh and single.mesh.resource_path.ends_with("prop_%s.res" % kind[0]) and single.scale.x > 1.0:
+				found.append(_world.to_local(single.global_position))
+			elif many and many.multimesh.mesh.resource_path.ends_with("prop_%s.res" % kind[0]):
+				for i: int in many.multimesh.instance_count:
+					found.append(_world.to_local(many.global_transform * many.multimesh.get_instance_transform(i).origin))
+		found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(Vector3(0, 0, 700)) < b.distance_to(Vector3(0, 0, 700)))
+		for k: int in mini(2, found.size()):
+			var to: Vector3 = found[(k * 2 + (7 if kind[0] == "rock" else 0)) % found.size()]
+			# from the side of the road, where a hero would come from
+			var way: Vector2 = (Vector2(0, 700) - Vector2(to.x, to.z)).normalized()
+			var at: Vector2 = Vector2(to.x, to.z) + way * float(kind[1])
+			_free.far = Main.FIELD_SIGHT
+			_main._put_hero(_world.ground_point(at.x + way.y * 1.4, at.y - way.x * 1.4) + Vector3.UP * 0.05, Vector3(-way.x, 0.0, -way.y), false)
+			_free.look_at_from_position(_world.ground_point(at.x, at.y) + Vector3.UP * 1.8, _world.to_global(to) + Vector3.UP * float(kind[2]))
+			_free.make_current()
+			_world._deep = -1.0
+			for i: int in 70:
+				await get_tree().process_frame
+			await _shoot("%s%d" % [kind[0], k])

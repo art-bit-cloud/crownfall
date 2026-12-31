@@ -664,7 +664,7 @@ func _boulder(kind: String, p: Vector2, size: float) -> void:
 	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
 	node.transform = Transform3D(turn.scaled_local(Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)), at)
 	if not is_mossy:
-		node.set_surface_override_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres"))
+		node.set_surface_override_material(0, _grey_stone())
 	node.visibility_range_end = 60.0 + size * 32.0
 	if size > 1.1:
 		var points: PackedVector3Array = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
@@ -803,6 +803,20 @@ func _stone(kind: String, p: Vector2, size: float, turn: Basis, sink: float, tal
 	_solid.append(Vector3(p.x, p.y, size * 0.42))
 
 
+## The stones of the kingdom in the grey of the cliffs. The first field keeps its own.
+func _grey_stone() -> Material:
+	if not _materials.has("grey_stone"):
+		var stone: ShaderMaterial = (load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres") as ShaderMaterial).duplicate()
+		var was: Variant = stone.get_shader_parameter(&"tint")
+		stone.set_shader_parameter(&"tint", (was if was is Vector3 else Vector3.ONE) * Vector3(0.70, 0.76, 0.80))
+		stone.set_shader_parameter(&"saturation", 0.35)
+		stone.set_shader_parameter(&"moss", 0.45)
+		ResourceSaver.save(stone, PLACE + "grey_stone.tres")
+		stone.take_over_path(PLACE + "grey_stone.tres")
+		_materials["grey_stone"] = stone
+	return _materials["grey_stone"]
+
+
 ## A piece that came from Meshy, made ready by tools/world_props.gd.
 func _prop(kind: String) -> Mesh:
 	if _materials.has("prop_" + kind):
@@ -823,7 +837,7 @@ func _light_stone(kind: String) -> Mesh:
 	work.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(0))
 	work.generate_lods(60.0, 25.0, [])
 	var mesh: ArrayMesh = work.get_mesh()
-	mesh.surface_set_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres") if kind.begins_with("rock_moss_set_01") else _by_day(from.surface_get_material(0), {"tint": Vector3(1.0, 1.0, 1.0), "saturation": 0.35, "moss": 0.25}))
+	mesh.surface_set_material(0, _grey_stone() if kind.begins_with("rock_moss_set_01") else _by_day(from.surface_get_material(0), {"tint": Vector3(1.0, 1.0, 1.0), "saturation": 0.35, "moss": 0.25}))
 	print("WORLD_STONE ", kind, ", ", work.get_surface_lod_count(0), " simpler shapes")
 	_materials["stone_" + kind] = _saved(mesh, "stone_" + kind)
 	return mesh
@@ -975,7 +989,7 @@ func _fallen(trees: Array[Array]) -> void:
 			stand[cell] = PackedVector2Array()
 		stand[cell].append(tree[0])
 	# the mesh, its size, how much of it is under the ground, and the middle and the thickness of its body
-	var kinds: Array[Array] = [[_low_mesh("flora_log_mesh"), 1.25, -0.04, 0.30, 0.32], [_low_mesh("dead_tree_trunk_02"), 1.35, 0.02, 0.30, 0.0], [_low_mesh("dead_tree_trunk"), 2.3, 0.0, 0.30, 0.0], [_prop("log"), 1.1, 0.36, 0.72, 0.38]]
+	var kinds: Array[Array] = [[_low_mesh("flora_log_mesh"), 1.25, -0.04, 0.30, 0.32], [_low_mesh("dead_tree_trunk_02"), 1.35, 0.02, 0.30, 0.0], [_low_mesh("dead_tree_trunk"), 2.3, 0.0, 0.30, 0.0], [_prop("log"), 1.3, 0.27, 0.72, 0.38]]
 	var put: PackedVector2Array = []
 	for i: int in 9000:
 		var p: Vector2 = Vector2(_chance.randf_range(-215, 215), _chance.randf_range(545, 995))
