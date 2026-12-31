@@ -7,6 +7,8 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, 
 uniform float cover = 0.0;
 uniform float mist = 0.0;
 uniform float power = 1.0;
+// The air low in the sky, the same that hides the mountains: in bad weather their tops go into it.
+uniform vec3 haze = vec3(0.3);
 uniform vec3 to_sun = vec3(0.0, 1.0, 0.0);
 uniform vec3 sun_light = vec3(1.0);
 // 0: only the large shapes, for weaker cards. 2: all of them.
@@ -31,7 +33,9 @@ float heap(vec2 p) {
 	float sum = field_cloud(p);
 	if (detail > 0) {
 		vec2 at = p * 0.031 + field_sail * 0.031 + TIME * vec2(0.020, 0.012);
-		sum = sum * 0.80 + field_noise(at) * 0.13 + (detail > 1 ? field_noise(at * 2.7 + 4.0) : 0.5) * 0.07;
+		float small = field_noise(at) * 0.55 + (detail > 1 ? field_noise(at * 2.6 + 4.0) * 0.29 + field_noise(at * 6.3 - 8.0) * 0.16 : 0.22);
+		// round heads above, torn below
+		sum = sum * 0.74 + (1.0 - abs(small * 2.0 - 1.0)) * 0.10 + small * 0.16;
 	}
 	return sum;
 }
@@ -61,14 +65,17 @@ void fragment() {
 		float side = dot(dir, vec3(far_at.z, 0.0, -far_at.x));
 		float ahead = step(0.0, dot(dir.xz, far_at.xz));
 		float up = dir.y;
-		float glow = exp(-(side * side * 16.0 + up * up * 26.0)) * ahead * (0.35 + 1.1 * smoothstep(0.30, 0.65, here));
+		float glow = exp(-(side * side * 16.0 + up * up * 7.0)) * ahead * (0.35 + 1.1 * smoothstep(0.30, 0.65, here));
 		float bend = (field_noise(vec2(up * 42.0, far_seed)) - 0.5) * 0.05 + (field_noise(vec2(up * 170.0, far_seed + 9.0)) - 0.5) * 0.014;
-		float line = smoothstep(0.0032, 0.0008, abs(side - bend)) * ahead * smoothstep(0.20, 0.13, up);
-		color = mix(color, vec3(0.80, 0.87, 1.0) * 1.6, line * 0.85) + vec3(0.42, 0.50, 0.68) * glow * far_flash;
+		float line = smoothstep(0.0036, 0.0008, abs(side - bend)) * ahead * smoothstep(0.42, 0.30, up);
+		color = mix(color, vec3(0.80, 0.87, 1.0) * 1.6, line * 0.85) + vec3(0.95, 1.08, 1.36) * glow * far_flash;
 		alpha = max(alpha, clamp(glow * 0.7 + line, 0.0, 1.0) * far_flash);
 	}
 	// the air hides what is low in the sky
 	float air = smoothstep(0.015, mix(0.13, 0.42, mist), dir.y);
-	ALBEDO = color;
-	ALPHA = clamp(alpha * mix(air, 1.0, clamp(far_flash * 0.6, 0.0, 1.0)), 0.0, 1.0);
+	alpha = clamp(alpha * mix(air, 1.0, clamp(far_flash * 0.6, 0.0, 1.0)), 0.0, 1.0);
+	float veil = max(cover * 0.75, mist) * smoothstep(0.16 + 0.34 * mist + (here - 0.5) * 0.35, 0.03, dir.y) * (1.0 - clamp(far_flash * 0.5, 0.0, 0.5));
+	float whole = veil + alpha * (1.0 - veil);
+	ALBEDO = mix(color * alpha * (1.0 - veil), haze * veil, 0.5) * 2.0 / max(whole, 0.001);
+	ALPHA = whole;
 }

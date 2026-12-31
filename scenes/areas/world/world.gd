@@ -340,6 +340,7 @@ func _haze() -> void:
 	var fog: Color = (_air.fog_light_color.srgb_to_linear() * _air.fog_light_energy).lerp(Color(0.27, 0.34, 0.43) * _air.background_energy_multiplier, 0.55 * (1.0 - weather.now.x))
 	var closed: float = maxf(_air.fog_density - 0.0052, 0.0)
 	_ranges.set_shader_parameter(&"haze", Vector3(fog.r, fog.g, fog.b))
+	weather.veil(Vector3(fog.r, fog.g, fog.b))
 	var sun: DirectionalLight3D = $Sun
 	var warm: Color = sun.light_color.srgb_to_linear() * sun.light_energy * 0.27
 	_ranges.set_shader_parameter(&"to_sun", sun.global_basis.z)
@@ -353,7 +354,7 @@ func _haze() -> void:
 		sky.set_shader_parameter(&"glow", halo)
 	_ranges.set_shader_parameter(&"bank", weather.bank * Settings.mist)
 	_ranges.set_shader_parameter(&"thick", 0.00033 + closed * 0.35)
-	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.9))
+	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.80))
 
 
 ## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.

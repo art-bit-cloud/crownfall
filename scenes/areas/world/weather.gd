@@ -227,15 +227,21 @@ func tint(air: Environment, sun: DirectionalLight3D) -> void:
 	var mist: float = now.y
 	air.fog_density += mist * 0.0115
 	air.fog_light_color = air.fog_light_color.lerp(Color(0.40, 0.44, 0.47), cover * 0.92)
-	air.fog_light_energy = lerpf(0.98, 0.66, cover * cover)
+	air.fog_light_energy = lerpf(0.98, 0.66, cover * cover) + mist * (1.0 - now.z) * 0.22
+	air.volumetric_fog_albedo = Color(1.0, 0.95, 0.86).lerp(Color(0.86, 0.90, 0.92), cover)
 	air.fog_sun_scatter *= 1.0 - cover
 	air.fog_sky_affect = lerpf(air.fog_sky_affect, 0.92, mist * 0.75)
-	air.volumetric_fog_density += mist * 0.010
+	air.volumetric_fog_density += mist * 0.0085
+	# with no sun to light it, the mist shines with the light of the whole sky
+	air.volumetric_fog_ambient_inject = cover * 0.28 + mist * 0.18
 	air.background_energy_multiplier = lerpf(air.background_energy_multiplier, 0.92, cover) + flash * 0.9
 	air.ambient_light_energy = lerpf(air.ambient_light_energy, 3.0, cover) + flash * 0.9
 	air.ambient_light_color = OpenWorld.SHADE.lerp(Color(0.44, 0.47, 0.49), cover)
 	air.adjustment_saturation = lerpf(air.adjustment_saturation, 0.80, cover)
 	sun.light_energy = sun.light_energy * lerpf(1.0, 0.20, cover) + flash * 1.3
+	# behind closed clouds the sun is no lamp in the mist, nor a white mark on the water
+	sun.light_volumetric_fog_energy = lerpf(1.0, 0.45, cover)
+	sun.light_specular = lerpf(1.0, 0.2, cover)
 	# with no sun in the sky there are no hard shadows
 	sun.shadow_opacity = clampf(1.0 - cover * 0.75 + flash * 0.5, 0.0, 1.0)
 	sun.light_color = sun.light_color.lerp(Color(0.74, 0.82, 0.92), cover)
@@ -254,7 +260,7 @@ func _paint_mist(air: Environment, sun: DirectionalLight3D) -> void:
 	_low.set_shader_parameter(&"to_sun", sun.global_basis.z)
 	var light: Color = air.ambient_light_color.srgb_to_linear() * air.ambient_light_energy * 0.30 + sun.light_color.srgb_to_linear() * sun.light_energy * 0.055
 	_sheet_paint.set_shader_parameter(&"color", Vector3(light.r, light.g, light.b))
-	_sheet_paint.set_shader_parameter(&"thick", clampf(bank * 0.62, 0.0, 0.5) * Settings.mist)
+	_sheet_paint.set_shader_parameter(&"thick", clampf(bank * 0.8, 0.0, 0.62) * Settings.mist)
 	_clouds.set_shader_parameter(&"cover", now.x)
 	_clouds.set_shader_parameter(&"mist", now.y)
 	_clouds.set_shader_parameter(&"power", air.background_energy_multiplier - flash * 0.9)
@@ -262,6 +268,10 @@ func _paint_mist(air: Environment, sun: DirectionalLight3D) -> void:
 	_clouds.set_shader_parameter(&"to_sun", sun.global_basis.z)
 	var warm: Color = sun.light_color.srgb_to_linear()
 	_clouds.set_shader_parameter(&"sun_light", Vector3(warm.r, warm.g, warm.b))
+
+
+func veil(haze: Vector3) -> void:
+	_clouds.set_shader_parameter(&"haze", haze)
 
 
 ## Light inside the clouds far away, behind the mountains, with a thin bolt and a low thunder that comes late. The valley stays as it is.

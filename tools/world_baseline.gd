@@ -8,6 +8,7 @@ extends Node
 ##   wet      the same pictures after a long rain (view=...)
 ##   light    the same places with each way of lighting that this renderer has: picture and cost (view=...)
 ##   weather  the four weathers in three places: picture and cost
+##   air      the sky and the mist of each moment of the weather: clear, mist, before the rain, rain and storm with a far bolt, after the rain (view=... now=...)
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
 ##   parts    what each thing costs: the same picture with one of them turned off at a time
@@ -49,6 +50,7 @@ const FREE: Dictionary[String, Array] = {
 	"bank": [Vector3(20, 1.7, 706), Vector3(28, 0.0, 716)],
 	"roots": [Vector3(-97, 1.6, 779), Vector3(-106, 0.4, 771)],
 }
+const MOMENTS: Array[String] = ["limpo", "nevoa", "antes", "chuva", "tempestade", "depois"]
 const ROAD: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834)]
 const SIZE: Vector2i = Vector2i(1920, 1080)
 const SPEED: float = 7.5
@@ -93,6 +95,10 @@ func _ready() -> void:
 			_world.weather._next_bolt = 1000.0
 			await _photos(words)
 		"foes":
+			for kind: int in Weather.NAMES.size():
+				if words.has("now=" + Weather.NAMES[kind]):
+					_world.weather.be(kind as Weather.Kind)
+					_world.weather._next_bolt = 1000.0
 			for i: int in 5:
 				var at: Vector2 = Expedition.PACKS[i * 2][0]
 				var from: Vector2 = at + (ROAD[4] - at).normalized() * 11.0
@@ -110,6 +116,8 @@ func _ready() -> void:
 			await _lights(words)
 		"weather":
 			await _weathers()
+		"air":
+			await _airs(words)
 		"cost":
 			for view: String in _views(words):
 				await _stand(view)
@@ -269,6 +277,33 @@ func _weathers() -> void:
 			await _stand(view)
 			await _weigh(view, Weather.NAMES[kind], 50)
 			await _shoot("%s_%s" % [view, Weather.NAMES[kind]])
+
+
+func _airs(words: PackedStringArray) -> void:
+	var asked: Array = Array(words).filter(func(word: String) -> bool: return word.begins_with("now=")).map(func(word: String) -> String: return word.trim_prefix("now="))
+	var weather: Weather = _world.weather
+	for view: String in _views(words):
+		await _stand(view)
+		for moment: String in (asked if not asked.is_empty() else MOMENTS):
+			weather.be({"nevoa": Weather.Kind.MIST, "chuva": Weather.Kind.RAIN, "tempestade": Weather.Kind.STORM}.get(moment, Weather.Kind.CLEAR))
+			weather._next_bolt = 1000.0
+			weather._next_glimmer = 1000.0
+			if moment == "antes":
+				weather.now = Weather._between(Weather.LOOKS[Weather.Kind.CLEAR], Weather.LOOKS[Weather.Kind.RAIN], 0.42)
+			elif moment == "depois":
+				weather.wet = 0.6
+				weather.pool = 0.9
+			weather._told.x = -1.0
+			for i: int in 40:
+				await get_tree().process_frame
+			if moment == "chuva" or moment == "tempestade":
+				var ahead: Vector3 = -_lens.global_basis.z
+				weather._clouds.set_shader_parameter(&"far_at", Vector3(ahead.x, 0.0, ahead.z).normalized().rotated(Vector3.UP, 0.25))
+				weather._glow(0.9)
+				await get_tree().process_frame
+				await get_tree().process_frame
+			await _shoot("%s_%s" % [view, moment])
+			weather._glow(0.0)
 
 
 ## The middle of the times of the card, of the processor that draws, and of the whole picture.

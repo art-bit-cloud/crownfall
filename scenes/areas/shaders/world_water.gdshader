@@ -37,7 +37,7 @@ void fragment() {
 	float thick = max(VERTEX.z - behind.z / behind.w, 0.0);
 	float shore = smoothstep(0.0, 0.16, thick);
 	float foam = smoothstep(0.62, 0.80, here + (1.0 - smoothstep(0.02, 0.30, thick)) * 0.24) * shore;
-	ALBEDO = mix(deep_color, vec3(0.50, 0.54, 0.52), foam * 0.65) * field_clouds(place.xz);
+	ALBEDO = mix(deep_color, vec3(0.40, 0.43, 0.42) * mix(1.0, 0.6, field_cover), foam * 0.5) * field_clouds(place.xz);
 	ALPHA = clamp(mix(0.30, 0.90, smoothstep(0.05, 1.5, thick)) * shore + foam * 0.3, 0.0, 1.0);
 	ROUGHNESS = mix(0.07, 0.7, foam);
 	SPECULAR = 0.6;
