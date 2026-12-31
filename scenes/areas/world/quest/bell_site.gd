@@ -1,4 +1,4 @@
-class_name BellSite
+class_name QuestBellSite
 extends QuestSite
 ## "Sinos na mata": the wood is quiet until the bell rings; then the pack rises. While they fight it goes on ringing, and each time a hand
 ## of wax comes after it. The bell before the blow is how the bishop fights.

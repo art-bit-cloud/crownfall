@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Temper" format=3]
+
+[ext_resource type="Script" path="res://scripts/temper.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reaction_ticks = 9
+hurry = 1.25
+parry_after = 3
+parry_chance = 0.5
+parry_ready_chance = 0.12
+guard_ticks = 46
+parry_cooldown = 300
+roll_chance = 0.6
+roll_safe_ticks = 16
+roll_cooldown = 240
+punish_chance = 0.8
+retreat_ticks = 34
+prowl = 0.6

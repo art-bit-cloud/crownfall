@@ -71,6 +71,7 @@ var packs: Array[Array] = []
 var herds: Herds = Herds.new()
 var battles: Battles = Battles.new()
 var errands: MageErrands = MageErrands.new()
+var secrets: Secrets = Secrets.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -140,6 +141,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	add_child(errands)
 	errands.changed.connect(_tell_missions)
 	errands.begin(world, player, arena, hud, battles)
+	add_child(secrets)
+	secrets.begin(world, player, arena, hud, battles)
 
 
 func _exit_tree() -> void:
@@ -295,8 +298,8 @@ func _place_quest() -> void:
 		var site: QuestSite
 		match id:
 			&"bells":
-				site = BellSite.new()
-				(site as BellSite).pack = PACKS[index][2]
+				site = QuestBellSite.new()
+				(site as QuestBellSite).pack = PACKS[index][2]
 			&"candles":
 				site = CandleSite.new()
 			&"wax":
@@ -357,6 +360,7 @@ func _watch_packs(at: Vector2, delta: float) -> void:
 				_raise(i)
 		elif not _arena.is_rising(packs[i]) and packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			_beat(i)
+			secrets.smell(world.ground_point(home.x, home.y))
 		elif at.distance_to(home) > PACK_LEAVES:
 			_send_away(i)
 
@@ -403,6 +407,7 @@ func _send_away(index: int) -> void:
 func _stand_up() -> void:
 	herds.gather()
 	errands.gather()
+	secrets.gather()
 	battles.gather()
 	_arena.clear_enemies()
 	for index: int in sites:

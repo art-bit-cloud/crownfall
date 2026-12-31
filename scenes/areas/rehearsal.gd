@@ -103,6 +103,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_fire(where, props)
 	if place == &"bishop" or place == &"world" and not Session.quest.is_over():
 		_show_wax(arena, props)
+	if Arena.FALLEN in troop:
+		_show_secrets(arena, where, props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	arena.player.visual.flash(Color.WHITE)
@@ -161,6 +163,24 @@ static func _show_wax(arena: Arena, props: Node3D) -> void:
 	props.add_child(pool)
 	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
 		props.add_child(scene.instantiate())
+
+
+## What shows the hidden places from far, and what is in them.
+static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
+	var crows: CrowRing = CrowRing.new()
+	crows.player = arena.player
+	props.add_child(crows)
+	crows.position = Vector3(0.0, -CrowRing.HEIGHT.x + 1.0, 0.0)
+	var smoke: MeshInstance3D = Secrets.smoke_column()
+	props.add_child(smoke)
+	props.add_child(FallenHero.planted_weapon(FallenHero.next))
+	var bell: Node3D = BellSite.BELL.instantiate()
+	props.add_child(bell)
+	bell.position.y = 0.8
+	var spot: Decal = Decal.new()
+	spot.texture_albedo = BloodTrail.picture(0)
+	props.add_child(spot)
+	arena.effects.quake(where, 2.0, &"", FallenHero.LIGHT)
 
 
 static func unveil(land: Node3D, tree: SceneTree) -> void:

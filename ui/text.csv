@@ -475,6 +475,18 @@ SKIN_BELLRINGER_VIGIL,Vigília
 SKIN_BELLRINGER_VIGIL_ABOUT,Azul das horas sem sono.
 SKIN_BELLRINGER_DAWN,Alvorada
 SKIN_BELLRINGER_DAWN_ABOUT,Vermelho e bronze do primeiro toque.
+SKIN_FIGHTER_BEAR,Urso de Ferro
+SKIN_FIGHTER_BEAR_ABOUT,"Elmo de urso, aço negro e a pele de quem o usou antes."
+SKIN_NINJA_NAMELESS,Sombra sem Nome
+SKIN_NINJA_NAMELESS_ABOUT,"Cabelo branco, máscara e um cachecol vermelho que ninguém alcança."
+SKIN_REAPER_FACELESS,Rei sem Rosto
+SKIN_REAPER_FACELESS_ABOUT,"Uma coroa, uma capa rasgada e nada atrás da máscara."
+SKIN_NECROMANCER_BURIED,Rei Enterrado
+SKIN_NECROMANCER_BURIED_ABOUT,Os mortos lhe devolveram a coroa.
+SKIN_ALGOZ_JUDGE,Juiz Negro
+SKIN_ALGOZ_JUDGE_ABOUT,A balança no peito já escolheu um lado.
+SKIN_BELLRINGER_HALO,Auréola Quebrada
+SKIN_BELLRINGER_HALO_ABOUT,"A luz partiu, e ela continuou tocando."
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
@@ -789,3 +801,16 @@ SAY_MAGE_LOST,"Tossiram na roda. Volta depois que a gente recomeça."
 SAY_MAGE_DONE,"Ficou pronto. Olha o tamanho disso."
 SAY_MAGE_PRIZE,"O chapéu é seu, e esse aqui também. Veste no inventário. Agora você é da roda."
 PREPARING,Preparando o jogo... A primeira vez neste computador demora mais.
+TOMB_TOUCH,Tocar a arma do túmulo
+FALLEN_HERO,Herói Caído
+BELL_RING,Tocar o sino amaldiçoado
+BELL_AGAIN,Tocar de novo
+BELL_TAKE,Pegar o prêmio e parar
+BELL_WAVE,Badalada %d de %d
+BELL_PRIZE,O baú guarda %d de ouro
+BELL_LOST,O prêmio se perdeu
+CHEST_OPEN,Abrir o baú
+CHEST_TRAP,Emboscada!
+SECRET_FOUND,Segredo  %d de %d
+SCAVENGER_STOLE,Roubou %d de ouro!
+SCAVENGER_GONE,Fugiu com %d de ouro
