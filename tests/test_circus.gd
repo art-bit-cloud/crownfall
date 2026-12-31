@@ -1,0 +1,64 @@
+extends TestCase
+## The gate of the circus kingdom: the way in is open, the canvas and the edge of the land are not, and every piece has its material.
+
+var _lab: CircusLab
+
+
+func _open() -> void:
+	seed(7)
+	Session.reset()
+	_lab = (load("res://scenes/lab/circus_lab.tscn") as PackedScene).instantiate()
+	tree.root.add_child(_lab)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_lab.player.has_controls = false
+	await wait_ticks(4)
+
+
+func _close() -> void:
+	HitStop.clear()
+	Engine.time_scale = 1.0
+	_lab.free()
+	await tree.process_frame
+
+
+## What a body as wide as the hero touches on the way from a place to another.
+func _touched(from: Vector3, to: Vector3) -> bool:
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = 0.45
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	query.transform.origin = from + Vector3.UP
+	query.motion = to - from
+	return _lab.get_world_3d().direct_space_state.cast_motion(query)[0] < 1.0
+
+
+func test_the_way_is_open_and_the_canvas_is_not() -> void:
+	await _open()
+	var last: Vector3 = CircusKingdom.START
+	for gone: int in range(-12, 46, 2):
+		var here: Vector3 = Vector3(CircusKingdom.lane_x(-gone), 0.05, -gone)
+		check(not _touched(last, here), "the way is free up to z %d" % -gone)
+		last = here
+	for x: float in [-28.0, -15.0, -10.4, 10.4, 15.0, 28.0]:
+		check(_touched(Vector3(x, 0.05, 14.0), Vector3(x, 0.05, -14.0)), "the canvas stops the hero at x %d" % int(x))
+	check(_touched(Vector3(0.0, 0.05, 20.0), Vector3(0.0, 0.05, 60.0)), "nobody leaves by the back")
+	await _close()
+
+
+func test_no_piece_is_left_without_its_material() -> void:
+	await _open()
+	for node: Node in _lab.land.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		for i: int in part.mesh.get_surface_count():
+			var paint: Material = part.get_active_material(i)
+			var is_image: bool = paint is BaseMaterial3D and (paint as BaseMaterial3D).albedo_texture != null
+			check(paint != null and (is_image or part.material_override != null or part.get_surface_override_material(i) != null), "%s has its material" % part.name)
+	await _close()
+
+
+func test_the_hero_stands_on_the_ground() -> void:
+	await _open()
+	await wait_ticks(40)
+	check_near(_lab.player.global_position.y, 0.0, 0.1, "the hero stands on the ground")
+	await _close()
