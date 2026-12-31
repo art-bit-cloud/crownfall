@@ -25,7 +25,7 @@ func _air_of(world: OpenWorld) -> Array:
 	var air: Environment = world.air()
 	var sun: DirectionalLight3D = world.get_node(^"Sun")
 	return [air.fog_density, air.fog_light_color, air.fog_light_energy, air.fog_sun_scatter, air.fog_sky_affect, air.volumetric_fog_density,
-			air.background_energy_multiplier, air.ambient_light_energy, air.adjustment_saturation, sun.light_energy, sun.light_color]
+			air.background_energy_multiplier, air.ambient_light_energy, air.adjustment_saturation, sun.light_energy, sun.light_color, air.ambient_light_color]
 
 
 func test_clear_is_the_approved_air_and_comes_back() -> void:
@@ -35,7 +35,8 @@ func test_clear_is_the_approved_air_and_comes_back() -> void:
 	check(weather.kind == Weather.Kind.CLEAR and weather.now == Vector4.ZERO and weather.wet == 0.0, "the first way out is clear")
 	var before: Array = _air_of(world)
 	check(is_equal_approx(before[2], world._open_air.fog_light_energy) and is_equal_approx(before[0], world._open_air.fog_density), "with the air of before")
-	check(is_equal_approx(before[9], world._sun_power) and before[10] == world._sun_open, "and its sun")
+	check(is_equal_approx(before[9], OpenWorld.SUN_OPEN) and before[10] == world._sun_open, "and its sun")
+	check(world._air.tonemap_mode == Environment.TONE_MAPPER_AGX and world._open_air.tonemap_mode != Environment.TONE_MAPPER_AGX and world._open_air.adjustment_color_correction == null, "the look of the open world does not reach the title")
 	weather.be(Weather.Kind.STORM)
 	weather._told = Vector4(-1.0, 0.0, 0.0, 0.0)
 	await wait_ticks(3)

@@ -175,6 +175,32 @@ Para gerar de novo: `tools/build_world.gd` em janela, depois `tools/play.gd -- b
 ### Sol atrás da montanha
 Pedido do dono em 31/12. A névoa iluminada pelo sol cobria a montanha e não o céu, então o morro ficava mais claro que o fundo, com recorte duro. Agora há menos névoa dourada (`_breathe` em `world.gd`) e o céu ganhou um brilho baixo em volta do sol (`to_sun` e `glow` em `field_sky.gdshader`, zero fora do mundo aberto). Some com tempo fechado. Antes e depois: `docs/visual_mundo/sol/antes_depois.jpg`.
 
+### Chão e estradas
+Pedido do dono em 31/12. Fotos em `docs/visual_mundo/chao/`.
+- `world_ground.gdshader`: terra batida, lama, areia com pedrinhas, restos de calçamento com musgo nas juntas, folhas e capim se misturam pela altura de cada textura. Cada imagem é posta em trechos deslocados, e três tamanhos de variação por cima, para não se ver a repetição.
+- Estrada: borda comida pela grama, duas idades de trilha de roda, capim entre as trilhas, folhas onde há árvore. A margem do riacho, que parecia piso de pedra, virou areia e cascalho.
+- Texturas `mud` e `grit` desenhadas por `tools/make_ground_textures.js`; nada foi baixado.
+- `way.res` (de `build_world.gd`) guarda distância até o meio da estrada, onde a água para e onde é lama ou areia. As poças ficam nas depressões de verdade do relevo.
+- Chuva: `field_wet` escurece, amolece e enche as poças aos poucos; `field_rain` faz os anéis das gotas. Folhagem e pedra molhadas brilham menos que antes.
+- Pedrinhas, pedras, folhas e galhos: `tools/world_litter.gd`, sem colisão, 5.349 grupos.
+- O campo do tutorial não mudou; a passagem é suave entre os dois.
+
+### Iluminação
+Pedido do dono em 31/12. Fotos em `docs/visual_mundo/luz/`. Comparação: `tools/world_baseline.sh <nome> light`.
+
+| Solução | Custo na placa | O que se viu |
+|---|---|---|
+| SDFGI (luz indireta completa) | +1,0 ms | Quase não muda o vale |
+| SSIL (luz indireta da tela) | +0,2 a 0,6 ms | Clareia de leve o que está ao lado do chão claro. **Escolhida, do Alto para cima** |
+| SSR (reflexo da tela) | +0,2 a 0,6 ms | Só aparece em água. **Só no Ultra** |
+| ACES | 0 | Esmaga as sombras |
+| AgX | 0 | Segura o claro e não satura. **Escolhida** |
+
+- `_grade` em `world.gd`: AgX, exposição fixa, oclusão mais forte com sombra de contato, brilho menor e uma tabela de cor que contém amarelo e azul fortes. Exposição automática ficou de fora: mudaria a claridade no meio da luta.
+- A luz da sombra é cinza-terrosa, com 35% vindo do céu; antes era toda do céu, e azulava. Sol mais forte e menos laranja, com menos névoa dourada.
+- O chão da mata era quase preto e sumia na sombra: ficou mais claro.
+- Vale só no mundo aberto, nos quatro climas. Título, lobby e lutas de chefe não mudam. O HUD é desenhado depois e não recebe nada disso.
+
 ### Desempenho
 RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
 
@@ -187,9 +213,12 @@ RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do
 | Mata fechada | 8,56 | 7,46 | 5,5 | 442 e 659 |
 | Casa da Vigília | 8,09 | 8,08 | 5,9 | 396 e 626 |
 | Leito do riacho | 6,39 | 6,46 | 5,3 | 398 e 810 |
-Andando 45 s pela estrada: 8,3 ms no meio com as peças do Meshy e o sol novo (vegetação sozinha 8,0; jogo antigo 7,8), 99% até 15,2 (12,5; 11,9), pior quadro 25 (17,9; 16,2), em cinco medidas com pior de 24 a 28. Placa igual; o aumento é no processador, e a causa ainda não foi achada. Memória da placa: 3,7 GB, igual.
 | Horizonte | 4,34 | 4,49 | 3,7 | 663 e 919 |
 
-Andando 45 s pela estrada: 8,0 ms no meio (antes 7,8), 99% até 12,5 (antes 11,9), pior quadro 17,9 (antes 16,2), sem travada. Memória da placa: 3,7 GB, igual.
+Tabela medida com a vegetação. **Com chão e luz novos** (31/12, placa em ms): entrada do vale 9,55; estrada na mata 8,40; fogueira 8,80; vau 7,95; mata 8,06; Casa da Vigília 8,74; leito 7,47; horizonte 4,78. O chão custou perto de 0,25 ms e a luz perto de 0,3 ms por quadro. Memória da placa: 3,8 GB.
+
+**Por nível, agora** (entrada, vau, mata): Baixo 6,3 / 4,3 / 3,6. Médio 7,6 / 11,4 / 5,7 (o vau saiu alto numa medida só). Alto 9,1 / 7,7 / 7,9. Ultra 14,9 / 11,3 / 11,9.
+
+**Andando 45 s pela estrada:** meio 8,4 ms, 99% até 11,4, pior quadro 19 (jogo antigo: 7,8, 11,9 e 16,2). Com as peças do Meshy tinha subido para 99% até 15,2 e pior de 28. Causa: a suavização de movimento do Godot, ligada nas plantas paradas, fazia o processador esperar a placa a cada grupo que entrava. Desligada em `_made`, em `world.gd`.
 
 **Não medido:** o `.exe` e um PC mais fraco. O número de desenhos subiu, o que pesa mais em processador antigo.

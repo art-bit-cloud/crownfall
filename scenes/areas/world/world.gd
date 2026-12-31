@@ -30,6 +30,9 @@ const SHADE: Color = Color(0.50, 0.49, 0.46)
 const SKY_SHARE: float = 0.35
 ## Steps to each side of the table that corrects the colours.
 const TONES: int = 17
+## The strength of the sun in the open and in the wood.
+const SUN_OPEN: float = 3.35
+const SUN_DEEP: float = 3.15
 
 static var _tones: ImageTexture3D
 
@@ -324,7 +327,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	_air.background_energy_multiplier = lerpf(1.0, 0.62, _deep)
 	_air.adjustment_saturation = lerpf(1.02, 0.98, _deep)
 	var sun: DirectionalLight3D = $Sun
-	sun.light_energy = lerpf(3.35, 3.15, _deep)
+	sun.light_energy = lerpf(SUN_OPEN, SUN_DEEP, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.85, 0.68), _deep)
 	weather.tint(_air, sun)
 	_haze()
