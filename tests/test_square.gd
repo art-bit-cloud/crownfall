@@ -100,9 +100,9 @@ func test_the_whole_way_and_back() -> void:
 
 	await _stand_at(main, &"forge")
 	await _press(&"interact")
-	check(main.is_in_square and main.screens.top() == main.forge_screen and tree.paused, "the forge opens")
+	check(main.is_in_square and main.screens.top() == main.forge_screen and not tree.paused and not main.camera.current, "the forge opens, and the smith goes on living")
 	await _press(&"pause")
-	check(main.screens.top() == null and not tree.paused, "and closes")
+	check(main.screens.top() == null and main.is_playing and main.player.visible and main.player.has_controls and main.camera.current, "and closes")
 
 	Session.add_gold(77)
 	await _stand_at(main, &"portal")

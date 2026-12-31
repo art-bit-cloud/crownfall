@@ -1,14 +1,36 @@
 class_name BoardScreen
 extends SquareScreen
-## The three missions, how far each one is, and the prize of the ones that are done.
+## Three contracts pinned on the board: what to do, how far it is and what it pays. The ones that were done carry the seal of the crown.
+
+const PAPER: Shader = preload("res://ui/square/parchment.gdshader")
+const INK: Color = Color(0.13, 0.075, 0.035)
+const PALE_INK: Color = Color(0.27, 0.175, 0.095)
+const SHEET: Vector2 = Vector2(440, 640)
+const FROM: Vector2 = Vector2(254, 208)
+const STEP: float = 486.0
+const TURNS: Array[float] = [-1.3, 0.6, 1.5]
+const PICTURES: Dictionary[StringName, String] = {
+	&"packs": "skull", &"leader": "helmet", &"battle": "shield", &"slay": "sword", &"ruin": "brazier", &"chest": "chest", &"deep": "bow",
+}
 
 
 func _name() -> StringName:
 	return &"SQUARE_BOARD"
 
 
-func _count() -> int:
-	return Missions.OPEN
+func _verb() -> StringName:
+	return &"BOARD_TAKE"
+
+
+func _wide() -> float:
+	return PAGE.x - LEFT * 2.0
+
+
+func _shade() -> void:
+	var shade: ColorRect = ColorRect.new()
+	shade.color = Color(0.015, 0.018, 0.026, 0.62)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
 
 
 func _do(index: int) -> StringName:
@@ -16,10 +38,88 @@ func _do(index: int) -> StringName:
 
 
 func _fill() -> void:
-	_about.text = tr(&"BOARD_ABOUT")
-	for i: int in rows.size():
-		var id: StringName = Session.missions.open[i]
-		var prize: Dictionary = Missions.prize(id, Session.level)
-		var is_done: bool = Session.missions.is_done(id)
-		rows[i].tell(tr(Missions.ALL[id]["title"]), tr(&"BOARD_PRIZE") % [Hud.thousands(prize["gold"]), prize["xp"]],
-				tr(&"BOARD_TAKE") if is_done else tr(&"BOARD_COUNT") % [Session.missions.done.get(id, 0), Missions.ALL[id]["need"]], is_done, not is_done)
+	for i: int in Missions.OPEN:
+		rows.append(_contract(Session.missions.open[i], i))
+
+
+func _contract(id: StringName, index: int) -> Button:
+	var mission: Dictionary = Missions.ALL[id]
+	var prize: Dictionary = Missions.prize(id, Session.level)
+	var is_done: bool = Session.missions.is_done(id)
+	var sheet: Button = Button.new()
+	for style: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus", &"hover_pressed"] as Array[StringName]:
+		sheet.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	sheet.position = FROM + Vector2(STEP * index, 0.0)
+	sheet.size = SHEET
+	sheet.pivot_offset = Vector2(SHEET.x * 0.5, 20.0)
+	sheet.rotation_degrees = TURNS[index]
+	_drawn.add_child(sheet)
+	var paper: ColorRect = ColorRect.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.size = SHEET
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = PAPER
+	paint.set_shader_parameter(&"room", SHEET)
+	paint.set_shader_parameter(&"seed", index + 1.0)
+	paper.material = paint
+	sheet.add_child(paper)
+	var inside: float = SHEET.x - 96.0
+	_text(sheet, &"BOARD_TASK", Rect2(48, 48, inside, 26), 19, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	sheet.add_child(_picture(load("res://assets/ui/icons/%s.png" % PICTURES[id]), Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
+	var title: Label = _text(sheet, mission["title"], Rect2(48, 230, inside, 78), 29, INK, HORIZONTAL_ALIGNMENT_CENTER, true, true)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_constant_override(&"line_spacing", -4)
+	_rule(sheet, 318.0)
+	_text(sheet, mission["about"], Rect2(54, 332, inside - 12, 108), 23, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_rule(sheet, 452.0)
+	if is_done:
+		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER, true)
+	else:
+		_text(sheet, "%d / %d" % [Session.missions.done.get(id, 0), mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	sheet.add_child(_picture(COIN, Rect2(74, 514, 58, 58)))
+	_text(sheet, Hud.thousands(prize["gold"]), Rect2(138, 520, 90, 46), 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_text(sheet, tr(&"BOARD_XP") % prize["xp"], Rect2(222, 520, 144, 46), 30, INK, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	var nail: Nail = Nail.new()
+	nail.position = Vector2(SHEET.x * 0.5, 26.0)
+	sheet.add_child(nail)
+	if is_done:
+		var seal: WaxSeal = WaxSeal.new()
+		seal.position = Vector2(SHEET.x - 142, SHEET.y - 92)
+		seal.size = Vector2(118, 118)
+		sheet.add_child(seal)
+	sheet.mouse_entered.connect(sheet.grab_focus)
+	sheet.focus_entered.connect(_lift.bind(sheet, paint, true))
+	sheet.focus_exited.connect(_lift.bind(sheet, paint, false))
+	return sheet
+
+
+## The chosen one comes near and gets more light.
+func _lift(sheet: Button, paint: ShaderMaterial, is_up: bool) -> void:
+	if not sheet.is_inside_tree():
+		return
+	sheet.z_index = 1 if is_up else 0
+	var time: float = 0.0 if Settings.reduced_motion else 0.14
+	var move: Tween = sheet.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	move.tween_property(sheet, ^"scale", Vector2.ONE * (1.045 if is_up else 1.0), time)
+	move.tween_property(paint, ^"shader_parameter/light", 1.0 if is_up else 0.0, time)
+
+
+func _rule(sheet: Control, high: float) -> void:
+	var line: ColorRect = ColorRect.new()
+	line.color = Color(INK, 0.3)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.position = Vector2(90, high)
+	line.size = Vector2(SHEET.x - 180, 3.0)
+	sheet.add_child(line)
+
+
+## The iron that holds the sheet.
+class Nail extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(Vector2(3, 5), 11.0, Color(0.0, 0.0, 0.0, 0.4), true, -1.0, true)
+		draw_circle(Vector2.ZERO, 10.0, Color(0.11, 0.11, 0.12), true, -1.0, true)
+		draw_circle(Vector2(-1, -1), 7.5, Color(0.24, 0.23, 0.22), true, -1.0, true)
+		draw_circle(Vector2(-3, -3), 2.6, Color(0.62, 0.58, 0.52), true, -1.0, true)

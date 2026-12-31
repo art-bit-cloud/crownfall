@@ -26,6 +26,8 @@ func _ready() -> void:
 	Session.level = 4
 	Session.add_gold(430)
 	Session.reinforce()
+	Session.collect(ItemInstance.new(Session.CATALOG.items.filter(func(one: ItemData) -> bool: return one.slot == ItemData.Slot.ARMOR)[0], Rarity.RARE, 130))
+	Session.equip_best()
 	Session.buy(&"potion")
 	Session.buy(&"might")
 	Session.note_mission(&"packs")
@@ -37,9 +39,12 @@ func _ready() -> void:
 		if id == &"forge":
 			await _shot("near")
 		_main._use_spot()
-		await _wait(0.6)
+		await _wait(1.6)
 		await _shot(id)
 		_main.screens.close_all()
+	if OS.get_cmdline_user_args().has("--shops"):
+		get_tree().quit()
+		return
 	_main._go_hunting()
 	await _until(func() -> bool: return not _main._is_moving)
 	await _wait(2.0)

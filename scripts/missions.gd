@@ -6,13 +6,13 @@ extends RefCounted
 const OPEN: int = 3
 ## need: how many times. gold and xp: at level 1; each level pays GROWTH more. The battles only exist in the branch "batalhas": with them, turn it on.
 const ALL: Dictionary[StringName, Dictionary] = {
-	&"packs": {"title": &"MISSION_PACKS", "need": 3, "gold": 60, "xp": 40, "ready": true},
-	&"leader": {"title": &"MISSION_LEADER", "need": 1, "gold": 80, "xp": 60, "ready": true},
-	&"battle": {"title": &"MISSION_BATTLE", "need": 1, "gold": 70, "xp": 50, "ready": false},
-	&"slay": {"title": &"MISSION_SLAY", "need": 15, "gold": 60, "xp": 50, "ready": true},
-	&"ruin": {"title": &"MISSION_RUIN", "need": 1, "gold": 50, "xp": 40, "ready": true},
-	&"chest": {"title": &"MISSION_CHEST", "need": 1, "gold": 40, "xp": 30, "ready": true},
-	&"deep": {"title": &"MISSION_DEEP", "need": 1, "gold": 100, "xp": 80, "ready": true},
+	&"packs": {"title": &"MISSION_PACKS", "about": &"MISSION_PACKS_ABOUT", "need": 3, "gold": 60, "xp": 40, "ready": true},
+	&"leader": {"title": &"MISSION_LEADER", "about": &"MISSION_LEADER_ABOUT", "need": 1, "gold": 80, "xp": 60, "ready": true},
+	&"battle": {"title": &"MISSION_BATTLE", "about": &"MISSION_BATTLE_ABOUT", "need": 1, "gold": 70, "xp": 50, "ready": false},
+	&"slay": {"title": &"MISSION_SLAY", "about": &"MISSION_SLAY_ABOUT", "need": 15, "gold": 60, "xp": 50, "ready": true},
+	&"ruin": {"title": &"MISSION_RUIN", "about": &"MISSION_RUIN_ABOUT", "need": 1, "gold": 50, "xp": 40, "ready": true},
+	&"chest": {"title": &"MISSION_CHEST", "about": &"MISSION_CHEST_ABOUT", "need": 1, "gold": 40, "xp": 30, "ready": true},
+	&"deep": {"title": &"MISSION_DEEP", "about": &"MISSION_DEEP_ABOUT", "need": 1, "gold": 100, "xp": 80, "ready": true},
 }
 const GROWTH: float = 0.2
 

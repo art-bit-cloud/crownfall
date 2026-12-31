@@ -356,6 +356,11 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - Três por vez (`scripts/missions.gd`), guardadas no save. Cumpre-se no mundo aberto, e o prêmio em ouro e XP se recebe no quadro; outra entra no lugar. Cada nível do herói paga 20% a mais.
 - Vencer 3 bandos (60 de ouro, 40 XP), derrotar um líder (80, 60), derrotar 15 inimigos (60, 50), bando da Casa da Vigília (50, 40), baú (40, 30), bando do fundo da mata (100, 80). "Ajude numa batalha" (70, 50) está escrita e desligada: as batalhas ainda estão na branch `batalhas`.
 
+### Telas da forja, do mercador e do quadro (30/12/2026, à espera do dono)
+
+- `ui/square/`, com as letras, linhas e quadros do inventário. A câmera vai até o ferreiro ou o mercador, que continua vivo, e a página fica à esquerda. O quadro são três contratos de pergaminho; o cumprido leva o selo de cera da Coroa.
+- Fotos: `tools/market_look.gd` com `--shops`. Tônicos coloridos: `tools/market_art.gd`.
+
 ### Bandos do mundo aberto (aprovado pelo dono em 30/12/2026)
 
 - Dez bandos (`Expedition.PACKS`), três com líder (fundo da mata, encosta oeste e sul): Capataz, Guardião da Ruína e Capataz das Correntes. Um bando vencido volta depois de 5 minutos, só com o herói a mais de 90 m. Quem volta não deixa o mundo mais difícil de novo.

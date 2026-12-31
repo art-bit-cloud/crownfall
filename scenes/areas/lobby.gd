@@ -141,6 +141,11 @@ func spot_point(id: StringName) -> Vector3:
 	return to_global(_at(data["around"], data["away"]) + Vector3.UP * 0.15)
 
 
+## Who takes care of this spot, when somebody lives there.
+func keeper(_id: StringName) -> Node3D:
+	return null
+
+
 ## Turned to the crown.
 func spot_view(id: StringName) -> Vector3:
 	return -_at(spot(id)["around"], 1.0)

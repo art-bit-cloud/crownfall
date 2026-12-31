@@ -64,6 +64,10 @@ func _ready() -> void:
 	_hum = gate.get_child(-1)
 
 
+func keeper(id: StringName) -> Node3D:
+	return {&"forge": _smith, &"merchant": _trader}.get(id)
+
+
 func _build_forge() -> void:
 	var forge: Node3D = LobbyFolk.forge(load(MESHES + "brazier1.res"))
 	forge.position = _at(FORGE_AT.x, FORGE_AT.y)

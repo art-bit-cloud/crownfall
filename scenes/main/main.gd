@@ -58,6 +58,7 @@ var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
 var _is_moving: bool = false
 var _is_dressing: bool = false
+var _is_shopping: bool = false
 var _sight: float
 
 @onready var arena: Arena = $World/Arena
@@ -193,6 +194,8 @@ func _on_screens_changed() -> void:
 	# The button of the pause closes everything at once.
 	if _is_dressing and screens.top() == null:
 		_end_mirror()
+	if _is_shopping and screens.top() == null:
+		_end_shop()
 	var stops: bool = is_playing and screens.top() != null
 	if get_tree().paused and not stops:
 		player.hush()
@@ -734,7 +737,7 @@ func _on_spot_changed(id: StringName) -> void:
 
 
 func _use_spot() -> void:
-	if _is_moving or _is_dressing or not player.has_controls:
+	if _is_moving or _is_dressing or _is_shopping or not player.has_controls:
 		return
 	match _near:
 		&"portal":
@@ -742,11 +745,45 @@ func _use_spot() -> void:
 		&"mirror":
 			_open_mirror()
 		&"forge":
-			screens.open(forge_screen)
+			_open_shop(forge_screen)
 		&"merchant":
-			screens.open(market_screen)
+			_open_shop(market_screen)
 		&"board":
-			screens.open(board_screen)
+			_open_shop(board_screen)
+
+
+## The camera goes to the owner of the shop, who goes on living behind the page. The board has nobody: there it only comes near.
+func _open_shop(screen: SquareScreen) -> void:
+	_is_shopping = true
+	is_playing = false
+	player.has_controls = false
+	player.hide()
+	var keeper: Node3D = square.keeper(_near)
+	if keeper != null:
+		_menu_view = _make_view(keeper.global_position, keeper.global_basis.z.normalized())
+	else:
+		_menu_view = Node3D.new()
+		var eye: Camera3D = Camera3D.new()
+		var ahead: Vector3 = -square.spot_view(_near)
+		eye.fov = 46.0
+		eye.position = square.spot_point(_near) - ahead * 1.2 + Vector3.UP * 1.9
+		eye.basis = Basis.looking_at(ahead)
+		_menu_view.add_child(eye)
+	add_child(_menu_view)
+	(_menu_view.get_child(0) as Camera3D).make_current()
+	screens.open(screen)
+
+
+func _end_shop() -> void:
+	_is_shopping = false
+	_menu_view.queue_free()
+	camera.make_current()
+	player.show()
+	is_playing = true
+	player.has_controls = true
+	player.hush()
+	hud.show()
+	_update_mouse()
 
 
 ## The same screen of the menu, with the hero in front of the mirror. The world goes on behind it, so that he breathes.
