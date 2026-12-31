@@ -25,6 +25,7 @@ Um por linha, do mais novo para o mais antigo. Não apague: troque a situação.
 
 | Data | Pedido | Situação |
 |---|---|---|
+| 30/12 | Ver o que dá para acrescentar ao mundo aberto para ele ficar melhor (clima e outras ideias) e **melhorar o minimapa** | Em andamento: primeiro a proposta com esboço, para o dono escolher; nada muda no jogo antes do ok, porque o visual e o mapa estão aprovados |
 | 30/12 | **Sistema de níveis, antes dos itens:** o herói começa no nível 1. No mundo aberto, o combate normal **não solta itens**: só XP e moedas, conforme a raridade do inimigo. O farm tem de ser prolongado, com o jogador se expondo no mundo aberto. Barra de XP intuitiva e interessante: mostrar um esboço | Em andamento em 30/12, branch `niveis`, a partir da `caca-aos-reis` (é onde o mundo aberto está) |
 | 30/12 | **Mapa do mundo dividido em áreas, cada uma com seu nível base** | Decidido. A conversa do mundo aberto cuida das áreas no mapa; a `niveis` cuida da regra (XP, moedas, vida e dano por nível) |
 | 30/12 | **Itens: poucos e úteis, em quatro raridades:** Comum (verde), Incomum (azul), Raro (dourado) e Épico (vermelho). **Armadura** = partes de sets. **Amuletos** = habilidades passivas, dois espaços por jogador. **Armas** = as de cada classe, com as mesmas raridades e modelos diferentes e mais bonitos | Decidido; vem depois dos níveis. **Substitui a proposta anterior** (anéis, quatro caminhos, lendário) e as raridades do GDD. Em aberto: se um chefe pode dar o set inteiro |
