@@ -1,33 +1,25 @@
-# Esboços de personagens: lista para aprovar
+# Esboços de personagens
 
-Proposta de 31/12/2026. **Nada gerado nem gasto.** Nomes provisórios. Uma imagem por linha: 13 no total.
+Situação em 31/12/2026: **seis esboços gerados, à espera da aprovação do dono.** Nenhum modelo 3D feito. O dono trocou a lista de 13 por **um esboço por classe**, com teto de 100 créditos. O gasto foi **zero**: a conta tem cota grátis de imagens (6 de 100 usadas) e o saldo ficou em 820.
 
-| # | Classe | Nome | Visual |
+| Classe | Nome provisório | Imagem | Situação |
 |---|---|---|---|
-| 1 | Ninja refeita | Sombra sem Nome | Corpo esguio, traje negro justo em camadas, placas finas com filete dourado, meia máscara, rabo de cavalo branco e alto, cachecol vermelho com duas pontas |
-| 2 | Ninja | Corvo de Guerra | Máscara em bico de corvo e ombreiras de penas de aço negro |
-| 3 | Ninja | Serpente Dourada | Escamas negras justas, gola aberta como capelo de cobra, presas douradas nas manoplas |
-| 4 | Lutador | Urso de Ferro | Elmo de urso, pele grossa num ombro só, placas pesadas, manoplas enormes com garras curtas |
-| 5 | Lutador | Punho da Forja | Máscara de ferro com grade, avental de placas, manoplas rachadas com brasa por dentro |
-| 6 | Ceifador | Rei sem Rosto | Máscara negra lisa, coroa de lâminas quebradas, casaco longo aberto em tiras, os dois braços de armadura |
-| 7 | Ceifador | Barqueiro | Véu negro no rosto com duas moedas de ouro no lugar dos olhos, manto pesado, correntes |
-| 8 | Necromante | Colecionador de Almas | Meia máscara de caveira, gola alta de vértebras, manto com pequenas urnas douradas |
-| 9 | Necromante | Rei Enterrado | Elmo de caveira coroada, armadura antiga coberta de terra, com raízes de ouro |
-| 10 | Algoz | Juiz Negro | Elmo alto sem olhos, ombros retos e largos, casaco longo com filete de ouro |
-| 11 | Algoz | Portão de Ferro | Máscara de grade de cela, correntes no tronco, chaves no cinto, manoplas em forma de dobradiça |
-| 12 | Sineira | Sino Partido | Elmo em forma de sino rachado que cobre os olhos, saia de placas em forma de sino |
-| 13 | Sineira | Auréola Quebrada | Véu negro, faixa nos olhos, meia auréola de ouro partida, sininhos nas mangas |
+| Ninja (refeita) | Sombra sem Nome | `docs/estudos/esbocos/ninja.jpg` | espera o dono |
+| Lutador | Urso de Ferro | `docs/estudos/esbocos/lutador.jpg` | espera o dono |
+| Ceifador | Rei sem Rosto | `docs/estudos/esbocos/ceifador.jpg` | espera o dono |
+| Necromante | Rei Enterrado | `docs/estudos/esbocos/necromante.jpg` | espera o dono |
+| Algoz | Juiz Negro | `docs/estudos/esbocos/algoz.jpg` | espera o dono |
+| Sineira | Auréola Quebrada | `docs/estudos/esbocos/sineira.jpg` | espera o dono |
 
-Todos: personagem inteiro, de pé, braços um pouco abertos, fundo liso, sem arma, armadura negra com dourado. O desenho se separa em cabeça, peitoral (tronco, ombros, cintura e pernas) e manoplas. Cabelo e pano são malha à parte. O Ceifador e o Necromante atuais continuam; estes são opção a mais.
+O Ceifador e o Necromante atuais continuam no jogo; estes são opção a mais. O Guerreiro ficou de fora (premissa: já tem três sets).
+
+**Reprovado pelo dono ("horrível"):** desenho feito por código. Não repetir.
 
 ## Como gerar
 
-O conector do Tripo **não cria imagem a partir de texto**: só faz vistas, aumenta ou separa uma imagem que já existe. As imagens saem do site do Tripo Studio (usa os mesmos créditos) ou de outro gerador que o dono use.
+O conector do Tripo não cria imagem a partir de texto. Usar o site do Tripo Studio, em `/workspace/generate-image`, com o dono logado: Nano Banana 3, proporção 3:4, 1 imagem. Conferir se o preço ao lado do botão mostra 0. Descrição em inglês: corpo inteiro de frente, braços um pouco abertos, mãos vazias, fundo cinza liso, armadura separada em cabeça, tronco e manoplas.
 
-## Custo, só estimativa
+## Modelos 3D: só com outro sim
 
-- **Esboços:** a tabela oficial diz só "varia por modelo". Um teste publicado por terceiro mediu de 5 a 40 créditos por imagem: 65 a 520 para as 13, sem refazer nenhuma. O site mostra o preço antes de gerar.
-- **Modelos 3D, depois e com outro sim:** cerca de 40 por modelo, a conta usada neste projeto: 520 para os 13. Esqueleto (20 cada, na tabela oficial) e repetições ficam fora.
-- O saldo e a cobrança se conferem no painel do Tripo.
-
-Fontes: https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits e https://marcandrews.com/tripo-credits-explained-2026-what-3000-credits-buys/
+- O site mostra **70 créditos** por modelo no H3.5 com os ajustes padrão: 420 para os seis. A conta antiga do projeto era de 40 (240 para os seis). Esqueleto e repetições ficam fora.
+- **Conferir o plano antes de vender o jogo.** A tela da conta mostra opções só para assinantes, e a tabela oficial diz que no plano grátis os modelos são públicos e sem uso comercial: https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits

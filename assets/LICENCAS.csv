@@ -89,3 +89,4 @@ assets/ui/crownfall_b/**,"Pacotes Crownfall_HUD_B e Crownfall_Retratos enviados 
 "assets/models/smith*, assets/models/trader*, art/tripo/smith_v1.glb, art/tripo/trader_v1.glb","Ferreiro e mercador do lobby: gerados no Tripo a partir de imagens enviadas pelo dono do jogo; esqueleto, pesos, movimentos e ferramentas feitos por art/folk.py e art/folk_moves.py",Tripo,"Do usuário pelo plano do Tripo; confirmar o plano e a origem das imagens antes de vender",2026-12-30
 assets/props/smithy.glb,"Forja e bigorna do ferreiro do lobby, feitas por código em art/smithy.py",Projeto,Própria,2026-12-30
 assets/icons/skins/*.png,Fotos dos modelos do próprio jogo com tools/skin_icons.gd,Projeto,Própria,2026-12-30
+docs/estudos/esbocos/*.jpg,"Esboços das classes gerados no site do Tripo Studio (Nano Banana 3) a partir de texto nosso",Tripo,"Do usuário pelo plano do Tripo; no plano grátis não há uso comercial: confirmar o plano antes de vender",2026-12-31
