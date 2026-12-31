@@ -20,7 +20,7 @@ void vertex() {
 	vec2 p = at.xz - field_at.xz;
 	at.y = field_height(p) + field_at.y + 0.025;
 	shown = step(fract(id * 0.7548), rain) * step(0.001, rain) * (1.0 - smoothstep(6.0, 8.5, distance(at, CAMERA_POSITION_WORLD)));
-	float size = mix(0.03, 0.17, age) * step(0.001, shown);
+	float size = mix(0.015, 0.085, age) * step(0.001, shown);
 	// lies on the slope
 	vec3 lay = vec3(1.0, field_height(p + vec2(1.0, 0.0)) - field_height(p), 0.0);
 	vec3 along = vec3(0.0, field_height(p + vec2(0.0, 1.0)) - field_height(p), 1.0);
@@ -31,5 +31,5 @@ void vertex() {
 void fragment() {
 	float ring = length(UV - 0.5) * 2.0;
 	ALBEDO = vec3(0.62, 0.68, 0.73);
-	ALPHA = shown * (1.0 - age) * 0.42 * smoothstep(0.55, 0.80, ring) * smoothstep(1.0, 0.86, ring);
+	ALPHA = shown * (1.0 - age) * 0.30 * smoothstep(0.45, 0.80, ring) * smoothstep(1.0, 0.86, ring);
 }

@@ -53,6 +53,6 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO *= mix(1.0, 0.70, field_wet);
-	ROUGHNESS = mix(0.75, 0.48, field_wet);
+	ROUGHNESS = mix(0.75, 0.62, field_wet);
 	SPECULAR = 0.2;
 }

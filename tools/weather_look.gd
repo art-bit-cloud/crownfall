@@ -47,6 +47,7 @@ func _ready() -> void:
 			if kind == Weather.Kind.STORM:
 				world.weather._chance.seed = 5
 				world.weather.strike()
+				print("BOLT ", get_viewport().get_camera_3d().unproject_position(world.weather._bolt.global_position + Vector3.UP * 100.0))
 				while world.weather.flash < 0.9:
 					await get_tree().process_frame
 				await _shoot(words[1], view, "raio")

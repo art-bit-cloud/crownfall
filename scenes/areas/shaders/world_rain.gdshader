@@ -24,15 +24,15 @@ void vertex() {
 	float away = distance(at, eye);
 	shown = step(fract(id * 0.7548), 0.25 + rain * 0.75) * step(0.001, rain);
 	shown *= step(field_height(at.xz - field_at.xz) + field_at.y, at.y);
-	shown *= smoothstep(1.2, 3.0, away) * (1.0 - smoothstep(9.0, 13.0, away));
+	shown *= smoothstep(1.2, 3.0, away) * (1.0 - smoothstep(8.5, 12.5, away));
 	vec3 side = normalize(cross(way, at - eye));
 	// never thinner than a dot, or it would shimmer
-	float wide = max(0.006, away * 0.0011);
+	float wide = max(0.004, away * 0.00085);
 	at += (way * VERTEX.y * mix(0.45, 0.75, rain) + side * VERTEX.x * wide) * step(0.001, shown);
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 }
 
 void fragment() {
 	ALBEDO = vec3(0.58, 0.64, 0.70);
-	ALPHA = shown * 0.30 * smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.75, UV.y);
+	ALPHA = shown * 0.26 * smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.75, UV.y);
 }

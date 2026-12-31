@@ -17,8 +17,8 @@ const SOAK_SECONDS: float = 22.0
 const DRY_SECONDS: float = 70.0
 ## The sky is drawn again only when it changed this much.
 const SKY_STEP: float = 0.02
-const DROPS: Array[int] = [600, 1300, 2400, 3200]
-const SPLASHES: Array[int] = [0, 200, 450, 600]
+const DROPS: Array[int] = [1400, 3000, 6000, 8000]
+const SPLASHES: Array[int] = [0, 300, 800, 1100]
 const SHADERS: String = "res://scenes/areas/shaders/"
 const SOUNDS: String = "res://assets/audio/weather/"
 const BOLT_AWAY: Vector2 = Vector2(210.0, 330.0)
@@ -159,10 +159,12 @@ func tint(air: Environment, sun: DirectionalLight3D) -> void:
 	air.fog_sun_scatter *= 1.0 - cover
 	air.fog_sky_affect = lerpf(air.fog_sky_affect, 0.92, mist * 0.75)
 	air.volumetric_fog_density += mist * 0.010
-	air.background_energy_multiplier = lerpf(air.background_energy_multiplier, 0.62, cover) + flash * 0.9
-	air.ambient_light_energy = lerpf(air.ambient_light_energy, 0.85, cover) + flash * 0.7
+	air.background_energy_multiplier = lerpf(air.background_energy_multiplier, 0.92, cover) + flash * 0.9
+	air.ambient_light_energy = lerpf(air.ambient_light_energy, 1.25, cover) + flash * 0.7
 	air.adjustment_saturation = lerpf(air.adjustment_saturation, 0.80, cover)
-	sun.light_energy = sun.light_energy * lerpf(1.0, 0.14, cover) + flash * 1.6
+	sun.light_energy = sun.light_energy * lerpf(1.0, 0.20, cover) + flash * 1.3
+	# with no sun in the sky there are no hard shadows
+	sun.shadow_opacity = clampf(1.0 - cover * 0.75 + flash * 0.5, 0.0, 1.0)
 	sun.light_color = sun.light_color.lerp(Color(0.74, 0.82, 0.92), cover)
 
 
@@ -173,7 +175,7 @@ func strike() -> void:
 		return
 	var away: float = _chance.randf_range(BOLT_AWAY.x, BOLT_AWAY.y)
 	var ahead: Vector3 = -eye.global_basis.z
-	var yaw: float = atan2(ahead.x, ahead.z) + _chance.randf_range(-0.8, 0.8)
+	var yaw: float = atan2(ahead.x, ahead.z) + _chance.randf_range(-0.55, 0.55)
 	_bolt.mesh = _bolt_mesh()
 	_bolt.global_position = Vector3(eye.global_position.x, eye.global_position.y - 20.0, eye.global_position.z) + Vector3(sin(yaw), 0.0, cos(yaw)) * away
 	_bolt.global_rotation = Vector3(0.0, yaw + PI, 0.0)

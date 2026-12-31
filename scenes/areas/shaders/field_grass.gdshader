@@ -100,12 +100,13 @@ void fragment() {
 		color = mix(vec3(0.060, 0.100, 0.028), petals, head);
 		BACKLIGHT = color * 0.35 * light;
 	}
-	ALBEDO = color * light * mix(1.0, 0.66, field_wet);
+	ALBEDO = color * light * mix(1.0, 0.74, field_wet);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = mix(0.62, 0.40, field_wet);
-	SPECULAR = 0.25 * up;
+	ROUGHNESS = 0.62;
+	// wet blades get darker and not brighter: thousands of small lights would look like frost
+	SPECULAR = 0.25 * up * (1.0 - field_wet * 0.8);
 	AO = mix(0.30, 1.0, smoothstep(0.0, 0.6, up));
 	AO_LIGHT_AFFECT = 0.55;
 }
