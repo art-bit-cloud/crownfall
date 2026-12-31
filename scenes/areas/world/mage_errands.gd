@@ -10,7 +10,7 @@ enum Circle { AWAY, READY, WAVES, LOST, LIT }
 
 ## Flat places, away from the fires and from the packs of the other branches (ouro-e-missoes, niveis). Some are glades of the battles,
 ## and are kept from them while they are needed.
-const HERB_PLACES: PackedVector2Array = [Vector2(-50.0, 530.0), Vector2(82.0, 722.0), Vector2(-92.0, 740.0)]
+const HERB_PLACES: PackedVector2Array = [Vector2(-50.0, 530.0), Vector2(62.0, 626.0), Vector2(74.0, 898.0)]
 const COAL_PLACE: Vector2 = Vector2(86.0, 826.0)
 const CIRCLE_PLACE: Vector2 = Vector2(-34.0, 694.0)
 const GUARDS: Array[Array] = [
@@ -241,17 +241,18 @@ func _make_herb(index: int) -> Node3D:
 	add_child(herb)
 	herb.global_position = _world.ground_point(HERB_PLACES[index].x, HERB_PLACES[index].y)
 	herb.rotation.y = index * 2.1
+	herb.scale = Vector3.ONE * 1.4
 	var light: OmniLight3D = OmniLight3D.new()
-	light.light_color = Color(0.55, 1.0, 0.45)
-	light.light_energy = 1.6
+	light.light_color = Color(0.86, 0.95, 0.55)
+	light.light_energy = 0.7
 	light.omni_range = 4.5
-	light.position.y = 1.0
+	light.position = Vector3(0.0, 0.7, -0.9)
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 45.0
 	herb.add_child(light)
-	var breath: CPUParticles3D = SmokeLook.wisp(8, 2.4, 0.35, 0.14)
+	var breath: CPUParticles3D = SmokeLook.wisp(5, 2.6, 0.22, 0.10)
 	breath.gravity = Vector3.UP * 0.35
-	breath.position.y = 0.7
+	breath.position.y = 0.95
 	herb.add_child(breath)
 	return herb
 
