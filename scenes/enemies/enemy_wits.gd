@@ -65,7 +65,7 @@ func _watch() -> void:
 	offset.y = 0.0
 	var distance: float = offset.length()
 	var is_down: bool = player.state == Player.State.KNOCKDOWN
-	var is_drinking: bool = player.potion_ticks > Player.POTION_COOLDOWN - 30
+	var is_drinking: bool = player.has_just_drunk(30)
 	if ((is_down and not _was_down) or (is_drinking and not _was_drinking)) and randf() < temper.punish_chance:
 		_punish_ticks = PUNISH_TICKS
 	_was_down = is_down

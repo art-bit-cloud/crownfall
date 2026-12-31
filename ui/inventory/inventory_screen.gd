@@ -13,6 +13,9 @@ const BAG_FROM: Vector2 = Vector2(1346, 230)
 const BAG_STEP: Vector2 = Vector2(105, 91)
 ## The slots that are seen on the body, and the text of the skin of each one.
 const SKIN_SLOTS: Dictionary[ItemData.Slot, StringName] = {ItemData.Slot.WEAPON: &"SKIN_OF_WEAPON", ItemData.Slot.ARMOR: &"SKIN_OF_ARMOR"}
+## The places from the head to the hands, as they are read on the left. The names of the rows are the ones of the slots.
+const PLACES: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.HELM, ItemData.Slot.ARMOR, ItemData.Slot.GLOVES, ItemData.Slot.AMULET, Inventory.SECOND_AMULET]
+const ROW_STEP: float = 61.0
 const LOCK: Texture2D = preload("res://assets/ui/icons/lock.png")
 
 var effects: Effects
@@ -110,8 +113,8 @@ func _refresh() -> void:
 			tr(&"STAT_ATTACK"), Hud.thousands(roundi(Session.get_attack())), tr(&"STAT_LIFE"), Hud.thousands(Session.get_max_health())]
 	for group: Control in [_equipped, _bag]:
 		_clear(group)
-	for slot: int in ItemData.SLOT_NAMES.size():
-		_add_equipped(slot)
+	for place: int in PLACES:
+		_add_equipped(place)
 	var bag: Array[ItemInstance] = Session.inventory.bag.duplicate()
 	bag.sort_custom(func(a: ItemInstance, b: ItemInstance) -> bool: return Session.inventory.gain(a) > Session.inventory.gain(b))
 	_bag_count.text = tr(&"BAG_COUNT") % [bag.size(), Inventory.BAG_SIZE]
@@ -122,14 +125,14 @@ func _refresh() -> void:
 		var tile: ItemTile = ItemTile.for_item(item, 88.0)
 		tile.position = BAG_FROM + Vector2(i % BAG_COLUMNS, floori(float(i) / BAG_COLUMNS)) * BAG_STEP
 		if item != null:
-			tile.is_better = true
+			tile.is_better = Session.inventory.gain(item) > 0
 			tile.pressed.connect(_on_item_pressed.bind(item))
 			_tell_when_seen(tile, _tell.bind(item))
 		_bag.add_child(tile)
 	_refresh_looks()
 	_refresh_skins()
-	_best_button.disabled = bag.is_empty()
-	_best_button.modulate.a = 0.45 if bag.is_empty() else 1.0
+	_best_button.disabled = not Session.inventory.has_better()
+	_best_button.modulate.a = 0.45 if _best_button.disabled else 1.0
 	if _choosing >= 0:
 		_tell_skin(_choosing as ItemData.Slot, Session.worn_skin(_choosing as ItemData.Slot))
 	else:
@@ -192,32 +195,34 @@ func _level(rows: Array[Array], button: Button) -> Array:
 		return row if far.call(row[0]) < far.call(best[0]) else best)
 
 
-func _add_equipped(slot: int) -> void:
-	var item: ItemInstance = Session.inventory.equipped[slot]
+func _add_equipped(place: int) -> void:
+	var item: ItemInstance = Session.inventory.equipped[place]
+	var slot: ItemData.Slot = Inventory.slot_of(place)
 	var row: Button = Button.new()
-	row.name = ItemData.SLOT_KEYS[slot]
-	row.position = Vector2(74, 230 + 119 * slot)
-	row.size = Vector2(470, 114)
+	row.name = ItemData.SLOT_KEYS[slot] + ("_2" if place == Inventory.SECOND_AMULET else "")
+	row.position = Vector2(74, 230 + ROW_STEP * PLACES.find(place))
+	row.size = Vector2(470, 57)
 	_paint_row(row)
-	var tile: ItemTile = ItemTile.for_item(item, 90.0)
+	var tile: ItemTile = ItemTile.for_item(item, 49.0)
 	tile.focus_mode = Control.FOCUS_NONE
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.position = Vector2(11, 12)
+	tile.position = Vector2(6, 4)
 	row.add_child(tile)
-	_text(row, ItemData.SLOT_NAMES[slot], Rect2(119, 12, 330, 30), 21, SOFT)
+	_text(row, ItemData.SLOT_NAMES[slot], Rect2(68, 3, 180, 22), 17, SOFT)
 	if item == null:
-		_text(row, &"EMPTY", Rect2(119, 42, 330, 36), 27, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(row, &"EMPTY", Rect2(68, 23, 280, 30), 23, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	else:
-		_text(row, item.name_key(), Rect2(119, 40, 338, 38), 27, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
-		_rarity_line(row, item, Rect2(119, 79, 200, 28))
-		_text(row, tr(&"POWER") % item.power, Rect2(309, 78, 148, 30), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(row, item.name_key(), Rect2(68, 23, 288, 30), 23, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(row, Rarity.NAMES[item.rarity], Rect2(338, 3, 122, 22), 17, _ink(item.rarity), HORIZONTAL_ALIGNMENT_RIGHT)
+		if item.power > 0:
+			_text(row, tr(&"POWER") % item.power, Rect2(358, 24, 102, 28), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 		_tell_when_seen(row, _tell.bind(item))
 	if SKIN_SLOTS.has(slot):
-		var skin: GearSkin = Session.worn_skin(slot as ItemData.Slot)
+		var skin: GearSkin = Session.worn_skin(slot)
 		if skin != null:
 			# The skin lies over the piece, also here.
-			var over: ItemTile = _skin_tile(skin, 46.0)
-			over.position = Vector2(66, 62)
+			var over: ItemTile = _skin_tile(skin, 28.0)
+			over.position = Vector2(34, 26)
 			over.focus_mode = Control.FOCUS_NONE
 			over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(over)
@@ -325,7 +330,7 @@ func _refresh_skins() -> void:
 	var slot: ItemData.Slot = _choosing as ItemData.Slot
 	var known: Array[GearSkin] = Session.skins_of(slot)
 	var worn: GearSkin = Session.worn_skin(slot)
-	_skin_count.text = tr(&"SKIN_COUNT") % [tr(ItemData.SLOT_NAMES[slot]), known.filter(Session.has_skin).size(), known.size()]
+	_skin_count.text = tr(&"SKIN_COUNT") % [tr(SKIN_SLOTS[slot]), known.filter(Session.has_skin).size(), known.size()]
 	var choices: Array[GearSkin] = [null]
 	choices.append_array(known)
 	# Big pictures while they fit in two rows.
@@ -405,18 +410,35 @@ func _tell(item: ItemInstance) -> void:
 	_details.add_child(tile)
 	_text(_details, item.name_key(), Rect2(1468, 636, 366, 42), 31, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(_details, "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[item.data.slot]), item.kind_text()], Rect2(1468, 684, 366, 32), 22, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var now: ItemInstance = Session.inventory.equipped[item.data.slot]
-	if item == now:
-		_text(_details, &"ITEM_NOW", Rect2(1374, 762, 200, 30), 21, SOFT)
-		_text(_details, tr(&"POWER") % item.power, Rect2(1374, 796, 440, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var gain: int = item.power - Session.inventory.equipped_power(item.data.slot)
+	var told: Array[GearText] = GearText.of(item, Session.hero, Session.inventory)
+	# With something to tell, the numbers go up and get smaller.
+	var top: float = 762.0 if told.is_empty() else 735.0
+	var high: float = 34.0 if told.is_empty() else 20.0
+	var letters: int = 37 if told.is_empty() else 30
+	if item.data.slot == ItemData.Slot.AMULET:
+		if Session.inventory.equipped.has(item):
+			_text(_details, &"ITEM_NOW", Rect2(1374, top, 440, 30), 21, SOFT)
+	elif Session.inventory.equipped.has(item):
+		_text(_details, &"ITEM_NOW", Rect2(1374, top, 200, 30), 21, SOFT)
+		_text(_details, tr(&"POWER") % item.power, Rect2(1374, top + high, 440, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	else:
-		_text(_details, &"ITEM_NOW", Rect2(1374, 762, 130, 30), 21, SOFT)
-		_text(_details, str(Session.inventory.equipped_power(item.data.slot)), Rect2(1374, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_details.add_child(_picture("arrow", Rect2(1490, 812, 34, 22)))
-		_text(_details, &"ITEM_NEW", Rect2(1547, 762, 130, 30), 21, SOFT)
-		_text(_details, str(item.power), Rect2(1545, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_text(_details, tr(&"POWER_GAIN") % Session.inventory.gain(item), Rect2(1650, 798, 180, 46), 30, GAIN, HORIZONTAL_ALIGNMENT_RIGHT)
-	_story(item.story_key())
+		_text(_details, &"ITEM_NOW", Rect2(1374, top, 130, 30), 21, SOFT)
+		_text(_details, str(Session.inventory.equipped_power(item.data.slot)), Rect2(1374, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_details.add_child(_picture("arrow", Rect2(1490, top + high + 16.0, 34, 22)))
+		_text(_details, &"ITEM_NEW", Rect2(1547, top, 130, 30), 21, SOFT)
+		_text(_details, str(item.power), Rect2(1545, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(_details, tr(&"POWER_GAIN" if gain > 0 else &"POWER_LOSS") % absi(gain), Rect2(1650, top + high + 2.0, 180, 46), 30 if told.is_empty() else 26, GAIN if gain > 0 else SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var below: float = 756.0 if item.data.slot == ItemData.Slot.AMULET else 806.0
+	var letters_told: int = 23 if item.data.slot == ItemData.Slot.AMULET else 20 if told.size() < 2 else 21
+	for line: GearText in told:
+		var label: Label = _wrapped(_details, line.text, Rect2(1375, below, 456, 0), letters_told, GAIN if line.is_on else Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
+		label.name = "Power%d" % told.find(line)
+		label.size.y = label.get_minimum_size().y
+		below += label.size.y + 5.0
+	# Both bonuses of a set take the place of its story.
+	if told.size() < 2:
+		_story(item.story_key())
 
 
 ## What the skin is, and how to get it when it is locked.
@@ -594,19 +616,9 @@ func _wrapped(where: Control, text: String, place: Rect2, letters: int, color: C
 	return label
 
 
-func _rarity_line(where: Control, item: ItemInstance, place: Rect2) -> void:
-	var icon: RarityIcon = RarityIcon.new()
-	icon.rarity = item.rarity
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.position = place.position + Vector2(0, 7)
-	icon.size = Vector2(15, 15)
-	where.add_child(icon)
-	_text(where, Rarity.NAMES[item.rarity], Rect2(place.position + Vector2(22, 0), place.size - Vector2(22, 0)), 20, _ink(item.rarity))
-
-
 ## The color of the rarity, light enough to be read.
 func _ink(rarity: int) -> Color:
-	return Rarity.COLORS[rarity].lerp(Color.WHITE, 0.35 if rarity in [Rarity.RARE, Rarity.EPIC] else 0.0)
+	return Rarity.COLORS[rarity].lerp(Color.WHITE, 0.35 if rarity in [Rarity.UNCOMMON, Rarity.EPIC] else 0.15)
 
 
 func _paint_row(button: Button, has_ground: bool = true) -> void:

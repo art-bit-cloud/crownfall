@@ -101,6 +101,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_smoke(arena, where, props)
 	if Arena.DRAGON in troop:
 		_show_fire(where, props)
+	if place == &"bishop" or place == &"world" and not Session.quest.is_over():
+		_show_wax(arena, props)
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
 	_show_effects(arena, where)
@@ -144,6 +146,25 @@ static func _show_fire(where: Vector3, props: Node3D) -> void:
 		part.global_position = where + Vector3.UP * 0.5
 
 
+## What the quests of the bishop leave in the wood, and he himself in his valley. Nothing here hurts or holds the hero.
+static func _show_wax(arena: Arena, props: Node3D) -> void:
+	var source: WaxSource = WaxSource.new()
+	source.effects = arena.effects
+	props.add_child(source)
+	var candle: WaxCandle = QuestSite.CANDLE.instantiate()
+	candle.setup(arena.player, arena.director, arena.effects, 1.0, 0.0)
+	candle.process_mode = Node.PROCESS_MODE_DISABLED
+	props.add_child(candle)
+	candle.remove_from_group(&"enemies")
+	candle.visual.position.y = 0.0
+	var pool: WaxPool = WaxPool.new()
+	pool.setup(source, 1.0, 60, 0)
+	pool.process_mode = Node.PROCESS_MODE_DISABLED
+	props.add_child(pool)
+	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
+		props.add_child(scene.instantiate())
+
+
 ## What shows the hidden places from far, and what is in them.
 static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	var crows: CrowRing = CrowRing.new()
@@ -153,6 +174,8 @@ static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	var smoke: MeshInstance3D = Secrets.smoke_column()
 	props.add_child(smoke)
 	props.add_child(FallenHero.planted_weapon(FallenHero.next))
+	for hangs: bool in [false, true]:
+		props.add_child(Fort.make_cloth(Vector2(1.4, 0.9), hangs))
 	var bell: Node3D = BellSite.BELL.instantiate()
 	props.add_child(bell)
 	bell.position.y = 0.8

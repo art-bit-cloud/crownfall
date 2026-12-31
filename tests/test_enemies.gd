@@ -144,14 +144,15 @@ func test_king_changes_once_calls_help_and_pays() -> void:
 	king.hurtbox.take(Hit.new(1000000, Vector3.FORWARD, 1.0))
 	check(_arena.alive_enemies() == 0, "the helpers fall with it")
 	check(Session.boss_wins == 1 and _arena.director.used() == 0, "victory counted")
-	var items: int = 0
-	var epics: int = 0
+	var pieces: int = 0
+	var others: int = 0
 	for node: Node in _arena.find_children("*", "", true, false):
 		if node is Pickup and (node as Pickup).item != null:
-			items += 1
-			epics += int((node as Pickup).item.rarity >= Rarity.EPIC)
-			check((node as Pickup).item.rarity >= Rarity.RARE, "rare or better")
-	check(items == 3 and epics >= 1, "three items, one epic, got %d and %d" % [items, epics])
+			var item: ItemInstance = (node as Pickup).item
+			pieces += int(item.data.armor_set >= 0)
+			others += int(item.data.armor_set < 0)
+			check(item.rarity >= Rarity.UNCOMMON, "uncommon or better")
+	check(pieces == 1 and others <= 1, "one piece, and at most one other item, got %d and %d" % [pieces, others])
 	await _close()
 
 

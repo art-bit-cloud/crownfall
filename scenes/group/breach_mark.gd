@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	_place()
 	var part: float = _enemy.breach.part()
 	# In the last second it calls.
-	var hurry: float = (0.5 + 0.5 * sin(part * Breach.OPEN_TICKS / 60.0 * 14.0)) * 0.35 if part < 0.2 else 0.0
+	var hurry: float = (0.5 + 0.5 * sin(part * _enemy.breach.total / 60.0 * 14.0)) * 0.35 if part < 0.2 else 0.0
 	_crack_paint.set_shader_parameter(&"open_part", 1.0 - pow(1.0 - _opening, 3.0))
 	_crack_paint.set_shader_parameter(&"burst", _pulse * 0.35)
 	_crack_paint.set_shader_parameter(&"light", (CALM + _pulse * 1.2 + hurry) * _seen * Settings.effects_power)

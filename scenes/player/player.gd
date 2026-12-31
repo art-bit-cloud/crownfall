@@ -61,9 +61,20 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+## Between a potion and a spare one of the merchant.
+const SPARE_GAP: int = 90
+## What the hero carries to drink: life, all the abilities ready again, and harder blows for some seconds.
+enum Flask { LIFE, SURGE, MIGHT }
+const FLASK_COOLDOWNS: Array[int] = [POTION_COOLDOWN, 5400, 2700]
+const FLASK_NAMES: Array[StringName] = [&"POTION_NAME", &"FLASK_SURGE", &"FLASK_MIGHT"]
+const FLASK_TINTS: Array[Color] = [PotionBottle.RED, Color(0.03, 0.16, 0.78), Color(0.86, 0.36, 0.02)]
+const FLASK_BUFF: BuffData = preload("res://data/buffs/flask_might.tres")
 const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
+## The highest chance, whatever he wears.
+const CRIT_MOST: float = 0.5
+const OWN_GUARD: BuffData = preload("res://data/buffs/guard.tres")
 ## Drawing and sheathing the sword, and the tick when it changes place.
 const DRAW_TICKS: int = 22
 const DRAW_GRAB: int = 9
@@ -71,9 +82,12 @@ const SHEATHE_TICKS: int = 26
 const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
-const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
+const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance",
+		&"use_skill", &"next_skill", &"next_weapon", &"next_amulet", &"next_flask"]
 ## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
+## Holding the button that chooses goes back to the first ability.
+const FIRST_AGAIN_TICKS: int = 24
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35
 ## The throw: the body slides to the point in these ticks, and does not stand up again on the way.
@@ -122,6 +136,13 @@ const SWAY_CALM: float = 0.75
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+## The ability that the controller uses. The arrow up goes to the next one.
+var chosen_skill: int = 0
+var _choosing_ticks: int = 0
+## The last flask that was drunk, for the color of the light.
+var _drunk: Flask = Flask.LIFE
+## The slot that changes as soon as the blow ends, or -1.
+var _swap_slot: int = -1
 ## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
 var veil_ticks: int = 0
 var last_seen: Vector3 = Vector3.ZERO
@@ -131,6 +152,8 @@ var _ambush: float = 1.0
 var _ambush_blow: AttackData
 ## The ability that has its second part open, and the cooldown that waits for it.
 var second_rite: Node
+## Until this tick of the engine the camera looks a little up, for what comes from the sky.
+var gaze_until: int = -1
 ## What the camera still has to walk after the hero appeared in another place.
 var camera_slip: Vector3 = Vector3.ZERO
 var _second_of: int = -1
@@ -143,7 +166,16 @@ var locked: Enemy
 var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
-var potion_ticks: int = 0
+var _drank_at: int = -SPARE_GAP
+## What is left for each flask to come back, in the order of Flask.
+var flask_ticks: Array[int] = [0, 0, 0]
+## The one that the button drinks. The arrow down goes to the next one.
+var chosen_flask: Flask = Flask.LIFE
+var potion_ticks: int:
+	get:
+		return flask_ticks[Flask.LIFE]
+	set(value):
+		flask_ticks[Flask.LIFE] = value
 var skill_ticks: Array[int] = [0, 0, 0, 0]
 var spin_ticks: int:
 	get:
@@ -161,6 +193,9 @@ var mire: float = 1.0
 
 ## Grows with each blow or ability that starts, so that the enemies see a new one.
 var blow_count: int = 0
+
+## What his items do in the fight.
+var gear: GearPowers = GearPowers.new(self)
 
 ## What the abilities do for the group.
 var _team: Teamwork
@@ -217,6 +252,10 @@ var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
 var _last_attack: AttackData
+## Parts of a tick that the build recharges, the wait of its last breath, and of its explosion.
+var _spare_recharge: float = 0.0
+var _last_breath_wait: int = 0
+var _blast_wait: int = 0
 var _travel_speed: float = 0.0
 ## Who is on the blade, and who will take the second blow.
 var _held: Enemy
@@ -254,6 +293,7 @@ func _ready() -> void:
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
+	status.ended.connect(_on_buff_ended)
 	Session.stats_changed.connect(_on_stats_changed)
 	Session.leveled_up.connect(_on_leveled_up)
 	_on_stats_changed()
@@ -472,8 +512,9 @@ func respawn(where: Vector3) -> void:
 	_buffered = &""
 	_target = null
 	_lock(null)
-	potion_ticks = 0
+	flask_ticks.fill(0)
 	skill_ticks.fill(0)
+	gear.forget()
 	velocity = Vector3.ZERO
 	global_position = where
 	reset_physics_interpolation()
@@ -489,10 +530,10 @@ func rise_again(part: float) -> void:
 	if not is_dead():
 		return
 	var waits: Array[int] = skill_ticks.duplicate()
-	var potion: int = potion_ticks
+	var flasks: Array[int] = flask_ticks.duplicate()
 	respawn(global_position)
 	skill_ticks.assign(waits)
-	potion_ticks = potion
+	flask_ticks.assign(flasks)
 	health.health = maxi(roundi(health.max_health * part), 1)
 	health.changed.emit(health.health, health.max_health)
 
@@ -525,6 +566,7 @@ func _change_state(new_state: State) -> void:
 		State.DODGE:
 			_state_ticks = 1
 			_dodge_cooldown = DODGE_COOLDOWN
+			gear.dodged()
 			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else LIGHT_BRIDGE)
 			effects.play(&"dodge")
 			if hero.melts:
@@ -605,12 +647,20 @@ func _clip(clip: StringName) -> StringName:
 
 
 func _count_down() -> void:
+	gear.tick()
 	if _stance_ticks > 0:
 		_stance_ticks -= 1
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
 			visual.sheathe(not is_armed)
-	potion_ticks = maxi(potion_ticks - 1, 0)
+	for i: int in flask_ticks.size():
+		flask_ticks[i] = maxi(flask_ticks[i] - 1, 0)
 	var recharge: int = status.recharge()
+	_spare_recharge += Session.build.recharge()
+	if _spare_recharge >= 1.0:
+		_spare_recharge -= 1.0
+		recharge += 1
+	_last_breath_wait = maxi(_last_breath_wait - 1, 0)
+	_blast_wait = maxi(_blast_wait - 1, 0)
 	for i: int in skill_ticks.size():
 		# The haste of the group does not reach the strongest ability.
 		skill_ticks[i] = maxi(skill_ticks[i] - (recharge if i < SKILLS.size() - 1 else 1), 0)
@@ -668,7 +718,8 @@ func _read_buffer() -> void:
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
 		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
 			continue
-		if input.asks(action) and wait <= BUFFER_TICKS:
+		var asked: bool = input.asks(action) or (skill >= 0 and skill == chosen_skill and input.asks(&"use_skill"))
+		if asked and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
 	if _buffered == &"" and input.holds(&"attack"):
@@ -680,6 +731,37 @@ func _read_buffer() -> void:
 		_drink()
 	if input.asks(&"stance") and state == State.MOVE and _stance_ticks == 0:
 		_toggle_stance()
+	_read_quick()
+
+
+## The arrows of the controller: another ability, weapon, amulet or flask. With the button of the zoom held they are of the camera.
+func _read_quick() -> void:
+	if not input.holds(&"pad_shift"):
+		if input.asks(&"next_skill"):
+			chosen_skill = (chosen_skill + 1) % hero.skills().size()
+			_choosing_ticks = 0
+			effects.play(&"ui_move")
+		elif input.holds(&"next_skill"):
+			_choosing_ticks += 1
+			if _choosing_ticks == FIRST_AGAIN_TICKS:
+				chosen_skill = 0
+		if input.asks(&"next_flask"):
+			chosen_flask = ((chosen_flask + 1) % Flask.size()) as Flask
+			_choosing_ticks = 0
+			effects.play(&"ui_move")
+		elif input.holds(&"next_flask"):
+			_choosing_ticks += 1
+			if _choosing_ticks == FIRST_AGAIN_TICKS:
+				chosen_flask = Flask.LIFE
+		if input.asks(&"next_weapon"):
+			_swap_slot = ItemData.Slot.WEAPON
+		elif input.asks(&"next_amulet"):
+			_swap_slot = ItemData.Slot.AMULET
+	if _swap_slot >= 0 and state != State.ATTACK:
+		if not Session.inventory.belt_of(_swap_slot).is_empty():
+			effects.play(&"equip")
+			Session.swap(_swap_slot)
+		_swap_slot = -1
 
 
 func _use_buffer(direction: Vector3) -> void:
@@ -706,6 +788,7 @@ func _use_buffer(direction: Vector3) -> void:
 			else:
 				skill_ticks[index] = skill.cooldown_ticks
 			_start_attack(skill, direction)
+			chosen_skill = index
 		&"attack":
 			if not can_act:
 				return
@@ -777,6 +860,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_done_at = _startup + _active
 	_already_hit.clear()
 	_team.begin()
+	gear.began(attack)
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
 	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE), attack.reaches_sky)
@@ -845,6 +929,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_choose_spot()
 		_draw_trail()
 		_show_picture()
+		gear.came_out(_attack, _direction)
 		_send_souls()
 		if _attack.rite != "" and _attack.rite_from == 0:
 			_call_rite()
@@ -1025,6 +1110,7 @@ func _follow_tick() -> void:
 	if _pierced == null or _state_ticks != _startup + 1 + after:
 		return
 	var target: Hurtbox = _pierced
+	var thrown: Enemy = _held
 	_pierced = null
 	_held = null
 	_done_at = _state_ticks
@@ -1035,6 +1121,8 @@ func _follow_tick() -> void:
 	visual.draw_trails(true)
 	effects.play(&"swing_heavy")
 	_land(target, _attack.follow, _direction, 1.0, 0)
+	if thrown != null:
+		gear.threw(thrown)
 
 
 func _pierce(target: Hurtbox) -> void:
@@ -1213,16 +1301,24 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if attack.shots > 0:
 			_stopped_time = false
 	if target != null:
-		var critical: bool = randf() < CRIT_CHANCE
-		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		var critical: bool = gear.is_certain(struck, attack) or randf() < minf(CRIT_CHANCE + Session.build.crit() + gear.crit(struck), CRIT_MOST)
+		var amount: float = Session.get_attack() * (attack.damage + gear.more_damage(attack)) * _blade_damage * share * (CRIT_MULT if critical else 1.0)
+		amount *= gear.power(attack)
 		if attack == _ambush_blow:
 			amount *= _ambush
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
 		if is_in_the_back:
 			amount *= hero.back_mult
+		if struck != null and struck.level > 0:
+			amount *= Formulas.level_edge(Session.level, struck.level)
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
+		var closes: bool = _team.closing(breach, attack) > 1.0
+		amount *= Session.build.power(float(health.health) / health.max_health,
+				float(struck.health.health) / struck.health.max_health if struck != null else 1.0, closes)
+		if struck != null:
+			amount *= struck.frailty()
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
@@ -1232,7 +1328,13 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()
+		_team.open_ticks = gear.breach_ticks()
 		_team.landed(breach, attack, not killed)
+		gear.landed(struck, attack, critical, closes, order)
+		if killed:
+			_reap_build(critical)
+		if closes and Session.build.has_last(Build.Path.RUPTURE):
+			_blast(target.global_position, struck)
 		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
@@ -1258,6 +1360,53 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## A breach that an item opens. False when the enemy does not accept one now.
+func open_breach(enemy: Enemy) -> bool:
+	_team.open_ticks = gear.breach_ticks()
+	return _team.open(enemy.breach)
+
+
+## Who the blow of now looks for, or null.
+func aimed_at() -> Enemy:
+	return _target if is_instance_valid(_target) and _target.is_alive() else null
+
+
+## Before this blow comes out.
+func is_preparing(attack: AttackData) -> bool:
+	return state == State.ATTACK and _attack == attack and _state_ticks <= _startup
+
+
+## What the build gives for a death.
+func _reap_build(critical: bool) -> void:
+	if Session.build.has_first(Build.Path.BLOOD) and not is_dead() and health.health < health.max_health:
+		heal(Build.KILL_HEAL)
+	if critical and Session.build.has_last(Build.Path.EXECUTIONER):
+		# the strongest ability keeps its own time
+		for i: int in skill_ticks.size() - 1:
+			skill_ticks[i] = floori(skill_ticks[i] * Build.CRIT_KILL_RECHARGE)
+
+
+## An explosion of the build. At most two in each second, and it never begins another.
+func _blast(where: Vector3, but: Enemy = null) -> void:
+	if _blast_wait > 0:
+		return
+	_blast_wait = 30
+	effects.quake(effects.ground(where), Build.BLAST_REACH, &"hit_heavy")
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy == null or enemy == but or not enemy.is_alive() or enemy.global_position.distance_to(where) > Build.BLAST_REACH:
+			continue
+		var way: Vector3 = enemy.global_position - where
+		way = Vector3(way.x, 0.0, way.z).normalized() if Vector2(way.x, way.z).length() > 0.05 else Vector3.FORWARD
+		var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
+		enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * Build.BLAST * edge), way, 3.0))
+
+
+func _on_buff_ended(buff: BuffData, is_broken: bool) -> void:
+	if is_broken and buff.kind == BuffData.Kind.GUARD and Session.build.has_last(Build.Path.WALL) and not is_dead():
+		_blast.call_deferred(global_position)
 
 
 ## The blow came from the back third of where the enemy looks.
@@ -1549,12 +1698,45 @@ func _face(direction: Vector3) -> void:
 	visual.rotation.y = ViewMath.facing_yaw(direction)
 
 
+## Full health needs no life, and abilities that are ready need no recharge.
+func _would_help(flask: Flask) -> bool:
+	match flask:
+		Flask.LIFE:
+			return health.health < health.max_health
+		Flask.SURGE:
+			return skill_ticks.max() > 0
+	return not status.is_resting(BuffData.Kind.MIGHT)
+
+
+func has_just_drunk(ticks: int) -> bool:
+	for i: int in flask_ticks.size():
+		if flask_ticks[i] > FLASK_COOLDOWNS[i] - ticks:
+			return true
+	return false
+
+
 func _drink() -> void:
-	if potion_ticks > 0 or is_dead() or health.health >= health.max_health:
+	# one of the merchant is only opened after the gulp of the one before, so that two taps do not waste it
+	var opens_spare: bool = chosen_flask == Flask.LIFE and potion_ticks > 0 and Session.spare_potions > 0 \
+			and Engine.get_physics_frames() - _drank_at >= SPARE_GAP
+	if (flask_ticks[chosen_flask] > 0 and not opens_spare) or is_dead() or not _would_help(chosen_flask):
 		effects.play(&"ui_denied")
 		return
-	potion_ticks = POTION_COOLDOWN
-	heal(POTION_HEAL)
+	_drunk = chosen_flask
+	if opens_spare:
+		Session.spare_potions -= 1
+		Session.save_now()
+	else:
+		flask_ticks[chosen_flask] = FLASK_COOLDOWNS[chosen_flask]
+	match chosen_flask:
+		Flask.LIFE:
+			_drank_at = Engine.get_physics_frames()
+			heal(POTION_HEAL)
+			gear.drank()
+		Flask.SURGE:
+			skill_ticks.fill(0)
+		Flask.MIGHT:
+			status.take(FLASK_BUFF, status)
 	effects.play(&"potion")
 	var pose: DrinkPose = visual.drink_pose()
 	if state != State.MOVE or pose == null:
@@ -1563,12 +1745,14 @@ func _drink() -> void:
 	if not pose.gulped.is_connected(_glow_of_potion):
 		pose.gulped.connect(_glow_of_potion)
 		pose.thrown.connect(func(from: Transform3D, way: Vector3) -> void: ThrownBottle.throw(effects, from, way + velocity * 0.12))
-	pose.start()
+	pose.start(FLASK_TINTS[_drunk])
 
 
 ## The life enters, with the look of the healing of the group. The points came when the button was pressed.
 func _glow_of_potion() -> void:
 	var tint: Color = MEND_STYLE.shadow_tint if hero.melts else MEND_STYLE.tint
+	if _drunk != Flask.LIFE:
+		tint = FLASK_TINTS[_drunk].lightened(0.35)
 	LightThreads.draw_in(effects, self, 4, 0.08, 0.24, tint, 1.0)
 	MendLook.bloom(effects, self, tint, MEND_STYLE.birth_light * 0.6)
 	effects.lamp(global_position + Vector3.UP * 1.5, tint, MEND_STYLE.lamp * 0.6, 4.5, 0.6)
@@ -1580,13 +1764,32 @@ func heal(fraction: float) -> void:
 	effects.heal_number(global_position + Vector3.UP * 2.2, amount)
 
 
+## The build softens the blow, raises a guard before it, and once in a while does not let it kill.
+func _soften(hit: Hit) -> void:
+	if Session.build.has_first(Build.Path.WALL):
+		hit.damage = roundi(hit.damage * (1.0 - Build.SOFTER))
+	if Session.build.has_last(Build.Path.WALL) and not status.has(BuffData.Kind.GUARD):
+		status.take(OWN_GUARD, status)
+	var guard: StatusComponent.Slot = status.slot_of(BuffData.Kind.GUARD)
+	var held: int = health.health + (guard.points if guard != null else 0)
+	if hit.damage >= held and _last_breath_wait == 0 and Session.build.has_last(Build.Path.BLOOD):
+		_last_breath_wait = Build.LAST_WAIT
+		hit.damage = 0
+		heal(Build.LAST_HEAL)
+		effects.lamp(global_position + Vector3.UP * 1.5, Build.COLORS[Build.Path.BLOOD], 6.0, 6.0, 0.7)
+
+
 func _on_hit_taken(hit: Hit) -> void:
-	_hurt_safe = HURT_SAFE_TICKS
+	var stands: bool = hit.heavy and gear.stands(hit)
+	var is_answered: bool = gear.softens(hit)
+	_soften(hit)
+	_hurt_safe = GearPowers.SLAM_SAFE_TICKS if is_answered else HURT_SAFE_TICKS
 	hurtbox.invulnerable = true
-	visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
+	if not is_answered:
+		visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
 	effects.play(&"player_hurt", 6.0 if hit.burns else 0.0)
 	was_hit.emit(hit.heavy)
-	if hit.heavy:
+	if hit.heavy and not stands:
 		_change_state(State.KNOCKDOWN)
 		velocity = hit.direction * hit.knockback
 

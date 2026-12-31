@@ -26,8 +26,8 @@ func _ready() -> void:
 	# what the road gives: the weapon of the cart, the armor of the chest and the experience of the packs and of the guard
 	if words.has("fight") or words.has("--film"):
 		Session.level = 3
-		Session.equip(Journey._find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.RARE, 4))
-		Session.equip(Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
+		Session.equip(Journey.find_of(&"sword_light", Rarity.UNCOMMON, 4))
+		Session.equip(Journey.find_of(&"chest_steel", Rarity.RARE, 6))
 	Session.is_saving = true
 	Session.save_now()
 	Session.finish_saving()

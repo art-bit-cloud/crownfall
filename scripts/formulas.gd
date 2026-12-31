@@ -3,23 +3,35 @@ extends RefCounted
 ## Every number formula of the game (GDD section 5). The only place that turns Power into stats.
 
 const RARITY_MULT: Array[float] = [1.0, 1.12, 1.25, 1.4]
-const MAX_LEVEL: int = 10
+const MAX_LEVEL: int = 30
+const POWER_GROWTH: float = 0.04
 
 
 static func item_level(hero_level: int, danger: int) -> int:
 	return hero_level + 2 * (danger - 1)
 
 
-static func item_power(level: int, rarity: int, quality: float) -> int:
-	return roundi(100.0 * pow(1.10, level - 1) * RARITY_MULT[rarity] * quality)
+## Grows by a share of the first level, and not on top of itself: with 30 levels the wild enemies would be left behind.
+## share: the part of a whole item that this piece is.
+static func item_power(level: int, rarity: int, quality: float, share: float = 1.0) -> int:
+	return roundi(100.0 * (1.0 + POWER_GROWTH * (level - 1)) * RARITY_MULT[rarity] * quality * share)
 
 
-static func attack(level: int, weapon: int, amulet: int, forge: int, bonus: float = 0.0) -> float:
-	return (5.0 * (level - 1) + (weapon + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus)
+static func attack(level: int, weapon: int, forge: int, bonus: float = 0.0) -> float:
+	return (5.0 * (level - 1) + weapon * (1.0 + 0.03 * forge)) * (1.0 + bonus)
 
 
-static func max_health(level: int, armor: int, amulet: int, forge: int, bonus: float = 0.0) -> int:
-	return roundi((400.0 + 40.0 * (level - 1) + (armor + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0) -> int:
+	return roundi((400.0 + 40.0 * (level - 1) + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+
+
+## What an enemy of this level of the open world has beside one of the first level.
+static func wild_health(level: int) -> float:
+	return (1.0 + 0.05 * (level - 1)) * pow(1.02, level - 1)
+
+
+static func wild_harm(level: int) -> float:
+	return (1.0 + 0.07 * (level - 1)) * pow(1.01, level - 1)
 
 
 static func danger_health(danger: int) -> float:
@@ -31,8 +43,30 @@ static func danger_damage(danger: int) -> float:
 
 
 static func xp_to_next(level: int) -> int:
-	return 40 + 30 * (level - 1) if level < MAX_LEVEL else 250
+	var step: int = mini(level, MAX_LEVEL) - 1
+	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
+
+
+## Between two of different levels, what multiplies the damage of the first one on the second.
+static func level_edge(from: int, to: int) -> float:
+	return clampf(1.0 + 0.07 * (from - to), 0.3, 1.8)
+
+
+## A wild enemy much below the hero gives almost nothing, so that he has to go on to the next part of the world.
+static func wild_xp(base: int, rank: int, level: int, hero_level: int) -> int:
+	var over: int = hero_level - level
+	var share: float = maxf(1.0 - 0.2 * (over - 2), 0.05) if over > 2 else 1.0 + 0.05 * clampi(-over, 0, 5)
+	return maxi(roundi(base * MobRank.XP[rank] * (1.0 + 0.15 * (level - 1)) * share), 1)
+
+
+static func wild_gold(base: int, rank: int, level: int) -> int:
+	return maxi(roundi(base * MobRank.GOLD[rank] * (1.0 + 0.1 * (level - 1))), 1)
 
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
+
+
+## Coins alone never make a hero strong: one reinforcement for each level.
+static func forge_limit(level: int) -> int:
+	return level

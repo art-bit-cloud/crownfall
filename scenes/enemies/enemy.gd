@@ -62,6 +62,9 @@ var director: EncounterDirector
 var effects: Effects
 var health_mult: float = 1.0
 var damage_mult: float = 1.0
+## Only the wild ones of the open world have a level and a rarity. Zero: the story decides how strong it is.
+var level: int = 0
+var rank: int = MobRank.COMMON
 ## Side of the player where this enemy waits, in radians. The pack shares the circle.
 var seat: float = randf() * TAU
 ## Called by the boss: gives only orbs.
@@ -107,6 +110,10 @@ var _stride_ticks: int = 0
 ## Nobody marches in step.
 var _tempo: float = randf_range(0.93, 1.07)
 var _blind_ticks: int = 0
+## A shadow over him (curse): until which tick of the engine, the share of his speed that is left, and what multiplies the damage.
+var _curse_until: int = -1
+var _curse_pace: float = 1.0
+var _curse_harm: float = 1.0
 var _blind_at: Vector3 = Vector3.ZERO
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
@@ -201,16 +208,27 @@ func _ready() -> void:
 	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
-	if data.is_elite:
+	if level > 0 and rank > MobRank.COMMON:
+		visual.outline(_rest_outline())
+	elif data.is_elite:
 		# The colossal ones are known by the size; the outline would hide their armor.
 		if not data.is_colossal:
 			visual.outline(Color(1.0, 0.78, 0.25))
 	# The bosses have theirs on the screen.
 	if not (self is King or self is GrandBoss):
-		var bar: EnemyBar = EnemyBar.new(data.is_elite)
+		var bar: EnemyBar = EnemyBar.new(data.is_elite or rank >= MobRank.RARE)
 		bar.position.y = data.height + (0.35 if data.is_elite else 0.25)
 		add_child(bar)
 		bar.follow(health)
+		if level > 0:
+			bar.tell(level, rank)
+
+
+func _rest_outline() -> Color:
+	if level > 0 and rank > MobRank.COMMON:
+		# a light on the edges, not a paint over the body
+		return MobRank.COLORS[rank].darkened(0.6)
+	return Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT
 
 
 func _exit_tree() -> void:
@@ -442,6 +460,22 @@ func blind(ticks: int, around: Vector3) -> void:
 	_blind_at = around + Vector3(cos(seat * 7.0), 0.0, sin(seat * 7.0)) * 2.0
 
 
+## Slower and easier to hurt for that time. Again, it only starts over: it never adds up.
+func curse(ticks: int, pace: float, harm: float) -> void:
+	_curse_until = Engine.get_physics_frames() + ticks
+	_curse_pace = pace
+	_curse_harm = harm
+
+
+func is_cursed() -> bool:
+	return Engine.get_physics_frames() < _curse_until
+
+
+## What multiplies the damage that he takes from the hero.
+func frailty() -> float:
+	return _curse_harm if is_cursed() else 1.0
+
+
 ## Nobody to be seen: goes to the last place and walks around it, looking to all sides.
 func _search(delta: float) -> void:
 	_give_slot_back()
@@ -575,6 +609,8 @@ func _hurt_clip() -> StringName:
 
 
 func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
+	if is_cursed():
+		speed *= _curse_pace
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
 		# in a battle, who scrapes along a trunk does not fit through the straight way
 		if not (side != 0 and is_on_wall()) and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
@@ -715,6 +751,7 @@ func _strike(attack: AttackData) -> void:
 			continue
 		var hit: Hit = Hit.new(roundi(attack.damage * (damage_mult if other == null else rival_harm)), get_facing(), attack.knockback, attack.heavy)
 		hit.source = self if side != 0 else null
+		hit.is_common = not (data.is_elite or data.is_colossal or self is King)
 		_attack_landed = target.take(hit) or _attack_landed
 
 
@@ -843,7 +880,7 @@ func _show_guard(is_up: bool) -> void:
 		_wits.guarded()
 		visual.outline(GUARD_LIGHT)
 	else:
-		visual.outline(Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT)
+		visual.outline(_rest_outline())
 
 
 ## Follows the player slowly, so that going around it works.

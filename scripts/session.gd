@@ -8,14 +8,17 @@ signal gold_changed
 signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
+signal missions_changed
+## The next contract of the bishop is on the board.
+signal quest_came
 signal skin_learned(skin: GearSkin)
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
 const SAVE_WAIT: float = 2.0
 const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
-## For each full bar of experience after the last level. Items only fall from bosses.
-const BONUS_GOLD: int = 40
+## For each full bar of experience after the last level.
+const BONUS_GOLD: int = 400
 const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/warrior.tres"),
 	preload("res://data/classes/fighter.tres"),
@@ -24,6 +27,7 @@ const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/necromancer.tres"),
 	preload("res://data/classes/algoz.tres"),
 	preload("res://data/classes/bellringer.tres"),
+	preload("res://data/classes/crow_mage.tres"),
 ]
 const GEAR: GearCatalog = preload("res://data/gear/catalog.tres")
 
@@ -32,9 +36,17 @@ var level: int
 var xp: int
 var gold: int
 var forge: int
+## Potions of the merchant, and the tonics of this way out.
+var spare_potions: int
+var tonics: Array[StringName] = []
+var missions: Missions = Missions.new()
+## The contracts of the Bispo de Cera.
+var quest: QuestLine = QuestLine.new()
 var danger: int
 var boss_wins: int
 var inventory: Inventory
+## Where the points of the levels are.
+var build: Build = Build.new()
 var roller: LootRoller
 ## The next pack. It is where the player comes back.
 var wave: int
@@ -59,6 +71,8 @@ var hat: GearData
 var gifts: Array[StringName] = []
 ## What the mages of the smoke asked of him.
 var errand: MageErrand = MageErrand.new()
+## The forts of the open world that he freed.
+var forts: Array[StringName] = []
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
@@ -81,27 +95,41 @@ func reset() -> void:
 	xp = 0
 	gold = 0
 	forge = 0
+	spare_potions = 0
+	tonics = []
+	missions = Missions.new()
+	quest = QuestLine.new()
 	danger = 1
 	boss_wins = 0
 	wave = 1
 	chest_lap = -1
-	campaign = Campaign.new()
 	worn_skins = {}
 	found_skins = []
+	campaign = Campaign.new()
 	body_look = BodyLook.new()
 	wings = null
 	hat = null
 	gifts = []
 	errand = MageErrand.new()
+	forts = []
 	hides_wings = false
 	shows_gear_effects = true
+	build = Build.new()
 	inventory = Inventory.new()
-	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
+	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.make(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 1)
 	_learn_from(inventory.equipped[ItemData.Slot.WEAPON], false)
+	_fill_armor(1)
 	roller = LootRoller.new(CATALOG)
 	stats_changed.emit()
 	xp_changed.emit()
 	gold_changed.emit()
+
+
+## The first set, in the places of the armor that are empty.
+func _fill_armor(p_level: int) -> void:
+	for slot: ItemData.Slot in ItemData.PIECES:
+		if inventory.equipped[slot] == null:
+			inventory.equipped[slot] = ItemInstance.make(CATALOG.piece(ItemData.ArmorSet.EAGLE, slot), Rarity.COMMON, p_level)
 
 
 ## Another body and other blows for the same level and the same items.
@@ -138,6 +166,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_write_next()
+	if is_saving and quest.pass_time(delta):
+		_note_change()
+		quest_came.emit()
 	_since_save += delta
 	if _unsaved >= 0.0:
 		_unsaved += delta
@@ -198,12 +229,15 @@ func load_save() -> bool:
 func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
-		"level": level, "xp": xp, "gold": gold, "forge": forge, "danger": danger, "boss_wins": boss_wins,
-		"wave": wave, "chest_lap": chest_lap,
+		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
+		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
+		"wave": wave, "chest_lap": chest_lap, "build": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
+		"belt": inventory.belt.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
 		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
+		"forts": forts.map(func(fort: StringName) -> String: return String(fort)),
 		"skins": worn_skins.duplicate(), "found_skins": found_skins.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
@@ -215,26 +249,25 @@ func to_data() -> Dictionary:
 func from_data(data: Dictionary) -> void:
 	_become(find_class(str(data.get("class", ""))))
 	level = clampi(int(data.get("level", 1)), 1, Formulas.MAX_LEVEL)
+	build = Build.from_data(data.get("build"), level)
 	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
 	gold = maxi(int(data.get("gold", 0)), 0)
-	forge = maxi(int(data.get("forge", 0)), 0)
+	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
+	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
+	tonics.clear()
+	if data.get("tonics") is Array:
+		for word: Variant in data["tonics"]:
+			var id: StringName = StringName(str(word))
+			if Market.WARES.has(id) and id != Market.POTION and not id in tonics:
+				tonics.append(id)
+	missions = Missions.from_data(data.get("missions"))
+	quest = QuestLine.from_data(data.get("quest"))
 	danger = maxi(int(data.get("danger", 1)), 1)
 	boss_wins = maxi(int(data.get("boss_wins", 0)), 0)
 	wave = maxi(int(data.get("wave", 1)), 1)
 	chest_lap = int(data.get("chest_lap", -1))
 	campaign = Campaign.from_data(data.get("campaign"))
-	var equipped: Variant = data.get("equipped")
-	if equipped is Array:
-		for saved: Variant in equipped:
-			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
-			if item != null:
-				inventory.equipped[item.data.slot] = item
-	var bag: Variant = data.get("bag")
-	if bag is Array:
-		for saved: Variant in bag:
-			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
-			if item != null and inventory.gain(item) > 0 and inventory.bag.size() < Inventory.BAG_SIZE:
-				inventory.bag.append(item)
+	_load_items(data.get("equipped"), data.get("belt"), data.get("bag"))
 	_load_gear(data)
 	if data.get("luck") is Dictionary:
 		roller.from_data(data["luck"])
@@ -243,9 +276,55 @@ func from_data(data: Dictionary) -> void:
 	gold_changed.emit()
 
 
+## What is of a save older than the sets is converted, and its amulets turn into gold.
+func _load_items(equipped: Variant, belt: Variant, bag: Variant) -> void:
+	if equipped is Array:
+		var list: Array = equipped
+		if list.any(OldItems.is_old) or list.size() < Inventory.PLACES:
+			_load_old(list)
+		else:
+			for place: int in Inventory.PLACES:
+				var item: ItemInstance = ItemInstance.from_data(list[place], CATALOG)
+				if item != null and (not Inventory.places(item.data.slot).has(place) or (item.data.slot == ItemData.Slot.AMULET and place == Inventory.SECOND_AMULET and inventory.equipped[ItemData.Slot.AMULET] != null and inventory.equipped[ItemData.Slot.AMULET].data == item.data)):
+					item = null
+				if item != null or place != ItemData.Slot.WEAPON:
+					inventory.equipped[place] = item
+	for place: Variant in [belt, bag]:
+		if not place is Array:
+			continue
+		for saved: Variant in place:
+			if OldItems.is_old(saved):
+				gold += OldItems.gold_of(saved)
+			var item: ItemInstance = OldItems.convert(saved, CATALOG) if OldItems.is_old(saved) else ItemInstance.from_data(saved, CATALOG)
+			if item != null:
+				gold += inventory.add(item) if is_same(place, bag) else inventory.hang(item)
+
+
+func _load_old(list: Array) -> void:
+	var armor_level: int = 1
+	for slot: ItemData.Slot in ItemData.PIECES:
+		inventory.equipped[slot] = null
+	for saved: Variant in list:
+		var was_old: bool = OldItems.is_old(saved)
+		if was_old:
+			gold += OldItems.gold_of(saved)
+		var item: ItemInstance = OldItems.convert(saved, CATALOG) if was_old else ItemInstance.from_data(saved, CATALOG)
+		if item == null:
+			continue
+		inventory.equipped[item.data.slot] = item
+		if was_old and item.data.slot == ItemData.Slot.ARMOR:
+			armor_level = OldItems.level_of(saved)
+	_fill_armor(armor_level)
+
+
 ## A skin or a pair of wings that does not exist is left out, and so is a skin that was not found.
 func _load_gear(data: Dictionary) -> void:
 	errand = MageErrand.from_data(data.get("mages"))
+	forts.clear()
+	if data.get("forts") is Array:
+		for saved: Variant in data["forts"]:
+			if saved is String and saved != "" and not forts.has(StringName(saved)):
+				forts.append(StringName(saved))
 	gifts.clear()
 	if data.get("gifts") is Array:
 		for gift: Variant in data["gifts"]:
@@ -261,7 +340,7 @@ func _load_gear(data: Dictionary) -> void:
 			if skin != null and not has_skin(skin):
 				found_skins.append(skin.id)
 	# A save older than the skins learns from what he carries.
-	for item: ItemInstance in inventory.equipped + inventory.bag:
+	for item: ItemInstance in inventory.equipped + inventory.belt + inventory.bag:
 		if item != null:
 			_learn_from(item, false)
 	if data.get("skins") is Dictionary:
@@ -288,6 +367,8 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	now.body_look = body_look.copy()
 	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
 	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
+	now.helm = inventory.equipped[ItemData.Slot.HELM]
+	now.gloves = inventory.equipped[ItemData.Slot.GLOVES]
 	for slot: ItemData.Slot in [ItemData.Slot.WEAPON, ItemData.Slot.ARMOR] as Array[ItemData.Slot]:
 		now.put_on(slot, worn_skin(slot, p_hero))
 	now.wings = shown_wings()
@@ -404,16 +485,41 @@ func show_gear_effects(shown: bool) -> void:
 
 
 func get_attack() -> float:
-	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON), forge, Market.MIGHT if &"might" in tonics else 0.0)
 
 
 func get_max_health() -> int:
-	return Formulas.max_health(level, inventory.equipped_power(ItemData.Slot.ARMOR),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+	var bonus: float = build.health() + (Market.VIGOR if &"vigor" in tonics else 0.0)
+	if inventory.pieces_of(ItemData.ArmorSet.STEEL) >= 2:
+		bonus += GearPowers.STEEL_HEALTH
+	return Formulas.max_health(level, inventory.armor_power(), forge, bonus)
+
+
+## One point of the levels in a path. False when there is none, or no room.
+func spend_point(path: Build.Path) -> bool:
+	if not build.add(path, level):
+		return false
+	stats_changed.emit()
+	return true
+
+
+func undo_price() -> int:
+	return Build.UNDO_GOLD * level
+
+
+## All the points come back, for some gold.
+func take_points_back() -> bool:
+	if build.spent() == 0 or gold < undo_price():
+		return false
+	add_gold(-undo_price())
+	build = Build.new()
+	stats_changed.emit()
+	return true
 
 
 func add_xp(amount: int) -> void:
+	if &"wisdom" in tonics:
+		amount = roundi(amount * (1.0 + Market.WISDOM))
 	xp += amount
 	while xp >= Formulas.xp_to_next(level):
 		xp -= Formulas.xp_to_next(level)
@@ -432,31 +538,98 @@ func add_gold(amount: int) -> void:
 	gold_changed.emit()
 
 
-func roll_kill(table: DropTable) -> ItemInstance:
-	return roller.roll_kill(table, Formulas.item_level(level, danger), inventory)
+## False when he cannot pay. The coins only go away together with what they buy.
+func _pay(price: int) -> bool:
+	if gold < price:
+		return false
+	add_gold(-price)
+	return true
 
 
-## Everything that one enemy drops.
+func can_reinforce() -> bool:
+	return forge < Formulas.forge_limit(level) and gold >= Formulas.forge_cost(forge)
+
+
+## All the equipment gets 3% stronger, also what comes later.
+func reinforce() -> bool:
+	if not can_reinforce() or not _pay(Formulas.forge_cost(forge)):
+		return false
+	forge += 1
+	stats_changed.emit()
+	return true
+
+
+## He already has all that he can carry of it.
+func is_stocked(ware: StringName) -> bool:
+	return spare_potions >= Market.MOST_POTIONS if ware == Market.POTION else ware in tonics
+
+
+func buy(ware: StringName) -> bool:
+	if is_stocked(ware) or not _pay(Market.WARES[ware]["price"]):
+		return false
+	if ware == Market.POTION:
+		spare_potions += 1
+	else:
+		tonics.append(ware)
+	stats_changed.emit()
+	return true
+
+
+## The way out is over: what the tonics gave goes away.
+func end_way_out() -> void:
+	if tonics.is_empty():
+		return
+	tonics.clear()
+	stats_changed.emit()
+
+
+func note_mission(id: StringName) -> void:
+	if missions.note(id):
+		_note_change()
+		missions_changed.emit()
+
+
+func note_quest(id: StringName) -> void:
+	if quest.note(id):
+		_note_change()
+		missions_changed.emit()
+
+
+## The prize of the contract of the bishop, and the next one comes to the board. Empty when it is not done.
+func claim_quest() -> Dictionary:
+	var prize: Dictionary = quest.claim(level)
+	if not prize.is_empty():
+		add_gold(prize["gold"])
+		add_xp(prize["xp"])
+		missions_changed.emit()
+		save_now()
+	return prize
+
+
+## The prize of a mission that is done. Empty when there is none.
+func claim_mission(id: StringName) -> Dictionary:
+	var prize: Dictionary = missions.claim(id, level)
+	if not prize.is_empty():
+		add_gold(prize["gold"])
+		add_xp(prize["xp"])
+		save_now()
+		missions_changed.emit()
+	return prize
+
+
+## Everything that one enemy or one chest gives.
 func roll_drops(table: DropTable) -> Array[ItemInstance]:
-	if table.sure_items > 0:
-		return roller.roll_sure(table, Formulas.item_level(level, danger), inventory)
-	var item: ItemInstance = roll_kill(table)
-	var items: Array[ItemInstance] = []
-	if item != null:
-		items.append(item)
-	return items
+	return roller.roll(table, Formulas.item_level(level, danger), inventory)
 
 
 func count_boss_win() -> void:
-	if boss_wins == 0:
-		roller.count_first_boss()
 	boss_wins += 1
 
 
 func collect(item: ItemInstance) -> void:
 	var gain: int = inventory.gain(item)
 	var recycled: int = inventory.add(item)
-	if gain > 0:
+	if inventory.bag.has(item):
 		item_found.emit(item, gain)
 	if recycled > 0:
 		add_gold(recycled)
@@ -467,6 +640,12 @@ func collect(item: ItemInstance) -> void:
 func equip(item: ItemInstance) -> void:
 	add_gold(inventory.equip(item))
 	stats_changed.emit()
+
+
+## Another weapon or amulet of the belt, in the middle of the hunt.
+func swap(slot: int) -> void:
+	if inventory.swap(slot):
+		stats_changed.emit()
 
 
 func equip_best() -> void:

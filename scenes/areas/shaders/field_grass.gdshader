@@ -58,7 +58,7 @@ void vertex() {
 	vec2 way = FIELD_WAY;
 	float gust = field_gust(p);
 	float tremble = sin(TIME * (3.2 + chance * 2.4) + chance * 40.0) * 0.045 + sin(TIME * 7.1 + other * 30.0) * 0.014;
-	float bend = (0.05 + gust * 0.40 + tremble) * UV.y * UV.y;
+	float bend = (0.05 + gust * 0.40 + tremble) * (1.0 + field_wind * 0.85) * UV.y * UV.y;
 	float size = length(body);
 	body.xz += way * bend * size;
 	body.y -= bend * bend * size * 0.42;
@@ -106,12 +106,13 @@ void fragment() {
 		color = mix(vec3(0.060, 0.100, 0.028), petals, head);
 		BACKLIGHT = color * 0.35 * light;
 	}
-	ALBEDO = color * light;
+	ALBEDO = color * light * mix(1.0, 0.74, field_wet);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	ROUGHNESS = 0.62;
-	SPECULAR = 0.25 * up;
+	// wet blades get darker and not brighter: thousands of small lights would look like frost
+	SPECULAR = 0.25 * up * (1.0 - field_wet * 0.8);
 	AO = mix(0.30, 1.0, smoothstep(0.0, 0.6, up));
 	AO_LIGHT_AFFECT = 0.55;
 }

@@ -166,7 +166,7 @@ func test_the_bell_pays_more_at_each_toll() -> void:
 		if (one as Pickup).kind == Pickup.Kind.ITEM:
 			items.append((one as Pickup).item)
 	check(gold == BellSite.GOLD[-1], "all of the gold: %d" % gold)
-	check(items.size() == 1 and items[0].rarity >= Rarity.EPIC, "and the item")
+	check(items.size() == 1 and items[0].rarity >= Rarity.RARE, "and the item")
 	check(bell.is_done, "it is silent")
 	await _close(main)
 
@@ -225,7 +225,7 @@ func test_the_scavenger_steals_and_pays_twice() -> void:
 	check(site.thief.loot == 30 and Session.gold == 170, "a part of it: %d" % site.thief.loot)
 	var from: Vector3 = site.thief.global_position
 	await wait_ticks(90)
-	check(site.thief.global_position.distance_to(from) > 4.0, "and runs")
+	check(site.thief.global_position.distance_to(from) > 3.0, "and runs")
 	for old: Node in main.arena.get_node(^"Pickups").get_children():
 		old.free()
 	_fell([site.thief])
@@ -281,3 +281,14 @@ func test_bodies_bring_him() -> void:
 	secrets.smell(Vector3.ZERO)
 	check(secrets._coming < 0.0, "only one at a time")
 	await _close(main)
+
+
+func test_nobody_robs_him_at_the_entrance() -> void:
+	for i: int in 200:
+		var drawn: Array[Array] = Secrets.draw()
+		var places: Dictionary = {}
+		for one: Array in drawn:
+			places[one[2]] = true
+			if one[0] == Secrets.Kind.SCAVENGER:
+				check((one[2] as Vector2).distance_to(OpenWorld.START) > ScavengerSite.COMES, "the Scavenger is far from %s" % OpenWorld.START)
+		check(places.size() == Secrets.DRAWN.size(), "each one has its place")

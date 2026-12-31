@@ -86,14 +86,19 @@ void fragment() {
 		more = mix(more, rock_more, bare);
 	}
 
-	float damp = life.r * (0.75 + 0.25 * tuft);
+	// the rain soaks everything, and stays in the low places of the road
+	float puddle = field_wet * worn * smoothstep(0.50, 0.68, field_noise(p * 0.55 + 9.0) * 0.7 + field_noise(p * 1.9) * 0.3) * smoothstep(0.93, 0.985, up.y);
+	float shore = life.r * (0.75 + 0.25 * tuft);
+	float damp = max(shore, field_wet * 0.62);
+	// under the grass it only gets darker: a shine there would look like frost
+	float sheen = max(shore, field_wet * mix(0.04, 0.42, worn));
 	color *= mix(1.0, 0.42, damp);
 
 	ALBEDO = color * field_clouds(p);
 	NORMAL_MAP = vec3((more.xy * 2.0 - 1.0) * 0.5 + 0.5, 1.0);
-	NORMAL_MAP_DEPTH = mix(1.3, 0.4, smoothstep(12.0, 80.0, away));
-	ROUGHNESS = mix(more.z, more.z * 0.38, damp);
-	SPECULAR = mix(0.22, 0.45, damp);
+	NORMAL_MAP_DEPTH = mix(1.3, 0.4, smoothstep(12.0, 80.0, away)) * (1.0 - puddle * 0.95);
+	ROUGHNESS = mix(mix(more.z, more.z * 0.38, sheen), 0.06, puddle);
+	SPECULAR = mix(mix(0.22, 0.45, sheen) * (1.0 - field_wet * 0.7 * (1.0 - worn)), 0.6, puddle);
 	AO = mix(1.0, more.w, 0.8);
 	AO_LIGHT_AFFECT = 0.3;
 }

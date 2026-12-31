@@ -10,7 +10,7 @@ const TIMER: Rect2 = Rect2(4, 102, 336, 2)
 const SHINE_SECONDS: float = 0.55
 const GAIN: Color = Color("a4f5c4")
 const TITLE: Color = Color("fff4df")
-const COLORS: Array[Color] = [Color("f8f5ef"), Color("8bcaff"), Color("dbb6ff"), Color("ffda87")]
+const COLORS: Array[Color] = [Color("b4e8a8"), Color("8bcaff"), Color("ffda87"), Color("ff9a8c")]
 
 var item: ItemInstance
 
@@ -85,7 +85,7 @@ func show_item(new_item: ItemInstance, gain: int) -> void:
 	_rarity.add_theme_color_override(&"font_color", color)
 	var wide: float = _wide(_rarity, _rarity.text, _rarity.get_theme_font_size(&"font_size"))
 	_gain.position.x = _rarity.position.x + wide + 14.0
-	_write(_gain, tr(&"POWER_GAIN") % gain, 17, 330.0 - _gain.position.x)
+	_write(_gain, tr(&"POWER_GAIN") % gain if gain > 0 else tr(&"ITEM_KEPT"), 17, 330.0 - _gain.position.x)
 	_timer.color = Color(color, 0.55)
 	_shine.color = Color(color, 0.0)
 	_write_hint()

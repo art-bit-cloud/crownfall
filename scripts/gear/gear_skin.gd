@@ -8,31 +8,35 @@ const ICONS: String = "res://assets/icons/skins/"
 ## The warrior has a set of plates for each one (BodyLook.SETS). The others keep their body, dyed as DYES says.
 const ARMORS: Dictionary[StringName, Array] = {
 	&"warrior_eagle": [&"warrior", Rarity.COMMON],
-	&"warrior_steel": [&"warrior", Rarity.EPIC],
-	&"warrior_dragon": [&"warrior", Rarity.LEGENDARY],
+	&"warrior_steel": [&"warrior", Rarity.RARE],
+	&"warrior_dragon": [&"warrior", Rarity.EPIC],
 	&"fighter_road": [&"fighter", Rarity.COMMON],
-	&"fighter_wolf": [&"fighter", Rarity.EPIC],
-	&"fighter_lion": [&"fighter", Rarity.LEGENDARY],
+	&"fighter_wolf": [&"fighter", Rarity.RARE],
+	&"fighter_lion": [&"fighter", Rarity.EPIC],
 	&"ninja_night": [&"ninja", Rarity.COMMON],
-	&"ninja_moon": [&"ninja", Rarity.EPIC],
-	&"ninja_blood": [&"ninja", Rarity.LEGENDARY],
+	&"ninja_moon": [&"ninja", Rarity.RARE],
+	&"ninja_blood": [&"ninja", Rarity.EPIC],
 	&"reaper_abyss": [&"reaper", Rarity.COMMON],
-	&"reaper_frost": [&"reaper", Rarity.EPIC],
-	&"reaper_eclipse": [&"reaper", Rarity.LEGENDARY],
+	&"reaper_frost": [&"reaper", Rarity.RARE],
+	&"reaper_eclipse": [&"reaper", Rarity.EPIC],
 	&"necromancer_grave": [&"necromancer", Rarity.COMMON],
-	&"necromancer_plague": [&"necromancer", Rarity.EPIC],
-	&"necromancer_king": [&"necromancer", Rarity.LEGENDARY],
+	&"necromancer_plague": [&"necromancer", Rarity.RARE],
+	&"necromancer_king": [&"necromancer", Rarity.EPIC],
 	&"algoz_shadow": [&"algoz", Rarity.COMMON],
-	&"algoz_verdict": [&"algoz", Rarity.EPIC],
-	&"algoz_scaffold": [&"algoz", Rarity.LEGENDARY],
+	&"algoz_verdict": [&"algoz", Rarity.RARE],
+	&"algoz_scaffold": [&"algoz", Rarity.EPIC],
 	&"bellringer_chapel": [&"bellringer", Rarity.COMMON],
-	&"bellringer_vigil": [&"bellringer", Rarity.EPIC],
-	&"bellringer_dawn": [&"bellringer", Rarity.LEGENDARY],
+	&"bellringer_vigil": [&"bellringer", Rarity.RARE],
+	&"bellringer_dawn": [&"bellringer", Rarity.EPIC],
+	&"crow_mage_ash": [&"crow_mage", Rarity.COMMON],
+	&"crow_mage_storm": [&"crow_mage", Rarity.RARE],
+	&"crow_mage_ember": [&"crow_mage", Rarity.EPIC],
 }
 ## Armors that are another body, with the bones and the clips of the class (art/class_skins.py): the class and the file. No loot teaches them.
 const BODIES: Dictionary[StringName, Array] = {
 	&"fighter_bear": [&"fighter", "res://assets/models/fighter_v2.glb"],
-	&"ninja_nameless": [&"ninja", "res://assets/models/ninja_v2.glb"],
+	# The first Ninja, from before the one of the class was made again.
+	&"ninja_first": [&"ninja", "res://assets/models/ninja.glb"],
 	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
 	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
 	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],
@@ -54,6 +58,7 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
 	&"algoz_joint": [&"algoz", &"joint_fists", &""],
 	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
+	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.
 const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
@@ -71,6 +76,8 @@ const DYES: Dictionary[StringName, Array] = {
 	&"algoz_scaffold": [Color(0.54, 0.24, 0.20), Color(0.62, 0.36, 0.28)],
 	&"bellringer_vigil": [Color(0.36, 0.46, 0.68), Color(0.74, 0.80, 0.92)],
 	&"bellringer_dawn": [Color(0.62, 0.24, 0.18), Color(0.98, 0.72, 0.32)],
+	&"crow_mage_storm": [Color(0.40, 0.44, 0.66), Color(0.72, 0.80, 0.95)],
+	&"crow_mage_ember": [Color(0.66, 0.17, 0.13), Color(0.95, 0.62, 0.28)],
 }
 
 static var _all: Dictionary[StringName, GearSkin] = {}
@@ -99,11 +106,11 @@ static func of(p_hero: HeroClass, p_slot: ItemData.Slot) -> Array[GearSkin]:
 	return found
 
 
-## What an item teaches to who finds it. The pieces are the same for every class, so an armor teaches one look to each.
+## What an item teaches to who finds it. The pieces are the same for every class, so the chest of a set teaches one look to each.
 static func taught_by(item: ItemInstance) -> Array[GearSkin]:
 	var found: Array[GearSkin] = []
 	for skin: GearSkin in _known().values():
-		if skin.slot == item.data.slot and (skin.rarity == item.rarity if skin.slot == ItemData.Slot.ARMOR else skin.item_id == item.data.id):
+		if skin.slot == item.data.slot and (skin.rarity == item.data.body_look() if skin.slot == ItemData.Slot.ARMOR else skin.item_id != &"" and skin.item_scene() == item.data.scene):
 			found.append(skin)
 	return found
 
@@ -177,4 +184,4 @@ func about_key() -> StringName:
 func hint() -> String:
 	if slot == ItemData.Slot.WEAPON:
 		return TranslationServer.translate(&"SKIN_FIND_WEAPON")
-	return TranslationServer.translate(&"SKIN_FIND_ARMOR") % TranslationServer.translate(Rarity.NAMES[rarity])
+	return TranslationServer.translate(&"SKIN_FIND_ARMOR") % TranslationServer.translate(ItemInstance.new(Session.CATALOG.piece(ItemData.SET_LOOKS.find(rarity), slot), rarity, 1).name_key())

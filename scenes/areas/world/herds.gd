@@ -34,6 +34,8 @@ var waits: Array[float] = []
 var carcasses: Array[Carcass] = []
 ## Null where nobody fights.
 var battles: Battles
+## Where a pack or a quest stands now. Several glades are of both: the animals come back when the pack is gone.
+var taken: Array[Vector2] = []
 
 var _world: OpenWorld
 var _player: Player
@@ -93,12 +95,12 @@ func _watch(index: int, distance: float, delta: float) -> void:
 		_send_away(index)
 
 
-## A battle near it, or a place that the errand of the mages keeps for itself.
+## A battle or a pack near it, or a place that the errand of the mages keeps for itself.
 func _hears_battle(index: int) -> bool:
-	if battles == null:
-		return false
-	var busy: Array[Vector2] = battles.reserved.duplicate()
-	if battles.state != Battles.State.NONE:
+	var busy: Array[Vector2] = taken.duplicate()
+	if battles != null:
+		busy.append_array(battles.reserved)
+	if battles != null and battles.state != Battles.State.NONE:
 		busy.append(battles.place)
 	return busy.any(func(spot: Vector2) -> bool: return spot.distance_to(PLACES[index][0]) < NOISY)
 
@@ -116,7 +118,8 @@ func _raise(index: int) -> void:
 		if meal != null:
 			var seat: Vector3 = _world.to_local(meal.seat(i))
 			at = Vector2(seat.x, seat.z)
-		var animal: Animal = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, scenes[i]) as Animal
+		var animal: Animal = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, scenes[i],
+				Session.quest.enemy_health(), Session.quest.enemy_harm()) as Animal
 		if animal != null:
 			animal.seat = TAU * i / scenes.size()
 			if meal != null:

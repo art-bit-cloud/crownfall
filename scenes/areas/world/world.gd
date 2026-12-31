@@ -33,6 +33,7 @@ var _open_air: Environment
 var _sun_open: Color
 var _sun_power: float
 var _deep: float = -1.0
+var weather: Weather = Weather.new()
 
 
 static func is_wanted() -> bool:
@@ -59,6 +60,11 @@ func settle() -> void:
 	super()
 	_open_air = _air
 	_air = _open_air.duplicate()
+	# the weather paints the sky of this world alone
+	_air.sky = _open_air.sky.duplicate()
+	_air.sky.sky_material = _open_air.sky.sky_material.duplicate()
+	add_child(weather)
+	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
@@ -148,6 +154,7 @@ func _bring(at: Vector2) -> void:
 ## The piece itself enters empty. What the hero steps on goes first, alone, and the ground that is seen goes last, with the far one leaving.
 func _begin_piece(key: Vector2i, scene: PackedScene) -> void:
 	var piece: Node3D = scene.instantiate()
+	_open_fort(key, piece)
 	_tell(piece)
 	_parts = piece.get_children()
 	for part: Node in _parts:
@@ -188,10 +195,17 @@ func _exit_tree() -> void:
 
 func _place_piece(key: Vector2i, scene: PackedScene) -> void:
 	var piece: Node3D = scene.instantiate()
+	_open_fort(key, piece)
 	_tell(piece)
 	add_child(piece)
 	pieces[key] = piece
 	_far.get_node("Ground_%d_%d" % [key.x, key.y]).hide()
+
+
+## The enemies walk around the walls of the fort, and through its gate.
+func _open_fort(key: Vector2i, piece: Node3D) -> void:
+	if key == FortPlan.PIECE:
+		(piece.get_node(^"Paths") as NavigationRegion3D).navigation_mesh = load(FortPlan.FILES + "paths.res")
 
 
 ## The materials draw by the place in the field, so each one has to know where the field is.
@@ -215,7 +229,8 @@ func _tell(from: Node) -> void:
 func _breathe(at: Vector2, delta: float) -> void:
 	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
 	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
-	if is_equal_approx(now, _deep):
+	var is_changing: bool = weather.go_on(delta)
+	if is_equal_approx(now, _deep) and not is_changing:
 		return
 	_deep = now
 	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
@@ -229,6 +244,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	var sun: DirectionalLight3D = $Sun
 	sun.light_energy = lerpf(_sun_power, 2.7, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.78, 0.55), _deep)
+	weather.tint(_air, sun)
 
 
 ## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_3"
+startup_ticks = 46
+active_ticks = 4
+recovery_ticks = 46
+chain_from = 20
+damage = 4.4
+radius = 4.0
+arc_deg = 360.0
+knockback = 8.0
+hit_stop = 7
+cooldown_ticks = 900
+trail = 6
+aim_range = 11.0
+at_target = true
+launch = 6.0
+lift = 5.0
+tumble = 3.0
+poise = 120.0
+strike_height = 0.35
+is_radial = true
+is_quiet = true
+rite = "res://scenes/player/crow_mage/torn_star.gd"
+rite_from = 8

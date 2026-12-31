@@ -100,7 +100,9 @@ func test_the_whole_way_and_back() -> void:
 
 	await _stand_at(main, &"forge")
 	await _press(&"interact")
-	check(main.is_in_square and main.screens.top() == null and main.hud._near.get_child_count() == 1, "the forge only says its name")
+	check(main.is_in_square and main.screens.top() == main.forge_screen and not tree.paused and not main.camera.current, "the forge opens, and the smith goes on living")
+	await _press(&"pause")
+	check(main.screens.top() == null and main.is_playing and main.player.visible and main.player.has_controls and main.camera.current, "and closes")
 
 	Session.add_gold(77)
 	await _stand_at(main, &"portal")
@@ -109,8 +111,10 @@ func test_the_whole_way_and_back() -> void:
 	check(main.field is OpenWorld and main.expedition != null and not main.square.visible and not main.arena.get_node("World").visible, "only the open world is seen")
 	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
-	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves")
-	check(main.expedition.map.goals.size() == 2 and main.expedition.list.get_child_count() == 2, "the missions are on the small map")
+	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves: %s, %s" % [main.player.is_on_floor(), tree.get_nodes_in_group(&"enemies").map(func(one: Node) -> String: return String((one as Enemy).data.resource_path.get_file()))])
+	var told: Array[Dictionary] = main.expedition.missions()
+	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == MissionList.MOST, "the contract, the missions of the board and the fort are on the small map: %s" % [told])
+	check(main.expedition.map.goals.size() == 3, "and the three nearest places: %s" % [main.expedition.map.goals])
 
 	# the way back, by the gate
 	check(not main.expedition.is_at_gate, "the gate is some steps behind")
@@ -136,12 +140,12 @@ func test_the_whole_way_and_back() -> void:
 		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
 			(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
 		return main.expedition.beaten[0]), "the pack of the road falls")
-	check(main.expedition.map.goals.size() == 1 and Session.wave == wave + 1, "its mission is done and the next ones are stronger")
+	check(Session.missions.done.get(&"packs", 0) == 1 and Session.wave == wave, "it counts for the board, and only the contracts make the next ones stronger")
 	var gold: int = Session.gold
 	main.player.health.damage(100000000)
 	check(await _until(_in_square.bind(main)), "a fall leads back to the square")
 	check(not main.player.is_dead() and main.player.health.health == main.player.health.max_health, "he stands up healed")
-	check(Session.gold >= gold and Session.wave == wave + 1, "nothing was lost")
+	check(Session.gold >= gold and Session.wave == wave, "nothing was lost")
 	gold = Session.gold
 	await _close(main)
 
@@ -242,11 +246,11 @@ func test_every_player_has_a_place_and_every_spot_can_be_reached() -> void:
 func test_a_hero_can_be_drawn_from_plain_data() -> void:
 	Session.reset()
 	Session.body_look = BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")
-	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.LEGENDARY, 500)
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_dragon"), Rarity.EPIC, 500)
 	var sent: Dictionary = JSON.parse_string(JSON.stringify(Session.sheet().to_data()))
 	Session.reset()
 	var sheet: HeroSheet = HeroSheet.from_data(sent)
-	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.LEGENDARY, "class and armor")
+	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.EPIC, "class and armor")
 	check(sheet.body_look.is_same(BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")), "the look")
 	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	tree.root.add_child(player)

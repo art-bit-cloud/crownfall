@@ -6,6 +6,8 @@ extends Node3D
 ## The mages won, and one of them stays because he has something to ask. Whoever listens lets him go.
 signal helped(mage: SmokeMage)
 signal body_fell(body: Enemy)
+## One side won, and the hero had struck somebody.
+signal won_with_hero
 
 enum State { NONE, FAR, AWAKE, OVER }
 
@@ -51,6 +53,8 @@ const NOISE_REACH: float = 190.0
 
 ## Places that are kept for something else.
 var reserved: Array[Vector2] = []
+## No battle this near to a place: x, z and how far. Zero turns it off.
+var quiet: Vector3 = Vector3.ZERO
 ## No new battle comes.
 var is_off: bool = false
 ## This one was asked for: it waits for the hero as it is, for as long as he takes.
@@ -167,7 +171,7 @@ func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
 	for spot: Vector2 in PLACES:
 		var far: float = spot.distance_to(hero)
-		if spot != place and not reserved.has(spot) and far > NEAREST and far < FARTHEST:
+		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and far > NEAREST and far < FARTHEST:
 			fit.append(spot)
 	return Vector2.INF if fit.is_empty() else fit.pick_random()
 
@@ -268,7 +272,8 @@ func _bring_next() -> void:
 	var friends: Array[BattleSum.Fighter] = sum.alive(one.side)
 	var row: float = friends.find(one) - (friends.size() - 1) * 0.5
 	var at: Vector2 = place + Vector2(APART * 0.5 * (1.0 if one.side == 1 else -1.0), row * 2.6)
-	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, one.scene, 1.0, 1.0, false)
+	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, one.scene,
+			Session.quest.enemy_health(), Session.quest.enemy_harm(), false)
 	if body == null:
 		return
 	_to_come.pop_front()
@@ -277,7 +282,8 @@ func _bring_next() -> void:
 	body.side = one.side
 	if body is SmokeMage:
 		(body as SmokeMage).befriend()
-	body.rival_harm = _harm(one.scene, one.side)
+	# all of them have more life as the contracts go on: the battle lasts the same
+	body.rival_harm = _harm(one.scene, one.side) * Session.quest.enemy_health()
 	body.health.health = maxi(roundi(body.health.max_health * one.life), 1)
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
 	body.hurtbox.hit_taken.connect(_on_hit.bind(body))
@@ -313,6 +319,8 @@ func _fight() -> void:
 		if living.all(func(one: Enemy) -> bool: return one.side == first):
 			state = State.OVER
 			_map.drop_mark(place)
+			if _hero_helped:
+				won_with_hero.emit()
 			if living[0].is_friend():
 				_say_farewell(living)
 

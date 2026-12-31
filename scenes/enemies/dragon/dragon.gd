@@ -95,6 +95,21 @@ func floor_under(where: Vector3) -> Vector3:
 	return hit["position"] if not hit.is_empty() else where
 
 
+## The ground itself, below the stones and the pillars: a body that lands on one of them slides off and stays in the air.
+func _bare_floor_under(where: Vector3) -> Vector3:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * 40.0, HitQuery.WORLD_MASK)
+	var lowest: Vector3 = where
+	var passed: Array[RID] = []
+	for i: int in 6:
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty():
+			break
+		lowest = hit["position"]
+		passed.append(hit["rid"])
+		ray.exclude = passed
+	return lowest
+
+
 func is_flying() -> bool:
 	return is_alive() and flight in [Flight.ROUND, Flight.PASS, Flight.LAND, Flight.FALL] or flight == Flight.LEAVE and _flight_ticks > LEAVES_AT
 
@@ -337,7 +352,8 @@ func _fall(delta: float) -> void:
 	global_position += _speed * delta
 	visual.rotation.x = lerpf(visual.rotation.x, 0.0, 3.0 * delta)
 	visual.rotation.z = lerpf(visual.rotation.z, 0.0, 3.0 * delta)
-	var ground: Vector3 = floor_under(global_position + Vector3.UP * 2.0)
+	var above: Vector3 = global_position + Vector3.UP * 2.0
+	var ground: Vector3 = floor_under(above) if is_alive() else _bare_floor_under(above)
 	if global_position.y > ground.y + 0.1 and _flight_ticks < 240:
 		return
 	global_position = ground + Vector3.UP * 0.03

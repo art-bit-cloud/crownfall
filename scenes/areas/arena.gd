@@ -9,6 +9,8 @@ signal player_fell
 signal hunt_ended(won: bool)
 signal boss_came(king: King)
 signal enemy_spoke(voice: String, line: StringName)
+## share: how much of it the hero did.
+signal enemy_fell(enemy: Enemy, share: float)
 signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
@@ -249,10 +251,33 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 	return enemy
 
 
+## One of the open world: its strength comes from its level and its rarity, not from the waves.
+func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> Enemy:
+	if alive_enemies() >= most:
+		return null
+	var enemy: Enemy = scene.instantiate()
+	enemy.level = level
+	enemy.rank = rank
+	enemy.setup(player, director, effects, Formulas.wild_health(level) * MobRank.HEALTH[rank],
+			Formulas.wild_harm(level) * MobRank.HARM[rank] * Formulas.level_edge(level, Session.level))
+	enemy.position = where
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+	return enemy
+
+
 ## A pack outside of the hunt: the first one rises now and the others right after. Each one goes into the list when it rises.
 func raise_pack(into: Array, scenes: Array, places: PackedVector3Array, health: float = 1.0, harm: float = 1.0) -> void:
 	for i: int in scenes.size():
-		_rising.append([into, places[i], scenes[i], TAU * i / scenes.size(), health, harm])
+		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_enemy.bind(places[i], scenes[i], health, harm)])
+	_raise_next()
+
+
+## The same in the open world: each one with its level and its rarity.
+func raise_wild_pack(into: Array, scenes: Array, places: PackedVector3Array, levels: PackedInt32Array, ranks: PackedInt32Array) -> void:
+	for i: int in scenes.size():
+		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_wild.bind(places[i], scenes[i], levels[i], ranks[i])])
 	_raise_next()
 
 
@@ -267,9 +292,9 @@ func is_rising(into: Array) -> bool:
 
 func _raise_next() -> void:
 	var next: Array = _rising.pop_front()
-	var enemy: Enemy = spawn_enemy(next[1], next[2], next[4], next[5])
+	var enemy: Enemy = (next[3] as Callable).call()
 	if enemy != null:
-		enemy.seat = next[3]
+		enemy.seat = next[2]
 		(next[0] as Array).append(enemy)
 
 
@@ -351,6 +376,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	var where: Vector3 = _ground_below(enemy.global_position)
 	var table: DropTable = enemy.data.drops
 	var share: float = _share_of_hero(enemy)
+	enemy_fell.emit(enemy, share)
 	if share >= ORB_SHARE and randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
@@ -379,6 +405,9 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 		if roundi(enemy.data.xp * share) > 0:
 			Session.add_xp(roundi(enemy.data.xp * share))
 		return
+	if enemy.level > 0:
+		_reward_wild(enemy, where, table)
+		return
 	var is_boss: bool = enemy is King
 	if is_boss:
 		Session.count_boss_win()
@@ -392,6 +421,17 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
 	effects.xp_wisps(where, player, enemy.data.xp)
+
+
+## Only experience and coins: no item falls in the common fights of the open world.
+func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
+	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
+	for i: int in piles:
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
+	Session.add_xp(xp)
+	effects.xp_wisps(where, player, xp)
 
 
 ## A pack may die in the air.

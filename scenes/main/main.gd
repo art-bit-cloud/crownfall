@@ -23,6 +23,8 @@ const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
 const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
 const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
 const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
+## How far from the middle he stands to see a new part of the crown take fire.
+const CROWN_VIEW: float = 10.0
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -45,6 +47,11 @@ var throne: ThroneFight
 var crown_scene: CrownScene
 ## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
 var expedition: Expedition
+## The terrace of the Bispo de Cera. Null in the rest of the game.
+var bishop_fight: BishopFight
+var forge_screen: ForgeScreen = ForgeScreen.new()
+var market_screen: MarketScreen = MarketScreen.new()
+var board_screen: BoardScreen = BoardScreen.new()
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
@@ -55,6 +62,7 @@ var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
 var _is_moving: bool = false
 var _is_dressing: bool = false
+var _is_shopping: bool = false
 var _sight: float
 
 @onready var arena: Arena = $World/Arena
@@ -65,10 +73,13 @@ var _sight: float
 @onready var screens: ScreenStack = $GUI/Screens
 @onready var main_menu: MainMenu = $GUI/Screens/MainMenu
 @onready var inventory_screen: InventoryScreen = $GUI/Screens/InventoryScreen
+var map_screen: MapScreen = MapScreen.new()
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
+@onready var travel_screen: TravelScreen = $GUI/Screens/TravelScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
+@onready var build_screen: BuildScreen = $GUI/Screens/BuildScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
@@ -105,6 +116,7 @@ func _ready() -> void:
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
+	Session.quest_came.connect(func() -> void: hud.say_place(&"QUEST_CAME"))
 	hud.setup(player, arena)
 	overhead.name = "Overhead"
 	add_child(overhead)
@@ -141,6 +153,11 @@ func _setup_screens() -> void:
 	screens.effects = arena.effects
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
+	screens.add_child(map_screen)
+	for screen: SquareScreen in [forge_screen, market_screen, board_screen] as Array[SquareScreen]:
+		screen.effects = arena.effects
+		screen.hide()
+		screens.add_child(screen)
 	main_menu.confirm = confirm
 	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
@@ -173,6 +190,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			screens.back()
 		get_viewport().set_input_as_handled()
+	elif _asks_map(event) and expedition != null and (screens.top() == null or screens.top() == map_screen):
+		if screens.top() == null:
+			screens.open(map_screen.show_map(expedition.map))
+		else:
+			screens.back()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"pause"):
 		screens.open(pause_menu)
 		get_viewport().set_input_as_handled()
@@ -182,14 +205,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fire >= 0 and not _is_moving and not player.is_dead() and event.is_action_pressed(&"interact"):
+		expedition.rest()
+		screens.open(build_screen)
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_passage and event.is_action_pressed(&"interact"):
+		_go_to_bishop()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
 	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
 		expedition.errands.use()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.secrets.near != &"" and event.is_action_pressed(&"interact"):
 		expedition.secrets.use()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fort.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.fort.use()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
+
+
+## On the controller the arrow down is of the flasks: only with the button of the zoom held it is the map.
+func _asks_map(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"map") and (event is not InputEventJoypadButton or Input.is_action_pressed(&"pad_shift"))
 
 
 func _notification(what: int) -> void:
@@ -203,6 +243,8 @@ func _on_screens_changed() -> void:
 	# The button of the pause closes everything at once.
 	if _is_dressing and screens.top() == null:
 		_end_mirror()
+	if _is_shopping and screens.top() == null:
+		_end_shop()
 	var stops: bool = is_playing and screens.top() != null
 	if get_tree().paused and not stops:
 		player.hush()
@@ -270,7 +312,7 @@ func start_world() -> void:
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("--classe="):
 			Session.choose(Session.find_class(word.get_slice("=", 1)))
-	_enter_world(false)
+	_enter_world(false, Fort.TRIAL if OS.get_cmdline_user_args().has("--fortaleza") else OpenWorld.START)
 	is_playing = true
 	hud.show()
 	_curtain.modulate.a = 1.0
@@ -280,24 +322,26 @@ func start_world() -> void:
 
 
 ## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
-func _enter_world(has_home: bool) -> void:
+func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	arena.spawns_waves = false
 	arena.wave = Session.wave
 	Session.danger = Arena.wave_danger(Session.wave)
 	_enter_field(WORLD)
 	var world: OpenWorld = field as OpenWorld
-	world.prepare(OpenWorld.START)
+	world.prepare(arrival)
 	camera.far = FIELD_SIGHT
 	pause_menu.calm_place = &"PLACE_WORLD"
-	_put_hero(world.ground_point(OpenWorld.START.x, OpenWorld.START.y), Vector3.BACK, false)
+	var ahead: Vector2 = (FortPlan.AT - arrival).normalized() if arrival == Fort.TRIAL else Vector2.DOWN
+	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3(ahead.x, 0.0, ahead.y), false)
 	player.input.is_peaceful = false
 	hud.set_calm(false, false)
 	hud.say_place(&"PLACE_WORLD")
 	expedition = Expedition.new()
 	$World.add_child(expedition)
-	expedition.pack_fell.connect(_on_pack_fell)
 	expedition.fell.connect(_go_home)
+	expedition.rose.connect(music.play.bind(&"music_camp"))
 	expedition.begin(world, player, arena, hud, has_home)
+	expedition.fort.travel_wanted.connect(_ask_way.bind(has_home))
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
@@ -436,7 +480,9 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 		await journey.show_land(camera_rig, _bars)
 	if is_in_square:
 		await _show_crown()
-	await _open_curtain()
+		await _show_bishop_part()
+	else:
+		await _open_curtain()
 
 
 ## The hero of the title turns to the castle and the person takes him from there.
@@ -592,6 +638,10 @@ func _leave_throne() -> void:
 
 func _leave_field() -> void:
 	arena.clear_enemies()
+	# they are freed only at the end of the frame, and until then their borders would pull the hero back
+	for place: Node in [journey, expedition]:
+		if place != null:
+			place.process_mode = Node.PROCESS_MODE_DISABLED
 	if journey != null:
 		journey.queue_free()
 		journey = null
@@ -649,7 +699,44 @@ func _enter_square() -> void:
 
 
 ## Through the portal, with the same hero, to the open world.
-func _go_hunting() -> void:
+## At the portal: with a free fort there is a choice.
+func _ask_hunting() -> void:
+	if Session.forts.has(Fort.ID) and not OS.get_cmdline_user_args().has("--anel"):
+		screens.open(travel_screen.ask([[&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))], [&"TRAVEL_GATE", _go_hunting]] as Array[Array]))
+	else:
+		_go_hunting()
+
+
+## At the fire of the fort.
+func _ask_way(has_home: bool) -> void:
+	# he is already on his way
+	if _is_moving or player.is_dead() or not player.has_controls or expedition == null:
+		return
+	var ways: Array[Array] = []
+	for way: Array in expedition.ways():
+		ways.append([way[0], _travel.bind(way[1])])
+	if has_home:
+		ways.append([&"TRAVEL_HOME", _go_home])
+	screens.open(travel_screen.ask(ways))
+
+
+func _travel(to: Vector2) -> void:
+	if _is_moving or player.is_dead() or expedition == null:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	await _fade(1.0)
+	var world: OpenWorld = field as OpenWorld
+	world.prepare(to)
+	_put_hero(world.ground_point(to.x, to.y), Vector3.BACK, false)
+	expedition.arrive(to)
+	await _open_curtain()
+	_is_moving = false
+
+
+func _go_hunting(arrival: Vector2 = OpenWorld.START) -> void:
 	if _is_moving:
 		return
 	if OS.get_cmdline_user_args().has("--anel"):
@@ -660,7 +747,7 @@ func _go_hunting() -> void:
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
 	_leave_square()
-	_enter_world(true)
+	_enter_world(true, arrival)
 	Session.save_now()
 	await _rehearse()
 	await _open_curtain()
@@ -676,21 +763,99 @@ func _go_home() -> void:
 	if not player.is_dead():
 		arena.effects.play(square.gate_sound)
 	arena.collect_all()
+	Session.end_way_out()
+	Session.save_now()
+	await _fade(1.0)
+	if bishop_fight != null:
+		_leave_bishop()
+	else:
+		_leave_field()
+	_enter_square()
+	await _rehearse()
+	await _show_bishop_part()
+	_is_moving = false
+
+
+## Through the passage that his guard kept, still in the same way out. The prize of the guard is given here to who did not go back for it.
+func _go_to_bishop() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	if Session.quest.id() == &"guard":
+		Session.claim_quest()
 	Session.save_now()
 	await _fade(1.0)
 	_leave_field()
-	_enter_square()
+	enter_bishop()
 	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
 
-## Each pack that falls makes the next ones stronger, as in the hunt of the ring.
-func _on_pack_fell() -> void:
-	Session.wave += 1
-	arena.wave = Session.wave
-	Session.danger = Arena.wave_danger(Session.wave)
+## Behind the curtain.
+func enter_bishop() -> void:
+	arena.set_away(true)
+	bishop_fight = BishopFight.new()
+	$World.add_child(bishop_fight)
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_BISHOP"
+	player.input.is_peaceful = false
+	_put_hero(BishopFight.AWAY + BishopFight.HERO, Vector3.FORWARD, true)
+	hud.set_calm(false, false)
+	bishop_fight.begin(player, arena, hud, camera_rig, music)
+	bishop_fight.bishop_fell.connect(_on_bishop_fell)
+	camera_rig.look_to(Vector3.FORWARD, BishopFight.VIEW)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = bishop_fight.air()
+	music.play(&"music_camp")
+	music.set_ambience(&"amb_court")
+	hud.say_place(&"PLACE_BISHOP")
+
+
+func _on_bishop_fell() -> void:
+	Session.campaign.fell(Campaign.BISHOP)
+	Session.note_quest(&"bishop")
 	Session.save_now()
+
+
+func _leave_bishop() -> void:
+	arena.clear_enemies()
+	bishop_fight.queue_free()
+	bishop_fight = null
+	camera.far = _sight
+
+
+## Opens the curtain. The first time in the lobby after the bishop, the hero stands before the crown and the second part takes fire.
+## Who closes the game before it sees it the next time.
+func _show_bishop_part() -> void:
+	var king: StringName = Campaign.BISHOP
+	if not square is LobbyHeaven or not Session.campaign.has_fallen(king) or king in Session.campaign.crown:
+		await _open_curtain()
+		return
+	var parts: CrownParts = (square as LobbyHeaven).parts
+	var part: Vector3 = parts.middle_of(1)
+	var out: Vector3 = part - square.global_position
+	out.y = 0.0
+	out = out.normalized()
+	_put_hero(square.global_position + out * CROWN_VIEW, -out, false)
+	player.has_controls = false
+	# the camera follows only who has the controls: it is placed by hand, once the hero is seen where he was put
+	for i: int in 2:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	camera_rig.look_to_open(-out, _square_pitch())
+	await _open_curtain()
+	await get_tree().create_timer(0.7).timeout
+	parts.light_up(king, arena.effects)
+	Session.campaign.light(king)
+	Session.save_now()
+	hud.say_place(&"CROWN_SECOND")
+	await get_tree().create_timer(CrownParts.BIRTH_SECONDS).timeout
+	player.has_controls = true
 
 
 func _leave_square() -> void:
@@ -743,12 +908,17 @@ func _rehearse() -> void:
 	_waiting.show()
 	# no lesson counts and nobody wakes up with what the hero shows here
 	var stories: Array = [expedition, journey, hall_walk, throne].filter(func(story: Node) -> bool: return story != null)
+	# his floor is part of his story, so only he stands still
+	if bishop_fight != null:
+		stories.append(bishop_fight.bishop)
 	for story: Node in stories:
 		story.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_in_square:
 		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
+	elif bishop_fight != null:
+		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:
@@ -804,13 +974,53 @@ func _on_spot_changed(id: StringName) -> void:
 
 
 func _use_spot() -> void:
-	if _is_moving or _is_dressing or not player.has_controls:
+	if _is_moving or _is_dressing or _is_shopping or not player.has_controls:
 		return
 	match _near:
 		&"portal":
-			_go_hunting()
+			_ask_hunting()
 		&"mirror":
 			_open_mirror()
+		&"forge":
+			_open_shop(forge_screen)
+		&"merchant":
+			_open_shop(market_screen)
+		&"board":
+			_open_shop(board_screen)
+
+
+## The camera goes to the owner of the shop, who goes on living behind the page. The board has nobody: there it only comes near.
+func _open_shop(screen: SquareScreen) -> void:
+	_is_shopping = true
+	is_playing = false
+	player.has_controls = false
+	player.hide()
+	var keeper: Node3D = square.keeper(_near)
+	if keeper != null:
+		_menu_view = _make_view(keeper.global_position, keeper.global_basis.z.normalized())
+	else:
+		_menu_view = Node3D.new()
+		var eye: Camera3D = Camera3D.new()
+		var ahead: Vector3 = -square.spot_view(_near)
+		eye.fov = 46.0
+		eye.position = square.spot_point(_near) - ahead * 1.2 + Vector3.UP * 1.9
+		eye.basis = Basis.looking_at(ahead)
+		_menu_view.add_child(eye)
+	add_child(_menu_view)
+	(_menu_view.get_child(0) as Camera3D).make_current()
+	screens.open(screen)
+
+
+func _end_shop() -> void:
+	_is_shopping = false
+	_menu_view.queue_free()
+	camera.make_current()
+	player.show()
+	is_playing = true
+	player.has_controls = true
+	player.hush()
+	hud.show()
+	_update_mouse()
 
 
 ## The same screen of the menu, with the hero in front of the mirror. The world goes on behind it, so that he breathes.

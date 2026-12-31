@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_1"
+startup_ticks = 15
+active_ticks = 4
+recovery_ticks = 23
+chain_from = 6
+damage = 1.3
+radius = 0.7
+reaches_sky = true
+arc_deg = 24.0
+knockback = 3.5
+hit_stop = 2
+trail = 6
+aim_range = 11.0
+reach = 13.0
+launch = 3.0
+lift = 1.0
+poise = 14.0
+strike_height = 0.68
+rite = "res://scenes/player/crow_mage/dark_bolt.gd"

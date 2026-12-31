@@ -39,6 +39,8 @@ const SKY_ROOM: float = deg_to_rad(8.0)
 const SKY_MOST: float = deg_to_rad(17.0)
 ## Degrees that the lens opens when that is not enough, with who flies almost over the hero.
 const SKY_WIDE: float = 21.0
+## Where the lens points when a rite asks to see what comes from above.
+const GAZE_PITCH: float = deg_to_rad(-15.0)
 ## Without the lock, how much more he can look up while somebody flies near.
 const SKY_LOOK: float = deg_to_rad(30.0)
 const ZOOM_STEP: float = 0.5
@@ -157,6 +159,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif target != null and target.has_controls and not (event is InputEventMouseButton and target.has_lock()):
 		# With the aim locked, the wheel changes the target.
 		var steps: int = int(event.is_action_pressed(&"zoom_out")) - int(event.is_action_pressed(&"zoom_in"))
+		if event is InputEventJoypadButton and Input.is_action_pressed(&"pad_shift"):
+			steps = int(event.is_action_pressed(&"next_amulet")) - int(event.is_action_pressed(&"next_weapon"))
 		if steps != 0:
 			if event is InputEventMouseButton:
 				_count_notch(steps)
@@ -288,6 +292,8 @@ func _look_at_sky(delta: float) -> void:
 		var middle: float = atan2(way.y, Vector2(way.x, way.z).length()) - deg_to_rad(_low_fov) * 0.5 + SKY_ROOM
 		wide = clampf(rad_to_deg(middle - SKY_MOST) * 2.0, 0.0, SKY_WIDE)
 		goal = maxf(minf(middle, SKY_MOST) - rotation.x - deg_to_rad(lens_up), 0.0)
+	elif Engine.get_physics_frames() < target.gaze_until:
+		goal = maxf(GAZE_PITCH - rotation.x - deg_to_rad(lens_up), 0.0)
 	if goal > 0.0 or not is_instance_valid(_sky):
 		_free_up = lerpf(_free_up, 0.0, 1.0 - exp(-SKY_RATE * delta))
 	_wide = lerpf(_wide, wide, 1.0 - exp(-SKY_RATE * delta))
