@@ -19,13 +19,19 @@ const FOV_RATE: float = 12.0
 ## The lens in the hand: ahead of the hero, to his left, and how high.
 const SELFIE_AT: Vector3 = Vector3(-0.22, 1.72, 1.08)
 const SELFIE_TILT: float = deg_to_rad(-6.0)
+const HAND_AT: Vector3 = Vector3(0.5, -0.38, 0.0)
 ## Nobody takes photos with an enemy nearer than this.
 const DANGER: float = 16.0
 ## To the right of the middle and behind the front row, in metres. The front first.
-const PLACES: Array[Vector2] = [Vector2(-0.85, 0.0), Vector2(0.85, 0.15), Vector2(-2.35, 0.35), Vector2(2.35, 0.45), Vector2(0.0, 1.45), Vector2(-1.65, 1.75), Vector2(1.65, 1.8)]
-const GROUP_AT: float = 5.2
+const PLACES: Array[Vector2] = [Vector2(-0.85, 0.0), Vector2(0.85, 0.15), Vector2(-2.35, 0.35), Vector2(2.35, 0.45), Vector2(0.0, 1.45), Vector2(-1.65, 1.75), Vector2(1.65, 1.8),
+		# for who found no ground in his own place
+		Vector2(-3.5, 1.2), Vector2(3.5, 1.3), Vector2(-0.8, 2.9), Vector2(0.9, 3.0)]
+const GROUP_AT: float = 4.3
+## Ground that falls or rises more than this one step to the side is a table, a brazier or the edge of something.
+const STEP: float = 0.9
+const FALL: float = 0.75
 ## In the selfie they stand behind his shoulders, which cover the middle.
-const SELFIE_PLACES: Array[Vector2] = [Vector2(1.15, 0.9), Vector2(-1.25, 1.0), Vector2(2.3, 1.7), Vector2(-2.4, 1.8), Vector2(0.45, 2.3), Vector2(-0.75, 2.6), Vector2(1.7, 2.9)]
+const SELFIE_PLACES: Array[Vector2] = [Vector2(1.15, 0.9), Vector2(-1.25, 1.0), Vector2(2.3, 1.7), Vector2(-2.4, 1.8), Vector2(0.45, 2.3), Vector2(-0.75, 2.6), Vector2(1.7, 2.9), Vector2(3.2, 2.6), Vector2(-3.3, 2.7), Vector2(0.1, 3.6)]
 const FOLK_NEAR: float = 9.0
 const EVERY: float = 0.14
 const REST: float = 0.7
@@ -229,7 +235,8 @@ func _place(delta: float) -> void:
 	var facing: Basis = Basis(Vector3.UP, _yaw + PI)
 	_eye.global_transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), foot + facing * Vector3(SELFIE_AT.x, SELFIE_AT.y, -SELFIE_AT.z))
 	_own_gaze.lens = _eye.global_position
-	_own_arm.lens = _eye.global_position
+	# the hand leaves the picture by the corner, instead of covering the chest
+	_own_arm.lens = _eye.global_transform * HAND_AT
 
 
 ## The lens looks at the hero, or ahead of him again. Who came goes to the new places.
@@ -323,14 +330,25 @@ func _stand_near(foot: Vector3, ahead: Vector3, aside: Vector3) -> Vector3:
 		if is_selfie and share < 1.0:
 			break
 		var spot: Vector3 = foot + ahead * share + aside
-		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var down: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 2.2, spot + Vector3.DOWN * 2.2, 1))
-		if down.is_empty() or (down["normal"] as Vector3).y < 0.6:
+		var ground: Vector3 = _ground(spot)
+		if ground == Vector3.INF or not _is_open(ground):
 			continue
-		var ground: Vector3 = down["position"]
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(foot + Vector3.UP * EYE, ground + Vector3.UP * 1.2, 1)).is_empty():
+		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(foot + Vector3.UP * EYE, ground + Vector3.UP * 1.2, 1)).is_empty():
 			return ground
 	return Vector3.INF
+
+
+func _ground(spot: Vector3) -> Vector3:
+	var down: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 2.2, spot + Vector3.DOWN * 2.2, 1))
+	return down["position"] if not down.is_empty() and (down["normal"] as Vector3).y >= 0.6 else Vector3.INF
+
+
+func _is_open(ground: Vector3) -> bool:
+	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] as Array[Vector3]:
+		var beside: Vector3 = _ground(ground + way * STEP)
+		if beside == Vector3.INF or absf(beside.y - ground.y) > FALL:
+			return false
+	return true
 
 
 func _come(delta: float) -> void:
