@@ -41,6 +41,11 @@ func armor_look() -> int:
 	return armor_skin.rarity if armor_skin != null else armor_rarity()
 
 
+## The file of the body: the one of the class, or of a skin that is another body.
+func body_path() -> String:
+	return armor_skin.body_path if armor_skin != null and armor_skin.body_path != "" else hero.model_path
+
+
 ## The item in the hand, when there is no weapon_look. Null: nothing.
 func weapon_scene() -> PackedScene:
 	if weapon_skin != null:

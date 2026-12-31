@@ -41,6 +41,8 @@ var _is_sheathed: bool = false
 var _cape: CapeCloth
 var _set: Array[MeshInstance3D] = []
 var _set_path: String = ""
+## The file of the body, when a skin changed it. Empty: the one that embody() brought.
+var _body_path: String = ""
 var _look: BodyLook = BodyLook.new()
 ## The bare head and the hair, when the helm is not seen.
 var _head: Array[MeshInstance3D] = []
@@ -92,6 +94,7 @@ func embody(scene: PackedScene) -> void:
 	var old: Node = get_node(^"Model")
 	remove_child(old)
 	old.queue_free()
+	_body_path = ""
 	_meshes.clear()
 	_set.clear()
 	_set_path = ""
@@ -852,6 +855,7 @@ func take_look(look: BodyLook) -> void:
 
 ## Weapon, wings, look and armor of the sheet, on the body of that class.
 func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
+	_take_body(sheet.body_path(), hero)
 	if sheet.weapon_look != null:
 		hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
 	else:
@@ -861,6 +865,23 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	take_look(sheet.body_look)
 	_hero_id = hero.id
 	wear(sheet.armor_rarity(), sheet.armor_look())
+
+
+## A skin can be another body of the same class. The clip goes on from where it was.
+func _take_body(path: String, hero: HeroClass) -> void:
+	if path == (_body_path if _body_path != "" else hero.model_path):
+		return
+	var clip: String = _animation.current_animation
+	var at: float = _animation.current_animation_position if clip != "" else 0.0
+	var pace: float = _animation.speed_scale
+	var was_bridged: bool = _bridge != null
+	embody(load(path) as PackedScene)
+	_body_path = path
+	bridge_poses(was_bridged)
+	if clip != "" and has_clip(clip):
+		_animation.play(clip, 0.0, 1.0)
+		_animation.seek(at, true)
+		_animation.speed_scale = pace
 
 
 ## The armor changes the body: some rarities have a set or a dye of their own. Without armor, -1.
