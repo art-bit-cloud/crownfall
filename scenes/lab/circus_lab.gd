@@ -41,8 +41,26 @@ func _ready() -> void:
 	gui.add_child(hud)
 	hud.setup(player)
 	player.become(Session.hero)
+	land.hero = player
+	_sharpen()
+	get_viewport().size_changed.connect(_sharpen)
 	restart()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Thin ropes, grass and stripes: the picture is made larger than a small window and then brought down.
+func _sharpen() -> void:
+	var view: Viewport = get_viewport()
+	view.scaling_3d_scale = clampf(1440.0 / maxf(view.get_visible_rect().size.y, get_window().size.y), 1.0, 2.0)
+	view.msaa_3d = Viewport.MSAA_4X
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+	view.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
+	view.positional_shadow_atlas_size = 4096
+	RenderingServer.directional_shadow_atlas_set_size(8192, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, false, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size(128, 96)
+	($Environment as WorldEnvironment).environment.ssil_enabled = true
 
 
 func restart() -> void:

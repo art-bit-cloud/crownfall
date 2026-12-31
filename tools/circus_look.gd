@@ -9,7 +9,13 @@ const VIEWS: Dictionary[String, Array] = {
 	"plaza": [Vector3(9.0, 2.6, -44.0), Vector3(-1.0, 4.0, -66.0), 58.0, Vector3(5.0, 0.05, -52.0)],
 	"crowd": [Vector3(3.0, 2.2, -26.5), Vector3(-3.0, 1.3, -36.0), 55.0, Vector3(4.0, 0.05, -33.0)],
 	"back": [Vector3(4.0, 3.0, -30.0), Vector3(0.0, 6.0, 0.0), 58.0, Vector3(3.0, 0.05, -22.0)],
-	"above": [Vector3(30.0, 42.0, 42.0), Vector3(2.0, 0.0, -50.0), 60.0, Vector3(-0.6, 0.05, 15.0)],
+	"left": [Vector3(1.0, 2.4, -20.0), Vector3(-30.0, 4.0, -34.0), 62.0, Vector3(-3.0, 0.05, -22.5)],
+	"tent": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(14.0, 0.05, -92.0)],
+	"arrive": [Vector3(0.0, 2.6, 36.0), Vector3(0.0, 6.0, 0.0), 75.0, Vector3(-0.6, 0.05, 27.0)],
+	"out": [Vector3(3.0, 2.2, -4.0), Vector3(0.0, 4.0, 30.0), 62.0, Vector3(0.5, 0.05, 6.0)],
+	"faces": [Vector3(-1.2, 1.5, -30.5), Vector3(-4.5, 1.1, -36.0), 50.0, Vector3(4.0, 0.05, -20.0)],
+	"mid": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(4.0, 0.05, -68.0)],
+	"above": [Vector3(60.0, 90.0, 60.0), Vector3(2.0, 0.0, -80.0), 62.0, Vector3(-0.6, 0.05, 15.0)],
 }
 
 
@@ -22,7 +28,6 @@ func _ready() -> void:
 	get_tree().root.add_child(lab)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	lab.player.has_controls = false
-	get_viewport().scaling_3d_scale = 1.0
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var eye: Camera3D = Camera3D.new()
 	eye.far = 700.0
@@ -38,12 +43,14 @@ func _ready() -> void:
 		lab.player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
 		lab.hud.visible = lens == 0.0
 		if lens == 0.0:
+			lab.land.hero = lab.player
 			lab.rig.look_to(VIEWS[view][1], CircusLab.VIEW)
 			(lab.get_node("CameraRig/Camera3D") as Camera3D).make_current()
 		else:
 			eye.fov = lens
 			eye.look_at_from_position(from, VIEWS[view][1])
 			eye.make_current()
+			lab.land.hero = null
 		for i: int in 70:
 			await get_tree().process_frame
 		print("%s: graphics card %.1f ms" % [view, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])

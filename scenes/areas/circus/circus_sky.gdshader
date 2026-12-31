@@ -27,5 +27,6 @@ void sky() {
 		shade += vec3(0.62, 0.34, 0.18) * near * exp(-up * 3.5) * clamp(0.35 + lit * 3.0, 0.0, 1.0);
 		color = mix(color, shade, cover * 0.86);
 	}
-	COLOR = mix(color, vec3(0.13, 0.15, 0.18), smoothstep(0.0, -0.2, d.y));
+	color *= mix(0.34, 0.80, near * exp(-up * 3.0));
+	COLOR = mix(color, vec3(0.05, 0.06, 0.075), smoothstep(0.0, -0.2, d.y));
 }

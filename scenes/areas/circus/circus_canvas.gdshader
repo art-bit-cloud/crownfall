@@ -12,12 +12,22 @@ uniform float patches = 0.16;
 uniform float dirt = 1.0;
 uniform float thread = 1.0;
 uniform bool has_eyes = false;
+// Metres that the foot of the canvas is torn, and the lip of the gate.
+uniform float torn = 0.9;
 
 varying vec3 local;
 varying vec3 place;
 
+// Creases of old cloth that was folded and hung again.
+float crease(vec2 p) {
+	float bend = night_noise(p * 0.7) * 2.0;
+	float a = 1.0 - abs(night_noise(vec2(p.x * 1.6 + p.y * 0.5, p.y * 0.42 - p.x * 0.2) + bend) * 2.0 - 1.0);
+	float b = 1.0 - abs(night_noise(vec2(p.x * 2.9 - p.y * 0.9, p.y * 1.1) + 31.0 + bend) * 2.0 - 1.0);
+	return pow(a, 4.0) * 0.7 + pow(b, 5.0) * 0.45;
+}
+
 float cloth(vec2 p) {
-	return night_noise(p * vec2(0.75, 0.50)) * 0.45 + night_noise(p * vec2(2.3, 1.9) + 7.0) * 0.33 + night_noise(p * 7.0) * 0.22;
+	return crease(p) * 0.42 + night_noise(p * vec2(0.75, 0.50)) * 0.45 + night_noise(p * vec2(2.3, 1.9) + 7.0) * 0.33 + night_noise(p * 7.0) * 0.22;
 }
 
 // Below zero inside the eye: a half moon with the round side up, leaning outwards.
@@ -42,6 +52,11 @@ void vertex() {
 
 void fragment() {
 	if (!IN_SHADOW_PASS && covers_hero(place, CAMERA_POSITION_WORLD, screen_dots(FRAGCOORD.xy), 1.0, 0.8)) {
+		discard;
+	}
+	// torn foot: long rags between deep cuts
+	float rag = night_noise(vec2((place.x + place.z) * 1.9, 3.0)) * 0.62 + night_noise(vec2((place.x - place.z) * 6.5, 9.0)) * 0.38;
+	if (place.y < torn * smoothstep(0.42, 0.85, rag) * 1.6 || (has_eyes && 1.0 - UV.y > 8.0 - 1.1 * smoothstep(0.40, 0.80, rag))) {
 		discard;
 	}
 	float wide = COLOR.g * 4.0;
@@ -75,8 +90,8 @@ void fragment() {
 	// years of rain and mud
 	float fold = cloth(p);
 	float streak = night_noise(vec2(p.x * 3.1, p.y * 0.22)) * 0.6 + night_noise(vec2(p.x * 9.0, p.y * 0.5)) * 0.4;
-	color *= 0.72 + 0.50 * fold;
-	color *= mix(1.0, 0.70, dirt * smoothstep(0.45, 0.85, streak));
+	color *= 0.58 + 0.62 * fold;
+	color *= mix(1.0, 0.52, dirt * smoothstep(0.42, 0.80, streak));
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))), 0.14);
 	float low = smoothstep(2.6, 0.0, place.y + (fold - 0.5) * 1.8);
 	color = mix(color, vec3(0.055, 0.045, 0.036), low * 0.72 * dirt);
@@ -102,14 +117,14 @@ void fragment() {
 	ALBEDO = color * mix(0.10, 1.0, COLOR.r) * mix(1.0, 0.75, wet);
 	// light that goes through the cloth
 	BACKLIGHT = color * 0.55 * (1.0 - 0.6 * seam) * (1.0 - on * 0.5);
-	EMISSION = color * vec3(1.0, 0.50, 0.18) * glow * 0.45;
+	EMISSION = color * vec3(1.0, 0.50, 0.18) * glow * 0.6;
 	float weave = near * (sin(p.x * 260.0) * sin(p.y * 260.0));
 	float s = 0.05;
 	vec2 slope = vec2(cloth(p + vec2(s, 0.0)) - fold, cloth(p + vec2(0.0, s)) - fold) / s;
 	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 along = normalize(cross(up, n) + vec3(0.0001));
-	NORMAL = normalize(n - along * slope.x * 0.13 - up * slope.y * 0.13 + along * weave * 0.02);
+	NORMAL = normalize(n - along * slope.x * 0.24 - up * slope.y * 0.24 + along * weave * 0.02);
 	ROUGHNESS = mix(0.95, 0.62, wet);
 	SPECULAR = 0.18;
 }

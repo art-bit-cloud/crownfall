@@ -204,8 +204,6 @@ def gate():
     # what is seen from inside: the same stripes, behind the lining
     m.grid("canvas", 120, 12, lambda s, t: (-9.75 + 19.5 * s, 1.85 - 1.3 * max(0, t - .7) / .3 + folds(-9.75 + 19.5 * s, 4.0) * .5 * (1 - t), brow(-9.75 + 19.5 * s) - .1 + (lip(-9.75 + 19.5 * s) + .06 - brow(-9.75 + 19.5 * s)) * t), lambda s, t: (19.5 * s / 1.65 + 40, t * 8), lambda s, t: hollow(-folds(-9.75 + 19.5 * s, 4.0)), lambda s, t: 1.65)
     m.hang("rope", (-POLE, 0, TOP - .4), (POLE, 0, TOP - .4), 2.0, .075, 40, 7)
-    for x, z in ((-3.75, 14.75), (3.75, 15.25)):
-        lantern(m, (x, .55, z), 2.3)
     # two cheeks: poles wrapped in canvas, held back like curtains
     for sx in (-1, 1):
         skirt(m, (sx * POLE, .3), TOP, 4.2, 12, 2.0 + sx, .30, 1.6, 9, .20, (0, 0), .5, 200, 36)
@@ -237,6 +235,25 @@ def gate():
             m.tube("wood", [(b[0], b[1] + .1, -.3), (b[0] + .1 * sx, b[1] + .1, b[2] + 1.3)], .17, 8, .11)
             q = (b[0] + sx * .6, b[1] - 6.0); m.hang("rope", b, (*q, .6), .4, .045, 14, 6); stake(m, q, (0, -.2))
     return m
+
+
+def side(name, seed):
+    """16 m of the wall that closes the circus, along X. Its inside looks at -Y (Godot +Z)."""
+    m = Model(name); high = 11.0
+    wall(m, (-8, 0), (0, .5), high, high + 1.2, 1.0, seed, start=int(seed * 3)); wall(m, (0, .5), (8, 0), high + 1.2, high, 1.0, seed + 2, start=int(seed * 3) + 5)
+    for x, y, h in ((-8, 0, high), (0, .5, high + 1.2)):
+        m.tube("wood", [(x, y + .1, -.3), (x + .12, y + .1, h + 1.4)], .17, 8, .11)
+        q = (x + .8, y - 5.4); m.hang("rope", (x, y, h), (*q, .6), .4, .045, 12, 6); stake(m, q, (0, -.2))
+    m.hang("rope", (-8, 0, high), (0, .5, high + 1.2), .95, .055, 14, 6); m.hang("rope", (0, .5, high + 1.2), (8, 0, high), .95, .055, 14, 6)
+    return m
+
+
+def side_a(): return side("side_a", 1.0)
+def side_b(): return side("side_b", 4.0)
+
+
+def lamp():
+    m = Model("lamp"); lantern(m, (0, 0, 0), 1.0); return m
 
 
 # --- the rest of the town ------------------------------------------------------------------------------------
@@ -327,7 +344,7 @@ def carousel():
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(3); made = {}
-    for f in (gate, stall, bigtop, post, garland, carousel):
+    for f in (gate, side_a, side_b, lamp, stall, bigtop, post, garland, carousel):
         objs = f().build(); made[f.__name__] = objs
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs: o.select_set(True)

@@ -36,13 +36,16 @@ func _touched(from: Vector3, to: Vector3) -> bool:
 func test_the_way_is_open_and_the_canvas_is_not() -> void:
 	await _open()
 	var last: Vector3 = CircusKingdom.START
-	for gone: int in range(-12, 46, 2):
+	for gone: int in range(-12, 122, 2):
 		var here: Vector3 = Vector3(CircusKingdom.lane_x(-gone), 0.05, -gone)
 		check(not _touched(last, here), "the way is free up to z %d" % -gone)
 		last = here
 	for x: float in [-28.0, -15.0, -10.4, 10.4, 15.0, 28.0]:
 		check(_touched(Vector3(x, 0.05, 14.0), Vector3(x, 0.05, -14.0)), "the canvas stops the hero at x %d" % int(x))
 	check(_touched(Vector3(0.0, 0.05, 20.0), Vector3(0.0, 0.05, 60.0)), "nobody leaves by the back")
+	for side: float in [-1.0, 1.0]:
+		check(_touched(Vector3(0.0, 0.05, 20.0), Vector3(side * 60.0, 0.05, 20.0)), "nobody leaves by the woods")
+	check(_touched(Vector3(side_free(), 0.05, -130.0), Vector3(14.0, 0.05, -158.0)), "the great tent is shut")
 	await _close()
 
 
@@ -61,4 +64,38 @@ func test_the_hero_stands_on_the_ground() -> void:
 	await _open()
 	await wait_ticks(40)
 	check_near(_lab.player.global_position.y, 0.0, 0.1, "the hero stands on the ground")
+	await _close()
+
+
+func side_free() -> float:
+	return CircusKingdom.lane_x(-130.0)
+
+
+func test_the_wall_goes_all_around() -> void:
+	await _open()
+	var corners: PackedVector2Array = CircusKingdom.ring_corners()
+	check(corners[0].distance_to(Vector2(-46.0, -15.5)) < 0.1 and corners[-1].distance_to(Vector2(46.0, -15.5)) < 0.1, "it starts and ends at the gate")
+	for i: int in corners.size() - 1:
+		for share: float in [0.05, 0.5, 0.95]:
+			var spot: Vector2 = corners[i].lerp(corners[i + 1], share)
+			var out: Vector2 = (corners[i + 1] - corners[i]).orthogonal().normalized() * 3.0
+			check(_touched(Vector3(spot.x - out.x, 0.05, spot.y - out.y), Vector3(spot.x + out.x, 0.05, spot.y + out.y)), "no hole in piece %d" % i)
+	await _close()
+
+
+func test_a_doll_only_turns_when_nobody_looks() -> void:
+	await _open()
+	var eye: Camera3D = _lab.get_node("CameraRig/Camera3D")
+	var ahead: Vector3 = eye.global_position - eye.global_basis.z * 10.0
+	check(not CircusKingdom.is_unseen(eye, ahead - Vector3.UP), "what is in front is seen")
+	check(CircusKingdom.is_unseen(eye, eye.global_position + eye.global_basis.z * 10.0), "what is behind is not")
+	var doll: Node3D = _lab.land._dolls[0]
+	doll.global_position = ahead
+	doll.rotation.y = 1.0
+	await wait_ticks(5)
+	check_near(doll.rotation.y, 1.0, 0.001, "it stays still in front of the lens")
+	doll.global_position = eye.global_position + eye.global_basis.z * 10.0 + eye.global_basis.x * 4.0
+	await wait_ticks(5)
+	var way: Vector3 = _lab.player.global_position - doll.global_position
+	check(doll.global_basis.z.dot(Vector3(way.x, 0.0, way.z).normalized()) > 0.99, "behind the lens it looks at the hero")
 	await _close()
