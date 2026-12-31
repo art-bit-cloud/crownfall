@@ -149,6 +149,8 @@ var _ambush: float = 1.0
 var _ambush_blow: AttackData
 ## The ability that has its second part open, and the cooldown that waits for it.
 var second_rite: Node
+## Until this tick of the engine the camera looks a little up, for what comes from the sky.
+var gaze_until: int = -1
 ## What the camera still has to walk after the hero appeared in another place.
 var camera_slip: Vector3 = Vector3.ZERO
 var _second_of: int = -1
@@ -1284,6 +1286,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			amount *= hero.back_mult
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
+		if struck != null:
+			amount *= struck.frailty()
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
