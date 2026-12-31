@@ -15,7 +15,7 @@ func _open(hero: HeroClass) -> Dragon:
 	tree.physics_frame.connect(HitStop.advance)
 	await wait_ticks(10)
 	_arena.player.health.setup(1000000)
-	var dragon: Dragon = _arena.spawn_enemy(Vector3(0.0, 0.05, -4.0), Arena.DRAGON) as Dragon
+	var dragon: Dragon = _arena.spawn_enemy(Vector3(0.0, 0.05, -3.0), Arena.DRAGON) as Dragon
 	await wait_ticks(40)
 	dragon.health.setup(10000000)
 	dragon._limit = 1000000
@@ -124,5 +124,5 @@ func test_the_camera_keeps_it_in_the_picture() -> void:
 	player._lock(null)
 	dragon.perish()
 	await wait_ticks(240)
-	check(rig._up < 0.02, "the lens comes back down")
+	check(rig._up < 0.02 and rig._wide < 0.5, "the lens comes back down")
 	await _close()

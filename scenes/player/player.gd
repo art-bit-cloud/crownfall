@@ -29,6 +29,8 @@ const TRACK_SPEED: float = 4.0
 const TRACK_LIMIT: float = deg_to_rad(20.0)
 const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
+## Metres that who flies counts as nearer.
+const SKY_GIVES: float = 3.0
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
 const DODGE_COOLDOWN: int = 54
@@ -1373,11 +1375,11 @@ func _switch_lock() -> void:
 		effects.play(&"lock_on")
 
 
-## The height of who flies does not count: under it, he is near.
+## The height of who flies does not count, and it counts as nearer: it goes round and never waits within reach.
 func far_to(enemy: Enemy) -> float:
 	var way: Vector3 = enemy.global_position - global_position
 	if enemy.is_over(global_position):
-		way.y = 0.0
+		return maxf(Vector2(way.x, way.z).length() - SKY_GIVES, 0.0)
 	return way.length()
 
 
@@ -1407,7 +1409,7 @@ func _find_target(direction: Vector3, reach: float = AimAssist.RANGE, in_sky: bo
 		if enemy.is_over(global_position):
 			if not in_sky:
 				continue
-			offset.y = 0.0
+			offset = _way_to(enemy) * maxf(far_to(enemy), 0.1)
 		if offset.length() > reach or not HitQuery.is_clear(space, global_position, enemy.global_position):
 			continue
 		enemies.append(enemy)

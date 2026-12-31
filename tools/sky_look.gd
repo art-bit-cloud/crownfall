@@ -19,9 +19,10 @@ func _ready() -> void:
 		elif word.begins_with("skill="):
 			skill = int(word.trim_prefix("skill="))
 	DirAccess.make_dir_recursive_absolute("res://build/captures/sky")
-	Session.choose(Session.CLASSES[number])
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
+	await get_tree().process_frame
+	Session.choose(Session.CLASSES[number])
 	await get_tree().process_frame
 	var battles: Battles = _main.expedition.battles
 	battles._wait = INF
@@ -47,6 +48,7 @@ func _ready() -> void:
 	for i: int in 9:
 		await _wait(8)
 		_shoot("%s_%d" % [tag, i])
+	await _wait(60)
 	print("SKY_LOOK %s: the dragon lost %d" % [hero.id, before - dragon.health.health])
 	get_tree().quit()
 

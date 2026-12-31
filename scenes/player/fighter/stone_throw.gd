@@ -59,6 +59,7 @@ func _tick() -> void:
 	if not is_going():
 		_crumble()
 		return
+	_turn_to_sky()
 	var hands: Vector3 = _hands()
 	if ticks == TEARS:
 		var hole: Vector3 = player.global_position + way * 0.75
@@ -103,10 +104,27 @@ func _throw() -> void:
 	effects.punch(_from, way, true, GOLD)
 
 
+## Who flies does not wait for the stone: he turns with it while he lifts.
+func _turn_to_sky() -> void:
+	var foe: Enemy = _sky_prey()
+	if foe == null:
+		return
+	var to: Vector3 = (foe.global_position - player.global_position) * Vector3(1.0, 0.0, 1.0)
+	if to.length() > 0.5:
+		player.turn_at_once(player.get_facing().rotated(Vector3.UP, clampf(player.get_facing().signed_angle_to(to, Vector3.UP), -0.06, 0.06)))
+
+
+func _sky_prey() -> Enemy:
+	var foe: Enemy = player.locked if player.has_lock() else (player._target if is_instance_valid(player._target) else null)
+	return foe if foe != null and foe.is_over(player.global_position) and player.far_to(foe) <= FAR else null
+
+
 ## The one that he looks at, or the locked one.
 func _prey() -> Enemy:
 	if player.has_lock() and player.far_to(player.locked) <= FAR:
 		return player.locked
+	if _sky_prey() != null:
+		return _sky_prey()
 	var best: Enemy = null
 	var least: float = INF
 	for enemy: Enemy in enemies(player.global_position, FAR + 4.0):
