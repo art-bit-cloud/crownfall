@@ -101,6 +101,9 @@ func _ready() -> void:
 	if BossLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/boss_lab.tscn")
 		return
+	if CircusLab.is_wanted():
+		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/circus_lab.tscn")
+		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
 	Input.set_custom_mouse_cursor(POINTER, Input.CURSOR_ARROW, POINTER_TIP)

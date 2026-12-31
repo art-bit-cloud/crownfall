@@ -1,0 +1,72 @@
+class_name CircusLab
+extends Node3D
+## A walk through the kingdom of the jester king. Usage: Crownfall.exe -- --circo. Nothing is saved, nothing of the rest of the game is loaded.
+## Keys: F7 another class, F4 back to the gate, Esc leaves.
+
+const HUD: PackedScene = preload("res://ui/hud/hud.tscn")
+## Low, as in the drawing: the gate is tall.
+const VIEW: float = -7.0
+
+var director: EncounterDirector = EncounterDirector.new()
+var hud: Hud = HUD.instantiate()
+var land: CircusKingdom = CircusKingdom.new()
+
+@onready var player: Player = $Player
+@onready var effects: Effects = $Effects
+@onready var rig: CameraRig = $CameraRig
+@onready var _eye: Camera3D = $CameraRig/Camera3D
+
+
+static func is_wanted() -> bool:
+	return OS.get_cmdline_user_args().has("--circo")
+
+
+func _ready() -> void:
+	Session.is_saving = false
+	HitStop.clear()
+	Engine.time_scale = 1.0
+	add_child(director)
+	director.camera = _eye
+	add_child(land)
+	($Environment as WorldEnvironment).environment = CircusKingdom.air()
+	CircusKingdom.light($Key as DirectionalLight3D, $Rim as DirectionalLight3D)
+	player.effects = effects
+	player.camera = _eye
+	_eye.far = 700.0
+	rig.follow(player)
+	effects.shook.connect(rig.shake)
+	var gui: CanvasLayer = CanvasLayer.new()
+	gui.name = "Gui"
+	add_child(gui)
+	gui.add_child(hud)
+	hud.setup(player)
+	player.become(Session.hero)
+	restart()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func restart() -> void:
+	player.respawn(CircusKingdom.START)
+	player.set_armed(true)
+	player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
+	rig.look_to(Vector3.FORWARD, VIEW)
+
+
+func _physics_process(_delta: float) -> void:
+	HitStop.advance()
+	player.view_yaw = rig.get_view_yaw()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_F7:
+			Session.choose(Session.CLASSES[(Session.CLASSES.find(player.hero) + 1) % Session.CLASSES.size()])
+			player.become(Session.hero)
+			restart()
+		KEY_F4:
+			restart()
+		KEY_ESCAPE:
+			get_tree().quit()

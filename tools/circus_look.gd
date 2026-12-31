@@ -1,0 +1,48 @@
+extends Node
+## Pictures of the kingdom of the circus. Usage: tools/film.sh -- circus_look <tag> --film [view=name ...]   They go to build/captures.
+
+## Where the eye is, what it looks at, the angle of the lens and where the hero stands. An angle of 0 is the camera of the game.
+const VIEWS: Dictionary[String, Array] = {
+	"art": [Vector3(0.4, 3.2, 25.0), Vector3(0.4, 6.6, 0.0), 52.0, Vector3(-0.9, 0.05, 13.5)],
+	"game": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(-0.6, 0.05, 15.0)],
+	"town": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(1.5, 0.05, -9.0)],
+	"plaza": [Vector3(9.0, 2.6, -44.0), Vector3(-1.0, 4.0, -66.0), 58.0, Vector3(5.0, 0.05, -52.0)],
+	"back": [Vector3(4.0, 3.0, -30.0), Vector3(0.0, 6.0, 0.0), 58.0, Vector3(3.0, 0.05, -22.0)],
+	"above": [Vector3(30.0, 42.0, 42.0), Vector3(2.0, 0.0, -50.0), 60.0, Vector3(-0.6, 0.05, 15.0)],
+}
+
+
+func _ready() -> void:
+	get_window().unfocusable = true
+	get_tree().create_timer(90.0).timeout.connect(get_tree().quit)
+	DirAccess.make_dir_recursive_absolute("res://build/captures")
+	var words: PackedStringArray = OS.get_cmdline_user_args()
+	var lab: CircusLab = (load("res://scenes/lab/circus_lab.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(lab)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	lab.player.has_controls = false
+	get_viewport().scaling_3d_scale = 1.0
+	var eye: Camera3D = Camera3D.new()
+	eye.far = 700.0
+	add_child(eye)
+	var wanted: Array = Array(words).filter(func(word: String) -> bool: return word.begins_with("view=")).map(func(word: String) -> String: return word.trim_prefix("view="))
+	for view: String in VIEWS:
+		if not wanted.is_empty() and not view in wanted:
+			continue
+		var from: Vector3 = VIEWS[view][0]
+		var lens: float = VIEWS[view][2]
+		lab.player.respawn(VIEWS[view][3])
+		lab.player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
+		lab.hud.visible = lens == 0.0
+		if lens == 0.0:
+			lab.rig.look_to(VIEWS[view][1], CircusLab.VIEW)
+			(lab.get_node("CameraRig/Camera3D") as Camera3D).make_current()
+		else:
+			eye.fov = lens
+			eye.look_at_from_position(from, VIEWS[view][1])
+			eye.make_current()
+		for i: int in 70:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_jpg("res://build/captures/circus_%s_%s.jpg" % [words[1], view], 0.92)
+	print("CIRCUS_LOOK done; triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " video MB ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)
+	get_tree().quit()
