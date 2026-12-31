@@ -53,6 +53,8 @@ var _from: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _from_speed: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _from_twist: PackedFloat32Array = [0.0, 0.0]
 var _lift: PackedFloat32Array = [0.0, 0.0]
+## Height of the body in the last picture: on a slope the feet go up and down with it.
+var _base: float = 0.0
 var _begins: bool = false
 var _sunk: float = 0.0
 
@@ -108,6 +110,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		yaws.append(atan2(-toes.x, -toes.z))
 		_level[i] = smoothstep(0.55, 0.85, Vector2(toes.x, toes.z).length())
 	if runs:
+		var climbs: float = skeleton.global_position.y - _base
+		_base = skeleton.global_position.y
+		for i: int in 2:
+			_at[i].y += climbs
+			_from[i].y += climbs
 		match mode:
 			Mode.STOP:
 				_step_to_stand(skeleton, clip, yaws, delta)

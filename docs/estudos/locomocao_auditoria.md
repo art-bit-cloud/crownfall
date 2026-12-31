@@ -236,3 +236,23 @@ Andar, correr e passo de lado viraram uma mistura só, lida sempre no mesmo mome
 - **Não mudou:** correr reto, meia-volta e curvas; parar depois de um golpe ou do rolamento, que são do combate aprovado.
 - **Não testado:** ladeira e degrau (etapa 4).
 - Repetir: `loco_probe only=comecar,parar,solto warrior`; com `loose`, mede sem isto. Vídeo: `tools/start_film.gd`.
+
+## Etapa 4, medida em 31/12 (Guerreiro): ladeira e degrau
+
+O `FootPlant` procurava o chão e seguia atrasado: a 6 m/s numa rampa, o atraso virava pé enterrado ou no ar. Agora ele guarda o plano achado e lê a altura dele onde o pé está no quadro; só a quina de um ressalto passa aos poucos. O `Footwork` sobe e desce com o corpo. Só imagem.
+
+| Pé mais fundo no chão | Antes | Depois |
+|---|---|---|
+| Rampa de 25°, subir correndo | 7 cm | 0 |
+| Descer correndo | 13 cm | 0 |
+| Andar subindo | 7 cm | 0 |
+| Meia-volta na rampa | 12 cm | 2 cm |
+| Parar subindo | 13 cm | 0 |
+| Ressaltos de 9 cm, subir correndo | 2 cm | 0 |
+| Ressaltos, descer | 13 cm | 7 cm |
+| Ressaltos, andar subindo ou parar | 5 e 9 cm | 8 e 8 cm |
+
+- Subindo a rampa de 25° correndo, o pé encostado escorregava 595 cm/s e agora 117, o mesmo do plano (119).
+- **Não resolvido:** em ressalto baixo o pé ainda atravessa a quina, e andando devagar ficou um pouco pior (5 para 8 cm). Nas escadas do jogo a colisão é uma rampa: o pé pisa na rampa, não em cada degrau desenhado. Pisar no degrau pede colisão só para os pés em cada escada.
+- No ar e na esquiva o ajuste já desligava, e continua assim.
+- Repetir: `hill_probe`. Vídeo: `tools/hill_film.gd`, uma vez com cada versão do código.

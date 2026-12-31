@@ -150,3 +150,22 @@ func test_a_blow_takes_the_same_time() -> void:
 		shares.append(visual.clip_share())
 	check(absf(shares[0] - shares[1]) < 0.05, "after 25 of 27 ticks: %.2f and %.2f" % [shares[0], shares[1]])
 	await _close()
+
+
+func test_running_on_a_slope_no_foot_goes_into_it() -> void:
+	await _open()
+	_arena.add_child(Hill.new(25.0))
+	var hero: Player = _arena.player
+	hero.view_yaw = 0.0
+	for way: StringName in [&"move_forward", &"move_back"]:
+		hero.respawn(Hill.TOP + Vector3(0.0, 0.1, 0.0))
+		Input.action_press(way)
+		await wait_ticks(50)
+		var deep: float = 0.0
+		for i: int in 80:
+			if i == 40:
+				Input.action_release(way)
+			await wait_ticks(1)
+			deep = minf(deep, minf(_over[0], _over[1]))
+		check(deep > -0.03, "%s, running and stopping: %.3f m" % [way, deep])
+	await _close()

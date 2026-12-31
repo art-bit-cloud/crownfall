@@ -12,7 +12,7 @@ const LOOK: float = 0.7
 const FARTHEST: float = 0.34
 ## Steeper than this is a wall: the foot stays as the clip has it.
 const FLATTEST: float = 0.62
-## How fast the foot, the hips and the whole effect follow (per second).
+## How fast the foot gets over a ledge, and how fast the hips and the whole effect follow (per second). On a slope the foot does not wait.
 const FOLLOW: float = 20.0
 const HIPS_FOLLOW: float = 13.0
 const FADE: float = 9.0
@@ -33,7 +33,10 @@ var _bones: Array[Vector3i] = []
 var _rest: PackedFloat32Array = [0.0, 0.0]
 ## Where the clip has each foot, in the space of the skeleton.
 var _feet: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
-var _wanted: PackedFloat32Array = [0.0, 0.0]
+## The ground that was found under each foot: a place of it, and what the foot still has to go to be there after a ledge.
+var _found: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
+var _has_ground: Array[bool] = [false, false]
+var _late: PackedFloat32Array = [0.0, 0.0]
 var _normals: PackedVector3Array = [Vector3.UP, Vector3.UP]
 var _gaps: PackedFloat32Array = [0.0, 0.0]
 var _slopes: PackedVector3Array = [Vector3.UP, Vector3.UP]
@@ -60,7 +63,8 @@ func let_go() -> void:
 	_share = 0.0
 	_drop = 0.0
 	_gaps.fill(0.0)
-	_wanted.fill(0.0)
+	_has_ground.fill(false)
+	_late.fill(0.0)
 	_slopes.fill(Vector3.UP)
 	_normals.fill(Vector3.UP)
 
@@ -77,12 +81,21 @@ func _physics_process(_delta: float) -> void:
 		_query.from = Vector3(foot.x, base + LOOK, foot.z)
 		_query.to = Vector3(foot.x, base - LOOK, foot.z)
 		var found: Dictionary = space.intersect_ray(_query)
-		if found.is_empty() or (found.normal as Vector3).y < FLATTEST:
-			_wanted[i] = 0.0
-			_normals[i] = Vector3.UP
-			continue
-		_wanted[i] = clampf((found.position as Vector3).y - base, -FARTHEST, FARTHEST)
-		_normals[i] = found.normal
+		var had: bool = _has_ground[i]
+		var before: float = _ground_at(i, foot, base)
+		_has_ground[i] = not found.is_empty() and (found.normal as Vector3).y >= FLATTEST
+		_normals[i] = found.normal if _has_ground[i] else Vector3.UP
+		_found[i] = found.position if _has_ground[i] else Vector3.ZERO
+		if _share > 0.0 and (had or _has_ground[i]):
+			_late[i] = clampf(_late[i] + before - _ground_at(i, foot, base), -FARTHEST, FARTHEST)
+
+
+## Height of the ground under a place, from the base of the body. The plane that was found goes on under the foot.
+func _ground_at(i: int, place: Vector3, base: float) -> float:
+	if not _has_ground[i]:
+		return 0.0
+	var way: Vector3 = place - _found[i]
+	return clampf(_found[i].y - (_normals[i].x * way.x + _normals[i].z * way.z) / _normals[i].y - base, -FARTHEST, FARTHEST)
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -100,7 +113,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	if delta > 0.0 and not HitStop.is_active():
 		_share = move_toward(_share, 1.0 if is_planted else 0.0, FADE * delta)
 		for i: int in 2:
-			_gaps[i] = lerpf(_gaps[i], _wanted[i], 1.0 - exp(-FOLLOW * delta))
+			_late[i] *= exp(-FOLLOW * delta)
+			# Up a ledge it only waits as much as the step is high, or it would go through the edge.
+			_late[i] = maxf(_late[i], -maxf(_feet[i].y - _rest[i], 0.0))
+			_gaps[i] = _ground_at(i, skeleton.global_transform * _feet[i], skeleton.global_position.y) + _late[i]
 			_slopes[i] = _slopes[i].lerp(_normals[i], 1.0 - exp(-FOLLOW * delta)).normalized()
 		_drop = lerpf(_drop, minf(_gaps[0], _gaps[1]), 1.0 - exp(-HIPS_FOLLOW * delta))
 	if _share <= 0.0 or (absf(_gaps[0]) + absf(_gaps[1]) + absf(_drop) < 0.002 and _slopes[0].y + _slopes[1].y > 1.9999):

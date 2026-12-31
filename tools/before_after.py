@@ -1,6 +1,7 @@
 """Two pieces of the same film side by side, each with its title: how it was and how it is. Also saves some pictures of the whole.
 blender -b --factory-startup -P tools/before_after.py -- in.avi out.mp4 <first frame of before> <first frame of after> <frames> [zoom] [stills] [pictures in a second]
-With 20 pictures in a second it is three times slower."""
+With 20 pictures in a second it is three times slower.
+in.avi can be "before.avi|after.avi", when each one is a film of its own."""
 import os, sys
 import bpy
 
@@ -16,7 +17,7 @@ scene.view_settings.view_transform = "Standard"
 editor = scene.sequence_editor_create()
 strips = editor.strips if hasattr(editor, "strips") else editor.sequences
 for i, (start, title) in enumerate(((first, "ANTES"), (second, "DEPOIS"))):
-    film = strips.new_movie("film%d" % i, source, 1 + i * 3, 1 - start, fit_method="FIT")
+    film = strips.new_movie("film%d" % i, source.split("|")[i % len(source.split("|"))], 1 + i * 3, 1 - start, fit_method="FIT")
     film.frame_offset_start = start
     film.frame_offset_end = max(film.frame_duration - start - length, 0)
     size = film.elements[0].orig_width, film.elements[0].orig_height
