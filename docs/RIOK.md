@@ -6,7 +6,7 @@ Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e para
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
 - **Visual:** pele cinza clara, rosto de caveira com presas, olhos vermelhos, chifres, cabelo cinza comprido, aro dourado, cinto com crânio de dragão, saia preta de placas. Oito braços: dois caídos, dois em oração, quatro escuros erguidos atrás, com linhas douradas e azuis.
 
-## Custo do 3D (falta autorizar: esqueleto e movimentos, 18)
+## Custo do 3D (esqueleto e movimentos do Meshy não foram precisos: 72 créditos no total)
 
 O esqueleto pronto do Meshy tem dois braços. Gerar o corpo com os dois braços caídos e, à parte, os braços extras; prender e animar os seis no Blender. O aro é peça separada, feita no Blender, sem crédito.
 
@@ -42,8 +42,17 @@ Números só depois do ok. Cada braço extra já é peça separada no modelo, o 
 
 ## Parado dentro do jogo (feito em 31/12/2026, sem crédito; à espera do dono)
 
-- Modelo no jogo: `assets/models/riok.glb`, cópia de `art/meshy/riok_v1.glb`. É só uma figura: sem ossos, movimentos nem classe, e nenhuma cena do jogo o usa.
-- Andar em volta dele no Sky Lobby: `tools/jogar_riok.ps1`. Fotos: `tools/film.sh -- riok_look`. Resultado: `docs/estudos/esbocos/riok_jogo_*.jpg`.
+- Modelo no jogo: `assets/models/riok.glb`. Ainda não é classe: só as ferramentas de teste o usam.
+- Fotos parado: `tools/film.sh -- riok_look`. Resultado: `docs/estudos/esbocos/riok_jogo_*.jpg`.
 - A ponta dos chifres fica na altura do elmo do Guerreiro (1,90 m), então o rosto fica mais baixo que o dele. Aumentar é só escala.
 - O aro aparece amarelo liso, sem cara de ouro: falta um material melhor. O corpo ainda usa o material simples do modelo; falta a linha dele em `character_paint.gd`.
 - A pasta `rpg-acao-riok` está completa, importada e com o `main` de 31/12.
+
+## Movimentos (feitos em 31/12/2026, sem crédito; à espera do dono)
+
+- `art/riok_moves.py` monta `assets/models/riok.glb` inteiro (35 s): `blender -b --factory-startup --python art/riok_moves.py -- <pasta das fotos> [movimento ...]`. Com nomes de movimentos, só tira as fotos e não salva.
+- Ossos: os das classes, mais três em cada um dos seis braços extras (`high_r_upper`, `_fore`, `_hand`...), `halo` e 12 tiras de saia (`robe0_0`...). Cada braço extra continua malha separada, para poder sair do corpo.
+- O corpo usa os movimentos do Lutador. Os braços extras são levados pelo pulso, com mola (chegam um pouco depois do corpo): tabela `ARMS`. `OPEN` diz quanto os braços principais ficam caídos, longe das mãos em oração. A saia é simulada e as pernas a empurram.
+- 21 movimentos: parado calmo e em guarda, andar, correr, parar, quatro golpes, esquiva, dor, queda e os quatro das habilidades do Lutador. O quarto golpe é o de bater no chão com todos os braços, porque o chute não combina com a saia.
+- Jogar com ele: `tools/jogar_riok.ps1` (golpes, habilidades e efeitos emprestados do Lutador, só para experimentar). Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Quadro: `docs/estudos/esbocos/riok_movimentos.jpg`.
+- Falta: movimentos próprios das habilidades, depois que o dono as decidir; virar classe (dados, ícones, efeitos, testes).
