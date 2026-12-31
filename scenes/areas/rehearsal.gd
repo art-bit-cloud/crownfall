@@ -101,6 +101,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_smoke(arena, where, props)
 	if Arena.DRAGON in troop:
 		_show_fire(where, props)
+	if Arena.FALLEN in troop:
+		_show_secrets(arena, where, props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	arena.player.visual.flash(Color.WHITE)
@@ -140,6 +142,24 @@ static func _show_fire(where: Vector3, props: Node3D) -> void:
 	for part: Node3D in [Vfx.flames(40, 0.4, 1.9, 1.0), Vfx.flames(14, 0.7, 0.95, 0.7), Vfx.smoke(12, 1.3, 2.2, Color(0.09, 0.08, 0.08, 0.4))]:
 		props.add_child(part)
 		part.global_position = where + Vector3.UP * 0.5
+
+
+## What shows the hidden places from far, and what is in them.
+static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
+	var crows: CrowRing = CrowRing.new()
+	crows.player = arena.player
+	props.add_child(crows)
+	crows.position = Vector3(0.0, -CrowRing.HEIGHT.x + 1.0, 0.0)
+	var smoke: CPUParticles3D = Secrets.smoke_column()
+	props.add_child(smoke)
+	props.add_child(FallenHero.planted_weapon(FallenHero.next))
+	var bell: Node3D = BellSite.BELL.instantiate()
+	props.add_child(bell)
+	bell.position.y = 0.8
+	var spot: Decal = Decal.new()
+	spot.texture_albedo = BloodTrail.picture(0)
+	props.add_child(spot)
+	arena.effects.quake(where, 2.0, &"", FallenHero.LIGHT)
 
 
 static func unveil(land: Node3D, tree: SceneTree) -> void:

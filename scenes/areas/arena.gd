@@ -23,6 +23,8 @@ const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
 const GUARDIAN: PackedScene = preload("res://scenes/enemies/guardian.tscn")
 const CHAINER: PackedScene = preload("res://scenes/enemies/chainer.tscn")
 const KING: PackedScene = preload("res://scenes/enemies/king.tscn")
+const FALLEN: PackedScene = preload("res://scenes/enemies/fallen/fallen_hero.tscn")
+const SCAVENGER: PackedScene = preload("res://scenes/enemies/scavenger/scavenger.tscn")
 ## Who leads each pack of the eight: the Capataz in the forest and in the court, the Capataz das Correntes in the cemetery, the Guardião da Ruína on the bridge.
 const LEADERS: Dictionary[int, PackedScene] = {3: OVERSEER, 5: CHAINER, 6: GUARDIAN, 7: OVERSEER}
 const MINIONS: int = 4
