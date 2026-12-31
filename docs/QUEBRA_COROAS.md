@@ -68,4 +68,10 @@ O dono lembrou que o jogo ainda não tem um mago jogável (só o Necromante e a 
 
 ### Esboço do Astrônomo Cego
 
-`docs/estudos/esbocos/astronomo_cego.png`, gerado no Meshy em 31/12/2026 (Nano Banana 3, 4 créditos), **à espera do dono**. Bom: venda de ouro, estrela no peito, braços queimados com constelações, anéis quebrados. A melhorar: o casaco de lapela e as botas parecem modernos; trocar por manto antigo. No modelo 3D, gerar o corpo **sem os anéis** e fazer os três anéis como peças separadas, girando pelo jogo. Nenhum modelo gerado.
+`docs/estudos/esbocos/astronomo_cego.png`, gerado no Meshy em 31/12/2026 (Nano Banana 3, 4 créditos), **reprovado pelo dono em 31/12 ("horrível")**. Tinha: venda de ouro, estrela no peito, braços queimados com constelações, anéis quebrados. A melhorar: o casaco de lapela e as botas parecem modernos; trocar por manto antigo. No modelo 3D, gerar o corpo **sem os anéis** e fazer os três anéis como peças separadas, girando pelo jogo. Nenhum modelo gerado.
+
+### Mago no clima da referência do dono (31/12/2026)
+
+O dono mandou uma imagem de referência (não está no repositório, é arte de outra pessoa) e pediu para se inspirar nela. **O que ele gosta:** capuz fundo com o rosto no escuro, manto pesado de penas pretas nos ombros, muitas camadas de pano rasgado até o chão, cintos cheios de frascos, ossos e talismãs, cajado alto com pedra vermelha acesa soltando faíscas, cor escura com um só ponto de luz. Pegar a sensação, não copiar.
+
+**Nossa versão, Mago dos Corvos (nome provisório):** penas dos corvos que anunciam a queda dos Reis; no cajado, uma coroa quebrada segura a brasa vermelha; no cinto, anéis e selos de reis mortos e crânios de corvo.
