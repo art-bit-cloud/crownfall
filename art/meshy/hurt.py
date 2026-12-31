@@ -15,6 +15,8 @@ STRUCK = {"hurt_front": (178, 58, [(0, 3), (5, 19), (12, 38), (22, 52), (36, 88)
           "hurt_back": (416, 2, [(0, 2), (5, 15), (11, 23), (20, 34), (36, 44)], 0.85, 17)}
 FALL = (189, 3, [(0, 21), (5, 29), (14, 42), (24, 56), (31, 66), (37, 75), (43, 84), (52, 93)])
 FIST = 4
+# metres that the armour, thicker than the body of the movement, keeps him over the floor when he falls, by tick
+THICK = [(0, 0), (25, 0), (31, 0.09), (36, 0.17), (42, 0.14), (52, 0.135)]
 # degrees that the blow bends the trunk over itself and turns it, by tick: the movement alone is too soft for a heavy blow from ahead
 FOLD = {"hurt_front": ([(0, 0), (4, -30), (9, -24), (17, -8), (26, 0), (36, 0)], [(0, 0), (4, 20), (10, 13), (20, 3), (28, 0), (36, 0)])}
 
@@ -90,6 +92,8 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
         gone = Vector((here.x - hips0.x, here.y - hips0.y, 0))
         drop = here.z - hips0.z
         base = g_place + (Vector((0, 0, drop)) + gone if falls else Vector((0, -0.10 if fold else 0.0, min(drop, 0.02) * 1.4 - (0.09 if fold else 0.05))) * share)
+        if falls:
+            base.z += motion.through(THICK, f)
         feet, knees = {}, {}
         for s in "rl":
             turn = turned(n.feet[s][1])
@@ -131,6 +135,13 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
             for s in "rl":
                 for part in ("arm_", "fore_", "hand_"):
                     arms[part + s] = arms[part + s].to_quaternion().slerp(free[part + s] if part + s in free else free["fore_" + s], loose).to_matrix()
+            # the arm of the sword comes down with the weight of it until the fist is on the floor
+            shoulder = at + chest @ (mover.at["arm_r"] - mover.at["spine"])
+            fist = shoulder + arms["arm_r"] @ (mover.at["fore_r"] - mover.at["arm_r"]) + arms["fore_r"] @ (mover.at["hand_r"] - mover.at["fore_r"])
+            goal = Vector((fist.x, fist.y, fist.z + (0.07 - fist.z) * lies))
+            down = Quaternion().slerp((fist - shoulder).rotation_difference(goal - shoulder), 1.0).to_matrix()
+            for part in ("arm_r", "fore_r", "hand_r"):
+                arms[part] = down @ arms[part]
             # the sword opens from the forearm and ends lying beside him
             hold = arms["hand_r"] @ guard["grip_r"]
             flat = flat_blade(arms["fore_r"], mover)
@@ -150,6 +161,52 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
         heights.append(min(min(e.z for e in library.edges(feet[s][0], feet[s][1], mover.high)) for s in "rl"))
     print("HURT   lower boot between %.3f and %.3f m from the floor" % (min(heights), max(heights)))
     return out
+
+
+def under_floor(skins, graph):
+    """The bones whose skin is more than 3 cm under the floor, and how many cm."""
+    found = {}
+    for o in skins:
+        seen = o.evaluated_get(graph)
+        mesh = seen.to_mesh()
+        for v, rest in zip(mesh.vertices, o.data.vertices):
+            high = (seen.matrix_world @ v.co).z
+            if high < -0.03 and rest.groups:
+                bone = o.vertex_groups[max(rest.groups, key=lambda g: g.weight).group].name
+                found[bone] = min(found.get(bone, 0), round(high * 100))
+        seen.to_mesh_clear()
+    return found
+
+
+def measure(hero, made):
+    """How far the boots and the whole body are from the floor, in the skin itself."""
+    import numpy as np
+    scene = bpy.context.scene
+    skins = [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == hero]
+    boots = {o.name: np.array([any(o.vertex_groups[g.group].name.startswith("foot_") and g.weight > 0.6 for g in v.groups) for v in o.data.vertices]) for o in skins}
+    for name, action, last in made:
+        hero.animation_data.action = action
+        hero.animation_data.action_slot = action.slots[0]
+        row = []
+        for frame in range(0, last + 1, 3):
+            scene.frame_set(frame)
+            graph = bpy.context.evaluated_depsgraph_get()
+            low = [9.0, 9.0]
+            for o in skins:
+                seen = o.evaluated_get(graph)
+                mesh = seen.to_mesh()
+                at = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+                mesh.vertices.foreach_get("co", at)
+                m = np.array(seen.matrix_world)
+                high = at.reshape(-1, 3) @ m[2, :3] + m[2, 3]
+                low[1] = min(low[1], float(high.min()))
+                if boots[o.name].any():
+                    low[0] = min(low[0], float(high[boots[o.name]].min()))
+                seen.to_mesh_clear()
+            if low[1] < -0.04 and frame % 9 == 0:
+                print("HURT   %s %d, under the floor: %s" % (name, frame, under_floor(skins, graph)))
+            row.append("%d:%+.0f/%+.0f" % (frame, low[0] * 100, low[1] * 100))
+        print("HURT %s, cm from the floor (boots/body): %s" % (name, " ".join(row)))
 
 
 def flat_blade(fore, mover):
@@ -189,6 +246,7 @@ def main():
         print("HURT %s: %d ticks, leg short in %d places, worst %.3f" % (name, len(rows) - 1, len(mover.short), max(mover.short, default=0.0)))
         mover.short = []
     if words:
+        measure(hero, made)
         strafe.sheet(hero, made, words[0])
         return
     for o in [o for o in bpy.data.objects if o != rig and o.name != "Tie"]:
