@@ -34,6 +34,7 @@ var _sun_open: Color
 var _sun_power: float
 var _deep: float = -1.0
 var weather: Weather = Weather.new()
+var fracture: CrownFracture = CrownFracture.new()
 
 
 static func is_wanted() -> bool:
@@ -65,6 +66,8 @@ func settle() -> void:
 	_air.sky.sky_material = _open_air.sky.sky_material.duplicate()
 	add_child(weather)
 	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
+	add_child(fracture)
+	fracture.begin(_air.sky.sky_material as ShaderMaterial)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
