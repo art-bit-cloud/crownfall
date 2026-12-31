@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the camera of the photos: the merchant, the lens, the group in each pose, the selfie, and the keys in the pause.
-## Usage: tools/small.sh -s res://tools/play.gd -- photo_look [class] [--group | --mundo --film] (--group: only the photos)     Pictures: build/captures/photo_<name>.jpg
+## Usage: tools/small.sh -s res://tools/play.gd -- photo_look [class] [--turma | --mundo --film] (--turma: only the photos)     Pictures: build/captures/photo_<name>.jpg
 
 const FOLDER: String = "res://build/captures/"
 
@@ -24,12 +24,13 @@ func _ready() -> void:
 	Session.campaign.light(Campaign.FIRST_KING)
 	var is_world: bool = args.has("--mundo")
 	if not is_world:
+		await _until(func() -> bool: return _main._menu_view != null and not _main._curtain.visible)
 		_main._begin()
 	await _until(func() -> bool: return _main.is_playing and not _main._is_moving and not _main._curtain.visible)
 	print("ready ", Time.get_ticks_msec())
 	var photo: PhotoCamera = _main.photo
 	photo.folder = ProjectSettings.globalize_path(FOLDER)
-	if args.has("--group") or is_world:
+	if args.has("--turma") or is_world:
 		Session.has_camera = true
 	else:
 		_main._raise_camera()
@@ -59,7 +60,7 @@ func _ready() -> void:
 		var here: Vector3 = _main.player.global_position
 		_main.player.respawn(_main.field.ground_point(here.x + 14.0, here.z))
 		await _wait(0.5)
-	if not args.has("--group") and not is_world:
+	if not args.has("--turma") and not is_world:
 		_main.screens.open(_main.pause_menu)
 		await _wait(0.4)
 		await _shot("pause")
