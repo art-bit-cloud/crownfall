@@ -77,7 +77,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		(brazier.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
 	hud.add_child(map)
 	map.follow(player, world)
-	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
+	for place: Vector2 in WorldFires.FIRES:
+		map.add_mark(place, &"MAP_FIRE", MiniMap.Kind.FIRE)
 	map.add_mark(RUIN, &"MAP_RUIN", MiniMap.Kind.PLACE)
 	map.add_mark(CHEST, &"", MiniMap.Kind.CHEST)
 	hud.add_child(list)

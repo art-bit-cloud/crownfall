@@ -132,6 +132,8 @@ func test_the_fires_of_the_world() -> void:
 	main._enter_world(false)
 	await wait_ticks(5)
 	var world: OpenWorld = main.field
+	var marks: Array = main.expedition.map.marks.filter(func(mark: Dictionary) -> bool: return mark["kind"] == MiniMap.Kind.FIRE)
+	check(marks.map(func(mark: Dictionary) -> Vector2: return mark["at"]) == Array(WorldFires.FIRES), "each fire is on the map")
 	for i: int in WorldFires.FIRES.size():
 		var place: Vector2 = WorldFires.FIRES[i]
 		for pack: Array in Expedition.PACKS:
