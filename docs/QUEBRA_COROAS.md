@@ -1,0 +1,41 @@
+# Quebra-Coroas (classe nova, experiência com o Meshy)
+
+Situação em 31/12/2026: **nome e ideia aprovados pelo dono. Autorizado: preparar o esboço dos dois visuais e dizer o custo antes.** Nenhuma imagem, modelo ou movimento gerado; nenhum crédito gasto.
+
+## Ideia
+
+Classe jogável com martelo de guerra. Cada martelada arranca lascas da armadura do inimigo; as lascas grudam nele e viram proteção. Na suprema, ele solta todas de uma vez. Habilidades, números e nomes ainda não foram definidos.
+
+## Os dois visuais
+
+Os dois têm o mesmo corpo (alto, largo, ombros pesados), para usar os mesmos movimentos. Silhueta diferente da do Guerreiro: mais largo, placas desiguais e um ombro muito maior que o outro.
+
+1. **Renegado:** armadura negra com dourado gasto, capa vermelha rasgada, elmo fechado e amassado, coroas quebradas presas no cinto, um ombro de bigorna.
+2. **Penitente:** capuz rasgado sobre máscara de ferro, ferro velho, osso, faixas de pano e correntes. Sem capa vermelha.
+
+**Martelo**, imagem e modelo à parte: cabo longo de ferro e couro, cabeça de bigorna com uma coroa partida cravada. Os dois visuais usam o mesmo.
+
+## Descrições para gerar (proporção 3:4, 1 imagem cada)
+
+Base, no fim das duas primeiras: `Full body, front view, single character, standing in a relaxed A-pose, arms slightly away from the body, empty open hands, legs apart, whole figure in frame, plain light gray background, even studio light, realistic dark fantasy game character, detailed steel, leather and cloth, helmet, chest and gauntlets as clearly separate pieces. No weapon, no text, no outline, no cartoon style.`
+
+- **Renegado:** `A huge broad-shouldered renegade knight who hunts kings. Heavy blackened steel armor with worn gold trim, dented closed helm, one oversized anvil-shaped left pauldron, smaller right pauldron, torn dark red cape hanging behind, broken royal crowns chained to his belt.`
+- **Penitente:** `A huge broad-shouldered penitent executioner of kings. Ragged dark hood over a plain rusted iron mask, mismatched old iron plates, bone fragments tied to the armor, wrapped cloth strips, heavy chains around the torso, one oversized iron left pauldron, short torn cloth at the waist, no cape.`
+- **Martelo:** `A massive two-handed war hammer, long dark iron shaft wrapped in worn leather, anvil-shaped steel head with a broken golden crown embedded in it, full weapon in frame, side view, plain light gray background, realistic dark fantasy, no hands, no text.`
+
+## Custo
+
+- **Esboços pelo site do Tripo Studio:** as seis imagens anteriores saíram com custo 0 pela cota da conta (`docs/ESBOCOS.md`). Conferir o 0 ao lado do botão; se não for 0, parar e avisar.
+- **Esboços pela API do Meshy:** de 3 a 9 créditos por imagem, conforme o gerador. Três imagens: de 9 a 27.
+- **Depois, só com novo ok:** 2 modelos (60), martelo (30), 2 esqueletos (10), uns 12 movimentos (36): cerca de 136, sem refazer nada.
+
+## Cuidados com o Meshy
+
+- Esqueleto: modelo com textura, GLB, até 380 mil triângulos, rosto virado para +Z. Aceita bípede e quadrúpede.
+- Movimentos candidatos: Combat_Stance (89), Heavy_Hammer_Swing (128), Charged_Ground_Slam (127), Weapon_Combo (199), Two_Handed_Parry (149), Roll_Dodge (158), Hit_Reaction (178), Knock_Down (187).
+- A versão 1 da API para em 15/03/2027: usar a 2.
+- A chave da API nunca entra no repositório.
+
+## Próximos passos
+
+1. O dono escolher onde gerar os esboços. 2. Mostrar os três e esperar o ok. 3. Um modelo só, com parado, correr e três marteladas, na sala de teste. 4. Se agradar, o segundo visual e as habilidades.
