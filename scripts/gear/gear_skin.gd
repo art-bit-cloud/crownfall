@@ -29,6 +29,15 @@ const ARMORS: Dictionary[StringName, Array] = {
 	&"bellringer_vigil": [&"bellringer", Rarity.EPIC],
 	&"bellringer_dawn": [&"bellringer", Rarity.LEGENDARY],
 }
+## Armors that are another body, with the bones and the clips of the class (art/class_skins.py): the class and the file. No loot teaches them.
+const BODIES: Dictionary[StringName, Array] = {
+	&"fighter_bear": [&"fighter", "res://assets/models/fighter_v2.glb"],
+	&"ninja_nameless": [&"ninja", "res://assets/models/ninja_v2.glb"],
+	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
+	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
+	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],
+	&"bellringer_halo": [&"bellringer", "res://assets/models/bellringer_v2.glb"],
+}
 ## Weapons: the class, then the equipment or the item that is seen in the hand. Neither of them: bare hands.
 const WEAPONS: Dictionary[StringName, Array] = {
 	&"ruin": [&"warrior", &"ruin", &""],
@@ -73,6 +82,8 @@ var slot: ItemData.Slot
 var rarity: int = -1
 var gear_id: StringName
 var item_id: StringName
+## Armors only: the file of another body. Empty: the body of the class.
+var body_path: String = ""
 
 
 ## Null for a name that does not exist.
@@ -113,6 +124,11 @@ static func _known() -> Dictionary[StringName, GearSkin]:
 			skin.item_id = WEAPONS[name][2]
 		for name: StringName in ARMORS:
 			_make(name, ARMORS[name][0], ItemData.Slot.ARMOR).rarity = ARMORS[name][1]
+		for name: StringName in BODIES:
+			var skin: GearSkin = _make(name, BODIES[name][0], ItemData.Slot.ARMOR)
+			# They wear their own colors, as the first look of the class.
+			skin.rarity = Rarity.COMMON
+			skin.body_path = BODIES[name][1]
 	return _all
 
 
