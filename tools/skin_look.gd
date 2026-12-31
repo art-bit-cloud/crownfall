@@ -1,14 +1,19 @@
 extends Node
 ## Pictures of the inventory with the skins, and of every class with each of its armors.
-## Usage: tools/film.sh -- skin_look [screen | classes | game --film]     Pictures: build/captures/skin_*.png
+## Usage: tools/film.sh -- skin_look [screen | classes [class] | game [class] --film]     Pictures: build/captures/skin_*.png
 
 var _screen: InventoryScreen
+## Only this class, when it is asked.
+var _class: String = ""
 
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	get_tree().create_timer(110.0).timeout.connect(get_tree().quit)
 	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	for hero: HeroClass in Session.CLASSES:
+		if String(hero.id) in OS.get_cmdline_user_args():
+			_class = hero.id
 	Session.reset()
 	if part == "game":
 		await _play()
@@ -42,6 +47,8 @@ func _ready() -> void:
 		await _shot("bag_with_skins")
 	if part != "screen":
 		for hero: HeroClass in Session.CLASSES:
+			if _class != "" and hero.id != StringName(_class):
+				continue
 			Session.choose(hero)
 			_screen.opened()
 			_screen._choose_skin(ItemData.Slot.ARMOR)
@@ -65,6 +72,9 @@ func _play() -> void:
 	main.starts_in_menu = false
 	add_child(main)
 	await get_tree().create_timer(1.0).timeout
+	if _class != "":
+		await _play_class(main)
+		return
 	Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor_legendary"), Rarity.LEGENDARY, 1))
 	await _shot("game_learned")
 	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_broad"), Rarity.RARE, 300))
@@ -77,6 +87,32 @@ func _play() -> void:
 	Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"ruin"))
 	await get_tree().create_timer(0.5).timeout
 	await _shot("game_skin")
+	get_tree().quit()
+
+
+## One class in the game with each of its armors: as who plays sees it, and from the front.
+func _play_class(main: Main) -> void:
+	var hero: HeroClass = Session.find_class(_class)
+	Session.choose(hero)
+	main.player.become(hero)
+	for rarity: int in [Rarity.EPIC, Rarity.LEGENDARY]:
+		Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor"), rarity, 1))
+	# The cards of what was learned go away first.
+	await get_tree().create_timer(8.0).timeout
+	var front: Camera3D = Camera3D.new()
+	front.fov = 40.0
+	main.add_child(front)
+	var played: Camera3D = get_viewport().get_camera_3d()
+	for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR):
+		Session.wear_skin(ItemData.Slot.ARMOR, skin)
+		await get_tree().create_timer(0.6).timeout
+		await _shot("game_%s" % skin.id)
+		var feet: Vector3 = main.player.global_position
+		front.global_position = feet - main.player.visual.global_basis.z.normalized().rotated(Vector3.UP, 0.4) * 3.6 + Vector3.UP * 1.25
+		front.look_at(feet + Vector3.UP * 0.95)
+		front.make_current()
+		await _shot("game_%s_front" % skin.id)
+		played.make_current()
 	get_tree().quit()
 
 

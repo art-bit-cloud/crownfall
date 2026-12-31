@@ -830,7 +830,7 @@ func _dye(dyes: Array) -> void:
 			var plain: Material = Ink.twin_of(mesh.mesh.surface_get_material(surface))
 			# Lights keep their color.
 			if plain != null:
-				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1]))
+				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1], dyes[2] if dyes.size() > 2 else {}))
 
 
 func has_pieces() -> bool:

@@ -90,13 +90,19 @@ static func is_ours(paint: Material) -> bool:
 
 
 ## The same paint with cloth and metal in other colors. How light and how dark each part is stays.
-static func dyed(paint: Material, cloth: Color, metal: Color) -> ShaderMaterial:
-	var key: Array = [paint, cloth, metal]
+## The finish has other values of the shader, for who asks more than a color.
+static func dyed(paint: Material, cloth: Color, metal: Color, finish: Dictionary = {}) -> Material:
+	# A part of one flat color, as the lining of a coat, stays: without an image the dye would turn it white.
+	if paint is BaseMaterial3D and (paint as BaseMaterial3D).albedo_texture == null:
+		return paint
+	var key: Array = [paint, cloth, metal, finish]
 	if not _dyed.has(key):
 		var made: ShaderMaterial = paint.duplicate() as ShaderMaterial if is_ours(paint) else _plain(paint as BaseMaterial3D)
 		made.set_shader_parameter(&"cloth_dye", cloth)
 		made.set_shader_parameter(&"metal_dye", metal)
 		made.set_shader_parameter(&"dye_share", 0.72)
+		for value: StringName in finish:
+			made.set_shader_parameter(value, finish[value])
 		_dyed[key] = made
 	return _dyed[key]
 
