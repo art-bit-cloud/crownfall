@@ -195,9 +195,9 @@ func test_mana_is_spent_and_comes_back() -> void:
 	player.blow_count += 1
 	player._land(enemy.hurtbox, player.hero.combo[0], Vector3.FORWARD, 1.0, 0)
 	player._land(enemy.hurtbox, player.hero.combo[0], Vector3.FORWARD, 1.0, 1)
-	check_near(player.mana - before, 2.0, 0.01, "a common blow gives two, once")
+	check_near(player.mana - before, 3.0, 0.01, "a common blow gives three, once")
 	player._land(enemy.hurtbox, player.hero.skill, Vector3.FORWARD, 1.0, 0)
-	check_near(player.mana - before, 2.0, 0.01, "an ability gives none")
+	check_near(player.mana - before, 3.0, 0.01, "an ability gives none")
 	player.rest()
 	check(player.mana == 100.0, "the fire fills it")
 	_put(Build.Stat.STATUS, 20)

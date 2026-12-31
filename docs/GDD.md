@@ -88,10 +88,10 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 
 **Mago dos Corvos (pedido e aprovação do dono em 31/12/2026):** a oitava classe (`crow_mage`), de magia negra e do céu. Corpo e cajado feitos no Meshy a partir da referência dele e montados em `art/crow_mage.py` e `art/crow_mage_class.py`; penas e trapos têm movimento próprio (`HangingCloth`). Dano e recargas são o primeiro chute, para acertar jogando.
 
-- **Q, Disco Partido:** 1,7 no primeiro atingido; quebra em seis pedaços de 0,45, um para cada inimigo a até 9 m, ou todos no mesmo se ele estiver sozinho. Recarga de 6 s.
+- **Q, Disco Partido:** 1,7 no primeiro atingido; quebra em seis pedaços de 0,30, um para cada inimigo a até 9 m, ou todos no mesmo se ele estiver sozinho. Recarga de 6 s.
 - **E, Eclipse:** círculo de 4,4 m por 7 s. Quem está dentro anda pela metade e recebe 25% a mais de dano (`Enemy.curse`); não acumula. Recarga de 14 s.
 - **F, Estrela Arrancada:** 4,4 em 4 m, no momento em que o cajado bate no chão. Recarga de 15 s.
-- **R, Órbita Final (suprema):** seis planetas de 1,5 em 2,7 m e o último, com anéis, de 5,0 em 5,4 m. A câmera olha um pouco para cima enquanto eles se formam. Recarga de 45 s.
+- **R, Órbita Final (suprema):** seis planetas de 1,5 em 2,7 m e o último, com anéis, de 4,0 em 5,4 m. A câmera olha um pouco para cima enquanto eles se formam. Recarga de 45 s.
 - **Aparências:** Cinza, Tempestade e Brasa. Não tem um segundo corpo, como as outras classes.
 - **Código:** `scenes/player/crow_mage/` (cada habilidade é um `Rite`), `data/attacks/crow_*.tres`, sons por `tools/make_crow_sounds.js`, ícones por `art/crow_icons.py`, testes em `tests/test_crow_mage.gd`. Ver com `tools/film.sh -- crow_film`. História das ideias e dos créditos em `docs/QUEBRA_COROAS.md`.
 
@@ -319,7 +319,7 @@ Substitui o nível automático e os quatro caminhos (Carrasco, Ruptura, Sangue e
 
 - **Físico e mágico:** Guerreiro, Lutador e Algoz são só físicos; Necromante, Sineira e Mago dos Corvos, só mágicos (Força não vale para eles, e a tela avisa). O Ceifador tem Colheita e Possessão mágicas, e a Ninja, Véu da Noite e Cortina da Noite. Campos `is_magic` em `HeroClass` e em `AttackData`.
 - **Efeitos das habilidades:** duração de atordoar, de buffs e de marcas, e força das curas e dos escudos. Frascos e o escudo de itens não contam.
-- **Mana:** 100 de base; Q gasta 25, E 35, F 40 e R 80. Volta 1% por segundo e 2% por golpe comum que acerta. Fogueira e Frasco de recarga enchem. A espera das habilidades continua. Em troca, as habilidades batem 50% mais forte (20% no Mago dos Corvos).
+- **Mana:** 100 de base; Q gasta 25, E 35, F 40 e R 80. Volta 1% por segundo e 3% por golpe comum que acerta. Fogueira e Frasco de recarga enchem. A espera das habilidades continua. Em troca, as habilidades batem 50% mais forte (20% no Mago dos Corvos).
 - **Sem mana (Guerreiro, Lutador e Algoz):** a barra fica preta e as habilidades batem 15% mais forte. Magia dá só o +1% nos efeitos; no 10, o crítico vale para as habilidades, e no 40, a quarta volta na metade do tempo. Status dá +5 de Vida e −0,5% de espera; no 10, o último golpe da sequência adianta as habilidades em 0,5 s; no 20, a esquiva no último instante adianta 1 s; no 40, conta a metade da vida em vez da mana.
 - **A suprema** fica fora da quarta habilidade e do que adianta a espera.
 - **Refazer os pontos:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.

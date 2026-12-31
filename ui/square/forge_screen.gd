@@ -28,16 +28,16 @@ func _fill() -> void:
 	_old.clear()
 	var behind: Array[Button] = []
 	for slot: int in ItemData.SLOT_NAMES.size():
-		var row: Button = _show_item(slot, 246.0 + 112.0 * slot, is_full)
+		var row: Button = _show_item(slot, 236.0 + 84.0 * slot, is_full)
 		if row != null:
 			_old.append(Session.inventory.equipped[slot])
 			behind.append(row)
-	_title(tr(&"FORGE_LEVEL"), 606)
-	_text(_drawn, "%d / %d" % [Session.forge, limit], Rect2(LEFT, 652, 120, 44), 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_title(tr(&"FORGE_LEVEL"), 664)
+	_text(_drawn, "%d / %d" % [Session.forge, limit], Rect2(LEFT, 708, 120, 44), 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var marks: ForgeMarks = ForgeMarks.new()
 	marks.done = Session.forge
 	marks.limit = limit
-	marks.position = Vector2(LEFT + 130, 652)
+	marks.position = Vector2(LEFT + 130, 708)
 	marks.size = Vector2(WIDE - 130, 44)
 	_drawn.add_child(marks)
 	var attack: int = roundi(Session.get_attack())
@@ -74,27 +74,28 @@ func _fill() -> void:
 func _show_item(slot: int, high: float, is_full: bool) -> Button:
 	var item: ItemInstance = Session.inventory.equipped[slot]
 	var is_old: bool = Session.can_revive(item)
-	var place: Rect2 = Rect2(LEFT, high, WIDE, 104)
+	var place: Rect2 = Rect2(LEFT, high, WIDE, 80)
 	var ground: Control = _row(place) if is_old else _ground(place)
-	# with a third line, the other two go up
-	var up: float = 9.0 if is_old else 0.0
-	ground.add_child(_set_tile(ItemTile.for_item(item, 84.0), Rect2(10, 10, 84, 84)))
-	_text(ground, ItemData.SLOT_NAMES[slot], Rect2(114, 14 - up, 330, 30 - up), 21, SOFT)
+	ground.add_child(_set_tile(ItemTile.for_item(item, 68.0), Rect2(6, 6, 68, 68)))
 	if item == null:
-		_text(ground, &"EMPTY", Rect2(114, 46, 330, 40), 26, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(ground, &"EMPTY", Rect2(94, 5, 370, 42), 26, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(ground, ItemData.SLOT_NAMES[slot], Rect2(94, 45, 330, 28), 21, SOFT)
 		return null
+	_text(ground, item.name_key(), Rect2(94, 5, 370, 42), 26, Rarity.COLORS[item.rarity].lerp(Color.WHITE, 0.3), HORIZONTAL_ALIGNMENT_LEFT, true)
 	if is_old:
-		_text(ground, tr(&"FORGE_REVIVE") % roundi(item.revived_power(Session.level) * (1.0 + Formulas.FORGE_GROWTH * Session.forge)), Rect2(114, 69, 400, 28), 20, GOLD)
-		_price(ground, Formulas.revive_cost(Session.level), Rect2(520, 68, 166, 30), 22)
-	_text(ground, item.name_key(), Rect2(114, 46 - up * 2.0, 350, 40), 26, Rarity.COLORS[item.rarity].lerp(Color.WHITE, 0.3), HORIZONTAL_ALIGNMENT_LEFT, true)
+		var back: int = roundi(item.revived_power(Session.level) * (1.0 + Formulas.FORGE_GROWTH * Session.forge))
+		_text(ground, "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[slot]), tr(&"FORGE_REVIVE") % back], Rect2(94, 45, 430, 28), 21, GOLD)
+		_price(ground, Formulas.revive_cost(Session.level), Rect2(530, 44, 156, 30), 22)
+	else:
+		_text(ground, ItemData.SLOT_NAMES[slot], Rect2(94, 45, 330, 28), 21, SOFT)
+		_text(ground, &"FORGE_POWER", Rect2(480, 45, 200, 28), 21, SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 	var now: String = str(_power(item, Session.forge))
-	_text(ground, &"FORGE_POWER", Rect2(480, 14 - up, 200, 30 - up), 21, SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 	if is_full:
-		_text(ground, now, Rect2(480, 46 - up * 2.0, 200, 40), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		_text(ground, now, Rect2(480, 5, 200, 42), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, true)
 		return ground as Button
-	_text(ground, now, Rect2(480, 46 - up * 2.0, 80, 40), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, true)
-	ground.add_child(_picture(load(ART + "arrow.png"), Rect2(570, 56 - up * 2.0, 32, 20)))
-	_text(ground, str(_power(item, Session.forge + 1)), Rect2(606, 46 - up * 2.0, 80, 40), 30, GAIN, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_text(ground, now, Rect2(480, 5, 80, 42), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	ground.add_child(_picture(load(ART + "arrow.png"), Rect2(570, 16, 32, 20)))
+	_text(ground, str(_power(item, Session.forge + 1)), Rect2(606, 5, 80, 42), 30, GAIN, HORIZONTAL_ALIGNMENT_LEFT, true)
 	return ground as Button
 
 
@@ -114,8 +115,8 @@ static func _power(item: ItemInstance, forge: int) -> int:
 
 
 func _show_stat(title: StringName, now: int, then: int, from: float) -> void:
-	_text(_drawn, title, Rect2(from, 722, 200, 30), 22, SOFT)
-	_text(_drawn, Hud.thousands(now), Rect2(from, 752, 110, 52), 38, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_text(_drawn, title, Rect2(from, 754, 200, 30), 22, SOFT)
+	_text(_drawn, Hud.thousands(now), Rect2(from, 780, 110, 52), 38, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	if then > now:
-		_drawn.add_child(_picture(load(ART + "arrow.png"), Rect2(from + 116, 768, 34, 22)))
-		_text(_drawn, Hud.thousands(then), Rect2(from + 166, 752, 130, 52), 38, GAIN, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_drawn.add_child(_picture(load(ART + "arrow.png"), Rect2(from + 116, 796, 34, 22)))
+		_text(_drawn, Hud.thousands(then), Rect2(from + 166, 780, 130, 52), 38, GAIN, HORIZONTAL_ALIGNMENT_LEFT, true)

@@ -24,7 +24,7 @@ const STATUS_WAIT: float = 0.005
 const MANA: int = 100
 const STATUS_MANA: int = 2
 const MANA_SECOND: float = 0.01
-const MANA_BLOW: float = 0.02
+const MANA_BLOW: float = 0.03
 const MANA_COSTS: Array[int] = [25, 35, 40, 80]
 
 const POTION: float = 0.6

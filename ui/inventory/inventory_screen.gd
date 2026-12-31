@@ -16,6 +16,7 @@ const SKIN_SLOTS: Dictionary[ItemData.Slot, StringName] = {ItemData.Slot.WEAPON:
 ## The places from the head to the hands, as they are read on the left. The names of the rows are the ones of the slots.
 const PLACES: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.HELM, ItemData.Slot.ARMOR, ItemData.Slot.GLOVES, ItemData.Slot.AMULET, Inventory.SECOND_AMULET]
 const ROW_STEP: float = 61.0
+const STATS_WIDE: float = 797.0
 const LOCK: Texture2D = preload("res://assets/ui/icons/lock.png")
 
 var effects: Effects
@@ -112,6 +113,10 @@ func _refresh() -> void:
 	var told: PackedStringArray = ["%s  %d" % [tr(&"STAT_LEVEL"), Session.level], "%s  %s" % [tr(&"STAT_ATTACK"), Hud.thousands(roundi(Session.get_attack()))],
 			"%s  %s" % [tr(&"STAT_LIFE"), Hud.thousands(Session.get_max_health())], "%s  %d%%" % [tr(&"STAT_RESIST"), roundi(Session.get_resist() * 100.0)]]
 	_stats.text = "   ◆   ".join(told)
+	# big numbers get smaller letters instead of leaving the page
+	var wide: float = _stats.get_theme_font(&"font").get_string_size(_stats.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	_stats.add_theme_font_size_override(&"font_size", mini(28, floori(28.0 * STATS_WIDE / wide)))
+	_stats.size.x = STATS_WIDE
 	for group: Control in [_equipped, _bag]:
 		_clear(group)
 	for place: int in PLACES:
@@ -523,7 +528,7 @@ func _side(edge: float) -> Control:
 func _build_top() -> void:
 	_left.add_child(_picture("seal", Rect2(55, 23, 86, 86)))
 	_text(_left, &"INVENTORY", Rect2(157, 30, 640, 74), 55, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_stats = _text(_right, "", Rect2(1060, 44, 797, 48), 28, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_stats = _text(_right, "", Rect2(1857.0 - STATS_WIDE, 44, STATS_WIDE, 48), 28, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	# Nothing crosses the hero, his blade and his wings.
 	for part: Array in [[_left, 60.0], [_right, 1346.0]]:
 		var line: ColorRect = ColorRect.new()

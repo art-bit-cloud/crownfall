@@ -203,12 +203,12 @@ func test_the_steel_takes_the_blows() -> void:
 		_hero.hurtbox.take(Hit.new(100, Vector3.BACK, 2.0, true))
 		await wait_ticks(GearPowers.SLAM_SAFE_TICKS + 1)
 	check(_hero.state == Player.State.ATTACK, "heavy blows do not stop it")
-	check(_hero.health.health == 850, "half of the damage: %d" % _hero.health.health)
+	check(_hero.health.health == 877, "its Resistance (18%%), and then half of the damage: %d" % _hero.health.health)
 	check_near(_hero.gear.more_damage(GearPowers.SLAM), 3.0, 0.001, "each one goes into the strike")
 	await wait_ticks(90)
 	_hero.hurtbox.invulnerable = false
 	_hero.hurtbox.take(Hit.new(100, Vector3.BACK, 2.0, true))
-	check(_hero.state == Player.State.KNOCKDOWN and _hero.health.health == 750, "outside of it, everything is as before")
+	check(_hero.state == Player.State.KNOCKDOWN and _hero.health.health == 795, "outside of it, only the Resistance")
 	await _close()
 
 
@@ -288,9 +288,9 @@ func test_the_amulets_of_life() -> void:
 	_hero.health.health = 400
 	_blow(_hero.hero.combo[0], enemy)
 	_hero._land(enemy.hurtbox, _hero.hero.combo[0], Vector3.FORWARD, 1.0, 1)
-	check(_hero.health.health == 410, "one in a hundred, once for each blow: %d" % _hero.health.health)
+	check(_hero.health.health == 407, "seven in a thousand, once for each blow: %d" % _hero.health.health)
 	_blow(GearPowers.SLAM, enemy)
-	check(_hero.health.health == 410, "abilities do not heal")
+	check(_hero.health.health == 407, "abilities do not heal")
 	await _close()
 
 

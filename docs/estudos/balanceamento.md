@@ -116,7 +116,7 @@ Cada etapa numa entrega que dá para jogar, em branch própria (`balanceamento`)
 
 1. **Contas:** vida e dano por nível, diferença de nível, Vida da armadura, forja. Inimigos e chefes com nível.
 2. **Itens:** Resistência, armas, de onde cai, nível do item pelo lugar, reviver no ferreiro.
-3. **Classes e mana.**
+3. **Classes e mana.** Números aplicados; falta sentir jogando.
 4. **Chefes e Caçada Sombria.**
 5. **Medir:** o robô de `tests/sim_fight.gd` nos níveis 1, 10, 20 e 30, e o dono jogando. Só então acertar os números finos.
 
