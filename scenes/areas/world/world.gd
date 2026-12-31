@@ -67,7 +67,7 @@ func settle() -> void:
 	add_child(weather)
 	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
 	add_child(fracture)
-	fracture.begin(_air.sky.sky_material as ShaderMaterial)
+	fracture.begin(_air.sky.sky_material as ShaderMaterial, self)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
@@ -233,7 +233,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
 	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
 	var is_changing: bool = weather.go_on(delta)
-	if is_equal_approx(now, _deep) and not is_changing:
+	if is_equal_approx(now, _deep) and not is_changing and not fracture.moves_light():
 		return
 	_deep = now
 	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
@@ -248,6 +248,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	sun.light_energy = lerpf(_sun_power, 2.7, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.78, 0.55), _deep)
 	weather.tint(_air, sun)
+	fracture.tint(_air, sun)
 
 
 ## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.

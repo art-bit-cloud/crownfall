@@ -7,6 +7,31 @@ const SIZE: Vector2i = Vector2i(1920, 1080)
 const SHOTS: Dictionary[String, Array] = {
 	"vale_estagio0": [Vector2(4, 497), Vector2(3, 540), 7.0, 0, 0, false, 2],
 	"vale_estagio1": [Vector2(4, 497), Vector2(3, 540), 7.0, 1, 0, false, 2],
+	"vale_estagio2": [Vector2(4, 497), Vector2(3, 540), 7.0, 2, 0, false, 2],
+	"jogo_estagio2": [Vector2(4, 497), Vector2(3, 540), -9.0, 2, 0, false, 2],
+	"vale_estagio3": [Vector2(4, 497), Vector2(3, 540), 7.0, 3, 0, false, 2],
+	"jogo_estagio3": [Vector2(4, 497), Vector2(3, 540), -9.0, 3, 0, false, 2],
+	"vale_estagio4": [Vector2(4, 497), Vector2(3, 540), 7.0, 4, 0, false, 2],
+	"jogo_estagio4": [Vector2(4, 497), Vector2(3, 540), -9.0, 4, 0, false, 2],
+	"vale_estagio5": [Vector2(4, 497), Vector2(3, 540), 7.0, 5, 0, false, 2],
+	"jogo_estagio5": [Vector2(4, 497), Vector2(3, 540), -9.0, 5, 0, false, 2],
+	"vale_estagio6": [Vector2(4, 497), Vector2(3, 540), 7.0, 6, 0, false, 2],
+	"jogo_estagio6": [Vector2(4, 497), Vector2(3, 540), -9.0, 6, 0, false, 2],
+	"vale_estagio7": [Vector2(4, 497), Vector2(3, 540), 7.0, 7, 0, false, 2],
+	"jogo_estagio7": [Vector2(4, 497), Vector2(3, 540), -9.0, 7, 0, false, 2],
+	"jogo_estagio0": [Vector2(4, 497), Vector2(3, 540), -9.0, 0, 0, false, 2],
+	"norte_estagio5": [Vector2(4, 497), Vector2(4, 440), 14.0, 5, 0, false, 2],
+	"norte_estagio7": [Vector2(4, 497), Vector2(4, 440), 14.0, 7, 0, false, 2],
+	"alto_estagio7": [Vector2(4, 497), Vector2(3, 540), 40.0, 7, 0, false, 2],
+	"noite_estagio5": [Vector2(4, 497), Vector2(3, 540), 7.0, 5, 0, true, 2],
+	"noite_estagio7": [Vector2(4, 497), Vector2(3, 540), 7.0, 7, 0, true, 2],
+	"tempestade_estagio5": [Vector2(4, 497), Vector2(3, 540), 7.0, 5, 3, false, 2],
+	"tempestade_estagio7": [Vector2(4, 497), Vector2(3, 540), 7.0, 7, 3, false, 2],
+	"baixo_estagio7": [Vector2(4, 497), Vector2(3, 540), 7.0, 7, 0, false, 0],
+	"ultra_estagio7": [Vector2(4, 497), Vector2(3, 540), 7.0, 7, 0, false, 3],
+	"fortaleza_estagio5": [Vector2(-88, 470), Vector2(-104, 537), 7.0, 5, 0, false, 2],
+	"fortaleza_estagio7": [Vector2(-88, 470), Vector2(-104, 537), 7.0, 7, 0, false, 2],
+	"floresta_estagio7": [Vector2(-26, 768), Vector2(-34, 800), 9.0, 7, 0, false, 2],
 	"vale_mouse": [Vector2(4, 497), Vector2(3, 540), -15.0, 1, 0, false, 2],
 	"vale_jogo": [Vector2(4, 497), Vector2(3, 540), -9.0, 1, 0, false, 2],
 	"vale_ceu": [Vector2(4, 497), Vector2(-6, 540), 8.0, 1, 0, false, 2],
@@ -65,10 +90,12 @@ func _ready() -> void:
 			await _cost()
 		"open":
 			await _stand("vale_ceu")
-			_world.fracture.replay()
-			for i: int in 5:
-				await _shoot("abre_%d" % i)
-				await get_tree().create_timer(1.6).timeout
+			for next: int in [int(words[3].trim_prefix("to="))] if words[3].begins_with("to=") else [1, 4, 7]:
+				_world.fracture.hold(next, true)
+				for second: float in [1.9, 3.6, 5.0, 6.3, 8.2, 11.4]:
+					while _world.fracture.is_breaking() and _world.fracture._event < second:
+						await get_tree().process_frame
+					await _shoot("abre%d_%04.1f" % [next, second])
 	if words[2] == "panel":
 		await _stand("vale_jogo")
 		get_tree().root.disable_3d = false
@@ -132,11 +159,7 @@ func _stand(shot: String) -> void:
 	_world.fracture.level = plan[6]
 	_world.fracture.hold(plan[3])
 	_panel.be_night(plan[5])
-	# the first picture gives it the stage, and only then it can be put wholly open
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_world.fracture._open = _world.fracture._wanted()
-	_world.fracture.paint()
+	_world.fracture._time = 6.5
 	for i: int in 45:
 		await get_tree().process_frame
 
@@ -149,7 +172,7 @@ func _shoot(title: String) -> void:
 ## Off and on by turns in the same place, so that what else the computer does weighs the same on both.
 func _cost() -> void:
 	print("CARD %s" % RenderingServer.get_video_adapter_name())
-	for shot: String in ["vale_ceu", "vale_jogo", "vale_tempestade", "floresta"]:
+	for shot: String in ["vale_ceu", "vale_estagio7", "jogo_estagio7", "tempestade_estagio7"]:
 		await _stand(shot)
 		var times: Dictionary[int, PackedFloat32Array] = {}
 		for turn: int in 6:
@@ -171,4 +194,4 @@ func _cost() -> void:
 			middle.append("%s %.3f" % ["desligada" if level < 0 else FracturePanel.QUALITIES[level], list[list.size() / 2]])
 		print("COST %-16s ms: %s" % [shot, "  ".join(middle)])
 		_world.fracture.is_on = true
-	print("MEMORY texture of the crack %.1f MB" % (CrownFracture.MASK.get_image().get_data_size() / 1048576.0))
+	print("MEMORY texture of the crack %.1f MB" % ((load(CrownFracture.MASKS % 7) as Texture2D).get_image().get_data_size() / 1048576.0))

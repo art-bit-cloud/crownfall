@@ -37,8 +37,8 @@ func _ready() -> void:
 	var stages: Array[String] = []
 	for i: int in Campaign.KINGS + 1:
 		stages.append(str(i))
-	_row(list, "Estágio", stages, func(i: int) -> void: _fracture.hold(i), CrownFracture.READY)
-	_row(list, "Testar", ["Cai um Rei", "Abrir de novo"], _try)
+	_row(list, "Estágio", stages, func(i: int) -> void: _fracture.hold(i))
+	_row(list, "Testar", ["Cai um Rei", "Abrir de novo", "Chuva de fragmentos"], _try)
 	_row(list, "Sistema", ["Ligado", "Desligado"], func(i: int) -> void:
 		_fracture.is_on = i == 0
 		_fracture.paint())
@@ -53,6 +53,7 @@ func _ready() -> void:
 	_slider(list, "Brilho", 0.0, 3.0, &"power")
 	_slider(list, "Espessura", -0.05, 0.2, &"wide")
 	_slider(list, "Fragmentos", 0.0, 3.0, &"motes")
+	_slider(list, "Luz do abismo", 0.0, 3.0, &"abyss")
 
 
 func _process(_delta: float) -> void:
@@ -73,9 +74,11 @@ func _input(event: InputEvent) -> void:
 
 func _try(which: int) -> void:
 	if which == 0:
-		_fracture.hold(mini(_fracture.stage + 1, Campaign.KINGS))
-	else:
+		_fracture.hold(mini(_fracture.stage + 1, Campaign.KINGS), true)
+	elif which == 1:
 		_fracture.replay()
+	else:
+		_fracture._rest = 0.0
 
 
 ## The world has no night of its own. This only takes its light away, to see the crack against the dark.
@@ -100,7 +103,7 @@ func _darken() -> void:
 	sun.light_color = Color(0.60, 0.72, 1.0)
 
 
-func _row(list: Control, title: String, words: Array[String], chosen: Callable, last: int = 99) -> void:
+func _row(list: Control, title: String, words: Array[String], chosen: Callable) -> void:
 	var row: HFlowContainer = HFlowContainer.new()
 	var label: Label = Label.new()
 	label.text = title
@@ -110,8 +113,6 @@ func _row(list: Control, title: String, words: Array[String], chosen: Callable, 
 		var button: Button = Button.new()
 		button.text = words[i]
 		button.focus_mode = Control.FOCUS_NONE
-		button.disabled = i > last
-		button.tooltip_text = "Ainda não desenhado: espera a aprovação do Estágio 1" if i > last else ""
 		button.pressed.connect(chosen.bind(i))
 		row.add_child(button)
 	list.add_child(row)

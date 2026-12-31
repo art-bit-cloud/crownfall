@@ -9,10 +9,20 @@ uniform vec3 haze : source_color = vec3(0.60, 0.70, 0.82);
 // How much of it the clouds of bad weather close.
 uniform float cover = 0.0;
 
-// The Fracture of the Crown. The picture comes from tools/bake_fracture.js; the numbers from CrownFracture. Below 0 there is none, and the
-// sky is what it was. What changes in each picture is in fracture_beat (beat, how far it opened, drift), because a TIME here or a new
-// uniform would make the engine draw the light of the whole sky again.
+// The Fracture of the Crown. The pictures come from tools/bake_fracture.js; the numbers from CrownFracture. Below 0 there is none, and the
+// sky is what it was. What changes in each picture is in fracture_beat (beat, how far from the heart the wave of the new crack is in degrees,
+// drift), because a TIME here or a new uniform would make the engine draw the light of the whole sky again.
 uniform sampler2D fracture : filter_linear, repeat_enable, hint_default_white;
+// The next stage, only while it opens.
+uniform sampler2D fracture_next : filter_linear, repeat_enable, hint_default_white;
+uniform bool fracture_opens = false;
+uniform vec3 fracture_heart = vec3(-0.2535, 0.2011, 0.9462);
+// How far the closed pieces stand out of their place, in degrees; the light that falls from the heart; how dark the broken sky is; how deep the
+// hole shines.
+uniform float fracture_split = 0.0;
+uniform float fracture_beams = 0.0;
+uniform float fracture_gloom = 0.0;
+uniform float fracture_abyss = 1.0;
 uniform int fracture_level = -1;
 uniform vec3 fracture_core : source_color = vec3(1.0, 0.96, 0.84);
 uniform vec3 fracture_gold : source_color = vec3(0.95, 0.76, 0.40);
@@ -33,10 +43,51 @@ float sky_noise(vec2 p) {
 	return mix(mix(sky_hash(i), sky_hash(i + vec2(1, 0)), f.x), mix(sky_hash(i + vec2(0, 1)), sky_hash(i + vec2(1, 1)), f.x), f.y);
 }
 
-float cracked(vec2 at, out float opens) {
+// How far the crack is, below 0 inside. plate: the number of a closed piece outside, and how deep inside.
+float cracked(vec2 at, float shut, out float plate) {
 	vec2 found = textureLod(fracture, at, 0.0).rg;
-	opens = found.g * 7.0;
-	return found.r * found.r * 5.6 - 0.6 - fracture_wide;
+	plate = found.g;
+	float away = found.r * found.r * 5.6 - 0.6 - fracture_wide;
+	if (fracture_opens) {
+		// the new crack is thin where the wave has just arrived. The old one is there all the time
+		vec2 next = textureLod(fracture_next, at, 0.0).rg;
+		float coming = next.r * next.r * 5.6 - 0.6 - fracture_wide + shut * 5.2;
+		if (coming <= away) {
+			away = coming;
+			plate = next.g * (1.0 - shut);
+		}
+	}
+	return away;
+}
+
+// Where a closed piece stands: each one its own way, and it never stops moving.
+vec2 moved(float plate) {
+	float way = plate * 57.0;
+	return vec2(cos(way), sin(way) * 0.7) * (0.75 + 0.25 * sin(fracture_beat.z * 1.7 + plate * 31.0)) * smoothstep(0.12, 0.22, plate);
+}
+
+// What is behind the sky: the dark, thin threads of old gold in three depths, and one light far down. from: degrees to the side and over the heart.
+vec3 abyss(vec2 from, float deep, float near_heart) {
+	float drift = fracture_beat.z;
+	vec2 bent = vec2(sky_noise(from * 0.31 + drift * 0.05), sky_noise(from * 0.29 + 31.0 - drift * 0.04)) * 5.0;
+	float threads = 0.0;
+	float size = 0.34;
+	float strong = 1.0;
+	for (int i = 0; i < 3; i++) {
+		// thin where the noise passes its middle
+		float one = 1.0 - abs(sky_noise(from * vec2(size, size * 1.7) + bent * size + float(i) * 19.0 + drift * 0.12 * strong) * 2.0 - 1.0);
+		threads += pow(one, 9.0 + float(i) * 5.0) * strong;
+		size *= 2.1;
+		strong *= 0.62;
+	}
+	vec3 color = mix(vec3(0.012, 0.008, 0.016), vec3(0.085, 0.036, 0.016), bent.x * 0.2);
+	color += fracture_gold * threads * (0.30 + 1.1 * exp(-near_heart / 6.0));
+	vec2 place = from * 7.0;
+	color += fracture_core * step(0.975, sky_hash(floor(place) + 40.0)) * smoothstep(0.30, 0.05, length(fract(place) - 0.5)) * 0.9;
+	color += mix(fracture_gold, fracture_core, 0.6) * (2.4 * exp(-near_heart / 0.8) + 0.30 * exp(-near_heart / 3.5));
+	// the thickness of the sky, lit from below
+	color += fracture_gold * 0.55 * exp(-deep / 0.22);
+	return color * fracture_abyss;
 }
 
 // Dust and small splinters of gold, hung near the crack.
@@ -60,22 +111,33 @@ void sky() {
 	// the light of the world never sees the crack: no gold over the whole land
 	bool is_cracked = fracture_level >= 0 && !AT_CUBEMAP_PASS && up > 0.0;
 	float away = 5.0;
-	float opens = 9.0;
+	float plate = 0.0;
 	float soft = 0.05;
 	float side = 0.0;
+	float shut = 0.0;
+	float wave = 0.0;
+	float from_heart = 0.0;
+	bool is_broken_sky = is_cracked;
 	if (is_cracked) {
-		away = cracked(vec2(around - turn, 1.0 - up), opens);
-		// what is not open yet closes from its edges
-		away += 4.0 * pow(smoothstep(fracture_beat.y - 0.05, fracture_beat.y, opens), 3.0);
-		is_cracked = away < 4.0 && opens < fracture_beat.y;
+		from_heart = degrees(acos(clamp(dot(EYEDIR, fracture_heart), -1.0, 1.0)));
+		if (fracture_opens) {
+			shut = smoothstep(fracture_beat.y - 16.0, fracture_beat.y, from_heart);
+			wave = smoothstep(fracture_beat.y - 26.0, fracture_beat.y - 8.0, from_heart) * smoothstep(fracture_beat.y, fracture_beat.y - 8.0, from_heart);
+		}
+		away = cracked(vec2(around - turn, 1.0 - up), shut, plate);
+		is_cracked = away < 4.0;
 		soft = clamp(fwidth(away), 0.012, 0.12);
+		if (fracture_split > 0.0 && away > -0.35) {
+			at += moved(plate) * vec2(1.0 / 360.0, 1.0 / 90.0) * fracture_split;
+			at.y = clamp(at.y, 0.001, 0.985);
+		}
 	}
 	if (is_cracked && fracture_level > 1 && away < 1.2) {
 		// the two sides do not meet any more: each one shows a sky a little out of its place
 		vec2 texel = vec2(3.0 / 8192.0, 3.0 / 2048.0);
 		float other;
 		vec2 here = vec2(around - turn, 1.0 - up);
-		vec2 slope = vec2(cracked(here + vec2(texel.x, 0.0), other) - cracked(here - vec2(texel.x, 0.0), other), cracked(here + vec2(0.0, texel.y), other) - cracked(here - vec2(0.0, texel.y), other));
+		vec2 slope = vec2(cracked(here + vec2(texel.x, 0.0), shut, other) - cracked(here - vec2(texel.x, 0.0), shut, other), cracked(here + vec2(0.0, texel.y), shut, other) - cracked(here - vec2(0.0, texel.y), shut, other));
 		vec2 turned = normalize(slope + 0.00001);
 		side = turned.y * 0.8 + turned.x * 0.6;
 		at += turned * vec2(1.0 / 360.0, 1.0 / 90.0) * 0.55 * exp(-max(away, 0.0) / 0.30);
@@ -85,12 +147,18 @@ void sky() {
 	// the picture has no more than white: what is near it shines again
 	float bright = max(color.r, max(color.g, color.b));
 	color *= 1.0 + 1.6 * smoothstep(0.70, 1.0, bright);
+	if (is_broken_sky) {
+		// each piece takes the light its own way, and the sky around the cracks is ill
+		float lit = fracture_split > 0.0 && away > -0.35 ? (fract(plate * 7.3) - 0.5) * smoothstep(0.12, 0.22, plate) : 0.0;
+		color *= 1.0 + lit * min(fracture_split * 0.45, 0.72);
+		color = mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.80, 0.72, 0.84), fracture_gloom * 0.62) * (1.0 - fracture_gloom * 0.42);
+	}
 	vec3 gold = vec3(0.0);
 	if (is_cracked) {
 		// clouds have less blue than the sky: they pass in part before the crack, and take some of its light
 		float cloud = smoothstep(0.62, 0.25, (color.b - color.r) / max(color.b, 0.001)) * smoothstep(0.10, 0.45, bright);
 		float seen = 1.0 - cloud * 0.55;
-		float beat = fracture_beat.x;
+		float beat = fracture_beat.x * (1.0 + 1.3 * wave);
 		// a place in the sky with no seam: the angle around jumps at the south, where the heart is
 		vec2 all_round = vec2(EYEDIR.x + EYEDIR.y, EYEDIR.z - EYEDIR.y) + 2.0;
 		float far = max(away, 0.0);
@@ -111,11 +179,20 @@ void sky() {
 			float deep = sky_noise(all_round * 410.0 + fracture_beat.z * 0.6) * 0.6 + sky_noise(all_round * 980.0 - fracture_beat.z) * 0.4;
 			inside *= mix(1.0, 0.45 + 0.95 * deep, smoothstep(0.05, 0.25, -away));
 		}
+		// from the fourth stage on the widest cracks have no bottom
+		float hole = smoothstep(0.45, 0.75, fracture_split) * smoothstep(0.07, 0.17, -away);
+		if (hole > 0.0) {
+			seen = mix(seen, 1.0, hole);
+			vec2 from = vec2(dot(EYEDIR, normalize(vec3(-fracture_heart.z, 0.0, fracture_heart.x))), EYEDIR.y - fracture_heart.y) * 57.3;
+			inside = mix(inside, abyss(from, away > -0.5 ? -away : max(plate * 4.0, 0.5), from_heart) * mix(1.0, beat, 0.6), hole);
+		}
 		gold = inside * open * seen;
 		color *= 1.0 - open * seen;
 		if (fracture_level > 0) {
 			float glow = 0.13 * exp(-far / 0.12) + 0.040 * exp(-far / 0.95) * smoothstep(4.0, 2.5, far) * (1.0 + cloud * 1.6);
 			gold += fracture_gold * glow * life * beat * (1.0 - open);
+			// while the sky breaks, the clouds around it take its light
+			gold += fracture_gold * 0.16 * max(beat - 1.05, 0.0) * exp(-far / 1.8) * smoothstep(4.0, 2.0, far) * (0.35 + cloud) * (1.0 - open);
 		}
 		if (fracture_level > 1) {
 			vec2 grid = vec2(fract(around - turn) * 340.0, up * 90.0);
@@ -126,6 +203,16 @@ void sky() {
 			gold += mix(fracture_gold, fracture_core, 0.4) * motes * 1.5 * fracture_motes * seen;
 		}
 		gold *= fracture_power * smoothstep(0.02, 0.07, up);
+	}
+	if (is_broken_sky && fracture_beams > 0.0 && fracture_level > 1 && up < 0.13) {
+		// light that falls from the hole to the land, some shafts at a time
+		vec2 under = vec2(atan(EYEDIR.x, -EYEDIR.z) - atan(fracture_heart.x, -fracture_heart.z), 0.0);
+		under = degrees(vec2(atan(sin(under.x), cos(under.x)), asin(fracture_heart.y) - up * PI * 0.5));
+		float fan = under.x / (under.y + 9.0);
+		float shaft = pow(sky_noise(vec2(fan * 9.0 + 20.0, fracture_beat.z * 0.5)), 3.0) * sky_noise(vec2(fan * 31.0 + 50.0, fracture_beat.z * 0.8));
+		// sometimes there is none
+		shaft *= smoothstep(0.35, 0.75, sky_noise(vec2(fracture_beat.z * 1.3, 4.0)));
+		gold += fracture_gold * shaft * fracture_beams * fracture_beat.x * smoothstep(-0.5, 2.5, under.y) * smoothstep(1.5, 0.5, abs(fan)) * smoothstep(0.0, 0.03, up);
 	}
 	color += gold;
 	vec3 low = mix(haze, vec3(0.36, 0.40, 0.43), cover);
