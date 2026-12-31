@@ -2,6 +2,8 @@ class_name MapIcons
 extends RefCounted
 ## The drawings of the two maps: a light shape with a dark edge, that is read over any ground.
 
+## The label of the theme whose letter the maps use.
+const LETTERS: StringName = &"HudHeading"
 const EDGE: Color = Color(0.03, 0.03, 0.028, 0.9)
 const FIRE: PackedVector2Array = [Vector2(0, -9), Vector2(1.6, -5), Vector2(4.6, -1.6), Vector2(6, 2.4), Vector2(4.6, 6.6), Vector2(0, 9), Vector2(-4.6, 6.6), Vector2(-6, 2.4), Vector2(-4.6, -1), Vector2(-2.8, -4), Vector2(-1.4, -3)]
 const PLACE: PackedVector2Array = [Vector2(-8, 7), Vector2(-8, -5), Vector2(-5, -5), Vector2(-5, -2), Vector2(-2, -2), Vector2(-2, -7), Vector2(2, -7), Vector2(2, -2), Vector2(5, -2), Vector2(5, -5), Vector2(8, -5), Vector2(8, 7), Vector2(3, 7), Vector2(3, 2), Vector2(-3, 2), Vector2(-3, 7)]

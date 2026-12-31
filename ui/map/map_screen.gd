@@ -54,7 +54,7 @@ func to_sheet(at: Vector2) -> Vector2:
 func _draw_marks() -> void:
 	if not is_instance_valid(_map):
 		return
-	var font: Font = get_theme_font(&"font", &"HudLabel")
+	var font: Font = get_theme_font(&"font", MapIcons.LETTERS)
 	var room: Vector2 = _sheet.size
 	_pen.draw_rect(Rect2(Vector2.ZERO, room), Color(0.553, 0.514, 0.408), false, 2.0)
 	MapIcons.write(_pen, font, Vector2(0.0, -20.0), tr(&"PLACE_WORLD"), 38, Color(0.93, 0.91, 0.85), HORIZONTAL_ALIGNMENT_CENTER, room.x)

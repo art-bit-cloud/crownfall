@@ -598,7 +598,7 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 - O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
 - **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
 - **Força dos inimigos:** cada bando vencido soma 1 em `Session.wave`, com os mesmos números dos bandos da caçada.
-- **Missões:** marca dourada no minimapa, seta na borda quando está longe, e lista com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
+- **Missões:** losango dourado com "!" no minimapa, que espera na borda quando está longe, e a missão principal com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
 - `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
 
 Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEALTH` e `HARM` em `scenes/areas/throne_fight.gd`, sobre a ficha do Rei da caçada.
@@ -958,7 +958,8 @@ O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar par
 - **Terreno:** feito uma vez, com semente fixa, por `tools/build_world.gd`: camadas de ruído, degraus de pedra, erosão por 52 mil gotas e o leito do riacho. Todo mundo joga o mesmo mapa.
 - **Pedaços:** 16 de 128 m, em `assets/map/world/`. Só os próximos ficam carregados, cada um com seu mapa de caminhos para os inimigos. Longe, entram um relevo simples e pinheiros em imagem.
 - **Caminho dos inimigos:** `scripts/ways.gd` olha só os pedaços em volta e faz no máximo duas buscas por tick.
-- **Minimapa:** `ui/map/mini_map.gd`, 150 m de lado, norte para cima. Mostra o que já foi visitado: contornos lilás, estrada em pontos, riacho, fogueira, ruína e o herói.
+- **Minimapa:** `ui/map/mini_map.gd`, no alto à direita, 372 x 250. O terreno em relevo, visto por trás do herói, a 135 m, e girando com a câmera: pinheiros, pedras, ruína, estrada clara, riacho e, em dourado, o caminho até a missão principal. O "N" corre pela borda. O que ainda não foi visitado fica escuro. Ícones: fogueira, lugar, portal, baú e inimigo (vermelho).
+- **Mapa grande:** tecla M (direcional para baixo no controle), `ui/map/map_screen.gd`. O vale inteiro com o norte para cima, nomes e legenda. O jogo para enquanto está aberto. Lugar novo entra nos dois mapas com `MiniMap.add_mark`.
 - **Capim mais leve (30/12/2026):** quadrado onde nada nasce não é desenhado, e cada planta tem uma versão com menos pontas para longe (`fine_until` em `field.gd`, só no mundo aberto). O visual aprovado foi comparado em fotos do mesmo lugar.
 - **Gráfico Baixo e Médio:** a sombra do sol vai menos longe (70 e 115 m, contra 170), e o Baixo não tem os raios de luz na névoa. Alto e Ultra não mudaram.
 - **Medido** no projeto (não no `.exe`), RTX 5070, 1920x1080, qualidade 2, sem inimigos, média de quatro lugares, com outros programas usando a placa: de 9,2 para 5,5 milhões de triângulos e de 12,7 para 10,0 ms de placa por quadro. No gráfico Baixo, de 5,4 para 3,2 ms.

@@ -200,7 +200,7 @@ func _draw_marks() -> void:
 	# the first picture comes before the first look at the hero
 	if not is_finite(_ground):
 		return
-	var font: Font = get_theme_font(&"font", &"HudLabel")
+	var font: Font = get_theme_font(&"font", MapIcons.LETTERS)
 	_pen.draw_style_box(_frame, Rect2(Vector2.ZERO, SIZE))
 	MapIcons.write(_pen, font, Vector2(0.0, -11.0), tr(&"PLACE_WORLD"), 20, Color(0.93, 0.91, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 8.0)
 	for mark: Dictionary in marks:

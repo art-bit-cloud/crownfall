@@ -68,7 +68,7 @@ func _line(title: StringName) -> PanelContainer:
 
 
 func _label(text: String, color: Color) -> Label:
-	var label: Label = GameScreen.make_label(text, &"HudLabel")
+	var label: Label = GameScreen.make_label(text, MapIcons.LETTERS)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.add_theme_font_size_override(&"font_size", 18)
 	label.add_theme_constant_override(&"outline_size", 3)
