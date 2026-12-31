@@ -179,36 +179,3 @@ As dez etapas mais recentes, a mais nova em cima.
 https://github.com/art-bit-cloud/crownfall
 
 Tudo está lá: `main`, todas as branches e as tags de volta.
- **30/12:** contorno preto fora dos personagens, aprovado e no `main`.
-- **30/12:** seta do inventário, saída do rolamento, letra, virada com peso e material, aprovados e no `main`.
-- **30/12:** combate em grupo no online, parte 1 (entrar juntos e ver os golpes), na branch `online`.
-- **30/12:** pausa para troca de conta; versão 0.1 publicada no GitHub; `capataz-novo` enviada, que só existia no computador.
-- **30/12:** launcher pronto e testado neste PC, na branch `online`; versão 0.1 publicada com o ok do dono e instalada do GitHub neste PC. Falta o teste com um amigo.
-- **30/12:** launcher 1.0.1 na branch `online` (67edab0): dois defeitos corrigidos e testados; não publicado.
-- **30/12:** o dono e um amigo jogaram juntos no lobby pela VPS, com o jogo instalado pelo launcher.
-- **31/12:** Caça aos Reis, mundo aberto, batalhas, animais e Dragão das Cinzas no `main` (d21e5a3).
-- **30/12:** versão 0.2 publicada: launcher 1.0.1, com escolha de pasta. Não apagar a `v0.1`: a 0.2 usa os arquivos dela.
-- **30/12:** cena da Coroa e dos corvos aprovada pelo dono e junta à `caca-aos-reis`.
-- **30/12, 09h45:** `.exe` de teste do online pronto. Dos 256 testes, só `test_the_pack_closes_around_the_player` falhou, por acaso: falha também no `main`, cerca de 1 vez em 6. Falta olhar isso.
-- **30/12:** Salões do Castelo, o trecho entre o portão e o trono, prontos na branch `entrada-castelo`.
-- **30/12, 09h15:** online, etapa 2: servidor instalado na VPS e testado pela internet.
-- **30/12, 09h10:** online, etapa 2 preparada: servidor de 38 MB para a VPS e instalador, com dois jogadores testados contra ele.
-- **30/12, 10h:** visão de cima do lobby e ponteiro novo no `main`. Forja nova, ferreiro e mercador também são clicáveis. Medido: janela em `6000,200` não fica fora da tela, o Windows a traz de volta; use `tools/film.sh`. O teste `test_the_pack_closes_around_the_player` falha ao acaso em cerca de 1 a cada 10, também sem esta mudança.
-- **30/12, 09h:** online, etapa 1, na branch `online`: servidor, nick e heróis dos amigos no lobby. Medido também: `--windowed` sozinho não tira o jogo da tela cheia (aviso no `CLAUDE.md`).
-- **30/12, 08h50:** HUD sóbrio no `main` (painel único e baixo, retrato por classe), já com os ferreiros, e `build/Crownfall.exe` gerado com os dois. Todos os 33 arquivos de teste passaram.
-- **30/12:** ferreiro, mercador e forja nova no lobby, aprovados e juntados ao `main`. O `.exe` não foi gerado com eles: sai junto com o HUD sóbrio.
-- **30/12, 08h41:** Caça aos Reis: ruínas, ida e volta ao mundo aberto e missões no minimapa prontas na branch, à espera do dono.
-- **30/12, 08h25:** história e ordem do jogo organizadas em `docs/HISTORIA.md`; o lobby passa a se chamar Sky Lobby.
-- **30/12, 06h55:** pausa geral a pedido do dono; tudo salvo e enviado, com três skills novas do projeto em `.claude/skills/`.
-- **30/12, 06h32:** barra de vida "Brasa" nos inimigos e golpes sem marca vermelha no chão, no `main`. Todos os testes passam; o `test_ink` falhou uma vez ao abrir uma imagem com quatro testes juntos e passou três vezes sozinho.
-- **30/12, 05h50:** luz da coleta (XP em fios dourados, rastro e luz por raridade, ouro, cura), aprovada e juntada ao `main`.
-- **30/12, 05h:** rotina de passagem, licença MIT do código, branches `vharog` e `teste-dupla` atualizadas.
-- **30/12, madrugada:** brilho novo do item no chão e chão que se rasga na chegada dos inimigos, aprovados e juntados ao `main`.
-- **30/12, madrugada:** lobby Céu Cativo, luz e cor novas, materiais dos personagens, inventário novo, golpes que empurram, mapas do Bispo e da Duelista no `main`; protótipos `mundo-aberto` e `lobby-visao-de-cima`.
-- **29/12:** Lutador, poção, buffs, Sineira e inimigos novos no `main`.
-
-## Endereço no GitHub
-
-https://github.com/art-bit-cloud/crownfall
-
-Tudo está lá: `main`, todas as branches e as tags de volta.
