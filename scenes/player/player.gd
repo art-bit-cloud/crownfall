@@ -104,6 +104,8 @@ const WALK_LIMIT: float = 0.55
 ## Ground speed (m/s) that the feet have in each clip.
 const WALK_CLIP_SPEED: float = 1.6
 const RUN_CLIP_SPEED: float = 6.0
+## Who blends_steps: at the first speed he only walks and at the second one he only runs (metres per second).
+const GAITS: Vector2 = Vector2(2.2, 5.0)
 ## Only the picture of the end of a run. Any command interrupts it.
 const STOP_TICKS: int = 22
 ## A sword as heavy as the hero rests on his shoulder (the clip "shoulder"). After a fight it stays in the guard for a moment and goes up.
@@ -286,6 +288,8 @@ var _gone_from: Vector3 = Vector3.ZERO
 var _was_struck_behind: bool = false
 ## Position in STRAFE_WAYS of the clip of now.
 var _strafe_way: int = 0
+## The way that he really goes, in radians from ahead to the right.
+var _strafe_turn: float = 0.0
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
@@ -428,6 +432,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(true)
 	visual.plant_feet(hero.plants_feet)
+	visual.blend_steps(hero.blends_steps)
 	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
@@ -1629,6 +1634,8 @@ func _play_steps(push: float) -> void:
 		elif _stop_ticks == 0:
 			_stand_still()
 		_was_running = false
+	elif hero.blends_steps:
+		_stride_ahead(push * speed * status.pace())
 	elif push <= WALK_LIMIT:
 		visual.play(_clip(&"walk"), 0, 0.15, push * speed * status.pace() / WALK_CLIP_SPEED)
 	else:
@@ -1638,6 +1645,19 @@ func _play_steps(push: float) -> void:
 		_stop_ticks = 0
 		# walking and running carry it there too
 		_is_shouldered = true
+
+
+func _stride_ahead(pace: float) -> void:
+	var runs: float = _run_share(pace)
+	var walk: StringName = _clip(&"walk")
+	var run: StringName = _clip(&"run")
+	visual.stride({walk: 1.0 - runs, run: runs} as Dictionary[StringName, float],
+			{walk: WALK_CLIP_SPEED, run: RUN_CLIP_SPEED} as Dictionary[StringName, float], pace)
+
+
+## From 0, only walking, to 1, only running.
+func _run_share(pace: float) -> float:
+	return clampf(inverse_lerp(GAITS.x, GAITS.y, pace), 0.0, 1.0)
 
 
 ## What the feet do: they follow the ground, and when the body turns almost on the spot they step around.
@@ -1771,6 +1791,13 @@ func _step_aside(push: float) -> void:
 		var turned: float = rad_to_deg(atan2(-facing.cross(ground).y, facing.dot(ground)))
 		if absf(wrapf(turned - _strafe_way * 45.0, -180.0, 180.0)) > 22.5 + STRAFE_HOLD:
 			_strafe_way = posmod(roundi(turned / 45.0), 8)
+		_strafe_turn = deg_to_rad(turned)
+	if hero.blends_steps:
+		_stride_aside(pace)
+		_was_running = push > WALK_LIMIT
+		_stop_ticks = 0
+		_is_shouldered = false
+		return
 	var is_walking: bool = push <= WALK_LIMIT
 	var clip: StringName = StringName((&"walk" if is_walking else &"run") + STRAFE_WAYS[_strafe_way])
 	var paces: Vector3 = STRAFE_WALK if is_walking else STRAFE_RUN
@@ -1782,6 +1809,29 @@ func _step_aside(push: float) -> void:
 	_was_running = not is_walking
 	_stop_ticks = 0
 	_is_shouldered = false
+
+
+## The two clips on both sides of the way that he goes, each one walking and running.
+func _stride_aside(pace: float) -> void:
+	var goal: Dictionary[StringName, float] = {}
+	var speeds: Dictionary[StringName, float] = {}
+	var runs: float = _run_share(pace / _strafe_share(cos(_strafe_turn)))
+	var eighths: float = fposmod(_strafe_turn / (PI / 4.0), 8.0)
+	var slowest: float = 0.0
+	for side: int in 2:
+		var way: int = (int(eighths) + side) % 8
+		var cosine: float = cos(way * PI / 4.0)
+		var part: float = fposmod(eighths, 1.0) if side == 1 else 1.0 - fposmod(eighths, 1.0)
+		for is_run: bool in [false, true]:
+			var clip: StringName = StringName((&"run" if is_run else &"walk") + STRAFE_WAYS[way])
+			var paces: Vector3 = STRAFE_RUN if is_run else STRAFE_WALK
+			var native: float = lerpf(paces.y, paces.x if cosine > 0.0 else paces.z, absf(cosine))
+			if way == 0:
+				native = RUN_CLIP_SPEED if is_run else WALK_CLIP_SPEED
+			goal[clip] = part * (runs if is_run else 1.0 - runs)
+			speeds[clip] = native
+			slowest += goal[clip] * native * 0.45
+	visual.stride(goal, speeds, maxf(pace, slowest))
 
 
 ## The rules aim at once; the body gets there in the first ticks of the blow.

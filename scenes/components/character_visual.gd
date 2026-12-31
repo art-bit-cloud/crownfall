@@ -26,6 +26,10 @@ const WINGS_SLIDE: float = 0.8
 const AFTER_BLOW: float = 0.42
 ## And from one clip to the other version of it, in the middle.
 const SWAPPED: float = 0.14
+## Seconds from standing to the steps and back.
+const INTO_STEPS: float = 0.2
+## Another clip becomes the clock of the steps only when it counts this much more.
+const CLOCK_HOLD: float = 0.1
 
 ## Ticks in which the speed of a blow goes from the one before the contact to the one after it, for who carries_blows.
 const CARRIED: int = 8
@@ -79,6 +83,7 @@ var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
 var _feet: FootPlant
+var _stride: StrideBlend
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -131,6 +136,7 @@ func embody(scene: PackedScene) -> void:
 	_feet = null
 	_bridge = null
 	_lead = null
+	_stride = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -361,6 +367,7 @@ func _shaded_parts() -> Array[MeshInstance3D]:
 
 ## The clip lets go of the body, which stays in the pose of the moment.
 func go_limp() -> void:
+	_end_stride()
 	_is_limp = true
 	stop_drinking()
 	if _rest != null:
@@ -521,7 +528,7 @@ func plant_feet(on: bool) -> void:
 	if on:
 		_feet = FootPlant.new()
 		_skeleton.add_child(_feet)
-		_skeleton.move_child(_feet, 2 if _bridge != null else 0)
+		_skeleton.move_child(_feet, _lead.get_index() + 1 if _lead != null else 0)
 	else:
 		_feet.queue_free()
 		_feet = null
@@ -531,6 +538,54 @@ func plant_feet(on: bool) -> void:
 func stands_on_ground(on: bool) -> void:
 	if _feet != null:
 		_feet.is_planted = on
+
+
+## From now on stride() mixes the steps by the speed. It comes before everything else that works over the pose.
+func blend_steps(on: bool) -> void:
+	if on == (_stride != null) or _skeleton == null:
+		return
+	if on:
+		_stride = StrideBlend.new()
+		_stride.player = _animation
+		_stride.lands = STEPS
+		_skeleton.add_child(_stride)
+		_skeleton.move_child(_stride, 0)
+	else:
+		_stride.queue_free()
+		_stride = null
+
+
+## The steps of a body that goes at pace metres in a second. goal: how much of each clip, one in all. speeds: the one of the feet in each.
+func stride(goal: Dictionary[StringName, float], speeds: Dictionary[StringName, float], pace: float) -> void:
+	var clock: StringName = _animation.current_animation
+	if not _stride.is_on:
+		if STEPS.has(clock):
+			_stride.begin({clock: 1.0} as Dictionary[StringName, float])
+		else:
+			if _bridge != null:
+				_bridge.cross(INTO_STEPS if LOOPS.has(clock) else AFTER_BLOW)
+			_stride.begin(goal)
+	_stride.aim(goal, speeds)
+	var most: StringName = clock
+	for clip: StringName in goal:
+		if goal[clip] > goal.get(most, 0.0) + (CLOCK_HOLD if goal.has(most) else 0.0):
+			most = clip
+	_contact_ticks = 0
+	_carried_ticks = 0
+	if most != clock:
+		_play_loop(most, 0.0)
+	if _rest != null:
+		_rest.is_resting = RestingArms.CLIPS.has(most)
+		_rest.is_on_guard = false
+	_animation.speed_scale = pace / _stride.loop_length() * _animation.current_animation_length
+
+
+## True when the body was in the steps until now.
+func _end_stride() -> bool:
+	var was_on: bool = _stride != null and _stride.is_on
+	if was_on:
+		_stride.is_on = false
+	return was_on
 
 
 ## Right after a clip begins: the way to it goes over the feet, as who gets up from a crouch.
@@ -555,7 +610,7 @@ func drink_pose() -> DrinkPose:
 			_place_weapon())
 		_skeleton.add_child(_drink)
 		# After the bridge, and before the cape, the arms at rest and the flinch.
-		_skeleton.move_child(_drink, 1 if _bridge != null else 0)
+		_skeleton.move_child(_drink, _bridge.get_index() + 1 if _bridge != null else 0)
 	return _drink
 
 
@@ -570,14 +625,15 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	_carried_ticks = 0
 	if not has_clip(clip):
 		return
+	var was_striding: bool = _end_stride()
 	if _rest != null:
 		_rest.is_resting = RestingArms.CLIPS.has(clip)
 		_rest.is_on_guard = clip == &"idle"
 	_animation.speed_scale = pace
 	if ticks <= 0:
 		if _animation.current_animation != clip:
-			if _bridge != null and not LOOPS.has(_animation.current_animation):
-				_bridge.cross(maxf(blend, AFTER_BLOW))
+			if _bridge != null and (was_striding or not LOOPS.has(_animation.current_animation)):
+				_bridge.cross(maxf(blend, INTO_STEPS if was_striding else AFTER_BLOW))
 				blend = 0.0
 			_play_loop(clip, blend)
 		return
@@ -602,6 +658,7 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 
 ## A piece of a clip at once, with nothing between it and the pose of before. from and to in frames of 1/60 s.
 func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
+	_end_stride()
 	_contact_ticks = 0
 	_carried_ticks = 0
 	if not has_clip(clip):
@@ -614,6 +671,7 @@ func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
 
 ## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
 func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> void:
+	_end_stride()
 	if _animation.current_animation != clip:
 		var share: float = phase
 		if share < 0.0:
@@ -627,6 +685,7 @@ func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> v
 
 ## Goes on from the same moment in another clip that began with the same poses.
 func swap(clip: StringName, ticks_left: int) -> void:
+	_end_stride()
 	if not has_clip(clip):
 		return
 	var at: float = _animation.current_animation_position
@@ -930,10 +989,12 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var pace: float = _animation.speed_scale
 	var was_bridged: bool = _bridge != null
 	var was_planted: bool = _feet != null
+	var was_blended: bool = _stride != null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
 	plant_feet(was_planted)
+	blend_steps(was_blended)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)

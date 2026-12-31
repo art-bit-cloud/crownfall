@@ -35,6 +35,7 @@ shows_weapon = true
 has_body_choice = true
 is_heavy = true
 plants_feet = true
+blends_steps = true
 carries_blows = true
 strafe_path = "res://assets/models/strafe.glb"
 hurt_path = "res://assets/models/hurt.glb"

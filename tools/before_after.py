@@ -1,5 +1,6 @@
 """Two pieces of the same film side by side, each with its title: how it was and how it is. Also saves some pictures of the whole.
-blender -b --factory-startup -P tools/before_after.py -- in.avi out.mp4 <first frame of before> <first frame of after> <frames> [zoom] [stills]"""
+blender -b --factory-startup -P tools/before_after.py -- in.avi out.mp4 <first frame of before> <first frame of after> <frames> [zoom] [stills] [pictures in a second]
+With 20 pictures in a second it is three times slower."""
 import os, sys
 import bpy
 
@@ -9,7 +10,7 @@ zoom, stills = float(more[0]) if more else 1.0, int(more[1]) if len(more) > 1 el
 first, second, length = int(first), int(second), int(length)
 scene = bpy.context.scene
 render = scene.render
-render.fps = 60
+render.fps = int(more[2]) if len(more) > 2 else 60
 render.resolution_x, render.resolution_y, render.resolution_percentage = 1280, 720, 100
 scene.view_settings.view_transform = "Standard"
 editor = scene.sequence_editor_create()

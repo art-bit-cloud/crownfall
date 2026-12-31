@@ -39,6 +39,8 @@ extends Resource
 @export var is_heavy: bool = false
 ## The blows of the combo are driven by the step: the body gains speed and stops at the contact, and still turns a little after the target.
 @export var has_driven_blows: bool = false
+## Walking, running and the steps to the sides are mixed by the speed, always at the same moment of the step.
+@export var blends_steps: bool = false
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
 ## The weapon goes through a blow and slows down after it, instead of changing speed at once.
