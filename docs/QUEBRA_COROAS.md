@@ -90,3 +90,14 @@ O dono pediu para decidir as habilidades. Proposta, **sem resposta dele ainda**:
 - **R:** a revoada ataca todos os marcados de uma vez, mais forte a cada brasa guardada.
 
 Imagens aprovadas para o 3D em 31/12 ("pode seguir", até 78 créditos). Tarefas do Meshy: modelo do mago `01a2cad8-d041-734d-85d7-1f8489b82bb4`, do cajado `01a2cad8-d665-7543-bda7-40778995b590`.
+
+## Habilidades decididas pelo dono (31/12/2026)
+
+Substituem a proposta dos corvos. O mago é de **magia negra e do céu**. Pedido dele: efeito visual e som em tudo.
+
+1. **(Q)** Dispara um disco de magia negra. Ao atingir o alvo, ele se dissipa e se separa em mais discos, que atingem os inimigos próximos. Se não houver outros, todos atacam o mesmo alvo.
+2. **(E)** Dispara um disco mágico que gera um círculo; o círculo põe uma penalidade (debuff) nos inimigos.
+3. **(F)** Puxa uma estrela do céu, com dano em área.
+4. **(R)** Puxa uma série de planetas, que atacam os alvos em área.
+
+Premissas até ele dizer outra coisa: Q, E, F e R nesta ordem; qual é a penalidade do círculo, os números e os nomes são escolha nossa.
