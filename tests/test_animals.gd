@@ -9,6 +9,8 @@ func _open() -> Main:
 	tree.root.add_child(main)
 	await wait_ticks(2)
 	main.start_world()
+	# the packs live in some of the same glades
+	main.expedition.beaten.fill(true)
 	await wait_ticks(5)
 	# only the ones that the test calls
 	main.expedition.herds.set_physics_process(false)
@@ -254,3 +256,15 @@ func test_every_animal_eats_with_sound_and_crumbs() -> void:
 		check(bites[0] + bites[1] == 0, "%s stops eating when it wakes" % animal.name)
 		await _close(main)
 		beast.notice = notice
+
+
+func test_the_animals_leave_the_glade_to_the_pack() -> void:
+	var main: Main = await _open()
+	var way: Expedition = main.expedition
+	way.beaten.fill(false)
+	way._watch_packs(Vector2(0.0, 489.0), 0.0)
+	check(way.herds._hears_battle(0) and not way.herds._hears_battle(2), "no herd where a pack stands, and the others are free")
+	way.beaten.fill(true)
+	way._watch_packs(Vector2(0.0, 489.0), 0.0)
+	check(not way.herds._hears_battle(0), "the pack fell: the glade is of the animals again")
+	await _close(main)

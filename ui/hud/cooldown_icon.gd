@@ -31,6 +31,13 @@ var shows_key: bool = true:
 ## The strongest ability: only its edge is lighter while it is ready.
 @export var is_supreme: bool = false
 
+## Written in the corner when there is any: the spare ones.
+var count: int = 0:
+	set(value):
+		if count != value:
+			count = value
+			queue_redraw()
+
 var _ready_part: float = 1.0
 var _seconds: int = 0
 ## Age of the light of the return.
@@ -114,6 +121,8 @@ func _on_edge(box: Rect2, turn: float) -> Vector2:
 
 
 func _draw_key() -> void:
+	if count > 0:
+		_write("+%d" % count, Rect2(0.0, 2.0, size.x - 5.0, 18.0), 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	var text: String = Settings.key_or_button(action)
 	var letters: int = 18 if size.x > 80.0 else 16
 	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x + 10.0, size.x - 4.0)

@@ -12,7 +12,7 @@ const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
 const SIDE: Vector2 = Vector2(92.0, 112.0)
 const SMALL: Vector2 = Vector2(42.0, 50.0)
 const ROW: Vector2 = Vector2(68.0, 80.0)
-const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "MAGE": &"MAGE_NAME"}
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME", "MAGE": &"MAGE_NAME"}
 
 var _player: Player
 var _arena: Arena
@@ -154,6 +154,7 @@ func _process(delta: float) -> void:
 		return
 	for i: int in _flasks.size():
 		_flasks[i].set_cooldown(_player.flask_ticks[i], Player.FLASK_COOLDOWNS[i])
+	_flasks[Player.Flask.LIFE].count = Session.spare_potions
 	if _player.chosen_flask != _top_flask:
 		if _top_flask >= 0:
 			_item_time = NAME_SECONDS

@@ -377,9 +377,26 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
   - Cada classe guarda a sua escolha no save. Lista e cores em `scripts/gear/gear_skin.gd`; figuras: `tools/skin_icons.gd`; fotos: `tools/film.sh -- skin_look`.
   - **Armaduras novas das classes (aprovadas pelo dono em 31/12/2026):** Urso de Ferro (Lutador), Sombra sem Nome (Ninja), Rei sem Rosto (Ceifador), Rei Enterrado (Necromante), Juiz Negro (Algoz) e Auréola Quebrada (Sineira). Cada uma troca o corpo inteiro (`GearSkin.BODIES`), com os ossos e os movimentos da classe; os visuais de antes continuam. Vêm liberadas desde o começo. O Guerreiro não ganhou. **A Ninja nova é o visual padrão da classe (decisão do dono em 31/12/2026)**, também nas cores Lua Azul e Lua de Sangue; a antiga ficou como a aparência "Noite". Detalhes em `docs/ESBOCOS.md`.
 
-### Ouro: um único uso
+### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-Na fogueira, um botão: **"Reforçar equipamento"**. Dá +3% no Poder efetivo dos três espaços, continua valendo ao trocar de item e não tem limite. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285...
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o nível 10 são 4.262 de ouro no total.
+- **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
+
+### Missões do quadro (aprovado pelo dono em 30/12/2026)
+
+- Três por vez (`scripts/missions.gd`), guardadas no save. Cumpre-se no mundo aberto, e o prêmio em ouro e XP se recebe no quadro; outra entra no lugar. Cada nível do herói paga 20% a mais.
+- Vencer 3 bandos (60 de ouro, 40 XP), derrotar um líder (80, 60), derrotar 15 inimigos (60, 50), bando da Casa da Vigília (50, 40), baú (40, 30), bando do fundo da mata (100, 80). "Ajude numa batalha" (70, 50) está escrita e desligada: as batalhas ainda estão na branch `batalhas`.
+
+### Telas da forja, do mercador e do quadro (30/12/2026, à espera do dono)
+
+- `ui/square/`, com as letras, linhas e quadros do inventário. A câmera vai até o ferreiro ou o mercador, que continua vivo, e a página fica à esquerda. O quadro são três contratos de pergaminho; o cumprido leva o selo de cera da Coroa.
+- Fotos: `tools/market_look.gd` com `--shops`. Tônicos coloridos: `tools/market_art.gd`.
+
+### Bandos do mundo aberto (aprovado pelo dono em 30/12/2026)
+
+- Dez bandos (`Expedition.PACKS`), três com líder (fundo da mata, encosta oeste e sul): Capataz, Guardião da Ruína e Capataz das Correntes. Um bando vencido volta depois de 5 minutos, só com o herói a mais de 90 m. Quem volta não deixa o mundo mais difícil de novo. O bando dos três ladrões fica em (27, 529), perto da entrada: o lugar antigo dele é o da Fortaleza.
+- Os lugares saíram de `tools/pack_places.gd`: planos, secos, sem troncos a menos de 10 m, com caminho até a estrada e longe das clareiras das batalhas. O fundo do vale, depois de z = 945, não tem caminho para os inimigos.
+- XP, moedas e força por área ficam com a branch `niveis`.
 
 ### Morte
 
@@ -631,7 +648,8 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 
 - O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
 - **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
-- **Força dos inimigos:** cada bando vencido soma 1 em `Session.wave`, com os mesmos números dos bandos da caçada.
+- **Força dos inimigos no mundo aberto (pedido do dono em 31/12/2026):** começam no nível 4 e sobem 2 níveis a cada quest do Bispo cumprida (6, 8, 10 e 12; depois do Bispo, 14). Vale para os bandos, as quests, o Bispo, a Fortaleza e os segredos. Vida e dano seguem `Formulas.wild_health` e `wild_harm`, as mesmas contas da branch `niveis`, contadas a partir do nível 4 (nível 12: 58% a mais). Vencer bandos não fortalece mais os próximos. Números em `scripts/quest_line.gd`.
+- **Tempo entre as quests do Bispo (pedido do dono em 31/12/2026):** 5 minutos de jogo depois de receber o prêmio (`QuestLine.REST`), com a contagem no quadro e na lista de missões, guardada no save. Contrato que chega com o herói no mundo aberto precisa ser lido no quadro. Do guarda para o Bispo não há espera, porque a passagem já está aberta.
 - **Missões:** marca dourada no minimapa, seta na borda quando está longe, e lista com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
 - `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
 

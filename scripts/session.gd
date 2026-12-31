@@ -8,6 +8,9 @@ signal gold_changed
 signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
+signal missions_changed
+## The next contract of the bishop is on the board.
+signal quest_came
 signal skin_learned(skin: GearSkin)
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
@@ -33,6 +36,12 @@ var level: int
 var xp: int
 var gold: int
 var forge: int
+## Potions of the merchant, and the tonics of this way out.
+var spare_potions: int
+var tonics: Array[StringName] = []
+var missions: Missions = Missions.new()
+## The contracts of the Bispo de Cera.
+var quest: QuestLine = QuestLine.new()
 var danger: int
 var boss_wins: int
 var inventory: Inventory
@@ -84,6 +93,10 @@ func reset() -> void:
 	xp = 0
 	gold = 0
 	forge = 0
+	spare_potions = 0
+	tonics = []
+	missions = Missions.new()
+	quest = QuestLine.new()
 	danger = 1
 	boss_wins = 0
 	wave = 1
@@ -142,6 +155,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_write_next()
+	if is_saving and quest.pass_time(delta):
+		_note_change()
+		quest_came.emit()
 	_since_save += delta
 	if _unsaved >= 0.0:
 		_unsaved += delta
@@ -202,7 +218,8 @@ func load_save() -> bool:
 func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
-		"level": level, "xp": xp, "gold": gold, "forge": forge, "danger": danger, "boss_wins": boss_wins,
+		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
+		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap,
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
@@ -223,7 +240,16 @@ func from_data(data: Dictionary) -> void:
 	level = clampi(int(data.get("level", 1)), 1, Formulas.MAX_LEVEL)
 	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
 	gold = maxi(int(data.get("gold", 0)), 0)
-	forge = maxi(int(data.get("forge", 0)), 0)
+	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
+	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
+	tonics.clear()
+	if data.get("tonics") is Array:
+		for word: Variant in data["tonics"]:
+			var id: StringName = StringName(str(word))
+			if Market.WARES.has(id) and id != Market.POTION and not id in tonics:
+				tonics.append(id)
+	missions = Missions.from_data(data.get("missions"))
+	quest = QuestLine.from_data(data.get("quest"))
 	danger = maxi(int(data.get("danger", 1)), 1)
 	boss_wins = maxi(int(data.get("boss_wins", 0)), 0)
 	wave = maxi(int(data.get("wave", 1)), 1)
@@ -422,15 +448,17 @@ func show_gear_effects(shown: bool) -> void:
 
 func get_attack() -> float:
 	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+			inventory.equipped_power(ItemData.Slot.AMULET), forge, Market.MIGHT if &"might" in tonics else 0.0)
 
 
 func get_max_health() -> int:
 	return Formulas.max_health(level, inventory.equipped_power(ItemData.Slot.ARMOR),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+			inventory.equipped_power(ItemData.Slot.AMULET), forge, Market.VIGOR if &"vigor" in tonics else 0.0)
 
 
 func add_xp(amount: int) -> void:
+	if &"wisdom" in tonics:
+		amount = roundi(amount * (1.0 + Market.WISDOM))
 	xp += amount
 	while xp >= Formulas.xp_to_next(level):
 		xp -= Formulas.xp_to_next(level)
@@ -447,6 +475,85 @@ func add_xp(amount: int) -> void:
 func add_gold(amount: int) -> void:
 	gold += amount
 	gold_changed.emit()
+
+
+## False when he cannot pay. The coins only go away together with what they buy.
+func _pay(price: int) -> bool:
+	if gold < price:
+		return false
+	add_gold(-price)
+	return true
+
+
+func can_reinforce() -> bool:
+	return forge < Formulas.forge_limit(level) and gold >= Formulas.forge_cost(forge)
+
+
+## All the equipment gets 3% stronger, also what comes later.
+func reinforce() -> bool:
+	if not can_reinforce() or not _pay(Formulas.forge_cost(forge)):
+		return false
+	forge += 1
+	stats_changed.emit()
+	return true
+
+
+## He already has all that he can carry of it.
+func is_stocked(ware: StringName) -> bool:
+	return spare_potions >= Market.MOST_POTIONS if ware == Market.POTION else ware in tonics
+
+
+func buy(ware: StringName) -> bool:
+	if is_stocked(ware) or not _pay(Market.WARES[ware]["price"]):
+		return false
+	if ware == Market.POTION:
+		spare_potions += 1
+	else:
+		tonics.append(ware)
+	stats_changed.emit()
+	return true
+
+
+## The way out is over: what the tonics gave goes away.
+func end_way_out() -> void:
+	if tonics.is_empty():
+		return
+	tonics.clear()
+	stats_changed.emit()
+
+
+func note_mission(id: StringName) -> void:
+	if missions.note(id):
+		_note_change()
+		missions_changed.emit()
+
+
+func note_quest(id: StringName) -> void:
+	if quest.note(id):
+		_note_change()
+		missions_changed.emit()
+
+
+## The prize of the contract of the bishop, and the next one comes to the board. Empty when it is not done.
+func claim_quest() -> Dictionary:
+	var prize: Dictionary = quest.claim(level)
+	if not prize.is_empty():
+		add_gold(prize["gold"])
+		add_xp(prize["xp"])
+		missions_changed.emit()
+		save_now()
+	return prize
+
+
+## The prize of a mission that is done. Empty when there is none.
+func claim_mission(id: StringName) -> Dictionary:
+	var prize: Dictionary = missions.claim(id, level)
+	if not prize.is_empty():
+		add_gold(prize["gold"])
+		add_xp(prize["xp"])
+		save_now()
+		missions_changed.emit()
+	return prize
 
 
 func roll_kill(table: DropTable) -> ItemInstance:

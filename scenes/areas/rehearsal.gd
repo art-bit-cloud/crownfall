@@ -101,6 +101,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_smoke(arena, where, props)
 	if Arena.DRAGON in troop:
 		_show_fire(where, props)
+	if place == &"bishop" or place == &"world" and not Session.quest.is_over():
+		_show_wax(arena, props)
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
 	_show_effects(arena, where)
@@ -142,6 +144,25 @@ static func _show_fire(where: Vector3, props: Node3D) -> void:
 	for part: Node3D in [Vfx.flames(40, 0.4, 1.9, 1.0), Vfx.flames(14, 0.7, 0.95, 0.7), Vfx.smoke(12, 1.3, 2.2, Color(0.09, 0.08, 0.08, 0.4))]:
 		props.add_child(part)
 		part.global_position = where + Vector3.UP * 0.5
+
+
+## What the quests of the bishop leave in the wood, and he himself in his valley. Nothing here hurts or holds the hero.
+static func _show_wax(arena: Arena, props: Node3D) -> void:
+	var source: WaxSource = WaxSource.new()
+	source.effects = arena.effects
+	props.add_child(source)
+	var candle: WaxCandle = QuestSite.CANDLE.instantiate()
+	candle.setup(arena.player, arena.director, arena.effects, 1.0, 0.0)
+	candle.process_mode = Node.PROCESS_MODE_DISABLED
+	props.add_child(candle)
+	candle.remove_from_group(&"enemies")
+	candle.visual.position.y = 0.0
+	var pool: WaxPool = WaxPool.new()
+	pool.setup(source, 1.0, 60, 0)
+	pool.process_mode = Node.PROCESS_MODE_DISABLED
+	props.add_child(pool)
+	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
+		props.add_child(scene.instantiate())
 
 
 ## What shows the hidden places from far, and what is in them.

@@ -9,6 +9,8 @@ signal player_fell
 signal hunt_ended(won: bool)
 signal boss_came(king: King)
 signal enemy_spoke(voice: String, line: StringName)
+## share: how much of it the hero did.
+signal enemy_fell(enemy: Enemy, share: float)
 signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
@@ -351,6 +353,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	var where: Vector3 = _ground_below(enemy.global_position)
 	var table: DropTable = enemy.data.drops
 	var share: float = _share_of_hero(enemy)
+	enemy_fell.emit(enemy, share)
 	if share >= ORB_SHARE and randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
