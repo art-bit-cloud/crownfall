@@ -2,11 +2,19 @@
 
 Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
 
-Atualizado em 30/12/2026, 10h25.
+Atualizado em 30/12/2026, 22h25.
 
 ## Agora
 
-- **Tudo pausado pelo dono em 30/12, 10h20, para trocar de conta.** Conferido: nada rodando, nenhuma mudança sem commit, todos os commits no GitHub. Só retomar quando ele mandar. Onde cada trabalho parou:
+- **Tudo pausado pelo dono em 30/12, 22h25, para trocar de conta.** Conferido: nenhum Godot rodando, nada sem commit (fora `art/refs/` da `ferreiros`, que fica só no computador) e todos os commits e modelos no GitHub. Só retomar quando ele mandar. Para retomar, leia a linha do pedido na tabela abaixo; cada uma diz o que falta:
+  - `dragao-na-caca` (87c93de): Caça aos Reis, batalhas, animais e dragão juntos; ainda sem importar nem testar.
+  - `missao-dos-magos` (1450f39): três partes, chapéu e arma prontos; repetir os testes e mostrar as imagens ao dono.
+  - `niveis` (d34eb2e): fogueira nova escrita e nunca aberta no jogo; fotografar e testar.
+  - `ouro-e-missoes` (42c83e9): quests do Bispo escritas e nunca rodadas; começar pelos ícones.
+  - `skins` (066c4e5): faltam 14 arquivos de teste e uma foto no jogo.
+  - `minimapa` (52dc02a): pronto para o dono ver; repetir `test_throne` e `test_square_sketches`.
+  - **Regra do dono para todos: um Godot por vez, prioridade baixa, e a bateria completa só com o ok dele.**
+- **Da pausa anterior (30/12, 10h20), ainda vale:**
   - `ferreiros`: **junto ao `main` em 30/12**, com todos os testes passando. As imagens do dono em `art/refs/` ficam só no computador, fora do Git.
   - `hud-sobrio`: **juntado ao `main` em 30/12**, 248 testes sem falha. Tag de volta: `antes-de-hud-sobrio`. Nada falta nesta branch; quem tem branch aberta traz o `main` e confere a tela.
   - `batalhas`: **aprovada pelo dono em 30/12; junção parada, à espera de uma decisão dele.** A branch carrega junto o que ele ainda não aprovou para o `main`: `campo-aberto`, Capataz novo, `mundo-aberto` e `animais` (ele pediu para os animais esperarem). E no `main` ainda não há entrada para o mundo aberto; ela está na `caca-aos-reis`. Sugestão feita a ele: juntar as batalhas à `caca-aos-reis`, com os animais desligados. Nada foi juntado ainda. **Decidido por ele em 30/12: vai jogar a `caca-aos-reis` primeiro; as batalhas ficam paradas até ele dar a opinião.** Mapa leve junto, força das lutas equilibrada, 240 testes sem falha, desempenho medido (7,8 ms por quadro com Ciclope e três magos). Ver: `-- --mundo --batalha`. Medidas em `docs/BATALHAS.md` da branch. Falta: aprovação; trazer o `main` (base antiga) antes de juntar; o dragão, que depende de créditos do Tripo. Volta do mapa: tag `antes-de-mapa-leve-batalhas`, só neste computador.
