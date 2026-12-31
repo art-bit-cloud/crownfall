@@ -1,5 +1,5 @@
-"""Gives the Riok bones and moves, without any paid clip. The body wears the skeleton of our heroes and learns from the Lutador, who also fights
-without a weapon; the six other arms have three bones each and are led by the wrist (two bones solved from the shoulder), with a spring, so
+"""Gives the Riok bones and moves, without any paid clip. The body wears the skeleton of our heroes. Standing, walking and running learn from the
+Lutador; the blows, the dodge and the abilities are only his (riok_own.py). The six other arms have three bones each and are led by the wrist (two bones solved from the shoulder), with a spring, so
 that they drag behind the body. The skirt is a small simulation of strips that the legs push. The parts come from art/riok.py.
 Usage: blender -b --factory-startup --python art/riok_moves.py -- [folder for the pictures] [clip clip ...]
 Result: assets/models/riok.glb. With names of clips only those are made and nothing is saved: to look at them fast."""
@@ -15,6 +15,8 @@ source = os.path.join(HERE, "riok.py")
 sys.argv = ["blender", "--", os.path.join(tempfile.gettempdir(), "riok_still.glb")]
 parts = {"__file__": source, "__name__": "riok"}
 exec(compile(open(source, encoding="utf-8").read(), source, "exec"), parts)
+sys.path.insert(0, HERE)
+from riok_own import OWN, key_at
 
 import bpy
 import numpy as np
@@ -259,42 +261,29 @@ def eased(keys, t):
 
 
 NONE = [(0, (0, 0, 0), 0)]
-# The kick of the Lutador does not go with a skirt: the last blow is his quake, with both hands.
-FROM = {"attack_4": "spin"}
 # How the other arms go in each clip. "all", "high", "low" and "pray" serve both sides; "near" and "far" are the side of the blow and the other.
-HIGH_BLOW = lambda hit, end: [(0, (0.04, 0.10, -0.03), -12), (hit * 0.55, (0.05, -0.12, 0.06), 25), (hit, (-0.02, 0.66, -0.50), -70), (hit + 4, (-0.05, 0.63, -0.60), -80), (end, (0.04, 0.10, -0.03), -12)]
-LOW_BLOW = lambda hit, end: [(0, (0.02, 0.14, -0.06), -15), (hit * 0.55, (0.04, -0.10, -0.05), 20), (hit, (-0.28, 0.50, -0.36), -60), (hit + 4, (-0.36, 0.46, -0.38), -70), (end, (0.02, 0.14, -0.06), -15)]
 ARMS = {
     "idle": {"high": [(0, (0.04, 0.10, -0.03), -12)], "low": [(0, (0.02, 0.14, -0.06), -15)]},
     "walk": {"high": [(0, (0.02, -0.03, -0.02), 5)], "low": [(0, (0.0, -0.03, -0.05), 5)]},
     "walk_relax": {"high": [(0, (0.0, -0.03, -0.02), 5)], "low": [(0, (0.0, -0.03, -0.03), 5)]},
     "run": {"high": [(0, (0.16, -0.38, -0.42), 40)], "low": [(0, (0.0, -0.30, -0.28), 40)]},
     "run_relax": {"high": [(0, (0.16, -0.38, -0.42), 40)], "low": [(0, (0.0, -0.30, -0.28), 40)]},
-    "attack_1": {"near_high": HIGH_BLOW(17, 38)},
-    "attack_2": {"near_high": HIGH_BLOW(17, 40), "near_low": LOW_BLOW(20, 40)},
-    "attack_3": {"low": LOW_BLOW(18, 46), "far_high": HIGH_BLOW(22, 46)},
-    "attack_4": {"high": HIGH_BLOW(21, 56), "low": LOW_BLOW(22, 56)},
-    "spin": {"high": HIGH_BLOW(21, 56), "low": LOW_BLOW(22, 56)},
-    "skill_2": {"high": HIGH_BLOW(48, 70)},
-    "skill_3": {"high": [(0, (0.04, 0.10, -0.03), -12), (12, (0.16, -0.38, -0.42), 40), (30, (0.16, -0.38, -0.42), 40), (36, (-0.02, 0.60, -0.50), -60), (57, (0.04, 0.10, -0.03), -12)], "low": [(0, (0.02, 0.14, -0.06), -15), (12, (0.0, -0.30, -0.28), 40), (30, (0.0, -0.30, -0.28), 40), (38, (-0.28, 0.48, -0.36), -60), (57, (0.02, 0.14, -0.06), -15)]},
-    "skill_4": {"high": [(0, (0.04, 0.10, -0.03), -12), (22, (-0.10, 0.10, -0.40), -30), (34, (0.30, 0.0, -0.05), 20), (52, (0.30, 0.0, -0.05), 20), (71, (0.04, 0.10, -0.03), -12)], "low": [(0, (0.02, 0.14, -0.06), -15), (22, (-0.20, 0.20, -0.20), -30), (34, (0.10, 0.05, -0.20), 20), (52, (0.10, 0.05, -0.20), 20), (71, (0.02, 0.14, -0.06), -15)]},
-    "dodge": {"high": [(0, (0, 0, 0), 0), (7, (0.18, -0.34, -0.36), 40), (18, (0.18, -0.34, -0.36), 40), (28, (0, 0, 0), 0)], "low": [(0, (0, 0, 0), 0), (7, (0.0, -0.28, -0.24), 40), (18, (0.0, -0.28, -0.24), 40), (28, (0, 0, 0), 0)]},
     "hurt": {"all": [(0, (0, 0, 0), 0), (5, (0.10, 0.16, -0.12), -40), (12, (0.06, 0.10, -0.10), -25), (34, (0, 0, 0), 0)],
              "pray": [(0, (0, 0, 0), 0), (5, (0.06, 0.03, -0.04), 0), (12, (0.05, 0.02, -0.04), 0), (32, (0, 0, 0), 0)]},
     "death": {"high": [(0, (0, 0, 0), 0), (12, (0.10, 0.10, 0.05), -30), (40, (0.35, 0.10, -0.60), -50)], "low": [(0, (0, 0, 0), 0), (12, (0.06, 0.10, 0.0), -30), (40, (0.18, 0.12, -0.40), -50)],
               "pray": [(0, (0, 0, 0), 0), (14, (0.06, 0.04, 0.0), 0), (40, (0.22, 0.05, -0.20), 0)]},
 }
 # How much the two arms of the body leave the guard of the Lutador and hang open, away from the hands in prayer: the hand of the blow, the other.
-OPEN = {"idle": (1, 1), "stop": (0.9, 0.9), "draw": (0.9, 0.9), "sheathe": (0.9, 0.9), "run": (0.5, 0.5), "walk": (1, 1), "dodge": (0.85, 0.85), "death": (0, 0), "hurt": (0.7, 0.7), "attack_1": (0, 0.85), "attack_2": (0, 0.85), "attack_3": (0, 0.85), "attack_4": (0, 0), "spin": (0, 0), "skill_2": (0, 0), "skill_3": (0, 0), "skill_4": (0, 0)}
+OPEN = {"idle": (1, 1), "stop": (0.9, 0.9), "draw": (0.9, 0.9), "sheathe": (0.9, 0.9), "run": (0.5, 0.5), "walk": (1, 1), "death": (0, 0), "hurt": (0.7, 0.7)}
 # How much each arm sways alone, in metres.
 SWAY = {"idle": 0.030, "relax": 0.045, "walk": 0.022, "walk_relax": 0.022, "run": 0.018, "run_relax": 0.018}
-WIND = {"run": 5.0, "run_relax": 5.0, "walk": 1.2, "walk_relax": 1.2, "dodge": 3.0}
+WIND = {"run": 5.0, "run_relax": 5.0, "walk": 1.2, "walk_relax": 1.2}
 
 
-def keys_of(clip, name, near):
-    kind, s = name.split("_")
+def keys_of(clip, name):
+    kind = name.split("_")[0]
     table = ARMS.get(clip, {})
-    for word in ((("near_" if s == near else "far_") + kind), kind, "all" if kind != "pray" else ""):
+    for word in (kind, "all" if kind != "pray" else ""):
         if word in table:
             return table[word]
     return NONE
@@ -333,9 +322,9 @@ def keep_off_floor(there, spun, s):
 
 def study(clip):
     """What the Lutador does, in the body of the Riok: for each tick, the turn of each bone and the place of the hips."""
-    wear(teacher, lent[FROM.get(clip, clip)])
+    wear(teacher, lent[clip])
     seen = []
-    for i in range(int(round(lent[FROM.get(clip, clip)].frame_range[1])) + 1):
+    for i in range(int(round(lent[clip].frame_range[1])) + 1):
         scene.frame_set(i)
         spun = {n: teacher.pose.bones[n].matrix.to_quaternion() for n in BODY}
         his = {n: teacher.pose.bones[n].matrix.translation.copy() for n in ("hips", "foot_l", "foot_r", "hand_l", "hand_r", "spine")}
@@ -354,31 +343,78 @@ def study(clip):
     return seen
 
 
+def turned(degrees):
+    """Forwards, to his left, to his right side."""
+    ahead, left, aside = (math.radians(a) for a in degrees)
+    return Quaternion((0, 0, 1), left) @ Quaternion((1, 0, 0), -ahead) @ Quaternion((0, 1, 0), aside)
+
+
+def author(clip):
+    """A move of his own, in the same form as study(): it leaves from how he stands and goes back to it, with the feet on their place."""
+    global stance
+    if stance is None:
+        stance = study("idle")[0]
+    first, home, _ = stance
+    way = {b: first[b] @ own[b].inverted() for b in BODY}
+    ankles = {}
+    for s in "lr":
+        at = home + way["hips"] @ (heads["leg_" + s] - heads["hips"])
+        at = at + way["leg_" + s] @ (heads["shin_" + s] - heads["leg_" + s])
+        ankles[s] = at + way["shin_" + s] @ (heads["foot_" + s] - heads["shin_" + s])
+    table = OWN[clip]
+    ask = lambda word, i: key_at(table[word], i) if word in table else (0, 0, 0)
+    seen = []
+    for i in range(table["count"] + 1):
+        pelvis = turned(ask("lean", i))
+        chest = pelvis @ turned(ask("chest", i))
+        spun = dict(first)
+        spun["hips"] = pelvis @ first["hips"]
+        spun["spine"] = chest @ first["spine"]
+        # The eyes stay on the fight.
+        spun["head"] = Quaternion().slerp(chest, 0.4) @ turned(ask("head", i)) @ first["head"]
+        hips = home + V(ask("hips", i))
+        for s in "lr":
+            wide = 1 if s == "r" else -1
+            out, ahead, up = ask("foot_" + s, i)
+            top = hips + pelvis @ way["hips"] @ (heads["leg_" + s] - heads["hips"])
+            goal = ankles[s] + V((out * wide, ahead, up))
+            thigh, calf = heads["shin_" + s] - heads["leg_" + s], heads["foot_" + s] - heads["shin_" + s]
+            knee, ankle = solve(top, goal, V((0.25 * wide, 1, 0)), thigh.length, calf.length)
+            for bone, was, now in (("leg_", thigh, knee - top), ("shin_", calf, ankle - knee)):
+                old_way = way[bone + s]
+                spun[bone + s] = (old_way @ was).rotation_difference(now) @ first[bone + s]
+            spun["foot_" + s] = Quaternion((1, 0, 0), -min(up, 0.4) * 1.9) @ first["foot_" + s]
+        seen.append((spun, hips, None))
+    return seen
+
+
+stance = None
+# The spring comes this many ticks after the table.
+LEAD = 2
+# From how a hand rests to how it lies on the ground: the fingers, which point up, go ahead, and the palm, which looks ahead, goes down.
+FLAT = {name: Quaternion((1, 0, 0), math.radians(-84)) for name in EXTRA}
+
+
 def build(clip):
-    seen = study(clip)
+    mine = OWN.get(clip)
+    seen = author(clip) if mine else study(clip)
     count = len(seen) - 1
     loops = clip in LOOPS
-    # The faster hand gives the blow.
-    hands = {s: [h["hand_" + s] - h["spine"] for _, _, h in seen] for s in "lr"}
-    near = max("lr", key=lambda s: max((b - a).length for a, b in zip(hands[s], hands[s][3:])) if count > 3 else 0)
-    if clip.startswith("attack"):
-        tick = max(range(count + 1), key=lambda i: (seen[i][2]["hand_" + near] - seen[i][2]["spine"]).y)
-        print("BLOW", clip, "hand", near, "farthest at tick", tick, "of", count)
     action = bpy.data.actions.new(clip)
     action.use_fake_user = True
     wear(rig, action)
     cycles = max(1, round(count / FPS / 3.6))
     wrists, robes, last, ring = {}, None, {}, None
     # A loop runs twice, so that what drags behind is already in its rhythm.
-    share = dict(zip((near, "l" if near == "r" else "r"), OPEN.get(clip, (0, 0))))
+    share = dict(zip("lr", (1, 1) if mine else OPEN.get(clip, (0, 0))))
     for step in range(-(count if loops else 20), count + 1):
         i = step % count if (loops and step < 0) else max(step, 0)
         spun, hips, _ = seen[i]
         there = {"root": local["root"]}
 
-        def put(bone, turn, at=None):
+        def put(bone, turn, at=None, where=None):
             base = there[PARENT[bone]] @ local[bone]
-            there[bone] = Matrix.Translation(at if at is not None else base.translation) @ turn.to_matrix().to_4x4()
+            there[bone] = Matrix.Translation(at if at is not None else where if where is not None else base.translation) @ turn.to_matrix().to_4x4()
             basis = base.inverted() @ there[bone]
             q = basis.to_quaternion()
             if bone in last and last[bone].dot(q) < 0:
@@ -395,15 +431,12 @@ def build(clip):
         spun = dict(spun)
         for s in "lr":
             part = share[s]
-            if clip.startswith(("attack", "skill", "spin")):
-                # From the open arms of the idle to the blow, and back.
-                go = min(max(i / 7, 0), 1) * min(max((count - i) / 12, 0), 1)
-                part = 1 + (part - 1) * go * go * (3 - 2 * go)
             if clip == "death":
                 part = 1 - min(i / 10, 1)
             wide = -1 if s == "l" else 1
+            more = key_at(mine["main_" + s], i) if mine and "main_" + s in mine else (0, 0, 0)
             for kind, ahead, outwards in (("arm_", 8, 3), ("fore_", 26, 0), ("hand_", 20, 0), ("grip_", 20, 0)):
-                hangs = chest @ Quaternion((0, 1, 0), math.radians(-outwards * wide)) @ Quaternion((1, 0, 0), math.radians(ahead + math.sin(math.tau * i / count + wide) * (1.5 if loops else 0))) @ own[kind + s]
+                hangs = chest @ Quaternion((0, 1, 0), math.radians(-(outwards + (more[2] if kind == "arm_" else 0)) * wide)) @ Quaternion((1, 0, 0), math.radians(ahead + more[0] + (more[1] if kind != "arm_" else 0) + math.sin(math.tau * i / count + wide) * (1.5 if loops else 0))) @ own[kind + s]
                 spun[kind + s] = spun[kind + s].slerp(hangs, part)
         for bone in BODY[1:]:
             if bone.startswith("arm_"):
@@ -415,19 +448,27 @@ def build(clip):
         breath = math.sin(phase) * (0.006 if loops else 0)
         for n, (name, points) in enumerate(EXTRA.items()):
             out = 1 if name.endswith("_r") else -1
-            shift, pitch = eased(keys_of(clip, name, near), i)
+            shift, pitch = eased(keys_of(clip, name), i)
             prays = name in PRAY
             sway = 0 if prays else SWAY.get(clip, 0)
             own_phase = phase + (0, 2.1, 3.9, 5.3, 0, 0)[n]
             shift = shift + V((math.sin(own_phase) * 0.9, math.cos(own_phase) * 0.7, math.sin(own_phase + 1.1) * 0.8)) * sway
             pitch += math.sin(own_phase - 0.9) * sway * 420
-            goal = spot(points[2] + V((shift.x * out, shift.y, shift.z + (breath if prays else 0))))
-            goal.z = max(goal.z, 0.10)
+            grow = 1.0
+            place = points[2] + V((shift.x * out, shift.y, shift.z + (breath if prays else 0)))
+            if mine and name in mine:
+                right, ahead, up_to, pitch, grow = key_at(mine[name], i + min(i, LEAD))
+                place = V((right * out, ahead, up_to))
+            goal = spot(place)
+            # A hand that grew needs more room over the ground, where it lies flat.
+            floor = 0.10 * grow
+            goal.z = max(goal.z, floor)
+            flat = min(max((floor + 0.30 - goal.z) / 0.30, 0), 1) if mine and not prays else 0
             # The spring: heavy enough to be late, never loose. The hands in prayer hardly are, or they would come apart.
             if name not in wrists:
                 wrists[name] = [goal.copy(), V()]
             at, speed = wrists[name]
-            stiff, rub = (5200, 130) if prays else (900, 42)
+            stiff, rub = (5200, 130) if prays else (3400, 92) if mine else (900, 42)
             for _ in range(2):
                 speed += ((goal - at) * stiff - speed * rub) / (FPS * 2)
                 at += speed / (FPS * 2)
@@ -435,17 +476,25 @@ def build(clip):
             line = points[2] - points[0]
             bend = points[1] - points[0]
             bend = chest @ (bend - line * bend.dot(line) / line.length_squared)
-            elbow, wrist = solve(shoulder, at.copy(), bend, *LEN[name])
+            elbow, wrist = solve(shoulder, at.copy(), bend, *(long * grow for long in LEN[name]))
             up = (chest @ (points[1] - points[0])).rotation_difference(elbow - shoulder) @ chest
             fore = (up @ (points[2] - points[1])).rotation_difference(wrist - elbow) @ up
-            tip = chest if prays else fore.slerp(chest, 0.35)
+            # In his own moves the hand goes with the forearm, unless it is in prayer.
+            loose = min(max((abs(place.x) - 0.06) / 0.2, 0), 1) if prays and mine else 0
+            tip = chest.slerp(fore, loose) if prays else fore if mine else fore.slerp(chest, 0.35)
             tip = tip @ Quaternion((1, 0, 0), math.radians(pitch)) @ Quaternion((0, 1, 0), math.radians(math.sin(own_phase + 0.6) * sway * 260))
-            for piece, turn in (("upper", up), ("fore", fore), ("hand", tip)):
-                put(f"{name}_{piece}", turn @ UPRIGHT)
+            if flat > 0:
+                # Fingers ahead, palm on the ground.
+                tip = tip.slerp(FLAT[name], flat)
+            for piece, turn, joint in (("upper", up, shoulder), ("fore", fore, elbow), ("hand", tip, wrist)):
+                put(f"{name}_{piece}", turn @ UPRIGHT, where=joint)
+            if step >= 0:
+                P[name + "_upper"].scale = (grow, grow, grow)
+                P[name + "_upper"].keyframe_insert("scale", frame=step)
         # The ring floats behind the head and comes a little after it.
         face = spun["head"] @ UPRIGHT.inverted()
         goal = there["head"].translation + face.slerp(chest, 0.5) @ (heads["halo"] - heads["head"]) + V((0, 0, math.sin(phase + 0.8) * 0.008))
-        ring = goal.copy() if ring is None else ring.lerp(goal, 0.42)
+        ring = goal.copy() if ring is None else ring.lerp(goal, 0.75 if mine else 0.42)
         put("halo", chest.slerp(face, 0.5) @ UPRIGHT, ring.copy())
         robes = hang(there, spun, robes, WIND.get(clip, 0), put)
     return action
@@ -546,7 +595,8 @@ if SHOTS:
         wear(rig, action)
         copies = []
         for column in range(6):
-            scene.frame_set(int(round(action.frame_range[1] * column / (6 if name in LOOPS else 5))))
+            long, hit = action.frame_range[1], OWN[name]["hit"] if name in OWN else 0
+            scene.frame_set(int(round((0, hit * 0.55, hit, hit + (long - hit) * 0.2, hit + (long - hit) * 0.5, hit + (long - hit) * 0.8)[column] if hit else long * column / (6 if name in LOOPS else 5))))
             graph = bpy.context.evaluated_depsgraph_get()
             for row, spin in enumerate((math.pi - 0.55, 0.35)):
                 for ob in meshes.values():
