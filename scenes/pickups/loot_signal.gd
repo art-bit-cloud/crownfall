@@ -6,7 +6,7 @@ extends Node3D
 const BEAM: Shader = preload("res://scenes/pickups/beam.gdshader")
 const MARK: Shader = preload("res://scenes/pickups/loot_mark.gdshader")
 const HALO: Shader = preload("res://scenes/pickups/loot_halo.gdshader")
-## By rarity: common, rare, epic, legendary.
+## By rarity: common, uncommon, rare, epic.
 const POWER: Array[float] = [0.45, 1.0, 1.25, 1.35]
 const MARK_RADIUS: Array[float] = [0.42, 0.62, 0.78, 0.88]
 const BEAM_WIDTH: Array[float] = [0.0, 0.75, 1.0, 1.5]
@@ -85,7 +85,7 @@ func close() -> void:
 static func tone(rarity: int) -> Color:
 	var color: Color = Rarity.COLORS[rarity].srgb_to_linear()
 	# Old gold instead of lemon.
-	return Color(1.0, 0.44, 0.06) if rarity == Rarity.LEGENDARY else color
+	return Color(1.0, 0.44, 0.06) if rarity == Rarity.RARE else color
 
 
 ## Sparks that the item leaves behind when it flies.

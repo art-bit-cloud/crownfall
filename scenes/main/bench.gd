@@ -78,7 +78,7 @@ func _ready() -> void:
 	arena.player.reset_physics_interpolation()
 	for i: int in 10:
 		var where: Vector3 = Vector3(cos(i * 0.628), 0.0, sin(i * 0.628)) * 6.0 + _place
-		arena.drop(Pickup.Kind.ITEM, where, 0, ItemInstance.new(Session.CATALOG.find(&"armor"), 1 + i % 3, 1))
+		arena.drop(Pickup.Kind.ITEM, where, 0, ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), 1 + i % 3, 1))
 
 
 ## More enemies than the arena ever has, of the four common kinds. Some of them die together from time to time.

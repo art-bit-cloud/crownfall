@@ -1,7 +1,8 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: ten packs, a fire that keeps the hero, a chest in the ruin, the small map and the missions of the board.
-## A beaten pack comes back after some minutes, when the hero is far. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
+## One way out into the open world: ten packs, fires that keep the hero and where he spends the points of his levels, a chest in the ruin,
+## the small map and the missions of the board. A beaten pack comes back after some minutes, when the hero is far.
+## In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
 
 ## He fell, and there is a square to go back to.
@@ -9,7 +10,7 @@ signal fell
 ## He stood up again without leaving the valley.
 signal rose
 
-const CAMP: Vector2 = Vector2(-22.0, 640.0)
+const CAMP: Vector2 = WorldFires.FIRES[0]
 const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
@@ -42,6 +43,7 @@ const CAMP_REACH: float = 6.0
 const CHEST_REACH: float = 2.6
 const CHEST_COINS: int = 10
 const CHEST_GOLD: int = 6
+const CHEST_DROPS: DropTable = preload("res://data/loot/chest.tres")
 const FALL_SECONDS: float = 2.6
 ## Behind the hero when he arrives.
 const GATE: Vector2 = Vector2(4.0, 489.5)
@@ -61,6 +63,10 @@ var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
+## The fire within reach, or -1.
+var fire: int = -1
+## He was at the first fire: from the fort he may go back to it.
+var has_camped: bool = false
 var is_at_passage: bool = false
 ## The way to the bishop. Null until his guard falls.
 var passage: Passage
@@ -82,11 +88,11 @@ var has_shelter: bool = false
 var has_opened: bool = false
 var has_rested: bool = false
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _player: Player
 var _arena: Arena
 var _hud: Hud
 var _chest: Node3D
-var _fire: Node3D
 var _safe: Vector2 = OpenWorld.START
 var _before: Vector2 = OpenWorld.START
 var _fall_left: float = 0.0
@@ -118,16 +124,18 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	_chest.global_position = world.ground_point(CHEST.x, CHEST.y) + Vector3.DOWN * 0.04
 	_chest.rotation.y = PI + 0.2
 	(_chest.get_node(^"Mesh") as MeshInstance3D).set_surface_override_material(0, load("res://assets/map/field/day_prop_chest.tres"))
-	_fire = (load("res://scenes/props/brazier.tscn") as PackedScene).instantiate()
-	add_child(_fire)
-	_fire.global_position = world.ground_point(CAMP.x, CAMP.y)
-	(_fire.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+	for place: Vector2 in WorldFires.FIRES:
+		var bonfire: Bonfire = Bonfire.new()
+		add_child(bonfire)
+		bonfire.lay(world, place)
+	world.tread(WorldFires.FIRES, 1.9, 3.6)
 	add_child(herds)
 	if has_animals:
 		herds.begin(world, player, arena)
 	hud.add_child(map)
 	map.follow(player, world)
-	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
+	for place: Vector2 in WorldFires.FIRES:
+		map.add_mark(place, &"MAP_FIRE", MiniMap.Kind.FIRE)
 	map.add_mark(RUIN, &"MAP_RUIN", MiniMap.Kind.PLACE)
 	map.add_mark(CHEST, &"", MiniMap.Kind.CHEST)
 	hud.add_child(list)
@@ -164,7 +172,7 @@ func _exit_tree() -> void:
 		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate or is_at_passage or fort.near != &"":
+	if is_at_gate or is_at_passage or fire >= 0 or fort.near != &"":
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -192,11 +200,12 @@ func _physics_process(delta: float) -> void:
 	if here.y < ground - 3.0:
 		_player.global_position = world.ground_point(at.x, at.y) + Vector3.UP * 0.3
 	_before = at
-	if not has_rested and at.distance_to(CAMP) < CAMP_REACH:
-		has_rested = true
-		_safe = CAMP + Vector2(2.6, 1.6)
-		_arena.effects.play(&"ui_confirm")
-		_hud.say_place(&"MAP_FIRE")
+	var by: int = WorldFires.near(at, CAMP_REACH)
+	if by != fire:
+		fire = by
+		_hud.show_near(&"WORLD_REST" if fire >= 0 else &"", true)
+		if fire >= 0:
+			_reach_fire()
 	if not has_opened and cleared[RUIN_PACK] and at.distance_to(CHEST) < CHEST_REACH:
 		_open_chest()
 	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
@@ -212,6 +221,27 @@ func _physics_process(delta: float) -> void:
 		_look_in = LOOK_SECONDS
 		if missions() != _told:
 			_tell_missions()
+
+
+## The last fire that he came to is where he stands up again.
+func _reach_fire() -> void:
+	var safe: Vector2 = WorldFires.FIRES[fire] + Vector2(2.6, 1.6)
+	if safe == _safe:
+		return
+	has_rested = true
+	has_shelter = true
+	has_camped = has_camped or fire == 0
+	_safe = safe
+	_arena.effects.play(&"ui_confirm")
+	_hud.say_place(&"MAP_FIRE")
+
+
+## Health and flasks come back, and the match is kept.
+func rest() -> void:
+	_player.health.heal(_player.health.max_health)
+	_player.flask_ticks.fill(0)
+	_arena.effects.play(&"potion")
+	Session.save_now()
 
 
 func _watch_fort(at: Vector2) -> void:
@@ -238,7 +268,7 @@ func _on_fort_freed() -> void:
 ## The places of the valley where he may go from the fire of the fort: [name, place].
 func ways() -> Array[Array]:
 	var all: Array[Array] = [[&"TRAVEL_GATE", OpenWorld.START]]
-	if has_rested:
+	if has_camped:
 		all.append([&"TRAVEL_CAMP", CAMP + Vector2(2.6, 1.6)])
 	return all
 
@@ -436,10 +466,14 @@ func _beat(index: int) -> void:
 func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
 	var places: PackedVector3Array = []
+	var levels: PackedInt32Array = []
+	var ranks: PackedInt32Array = []
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
 		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
-	_arena.raise_pack(packs[index], scenes, places, Session.quest.enemy_health(), Session.quest.enemy_harm())
+		levels.append(WorldAreas.roll_level(place, _rng, Session.quest.raised()))
+		ranks.append(MobRank.roll(_rng))
+	_arena.raise_wild_pack(packs[index], scenes, places, levels, ranks)
 
 
 ## The same as after a fall: who was left standing comes back whole when the hero does.
@@ -461,8 +495,7 @@ func _stand_up() -> void:
 	for index: int in sites:
 		sites[index].rest()
 	for i: int in packs.size():
-		if not beaten[i]:
-			packs[i] = []
+		packs[i] = []
 	world.prepare(_safe)
 	_player.respawn(world.ground_point(_safe.x, _safe.y) + Vector3.UP * 0.05)
 	_before = _safe
@@ -478,7 +511,8 @@ func _open_chest() -> void:
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
 		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
-	_arena.drop(Pickup.Kind.ITEM, where, 0, Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
+	for item: ItemInstance in Session.roll_drops(CHEST_DROPS):
+		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 
 
 func _on_stepped(is_running: bool) -> void:

@@ -18,7 +18,7 @@ func _run() -> void:
 	root.add_child(_main)
 	var arena: Node = _main.get("arena")
 	var player: Node3D = _main.get("player")
-	root.get_node("Session").get("inventory").equipped[1] = (load("res://scripts/item_instance.gd") as GDScript).new((load("res://data/item_catalog.tres") as Resource).get("items")[3], 1, 9000)
+	root.get_node("Session").get("inventory").equipped[1] = (load("res://scripts/item_instance.gd") as GDScript).new((load("res://data/item_catalog.tres") as Resource).get("items")[7], 1, 9000)
 	root.get_node("Session").emit_signal("stats_changed")
 	await _ticks(150)
 	await _save("1_wave")

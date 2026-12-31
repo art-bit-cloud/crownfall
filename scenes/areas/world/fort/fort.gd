@@ -90,10 +90,9 @@ func _build() -> void:
 			(part as CollisionShape3D).disabled = true
 	_light_fire(state == State.FREE)
 	_show_cloths(1.0 if state != State.FREE else 0.0)
-	world.tread(FortPlan.AT, 8.8)
-	world.tread(FortPlan.spot(Vector2(0.0, 11.0)), 2.6)
-	world.tread(FortPlan.spot(Vector2(0.0, 14.5)), 2.6)
-	world.tread(FortPlan.spot(Vector2(12.0, 0.2)), 2.4)
+	world.tread([FortPlan.AT], 6.8, 9.8)
+	world.tread([FortPlan.spot(Vector2(0.0, 11.0)), FortPlan.spot(Vector2(0.0, 14.5))], 0.6, 3.6)
+	world.tread([FortPlan.spot(Vector2(12.0, 0.2))], 0.4, 3.4)
 
 
 func _wall(middle: Vector3, size: Vector3, turn: float = 0.0) -> void:
@@ -298,7 +297,7 @@ func _free() -> void:
 	arena.effects.lamp(_bonfire.global_position + Vector3.UP * 1.2, FIRE_COLOR, 5.0, 12.0, 1.2)
 	arena.effects.coin_burst(_bonfire.global_position + Vector3.UP * 0.6, FIRE_COLOR, 26)
 	arena.effects.play_at(&"inventory_open", _chest.global_position)
-	_pay(_chest.global_position + Vector3.UP * 0.1, GOLD, prize(Rarity.EPIC))
+	_pay(_chest.global_position + Vector3.UP * 0.1, GOLD, prize(Rarity.RARE))
 	Session.save_now()
 	freed.emit()
 

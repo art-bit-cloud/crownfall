@@ -19,7 +19,7 @@ func _run() -> void:
 	Session.gifts = [MageErrand.HAT]
 	Session.hat = Session.GEAR.find(&"mage_hat")
 	var warrior: HeroClass = Session.find_class("warrior")
-	for look: int in [-1, Rarity.EPIC, Rarity.LEGENDARY]:
+	for look: int in [-1, Rarity.RARE, Rarity.EPIC]:
 		for sex: StringName in [&"male", &"female"]:
 			await _show(warrior, look, sex, true)
 	for sex: StringName in [&"male", &"female"]:

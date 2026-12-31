@@ -7,7 +7,7 @@ signal turned(quarters: int)
 signal left
 
 ## The armors that can be tried here. It changes only the picture, not what the hero has.
-const ARMORS: Dictionary[int, StringName] = {-1: &"BODY_ARMOR_EAGLE", Rarity.EPIC: &"BODY_ARMOR_STEEL", Rarity.LEGENDARY: &"BODY_ARMOR_DRAGON"}
+const ARMORS: Dictionary[int, StringName] = {-1: &"BODY_ARMOR_EAGLE", Rarity.RARE: &"BODY_ARMOR_STEEL", Rarity.EPIC: &"BODY_ARMOR_DRAGON"}
 
 var _look: BodyLook = BodyLook.new()
 var _rarity: int = -1

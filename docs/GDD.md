@@ -144,7 +144,7 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 **Controle no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele):** substitui as habilidades nos quatro botões da frente. A seta para cima escolhe a habilidade e um botão usa. As dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
 
-**Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; o quarto faz o mais fraco virar ouro. A armadura continua virando ouro. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
+**Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; com o quarto, o mais fraco vai para a mochila, e só vira ouro se não servir para nada. As peças de armadura trocadas vão para a mochila. A seta troca o primeiro amuleto; o segundo se muda no inventário. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
 
 **Frascos (aprovados pelo dono em 31/12/2026; números escolhidos pelo Claude, falta ele jogar):** cada um tem a sua espera, contada mesmo quando outro está escolhido.
 
@@ -232,7 +232,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ## 5. Progressão
 
-**Dois atributos:** Ataque e Vida. **Nível 1 a 10**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+**Dois atributos:** Ataque e Vida. **Nível 1 a 30**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
 
 ```gdscript
 class_name Formulas
@@ -259,7 +259,8 @@ static func danger_damage(danger: int) -> float:
 	return 1.0 if danger <= 1 else 1.5 * pow(1.17, danger - 2)
 
 static func xp_to_next(level: int) -> int:
-	return 40 + 30 * (level - 1) if level < 10 else 250
+	var step := mini(level, 30) - 1
+	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
@@ -283,6 +284,42 @@ Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
 
 **XP:** comum 10, Capataz 30, chefe 250. A primeira volta dá 940: nível 7 antes do chefe, **8 depois dele** e 10 durante a segunda volta. Do 10 em diante, cada 250 XP solta um item. Capangas chamados pelo chefe não dão XP nem item, para não virarem farm.
 
+### Mundo aberto: níveis, raridade dos inimigos e farm (30/12/2026, pedido do dono)
+
+Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `WorldAreas`; testes em `tests/test_levels.gd`; tempos em `tests/sim_levels.gd`.
+
+- **Combate normal não solta item:** só XP e moedas. Os itens novos vêm depois, com outra regra.
+- **Áreas:** cada parte do mundo tem um nível base (`scripts/world_areas.gd`), e os inimigos dela têm esse nível ou até 2 a mais. Hoje há uma só, de nível base 3, porque o herói sai do castelo perto do nível 4.
+- **Raridade do inimigo:**
+
+| Raridade | Cor | Chance | Vida | Dano | XP | Moedas |
+|---|---|---:|---:|---:|---:|---:|
+| Comum | verde | 86,5% | 1,0 | 1,0 | 1,0 | 1 |
+| Incomum | azul | 11% | 1,6 | 1,15 | 2,5 | 2 |
+| Raro | dourado | 2% | 2,8 | 1,3 | 6,0 | 5 |
+| Épico | vermelho | 0,5% | 5,0 | 1,5 | 15,0 | 12 |
+
+- **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
+- **Os bandos voltam** 5 minutos depois de cair, e só com o herói longe. A força não sobe a cada bando vencido: só os contratos do Bispo somam níveis ao nível da área.
+- **Cair:** o herói levanta na última fogueira em que chegou, qualquer uma delas. Sem ter chegado a nenhuma, volta ao Sky Lobby.
+- **A rever:** o preço da forja (100, mais 30% por vez, até o nível do herói) foi pensado para 10 níveis; com 30, os últimos reforços custam ouro demais. A regra aprovada não foi mudada: falta o dono decidir.
+- **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
+- **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
+
+### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; caminhos e números aprovados por ele)
+
+O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
+
+| Caminho | A cada ponto | Com 5 pontos | Com 10 pontos |
+|---|---|---|---|
+| Carrasco | +1,5% de chance de crítico | +25% de dano em quem tem menos de 30% da vida | Matar com crítico corta pela metade a espera das três primeiras habilidades |
+| Ruptura | As três primeiras habilidades voltam 2,5% mais rápido | Fechar uma Brecha bate 25% mais forte | Fechar uma Brecha explode em 3,5 m (100% do Ataque) |
+| Sangue | +2% de dano com menos da metade da vida | Matar cura 3% da vida | O golpe que mataria cura 25% da vida, a cada 90 s |
+| Muralha | +3% de vida máxima | Recebe 12% menos dano | Ser atingido dá um Escudo; se ele quebra, explode em 3,5 m |
+
+- **Pegar os pontos de volta:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
+- **Fogueiras:** oito, em lugares fixos (`scripts/world_fires.gd`). Descansar enche a vida, devolve a poção, salva e abre os caminhos. Quem cai volta na última fogueira em que chegou. O jogo continua salvando sozinho.
+
 ### Melhorias: 1 de 3 cartas
 
 Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sempre restam ao menos três. Um aviso aparece e o jogador abre quando quiser; a tela pausa. Nenhuma carta é ruim, então não há como errar.
@@ -300,20 +337,22 @@ Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sem
 
 ### Regra central
 
-Cada item mostra **um número: Poder**. Maior é melhor, sempre.
+**Itens novos (lista do Guerreiro aprovada pelo dono em 31/12/2026).** Nomes, efeitos e sorteio completos: `docs/ITENS.md`. Os efeitos de armas, sets e amuletos ainda não estão no jogo.
+
+Arma e armadura mostram **um número: Poder**.
 
 - **Arma:** Poder vira Ataque.
-- **Armadura:** Poder vira Vida.
-- **Amuleto:** metade em cada.
+- **Armadura:** elmo (25%), peitoral (50%) e manoplas (25%); a soma vira Vida. Cada peça aparece sozinha no herói, e dá para misturar sets.
+- **Amuleto:** dois espaços, sem Poder; nunca dois iguais.
 
-O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0,95 a 1,05.
+O jogador começa com a espada Ferro da Ronda de Poder 100 e o set da Águia Comum. O Poder cresce 4% do valor inicial por nível. A qualidade sorteada vai de 0,95 a 1,05.
 
-| Raridade | Multiplicador | Peso | Sinal no chão |
-|---|---:|---:|---|
-| Comum | 1,00 | 76 | Branco, círculo, sem feixe, som curto |
-| Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
-| Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
-| Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+| Raridade | Multiplicador | Sinal no chão |
+|---|---:|---|
+| Comum | 1,00 | Verde, círculo, sem feixe, som curto |
+| Incomum | 1,12 | Azul, losango, feixe baixo, 2 notas |
+| Raro | 1,25 | Dourado, estrela, feixe alto, acorde |
+| Épico | 1,40 | Vermelho, coroa, feixe até o céu, som único, música abaixa |
 
 O item cai, sobe a 0,95 m e gira acima dos corpos. O símbolo fica gravado em luz no chão, com o feixe atrás do item, e se apaga no lugar quando o item voa até o jogador. Fotos: `tools/loot_shots.gd`.
 
@@ -329,44 +368,29 @@ Mesmo tipo (espada), três lâminas. O dano por golpe compensa a velocidade, par
 
 Vale só para o combo; Giro e Investida ignoram a lâmina.
 
-### Poderes lendários (permanentes)
-
-Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item seja trocado depois. O próximo lendário traz primeiro um poder que falta. Repetido dá uma estrela: +20% no efeito, até 5. O item em si segue a regra do Poder.
-
-| Espaço | Poder |
-|---|---|
-| Arma | Todo 4º golpe explode em área: 100% do Ataque em 3 m |
-| Armadura | Ao ser atingido, solta uma onda que empurra e causa 50% do Ataque em 3 m; recarga de 8 s |
-| Amuleto | Pegar orbe de vida acelera o ataque em 20% por 4 s |
-
 ### De onde cai
 
-**Itens só de chefes (pedido do usuário em 26/12/2026, enquanto a mecânica online é desenhada):** só o Rei Migalha e os três líderes de bando (Capataz, Capataz das Correntes e Guardião da Ruína) soltam itens. Inimigo comum solta ouro, experiência e orbe. Com `item_chance = 0` em `data/loot/common.tres`, as garantias 1 e 6 abaixo ficam desligadas; no nível 10, cada barra cheia de experiência dá 40 de ouro em vez de um item. Cofres e baú ainda não existem no jogo. Simulado em `tests/sim_loot.gd` (1.500 jogadores): 7 itens por volta em vez de 16 ou 17, com 5 a 6 melhorias; o golpe a mais por inimigo é de 0,1 a 0,6. As tabelas de simulação da seção 7 são da regra antiga.
+Inimigo comum solta ouro, experiência e orbe, nunca item.
 
-| Origem | Item | Ouro | Orbe (cura 15%) | Pontos de lendário |
-|---|---|---:|---:|---:|
-| Comum | - | 5 | 10% | 1 |
-| Capataz, Capataz das Correntes e Guardião da Ruína | 1 garantido | 15 | 30% | 4 |
-| Cofre (3) e baú secreto (1) | 1, Raro ou melhor | 40 | - | 5 |
-| Chefe | 3, Raro ou melhor | 150 | - | 25 |
+| Origem | Item | Comum / Incomum / Raro / Épico | Ouro | Orbe (cura 15%) |
+|---|---|---|---:|---:|
+| Comum | - | - | 5 | 10% |
+| Líder de bando | 25% | 55 / 33 / 10 / 2 | 15 | 30% |
+| Baú | 1 | 40 / 42 / 15 / 3 | 40 | - |
+| Chefe | 1 peça de set, e 35% de arma ou amuleto | 0 / 60 / 32 / 8 | 150 | - |
 
-**Garantias contra azar (salvas no arquivo):**
+**Contra azar (salvo no arquivo):** o chefe dá primeiro as peças que faltam, então três vitórias fecham um set. Depois de 8 peças de chefe sem Épico, a nona é Épica. Medir com `tests/sim_loot.gd`.
 
-1. Oito inimigos seguidos: no oitavo sem item, cai um.
-2. Metade dos itens vai para o espaço mais fraco.
-3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Raro.
-4. Com 700 pontos, o próximo item é lendário e o contador zera.
-5. A primeira vitória sobre o chefe garante um épico (era lendário).
-6. O terceiro inimigo da trilha solta uma espada melhor (Poder 115).
+**Save antigo:** arma e armadura viram os itens novos, com o Poder do nível delas; amuleto antigo vira ouro. O arquivo de antes fica guardado ao lado (`.v2.json`).
 
 ### Coleta e inventário
 
 - Ouro e orbes voam até o jogador a 4 m. Itens saltam, ficam 0,6 s no chão (lendário, 1,2 s) e também voam.
 - **Luz da coleta (aprovada pelo dono em 30/12/2026, sem som novo):** a XP é paga na morte, e fios de luz dourada saem do corpo e entram no herói em 0,75 s; a barra enche quando chegam, com "+N XP" somando ao lado. Ouro, cura e item deixam rastro. Item gira em volta do herói na cor da raridade: raro tem anel no chão, épico tem clarão, lendário tem o círculo dourado. No máximo 12 mortes com fios ao mesmo tempo. Filmar: `tools/collect_film.gd`.
 - **Melhor:** cartão lateral por 6 s com seta verde "▲ +18 Poder". Uma tecla equipa. Ignorado, vai ao inventário.
-- **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
+- **Sem uso:** arma simples mais fraca e repetido mais fraco viram ouro na hora, com aviso discreto. Peça de outro set, arma com efeito e amuleto ficam na mochila, e o que sai do corpo volta para ela se ainda servir.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
-- Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- Inventário: 6 espaços (arma, elmo, peitoral, manoplas e dois amuletos) e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
 - **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 - **Skins (aprovadas pelo dono em 30/12/2026):** a peça equipada muda o herói, e uma skin pode ficar por cima dela. A skin só muda o visual: Poder, Vida e Ataque continuam os da peça.
@@ -1049,10 +1073,10 @@ Cinco lugares por saída, sorteados entre 14 clareiras. Nada aparece no mapa: um
 | Lugar | Sinal | O que acontece | Prêmio |
 |---|---|---|---|
 | Túmulo | corvos em círculo | Tocar a arma levanta o Herói Caído (Guerreiro, Ninja ou Ceifador), que duela sozinho: emenda golpes, avança, apara, rola e, ferido, usa a habilidade da classe. 2600 de vida | 60 de ouro e um item Épico ou melhor |
-| Sino amaldiçoado | fumaça | Até 5 badaladas, cada uma com uma onda 12% mais forte. Dá para parar quando quiser; quem cai ou vai embora perde o que juntou | 30, 70, 130, 210 ou 320 de ouro; item Raro a partir da 3ª, Épico na 5ª |
+| Sino amaldiçoado | fumaça | Até 5 badaladas, cada uma com uma onda 12% mais forte. Dá para parar quando quiser; quem cai ou vai embora perde o que juntou | 30, 70, 130, 210 ou 320 de ouro; item Incomum a partir da 3ª, Raro na 5ª |
 | Carniceiro | sangue no chão | Rouba 15% do ouro (de 8 a 80) e foge; rolar evita o roubo. Escapa em 26 s ou a 46 m. Sem ouro no bolso, ele luta | o dobro do que levou |
 | Baú | qualquer um | Abre na hora | 45 de ouro e um item |
-| Emboscada | qualquer um | Igual ao baú, mas chama inimigos; abre depois da luta | 90 de ouro e item Raro ou melhor |
+| Emboscada | qualquer um | Igual ao baú, mas chama inimigos; abre depois da luta | 90 de ouro e item Incomum ou melhor |
 
 - O Carniceiro também pode aparecer depois de uma luta (chance de 40%, no máximo uma vez a cada 4 minutos).
 - Cair ou sair no meio da perseguição devolve o ouro roubado. O que já foi descoberto continua descoberto naquela saída.
@@ -1064,9 +1088,9 @@ Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece 
 
 - **Entradas:** o portão, com a grade meio erguida, e um trecho caído do muro da direita.
 - **Guarnição, em três partes:** guarda do portão (2 ladrões, 1 zumbi, 1 brasa); pátio (2 ladrões, 2 zumbis, 2 brasas); Capitão da Fortaleza (o Capataz com 35% mais vida e 10% mais dano) com 2 ladrões. Cada parte vem quando sobra um da anterior. Quem se afasta mais de 58 m ou cai encontra a guarnição inteira de novo.
-- **Libertar:** 160 de ouro e um item Épico ou melhor. Os panos negros viram vermelhos com a coroa, a fogueira do pátio acende e o forte entra no mapa. Fica livre para sempre naquela partida (`Session.forts`).
+- **Libertar:** 160 de ouro e um item Raro ou melhor (o Épico das raridades antigas). Os panos negros viram vermelhos com a coroa, a fogueira do pátio acende e o forte entra no mapa. Fica livre para sempre naquela partida (`Session.forts`).
 - **Descanso:** chegar à fogueira cura tudo, devolve a poção e salva. Quem cai depois disso, na mesma saída, levanta no forte, em vez de voltar ao Sky Lobby.
 - **Viagem:** na fogueira, a tecla de interagir abre a lista: Entrada do vale, Fogueira da mata (se já descansou nela nesta saída) e Sky Lobby. No portal do Sky Lobby, com o forte livre, dá para escolher a Fortaleza. Com inimigo a menos de 26 m não se viaja.
 - **Como foi feito:** pedras por `tools/build_fort.gd`, com o pedreiro do castelo (`castle_mason.gd`), versão leve para longe e caminhos dos inimigos refeitos só naquele pedaço (`assets/map/world/fort/`). Os arquivos do mapa aprovado não mudaram: o chão de terra do pátio é pintado ao abrir. Nenhum modelo novo, nenhum crédito.
-- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) veio da branch `niveis`; há uma fogueira daquela branch no mesmo lugar, que sai quando as duas se juntarem. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
+- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) é a mesma das fogueiras do mundo. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
 - **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).

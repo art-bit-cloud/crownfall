@@ -78,6 +78,7 @@ LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d
 POWER,Poder %d
 POWER_GAIN,+%d Poder
+POWER_LOSS,-%d Poder
 EQUIP,Equipar
 EQUIPPED,Equipado!
 RECYCLED,"Item fraco virou %d de ouro"
@@ -92,16 +93,53 @@ STAT_ATTACK,Ataque
 STAT_LIFE,Vida
 HERO_TURN,"Arraste para girar  |  Roda do mouse: aproximar"
 HERO_TURN_PAD,Analógico direito: girar e aproximar
-BAG_EMPTY,Nenhum item melhor agora. Continue batendo!
+BAG_EMPTY,Nada na mochila agora. Continue batendo!
 EQUIP_BEST,Equipar melhores
 EMPTY,Vazio
 SLOT_WEAPON,Arma
-SLOT_ARMOR,Armadura
+SLOT_ARMOR,Peitoral
+SLOT_HELM,Elmo
+SLOT_GLOVES,Manoplas
 SLOT_AMULET,Amuleto
+MOB_COMMON,Comum
+MOB_UNCOMMON,Incomum
+MOB_RARE,Raro
+MOB_EPIC,Épico
+XP_LEFT,Faltam %s XP para o nível %d
+XP_TOP,Nível máximo
+XP_POINT,1 ponto para usar na fogueira
+XP_POINTS,%d pontos para usar na fogueira
+WORLD_REST,Descansar
+BUILD_TITLE,Descanso na fogueira
+BUILD_LEFT,%d pontos para usar
+BUILD_LEFT_ONE,1 ponto para usar
+BUILD_ADD,Pôr um ponto
+BUILD_UNDO,Pegar todos os pontos de volta  ·  %s de ouro
+BUILD_EACH,A cada ponto
+BUILD_EXECUTIONER,Carrasco
+BUILD_EXECUTIONER_ABOUT,Acerta onde dói e termina o serviço.
+BUILD_EXECUTIONER_EACH,"+1,5% de chance de crítico"
+BUILD_EXECUTIONER_5,Bate 25% mais forte em quem tem menos de 30% da vida
+BUILD_EXECUTIONER_10,Matar com crítico corta pela metade a espera das três primeiras habilidades
+BUILD_RUPTURE,Ruptura
+BUILD_RUPTURE_ABOUT,Habilidade atrás de habilidade.
+BUILD_RUPTURE_EACH,"As três primeiras habilidades voltam 2,5% mais rápido"
+BUILD_RUPTURE_5,Fechar uma Brecha bate 25% mais forte
+BUILD_RUPTURE_10,Fechar uma Brecha explode e atinge quem está em volta
+BUILD_BLOOD,Sangue
+BUILD_BLOOD_ABOUT,"Quanto mais perto da morte, mais perigoso."
+BUILD_BLOOD_EACH,+2% de dano enquanto você tem menos da metade da vida
+BUILD_BLOOD_5,Matar cura 3% da vida
+BUILD_BLOOD_10,O golpe que mataria cura 25% da vida. Uma vez a cada 90 segundos
+BUILD_WALL,Muralha
+BUILD_WALL_ABOUT,Aguenta o golpe e devolve.
+BUILD_WALL_EACH,+3% de vida máxima
+BUILD_WALL_5,Recebe 12% menos dano
+BUILD_WALL_10,"Ao ser atingido, ganha um Escudo. Se ele quebra, explode em volta"
 RARITY_COMMON,Comum
+RARITY_UNCOMMON,Incomum
 RARITY_RARE,Raro
 RARITY_EPIC,Épico
-RARITY_LEGENDARY,Lendário
 BOSS_NAME,Rei Migalha
 BOSS_CLEARED,O Rei Migalha caiu!
 OBJECTIVE_BOSS,Derrote o Rei Migalha
@@ -129,36 +167,36 @@ ITEM_WEAPON_COMMON_4,Lâmina de Recruta
 ITEM_WEAPON_COMMON_4_STORY,A ponta ainda traz a tinta dos alvos de treino.
 ITEM_WEAPON_COMMON_5,Sabre do Celeiro
 ITEM_WEAPON_COMMON_5_STORY,O ferreiro aproveitou o aço de uma velha foice.
-ITEM_WEAPON_RARE_1,Agulha de Sal
-ITEM_WEAPON_RARE_1_STORY,A guarda de prata tem a forma das ondas que engoliram o cais.
-ITEM_WEAPON_RARE_2,Dente de Varda
-ITEM_WEAPON_RARE_2_STORY,A capitã gravou na lâmina o nome do navio que perdeu.
-ITEM_WEAPON_RARE_3,Espinho do Paço
-ITEM_WEAPON_RARE_3_STORY,Os duelistas da corte escondiam a ponta sob uma rosa de seda.
-ITEM_WEAPON_RARE_4,Fio do Carrilhão
-ITEM_WEAPON_RARE_4_STORY,Fundiram o bronze dos sinos para moldar a guarda.
-ITEM_WEAPON_RARE_5,Corte de Vidrália
-ITEM_WEAPON_RARE_5_STORY,Veios de vidro azul cruzam o aço como rios no gelo.
-ITEM_WEAPON_EPIC_1,Luto das Pontes
-ITEM_WEAPON_EPIC_1_STORY,"Na retirada, a rainha cortou as cordas com as próprias mãos."
-ITEM_WEAPON_EPIC_2,Língua do Patíbulo
-ITEM_WEAPON_EPIC_2_STORY,O algoz que a empunhava morreu por poupar um nome da lista real.
-ITEM_WEAPON_EPIC_3,Desonra de Miraval
-ITEM_WEAPON_EPIC_3_STORY,O campeão entregou esta espada aos famintos à vista de toda a corte.
-ITEM_WEAPON_EPIC_4,Véspera da Queda
-ITEM_WEAPON_EPIC_4_STORY,A lâmina repousava à mesa do rei quando os portões ruíram.
-ITEM_WEAPON_EPIC_5,Rosa do Cadafalso
-ITEM_WEAPON_EPIC_5_STORY,Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
-ITEM_WEAPON_LEGENDARY_1,Testamento da Fome
-ITEM_WEAPON_LEGENDARY_1_STORY,"Com este fio, o povo partiu o pão guardado no cofre dos reis."
-ITEM_WEAPON_LEGENDARY_2,Aurora de Midland
-ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a guardiã fincou a espada diante do trono."
-ITEM_WEAPON_LEGENDARY_3,A Viúva dos Estandartes
-ITEM_WEAPON_LEGENDARY_3_STORY,Sete Reis bordaram a bainha com fios de seus próprios mantos.
-ITEM_WEAPON_LEGENDARY_4,Fio do Último Edito
-ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que dividiu a Coroa em sete foi gravado nesta lâmina.
-ITEM_WEAPON_LEGENDARY_5,Juramento de Cinzamar
-ITEM_WEAPON_LEGENDARY_5_STORY,"Sobre este aço, os senhores do mar juraram sepultar o próprio reino."
+ITEM_WEAPON_UNCOMMON_1,Agulha de Sal
+ITEM_WEAPON_UNCOMMON_1_STORY,A guarda de prata tem a forma das ondas que engoliram o cais.
+ITEM_WEAPON_UNCOMMON_2,Dente de Varda
+ITEM_WEAPON_UNCOMMON_2_STORY,A capitã gravou na lâmina o nome do navio que perdeu.
+ITEM_WEAPON_UNCOMMON_3,Espinho do Paço
+ITEM_WEAPON_UNCOMMON_3_STORY,Os duelistas da corte escondiam a ponta sob uma rosa de seda.
+ITEM_WEAPON_UNCOMMON_4,Fio do Carrilhão
+ITEM_WEAPON_UNCOMMON_4_STORY,Fundiram o bronze dos sinos para moldar a guarda.
+ITEM_WEAPON_UNCOMMON_5,Corte de Vidrália
+ITEM_WEAPON_UNCOMMON_5_STORY,Veios de vidro azul cruzam o aço como rios no gelo.
+ITEM_WEAPON_RARE_1,Luto das Pontes
+ITEM_WEAPON_RARE_1_STORY,"Na retirada, a rainha cortou as cordas com as próprias mãos."
+ITEM_WEAPON_RARE_2,Língua do Patíbulo
+ITEM_WEAPON_RARE_2_STORY,O algoz que a empunhava morreu por poupar um nome da lista real.
+ITEM_WEAPON_RARE_3,Desonra de Miraval
+ITEM_WEAPON_RARE_3_STORY,O campeão entregou esta espada aos famintos à vista de toda a corte.
+ITEM_WEAPON_RARE_4,Véspera da Queda
+ITEM_WEAPON_RARE_4_STORY,A lâmina repousava à mesa do rei quando os portões ruíram.
+ITEM_WEAPON_RARE_5,Rosa do Cadafalso
+ITEM_WEAPON_RARE_5_STORY,Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
+ITEM_WEAPON_EPIC_1,Testamento da Fome
+ITEM_WEAPON_EPIC_1_STORY,"Com este fio, o povo partiu o pão guardado no cofre dos reis."
+ITEM_WEAPON_EPIC_2,Aurora de Midland
+ITEM_WEAPON_EPIC_2_STORY,"Na manhã do exílio, a guardiã fincou a espada diante do trono."
+ITEM_WEAPON_EPIC_3,A Viúva dos Estandartes
+ITEM_WEAPON_EPIC_3_STORY,Sete Reis bordaram a bainha com fios de seus próprios mantos.
+ITEM_WEAPON_EPIC_4,Fio do Último Edito
+ITEM_WEAPON_EPIC_4_STORY,O decreto que dividiu a Coroa em sete foi gravado nesta lâmina.
+ITEM_WEAPON_EPIC_5,Juramento de Cinzamar
+ITEM_WEAPON_EPIC_5_STORY,"Sobre este aço, os senhores do mar juraram sepultar o próprio reino."
 ITEM_ARMOR_COMMON_1,Gibão de Estopa
 ITEM_ARMOR_COMMON_1_STORY,Camadas de pano grosso cobrem as costuras abertas.
 ITEM_ARMOR_COMMON_2,Cota do Pedágio
@@ -169,36 +207,36 @@ ITEM_ARMOR_COMMON_4,Couro do Carvoeiro
 ITEM_ARMOR_COMMON_4_STORY,A fuligem das fornalhas entranhou nas dobras do couro.
 ITEM_ARMOR_COMMON_5,Couraça da Guarda
 ITEM_ARMOR_COMMON_5_STORY,O emblema do quartel foi raspado às pressas.
-ITEM_ARMOR_RARE_1,Escamas do Estuário
-ITEM_ARMOR_RARE_1_STORY,As placas de aço azulado imitam os peixes do delta.
-ITEM_ARMOR_RARE_2,Cota de Urze
-ITEM_ARMOR_RARE_2_STORY,Fios de cobre desenham ramos espinhosos sobre os ombros.
-ITEM_ARMOR_RARE_3,Gibão dos Corvos
-ITEM_ARMOR_RARE_3_STORY,Batedores do passo vestiam este couro tingido com casca de nogueira.
-ITEM_ARMOR_RARE_4,Peitoral da Vindima
-ITEM_ARMOR_RARE_4_STORY,A guilda dos vinhedos pagou em vinho pelos cachos de prata no peito.
-ITEM_ARMOR_RARE_5,Arnés de Ferrabruma
-ITEM_ARMOR_RARE_5_STORY,O armeiro marcou cada fivela com a silhueta do farol.
-ITEM_ARMOR_EPIC_1,Muralha de Veludo
-ITEM_ARMOR_EPIC_1_STORY,"Sob o aço da regente, o veludo vinho ainda guarda cortes de punhal."
-ITEM_ARMOR_EPIC_2,Luto do Porta-Estandarte
-ITEM_ARMOR_EPIC_2_STORY,A bandeira da cidade vencida serviu de forro à couraça.
-ITEM_ARMOR_EPIC_3,Cota dos Deserdados
-ITEM_ARMOR_EPIC_3_STORY,Cada exilado cedeu um elo de sua corrente para a forja.
-ITEM_ARMOR_EPIC_4,Vigília do Ossário
-ITEM_ARMOR_EPIC_4_STORY,Os guardas das criptas selaram os elmos antes de descer.
-ITEM_ARMOR_EPIC_5,Casca do Cerco
-ITEM_ARMOR_EPIC_5_STORY,Cravos do portão caído prendem as placas do comandante rebelde.
-ITEM_ARMOR_LEGENDARY_1,Manto da Cidade Morta
-ITEM_ARMOR_LEGENDARY_1_STORY,O último defensor de Ardel vestiu o brasão de cada casa extinta.
-ITEM_ARMOR_LEGENDARY_2,Pele do Trono
-ITEM_ARMOR_LEGENDARY_2_STORY,"Da cadeira de ferro do tirano, os libertos forjaram esta couraça."
-ITEM_ARMOR_LEGENDARY_3,Catedral de Aço
-ITEM_ARMOR_LEGENDARY_3_STORY,Os sinos da capital viraram placas para o peito da santa guerreira.
-ITEM_ARMOR_LEGENDARY_4,Sudário do Sol Poente
-ITEM_ARMOR_LEGENDARY_4_STORY,"Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste."
-ITEM_ARMOR_LEGENDARY_5,O Peso da Sucessão
-ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com o brasão fundido ao peito.
+ITEM_ARMOR_UNCOMMON_1,Escamas do Estuário
+ITEM_ARMOR_UNCOMMON_1_STORY,As placas de aço azulado imitam os peixes do delta.
+ITEM_ARMOR_UNCOMMON_2,Cota de Urze
+ITEM_ARMOR_UNCOMMON_2_STORY,Fios de cobre desenham ramos espinhosos sobre os ombros.
+ITEM_ARMOR_UNCOMMON_3,Gibão dos Corvos
+ITEM_ARMOR_UNCOMMON_3_STORY,Batedores do passo vestiam este couro tingido com casca de nogueira.
+ITEM_ARMOR_UNCOMMON_4,Peitoral da Vindima
+ITEM_ARMOR_UNCOMMON_4_STORY,A guilda dos vinhedos pagou em vinho pelos cachos de prata no peito.
+ITEM_ARMOR_UNCOMMON_5,Arnés de Ferrabruma
+ITEM_ARMOR_UNCOMMON_5_STORY,O armeiro marcou cada fivela com a silhueta do farol.
+ITEM_ARMOR_RARE_1,Muralha de Veludo
+ITEM_ARMOR_RARE_1_STORY,"Sob o aço da regente, o veludo vinho ainda guarda cortes de punhal."
+ITEM_ARMOR_RARE_2,Luto do Porta-Estandarte
+ITEM_ARMOR_RARE_2_STORY,A bandeira da cidade vencida serviu de forro à couraça.
+ITEM_ARMOR_RARE_3,Cota dos Deserdados
+ITEM_ARMOR_RARE_3_STORY,Cada exilado cedeu um elo de sua corrente para a forja.
+ITEM_ARMOR_RARE_4,Vigília do Ossário
+ITEM_ARMOR_RARE_4_STORY,Os guardas das criptas selaram os elmos antes de descer.
+ITEM_ARMOR_RARE_5,Casca do Cerco
+ITEM_ARMOR_RARE_5_STORY,Cravos do portão caído prendem as placas do comandante rebelde.
+ITEM_ARMOR_EPIC_1,Manto da Cidade Morta
+ITEM_ARMOR_EPIC_1_STORY,O último defensor de Ardel vestiu o brasão de cada casa extinta.
+ITEM_ARMOR_EPIC_2,Pele do Trono
+ITEM_ARMOR_EPIC_2_STORY,"Da cadeira de ferro do tirano, os libertos forjaram esta couraça."
+ITEM_ARMOR_EPIC_3,Catedral de Aço
+ITEM_ARMOR_EPIC_3_STORY,Os sinos da capital viraram placas para o peito da santa guerreira.
+ITEM_ARMOR_EPIC_4,Sudário do Sol Poente
+ITEM_ARMOR_EPIC_4_STORY,"Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste."
+ITEM_ARMOR_EPIC_5,O Peso da Sucessão
+ITEM_ARMOR_EPIC_5_STORY,A herdeira cruzou o campo de cinzas com o brasão fundido ao peito.
 ITEM_AMULET_COMMON_1,Botão de Osso
 ITEM_AMULET_COMMON_1_STORY,Um cordão de linho passa pelos furos gastos do botão.
 ITEM_AMULET_COMMON_2,Seixo da Barca
@@ -209,36 +247,36 @@ ITEM_AMULET_COMMON_4,Nó do Peregrino
 ITEM_AMULET_COMMON_4_STORY,Um viajante amarrou lã vermelha ao galho seco de uma oliveira.
 ITEM_AMULET_COMMON_5,Guizo sem Badalo
 ITEM_AMULET_COMMON_5_STORY,O pastor o tirou da coleira de seu cão.
-ITEM_AMULET_RARE_1,Lágrima de Breu
-ITEM_AMULET_RARE_1_STORY,Uma abelha dourada jaz presa no âmbar escuro.
-ITEM_AMULET_RARE_2,Prata do Contrabando
-ITEM_AMULET_RARE_2_STORY,O fundo falso guarda um mapa do esgoto sob o palácio.
-ITEM_AMULET_RARE_3,Flor de Ardósia
-ITEM_AMULET_RARE_3_STORY,Os mineiros de Varda talhavam estas pétalas para suas noivas.
-ITEM_AMULET_RARE_4,Olho do Faroleiro
-ITEM_AMULET_RARE_4_STORY,O vidro verde veio da lanterna que caiu no estreito.
-ITEM_AMULET_RARE_5,Selo do Despenseiro
-ITEM_AMULET_RARE_5_STORY,A espiga em relevo marcava os sacos de trigo destinados à corte.
-ITEM_AMULET_EPIC_1,Rosário dos Amotinados
-ITEM_AMULET_EPIC_1_STORY,Contas de ferro feitas com os pregos da cela do capitão.
-ITEM_AMULET_EPIC_2,Voto de Sal Negro
-ITEM_AMULET_EPIC_2_STORY,Os almirantes de Cinzamar beijaram esta pedra antes de afundar a frota.
-ITEM_AMULET_EPIC_3,Chave do Banquete
-ITEM_AMULET_EPIC_3_STORY,O cozinheiro real a usou para abrir os celeiros à multidão.
-ITEM_AMULET_EPIC_4,Coração de Varda
-ITEM_AMULET_EPIC_4_STORY,"A cidade pagou seu resgate em ouro, mas escondeu esta joia no poço."
-ITEM_AMULET_EPIC_5,Pacto dos Sem-Nome
-ITEM_AMULET_EPIC_5_STORY,Os rebeldes deixaram suas digitais na cera em vez de assinaturas.
-ITEM_AMULET_LEGENDARY_1,A Migalha de Ouro
-ITEM_AMULET_LEGENDARY_1_STORY,"No auge da fome, o rei mandou dourar o resto de pão de seu prato."
-ITEM_AMULET_LEGENDARY_2,Relíquia da Mesa Vazia
-ITEM_AMULET_LEGENDARY_2_STORY,"Do banquete que encerrou a dinastia, restou apenas este caco de louça."
-ITEM_AMULET_LEGENDARY_3,Sol debaixo da Terra
-ITEM_AMULET_LEGENDARY_3_STORY,A joia da coroação foi sepultada com os mineiros que a extraíram.
-ITEM_AMULET_LEGENDARY_4,Cinzas de um Estandarte
-ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó da bandeira que o povo queimou.
-ITEM_AMULET_LEGENDARY_5,O Silêncio dos Herdeiros
-ITEM_AMULET_LEGENDARY_5_STORY,"Dentro do medalhão, o retrato da família real tem os rostos raspados."
+ITEM_AMULET_UNCOMMON_1,Lágrima de Breu
+ITEM_AMULET_UNCOMMON_1_STORY,Uma abelha dourada jaz presa no âmbar escuro.
+ITEM_AMULET_UNCOMMON_2,Prata do Contrabando
+ITEM_AMULET_UNCOMMON_2_STORY,O fundo falso guarda um mapa do esgoto sob o palácio.
+ITEM_AMULET_UNCOMMON_3,Flor de Ardósia
+ITEM_AMULET_UNCOMMON_3_STORY,Os mineiros de Varda talhavam estas pétalas para suas noivas.
+ITEM_AMULET_UNCOMMON_4,Olho do Faroleiro
+ITEM_AMULET_UNCOMMON_4_STORY,O vidro verde veio da lanterna que caiu no estreito.
+ITEM_AMULET_UNCOMMON_5,Selo do Despenseiro
+ITEM_AMULET_UNCOMMON_5_STORY,A espiga em relevo marcava os sacos de trigo destinados à corte.
+ITEM_AMULET_RARE_1,Rosário dos Amotinados
+ITEM_AMULET_RARE_1_STORY,Contas de ferro feitas com os pregos da cela do capitão.
+ITEM_AMULET_RARE_2,Voto de Sal Negro
+ITEM_AMULET_RARE_2_STORY,Os almirantes de Cinzamar beijaram esta pedra antes de afundar a frota.
+ITEM_AMULET_RARE_3,Chave do Banquete
+ITEM_AMULET_RARE_3_STORY,O cozinheiro real a usou para abrir os celeiros à multidão.
+ITEM_AMULET_RARE_4,Coração de Varda
+ITEM_AMULET_RARE_4_STORY,"A cidade pagou seu resgate em ouro, mas escondeu esta joia no poço."
+ITEM_AMULET_RARE_5,Pacto dos Sem-Nome
+ITEM_AMULET_RARE_5_STORY,Os rebeldes deixaram suas digitais na cera em vez de assinaturas.
+ITEM_AMULET_EPIC_1,A Migalha de Ouro
+ITEM_AMULET_EPIC_1_STORY,"No auge da fome, o rei mandou dourar o resto de pão de seu prato."
+ITEM_AMULET_EPIC_2,Relíquia da Mesa Vazia
+ITEM_AMULET_EPIC_2_STORY,"Do banquete que encerrou a dinastia, restou apenas este caco de louça."
+ITEM_AMULET_EPIC_3,Sol debaixo da Terra
+ITEM_AMULET_EPIC_3_STORY,A joia da coroação foi sepultada com os mineiros que a extraíram.
+ITEM_AMULET_EPIC_4,Cinzas de um Estandarte
+ITEM_AMULET_EPIC_4_STORY,A urna de cristal guarda o pó da bandeira que o povo queimou.
+ITEM_AMULET_EPIC_5,O Silêncio dos Herdeiros
+ITEM_AMULET_EPIC_5_STORY,"Dentro do medalhão, o retrato da família real tem os rostos raspados."
 SAY_KING_ENTRANCE_1,Quem abriu as portas do meu túmulo?
 SAY_KING_ENTRANCE_2,De joelhos. O rei ainda ocupa o trono.
 SAY_KING_ENTRANCE_3,A corte se levanta quando eu entro. Até os mortos.
@@ -281,36 +319,36 @@ ITEM_GAUNTLET_COMMON_4,Mãos de Recruta
 ITEM_GAUNTLET_COMMON_4_STORY,Os nós dos dedos ainda têm palha do boneco de treino.
 ITEM_GAUNTLET_COMMON_5,Cravos do Celeiro
 ITEM_GAUNTLET_COMMON_5_STORY,Os rebites já seguraram a porta de um estábulo.
-ITEM_GAUNTLET_RARE_1,Nós de Sal
-ITEM_GAUNTLET_RARE_1_STORY,Marinheiros batiam nelas para contar as noites sem porto.
-ITEM_GAUNTLET_RARE_2,Aperto de Varda
-ITEM_GAUNTLET_RARE_2_STORY,"A capitã selava acordos com esta mão, e só uma vez."
-ITEM_GAUNTLET_RARE_3,Veludo do Paço
-ITEM_GAUNTLET_RARE_3_STORY,O forro de seda escondia o ferro nos bailes da corte.
-ITEM_GAUNTLET_RARE_4,Badalo Mudo
-ITEM_GAUNTLET_RARE_4_STORY,Foram fundidas com o sino que ninguém quis tocar.
-ITEM_GAUNTLET_RARE_5,Punho de Vidrália
-ITEM_GAUNTLET_RARE_5_STORY,O aço azul fica frio mesmo depois da luta.
-ITEM_GAUNTLET_EPIC_1,Peso das Pontes
-ITEM_GAUNTLET_EPIC_1_STORY,Quem as vestiu segurou a corrente até o último passar.
-ITEM_GAUNTLET_EPIC_2,Mãos do Patíbulo
-ITEM_GAUNTLET_EPIC_2_STORY,O carrasco as tirou no dia em que se recusou a trabalhar.
-ITEM_GAUNTLET_EPIC_3,Afronta de Miraval
-ITEM_GAUNTLET_EPIC_3_STORY,"O campeão bateu no chão, e não no homem caído."
-ITEM_GAUNTLET_EPIC_4,Batida da Véspera
-ITEM_GAUNTLET_EPIC_4_STORY,"Três golpes no portão avisaram a cidade, tarde demais."
-ITEM_GAUNTLET_EPIC_5,Espinhos do Cadafalso
-ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos foram arrancados de um cofre real.
-ITEM_GAUNTLET_LEGENDARY_1,Juízo da Fome
-ITEM_GAUNTLET_LEGENDARY_1_STORY,Com elas o povo abriu o cofre onde o rei guardava o pão.
-ITEM_GAUNTLET_LEGENDARY_2,Alvorada de Ferro
-ITEM_GAUNTLET_LEGENDARY_2_STORY,A soberana as deixou sobre o trono e saiu de mãos nuas.
-ITEM_GAUNTLET_LEGENDARY_3,O Luto dos Estandartes
-ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um cavaleiro vencido.
-ITEM_GAUNTLET_LEGENDARY_4,Selo do Último Edito
-ITEM_GAUNTLET_LEGENDARY_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
-ITEM_GAUNTLET_LEGENDARY_5,Pacto de Cinzamar
-ITEM_GAUNTLET_LEGENDARY_5_STORY,Os senhores do mar apertaram estas mãos e afundaram o reino.
+ITEM_GAUNTLET_UNCOMMON_1,Nós de Sal
+ITEM_GAUNTLET_UNCOMMON_1_STORY,Marinheiros batiam nelas para contar as noites sem porto.
+ITEM_GAUNTLET_UNCOMMON_2,Aperto de Varda
+ITEM_GAUNTLET_UNCOMMON_2_STORY,"A capitã selava acordos com esta mão, e só uma vez."
+ITEM_GAUNTLET_UNCOMMON_3,Veludo do Paço
+ITEM_GAUNTLET_UNCOMMON_3_STORY,O forro de seda escondia o ferro nos bailes da corte.
+ITEM_GAUNTLET_UNCOMMON_4,Badalo Mudo
+ITEM_GAUNTLET_UNCOMMON_4_STORY,Foram fundidas com o sino que ninguém quis tocar.
+ITEM_GAUNTLET_UNCOMMON_5,Punho de Vidrália
+ITEM_GAUNTLET_UNCOMMON_5_STORY,O aço azul fica frio mesmo depois da luta.
+ITEM_GAUNTLET_RARE_1,Peso das Pontes
+ITEM_GAUNTLET_RARE_1_STORY,Quem as vestiu segurou a corrente até o último passar.
+ITEM_GAUNTLET_RARE_2,Mãos do Patíbulo
+ITEM_GAUNTLET_RARE_2_STORY,O carrasco as tirou no dia em que se recusou a trabalhar.
+ITEM_GAUNTLET_RARE_3,Afronta de Miraval
+ITEM_GAUNTLET_RARE_3_STORY,"O campeão bateu no chão, e não no homem caído."
+ITEM_GAUNTLET_RARE_4,Batida da Véspera
+ITEM_GAUNTLET_RARE_4_STORY,"Três golpes no portão avisaram a cidade, tarde demais."
+ITEM_GAUNTLET_RARE_5,Espinhos do Cadafalso
+ITEM_GAUNTLET_RARE_5_STORY,Os rubis entre os dedos foram arrancados de um cofre real.
+ITEM_GAUNTLET_EPIC_1,Juízo da Fome
+ITEM_GAUNTLET_EPIC_1_STORY,Com elas o povo abriu o cofre onde o rei guardava o pão.
+ITEM_GAUNTLET_EPIC_2,Alvorada de Ferro
+ITEM_GAUNTLET_EPIC_2_STORY,A soberana as deixou sobre o trono e saiu de mãos nuas.
+ITEM_GAUNTLET_EPIC_3,O Luto dos Estandartes
+ITEM_GAUNTLET_EPIC_3_STORY,Cada placa foi o broche de um cavaleiro vencido.
+ITEM_GAUNTLET_EPIC_4,Selo do Último Edito
+ITEM_GAUNTLET_EPIC_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
+ITEM_GAUNTLET_EPIC_5,Pacto de Cinzamar
+ITEM_GAUNTLET_EPIC_5_STORY,Os senhores do mar apertaram estas mãos e afundaram o reino.
 ITEM_KATANA_COMMON_1,Dentes da Ronda
 ITEM_KATANA_COMMON_1_STORY,O vigia cortava com elas as cordas dos sinos falsos.
 ITEM_KATANA_COMMON_2,Par do Bambuzal
@@ -321,36 +359,36 @@ ITEM_KATANA_COMMON_4,Irmãs de Aprendiz
 ITEM_KATANA_COMMON_4_STORY,Uma saiu torta da forja. A outra aprendeu a compensar.
 ITEM_KATANA_COMMON_5,Fios da Colheita
 ITEM_KATANA_COMMON_5_STORY,Antes da guerra só conheciam arroz e chuva.
-ITEM_KATANA_RARE_1,Garças do Lago
-ITEM_KATANA_RARE_1_STORY,"Batem as duas juntas, como asas sobre a água."
-ITEM_KATANA_RARE_2,Sussurros de Varda
-ITEM_KATANA_RARE_2_STORY,A capitã só as sacava quando já não havia conversa.
-ITEM_KATANA_RARE_3,Fitas do Paço
-ITEM_KATANA_RARE_3_STORY,A dançarina da corte nunca explicou o corte nos véus.
-ITEM_KATANA_RARE_4,Passo de Névoa
-ITEM_KATANA_RARE_4_STORY,Quem as ouviu disse que ouviu apenas o vento.
-ITEM_KATANA_RARE_5,Geada de Vidrália
-ITEM_KATANA_RARE_5_STORY,O aço claro embaça quando alguém mente por perto.
-ITEM_KATANA_EPIC_1,Duas Luas Rubras
-ITEM_KATANA_EPIC_1_STORY,Só foram vistas inteiras em noites de eclipse.
-ITEM_KATANA_EPIC_2,Juramento Partido
-ITEM_KATANA_EPIC_2_STORY,Dois irmãos ficaram cada um com metade da promessa.
-ITEM_KATANA_EPIC_3,Corte de Miraval
-ITEM_KATANA_EPIC_3_STORY,O duelo acabou antes que a folha tocasse o chão.
-ITEM_KATANA_EPIC_4,Vésperas Gêmeas
-ITEM_KATANA_EPIC_4_STORY,Uma avisou o rei. A outra não esperou a resposta.
-ITEM_KATANA_EPIC_5,Seda do Cadafalso
-ITEM_KATANA_EPIC_5_STORY,O laço vermelho do cabo já foi uma corda.
-ITEM_KATANA_LEGENDARY_1,Fome e Silêncio
-ITEM_KATANA_LEGENDARY_1_STORY,O reino conheceu as duas no mesmo inverno.
-ITEM_KATANA_LEGENDARY_2,Última Alvorada
-ITEM_KATANA_LEGENDARY_2_STORY,A soberana as cruzou na porta e ninguém mais passou.
-ITEM_KATANA_LEGENDARY_3,Luto Carmesim
-ITEM_KATANA_LEGENDARY_3_STORY,Cada volta do cabo guarda o nome de um estandarte caído.
-ITEM_KATANA_LEGENDARY_4,Edito das Sombras
-ITEM_KATANA_LEGENDARY_4_STORY,A ordem foi assinada com dois riscos na parede do trono.
-ITEM_KATANA_LEGENDARY_5,Marés de Cinzamar
-ITEM_KATANA_LEGENDARY_5_STORY,Entram como a onda e saem levando o que restou.
+ITEM_KATANA_UNCOMMON_1,Garças do Lago
+ITEM_KATANA_UNCOMMON_1_STORY,"Batem as duas juntas, como asas sobre a água."
+ITEM_KATANA_UNCOMMON_2,Sussurros de Varda
+ITEM_KATANA_UNCOMMON_2_STORY,A capitã só as sacava quando já não havia conversa.
+ITEM_KATANA_UNCOMMON_3,Fitas do Paço
+ITEM_KATANA_UNCOMMON_3_STORY,A dançarina da corte nunca explicou o corte nos véus.
+ITEM_KATANA_UNCOMMON_4,Passo de Névoa
+ITEM_KATANA_UNCOMMON_4_STORY,Quem as ouviu disse que ouviu apenas o vento.
+ITEM_KATANA_UNCOMMON_5,Geada de Vidrália
+ITEM_KATANA_UNCOMMON_5_STORY,O aço claro embaça quando alguém mente por perto.
+ITEM_KATANA_RARE_1,Duas Luas Rubras
+ITEM_KATANA_RARE_1_STORY,Só foram vistas inteiras em noites de eclipse.
+ITEM_KATANA_RARE_2,Juramento Partido
+ITEM_KATANA_RARE_2_STORY,Dois irmãos ficaram cada um com metade da promessa.
+ITEM_KATANA_RARE_3,Corte de Miraval
+ITEM_KATANA_RARE_3_STORY,O duelo acabou antes que a folha tocasse o chão.
+ITEM_KATANA_RARE_4,Vésperas Gêmeas
+ITEM_KATANA_RARE_4_STORY,Uma avisou o rei. A outra não esperou a resposta.
+ITEM_KATANA_RARE_5,Seda do Cadafalso
+ITEM_KATANA_RARE_5_STORY,O laço vermelho do cabo já foi uma corda.
+ITEM_KATANA_EPIC_1,Fome e Silêncio
+ITEM_KATANA_EPIC_1_STORY,O reino conheceu as duas no mesmo inverno.
+ITEM_KATANA_EPIC_2,Última Alvorada
+ITEM_KATANA_EPIC_2_STORY,A soberana as cruzou na porta e ninguém mais passou.
+ITEM_KATANA_EPIC_3,Luto Carmesim
+ITEM_KATANA_EPIC_3_STORY,Cada volta do cabo guarda o nome de um estandarte caído.
+ITEM_KATANA_EPIC_4,Edito das Sombras
+ITEM_KATANA_EPIC_4_STORY,A ordem foi assinada com dois riscos na parede do trono.
+ITEM_KATANA_EPIC_5,Marés de Cinzamar
+ITEM_KATANA_EPIC_5_STORY,Entram como a onda e saem levando o que restou.
 ITEM_SCYTHE_COMMON_1,Foices do Joio
 ITEM_SCYTHE_COMMON_1_STORY,Limparam muito campo antes de limpar estradas.
 ITEM_SCYTHE_COMMON_2,Ganchos do Celeiro
@@ -361,36 +399,36 @@ ITEM_SCYTHE_COMMON_4,Curvas da Ronda
 ITEM_SCYTHE_COMMON_4_STORY,Um ferreiro sem espadas entregou o que tinha.
 ITEM_SCYTHE_COMMON_5,Colheita Magra
 ITEM_SCYTHE_COMMON_5_STORY,O cabo ainda tem marcas de um ano sem trigo.
-ITEM_SCYTHE_RARE_1,Asas de Corvo
-ITEM_SCYTHE_RARE_1_STORY,Os pássaros se calam quando as duas se levantam.
-ITEM_SCYTHE_RARE_2,Volta de Varda
-ITEM_SCYTHE_RARE_2_STORY,A capitã mandou formar um círculo e ficou no meio dele.
-ITEM_SCYTHE_RARE_3,Luar do Paço
-ITEM_SCYTHE_RARE_3_STORY,O jardineiro real sumiu na noite em que as poliu.
-ITEM_SCYTHE_RARE_4,Maré Curva
-ITEM_SCYTHE_RARE_4_STORY,Puxam de volta tudo o que tenta fugir.
-ITEM_SCYTHE_RARE_5,Meia-Lua de Vidrália
-ITEM_SCYTHE_RARE_5_STORY,A curva foi copiada da sombra de uma torre caída.
-ITEM_SCYTHE_EPIC_1,Ceia dos Corvos
-ITEM_SCYTHE_EPIC_1_STORY,"Onde elas passam, a mesa fica posta."
-ITEM_SCYTHE_EPIC_2,Dízimo do Patíbulo
-ITEM_SCYTHE_EPIC_2_STORY,O carrasco cobrava uma alma em cada dez.
-ITEM_SCYTHE_EPIC_3,Colheita de Miraval
-ITEM_SCYTHE_EPIC_3_STORY,"O campo ficou limpo, e ninguém quis plantar de novo."
-ITEM_SCYTHE_EPIC_4,Sinos da Véspera
-ITEM_SCYTHE_EPIC_4_STORY,As duas lâminas soam uma hora antes do fim.
-ITEM_SCYTHE_EPIC_5,Brasas do Cadafalso
-ITEM_SCYTHE_EPIC_5_STORY,As rachaduras acendem quando sentem medo por perto.
-ITEM_SCYTHE_LEGENDARY_1,Inverno do Povo
-ITEM_SCYTHE_LEGENDARY_1_STORY,Colheram o rei quando já não havia mais nada a colher.
-ITEM_SCYTHE_LEGENDARY_2,Aurora Ceifada
-ITEM_SCYTHE_LEGENDARY_2_STORY,A soberana pediu mais um dia e recebeu meia volta.
-ITEM_SCYTHE_LEGENDARY_3,Luto da Terra
-ITEM_SCYTHE_LEGENDARY_3_STORY,O chão se abre um pouco para receber cada golpe.
-ITEM_SCYTHE_LEGENDARY_4,Edito da Cova
-ITEM_SCYTHE_LEGENDARY_4_STORY,"Está escrito na lâmina, e ninguém leu até o fim."
-ITEM_SCYTHE_LEGENDARY_5,Pacto do Abismo
-ITEM_SCYTHE_LEGENDARY_5_STORY,O fogo nas frestas é a parte do acordo que falta pagar.
+ITEM_SCYTHE_UNCOMMON_1,Asas de Corvo
+ITEM_SCYTHE_UNCOMMON_1_STORY,Os pássaros se calam quando as duas se levantam.
+ITEM_SCYTHE_UNCOMMON_2,Volta de Varda
+ITEM_SCYTHE_UNCOMMON_2_STORY,A capitã mandou formar um círculo e ficou no meio dele.
+ITEM_SCYTHE_UNCOMMON_3,Luar do Paço
+ITEM_SCYTHE_UNCOMMON_3_STORY,O jardineiro real sumiu na noite em que as poliu.
+ITEM_SCYTHE_UNCOMMON_4,Maré Curva
+ITEM_SCYTHE_UNCOMMON_4_STORY,Puxam de volta tudo o que tenta fugir.
+ITEM_SCYTHE_UNCOMMON_5,Meia-Lua de Vidrália
+ITEM_SCYTHE_UNCOMMON_5_STORY,A curva foi copiada da sombra de uma torre caída.
+ITEM_SCYTHE_RARE_1,Ceia dos Corvos
+ITEM_SCYTHE_RARE_1_STORY,"Onde elas passam, a mesa fica posta."
+ITEM_SCYTHE_RARE_2,Dízimo do Patíbulo
+ITEM_SCYTHE_RARE_2_STORY,O carrasco cobrava uma alma em cada dez.
+ITEM_SCYTHE_RARE_3,Colheita de Miraval
+ITEM_SCYTHE_RARE_3_STORY,"O campo ficou limpo, e ninguém quis plantar de novo."
+ITEM_SCYTHE_RARE_4,Sinos da Véspera
+ITEM_SCYTHE_RARE_4_STORY,As duas lâminas soam uma hora antes do fim.
+ITEM_SCYTHE_RARE_5,Brasas do Cadafalso
+ITEM_SCYTHE_RARE_5_STORY,As rachaduras acendem quando sentem medo por perto.
+ITEM_SCYTHE_EPIC_1,Inverno do Povo
+ITEM_SCYTHE_EPIC_1_STORY,Colheram o rei quando já não havia mais nada a colher.
+ITEM_SCYTHE_EPIC_2,Aurora Ceifada
+ITEM_SCYTHE_EPIC_2_STORY,A soberana pediu mais um dia e recebeu meia volta.
+ITEM_SCYTHE_EPIC_3,Luto da Terra
+ITEM_SCYTHE_EPIC_3_STORY,O chão se abre um pouco para receber cada golpe.
+ITEM_SCYTHE_EPIC_4,Edito da Cova
+ITEM_SCYTHE_EPIC_4_STORY,"Está escrito na lâmina, e ninguém leu até o fim."
+ITEM_SCYTHE_EPIC_5,Pacto do Abismo
+ITEM_SCYTHE_EPIC_5_STORY,O fogo nas frestas é a parte do acordo que falta pagar.
 CLASS_NECROMANCER,Necromante
 SKILL_TWIRL,Redemoinho
 SKILL_HARVEST,Tempestade da Foice
@@ -423,7 +461,7 @@ SKIN_LOCKED,Bloqueada
 SKIN_WORN,Em uso
 SKIN_HAVE,Disponível
 SKIN_FIND_WEAPON,Encontre esta espada uma vez para usar a skin.
-SKIN_FIND_ARMOR,Encontre uma armadura desta raridade para usar a skin: %s.
+SKIN_FIND_ARMOR,Encontre este peitoral uma vez para usar a skin: %s.
 SKIN_LEARNED,Skin nova: %s
 SKIN_RUIN,Ruína dos Reis
 SKIN_RUIN_ABOUT,Espada colossal de duas mãos.
@@ -508,36 +546,36 @@ ITEM_STAFF_COMMON_4,Vara do Barqueiro
 ITEM_STAFF_COMMON_4_STORY,Ainda cheira ao rio que ninguém atravessa duas vezes.
 ITEM_STAFF_COMMON_5,Apoio do Coveiro
 ITEM_STAFF_COMMON_5_STORY,Ele se apoiava nele para ouvir o chão.
-ITEM_STAFF_RARE_1,Cajado do Último Sino
-ITEM_STAFF_RARE_1_STORY,Toca uma vez para cada nome esquecido.
-ITEM_STAFF_RARE_2,Haste das Sete Covas
-ITEM_STAFF_RARE_2_STORY,Seis estão cheias.
-ITEM_STAFF_RARE_3,Lamento de Osso
-ITEM_STAFF_RARE_3_STORY,De noite ele murmura o nome do dono anterior.
-ITEM_STAFF_RARE_4,Guia dos Perdidos
-ITEM_STAFF_RARE_4_STORY,Quem morreu longe de casa segue esta luz.
-ITEM_STAFF_RARE_5,Raiz do Ossário
-ITEM_STAFF_RARE_5_STORY,"Cresceu para baixo, até encontrar quem escutasse."
-ITEM_STAFF_EPIC_1,Voz do Mausoléu
-ITEM_STAFF_EPIC_1_STORY,As lápides respondem quando ele fala.
-ITEM_STAFF_EPIC_2,Coroa dos Afogados
-ITEM_STAFF_EPIC_2_STORY,A água negra nunca escorreu dele.
-ITEM_STAFF_EPIC_3,Vigília Esmeralda
-ITEM_STAFF_EPIC_3_STORY,O cristal pisca quando alguém mente.
-ITEM_STAFF_EPIC_4,Jura do Embalsamador
-ITEM_STAFF_EPIC_4_STORY,Prometeu guardar todos. Guardou.
-ITEM_STAFF_EPIC_5,Colheita de Almas Mansas
-ITEM_STAFF_EPIC_5_STORY,"Elas vêm sozinhas, sem que ninguém chame."
-ITEM_STAFF_LEGENDARY_1,"Obsidiana, a que Escuta"
-ITEM_STAFF_LEGENDARY_1_STORY,Os mortos falam. Ela decide quem merece resposta.
-ITEM_STAFF_LEGENDARY_2,Noite sem Testemunhas
-ITEM_STAFF_LEGENDARY_2_STORY,Nenhuma estrela aparece onde ela é erguida.
-ITEM_STAFF_LEGENDARY_3,O Fim das Orações
-ITEM_STAFF_LEGENDARY_3_STORY,O último templo se calou e deixou isto no altar.
-ITEM_STAFF_LEGENDARY_4,Cetro do Rei sem Corpo
-ITEM_STAFF_LEGENDARY_4_STORY,"Ele perdeu o reino, a carne e a paciência, nessa ordem."
-ITEM_STAFF_LEGENDARY_5,Aurora dos Enterrados
-ITEM_STAFF_LEGENDARY_5_STORY,"Para eles, o verde é a cor do amanhecer."
+ITEM_STAFF_UNCOMMON_1,Cajado do Último Sino
+ITEM_STAFF_UNCOMMON_1_STORY,Toca uma vez para cada nome esquecido.
+ITEM_STAFF_UNCOMMON_2,Haste das Sete Covas
+ITEM_STAFF_UNCOMMON_2_STORY,Seis estão cheias.
+ITEM_STAFF_UNCOMMON_3,Lamento de Osso
+ITEM_STAFF_UNCOMMON_3_STORY,De noite ele murmura o nome do dono anterior.
+ITEM_STAFF_UNCOMMON_4,Guia dos Perdidos
+ITEM_STAFF_UNCOMMON_4_STORY,Quem morreu longe de casa segue esta luz.
+ITEM_STAFF_UNCOMMON_5,Raiz do Ossário
+ITEM_STAFF_UNCOMMON_5_STORY,"Cresceu para baixo, até encontrar quem escutasse."
+ITEM_STAFF_RARE_1,Voz do Mausoléu
+ITEM_STAFF_RARE_1_STORY,As lápides respondem quando ele fala.
+ITEM_STAFF_RARE_2,Coroa dos Afogados
+ITEM_STAFF_RARE_2_STORY,A água negra nunca escorreu dele.
+ITEM_STAFF_RARE_3,Vigília Esmeralda
+ITEM_STAFF_RARE_3_STORY,O cristal pisca quando alguém mente.
+ITEM_STAFF_RARE_4,Jura do Embalsamador
+ITEM_STAFF_RARE_4_STORY,Prometeu guardar todos. Guardou.
+ITEM_STAFF_RARE_5,Colheita de Almas Mansas
+ITEM_STAFF_RARE_5_STORY,"Elas vêm sozinhas, sem que ninguém chame."
+ITEM_STAFF_EPIC_1,"Obsidiana, a que Escuta"
+ITEM_STAFF_EPIC_1_STORY,Os mortos falam. Ela decide quem merece resposta.
+ITEM_STAFF_EPIC_2,Noite sem Testemunhas
+ITEM_STAFF_EPIC_2_STORY,Nenhuma estrela aparece onde ela é erguida.
+ITEM_STAFF_EPIC_3,O Fim das Orações
+ITEM_STAFF_EPIC_3_STORY,O último templo se calou e deixou isto no altar.
+ITEM_STAFF_EPIC_4,Cetro do Rei sem Corpo
+ITEM_STAFF_EPIC_4_STORY,"Ele perdeu o reino, a carne e a paciência, nessa ordem."
+ITEM_STAFF_EPIC_5,Aurora dos Enterrados
+ITEM_STAFF_EPIC_5_STORY,"Para eles, o verde é a cor do amanhecer."
 SKILL_CIRCLE,Círculo dos Mortos
 OPTION_EFFECTS,Efeitos: %s
 OPTION_GRAPHICS,Gráficos: %s
@@ -712,6 +750,42 @@ MIDLAND_LINE,O reino dos sete Reis
 CROWN_FIRST,A primeira parte da coroa acendeu
 HUNT_TITLE,A Caça aos Reis
 HUNT_LINE,Um Rei caiu. Restam seis.
+ITEM_KEPT,Novo
+ITEM_HELM_EAGLE,Elmo da Águia
+ITEM_HELM_EAGLE_STORY,A viseira estreita só deixa ver o que está à frente.
+ITEM_CHEST_EAGLE,Peitoral da Águia
+ITEM_CHEST_EAGLE_STORY,As asas gravadas no aço negro apontam para a garganta.
+ITEM_GLOVES_EAGLE,Manoplas da Águia
+ITEM_GLOVES_EAGLE_STORY,Os dedos de ferro foram gastos pelo mesmo cabo de espada.
+ITEM_HELM_STEEL,Elmo de Aço e Ouro
+ITEM_HELM_STEEL_STORY,Um golpe de machado parou a um dedo do friso dourado.
+ITEM_CHEST_STEEL,Peitoral de Aço e Ouro
+ITEM_CHEST_STEEL_STORY,Cada amassado foi batido de volta e coberto com ouro.
+ITEM_GLOVES_STEEL,Manoplas de Aço e Ouro
+ITEM_GLOVES_STEEL_STORY,Rebites grossos fecham as juntas que já se abriram uma vez.
+ITEM_HELM_DRAGON,Elmo do Dragão
+ITEM_HELM_DRAGON_STORY,O metal continua morno muito depois de o fogo apagar.
+ITEM_CHEST_DRAGON,Peitoral do Dragão
+ITEM_CHEST_DRAGON_STORY,A brasa entre as escamas acende a cada respiração.
+ITEM_GLOVES_DRAGON,Manoplas do Dragão
+ITEM_GLOVES_DRAGON_STORY,Quem as tira encontra cinza entre os dedos.
+POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 0,6x do Ataque em volta"
+POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
+POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"
+POWER_AMULET_KNOT,A Brecha que você abre dura 7 s em vez de 5
+POWER_AMULET_MEDAL,Orbe de vida cura 22% em vez de 15%
+POWER_AMULET_TEAR,O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico
+POWER_AMULET_SEAL,Beber a poção também dá Escudo
+POWER_AMULET_HEART,"Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s"
+POWER_AMULET_VOW,"Com Escudo, você causa 15% a mais e golpe comum não o interrompe"
+POWER_AMULET_SUN,"Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s"
+POWER_AMULET_SILENCE,"Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida"
+POWER_EAGLE_2,"2 peças: o primeiro golpe até 1,5 s depois da esquiva causa 25% a mais"
+POWER_EAGLE_3,"3 peças, Empalar: o corpo arremessado abre Brecha em até 3 inimigos em que bater"
+POWER_STEEL_2,2 peças: +10% de vida máxima
+POWER_STEEL_3,"3 peças, Golpe Atordoante: no preparo, metade do dano e nada o interrompe. Cada golpe recebido, até 3, soma 1,0x à pancada"
+POWER_DRAGON_2,2 peças: habilidades causam 10% a mais
+POWER_DRAGON_3,"3 peças, Queda da Coroa: abre 5 fendas de brasa. Um segundo depois, elas explodem: 1,5x do Ataque"
 MISSION_PACKS,Vença bandos
 MISSION_LEADER,Derrote um líder de bando
 MISSION_BATTLE,Ajude numa batalha

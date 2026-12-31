@@ -40,7 +40,9 @@ var _weapon_rarity: int = 0
 var _is_sheathed: bool = false
 var _cape: CapeCloth
 var _set: Array[MeshInstance3D] = []
+## The file of the chest, and the one of each piece.
 var _set_path: String = ""
+var _set_files: Dictionary[StringName, String] = {}
 ## The file of the body, when a skin changed it. Empty: the one that embody() brought.
 var _body_path: String = ""
 var _look: BodyLook = BodyLook.new()
@@ -866,7 +868,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
 	_hero_id = hero.id
-	wear(sheet.armor_rarity(), sheet.armor_look())
+	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
 
 
 ## A skin can be another body of the same class. The clip goes on from where it was.
@@ -888,8 +890,12 @@ func _take_body(path: String, hero: HeroClass) -> void:
 
 ## The armor changes the body: some rarities have a set or a dye of their own. Without armor, -1.
 ## With a skin over it, the body has the look of another rarity, and the light of the gems is still the one of the armor.
-func wear(rarity: int, look: int = rarity) -> void:
-	dress(_look.set_path(look) if has_pieces() else "")
+## The helm and the gloves can be of other sets. Only the warrior is made of pieces, and the others follow the chest.
+func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look) -> void:
+	if has_pieces():
+		dress(_look.set_path(look), _look.set_path(helm), _look.set_path(gloves))
+	else:
+		dress("")
 	if _rest != null:
 		_rest.fit(_look, look)
 	var files: Array[String] = []
@@ -922,9 +928,13 @@ func has_pieces() -> bool:
 	return _skeleton != null and _skeleton.has_node(NodePath(PIECES[0]))
 
 
-## Puts on the pieces of a set, all of them or only some. An empty path returns to the own armor of the body.
-func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
-	if path == _set_path and pieces.size() == _set.size():
+## Puts on the pieces of a set, the helm and the gloves of others if it is asked. An empty path returns to the own armor of the body.
+func dress(path: String, helm: String = path, gloves: String = path) -> void:
+	var files: Dictionary[StringName, String] = {}
+	if path != "":
+		for piece: StringName in PIECES:
+			files[piece] = helm if piece == &"Helm" else gloves if piece == &"Arms" else path
+	if path == _set_path and files == _set_files:
 		return
 	for mesh: MeshInstance3D in _set:
 		_meshes.erase(mesh)
@@ -933,15 +943,20 @@ func dress(path: String, pieces: Array[StringName] = PIECES) -> void:
 		mesh.queue_free()
 	_set.clear()
 	_set_path = path
-	if path != "":
-		var source: Node = (load(path) as PackedScene).instantiate()
+	_set_files = files
+	var sources: Array[String] = []
+	for file: String in files.values():
+		if not sources.has(file):
+			sources.append(file)
+	for file: String in sources:
+		var source: Node = (load(file) as PackedScene).instantiate()
 		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
-			if pieces.has(node.name):
+			if files.get(node.name, "") == file:
 				_set.append(_join(node as MeshInstance3D, "Set"))
 		source.free()
 	for mesh: MeshInstance3D in _meshes:
 		if PIECES.has(mesh.name):
-			mesh.visible = path == "" or not pieces.has(mesh.name)
+			mesh.visible = path == ""
 		elif mesh.name == &"Cape":
 			mesh.visible = path == ""
 	_set_overlay(_outline)

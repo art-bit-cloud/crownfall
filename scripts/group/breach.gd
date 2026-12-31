@@ -19,6 +19,8 @@ static var _casts: int = 0
 ## Who opened it first. Opening again only gives it the whole time back.
 var author: StatusComponent
 var ticks: int = 0
+## The whole time of the one that is open.
+var total: int = OPEN_TICKS
 var rest_ticks: int = 0
 
 ## The use of an ability that opened it for the last time.
@@ -50,17 +52,18 @@ func is_open() -> bool:
 
 
 func part() -> float:
-	return float(ticks) / OPEN_TICKS
+	return float(ticks) / total
 
 
-func open(who: StatusComponent, cast: int) -> bool:
+func open(who: StatusComponent, cast: int, lasts: int = OPEN_TICKS) -> bool:
 	if rest_ticks > 0:
 		return false
 	var is_new: bool = not is_open()
 	if is_new:
 		author = who
 	_cast = cast
-	ticks = OPEN_TICKS
+	ticks = maxi(lasts, ticks)
+	total = ticks
 	opened.emit(is_new)
 	return true
 

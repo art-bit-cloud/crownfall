@@ -3,8 +3,8 @@ extends RefCounted
 ## Writes and reads the save. A write never leaves the player without a good file,
 ## a broken file is put aside, never deleted, and a file from a newer version is never touched.
 
-## 2: the campaign of the kings. An older game does not write over it, because it would lose the campaign.
-const VERSION: int = 2
+## 2: the campaign of the kings. 3: the sets and the two amulets. An older game does not write over it, because it would lose them.
+const VERSION: int = 3
 
 var folder: String = "user://saves"
 ## A newer version of the game wrote the file: this one only looks.

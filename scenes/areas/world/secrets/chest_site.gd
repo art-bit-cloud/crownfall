@@ -37,7 +37,7 @@ func _tick(distance: float) -> void:
 		if distance > LEAVES:
 			gather()
 		elif _is_clear():
-			_open(TRAP_GOLD, Rarity.RARE)
+			_open(TRAP_GOLD, Rarity.UNCOMMON)
 	elif distance < REACH:
 		near = &"CHEST_OPEN"
 

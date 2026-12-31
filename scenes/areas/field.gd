@@ -134,6 +134,28 @@ func surface_at(where: Vector3) -> StringName:
 	return &"dirt" if _masks.get_pixelv(at).r > 0.4 else &"grass"
 
 
+## Bare, trodden earth around some places: whole up to one distance, gone at the other. The grass and the ground read the same image.
+func tread(places: Array[Vector2], whole: float, gone: float) -> void:
+	var texture: ImageTexture = load(maps + "mask.res") as ImageTexture
+	if texture == null:
+		return
+	for place: Vector2 in places:
+		var reach: int = ceili(gone)
+		for z: int in range(-reach, reach + 1):
+			for x: int in range(-reach, reach + 1):
+				var dot: Vector2i = Vector2i(place - land.position) + Vector2i(x, z)
+				if not Rect2i(Vector2i.ZERO, _masks.get_size()).has_point(dot):
+					continue
+				var worn: float = 1.0 - smoothstep(whole, gone, (Vector2(dot) + Vector2.ONE * 0.5 + land.position).distance_to(place))
+				var now: Color = _masks.get_pixelv(dot)
+				_masks.set_pixelv(dot, Color(maxf(now.r, worn * 0.95), now.g, now.b * (1.0 - worn), now.a * (1.0 - worn)))
+	_mask_dots = _masks.get_data()
+	texture.update(_masks)
+	for bed: Bed in _beds:
+		bed.grows.clear()
+		bed.middle = Vector2i(999999, 0)
+
+
 ## The colours are drawn by the place in the field, so each material has to know where it is.
 func _tell_place() -> void:
 	var told: Dictionary[Material, bool] = {}
@@ -188,26 +210,6 @@ func _lay(bed: Bed, eye: Vector2) -> void:
 				if bed.light != null:
 					node.multimesh = bed.many if away < bed.fine else bed.light
 				node.position = Vector3(low.x, height(center.x, center.y), low.y)
-
-
-## Bare earth in a circle, where many feet pass: no grass grows there.
-func tread(middle: Vector2, radius: float) -> void:
-	var edge: int = 2
-	var from: Vector2i = Vector2i((middle - land.position).floor()) - Vector2i.ONE * (ceili(radius) + edge)
-	for z: int in (ceili(radius) + edge) * 2 + 1:
-		for x: int in (ceili(radius) + edge) * 2 + 1:
-			var dot: Vector2i = from + Vector2i(x, z)
-			if not Rect2i(Vector2i.ZERO, _masks.get_size()).has_point(dot):
-				continue
-			var far: float = (Vector2(dot) + Vector2.ONE * 0.5 + land.position).distance_to(middle)
-			var bare: float = 1.0 - smoothstep(radius - edge, radius + edge * 0.5, far)
-			var now: Color = _masks.get_pixelv(dot)
-			_masks.set_pixelv(dot, Color(maxf(now.r, bare), now.g, now.b * (1.0 - bare), now.a * (1.0 - bare)))
-	_mask_dots = _masks.get_data()
-	(load(maps + "mask.res") as ImageTexture).update(_masks)
-	for bed: Bed in _beds:
-		bed.grows.clear()
-		bed.middle = Vector2i(999999, 0)
 
 
 ## Nothing is drawn where the shader would shrink every plant to nothing. The same limits as in field_grass.gdshader.

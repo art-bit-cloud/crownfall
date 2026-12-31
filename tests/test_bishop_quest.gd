@@ -131,17 +131,15 @@ func test_the_pilgrim_is_freed_inside_the_ring() -> void:
 
 func test_the_enemies_grow_with_the_contracts_and_not_with_the_packs() -> void:
 	var main: Main = await _open(0)
-	var arena: Arena = main.arena
-	var soft: Enemy = arena.spawn_enemy(Vector3.ZERO, Arena.THIEF)
 	var wave: int = Session.wave
 	main.expedition._beat(1)
 	check(Session.wave == wave, "a pack that falls does not make the next ones stronger")
 	Session.quest.step = 2
 	main.expedition._raise(0)
-	var strong: Array = main.expedition.packs[0].filter(func(one: Enemy) -> bool: return one.data == soft.data)
-	check(not strong.is_empty(), "there is one of the same kind")
-	if not strong.is_empty():
-		check(is_equal_approx(snappedf(float((strong[0] as Enemy).health.max_health) / soft.health.max_health, 0.01), snappedf(Session.quest.enemy_health(), 0.01)), "two contracts later he has more life")
+	var strong: Array = main.expedition.packs[0]
+	check(not strong.is_empty(), "the pack rises")
+	var lowest: int = int(WorldAreas.at(Expedition.PACKS[0][0])["level"]) + Session.quest.raised()
+	check(Session.quest.raised() == 4 and strong.all(func(one: Enemy) -> bool: return one.level >= lowest and one.level <= lowest + WorldAreas.SPREAD), "two contracts later all of them have four levels more")
 	Session.quest.rest = 60.0
 	check(main.expedition.missions()[0]["text"].contains("1:00"), "the list counts the time")
 	Session.quest.rest = 0.0

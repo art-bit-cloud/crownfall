@@ -30,6 +30,8 @@ var _held: Array[ItemInstance] = []
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
 var _xp_sum: int = 0
+## How much is left, under the bar.
+var _xp_left: Label = Label.new()
 var _xp_time: float = 0.0
 var _gold_shown: int = -1
 var _gold_tween: Tween
@@ -55,7 +57,7 @@ var _buffs: BuffRow = BuffRow.new()
 ## Life, recharge and might, in the order of Player.Flask.
 @onready var _flasks: Array[CooldownIcon] = [%Potion, %Surge, %Might]
 @onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
-@onready var _xp_bar: HudBar = %XpBar
+@onready var _xp_bar: XpBar = %XpBar
 @onready var _gold: Label = %Gold
 @onready var _objective: Label = %Objective
 @onready var _coin: TextureRect = %Coin
@@ -117,6 +119,14 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_xp_gain.offset_top = -108.0
 	_xp_gain.offset_bottom = -80.0
 	_xp_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_xp_left.theme_type_variation = &"HudLabel"
+	_xp_left.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_xp_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_left.add_theme_font_size_override(&"font_size", 14)
+	_xp_left.add_theme_color_override(&"font_color", Color(0.78, 0.73, 0.62, 0.9))
+	add_child(_xp_left)
+	_xp_left.position = Vector2(40.0, 168.0)
+	Session.leveled_up.connect(func(_level: int) -> void: _xp_bar.rise())
 	Settings.device_changed.connect(_write_near)
 	Settings.device_changed.connect(_lay_cross)
 	player.health.changed.connect(_show_health)
@@ -134,6 +144,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.skin_learned.connect(_on_skin_learned)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
+	Session.stats_changed.connect(_show_xp)
 	_show_skill()
 	_lay_cross()
 	_show_xp()
@@ -271,7 +282,6 @@ func _write_near() -> void:
 	for child: Node in _near.get_children():
 		_near.remove_child(child)
 		child.queue_free()
-	_near.reset_size()
 	_near.visible = _near_name != &""
 	if _near_name == &"":
 		return
@@ -280,6 +290,8 @@ func _write_near() -> void:
 	else:
 		var label: Label = GameScreen.make_label("%s  ·  %s" % [tr(_near_name), tr(&"SQUARE_SOON")], &"HudLabel")
 		_near.add_child(label)
+	# only now: with the same text as before the panel would not hear that it has to grow again
+	_near.reset_size()
 
 
 ## The portrait, what is worn and the drawings of the abilities follow the class.
@@ -376,7 +388,14 @@ func _show_boss_health(health: int, max_health: int) -> void:
 
 
 func _show_xp() -> void:
-	_xp_bar.part = float(Session.xp) / Formulas.xp_to_next(Session.level)
+	var need: int = Formulas.xp_to_next(Session.level)
+	_xp_bar.is_full = Session.level >= Formulas.MAX_LEVEL
+	_xp_bar.next_level = mini(Session.level + 1, Formulas.MAX_LEVEL)
+	_xp_bar.part = float(Session.xp) / need
+	_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
+	var points: int = Session.build.left(Session.level)
+	if points > 0:
+		_xp_left.text = "%s   ·   %s" % [_xp_left.text, tr(&"XP_POINTS") % points if points > 1 else tr(&"XP_POINT")]
 	_console.level = Session.level
 
 

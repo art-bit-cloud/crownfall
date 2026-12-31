@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://ui/screens/screen_stack.gd" id="8"]
 [ext_resource type="Script" path="res://ui/screens/main_menu.gd" id="9"]
 [ext_resource type="Script" path="res://ui/screens/confirm_screen.gd" id="10"]
+[ext_resource type="Script" path="res://ui/screens/build_screen.gd" id="build"]
 [ext_resource type="Script" path="res://ui/screens/travel_screen.gd" id="travel"]
 [ext_resource type="Script" path="res://ui/screens/body_screen.gd" id="12"]
 [ext_resource type="PackedScene" path="res://ui/inventory/inventory_screen.tscn" id="6"]
@@ -59,6 +60,10 @@ script = ExtResource("11")
 [node name="BodyScreen" type="Control" parent="GUI/Screens"]
 visible = false
 script = ExtResource("12")
+
+[node name="BuildScreen" type="Control" parent="GUI/Screens"]
+visible = false
+script = ExtResource("build")
 
 [node name="ConfirmScreen" type="Control" parent="GUI/Screens"]
 visible = false

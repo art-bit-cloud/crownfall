@@ -6,7 +6,6 @@ enum Kind { GOLD, ORB, ITEM }
 
 const MAGNET_RANGE: float = 4.0
 const COLLECT_RANGE: float = 0.7
-const ORB_HEAL: float = 0.15
 ## An item floats over the bodies on the ground, so that it can be seen.
 const HOVER: float = 0.95
 const REST: float = 0.35
@@ -76,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		position.y = ground + lerpf(REST, HOVER, rise) + sin(_landed_ticks * 0.05) * 0.04 * rise
 	var near: bool = global_position.distance_to(player.global_position) < MAGNET_RANGE
 	if kind == Kind.ITEM:
-		_is_flying = _landed_ticks > (72 if item.rarity == Rarity.LEGENDARY else 36)
+		_is_flying = _landed_ticks > (72 if item.rarity == Rarity.EPIC else 36)
 	else:
 		_is_flying = near and _landed_ticks > 6
 
@@ -98,7 +97,7 @@ func collect() -> void:
 			effects.gold_taken(player)
 		Kind.ORB:
 			effects.play(&"item_pickup")
-			player.heal(ORB_HEAL)
+			player.heal(player.gear.orb_heal())
 			effects.orb_taken(player)
 		Kind.ITEM:
 			effects.play(&"item_pickup")

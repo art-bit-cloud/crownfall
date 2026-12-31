@@ -54,7 +54,12 @@ func clock() -> String:
 
 
 func enemy_level() -> int:
-	return FIRST_LEVEL + LEVELS_EACH * (step + int(is_done()))
+	return FIRST_LEVEL + raised()
+
+
+## How many levels the contracts already gave to the enemies.
+func raised() -> int:
+	return LEVELS_EACH * (step + int(is_done()))
 
 
 func enemy_health() -> float:

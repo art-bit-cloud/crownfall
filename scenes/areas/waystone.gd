@@ -149,7 +149,7 @@ func _make_ghost(hero: HeroClass) -> void:
 	else:
 		_ghost.hold(sheet.weapon.data.scene if hero.shows_weapon else null, 0)
 	_ghost.take_look(sheet.body_look)
-	_ghost.wear(sheet.armor_rarity())
+	_ghost.wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
 	_ghost_paint.shader = GHOST
 	_ghost_paint.set_shader_parameter(&"noise", NOISE)
 	_ghost_paint.set_shader_parameter(&"tint", COLD)

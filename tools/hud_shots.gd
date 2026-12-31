@@ -73,7 +73,7 @@ func _run() -> void:
 		var king: King = _main.hud._king
 		king.health.damage(floori(king.health.max_health * 0.4))
 		king.breach.open(player.status, Breach.next_cast())
-		_find(Rarity.EPIC)
+		_find(Rarity.RARE)
 		await _ticks(60)
 		await _shot("7_chefe")
 		king.breach.close(player.status, Breach.next_cast())
@@ -217,7 +217,7 @@ func _ahead() -> Vector3:
 
 
 func _find(rarity: int) -> void:
-	var data: ItemData = Session.CATALOG.items[[1, 3, 0, 5][rarity] % Session.CATALOG.items.size()]
+	var data: ItemData = Session.CATALOG.options([ItemData.Slot.WEAPON, ItemData.Slot.ARMOR][rarity % 2], rarity)[0]
 	var item: ItemInstance = ItemInstance.new(data, rarity, 200 + 60 * rarity)
 	Session.inventory.bag.append(item)
 	Session.item_found.emit(item, Session.inventory.gain(item))

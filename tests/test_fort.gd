@@ -117,7 +117,7 @@ func test_three_watches_a_captain_and_then_it_is_free() -> void:
 	check(await _until(30, func() -> bool: return fort.state == Fort.State.FREE), "and it is free")
 	check(Session.forts == ([Fort.ID] as Array[StringName]), "for good")
 	check(not main.expedition.missions().any(func(mission: Dictionary) -> bool: return mission.get("title", &"") == &"MISSION_FORT"), "nobody asks any more")
-	check(main.arena.get_node(^"Pickups").get_children().any(func(one: Node) -> bool: return (one as Pickup).kind == Pickup.Kind.ITEM and (one as Pickup).item.rarity >= Rarity.EPIC), "with its prize")
+	check(main.arena.get_node(^"Pickups").get_children().any(func(one: Node) -> bool: return (one as Pickup).kind == Pickup.Kind.ITEM and (one as Pickup).item.rarity >= Rarity.RARE), "with its prize")
 	await _close(main)
 
 

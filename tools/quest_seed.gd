@@ -17,7 +17,7 @@ func _ready() -> void:
 	Session.level = 4
 	Session.gold = 150
 	Session.campaign = Campaign.from_before()
-	for gift: ItemInstance in [Journey._find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.RARE, 4), Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6)]:
+	for gift: ItemInstance in [ItemInstance.make(Session.CATALOG.find(&"sword_light"), Rarity.UNCOMMON, 4), ItemInstance.make(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 6)]:
 		Session.inventory.equipped[gift.data.slot] = gift
 	Session.is_saving = true
 	Session.save_now()

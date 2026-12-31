@@ -246,11 +246,11 @@ func test_every_player_has_a_place_and_every_spot_can_be_reached() -> void:
 func test_a_hero_can_be_drawn_from_plain_data() -> void:
 	Session.reset()
 	Session.body_look = BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")
-	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.LEGENDARY, 500)
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_dragon"), Rarity.EPIC, 500)
 	var sent: Dictionary = JSON.parse_string(JSON.stringify(Session.sheet().to_data()))
 	Session.reset()
 	var sheet: HeroSheet = HeroSheet.from_data(sent)
-	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.LEGENDARY, "class and armor")
+	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.EPIC, "class and armor")
 	check(sheet.body_look.is_same(BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")), "the look")
 	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	tree.root.add_child(player)

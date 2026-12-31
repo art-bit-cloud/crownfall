@@ -166,7 +166,7 @@ func test_the_bell_pays_more_at_each_toll() -> void:
 		if (one as Pickup).kind == Pickup.Kind.ITEM:
 			items.append((one as Pickup).item)
 	check(gold == BellSite.GOLD[-1], "all of the gold: %d" % gold)
-	check(items.size() == 1 and items[0].rarity >= Rarity.EPIC, "and the item")
+	check(items.size() == 1 and items[0].rarity >= Rarity.RARE, "and the item")
 	check(bell.is_done, "it is silent")
 	await _close(main)
 

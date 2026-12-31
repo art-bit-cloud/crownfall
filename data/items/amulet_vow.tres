@@ -5,8 +5,11 @@
 
 [resource]
 script = ExtResource("1")
-id = &"amulet"
+id = &"amulet_vow"
 slot = 2
 blade = 0
-legendary = false
+lowest = 2
+highest = 2
+armor_set = -1
+look = 2
 scene = ExtResource("2")

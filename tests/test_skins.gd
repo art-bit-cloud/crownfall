@@ -2,8 +2,13 @@ extends TestCase
 ## The piece changes the hero, and a skin over it changes only what is seen.
 
 
-func _armor(rarity: int, power: int = 300) -> ItemInstance:
-	return ItemInstance.new(Session.CATALOG.find(&"armor"), rarity, power)
+func _armor(look: int, power: int = 300) -> ItemInstance:
+	return ItemInstance.new(Session.CATALOG.piece(ItemData.SET_LOOKS.find(look), ItemData.Slot.ARMOR), look, power)
+
+
+func _wear_set(look: int) -> void:
+	for slot: ItemData.Slot in ItemData.PIECES:
+		Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(ItemData.SET_LOOKS.find(look), slot), look, 1)
 
 
 func _sword(id: StringName, power: int = 300) -> ItemInstance:
@@ -52,10 +57,10 @@ func test_a_skin_has_to_be_found_first() -> void:
 	var listen: Callable = func(skin: GearSkin) -> void: told.append(skin)
 	Session.skin_learned.connect(listen)
 	Session.inventory.equipped[ItemData.Slot.ARMOR] = _armor(Rarity.RARE, 900)
-	Session.collect(_armor(Rarity.EPIC, 1))
+	Session.collect(_armor(Rarity.RARE, 1))
 	check(Session.has_skin(steel) and Session.inventory.bag.is_empty(), "even the one that became gold teaches")
 	check(told.size() == 1 and told[0] == steel, "it is told once, and only the one of the class")
-	Session.collect(_armor(Rarity.EPIC, 1))
+	Session.collect(_armor(Rarity.RARE, 1))
 	check(told.size() == 1, "and never again")
 	check(Session.has_skin(GearSkin.find(&"ninja_moon")), "the other classes learned theirs")
 	Session.skin_learned.disconnect(listen)
@@ -64,7 +69,7 @@ func test_a_skin_has_to_be_found_first() -> void:
 
 func test_skins_go_to_the_save_and_come_back() -> void:
 	Session.reset()
-	Session.collect(_armor(Rarity.LEGENDARY))
+	Session.collect(_armor(Rarity.EPIC))
 	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"warrior_dragon"))
 	Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"ruin"))
 	Session.choose(Session.find_class("ninja"))
@@ -81,7 +86,7 @@ func test_skins_go_to_the_save_and_come_back() -> void:
 
 func test_old_and_broken_saves() -> void:
 	Session.reset()
-	Session.from_data({"class": "warrior", "looks": {"warrior": "ruin", "fighter": "plain", "ninja": "katana", "x": 3.0}, "equipped": [null, _armor(Rarity.EPIC).to_data()]})
+	Session.from_data({"class": "warrior", "looks": {"warrior": "ruin", "fighter": "plain", "ninja": "katana", "x": 3.0}, "equipped": [null, {"id": "armor", "rarity": 2, "power": 300, "look": 0}]})
 	check(Session.worn_skin(ItemData.Slot.WEAPON) == GearSkin.find(&"ruin"), "the old look of the weapon becomes a skin")
 	check(Session.worn_skin(ItemData.Slot.WEAPON, Session.find_class("fighter")) == GearSkin.find(&"fighter_bare"), "and the bare hands")
 	check(Session.has_skin(GearSkin.find(&"warrior_steel")), "what he wears teaches its look")
@@ -94,13 +99,13 @@ func test_old_and_broken_saves() -> void:
 
 func test_the_skin_goes_with_the_hero_to_the_others() -> void:
 	Session.reset()
-	Session.collect(_armor(Rarity.LEGENDARY))
+	Session.collect(_armor(Rarity.EPIC))
 	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"warrior_dragon"))
 	Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"sword_balanced"))
 	var sent: Dictionary = JSON.parse_string(JSON.stringify(Session.sheet().to_data()))
 	Session.reset()
 	var sheet: HeroSheet = HeroSheet.from_data(sent)
-	check(sheet.armor_look() == Rarity.LEGENDARY and sheet.weapon_skin == GearSkin.find(&"sword_balanced"), "both skins arrive")
+	check(sheet.armor_look() == Rarity.EPIC and sheet.weapon_skin == GearSkin.find(&"sword_balanced"), "both skins arrive")
 	sent["armor_skin"] = "ninja_blood"
 	check(HeroSheet.from_data(sent).armor_skin == null, "one of another class is left out")
 
@@ -108,8 +113,8 @@ func test_the_skin_goes_with_the_hero_to_the_others() -> void:
 ## On the body: the set of the skin, the dye of the skin, and back to the piece.
 func test_the_body_wears_the_skin_over_the_piece() -> void:
 	Session.reset()
-	Session.collect(_armor(Rarity.LEGENDARY, 1))
 	Session.collect(_armor(Rarity.EPIC, 1))
+	Session.collect(_armor(Rarity.RARE, 1))
 	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	tree.root.add_child(player)
 	await wait_ticks(2)
@@ -129,13 +134,45 @@ func test_the_body_wears_the_skin_over_the_piece() -> void:
 			check(_paints(visual) != plain, "%s changes the body" % skin.id)
 			var dressed: Array[Material] = _paints(visual)
 			Session.wear_skin(ItemData.Slot.ARMOR, null)
-			Session.inventory.equipped[ItemData.Slot.ARMOR] = _armor(skin.rarity)
+			_wear_set(skin.rarity)
 			player.show_sheet(Session.sheet())
-			check(_paints(visual) == dressed, "%s: the piece itself has the same look" % skin.id)
-			Session.inventory.equipped[ItemData.Slot.ARMOR] = _armor(Rarity.COMMON)
+			check(_paints(visual) == dressed, "%s: the three pieces have the same look" % skin.id)
+			_wear_set(Rarity.COMMON)
 			player.show_sheet(Session.sheet())
 			await wait_ticks(1)
 			check(_paints(visual) == plain, "%s: and the first look comes back" % skin.id)
+	player.queue_free()
+	await tree.process_frame
+	Session.reset()
+
+
+## Every piece is seen by itself, and a skin covers the three.
+func test_each_piece_is_seen_on_the_warrior() -> void:
+	Session.reset()
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	await wait_ticks(2)
+	var names: Array[String] = ["eagle", "steel", "lava"]
+	for helm: int in 3:
+		for chest: int in 3:
+			for gloves: int in 3:
+				for part: Array in [[ItemData.Slot.HELM, helm], [ItemData.Slot.ARMOR, chest], [ItemData.Slot.GLOVES, gloves]]:
+					Session.inventory.equipped[part[0]] = ItemInstance.make(Session.CATALOG.piece(part[1], part[0]), Rarity.RARE, 1)
+				player.show_sheet(HeroSheet.from_data(JSON.parse_string(JSON.stringify(Session.sheet().to_data()))))
+				var seen: Dictionary[String, String] = {}
+				for mesh: MeshInstance3D in player.visual.meshes():
+					if mesh.visible and String(mesh.name).begins_with("Set"):
+						check(not seen.has(String(mesh.name)), "%s only once" % mesh.name)
+						seen[String(mesh.name)] = mesh.mesh.resource_path
+				var wanted: Dictionary[String, int] = {"SetHelm": helm, "SetChest": chest, "SetArms": gloves, "SetBelt": chest, "SetLegs": chest}
+				for piece: String in wanted:
+					check(names[wanted[piece]] in seen.get(piece, ""), "%s of %s, got %s" % [piece, names[wanted[piece]], seen.get(piece, "nothing")])
+	Session.collect(_armor(Rarity.EPIC, 1))
+	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"warrior_dragon"))
+	player.show_sheet(Session.sheet())
+	for mesh: MeshInstance3D in player.visual.meshes():
+		if mesh.visible and String(mesh.name).begins_with("Set"):
+			check("lava" in mesh.mesh.resource_path, "the skin covers %s" % mesh.name)
 	player.queue_free()
 	await tree.process_frame
 	Session.reset()

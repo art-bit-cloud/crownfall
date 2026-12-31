@@ -8,6 +8,7 @@ signal bishop_fell
 enum Part { WAIT, FIGHT, FALLEN }
 
 const BISHOP: PackedScene = preload("res://scenes/enemies/bosses/wax_bishop.tscn")
+const DROPS: DropTable = preload("res://data/loot/boss.tres")
 const AWAY: Vector3 = Vector3(-1600.0, 0.0, 1600.0)
 const HERO: Vector3 = Vector3(0.0, 0.05, 10.0)
 const SEAT: Vector3 = Vector3(0.0, 0.05, -4.5)
@@ -131,7 +132,9 @@ func _win() -> void:
 	var where: Vector3 = to_global(Vector3(0.0, 0.05, 2.0))
 	for i: int in COINS:
 		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), GOLD)
-	_arena.drop(Pickup.Kind.ITEM, where, 0, Journey._find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.LEGENDARY, 10))
+	# as every boss: a piece of a set, and now and then a weapon or an amulet
+	for item: ItemInstance in Session.roll_drops(DROPS):
+		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 	bishop_fell.emit()
 
 

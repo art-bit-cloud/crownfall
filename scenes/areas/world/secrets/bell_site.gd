@@ -22,7 +22,7 @@ const WAVES: Array[Array] = [
 ]
 ## What the chest has after each wave, in all, and the rarity of the item that comes with it. -1: no item.
 const GOLD: PackedInt32Array = [30, 70, 130, 210, 320]
-const RARITIES: PackedInt32Array = [-1, -1, Rarity.RARE, Rarity.RARE, Rarity.EPIC]
+const RARITIES: PackedInt32Array = [-1, -1, Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE]
 const HARDER: float = 0.12
 
 ## How many waves fell since the first toll.

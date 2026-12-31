@@ -52,6 +52,23 @@ func follow(health: HealthComponent) -> void:
 	health.changed.connect(_show)
 
 
+## The level of a wild enemy, in the color of its rarity.
+func tell(level: int, rank: int) -> void:
+	var label: Label3D = Label3D.new()
+	label.text = tr(&"LEVEL_SHORT") % level if rank == MobRank.COMMON else "%s  ·  %s" % [tr(&"LEVEL_SHORT") % level, tr(MobRank.NAMES[rank])]
+	label.font = ThemeDB.get_project_theme().get_font(&"font", &"HudHeading")
+	label.font_size = 40
+	label.outline_size = 12
+	label.pixel_size = 0.0042
+	label.modulate = MobRank.COLORS[rank].lerp(Color.WHITE, 0.25)
+	label.outline_modulate = Color(0.02, 0.02, 0.03, 0.85)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.render_priority = 11
+	label.outline_render_priority = 10
+	label.position.y = 0.2
+	add_child(label)
+
+
 func _show(health: int, max_health: int) -> void:
 	var now: float = float(health) / max_health
 	if now < _part:

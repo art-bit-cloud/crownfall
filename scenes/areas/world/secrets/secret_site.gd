@@ -4,6 +4,7 @@ extends Node3D
 
 signal done(site: SecretSite)
 
+const ODDS: DropTable = preload("res://data/loot/chest.tres")
 const LEAVES: float = 58.0
 const EACH_TICKS: int = 12
 const ROCKS: String = "res://assets/map/meshes/rock_moss_set_01_%s.res"
@@ -146,8 +147,12 @@ func _pay(where: Vector3, gold: int, table: DropTable = null) -> void:
 			arena.drop(Pickup.Kind.ITEM, where, 0, item)
 
 
+## One weapon or one amulet of this rarity or better, with the odds of the chest of the ruin between them.
 static func prize(rarity: int) -> DropTable:
 	var table: DropTable = DropTable.new()
-	table.sure_items = 1
-	table.lowest_rarity = rarity
+	var odds: PackedFloat32Array = ODDS.weights.duplicate()
+	for low: int in rarity:
+		odds[low] = 0.0
+	table.item_chance = 1.0
+	table.weights = odds
 	return table

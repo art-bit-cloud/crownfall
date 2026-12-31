@@ -69,7 +69,7 @@ func test_the_helm_stays_under_the_hat() -> void:
 	body.name = "Model"
 	visual.add_child(body)
 	tree.root.add_child(visual)
-	for look: int in [-1, Rarity.EPIC, Rarity.LEGENDARY] as Array[int]:
+	for look: int in [-1, Rarity.RARE, Rarity.EPIC] as Array[int]:
 		var sheet: HeroSheet = Session.sheet(warrior)
 		visual.show_sheet(sheet, warrior)
 		visual.wear(look)
@@ -79,7 +79,7 @@ func test_the_helm_stays_under_the_hat() -> void:
 		visual.wear(look)
 		var kept: int = _helm_corners(visual)
 		check(kept > whole / 3 and kept <= whole, "look %d: the helm is still seen, %d of %d" % [look, kept, whole])
-		if look == Rarity.LEGENDARY:
+		if look == Rarity.EPIC:
 			check(kept < whole, "and the horns do not cross the hat")
 		sheet.hat = null
 		visual.show_sheet(sheet, warrior)

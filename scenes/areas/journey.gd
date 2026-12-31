@@ -410,7 +410,7 @@ func _open_chest() -> void:
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
 		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
-	_arena.drop(Pickup.Kind.ITEM, where, 0, _find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
+	_arena.drop(Pickup.Kind.ITEM, where, 0, find_of(&"chest_steel", Rarity.RARE, 6))
 
 
 ## The first one always has a better weapon. The others have gold.
@@ -418,16 +418,16 @@ func _on_broken(where: Vector3) -> void:
 	_finish(Lesson.BREAK)
 	if not _has_dropped:
 		_has_dropped = true
-		_arena.drop(Pickup.Kind.ITEM, where, 0, _find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.RARE, 4))
+		_arena.drop(Pickup.Kind.ITEM, where, 0, find_of(&"sword_light", Rarity.UNCOMMON, 4))
 	else:
 		_arena.drop(Pickup.Kind.GOLD, where, 6)
 
 
-## The same kind of thing that he wears, or the plain one, a little stronger and of a better rarity.
-static func _find_of(slot: ItemData.Slot, id: StringName, rarity: int, more: int) -> ItemInstance:
-	var now: ItemInstance = Session.inventory.equipped[slot]
-	var power: int = now.power if now != null else Session.inventory.equipped[ItemData.Slot.WEAPON].power
-	return ItemInstance.new(now.data if now != null else Session.CATALOG.find(id), rarity, power + more)
+## An item of his level, and at least a little stronger than the one in use.
+static func find_of(id: StringName, rarity: int, more: int) -> ItemInstance:
+	var item: ItemInstance = ItemInstance.make(Session.CATALOG.find(id), rarity, Session.level)
+	item.power = maxi(item.power, Session.inventory.equipped_power(item.data.slot) + more)
+	return item
 
 
 func _on_stepped(is_running: bool) -> void:
