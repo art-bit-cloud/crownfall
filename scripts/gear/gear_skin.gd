@@ -29,6 +29,16 @@ const ARMORS: Dictionary[StringName, Array] = {
 	&"bellringer_vigil": [&"bellringer", Rarity.RARE],
 	&"bellringer_dawn": [&"bellringer", Rarity.EPIC],
 }
+## Armors that are another body, with the bones and the clips of the class (art/class_skins.py): the class and the file. No loot teaches them.
+const BODIES: Dictionary[StringName, Array] = {
+	&"fighter_bear": [&"fighter", "res://assets/models/fighter_v2.glb"],
+	# The first Ninja, from before the one of the class was made again.
+	&"ninja_first": [&"ninja", "res://assets/models/ninja.glb"],
+	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
+	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
+	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],
+	&"bellringer_halo": [&"bellringer", "res://assets/models/bellringer_v2.glb"],
+}
 ## Weapons: the class, then the equipment or the item that is seen in the hand. Neither of them: bare hands.
 const WEAPONS: Dictionary[StringName, Array] = {
 	&"ruin": [&"warrior", &"ruin", &""],
@@ -37,6 +47,14 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"sword_broad": [&"warrior", &"", &"sword_broad"],
 	&"sword_legendary": [&"warrior", &"", &"sword_legendary"],
 	&"fighter_bare": [&"fighter", &"", &""],
+	# The prize of the mages of the smoke (MageErrand): who has it is in Session.gifts, and the name and the picture are the ones of the equipment.
+	&"warrior_joint": [&"warrior", &"joint_sword", &""],
+	&"fighter_joint": [&"fighter", &"joint_fists", &""],
+	&"ninja_joint": [&"ninja", &"joint_twins", &""],
+	&"reaper_joint": [&"reaper", &"joint_scythe", &""],
+	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
+	&"algoz_joint": [&"algoz", &"joint_fists", &""],
+	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
 }
 ## Everybody has them from the start.
 const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
@@ -65,6 +83,8 @@ var slot: ItemData.Slot
 var rarity: int = -1
 var gear_id: StringName
 var item_id: StringName
+## Armors only: the file of another body. Empty: the body of the class.
+var body_path: String = ""
 
 
 ## Null for a name that does not exist.
@@ -105,6 +125,11 @@ static func _known() -> Dictionary[StringName, GearSkin]:
 			skin.item_id = WEAPONS[name][2]
 		for name: StringName in ARMORS:
 			_make(name, ARMORS[name][0], ItemData.Slot.ARMOR).rarity = ARMORS[name][1]
+		for name: StringName in BODIES:
+			var skin: GearSkin = _make(name, BODIES[name][0], ItemData.Slot.ARMOR)
+			# They wear their own colors, as the first look of the class.
+			skin.rarity = Rarity.COMMON
+			skin.body_path = BODIES[name][1]
 	return _all
 
 
@@ -126,6 +151,11 @@ func gear() -> GearData:
 	return Session.GEAR.find(gear_id)
 
 
+## The prize that opens it, or none.
+func gift() -> StringName:
+	return gear().gift if gear_id != &"" else &""
+
+
 ## What is in the hand when it is not an equipment. Null: nothing.
 func item_scene() -> PackedScene:
 	var data: ItemData = Session.CATALOG.find(item_id)
@@ -137,11 +167,11 @@ func icon() -> Texture2D:
 
 
 func name_key() -> StringName:
-	return StringName("SKIN_" + String(id).to_upper())
+	return gear().name_key if gift() != &"" else StringName("SKIN_" + String(id).to_upper())
 
 
 func about_key() -> StringName:
-	return StringName("SKIN_%s_ABOUT" % String(id).to_upper())
+	return gear().about_key if gift() != &"" else StringName("SKIN_%s_ABOUT" % String(id).to_upper())
 
 
 ## How to get it, for who does not have it yet.

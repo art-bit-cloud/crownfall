@@ -168,6 +168,45 @@ func test_packs_wake_once_and_the_chest_waits() -> void:
 			break
 	check(way.beaten[0], "the first pack falls")
 	check(not way.has_opened, "the chest waits for the second one")
+	check(Session.missions.done.get(&"packs", 0) == 1 and Session.missions.done.get(&"slay", 0) == 4, "the board counts the pack and who was in it")
+	way._back_in[0] = 0.0
+	await wait_ticks(5)
+	check(way.beaten[0], "nobody comes back in front of the hero")
+	world.prepare(Expedition.CAMP)
+	main.player.respawn(world.ground_point(Expedition.CAMP.x, Expedition.CAMP.y))
+	await wait_ticks(5)
+	check(not way.beaten[0] and way.packs[0].is_empty(), "far from him, the pack is back")
+	var wave: int = Session.wave
+	way._beat(0)
+	check(Session.wave == wave, "who comes back does not make the world harder")
+	await _close(main)
+
+
+## Each pack stands on dry ground, and its enemies find the way to a hero that comes near.
+func test_every_pack_has_ground_and_a_way_out() -> void:
+	var main: Main = await _open()
+	main.expedition.set_physics_process(false)
+	var world: OpenWorld = main.field
+	var map: RID = main.get_world_3d().navigation_map
+	var road: PackedVector2Array = (load("res://assets/map/world/road.res") as Curve2D).get_baked_points()
+	for i: int in Expedition.PACKS.size():
+		var home: Vector2 = Expedition.PACKS[i][0]
+		check(home == OpenWorld.keep_in(home, home), "pack %d is inside the land" % i)
+		for j: int in i:
+			check(home.distance_to(Expedition.PACKS[j][0]) > 45.0, "packs %d and %d are apart" % [i, j])
+		var near: Vector2 = Vector2.INF
+		for p: Vector2 in road:
+			# before this it is still the field, where the enemies do not walk
+			if p.y > 520.0 and (near == Vector2.INF or p.distance_to(home) < near.distance_to(home)):
+				near = p
+		# between the two, so that the pieces of both are there
+		var middle: Vector2 = (home + near) * 0.5
+		world.prepare(middle)
+		main.player.respawn(world.ground_point(middle.x, middle.y))
+		check(await _ways_are_ready(main, [home, near]), "there are ways at pack %d" % i)
+		var to: Vector3 = world.ground_point(near.x, near.y)
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, world.ground_point(home.x, home.y), to, true)
+		check(path.size() > 1 and path[-1].distance_to(to) < 2.0, "pack %d is reached from the road" % i)
 	await _close(main)
 
 
@@ -190,4 +229,23 @@ func test_the_small_map_shows_what_was_seen() -> void:
 	var middle: Vector2 = map.to_map(OpenWorld.START)
 	check(middle.distance_to(Vector2.ONE * MiniMap.SIDE * 0.5) < 4.0, "the hero is in the middle")
 	check(map.to_map(OpenWorld.START + Vector2(0, -20)).y < middle.y, "the north is up")
+	await _close(main)
+
+
+## All of a pack in the same picture stopped it.
+func test_a_pack_rises_one_by_one_and_may_be_called_off() -> void:
+	var main: Main = await _open()
+	var world: OpenWorld = main.field
+	var at: Vector3 = main.arena.to_local(world.ground_point(4.0, 520.0))
+	var pack: Array = []
+	var scenes: Array[PackedScene] = [Arena.THIEF, Arena.THIEF, Arena.THIEF]
+	main.arena.raise_pack(pack, scenes, [at, at + Vector3.RIGHT * 2.0, at + Vector3.LEFT * 2.0])
+	check(pack.size() == 1 and main.arena.is_rising(pack), "only the first one at once")
+	await wait_ticks(3)
+	check(pack.size() == 3 and not main.arena.is_rising(pack), "then all of them")
+	var other: Array = []
+	main.arena.raise_pack(other, scenes, [at, at, at])
+	main.arena.forget_pack(other)
+	await wait_ticks(3)
+	check(other.size() == 1, "who did not rise yet stays away")
 	await _close(main)

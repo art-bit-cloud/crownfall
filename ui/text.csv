@@ -2,17 +2,19 @@ keys,pt_BR
 GAME_NAME,Crownfall
 HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção
+{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção  |  Seta {next_flask}: trocar de frasco
 {interact}: interagir  |  {equip}: equipar o item achado
+Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
 {inventory}: inventário
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
-HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {dodge}: esquivar  |  {potion}: poção
-{interact}: interagir no pátio  |  {equip}: equipar o item achado
-{stance}: entrar ou sair da postura de combate
-{inventory}: inventário
-{lock}: travar a mira  |  {zoom_out} {zoom_in}: afastar ou aproximar a câmera"
+HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
+Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
+Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
+Seta {next_flask}: trocar de frasco  |  {potion}: beber
+{interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
+{stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
+{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -69,6 +71,8 @@ OBJECTIVE,Onda %d  ·  %d restantes
 LEVEL_SHORT,Nv. %d
 BREACH_OPEN,Brecha aberta
 POTION_NAME,Poção de vida
+FLASK_SURGE,Frasco de recarga
+FLASK_MIGHT,Frasco de força
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d
@@ -483,8 +487,8 @@ SKIN_FIGHTER_WOLF,Lobo Cinzento
 SKIN_FIGHTER_WOLF_ABOUT,Couro frio e ferro claro.
 SKIN_FIGHTER_LION,Leão Rubro
 SKIN_FIGHTER_LION_ABOUT,Couro vermelho e metal dourado.
-SKIN_NINJA_NIGHT,Noite
-SKIN_NINJA_NIGHT_ABOUT,O pano escuro de quem não quer ser visto.
+SKIN_NINJA_NIGHT,Sombra sem Nome
+SKIN_NINJA_NIGHT_ABOUT,"Cabelo branco, máscara e um cachecol vermelho que ninguém alcança."
 SKIN_NINJA_MOON,Lua Azul
 SKIN_NINJA_MOON_ABOUT,Azul de noite clara e metal de prata.
 SKIN_NINJA_BLOOD,Lua de Sangue
@@ -513,6 +517,18 @@ SKIN_BELLRINGER_VIGIL,Vigília
 SKIN_BELLRINGER_VIGIL_ABOUT,Azul das horas sem sono.
 SKIN_BELLRINGER_DAWN,Alvorada
 SKIN_BELLRINGER_DAWN_ABOUT,Vermelho e bronze do primeiro toque.
+SKIN_FIGHTER_BEAR,Urso de Ferro
+SKIN_FIGHTER_BEAR_ABOUT,"Elmo de urso, aço negro e a pele de quem o usou antes."
+SKIN_NINJA_FIRST,Noite
+SKIN_NINJA_FIRST_ABOUT,O pano escuro de quem não quer ser visto.
+SKIN_REAPER_FACELESS,Rei sem Rosto
+SKIN_REAPER_FACELESS_ABOUT,"Uma coroa, uma capa rasgada e nada atrás da máscara."
+SKIN_NECROMANCER_BURIED,Rei Enterrado
+SKIN_NECROMANCER_BURIED_ABOUT,Os mortos lhe devolveram a coroa.
+SKIN_ALGOZ_JUDGE,Juiz Negro
+SKIN_ALGOZ_JUDGE_ABOUT,A balança no peito já escolheu um lado.
+SKIN_BELLRINGER_HALO,Auréola Quebrada
+SKIN_BELLRINGER_HALO_ABOUT,"A luz partiu, e ela continuou tocando."
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
@@ -668,13 +684,10 @@ SKILL_POSSESSION,Possessão
 PLACE_FIELD,Campos do Reino
 PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
+MAP_BATTLE,Batalha
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
 WORLD_GATE,Voltar ao Sky Lobby
-MISSION_ROAD,Derrote o bando da estrada
-MISSION_RUIN,Derrote o bando da Casa da Vigília
-MISSION_CHEST,Abra o baú
-MISSION_HOME,Volte ao Sky Lobby
 MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
@@ -694,6 +707,8 @@ LESSON_AIM,Mira travada
 LESSON_LOCK,Travar a mira
 ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
 LESSON_SKILLS,Habilidades
+LESSON_PICK,Escolher
+LESSON_USE,Usar
 ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
 LESSON_POTION,Beber a poção
 ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido
@@ -764,3 +779,134 @@ POWER_STEEL_2,2 peças: +10% de vida máxima
 POWER_STEEL_3,"3 peças, Golpe Atordoante: no preparo, metade do dano e nada o interrompe. Cada golpe recebido, até 3, soma 1,0x à pancada"
 POWER_DRAGON_2,2 peças: habilidades causam 10% a mais
 POWER_DRAGON_3,"3 peças, Queda da Coroa: abre 5 fendas de brasa. Um segundo depois, elas explodem: 1,5x do Ataque"
+MISSION_PACKS,Vença bandos
+MISSION_LEADER,Derrote um líder de bando
+MISSION_BATTLE,Ajude numa batalha
+MISSION_SLAY,Derrote inimigos
+MISSION_RUIN,Vença o bando da Casa da Vigília
+MISSION_CHEST,Abra o baú da Casa da Vigília
+MISSION_DEEP,Vença o bando do fundo da mata
+MISSION_HOME,Receba o prêmio no quadro
+BOARD_TAKE,Receber
+FORGE_DO,Reforçar equipamento
+FORGE_FULL,Suba de nível para reforçar mais
+WARE_POTION,Poção de reserva
+WARE_MIGHT,Tônico de força
+WARE_VIGOR,Tônico de vigor
+WARE_WISDOM,Tônico de sabedoria
+WARE_ACTIVE,Ativo
+WARE_FULL,Cheio
+FORGE_ABOUT,O reforço continua valendo quando você troca de item.
+FORGE_GEAR,Seu equipamento
+FORGE_LEVEL,Reforço
+FORGE_POWER,Poder
+FORGE_VERB,Reforçar
+MARKET_NAME,Mercador
+MARKET_WARES,À venda
+MARKET_VERB,Comprar
+WARE_HAVE,Você carrega %d de %d
+WARE_LASTS,Dura até você voltar ao Sky Lobby
+WARE_POTION_SHORT,Cura metade da vida
+WARE_MIGHT_SHORT,+12% de ataque
+WARE_VIGOR_SHORT,+15% de vida
+WARE_WISDOM_SHORT,+20% de XP
+WARE_POTION_ABOUT,"Um frasco a mais no cinto. Beba com a mesma tecla, enquanto a sua poção ainda recarrega."
+WARE_MIGHT_ABOUT,"Arde na garganta e aquece os braços. Seus golpes ficam mais fortes durante toda a saída."
+WARE_VIGOR_ABOUT,"Amargo como raiz velha. Você aguenta mais golpes durante toda a saída."
+WARE_WISDOM_ABOUT,"Frio e muito claro. Você aprende mais com cada inimigo derrotado durante a saída."
+MISSION_PACKS_ABOUT,"Há bandos espalhados por toda a mata. Acabe com três deles."
+MISSION_LEADER_ABOUT,"Alguns bandos obedecem a um líder. Encontre um e derrube-o."
+MISSION_BATTLE_ABOUT,"Há luta entre as criaturas da mata. Escolha um lado e ajude a vencer."
+MISSION_SLAY_ABOUT,"Quinze inimigos a menos nas estradas, sejam quais forem."
+MISSION_RUIN_ABOUT,"A Casa da Vigília foi tomada. Expulse quem está lá dentro."
+MISSION_CHEST_ABOUT,"Quem fugiu da Casa da Vigília deixou um baú para trás. Abra-o."
+MISSION_DEEP_ABOUT,"Longe da estrada, no fundo da mata, um bando guarda a clareira. Vá até lá."
+BOARD_TASK,Contrato
+BOARD_XP,%d XP
+BOARD_DONE,Cumprido
+QUEST_TASK,Contrato do Bispo
+QUEST_BELLS,Sinos na mata
+QUEST_CANDLES,As velas acesas
+QUEST_WAX,Presos na cera
+QUEST_GUARD,O guarda da procissão
+QUEST_BISHOP,O Bispo de Cera
+QUEST_BELLS_ABOUT,"Há sinos fincados na mata, e o bando vem quando eles tocam. Cale três. Ouviu o sino? Saia do lugar."
+QUEST_CANDLES_ABOUT,"Um guardião não morre enquanto houver velas acesas por ele. Apague as velas primeiro."
+QUEST_WAX_ABOUT,"Um peregrino foi preso na cera. Fique dentro do círculo e não deixe ninguém chegar perto dele."
+QUEST_GUARD_ABOUT,"O sino, a cera e as velas obedecem a um só guarda. Derrube-o: o caminho do Bispo fica atrás dele."
+QUEST_BISHOP_ABOUT,"A passagem está aberta, no fundo da mata. Ele sabe que você vem."
+QUEST_BELLS_SAY,O sino chama o bando
+QUEST_CANDLES_SAY,As velas curam o inimigo: apague
+QUEST_CANDLES_LEFT,(velas: %d)
+QUEST_WAX_SAY,Fique no círculo e afaste os inimigos do peregrino
+QUEST_WAX_HELD,(afaste os inimigos)
+QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
+QUEST_GUARD_NAME,Guarda da Procissão
+QUEST_DONE_LEVEL,"Contrato cumprido. Inimigos no nível %d"
+QUEST_REST,Próximo contrato do Bispo em %s
+QUEST_CAME,Novo contrato do Bispo no quadro
+QUEST_NEXT,O próximo contrato
+QUEST_NEXT_ABOUT,"O Bispo soube do que você fez e reforçou os bandos. O próximo contrato está a caminho."
+BOARD_LEVEL,Inimigos no nível %d
+PILGRIM_NAME,Peregrino
+MAP_BISHOP,Passagem do Bispo
+BISHOP_GATE,Enfrentar o Bispo de Cera
+PLACE_BISHOP,Vale de Cera
+CROWN_SECOND,A segunda parte da coroa acendeu
+MAGE_NAME,Mago da Fumaça
+SAY_MAGE_THANKS_1,Boa briga. Fica com um pouco do que a fumaça sabe.
+SAY_MAGE_THANKS_2,Devemos uma a você. Aceite antes que esfrie.
+SAY_MAGE_THANKS_3,Obrigado. Sozinhos a gente teria virado cinza.
+SAY_MAGE_THANKS_4,Você luta bem para quem não fuma.
+GEAR_MAGE_HAT,Chapéu da Fumaça
+GEAR_MAGE_HAT_ABOUT,Presente dos magos. Nunca perde o cheiro.
+GEAR_JOINT,O Maior de Todos
+GEAR_JOINT_ABOUT,Enrolado em roda pelos magos. A brasa não apaga.
+MAGE_ACCEPT,Aceitar a missão dos magos
+MAGE_CIRCLE,Começar a roda
+MISSION_HERBS,Erva-de-fumaça (%d/%d)
+MISSION_COAL,Recupere a brasa do Ciclope
+MISSION_CIRCLE,Proteja a roda dos magos
+HERB_FOUND,Erva-de-fumaça  %d/%d
+COAL_FOUND,A brasa que nunca apaga
+CIRCLE_WAVE,Onda %d de %d
+GIFTS_WON,Novos visuais no inventário
+GIFT_HAT_WON,Novo visual: Chapéu da Fumaça
+SAY_MAGE_OFFER,"Espera aí. Você é dos bons. Topa fazer três favores pra gente?"
+SAY_MAGE_HERBS,"Sabia. Primeiro a erva: são três maços e os bichos acharam antes de nós."
+SAY_MAGE_COAL,"Que cheiro bom. Agora falta fogo: um Ciclope levou a brasa que nunca apaga."
+SAY_MAGE_CIRCLE,"Essa é das boas. Vem pra roda, a gente vai enrolar o maior de todos."
+SAY_MAGE_BEGIN,"Segura eles longe. Dentro da fumaça ninguém te enxerga."
+SAY_MAGE_LOST,"Tossiram na roda. Volta depois que a gente recomeça."
+SAY_MAGE_DONE,"Ficou pronto. Olha o tamanho disso."
+SAY_MAGE_PRIZE,"O chapéu é seu, e esse aqui também. Veste no inventário. Agora você é da roda."
+PREPARING,Preparando o jogo... A primeira vez neste computador demora mais.
+TOMB_TOUCH,Tocar a arma do túmulo
+FALLEN_HERO,Herói Caído
+BELL_RING,Tocar o sino amaldiçoado
+BELL_AGAIN,Tocar de novo
+BELL_TAKE,Pegar o prêmio e parar
+BELL_WAVE,Badalada %d de %d
+BELL_PRIZE,O baú guarda %d de ouro
+BELL_LOST,O prêmio se perdeu
+CHEST_OPEN,Abrir o baú
+CHEST_TRAP,Emboscada!
+SECRET_FOUND,Segredo  %d de %d
+SCAVENGER_STOLE,Roubou %d de ouro!
+SCAVENGER_GONE,Fugiu com %d de ouro
+FORT_HELD,Fortaleza Tomada
+FORT_FREE,Fortaleza Libertada
+FORT_WATCH,A guarnição desperta!
+FORT_CAPTAIN_COMES,O capitão chegou
+FORT_CAPTAIN,Capitão da Fortaleza
+FORT_TRAVEL,Viajar
+FORT_REST,Você descansou
+MAP_FORT,Fortaleza
+MISSION_FORT,Liberte a fortaleza
+TRAVEL_TITLE,Viajar para
+TRAVEL_GATE,Entrada do vale
+TRAVEL_CAMP,Fogueira da mata
+TRAVEL_FORT,Fortaleza
+TRAVEL_HOME,Sky Lobby
+TRAVEL_STAY,Ficar aqui
+TRAVEL_BUSY,Há inimigos por perto

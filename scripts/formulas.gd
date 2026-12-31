@@ -25,6 +25,15 @@ static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0) -
 	return roundi((400.0 + 40.0 * (level - 1) + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
 
 
+## What an enemy of this level of the open world has beside one of the first level.
+static func wild_health(level: int) -> float:
+	return (1.0 + 0.05 * (level - 1)) * pow(1.02, level - 1)
+
+
+static func wild_harm(level: int) -> float:
+	return (1.0 + 0.07 * (level - 1)) * pow(1.01, level - 1)
+
+
 static func danger_health(danger: int) -> float:
 	return 1.0 if danger <= 1 else 2.2 * pow(1.22, danger - 2)
 
@@ -36,15 +45,6 @@ static func danger_damage(danger: int) -> float:
 static func xp_to_next(level: int) -> int:
 	var step: int = mini(level, MAX_LEVEL) - 1
 	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
-
-
-## What a wild enemy of this level has beside one of the first level.
-static func wild_health(level: int) -> float:
-	return (1.0 + 0.05 * (level - 1)) * pow(1.02, level - 1)
-
-
-static func wild_harm(level: int) -> float:
-	return (1.0 + 0.07 * (level - 1)) * pow(1.01, level - 1)
 
 
 ## Between two of different levels, what multiplies the damage of the first one on the second.
@@ -65,3 +65,8 @@ static func wild_gold(base: int, rank: int, level: int) -> int:
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
+
+
+## Coins alone never make a hero strong: one reinforcement for each level.
+static func forge_limit(level: int) -> int:
+	return level

@@ -17,5 +17,6 @@ static func at(place: Vector2) -> Dictionary:
 	return AREAS[0]
 
 
-static func roll_level(place: Vector2, rng: RandomNumberGenerator) -> int:
-	return mini(int(at(place)["level"]) + rng.randi_range(0, SPREAD), Formulas.MAX_LEVEL)
+## raised: what the contracts of the bishop already gave to all of them.
+static func roll_level(place: Vector2, rng: RandomNumberGenerator, raised: int = 0) -> int:
+	return mini(int(at(place)["level"]) + raised + rng.randi_range(0, SPREAD), Formulas.MAX_LEVEL)

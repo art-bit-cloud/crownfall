@@ -3,7 +3,7 @@ extends Control
 ## A translucent map in the corner, always with the north up: what stops the hero in pale lines, the road in dots, the places with their names.
 ## It only shows where he has already been near. The image comes from tools/build_world.gd.
 
-enum Kind { FIRE, PLACE, CHEST }
+enum Kind { FIRE, PLACE, CHEST, BATTLE }
 
 const IMAGE: String = "res://assets/map/world/map.res"
 const PAINT: Shader = preload("res://ui/map/mini_map.gdshader")
@@ -19,7 +19,7 @@ const ROAD: Color = Color(0.45, 0.78, 0.95, 0.85)
 const HERO: Color = Color(1.0, 0.56, 0.16)
 const ENEMY: Color = Color(0.95, 0.20, 0.14, 0.95)
 const GOAL: Color = Color(1.0, 0.76, 0.22)
-const COLORS: Dictionary[Kind, Color] = {Kind.FIRE: Color(0.42, 0.80, 1.0), Kind.PLACE: Color(0.86, 0.84, 0.96), Kind.CHEST: Color(1.0, 0.80, 0.34)}
+const COLORS: Dictionary[Kind, Color] = {Kind.FIRE: Color(0.42, 0.80, 1.0), Kind.PLACE: Color(0.86, 0.84, 0.96), Kind.CHEST: Color(1.0, 0.80, 0.34), Kind.BATTLE: Color(1.0, 0.36, 0.22)}
 
 var marks: Array[Dictionary] = []
 ## Where the open missions are. They are always seen: the far ones as an arrow at the edge.
@@ -123,11 +123,16 @@ func _draw_marks() -> void:
 			_pen.draw_circle(at, 2.0, ROAD, true, -1.0, true)
 	for mark: Dictionary in marks:
 		var at: Vector2 = to_map(mark["at"])
+		if mark["kind"] == Kind.BATTLE:
+			# it is heard from far: at the edge of the map it still says to which side it is
+			_draw_place(at.clamp(Vector2.ONE * 16.0, Vector2.ONE * (SIDE - 16.0)), Kind.BATTLE, tr(mark["title"]))
+			continue
 		if _is_inside(at, 14.0) and known(mark["at"]) > 0.4:
 			_draw_place(at, mark["kind"], tr(mark["title"]) if mark["title"] != &"" else "")
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or not enemy.is_alive():
+		# game that means no harm is found with the eyes
+		if enemy == null or not enemy.is_alive() or (enemy is Animal and not (enemy as Animal).is_hunting()):
 			continue
 		var place: Vector3 = _world.to_local(enemy.global_position)
 		var at: Vector2 = to_map(Vector2(place.x, place.z))
@@ -170,6 +175,11 @@ func _draw_place(at: Vector2, kind: Kind, title: String) -> void:
 	if kind == Kind.CHEST:
 		_pen.draw_rect(Rect2(at - Vector2(4.5, 3.5), Vector2(9.0, 7.0)), color, false, 1.6, true)
 		_pen.draw_line(at + Vector2(-4.5, -0.4), at + Vector2(4.5, -0.4), color, 1.4, true)
+	elif kind == Kind.BATTLE:
+		for way: float in [-1.0, 1.0]:
+			_pen.draw_line(at + Vector2(-5.5 * way, -5.5), at + Vector2(5.5 * way, 5.5), Color(0.0, 0.0, 0.0, 0.7), 5.0, true)
+		for way: float in [-1.0, 1.0]:
+			_pen.draw_line(at + Vector2(-5.5 * way, -5.5), at + Vector2(5.5 * way, 5.5), color, 2.6, true)
 	else:
 		var tip: PackedVector2Array = [at + Vector2(0, -7), at + Vector2(5, 0), at + Vector2(0, 7), at + Vector2(-5, 0)]
 		_pen.draw_colored_polygon(tip, color)

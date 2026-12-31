@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_charge"
+startup_ticks = 50
+active_ticks = 50
+recovery_ticks = 40
+damage = 128.0
+radius = 1.15
+arc_deg = 360.0
+knockback = 8.0
+min_range = 3.4
+max_range = 8.0
+cooldown_ticks = 260
+reach = 8.5
+heavy = true
+shape = 2
+cost = 2
+aim_share = 0.75

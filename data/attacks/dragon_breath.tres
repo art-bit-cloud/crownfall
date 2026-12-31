@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_breath"
+startup_ticks = 56
+active_ticks = 62
+recovery_ticks = 50
+damage = 30.0
+radius = 1.8
+reach = 4.0
+knockback = 1.5
+min_range = 3.0
+max_range = 9.0
+aim_share = 0.8
+cooldown_ticks = 260

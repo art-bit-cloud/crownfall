@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/animal_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/wolf.tres" id="3"]
+[ext_resource type="Resource" path="res://data/impact/animal.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/wolf_bite.tres" id="40"]
+
+[resource]
+script = ExtResource("1")
+max_health = 420
+speed = 1.7
+run_speed = 6.4
+preferred_range = 6.0
+xp = 12
+height = 1.15
+mass = 1.1
+nature = 0
+notice = 14.0
+forget = 40.0
+roam_radius = 10.0
+turn = 5.0
+break_ticks = 75
+clip_walk_speed = 1.5
+clip_run_speed = 4.2
+is_limp = false
+attacks = Array[ExtResource("2")]([ExtResource("40")])
+drops = ExtResource("3")
+impact = ExtResource("4")
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"
+meal = 2
+tears = PackedFloat32Array(0.105, 0.237, 0.382, 0.553, 0.711, 0.842)
+chews = PackedFloat32Array(0.158, 0.303, 0.605, 0.658, 0.908, 0.960)
+muzzle = 0.27
+sound_tear = &"flesh_tear"
+sound_chew = &"flesh_chew"
+sound_murmur = &"wolf_growl"
+meal_pitch = 1.0

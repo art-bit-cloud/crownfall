@@ -17,7 +17,9 @@ func _sword(id: StringName, power: int = 300) -> ItemInstance:
 
 func test_every_skin_has_its_name_its_picture_and_its_model() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(GearSkin.of(hero, ItemData.Slot.ARMOR).size() == 3, "%s has three armors" % hero.id)
+		var armors: Array[GearSkin] = GearSkin.of(hero, ItemData.Slot.ARMOR)
+		check(armors.filter(func(skin: GearSkin) -> bool: return skin.body_path == "").size() == 3, "%s has three armors" % hero.id)
+		check(armors.size() == (3 if hero.has_body_choice else 4), "%s has another body, and the warrior has sets" % hero.id)
 		for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR) + GearSkin.of(hero, ItemData.Slot.WEAPON):
 			check(tr(skin.name_key()) != String(skin.name_key()) and tr(skin.about_key()) != String(skin.about_key()), "%s has no text" % skin.id)
 			check(skin.icon() != null, "%s has no picture" % skin.id)
@@ -174,6 +176,65 @@ func test_each_piece_is_seen_on_the_warrior() -> void:
 	player.queue_free()
 	await tree.process_frame
 	Session.reset()
+
+
+## A skin that is another body has the bones and the clips of the class, keeps the weapon and leaves no trace when it goes.
+func test_a_skin_can_be_another_body() -> void:
+	Session.reset()
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	await wait_ticks(2)
+	for hero: HeroClass in Session.CLASSES:
+		for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR):
+			if skin.body_path == "":
+				continue
+			Session.choose(hero)
+			player.become(hero)
+			var visual: CharacterVisual = player.visual
+			var own: PackedStringArray = _body_of(visual)
+			var lengths: Dictionary[String, float] = _clips_of(visual)
+			check(Session.has_skin(skin), "%s is there from the start" % skin.id)
+			Session.wear_skin(ItemData.Slot.ARMOR, skin)
+			visual.play(&"idle")
+			await wait_ticks(2)
+			var moving: StringName = visual.current_clip()
+			var held: int = visual.weapon_meshes().size()
+			player.show_sheet(Session.sheet())
+			await wait_ticks(2)
+			check(visual.get_node(^"Model").scene_file_path == skin.body_path, "%s is another body" % skin.id)
+			check(visual.current_clip() == moving, "%s goes on with the clip" % skin.id)
+			var now: PackedStringArray = _body_of(visual)
+			for bone: String in own:
+				check(now.has(bone) or bone.begins_with("skirt") or bone.begins_with("hair_"), "%s has no bone %s" % [skin.id, bone])
+			var worn: Dictionary[String, float] = _clips_of(visual)
+			for clip: String in lengths:
+				check(worn.has(clip) and absf(worn[clip] - lengths[clip]) < 0.02, "%s: the clip %s has the same length" % [skin.id, clip])
+			check(visual.meshes().all(func(mesh: MeshInstance3D) -> bool: return mesh.name != &"Helm"), "%s is not made of pieces" % skin.id)
+			check(visual.weapon_meshes().size() == held, "%s holds the weapon" % skin.id)
+			var arrived: HeroSheet = HeroSheet.from_data(JSON.parse_string(JSON.stringify(Session.sheet().to_data())))
+			check(arrived.body_path() == skin.body_path, "%s is seen by the others" % skin.id)
+			Session.wear_skin(ItemData.Slot.ARMOR, null)
+			player.show_sheet(Session.sheet())
+			await wait_ticks(1)
+			check(visual.get_node(^"Model").scene_file_path == hero.model_path and _body_of(visual) == own, "%s: the body of the class comes back" % skin.id)
+	player.queue_free()
+	await tree.process_frame
+	Session.reset()
+
+
+func _body_of(visual: CharacterVisual) -> PackedStringArray:
+	var bones: PackedStringArray = []
+	for i: int in visual.skeleton().get_bone_count():
+		bones.append(visual.skeleton().get_bone_name(i))
+	return bones
+
+
+func _clips_of(visual: CharacterVisual) -> Dictionary[String, float]:
+	var found: Dictionary[String, float] = {}
+	var player: AnimationPlayer = visual.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	for clip: String in player.get_animation_list():
+		found[clip] = player.get_animation(clip).length
+	return found
 
 
 ## The paint of each part, without the lights, which follow the rarity of the armor.

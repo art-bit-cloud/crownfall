@@ -137,7 +137,7 @@ func test_the_fires_of_the_world() -> void:
 	for i: int in WorldFires.FIRES.size():
 		var place: Vector2 = WorldFires.FIRES[i]
 		for pack: Array in Expedition.PACKS:
-			check(place.distance_to(pack[0]) > 45.0, "fire %d is away from the packs" % i)
+			check(place.distance_to(pack[0]) > float(pack[1]) + Expedition.CAMP_REACH + 4.0, "whoever rests at fire %d wakes no pack" % i)
 		world.prepare(place)
 		main.player.respawn(world.ground_point(place.x + 3.0, place.y) + Vector3.UP * 0.1)
 		await wait_ticks(30)

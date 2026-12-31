@@ -52,7 +52,7 @@ func _draw(hero: HeroClass, skin: GearSkin) -> void:
 		camera.position = box.get_center() + Vector3.BACK * 5.0
 	else:
 		var visual: CharacterVisual = CharacterVisual.new()
-		var body: Node = hero.model.instantiate()
+		var body: Node = (load(skin.body_path) as PackedScene if skin.body_path != "" else hero.model).instantiate()
 		body.name = "Model"
 		visual.add_child(body)
 		view.add_child(visual)

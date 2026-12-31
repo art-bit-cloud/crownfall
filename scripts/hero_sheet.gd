@@ -19,6 +19,7 @@ var weapon_skin: GearSkin
 var armor_skin: GearSkin
 ## The wings that are seen.
 var wings: GearData
+var hat: GearData
 var shows_gear_effects: bool = true
 
 
@@ -57,6 +58,11 @@ func _look_of(piece: ItemInstance) -> int:
 	return piece.data.body_look() if piece != null else -1
 
 
+## The file of the body: the one of the class, or of a skin that is another body.
+func body_path() -> String:
+	return armor_skin.body_path if armor_skin != null and armor_skin.body_path != "" else hero.model_path
+
+
 ## The item in the hand, when there is no weapon_look. Null: nothing.
 func weapon_scene() -> PackedScene:
 	if weapon_skin != null:
@@ -70,6 +76,7 @@ func to_data() -> Dictionary:
 		"weapon": weapon.to_data() if weapon != null else null, "armor": armor.to_data() if armor != null else null,
 		"helm": helm.to_data() if helm != null else null, "gloves": gloves.to_data() if gloves != null else null,
 		"weapon_look": String(weapon_look.id) if weapon_look != null else "", "wings": String(wings.id) if wings != null else "",
+		"hat": String(hat.id) if hat != null else "",
 		"weapon_skin": String(weapon_skin.id) if weapon_skin != null else "", "armor_skin": String(armor_skin.id) if armor_skin != null else "",
 		"gear_effects": shows_gear_effects,
 	}
@@ -90,6 +97,9 @@ static func from_data(data: Dictionary) -> HeroSheet:
 	sheet.weapon_skin = _skin(data, "weapon_skin", sheet.hero, ItemData.Slot.WEAPON)
 	sheet.armor_skin = _skin(data, "armor_skin", sheet.hero, ItemData.Slot.ARMOR)
 	sheet.wings = Session.GEAR.find(StringName(str(data.get("wings", ""))))
+	sheet.hat = Session.GEAR.find(StringName(str(data.get("hat", ""))))
+	if sheet.hat != null and sheet.hat.kind != GearData.Kind.HAT:
+		sheet.hat = null
 	sheet.shows_gear_effects = data.get("gear_effects", true) == true
 	return sheet
 

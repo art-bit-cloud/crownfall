@@ -9,7 +9,7 @@ const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
-const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard"]
+const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard", &"graze", &"fly", &"glide", &"swoop", &"hover", &"down"]
 ## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
 const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
@@ -43,6 +43,8 @@ var _set: Array[MeshInstance3D] = []
 ## The file of the chest, and the one of each piece.
 var _set_path: String = ""
 var _set_files: Dictionary[StringName, String] = {}
+## The file of the body, when a skin changed it. Empty: the one that embody() brought.
+var _body_path: String = ""
 var _look: BodyLook = BodyLook.new()
 ## The bare head and the hair, when the helm is not seen.
 var _head: Array[MeshInstance3D] = []
@@ -52,6 +54,8 @@ var _step_half: int = 0
 var _held: Array[Held] = []
 var _gear_asked: Array = []
 var _covered: Array[StringName] = []
+var _hat: GearData
+var _hat_holder: BoneAttachment3D
 var _wings: Wings
 var _wings_asked: Array = []
 var _wings_fit: GearFit
@@ -92,6 +96,7 @@ func embody(scene: PackedScene) -> void:
 	var old: Node = get_node(^"Model")
 	remove_child(old)
 	old.queue_free()
+	_body_path = ""
 	_meshes.clear()
 	_set.clear()
 	_set_path = ""
@@ -102,6 +107,8 @@ func embody(scene: PackedScene) -> void:
 	_drop_trails()
 	_gear_asked = []
 	_covered = []
+	_hat = null
+	_hat_holder = null
 	_dyes = []
 	_wings = null
 	_wings_asked = []
@@ -247,6 +254,12 @@ func has_trails() -> bool:
 func bone_point(bone: StringName) -> Vector3:
 	var index: int = _skeleton.find_bone(bone) if _skeleton != null else -1
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin if index >= 0 else global_position + Vector3.UP
+
+
+## A place along a bone, in metres from where it begins.
+func bone_place(bone: StringName, along: float) -> Vector3:
+	var index: int = _skeleton.find_bone(bone) if _skeleton != null else -1
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(index) * Vector3(0.0, along, 0.0)) if index >= 0 else global_position
 
 
 ## The hand or the foot that is farther ahead.
@@ -447,6 +460,11 @@ func _count_steps() -> void:
 
 func current_clip() -> String:
 	return _animation.current_animation if _animation != null else ""
+
+
+## How far the clip of now has gone, from 0 to 1.
+func clip_share() -> float:
+	return _animation.current_animation_position / _animation.current_animation_length if _animation != null and _animation.is_playing() else 0.0
 
 
 func has_clip(clip: StringName) -> bool:
@@ -671,7 +689,11 @@ func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool 
 		scene.free()
 	_covered = gear.hides
 	_show_covered(false)
-	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
+	if effects and gear.mist == GearData.Mist.SMOKE:
+		# each one of the pair burns
+		for held: Held in _held:
+			held.node.get_node(^"Tip").add_child(GearMist.make(gear.mist))
+	elif effects and gear.mist != GearData.Mist.NONE and tip() != null:
 		tip().add_child(GearMist.make(gear.mist))
 	if not gear.casts:
 		_make_trails(tint)
@@ -705,6 +727,47 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## A hat over the head of the body, or over the helm, which it covers at the next wear(). Null: none.
+func wear_hat(gear: GearData, hero: StringName) -> void:
+	if gear == _hat:
+		return
+	_hat = gear
+	if _hat_holder != null:
+		_hat_holder.queue_free()
+		_hat_holder = null
+	if gear == null or _skeleton == null:
+		return
+	var hat: Node3D = gear.make()
+	_hat_holder = attach(gear.mounts[0].bone, hat) as BoneAttachment3D
+	hat.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(gear.mounts[0].bone)).affine_inverse() * gear.fit_for(hero)
+
+
+## The hat rises for the helm that is under it, and what would come out through the hat is not drawn.
+func _seat_hat() -> void:
+	if _skeleton == null:
+		return
+	var place: Transform3D = Transform3D.IDENTITY
+	var hat: MeshInstance3D = null
+	if _hat != null and _hat_holder != null:
+		place = _hat.fit_for(_hero_id)
+		if has_pieces() and _look.shows_helm:
+			var room: Vector2 = _hat.place_for(_hero_id).rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+			place.origin += Vector3(0.0, room.x, room.y)
+		var root: Node3D = _hat_holder.get_child(0) as Node3D
+		root.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(_hat.mounts[0].bone)).affine_inverse() * place
+		hat = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		place *= hat.transform
+	for part: MeshInstance3D in _meshes:
+		if part.has_meta(&"whole"):
+			part.mesh = part.get_meta(&"whole")
+			part.remove_meta(&"whole")
+		if hat != null and part.skin != null and part.visible:
+			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, place)
+			if cut != part.mesh:
+				part.set_meta(&"whole", part.mesh)
+				part.mesh = cut
 
 
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
@@ -794,14 +857,33 @@ func take_look(look: BodyLook) -> void:
 
 ## Weapon, wings, look and armor of the sheet, on the body of that class.
 func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
+	_take_body(sheet.body_path(), hero)
 	if sheet.weapon_look != null:
 		hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
 	else:
 		hold(sheet.weapon_scene(), sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
+	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
 	_hero_id = hero.id
 	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
+
+
+## A skin can be another body of the same class. The clip goes on from where it was.
+func _take_body(path: String, hero: HeroClass) -> void:
+	if path == (_body_path if _body_path != "" else hero.model_path):
+		return
+	var clip: String = _animation.current_animation
+	var at: float = _animation.current_animation_position if clip != "" else 0.0
+	var pace: float = _animation.speed_scale
+	var was_bridged: bool = _bridge != null
+	embody(load(path) as PackedScene)
+	_body_path = path
+	bridge_poses(was_bridged)
+	if clip != "" and has_clip(clip):
+		_animation.play(clip, 0.0, 1.0)
+		_animation.seek(at, true)
+		_animation.speed_scale = pace
 
 
 ## The armor changes the body: some rarities have a set or a dye of their own. Without armor, -1.
@@ -816,8 +898,9 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look)
 		_rest.fit(_look, look)
 	var files: Array[String] = []
 	if has_pieces() and not _look.shows_helm:
-		files.assign([_look.head_path(), _look.hair_path(look), _look.mask_path()])
+		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
+	_seat_hat()
 	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look))
 	# The plates of another set leave another room behind the back.
 	_wings_room = Vector2.INF

@@ -151,6 +151,9 @@ func tread(places: Array[Vector2], whole: float, gone: float) -> void:
 				_masks.set_pixelv(dot, Color(maxf(now.r, worn * 0.95), now.g, now.b * (1.0 - worn), now.a * (1.0 - worn)))
 	_mask_dots = _masks.get_data()
 	texture.update(_masks)
+	for bed: Bed in _beds:
+		bed.grows.clear()
+		bed.middle = Vector2i(999999, 0)
 
 
 ## The colours are drawn by the place in the field, so each material has to know where it is.

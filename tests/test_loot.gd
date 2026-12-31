@@ -71,7 +71,8 @@ func test_what_is_of_no_use_becomes_gold() -> void:
 	var good: ItemInstance = _of(&"sword_light", 120, Rarity.UNCOMMON)
 	var better: ItemInstance = _of(&"sword_broad", 150, Rarity.UNCOMMON)
 	check(inventory.add(good) == 0 and inventory.add(better) == 0, "better ones are kept")
-	check(inventory.equip(better) == 17, "the old one and the now useless 120 give 5 and 12")
+	check(inventory.equip(better) == 12, "the now useless 120 gives 12, and the old sword goes to the belt")
+	check(inventory.belt_of(0).size() == 1, "at hand")
 	check(inventory.bag.is_empty() and inventory.equipped[0] == better, "bag cleaned")
 	check(inventory.equip(better) == 0, "equipping twice gives nothing")
 	check(inventory.add(_of(&"sword_rose", 1, Rarity.RARE)) == 0 and inventory.bag.size() == 1, "one with an effect stays, even weaker")
@@ -100,7 +101,7 @@ func test_two_amulets_and_never_the_same() -> void:
 	check(worn == [&"amulet_sun", &"amulet_vow"], "the two rarest, got %s" % [worn])
 	check(inventory.best_for(ItemData.Slot.AMULET) == null and inventory.bag.size() == 1, "with both places full, he is the one who chooses")
 	inventory.equip(inventory.bag[0])
-	check(inventory.equipped[Inventory.SECOND_AMULET].data.id == &"amulet_knot" and inventory.bag[0].data.id == &"amulet_vow", "it takes the place of the lowest one")
+	check(inventory.equipped[Inventory.SECOND_AMULET].data.id == &"amulet_knot" and inventory.belt[0].data.id == &"amulet_vow", "it takes the place of the lowest one, that goes to the belt")
 	check(inventory.equipped_power(ItemData.Slot.AMULET) == 0, "and has no Power")
 
 
@@ -231,3 +232,51 @@ func test_every_line_is_written_and_does_not_repeat() -> void:
 				var line: StringName = Speech.pick(voice, moment)
 				check(line != last and TranslationServer.translate(line) != line, "%s after %s" % [line, last])
 				last = line
+
+
+func test_the_belt_keeps_three_weapons_and_no_armor() -> void:
+	var inventory: Inventory = Inventory.new()
+	inventory.equipped[0] = _of(&"sword_balanced", 100)
+	var gold: Array[int] = []
+	for id: StringName in [&"sword_light", &"sword_broad", &"sword_rose"]:
+		var item: ItemInstance = _of(id, 200 + 100 * gold.size(), 3)
+		inventory.add(item)
+		gold.append(inventory.equip(item))
+	check(gold == [0, 0, 5], "with a fourth weapon the weakest one becomes gold, got %s" % [gold])
+	check(inventory.belt_of(0).map(func(item: ItemInstance) -> int: return item.power) == [200, 300], "the weakest one left")
+	var chest: ItemInstance = _of(&"chest_eagle", 100, 2)
+	inventory.add(chest)
+	inventory.equip(chest)
+	check(not inventory.swap(ItemData.Slot.ARMOR), "armor has no belt")
+	check(inventory.swap(0) and inventory.equipped_power(0) == 200, "the next one of the belt")
+	check(inventory.add(_of(&"sword_balanced", 350)) > 0 and inventory.bag.is_empty(), "a weak weapon in the hand does not make a weak find good")
+	inventory.swap(0)
+	inventory.swap(0)
+	check(inventory.equipped_power(0) == 400 and inventory.belt.size() == 2, "three turns and it is the first again")
+
+
+func test_one_of_each_kind_at_the_belt() -> void:
+	var inventory: Inventory = Inventory.new()
+	inventory.equipped[0] = _of(&"sword_rose", 200, 2)
+	var broad: ItemInstance = _of(&"sword_broad", 300, 1)
+	inventory.add(broad)
+	inventory.equip(broad)
+	check(inventory.belt_of(0).size() == 1 and inventory.add(_of(&"sword_rose", 150, 2)) == 30, "the belt counts as his")
+	check(inventory.add(_of(&"sword_rose", 260, 2)) == 30 and inventory.belt.is_empty() and inventory.bag.size() == 1, "a stronger one of the same takes its place")
+	check(inventory.equip(inventory.bag[0]) == 0 and inventory.equip(inventory.belt[0]) == 0 and inventory.equipped[0] == broad, "what is at the belt can be chosen too")
+
+
+func test_the_belt_is_saved() -> void:
+	Session.reset()
+	var better: ItemInstance = _of(&"sword_light", 300, 1)
+	Session.collect(better)
+	Session.equip(better)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Session.to_data()))
+	Session.reset()
+	Session.from_data(data)
+	check(Session.inventory.equipped_power(0) == 300 and Session.inventory.belt_of(0).size() == 1, "both weapons came back")
+	data.erase("belt")
+	Session.reset()
+	Session.from_data(data)
+	check(Session.inventory.belt.is_empty() and Session.inventory.equipped_power(0) == 300, "a save from before the belt still opens")
+	Session.reset()
