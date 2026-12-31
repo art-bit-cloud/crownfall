@@ -51,8 +51,16 @@ O dono pediu a identidade visual e o esboço a partir dela; o Claude seguiu com 
 
 O dono quer o tipo do Shaco: ágil, traiçoeiro, duas adagas. Mantém da identidade as cores, a lona, a boca costurada com corda e o ouro só na coroa. Muda o corpo: magro, agachado, membros compridos, pronto para pular. O chapéu de bobo volta, feito de duas pontas de tenda. As adagas são estacas de tenda. O desenho continua nosso.
 
-## Esboço 4, bobo assassino (31/12/2026), à espera do dono
+## Esboço 4, bobo assassino (31/12/2026): o dono mandou corrigir corpo, luvas e pose
 
 - `docs/estudos/esbocos/rei_do_circo_4.png` (recorte) e `rei_do_circo_4_fundo.png` (só para ver). Nano Banana 3, 4 créditos. Tarefa `01a2ccf4-e9c5-756c-8dc6-efeaa0392ba9`.
 - Diferenças do pedido: proporção mais humana que exagerada, mãos de pele em vez de luvas, adagas comuns em vez de estacas de tenda.
 - Esta pose não serve para o 3D. Se for aprovado: imagem de frente, braços abertos e mãos vazias (4 créditos), e as adagas à parte.
+
+## Esboço 5, pose para o 3D (31/12/2026), à espera do dono
+
+- `docs/estudos/esbocos/rei_do_circo_5.png` (recorte, **é esta a imagem para o 3D**) e `rei_do_circo_5_fundo.png` (só para ver). Feito a partir do esboço 4, Nano Banana 3, 4 créditos. Tarefa `01a2ccf6-ae8f-7159-b50a-40f1819c0095`.
+- Corrigido: de frente, braços abertos, mãos grandes e vazias com luvas escuras, cabeça maior, corpo mais fino, coroa torta numa ponta do chapéu.
+- Ainda: braços e pernas podiam ser mais compridos (dá para esticar no Blender, sem crédito); a coroa segue limpa (dá para gastar no material).
+- Pontas do chapéu e abas do casaco pedem movimento próprio.
+- Adagas de estaca de tenda e modelo 3D: só com novo ok do dono.
