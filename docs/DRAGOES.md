@@ -38,7 +38,7 @@ Caça aos Reis, batalhas, animais ligados e dragão juntos. Importação limpa; 
 **Falta:** sons próprios (hoje são emprestados); equilíbrio com o corpo final; o dono jogar.
 
 ## Câmera e habilidades contra ele no ar (31/12/2026, branch `dragao-no-ar`)
-- **Câmera, com a mira travada em quem voa** (`camera_rig.gd`, constantes `SKY_`): desce, afasta até 7,5 m, a lente sobe só o necessário e abre até 16 graus quando ele passa por cima. Só gira quando ele sai 14 graus do meio, para não rodar junto com a ronda. Volta sozinha quando ele pousa ou cai.
+- **Câmera, com a mira travada em quem voa** (`camera_rig.gd`, constantes `SKY_`): desce, afasta até 7,5 m, a lente sobe só o necessário e abre até 21 graus quando ele passa por cima. Só gira quando ele sai 14 graus do meio, para não rodar junto com a ronda. Volta sozinha quando ele pousa ou cai.
 - **Sem trava:** com ele por perto, dá para olhar até 30 graus mais para cima.
 - **Quem voa** é `Enemy.is_over(de_onde)`; hoje só o dragão, com os pés a mais de 2,4 m. Golpe com `reaches_sky` procura quem voa; os outros o ignoram. Quem voa conta como 3 m mais perto (`SKY_GIVES`), porque ronda sem parar.
 - **Sobem até ele:** almas e golpes do Necromante e o Rei Enterrado; Pedrada (Lutador); Meia-Lua e a segunda parte dela (Ninja, que corta de longe e fica no chão); Gancho, Colheita e Possessão (Ceifador); Badalada (Sineira).
