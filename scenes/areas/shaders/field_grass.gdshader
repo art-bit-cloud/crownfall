@@ -87,6 +87,13 @@ void vertex() {
 	body.xz += normalize(from_hero + 0.001) * push * 0.34 * UV.y;
 	body.y *= 1.0 - push * 0.55;
 
+	// and it rises slowly behind him. Only the blades around him ask
+	if (distance(root.xz, hero_place.xz) < 13.0 && abs(ground + field_at.y - hero_place.y + 1.0) < 2.5) {
+		vec3 trod = field_trod(root.xz);
+		body.xz += trod.xy * size * 0.80 * UV.y;
+		body.y *= 1.0 - trod.z * 0.78;
+	}
+
 	// what lies on the ground presses it: laid_place has its middle and the way of its side
 	vec2 from_laid = root.xz - laid_place.xy;
 	vec2 inside = vec2(dot(from_laid, laid_place.zw), dot(from_laid, vec2(-laid_place.w, laid_place.z)));

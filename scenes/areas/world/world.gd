@@ -51,6 +51,8 @@ var weather: Weather = Weather.new()
 ## The mountains at the end of the sight.
 var _ranges: ShaderMaterial = load(WORLD + "world_range.tres")
 var fracture: CrownFracture = CrownFracture.new()
+## What moves around the hero: the path in the grass, his prints, leaves, crows.
+var life: WorldLife = WorldLife.new()
 
 
 static func is_wanted() -> bool:
@@ -91,6 +93,8 @@ func settle() -> void:
 	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
 	add_child(fracture)
 	fracture.begin(_air.sky.sky_material as ShaderMaterial, self)
+	add_child(life)
+	life.begin(self)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
@@ -154,6 +158,16 @@ func _lighten() -> void:
 	_air.ssr_enabled = level > 2
 	# the air is painted again with the new choice
 	weather._told.x = -1.0
+
+
+func wake(hero: Node3D) -> void:
+	super(hero)
+	life.follow(hero)
+
+
+func sleep() -> void:
+	life.follow(null)
+	super()
 
 
 ## Everything around a place at once, for who arrives there behind the curtain.

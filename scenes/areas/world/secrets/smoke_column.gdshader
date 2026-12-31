@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // A column of smoke on one standing sheet that turns to the camera: thin at the foot, wide and torn over the trees, leaning with the wind.
 
+global uniform float field_wind;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 dark : source_color = vec3(0.075, 0.068, 0.072);
 uniform vec3 pale : source_color = vec3(0.30, 0.27, 0.26);
@@ -21,7 +22,7 @@ void fragment() {
 	float high = 1.0 - UV.y;
 	float at = TIME * 0.055 + seed;
 	// it leans more the higher it is, and sways
-	float bend = high * high * 0.20 + sin(high * 5.0 - TIME * 0.35 + seed) * 0.030 * high;
+	float bend = high * high * 0.20 * (1.0 + clamp(field_wind, -0.5, 1.0) * 0.6) + sin(high * 5.0 - TIME * 0.35 + seed) * 0.030 * high;
 	float across = (UV.x - 0.36 - bend) * 2.0;
 	float big = texture(noise, vec2(across * 0.32 + seed, high * 0.95 - at)).r;
 	float small = texture(noise, vec2(across * 0.85 - seed, high * 2.3 - at * 1.9)).r;

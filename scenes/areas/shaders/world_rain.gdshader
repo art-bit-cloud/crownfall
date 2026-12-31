@@ -17,13 +17,13 @@ void vertex() {
 	vec3 at;
 	at.y = low.y + mod(seed.y * BOX.y - TIME * speed - low.y, BOX.y);
 	// the wind carries it
-	float slant = 0.06 + field_wind * 0.30;
+	float slant = 0.06 + max(field_wind, 0.0) * 0.30;
 	vec2 flat_at = seed.xz * BOX.xz - FIELD_WAY * slant * at.y;
 	at.xz = low.xz + mod(flat_at - low.xz, BOX.xz);
 	vec3 way = normalize(vec3(FIELD_WAY.x * slant, -1.0, FIELD_WAY.y * slant));
 	float away = distance(at, eye);
 	// it comes in sheets that the wind carries
-	float sheet = mix(1.0, 0.45 + 0.75 * field_noise(at.xz * 0.09 - FIELD_WAY * TIME * (1.0 + field_wind * 1.6)), 0.35 + field_wind * 0.65);
+	float sheet = mix(1.0, 0.45 + 0.75 * field_noise(at.xz * 0.09 - FIELD_WAY * (TIME + field_run * 0.2)), clamp(0.35 + field_wind * 0.65, 0.0, 1.0));
 	shown = step(fract(id * 0.7548), (0.10 + rain * 0.90) * sheet) * step(0.001, rain);
 	shown *= step(field_height(at.xz - field_at.xz) + field_at.y, at.y);
 	shown *= smoothstep(1.2, 3.0, away) * (1.0 - smoothstep(8.5, 12.5, away));

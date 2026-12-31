@@ -25,6 +25,18 @@ void vertex() {
 	vec3 push = vec3(FIELD_WAY.x, 0.0, FIELD_WAY.y) * sway;
 	// low plants bend by themselves
 	push += vec3(sin(TIME * 2.3 + spot.x * 1.7), 0.0, sin(TIME * 1.9 + spot.z * 1.9)) * flutter * (0.3 + gust) * max(spot.y - origin.y, 0.0) * (1.0 + field_wind);
+	// bushes and ferns open for who passes, shake while they are touched and come back
+	if (distance(origin.xz, hero_place.xz) < 14.0 && abs(origin.y - hero_place.y + 1.0) < 2.5) {
+		float tall = max(spot.y - origin.y, 0.0);
+		float low = smoothstep(2.6, 1.4, tall) * min(tall, 1.0);
+		vec2 off = spot.xz - hero_place.xz;
+		float here = smoothstep(1.15, 0.25, length(off));
+		vec3 trod = field_trod(spot.xz);
+		vec2 lean = normalize(off + 0.001) * here + trod.xy * (1.0 - here) * 0.7;
+		float touched = max(here, trod.z * 0.7);
+		push.xz += (lean * 0.50 + sin(TIME * vec2(15.0, 18.0) + spot.yx * 7.0) * 0.05 * touched) * low;
+		push.y -= touched * 0.24 * low;
+	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * push / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	where = spot + push - field_at;
 }

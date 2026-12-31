@@ -25,6 +25,8 @@ const DRAIN_SECONDS: float = 170.0
 const SAIL_SPEED: float = 9.0
 ## The sky is drawn again only when it changed this much.
 const SKY_STEP: float = 0.02
+## Metres of each second that a storm adds to the gusts over the grass.
+const RUN_SPEED: float = 7.0
 const DROPS: Array[int] = [1400, 3000, 6000, 8000]
 const SPLASHES: Array[int] = [0, 300, 900, 1400]
 ## For each level of the graphics: the mist of the ground in volume (the first level has only its far sheets), the shafts of light, and the small shapes of the clouds.
@@ -54,6 +56,8 @@ var wet: float = 0.0
 var pool: float = 0.0
 ## The rain of this moment: it swells and thins around what the kind asks.
 var fall: float = 0.0
+## What the plants, the cloths and the leaves feel. 0: the breeze of the clear days; below it the calm of the mist, 1 a storm. It never stands still.
+var wind: float = 0.0
 var flash: float = 0.0
 var is_held: bool = false
 ## How much mist lies between the mountains. The world tells its ranges.
@@ -81,6 +85,8 @@ var _glimmering: Tween
 var _far_thunder: AudioStreamPlayer
 var _clock: float = 0.0
 var _sail: Vector2 = Vector2.ZERO
+## The way that the gusts made over their own, in metres.
+var _run: float = 0.0
 var _clouds: ShaderMaterial
 var _low_mist: FogVolume
 var _low: ShaderMaterial
@@ -145,7 +151,7 @@ func turn_to(next: Kind) -> void:
 
 func _exit_tree() -> void:
 	# the field of the title uses the same materials
-	for word: StringName in [&"field_cover", &"field_wind", &"field_wet", &"field_rain", &"field_shade", &"field_pool"]:
+	for word: StringName in [&"field_cover", &"field_wind", &"field_wet", &"field_rain", &"field_shade", &"field_pool", &"field_run"]:
 		RenderingServer.global_shader_parameter_set(word, 0.0)
 	RenderingServer.global_shader_parameter_set(&"field_sail", Vector2.ZERO)
 
@@ -163,6 +169,7 @@ func go_on(delta: float) -> bool:
 	pool = move_toward(pool, wet if now.z > 0.12 else 0.0, delta / (FILL_SECONDS if now.z > 0.12 else DRAIN_SECONDS))
 	_clock += delta
 	_sail += SAIL_WAY * now.w * SAIL_SPEED * delta
+	_run += wind * RUN_SPEED * delta
 	_pour()
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if eye != null:
@@ -194,6 +201,10 @@ static func _between(from: Vector4, to: Vector4, way: float) -> Vector4:
 func _pour() -> void:
 	var swell: float = 0.80 + 0.16 * sin(_clock * 0.23) + 0.12 * sin(_clock * 0.61 + 1.7) + 0.07 * sin(_clock * 1.37)
 	fall = clampf(now.z * swell, 0.0, 1.0)
+	var breath: float = 0.55 * sin(_clock * 0.13) + 0.30 * sin(_clock * 0.31 + 2.0) + 0.15 * sin(_clock * 0.83 + 4.0)
+	wind = clampf(now.w * 0.95 + now.z * (1.0 - now.w) * 0.2 - now.y * (1.0 - now.w) * (1.0 - now.z) * 0.38 + breath * lerpf(0.16, 0.26, now.w), -0.55, 1.2)
+	RenderingServer.global_shader_parameter_set(&"field_wind", wind)
+	RenderingServer.global_shader_parameter_set(&"field_run", _run)
 	RenderingServer.global_shader_parameter_set(&"field_rain", fall)
 	RenderingServer.global_shader_parameter_set(&"field_pool", pool)
 	RenderingServer.global_shader_parameter_set(&"field_sail", _sail)
@@ -208,7 +219,6 @@ func _tell() -> bool:
 		return false
 	if now != _told:
 		RenderingServer.global_shader_parameter_set(&"field_cover", now.x)
-		RenderingServer.global_shader_parameter_set(&"field_wind", now.w)
 		_thin_out()
 		_sound(_rain_sound, now.z, -9.0)
 		_sound(_wind_sound, now.w, -10.0)

@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 global uniform float field_wet;
+// The one wind of the world: how strong it is now, and how far it went.
+global uniform float field_wind;
+global uniform float field_run;
 // Cloth in the wind. UV.x goes away from the pole (or down from the bar, when it hangs), UV.y across it.
 // taken 1: the black rag of who holds the fort. 0: the red cloth with a golden edge and a crown.
 
@@ -11,11 +14,15 @@ uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 
 void vertex() {
 	float free = UV.x;
-	float t = TIME * (hangs ? 1.6 : 4.2) + seed;
+	float blow = 1.0 + field_wind;
+	float t = TIME * (hangs ? 1.6 : 4.2) + field_run * (hangs ? 0.25 : 0.7) + seed;
 	float wave = sin(free * 7.0 - t) * 0.55 + sin(free * 12.0 - t * 1.4 + UV.y * 2.0) * 0.25;
-	VERTEX.z += wave * free * (hangs ? 0.10 : 0.34);
+	VERTEX.z += wave * free * (hangs ? 0.10 * blow : 0.34 * mix(0.75, 1.15, clamp(blow * 0.5, 0.0, 1.0)));
+	if (hangs) {
+		VERTEX.z += free * free * max(field_wind, 0.0) * 0.35;
+	}
 	if (!hangs) {
-		VERTEX.y -= free * free * (0.24 + 0.08 * sin(t * 0.6));
+		VERTEX.y -= free * free * (0.24 + 0.08 * sin(t * 0.6)) * mix(3.4, 0.4, smoothstep(0.5, 1.9, blow));
 	}
 	NORMAL = normalize(vec3(-cos(free * 7.0 - t) * free * (hangs ? 0.0 : 0.6), hangs ? cos(free * 7.0 - t) * free * 0.4 : 0.0, 1.0));
 }

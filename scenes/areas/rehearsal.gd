@@ -176,6 +176,15 @@ static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	props.add_child(FallenHero.planted_weapon(FallenHero.next))
 	for hangs: bool in [false, true]:
 		props.add_child(Fort.make_cloth(Vector2(1.4, 0.9), hangs))
+	# prints, rings and drops of the feet of the hero
+	for shader: String in ["world_print.gdshader", "world_ripple.gdshader"]:
+		var lying: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		lying.multimesh = WorldLife.lying_mesh(shader, 1, Vector2.ONE)
+		lying.multimesh.set_instance_custom_data(0, Color(0.0, 1.0, 1000.0, 0.0))
+		props.add_child(lying)
+	var spray: GPUParticles3D = WorldLife.make_spray()
+	props.add_child(spray)
+	spray.emitting = true
 	var bell: Node3D = BellSite.BELL.instantiate()
 	props.add_child(bell)
 	bell.position.y = 0.8

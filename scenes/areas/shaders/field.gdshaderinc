@@ -10,6 +10,13 @@ global uniform float field_shade;
 // How far the wind of the weather pushed the clouds, in metres, over their own slow way.
 global uniform vec2 field_sail;
 
+// How far the wind of the weather carried the gusts, in metres, over their own way. It is a sum, so a change of the wind never makes them jump.
+global uniform float field_run;
+// What feet press (WorldLife). Each column: place, how much, how wide. The first two are the path of the hero, the last one the nearest enemies.
+global uniform mat4 field_trod_a;
+global uniform mat4 field_trod_b;
+global uniform mat4 field_trod_c;
+
 uniform vec3 field_at = vec3(0.0);
 uniform sampler2D height_map : filter_linear, repeat_disable;
 // r: worn by feet, g: beside the road, b: how tall the grass is, a: flowers
@@ -66,8 +73,25 @@ vec3 field_lush(vec3 grass, float lush, vec2 p) {
 const vec2 FIELD_WAY = vec2(0.9439, 0.3304);
 
 float field_gust(vec2 p) {
-	float wave = field_noise(p * 0.11 - FIELD_WAY * TIME * 0.95) * 0.75 + field_noise(p * 0.42 - FIELD_WAY * TIME * 1.9) * 0.25;
+	float wave = field_noise(p * 0.11 - FIELD_WAY * (TIME * 0.95 + field_run * 0.11)) * 0.75 + field_noise(p * 0.42 - FIELD_WAY * (TIME * 1.9 + field_run * 0.42)) * 0.25;
 	return smoothstep(0.25, 0.85, wave);
+}
+
+vec3 field_trod_by(mat4 feet, vec2 at) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 foot = feet[i];
+		vec2 off = at - foot.xy;
+		float near = smoothstep(foot.w, foot.w * 0.2, length(off)) * foot.z;
+		sum += vec3(normalize(off + 0.001) * near, abs(near));
+	}
+	return sum;
+}
+
+// How a plant leans where somebody passed. at: the place in the world. xy: which way, z: how much, from 0 to 1.
+vec3 field_trod(vec2 at) {
+	vec3 sum = field_trod_by(field_trod_a, at) + field_trod_by(field_trod_b, at) + field_trod_by(field_trod_c, at);
+	return vec3(sum.xy / max(length(sum.xy), 1.0), min(sum.z, 1.0));
 }
 
 // The clouds over a place, from 0 (thick) to 1 (open sky). What is seen above (world_clouds) and its shadow ask the same.

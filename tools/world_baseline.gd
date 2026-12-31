@@ -13,6 +13,7 @@ extends Node
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
 ##   parts    what each thing costs: the same picture with one of them turned off at a time
+##   life     what answers to the hero: his path in the grass, a bush, prints, a puddle, the stream, crows, banners, smoke (only=...)
 ##   walk     45 seconds along the road: how even the pictures come
 ##   memory   which folders hold the textures that are loaded, and the biggest ones
 
@@ -112,6 +113,8 @@ func _ready() -> void:
 				for k: int in 70:
 					await get_tree().process_frame
 				await _shoot("foes%d" % i)
+		"life":
+			await _lives(words)
 		"pieces":
 			await _pieces()
 		"light":
@@ -518,3 +521,111 @@ func _pieces() -> void:
 			for i: int in 70:
 				await get_tree().process_frame
 			await _shoot("%s%d" % [kind[0], k])
+
+
+## The hero is carried along a line, as in the walk, and the picture is taken while things still move.
+func _lives(words: PackedStringArray) -> void:
+	var life: WorldLife = _world.life
+	var only: Array = Array(words).filter(func(word: String) -> bool: return word.begins_with("only=")).map(func(word: String) -> String: return word.trim_prefix("only="))
+	var soft: Vector2 = _find(Vector2(-15, 566), func(at: Vector2) -> bool: return life._read(life._life, at).g < 0.15 and life._read(life._life, at + Vector2(0, 3)).g < 0.15 and life.soft_at(at) > 0.5 and life.soft_at(at + Vector2(0, 3)) > 0.5 and life.puddle_at(at) < -0.05 and life.puddle_at(at + Vector2(0, 2)) < -0.05)
+	var pool: Vector2 = _find(Vector2(9, 686), func(at: Vector2) -> bool: return life.puddle_at(at) > 0.12)
+	# the bush nearest to the camp
+	var bush: Vector2 = Vector2.INF
+	_world.prepare(Vector2(0, 600))
+	for piece: Node3D in _world.pieces.values():
+		for part: Node in piece.get_children():
+			if part is MultiMeshInstance3D and "bush" in (part as MultiMeshInstance3D).multimesh.mesh.resource_path:
+				var many: MultiMesh = (part as MultiMeshInstance3D).multimesh
+				for i: int in many.instance_count:
+					var there: Vector3 = _world.to_local((part as Node3D).global_transform * many.get_instance_transform(i).origin)
+					if Vector2(there.x, there.z).distance_to(Vector2(0, 600)) < bush.distance_to(Vector2(0, 600)) and life._read(life._life, Vector2(there.x, there.z)).g < 0.1:
+						bush = Vector2(there.x, there.z)
+	var shots: Array[Array] = [
+		["grama", Weather.Kind.CLEAR, bush + Vector2(-2, -9), bush + Vector2(-2, -3.5), Vector3(-1.0, 3.8, -5.0)],
+		["arbusto", Weather.Kind.CLEAR, bush - Vector2(3, 0), bush + Vector2(0.9, 0), Vector3(-1.6, 2.0, -2.2)],
+		["pegadas", Weather.Kind.RAIN, soft - Vector2(0, 2), soft + Vector2(0, 3), Vector3(0.9, 1.5, -2.4)],
+		["poca", Weather.Kind.RAIN, pool - Vector2(0, 2), pool, Vector3(1.3, 1.0, 1.9)],
+		["riacho", Weather.Kind.CLEAR, Vector2(12, 706), Vector2(13.5, 713), Vector3(2.4, 1.3, 2.4)],
+		["corvos", Weather.Kind.CLEAR, WorldLife.CROWS[1] + Vector2(6, -34), WorldLife.CROWS[1] + Vector2(1, -7), Vector3(1.0, 2.0, -3.6)],
+		["pano", Weather.Kind.CLEAR, WorldLife.BANNERS[1] + Vector2(2, -5), WorldLife.BANNERS[1] + Vector2(2, -2), Vector3(1.6, 1.5, -4.0)],
+		["pano_tempestade", Weather.Kind.STORM, WorldLife.BANNERS[1] + Vector2(2, -5), WorldLife.BANNERS[1] + Vector2(2, -2), Vector3(1.6, 1.5, -4.0)]]
+	for shot: Array in shots:
+		if not only.is_empty() and shot[0] not in only:
+			continue
+		_world.weather.be(shot[1])
+		_world.weather._next_bolt = 1000.0
+		_world.weather._next_glimmer = 1000.0
+		_world.prepare(shot[2])
+		_world._deep = -1.0
+		var from: Vector2 = shot[2]
+		var to: Vector2 = shot[3]
+		var ahead: Vector3 = Vector3(to.x - from.x, 0.0, to.y - from.y).normalized()
+		_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, ahead, false)
+		_main.player.visual.show()
+		_free.fov = 55.0
+		_free.look_at_from_position(_world.ground_point(to.x, to.y) + shot[4], _world.ground_point(to.x, to.y) + Vector3.UP * 0.55)
+		_free.make_current()
+		for i: int in 50:
+			await get_tree().process_frame
+		var at: Vector2 = from
+		var step: float = 0.0
+		while not at.is_equal_approx(to):
+			await get_tree().process_frame
+			var gone: float = 4.5 * minf(get_process_delta_time(), 0.05)
+			at = at.move_toward(to, gone)
+			step += gone
+			_main.player.global_position = _world.ground_point(at.x, at.y) + Vector3.UP * 0.02
+			_main.player.reset_physics_interpolation()
+			if step > 0.85:
+				step = 0.0
+				_main.player.visual.stepped.emit(true)
+		if shot[0] in ["poca", "riacho"]:
+			_main.player.visual.stepped.emit(true)
+		for i: int in (30 if shot[0] == "corvos" else 8):
+			await get_tree().process_frame
+		if shot[0] == "corvos":
+			_free.look_at(_world.ground_point(WorldLife.CROWS[1].x, WorldLife.CROWS[1].y) + Vector3.UP * 1.5)
+			await get_tree().create_timer(0.7).timeout
+		await _shoot("vida_" + shot[0])
+		if shot[0] in ["grama", "arbusto"]:
+			life.set_process(false)
+			life._press(true)
+			for i: int in 3:
+				await get_tree().process_frame
+			await _shoot("vida_" + shot[0] + "_sem")
+			life.set_process(true)
+		if shot[0] == "pegadas":
+			for i: int in 3:
+				var mark: Transform3D = life._prints.multimesh.get_instance_transform(life._next_print - 1 - i)
+				var there: Vector3 = _world.to_local(mark.origin)
+				print("MARCA %s, chao desenhado %.3f, dados %s" % [there, _world.height(there.x, there.z), life._prints.multimesh.get_instance_custom_data(life._next_print - 1 - i)])
+			var middle: Vector3 = _world.ground_point(to.x, to.y - 1.3)
+			_main.player.visual.hide()
+			_free.look_at_from_position(middle + Vector3(0.5, 1.7, -1.5), middle)
+			for i: int in 6:
+				await get_tree().process_frame
+			await _shoot("vida_pegadas_perto")
+			var paint: ShaderMaterial = life._prints.multimesh.mesh.surface_get_material(0)
+			var plain: Shader = paint.shader
+			if "red" in words:
+				var red: Shader = Shader.new()
+				red.code = plain.code.replace("ALPHA = (", "ALBEDO = vec3(1.0, 0.0, 0.0); ALPHA = 1.0 + 0.0 * (")
+				paint.shader = red
+				for i: int in 6:
+					await get_tree().process_frame
+				await _shoot("vida_pegadas_vermelho")
+				paint.shader = plain
+		print("TRILHA ", range(8).map(func(i: int) -> String: return "%.2f" % WorldLife.lies(life._clock - life._path[i].z)))
+		print("VIDA %s: pegadas %d, aneis %d, em %s, molhado %.2f" % [shot[0], life._next_print, life._next_ripple, to, _world.weather.pool])
+	print("LUGARES barro %s poca %s" % [soft, pool])
+
+
+## The nearest place of the stretch to another one that is as asked, after a long rain.
+func _find(from: Vector2, asked: Callable) -> Vector2:
+	_world.weather.be(Weather.Kind.RAIN)
+	for far: int in range(0, 90):
+		for turn: int in 24:
+			var at: Vector2 = from + Vector2(far * 0.7, 0.0).rotated(TAU * turn / 24.0)
+			if at.y > 545.0 and asked.call(at):
+				return at
+	return from

@@ -47,6 +47,11 @@ const EFFECTS: Dictionary[StringName, Array] = {
 		[preload("res://assets/audio/sfx/footstep_grass_3.wav"), -11.9],
 		[preload("res://assets/audio/sfx/footstep_grass_4.wav"), -12.0],
 	],
+	&"footstep_water": [
+		[preload("res://assets/audio/sfx/footstep_water_1.wav"), -13.0],
+		[preload("res://assets/audio/sfx/footstep_water_2.wav"), -13.0],
+		[preload("res://assets/audio/sfx/footstep_water_3.wav"), -13.0],
+	],
 	&"potion": [
 		[preload("res://assets/audio/sfx/potion.wav"), -5.9],
 	],
