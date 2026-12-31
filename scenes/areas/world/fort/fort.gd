@@ -18,6 +18,8 @@ const FIRE_REACH: float = 3.6
 const RISE_AT: Vector2 = Vector2(0.5, 4.2)
 const CHEST_AT: Vector2 = Vector2(-4.6, -7.4)
 const FAR: float = 105.0
+## Where the trial begins ("-- --mundo --fortaleza"): the fort is taken, whatever the match says.
+const TRIAL: Vector2 = Vector2(-44.0, 524.0)
 const BUSY: float = 26.0
 const KEEP_TOP: Vector3 = Vector3(-9.8, 12.0, -8.6)
 const GOLD: int = 160
@@ -123,7 +125,7 @@ func _dress() -> void:
 	# the pole of the keep, and two cloths beside the gate
 	var pole: MeshInstance3D = MeshInstance3D.new()
 	var rod: CylinderMesh = CylinderMesh.new()
-	rod.height = 6.4
+	rod.height = 10.4
 	rod.top_radius = 0.045
 	rod.bottom_radius = 0.09
 	var iron: StandardMaterial3D = StandardMaterial3D.new()
@@ -131,12 +133,12 @@ func _dress() -> void:
 	iron.roughness = 0.7
 	rod.material = iron
 	pole.mesh = rod
-	pole.position = KEEP_TOP + Vector3.UP * 3.2
+	pole.position = KEEP_TOP + Vector3.UP * 5.2
 	add_child(pole)
-	var flag: MeshInstance3D = make_cloth(Vector2(4.4, 2.5), false)
+	var flag: MeshInstance3D = make_cloth(Vector2(5.2, 3.0), false)
 	add_child(flag)
 	# the same wind for everybody, whatever way the fort looks
-	flag.position = KEEP_TOP + Vector3.UP * 5.0
+	flag.position = KEEP_TOP + Vector3.UP * 8.8
 	flag.rotation.y = -FortPlan.YAW + 0.5
 	_cloths.append(flag.material_override)
 	for side: float in [-1.0, 1.0]:
@@ -267,6 +269,10 @@ func _watch_captain() -> void:
 		if foe.data.is_elite:
 			captain = foe
 			hud.show_boss(foe, &"FORT_CAPTAIN")
+			# his life is on top of the screen
+			for bar: Node in foe.get_children():
+				if bar is EnemyBar:
+					bar.queue_free()
 
 
 func _free() -> void:

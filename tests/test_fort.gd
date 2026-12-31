@@ -7,10 +7,10 @@ func _open(is_free: bool = false) -> Main:
 	main.starts_in_menu = false
 	tree.root.add_child(main)
 	await wait_ticks(2)
-	Session.forts.clear()
-	if is_free:
-		Session.forts.append(Fort.ID)
-	main.start_world()
+	Session.reset()
+	Session.is_saving = false
+	Session.forts.assign([Fort.ID] if is_free else [])
+	main._enter_world(false)
 	if is_free != (main.expedition.fort.state == Fort.State.FREE):
 		failures.append("the fort did not open as the match says")
 	main.expedition.herds.set_physics_process(false)
@@ -66,13 +66,22 @@ func test_the_walls_stop_and_the_gate_opens() -> void:
 		check(ray.call(way[0], way[1]), "a wall at %s" % way[0])
 	# and the paths of the enemies know it
 	var paths: RID = main.get_world_3d().navigation_map
-	await _until(30, func() -> bool: return NavigationServer3D.map_get_iteration_id(paths) > 0)
 	for side: Vector2 in [Vector2(0.0, 18.0), Vector2(18.0, 0.0)]:
 		var a: Vector2 = FortPlan.spot(side)
 		var b: Vector2 = FortPlan.spot(Fort.RISE_AT)
 		var goal: Vector3 = main.field.ground_point(b.x, b.y)
-		var way: PackedVector3Array = NavigationServer3D.map_get_path(paths, main.field.ground_point(a.x, a.y), goal, true)
-		check(way.size() > 1 and way[-1].distance_to(goal) < 1.5, "there is a way in from %s" % side)
+		# the map of the ways is made in another thread, some seconds after the pieces come
+		var from: int = Time.get_ticks_msec()
+		var way: PackedVector3Array = []
+		while Time.get_ticks_msec() - from < 20000 and (way.size() < 2 or way[-1].distance_to(goal) > 1.5):
+			await tree.physics_frame
+			way = Ways.find(paths, main.field.ground_point(a.x, a.y), goal)
+		check(way.size() > 1 and way[-1].distance_to(goal) <= 1.5, "there is a way in from %s" % side)
+		for i: int in range(1, way.size()):
+			for k: int in 8:
+				var step: Vector3 = way[i - 1].lerp(way[i], k / 8.0)
+				var plan: Vector2 = FortPlan.local(Vector2(step.x, step.z))
+				check(FortPlan.SOLID.all(func(wall: Array) -> bool: return not Rect2(wall[0] - wall[1] * 0.5, wall[1]).has_point(plan)), "and it goes through no wall")
 	await _close(main)
 
 

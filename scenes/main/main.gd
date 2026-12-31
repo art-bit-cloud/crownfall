@@ -274,7 +274,7 @@ func start_world() -> void:
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("--classe="):
 			Session.choose(Session.find_class(word.get_slice("=", 1)))
-	_enter_world(false)
+	_enter_world(false, Fort.TRIAL if OS.get_cmdline_user_args().has("--fortaleza") else OpenWorld.START)
 	is_playing = true
 	hud.show()
 	_curtain.modulate.a = 1.0
@@ -293,7 +293,8 @@ func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	world.prepare(arrival)
 	camera.far = FIELD_SIGHT
 	pause_menu.calm_place = &"PLACE_WORLD"
-	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3.BACK, false)
+	var ahead: Vector2 = (FortPlan.AT - arrival).normalized() if arrival == Fort.TRIAL else Vector2.DOWN
+	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3(ahead.x, 0.0, ahead.y), false)
 	player.input.is_peaceful = false
 	hud.set_calm(false, false)
 	hud.say_place(&"PLACE_WORLD")
@@ -677,7 +678,7 @@ func _travel(to: Vector2) -> void:
 		return
 	_is_moving = true
 	player.has_controls = false
-	arena.effects.play(square.gate_sound)
+	arena.effects.play(&"gate_open")
 	arena.collect_all()
 	await _fade(1.0)
 	var world: OpenWorld = field as OpenWorld
