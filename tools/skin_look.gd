@@ -29,6 +29,11 @@ func _ready() -> void:
 	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), Rarity.UNCOMMON, 140)
 	Session.collect(ItemInstance.new(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 90))
 	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_light"), Rarity.UNCOMMON, 90))
+	for id: StringName in [&"helm_dragon", &"gloves_steel", &"amulet_sun", &"amulet_vow"]:
+		Session.collect(ItemInstance.make(Session.CATALOG.find(id), Rarity.EPIC, 6))
+	Session.equip_best()
+	for id: StringName in [&"sword_rose", &"amulet_heart", &"helm_steel", &"gloves_dragon", &"sword_legendary"]:
+		Session.collect(ItemInstance.make(Session.CATALOG.find(id), Rarity.RARE, 4))
 	stack.open(_screen)
 	if part != "classes":
 		await _shot("bag")

@@ -148,4 +148,4 @@ func about_key() -> StringName:
 func hint() -> String:
 	if slot == ItemData.Slot.WEAPON:
 		return TranslationServer.translate(&"SKIN_FIND_WEAPON")
-	return TranslationServer.translate(&"SKIN_FIND_ARMOR") % TranslationServer.translate(Session.CATALOG.piece(ItemData.SET_LOOKS.find(rarity), slot).name_key())
+	return TranslationServer.translate(&"SKIN_FIND_ARMOR") % TranslationServer.translate(ItemInstance.new(Session.CATALOG.piece(ItemData.SET_LOOKS.find(rarity), slot), rarity, 1).name_key())

@@ -311,20 +311,22 @@ Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sem
 
 ### Regra central
 
-Cada item mostra **um número: Poder**. Maior é melhor, sempre.
+**Itens novos (lista do Guerreiro aprovada pelo dono em 31/12/2026).** Nomes, efeitos e sorteio completos: `docs/ITENS.md`. Os efeitos de armas, sets e amuletos ainda não estão no jogo.
+
+Arma e armadura mostram **um número: Poder**.
 
 - **Arma:** Poder vira Ataque.
-- **Armadura:** Poder vira Vida.
-- **Amuleto:** metade em cada.
+- **Armadura:** elmo (25%), peitoral (50%) e manoplas (25%); a soma vira Vida. Cada peça aparece sozinha no herói, e dá para misturar sets.
+- **Amuleto:** dois espaços, sem Poder; nunca dois iguais.
 
-O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0,95 a 1,05.
+O jogador começa com a espada Ferro da Ronda de Poder 100 e o set da Águia Comum. O Poder cresce 4% do valor inicial por nível. A qualidade sorteada vai de 0,95 a 1,05.
 
-| Raridade | Multiplicador | Peso | Sinal no chão |
-|---|---:|---:|---|
-| Comum | 1,00 | 76 | Branco, círculo, sem feixe, som curto |
-| Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
-| Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
-| Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+| Raridade | Multiplicador | Sinal no chão |
+|---|---:|---|
+| Comum | 1,00 | Verde, círculo, sem feixe, som curto |
+| Incomum | 1,12 | Azul, losango, feixe baixo, 2 notas |
+| Raro | 1,25 | Dourado, estrela, feixe alto, acorde |
+| Épico | 1,40 | Vermelho, coroa, feixe até o céu, som único, música abaixa |
 
 O item cai, sobe a 0,95 m e gira acima dos corpos. O símbolo fica gravado em luz no chão, com o feixe atrás do item, e se apaga no lugar quando o item voa até o jogador. Fotos: `tools/loot_shots.gd`.
 
@@ -340,44 +342,29 @@ Mesmo tipo (espada), três lâminas. O dano por golpe compensa a velocidade, par
 
 Vale só para o combo; Giro e Investida ignoram a lâmina.
 
-### Poderes lendários (permanentes)
-
-Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item seja trocado depois. O próximo lendário traz primeiro um poder que falta. Repetido dá uma estrela: +20% no efeito, até 5. O item em si segue a regra do Poder.
-
-| Espaço | Poder |
-|---|---|
-| Arma | Todo 4º golpe explode em área: 100% do Ataque em 3 m |
-| Armadura | Ao ser atingido, solta uma onda que empurra e causa 50% do Ataque em 3 m; recarga de 8 s |
-| Amuleto | Pegar orbe de vida acelera o ataque em 20% por 4 s |
-
 ### De onde cai
 
-**Itens só de chefes (pedido do usuário em 26/12/2026, enquanto a mecânica online é desenhada):** só o Rei Migalha e os três líderes de bando (Capataz, Capataz das Correntes e Guardião da Ruína) soltam itens. Inimigo comum solta ouro, experiência e orbe. Com `item_chance = 0` em `data/loot/common.tres`, as garantias 1 e 6 abaixo ficam desligadas; no nível 10, cada barra cheia de experiência dá 40 de ouro em vez de um item. Cofres e baú ainda não existem no jogo. Simulado em `tests/sim_loot.gd` (1.500 jogadores): 7 itens por volta em vez de 16 ou 17, com 5 a 6 melhorias; o golpe a mais por inimigo é de 0,1 a 0,6. As tabelas de simulação da seção 7 são da regra antiga.
+Inimigo comum solta ouro, experiência e orbe, nunca item.
 
-| Origem | Item | Ouro | Orbe (cura 15%) | Pontos de lendário |
-|---|---|---:|---:|---:|
-| Comum | - | 5 | 10% | 1 |
-| Capataz, Capataz das Correntes e Guardião da Ruína | 1 garantido | 15 | 30% | 4 |
-| Cofre (3) e baú secreto (1) | 1, Raro ou melhor | 40 | - | 5 |
-| Chefe | 3, Raro ou melhor | 150 | - | 25 |
+| Origem | Item | Comum / Incomum / Raro / Épico | Ouro | Orbe (cura 15%) |
+|---|---|---|---:|---:|
+| Comum | - | - | 5 | 10% |
+| Líder de bando | 25% | 55 / 33 / 10 / 2 | 15 | 30% |
+| Baú | 1 | 40 / 42 / 15 / 3 | 40 | - |
+| Chefe | 1 peça de set, e 35% de arma ou amuleto | 0 / 60 / 32 / 8 | 150 | - |
 
-**Garantias contra azar (salvas no arquivo):**
+**Contra azar (salvo no arquivo):** o chefe dá primeiro as peças que faltam, então três vitórias fecham um set. Depois de 8 peças de chefe sem Épico, a nona é Épica. Medir com `tests/sim_loot.gd`.
 
-1. Oito inimigos seguidos: no oitavo sem item, cai um.
-2. Metade dos itens vai para o espaço mais fraco.
-3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Raro.
-4. Com 700 pontos, o próximo item é lendário e o contador zera.
-5. A primeira vitória sobre o chefe garante um épico (era lendário).
-6. O terceiro inimigo da trilha solta uma espada melhor (Poder 115).
+**Save antigo:** arma e armadura viram os itens novos, com o Poder do nível delas; amuleto antigo vira ouro. O arquivo de antes fica guardado ao lado (`.v2.json`).
 
 ### Coleta e inventário
 
 - Ouro e orbes voam até o jogador a 4 m. Itens saltam, ficam 0,6 s no chão (lendário, 1,2 s) e também voam.
 - **Luz da coleta (aprovada pelo dono em 30/12/2026, sem som novo):** a XP é paga na morte, e fios de luz dourada saem do corpo e entram no herói em 0,75 s; a barra enche quando chegam, com "+N XP" somando ao lado. Ouro, cura e item deixam rastro. Item gira em volta do herói na cor da raridade: raro tem anel no chão, épico tem clarão, lendário tem o círculo dourado. No máximo 12 mortes com fios ao mesmo tempo. Filmar: `tools/collect_film.gd`.
 - **Melhor:** cartão lateral por 6 s com seta verde "▲ +18 Poder". Uma tecla equipa. Ignorado, vai ao inventário.
-- **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
+- **Sem uso:** arma simples mais fraca e repetido mais fraco viram ouro na hora, com aviso discreto. Peça de outro set, arma com efeito e amuleto ficam na mochila, e o que sai do corpo volta para ela se ainda servir.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
-- Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- Inventário: 6 espaços (arma, elmo, peitoral, manoplas e dois amuletos) e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
 - **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
 - **Skins (aprovadas pelo dono em 30/12/2026):** a peça equipada muda o herói, e uma skin pode ficar por cima dela. A skin só muda o visual: Poder, Vida e Ataque continuam os da peça.
