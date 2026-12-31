@@ -140,3 +140,16 @@ A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito
 - **Modelos:** `art/circus_king.py` monta corpo, adagas e movimentos; `art/circus_box.py` separa a caixa em três partes.
 - Corrigido junto: os sons soltos dentro da Grande Lona (risada, palmas, lâmpadas) tocavam longe demais e não se ouviam.
 - **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; prêmio; inimigos da rua; ligar o circo ao mundo aberto e pôr o Rei em `scenes/areas/rehearsal.gd` (para não travar em PC novo); medir em PC fraco. A bateria completa de testes não foi rodada, só `jester`, `circus` e `bosses`.
+
+## O circo dentro do jogo (31/12), à espera do dono
+
+A luta foi **aprovada** ("Gostei, pode seguir"). O dono decidiu a entrada, a ordem, o prêmio e os inimigos; tudo abaixo segue isso.
+
+- **Jogar:** `tools/jogar_circo_no_jogo.ps1` abre no lobby, no nível 14, depois do Bispo (progresso próprio; `-Novo` recomeça). No portal, "O circo na névoa". A sala `tools/jogar_circo.ps1` também tem os bonecos, com dano menor.
+- **Bonecos que acordam:** 11 sentados à beira da rua (`CircusKingdom.SLEEPERS`) e mais 3 no apagão do carrossel (`AMBUSH`). Parecem os outros. Levantam quando o herói dá as costas, andam cambaleando e param quando ele olha. Encarados de perto por 2,4 segundos, inclinam a cabeça e atacam assim mesmo; um golpe também os acorda. Dois golpes: marretada e braçada.
+- **Queda:** na rua, volta ao portão ou, depois do apagão, a poucos passos do carrossel; quem caiu continua caído. Com o Rei, recomeça só a luta.
+- **Volta:** portal junto ao portão e, depois da vitória, no picadeiro. No lobby acende a terceira parte da Coroa. Depois de vencido, o circo sai do portal.
+- **Prêmio:** máscara e adagas viram aparência no inventário (`Campaign.MASK`, `Campaign.DAGGERS`), feitas dos modelos que já existiam por `art/jester_gifts.py`. Fotos: `tools/film.sh -- hat_look <nome> jester_mask --film` e `tools/film.sh -- gift_look <nome> jester ninja --film`.
+- **Código:** `scenes/areas/bosses/circus_trip.gd` (a viagem), `scenes/enemies/circus_doll/` (o boneco), `_go_to_circus` em `main.gd`. Números em `data/enemies/circus_doll.tres`. Modelo por `art/circus_doll.py`. Teste: `tests/test_circus_trip.gd`. Fotos: `tools/film.sh -- circus_trip_look <nome> <portal|doll|ambush|fight|home> --film`.
+- **Créditos:** 21 no Meshy (corpo em pé, esqueleto e 5 movimentos), autorizados. Saldo: 503. Outro gasto, só com novo ok.
+- **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; medir em PC fraco; a bateria completa de testes, que espera o ok dele; juntar ao `main`.

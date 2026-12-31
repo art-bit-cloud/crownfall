@@ -1,6 +1,6 @@
 extends Node
 ## The hat of the mages over each helm of the warrior, over his bare head and over the other classes, from three sides.
-## Usage: tools/film.sh -- hat_look <tag>    Picture: build/captures/hat_<tag>.png
+## Usage: tools/film.sh -- hat_look <tag> [id of another one, as jester_mask]    Picture: build/captures/hat_<tag>.png
 
 const SIZE: Vector2i = Vector2i(230, 230)
 const TURNS: Array[float] = [15.0, 95.0, 200.0]
@@ -16,8 +16,9 @@ func _ready() -> void:
 func _run() -> void:
 	get_tree().create_timer(100.0).timeout.connect(get_tree().quit)
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
-	Session.gifts = [MageErrand.HAT]
-	Session.hat = Session.GEAR.find(&"mage_hat")
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	Session.hat = Session.GEAR.find(StringName(args[2]) if args.size() > 2 and not args[2].begins_with("--") else &"mage_hat")
+	Session.gifts = [Session.hat.gift]
 	var warrior: HeroClass = Session.find_class("warrior")
 	for look: int in [-1, Rarity.RARE, Rarity.EPIC]:
 		for sex: StringName in [&"male", &"female"]:
@@ -70,9 +71,9 @@ func _show(hero: HeroClass, look: int, sex: StringName, helm: bool) -> void:
 	visual.wear(look)
 	visual.play(&"idle", 0, 0.0)
 	for turn: float in TURNS:
-		var middle: Vector3 = Vector3(0.0, 1.78, 0.0)
+		var middle: Vector3 = Vector3(0.0, 1.68, 0.0) if Session.hat.is_mask else Vector3(0.0, 1.78, 0.0)
 		var from: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(turn)) + Vector3.UP * 0.08
-		camera.look_at_from_position(middle + from.normalized() * 0.5 / tan(deg_to_rad(12.0)), middle)
+		camera.look_at_from_position(middle + from.normalized() * (0.26 if Session.hat.is_mask else 0.5) / tan(deg_to_rad(12.0)), middle)
 		for i: int in 12:
 			await RenderingServer.frame_post_draw
 		var picture: Image = view.get_texture().get_image()

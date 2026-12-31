@@ -87,9 +87,20 @@ func _make_land() -> void:
 	land.world = air
 	land.suns = [$Key as DirectionalLight3D, $Rim as DirectionalLight3D]
 	land.hero = player
+	land.raise = _raise_doll
 	add_child(land)
+	land.seat_sleepers()
 	if is_node_ready():
 		_sharpen()
+
+
+## In the lab the hero is of the first level, so they hurt less than in the game.
+func _raise_doll(where: Vector3, turn: float) -> void:
+	var doll: CircusDoll = CircusTrip.DOLL.instantiate()
+	doll.setup(player, director, effects, 1.0, 0.4)
+	land.add_child(doll)
+	doll.global_position = where
+	doll.visual.rotation.y = ViewMath.facing_yaw(Vector3(sin(turn), 0.0, cos(turn)))
 
 
 func is_inside() -> bool:

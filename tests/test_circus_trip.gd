@@ -49,6 +49,20 @@ func _pass(change: Callable) -> void:
 	await wait_ticks(4)
 
 
+func test_the_floor_holds_him_behind_the_curtain() -> void:
+	await _open()
+	var trip: CircusTrip = _main.circus
+	for i: int in 2:
+		trip.process_mode = Node.PROCESS_MODE_DISABLED
+		var high: float = _main.player.global_position.y
+		await wait_ticks(60)
+		check(absf(_main.player.global_position.y - high) < 0.3, "he does not fall in part %d" % i)
+		trip.process_mode = Node.PROCESS_MODE_INHERIT
+		if i == 0:
+			await _pass(trip._go_in)
+	await _close()
+
+
 func test_a_doll_gets_up_only_behind_his_back() -> void:
 	await _open()
 	check(_main.circus._dolls.size() == CircusKingdom.SLEEPERS.size(), "all of them sit by the way")
@@ -57,7 +71,7 @@ func test_a_doll_gets_up_only_behind_his_back() -> void:
 	_stand_by(doll, true)
 	await wait_ticks(120)
 	check(doll.is_seen and doll.is_asleep, "looked at, it stays where it is")
-	_stand_by(doll, false, 8.0)
+	_stand_by(doll, false)
 	await wait_ticks(180)
 	check(not doll.is_asleep and doll.is_in_group(&"enemies"), "behind his back it gets up")
 	await _close()
@@ -84,6 +98,7 @@ func test_a_doll_strikes_and_dies() -> void:
 	var doll: CircusDoll = _doll()
 	_stand_by(doll, false, 3.0)
 	doll._rouse()
+	_main.player.health.setup(100000)
 	var before: int = _main.player.health.health
 	await wait_ticks(300)
 	check(_main.player.health.health < before, "it strikes him")
@@ -152,6 +167,26 @@ func test_the_king_falls_once() -> void:
 	check(Session.gifts.has(Campaign.MASK) and Session.gifts.has(Campaign.DAGGERS), "the mask and the daggers are his")
 	check(trip.gate.global_position.distance_to(trip.tent.global_position) < 12.0, "the way back opens in the ring")
 	await _close()
+
+
+func test_the_mask_and_the_daggers_are_worn() -> void:
+	Session.reset()
+	var mask: GearData = Session.GEAR.find(&"jester_mask")
+	var blades: GearSkin = GearSkin.find(&"ninja_jester")
+	check(not Session.is_open(mask) and not Session.has_skin(blades), "closed before he falls")
+	Session.win_gift(Campaign.MASK)
+	Session.win_gift(Campaign.DAGGERS)
+	Session.wear_hat(mask)
+	Session.choose(Session.find_class("ninja"))
+	Session.wear_skin(ItemData.Slot.WEAPON, blades)
+	check(Session.sheet().hat == mask and Session.weapon_look() == blades.gear(), "both are seen")
+	for hero: HeroClass in Session.CLASSES:
+		check(mask.fits.any(func(fit: GearFit) -> bool: return fit.hero == hero.id), "%s has a place for it" % hero.id)
+	var data: Dictionary = Session.to_data()
+	Session.reset()
+	Session.from_data(data)
+	check(Session.hat == mask and Session.weapon_look() == blades.gear(), "and the save keeps them")
+	Session.reset()
 
 
 func test_the_portal_only_leads_there_after_the_bishop() -> void:

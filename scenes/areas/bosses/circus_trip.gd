@@ -72,6 +72,7 @@ func begin(player: Player, arena: Arena, hud: Hud, rig: CameraRig, music: Music,
 	land.hero = player
 	land.raise = _raise_doll
 	add_child(land)
+	_keep_ground(land)
 	land.seat_sleepers()
 	add_child(gate)
 	_put_gate(TOWN_GATE)
@@ -92,6 +93,12 @@ func _exit_tree() -> void:
 		_player.was_hit.disconnect(_on_hero_hit)
 	if is_at_gate:
 		_hud.show_near(&"", false)
+
+
+## The circus stands still while the images are made behind the curtain, and the floor has to hold the hero all the same.
+func _keep_ground(place: Node3D) -> void:
+	for body: Node in place.find_children("*", "StaticBody3D", true, false):
+		(body as StaticBody3D).disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 
 
 static func hero_place() -> Vector3:
@@ -180,6 +187,7 @@ func _go_in() -> void:
 		tent.world = _clear(CircusTent.air())
 		tent.hero = _player
 		add_child(tent)
+		_keep_ground(tent)
 		tent.called.connect(_call_king)
 	part = Part.TENT
 	_show_place(tent)
@@ -223,8 +231,10 @@ func _win() -> void:
 		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), GOLD)
 	for item: ItemInstance in Session.roll_drops(DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
-	_put_gate(TENT_AWAY + RING_GATE)
-	gate.rotation.y = PI
+	# at the side of the ring where he is not
+	var side: float = -1.0 if tent.to_local(_player.global_position).z > 0.0 else 1.0
+	_put_gate(TENT_AWAY + RING_GATE * side)
+	gate.rotation.y = PI if side > 0.0 else 0.0
 	_music.win()
 	king_fell.emit()
 

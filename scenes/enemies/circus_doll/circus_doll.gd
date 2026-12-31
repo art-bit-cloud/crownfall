@@ -15,8 +15,10 @@ const CREEP: float = 5.0
 const LURCH: float = 2.7
 const WALK_CLIP: float = 1.2
 ## Seconds that it stays still while it is looked at from near, and how long it goes on after that or after a blow.
-const PATIENCE: float = 2.0
+const PATIENCE: float = 2.4
 const NEAR: float = 9.0
+## So far behind the hero, along the look, starts his back.
+const BEHIND: float = -0.7
 const LOOSE: float = 5.0
 ## The head bends to one side before it stops pretending.
 const TELL: float = 0.7
@@ -151,13 +153,16 @@ func _hold_pose(on: bool) -> void:
 	visual.pause(on)
 
 
-## Only what the camera really sees: not what is behind a tent.
+## Only what he really looks at: not what is behind a tent, and not what comes between the camera and his back. That one, the player sees.
 func _is_looked_at() -> bool:
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if eye == null:
 		return false
 	var chest: Vector3 = global_position + Vector3.UP * 1.1
 	if not eye.is_position_in_frustum(chest) and not eye.is_position_in_frustum(global_position + Vector3.UP * 1.7):
+		return false
+	var ahead: Vector3 = -eye.global_basis.z
+	if (chest - player.global_position).dot(Vector3(ahead.x, 0.0, ahead.z).normalized()) < BEHIND:
 		return false
 	return HitQuery.is_clear(get_world_3d().direct_space_state, eye.global_position - Vector3.UP, chest - Vector3.UP)
 

@@ -896,8 +896,9 @@ func _pass_in_circus(change: Callable) -> void:
 	arena.collect_all()
 	await _fade(1.0)
 	change.call()
-	await _rehearse()
+	# the camera follows only who has the controls
 	player.has_controls = true
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 

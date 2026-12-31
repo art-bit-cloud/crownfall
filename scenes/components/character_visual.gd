@@ -773,7 +773,7 @@ func _seat_hat() -> void:
 		if part.has_meta(&"whole"):
 			part.mesh = part.get_meta(&"whole")
 			part.remove_meta(&"whole")
-		if hat != null and part.skin != null and part.visible:
+		if hat != null and not _hat.is_mask and part.skin != null and part.visible:
 			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, place)
 			if cut != part.mesh:
 				part.set_meta(&"whole", part.mesh)
