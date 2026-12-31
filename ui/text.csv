@@ -635,3 +635,21 @@ GEAR_MAGE_HAT,Chapéu da Fumaça
 GEAR_MAGE_HAT_ABOUT,Presente dos magos. Nunca perde o cheiro.
 GEAR_JOINT,O Maior de Todos
 GEAR_JOINT_ABOUT,Enrolado em roda pelos magos. A brasa não apaga.
+MAGE_ACCEPT,Aceitar a missão dos magos
+MAGE_CIRCLE,Começar a roda
+MISSION_HERBS,Erva-de-fumaça (%d/%d)
+MISSION_COAL,Recupere a brasa do Ciclope
+MISSION_CIRCLE,Proteja a roda dos magos
+HERB_FOUND,Erva-de-fumaça  %d/%d
+COAL_FOUND,A brasa que nunca apaga
+CIRCLE_WAVE,Onda %d de %d
+GIFTS_WON,Novos visuais: Chapéu da Fumaça e O Maior de Todos
+GIFT_HAT_WON,Novo visual: Chapéu da Fumaça
+SAY_MAGE_OFFER,"Espera aí. Você é dos bons. Topa fazer três favores pra gente?"
+SAY_MAGE_HERBS,"Sabia. Primeiro a erva: são três maços e os bichos acharam antes de nós."
+SAY_MAGE_COAL,"Que cheiro bom. Agora falta fogo: um Ciclope levou a brasa que nunca apaga."
+SAY_MAGE_CIRCLE,"Essa é das boas. Vem pra roda, a gente vai enrolar o maior de todos."
+SAY_MAGE_BEGIN,"Segura eles longe. Dentro da fumaça ninguém te enxerga."
+SAY_MAGE_LOST,"Tossiram na roda. Volta depois que a gente recomeça."
+SAY_MAGE_DONE,"Ficou pronto. Olha o tamanho disso."
+SAY_MAGE_PRIZE,"O chapéu é seu, e esse aqui também. Veste no inventário. Agora você é da roda."

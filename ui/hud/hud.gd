@@ -183,6 +183,10 @@ func say_place(place: StringName) -> void:
 	_say(tr(place), 2.4)
 
 
+func say_text(text: String, seconds: float = 2.4) -> void:
+	_say(text, seconds)
+
+
 ## What is in front of the hero: with the key when it works, or "soon". Empty takes it off.
 func show_near(place: StringName, is_ready: bool) -> void:
 	_near_name = place

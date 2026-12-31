@@ -171,6 +171,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.errands.use()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
 

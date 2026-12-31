@@ -44,6 +44,7 @@ var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
 var herds: Herds = Herds.new()
 var battles: Battles = Battles.new()
+var errands: MageErrands = MageErrands.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -92,6 +93,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	arena.most = MOST_ACTIVE
 	add_child(battles)
 	battles.begin(world, player, arena, map)
+	add_child(errands)
+	errands.changed.connect(_tell_missions)
+	errands.begin(world, player, arena, hud, battles)
 
 
 func _exit_tree() -> void:
@@ -149,6 +153,7 @@ func missions() -> Array[Dictionary]:
 		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
 	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
 		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
+	all.append_array(errands.missions())
 	return all
 
 
@@ -231,6 +236,7 @@ func _send_away(index: int) -> void:
 
 func _stand_up() -> void:
 	herds.gather()
+	errands.gather()
 	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():

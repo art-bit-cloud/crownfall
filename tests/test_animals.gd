@@ -3,6 +3,7 @@ extends TestCase
 
 
 func _open() -> Main:
+	Expedition.has_animals = true
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	main.starts_in_menu = false
 	tree.root.add_child(main)
@@ -17,6 +18,7 @@ func _open() -> Main:
 
 
 func _close(main: Main) -> void:
+	Expedition.has_animals = false
 	Session.is_saving = false
 	tree.paused = false
 	main.queue_free()

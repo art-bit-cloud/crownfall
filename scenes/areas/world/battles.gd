@@ -3,6 +3,10 @@ extends Node3D
 ## Battles that happen by themselves in the open world, one at a time: two sides that hate each other, and the hero who helps one of them,
 ## waits for the winner or walks away. Far from him a battle is only numbers (BattleSum); near, it has bodies.
 
+## The mages won, and one of them stays because he has something to ask. Whoever listens lets him go.
+signal helped(mage: SmokeMage)
+signal body_fell(body: Enemy)
+
 enum State { NONE, FAR, AWAKE, OVER }
 
 ## Glades without a trunk within some 9 m, flat, and away from the packs, the fire and the herds.
@@ -43,6 +47,12 @@ const LUCK: Vector2 = Vector2(0.78, 1.28)
 const NOISES: Array[StringName] = [&"brute_slam", &"brute_swing", &"brute_hurt", &"brute_windup"]
 const NOISE_REACH: float = 190.0
 
+## Places that are kept for something else.
+var reserved: Array[Vector2] = []
+## No new battle comes.
+var is_off: bool = false
+## This one was asked for: it waits for the hero as it is, for as long as he takes.
+var is_awaited: bool = false
 var state: State = State.NONE
 var sum: BattleSum
 var place: Vector2 = Vector2.INF
@@ -84,7 +94,7 @@ func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void
 	_noise.attenuation_filter_cutoff_hz = 2400.0
 	add_child(_noise)
 	_rehearse()
-	if OS.get_cmdline_user_args().has("--batalha"):
+	if OS.get_cmdline_user_args().has("--batalha") or OS.get_cmdline_user_args().has("--magos"):
 		_wait = 1.0
 
 
@@ -111,16 +121,17 @@ func _physics_process(delta: float) -> void:
 	var distance: float = Vector2(here.x, here.z).distance_to(place) if state != State.NONE else INF
 	match state:
 		State.NONE:
-			_wait -= delta
-			if _wait <= 0.0:
+			_wait -= 0.0 if is_off else delta
+			if _wait <= 0.0 and not is_off:
 				var next: Vector2 = pick_place(Vector2(here.x, here.z))
 				if next == Vector2.INF:
 					_wait = 10.0
 				else:
-					start(next, SIDES.pick_random())
+					start(next, _pick_sides())
 		State.FAR:
-			_left -= delta
-			_second += delta
+			if not is_awaited:
+				_left -= delta
+				_second += delta
 			if _second >= 1.0:
 				_second -= 1.0
 				sum.pass_time(1.0)
@@ -144,12 +155,21 @@ func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
 	for spot: Vector2 in PLACES:
 		var far: float = spot.distance_to(hero)
-		if spot != place and far > NEAREST and far < FARTHEST:
+		if spot != place and not reserved.has(spot) and far > NEAREST and far < FARTHEST:
 			fit.append(spot)
 	return Vector2.INF if fit.is_empty() else fit.pick_random()
 
 
-func start(where: Vector2, sides: Array) -> void:
+## Until the mages have asked for help, they are in every other battle, or somebody might never meet them.
+func _pick_sides() -> Array:
+	var is_unknown: bool = Session.errand.part == MageErrand.Part.NONE or Session.errand.part == MageErrand.Part.OFFERED
+	if OS.get_cmdline_user_args().has("--magos") or (is_unknown and randf() < 0.5):
+		return SIDES.filter(func(sides: Array) -> bool: return sides[0].has(Arena.MAGE) or sides[1].has(Arena.MAGE)).pick_random()
+	return SIDES.pick_random()
+
+
+func start(where: Vector2, sides: Array, awaited: bool = false) -> void:
+	is_awaited = awaited
 	place = where
 	_luck = float(sides[2]) * randf_range(LUCK.x, LUCK.y)
 	sum = BattleSum.new()
@@ -190,6 +210,7 @@ func finish() -> void:
 	if state != State.NONE:
 		_map.drop_mark(place)
 	state = State.NONE
+	is_awaited = false
 	_wait = randf_range(PAUSE.x, PAUSE.y)
 
 
@@ -246,6 +267,7 @@ func _bring_next() -> void:
 	body.health.health = maxi(roundi(body.health.max_health * one.life), 1)
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
 	body.hurtbox.hit_taken.connect(_on_hit.bind(body))
+	body.died.connect(body_fell.emit)
 	bodies[index] = body
 
 
@@ -319,6 +341,8 @@ func _say_farewell(living: Array[Enemy]) -> void:
 	_farewell.player = _player
 	_farewell.effects = _arena.effects
 	_farewell.gift = roundi(worth * THANKS) if _hero_helped else 0
+	_farewell.asks = _hero_helped and (Session.errand.part == MageErrand.Part.NONE or Session.errand.part == MageErrand.Part.OFFERED)
+	_farewell.stays.connect(helped.emit)
 	add_child(_farewell)
 
 
