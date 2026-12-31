@@ -61,6 +61,44 @@ func test_the_facts_go_in_order_and_are_kept() -> void:
 	check(MageErrand.from_data(null).part == MageErrand.Part.NONE and MageErrand.from_data({"part": 99, "herbs": "x"}).part == MageErrand.Part.DONE, "bad data does no harm")
 
 
+func test_the_helm_stays_under_the_hat() -> void:
+	Session.reset()
+	var warrior: HeroClass = Session.find_class("warrior")
+	var visual: CharacterVisual = CharacterVisual.new()
+	var body: Node = warrior.model.instantiate()
+	body.name = "Model"
+	visual.add_child(body)
+	tree.root.add_child(visual)
+	for look: int in [-1, Rarity.EPIC, Rarity.LEGENDARY] as Array[int]:
+		var sheet: HeroSheet = Session.sheet(warrior)
+		visual.show_sheet(sheet, warrior)
+		visual.wear(look)
+		var whole: int = _helm_corners(visual)
+		sheet.hat = Session.GEAR.find(&"mage_hat")
+		visual.show_sheet(sheet, warrior)
+		visual.wear(look)
+		var kept: int = _helm_corners(visual)
+		check(kept > whole / 3 and kept <= whole, "look %d: the helm is still seen, %d of %d" % [look, kept, whole])
+		if look == Rarity.LEGENDARY:
+			check(kept < whole, "and the horns do not cross the hat")
+		sheet.hat = null
+		visual.show_sheet(sheet, warrior)
+		visual.wear(look)
+		check(_helm_corners(visual) == whole, "without the hat, the whole helm again")
+	visual.queue_free()
+	Session.reset()
+
+
+## What is drawn of the helms that are seen.
+func _helm_corners(visual: CharacterVisual) -> int:
+	var sum: int = 0
+	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if (mesh.name == &"SetHelm" or mesh.name == &"Helm") and mesh.visible:
+			for surface: int in mesh.mesh.get_surface_count():
+				sum += (mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	return sum
+
+
 func _joint(hero: HeroClass) -> GearSkin:
 	return GearSkin.find(StringName("%s_joint" % hero.id))
 

@@ -14,6 +14,7 @@ script = ExtResource("3")
 hero = &"warrior"
 offset = Vector3(0, 1.785, 0.0)
 size = 1.0
+rooms = Dictionary[String, Vector2]({"set_eagle_female": Vector2(0.03, 0), "set_eagle_male": Vector2(0.03, 0), "set_lava_female": Vector2(0.03, 0), "set_lava_male": Vector2(0.03, 0), "set_steel_female": Vector2(0.03, 0), "set_steel_male": Vector2(0.03, 0)})
 
 [sub_resource type="Resource" id="fit_1"]
 script = ExtResource("3")

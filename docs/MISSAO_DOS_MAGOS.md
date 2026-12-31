@@ -14,14 +14,15 @@ Ver: `godot --path . --windowed --resolution 960x540 -- --mundo --magos` (a prim
 - **Desligar o tema da arma:** `MageErrand.GIVES_JOINT = false`. A missão continua e dá só o chapéu.
 - Testes: `tests/test_mage_errand.gd`. Fotos: `sh tools/film.sh -- errand_film <nome> offer herb coal circle bag --mundo --film` (uma ou duas partes por vez).
 
-- **Versão para amigos:** modelo de exportação `Missao dos magos` (recurso `mages_test`): abre direto na missão, não salva nada e usa pasta própria. Gerar com janela, sem `--headless`, para os shaders irem prontos. Zip de 31/12: `build/Crownfall_Magos_teste.zip`, só no PC do dono. Não tem as correções de código da `sem-travadas`.
+- **Aparência:** a arma-baseado é uma skin por classe (`<classe>_joint` em `scripts/gear/gear_skin.gd`). Fica fora da lista do inventário até ser ganha. O chapéu aparece no fim da fila das asas, também só depois de ganho.
+- **Chapéu (pedido do dono, 31/12):** o capacete fica embaixo dele. O que atravessaria a aba (chifres, cabelo) não é desenhado: `scenes/components/hat_cut.gd`. A altura sobre cada capacete fica em `rooms`, em `data/gear/mage_hat.tres`; capacete novo entra lá. Fotos: `sh tools/film.sh -- hat_look <nome>`.
+- **Preparação da placa de vídeo:** magos, Ciclope, pedra, fumaça, brasa e erva passam por `scenes/areas/rehearsal.gd` antes de o jogo aparecer. Efeito novo da missão entra em `_show_smoke`.
+- **Versão para amigos:** modelo de exportação `Missao dos magos` (recurso `mages_test`): abre direto na missão, não salva nada e usa pasta própria. Gerar com janela, sem `--headless`. O zip fica só no PC do dono.
 
 ## Ao juntar com outras branches
 
-- `skins`: a aparência passa a ser escolhida lá; chapéu e arma dos magos entram por ela. Conflito em `session.gd`, `hero_sheet.gd`, `character_visual.gd` e `inventory_screen.gd`.
 - `ouro-e-missoes` e `niveis`: conflito em `expedition.gd` e `main.gd`. Os maços já evitam os bandos e as fogueiras delas; a batalha e a roda ainda precisam ser conferidas.
-- `dragao-na-caca`: as duas corrigiram o mesmo choque de nomes de jeitos diferentes. Aqui, `Enemy.fight(who, turns)` virou `turn_to` e o rei manteve `fight()`; lá, o inimigo manteve `fight` e o rei virou `begin_fight()`. Ao juntar, escolher um só e trocar todas as chamadas.
 
-## Onde parou (30/12, 23h)
+## Travadas (31/12)
 
-Verificação terminada: importação sem erro do jogo e 92 testes sem falha nem `SCRIPT ERROR` (`mage_errand`, `inventory_screen`, `animals`, `wits`, `volume`, `main_scene`, `square_sketches`, `battles`, `giants`, `world`, `project_files`, `save`). O `wits` passou de primeira; ele falha por sorteio em cerca de 1 a cada 10 vezes. Fotos das três partes, do inventário e do aviso do prêmio conferidas. A bateria completa não foi rodada. Falta o dono jogar e aprovar, e combinar com as outras branches.
+Um amigo do dono jogou a primeira versão e ela parou no começo. Causa medida, com o programa antigo rodando como num PC que nunca o abriu: a placa preparava cada imagem nova no meio da partida.
