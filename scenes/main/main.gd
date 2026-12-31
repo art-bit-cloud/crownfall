@@ -59,6 +59,7 @@ var _sight: float
 @onready var screens: ScreenStack = $GUI/Screens
 @onready var main_menu: MainMenu = $GUI/Screens/MainMenu
 @onready var inventory_screen: InventoryScreen = $GUI/Screens/InventoryScreen
+var map_screen: MapScreen = MapScreen.new()
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
@@ -116,6 +117,7 @@ func _setup_screens() -> void:
 	screens.effects = arena.effects
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
+	screens.add_child(map_screen)
 	main_menu.confirm = confirm
 	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
@@ -145,6 +147,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"inventory") and (screens.top() == null or screens.top() == inventory_screen):
 		if screens.top() == null:
 			screens.open(inventory_screen)
+		else:
+			screens.back()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"map") and expedition != null and (screens.top() == null or screens.top() == map_screen):
+		if screens.top() == null:
+			screens.open(map_screen.show_map(expedition.map))
 		else:
 			screens.back()
 		get_viewport().set_input_as_handled()

@@ -27,6 +27,7 @@ func _init() -> void:
 	_add(&"interact", [_key(KEY_G), _pad(JOY_BUTTON_A)])
 	_add(&"equip", [_key(KEY_V), _pad(JOY_BUTTON_DPAD_UP)])
 	_add(&"choose_upgrade", [_key(KEY_T), _pad(JOY_BUTTON_DPAD_DOWN)])
+	_add(&"map", [_key(KEY_M), _pad(JOY_BUTTON_DPAD_DOWN)])
 	_add(&"inventory", [_key(KEY_TAB), _pad(JOY_BUTTON_BACK)])
 	_add(&"pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	_add(&"lock", [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _pad(JOY_BUTTON_RIGHT_STICK)])

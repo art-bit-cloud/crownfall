@@ -184,10 +184,22 @@ func test_the_small_map_shows_what_was_seen() -> void:
 	var map: MiniMap = main.expedition.map
 	for i: int in 3:
 		await tree.process_frame
-	check(map.visible and map.size.x == MiniMap.SIDE, "it is on the screen")
+	check(map.visible and map.size == MiniMap.SIZE, "it is on the screen")
 	check(map.known(OpenWorld.START) > 0.9, "around the hero it is known")
 	check(map.known(Expedition.RUIN) < 0.05, "the ruin is not")
 	var middle: Vector2 = map.to_map(OpenWorld.START)
-	check(middle.distance_to(Vector2.ONE * MiniMap.SIDE * 0.5) < 4.0, "the hero is in the middle")
-	check(map.to_map(OpenWorld.START + Vector2(0, -20)).y < middle.y, "the north is up")
+	check(middle.distance_to(Vector2(MiniMap.SIZE.x * 0.5, MiniMap.HERO_DOWN)) < 8.0, "the hero is in the middle: %s" % middle)
+	check(map.to_map(OpenWorld.START + map.looks_to() * 20.0).y < middle.y - 10.0, "what he sees ahead is up")
+	check(map.to_map(OpenWorld.START - map.looks_to() * 400.0).y > middle.y, "and what is behind is down")
+	check(MiniMap.to_edge(Vector2(9000, -50), 19.0).x <= MiniMap.SIZE.x - 18.0, "what is far waits at the edge")
+	var route: Vector2 = map.route()
+	check(route.x < 510.0 and absf(route.y - Expedition.PACKS[0][0].y) < 12.0, "the gold way goes from him to the mission: %s" % route)
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"map"
+	press.pressed = true
+	main._unhandled_input(press)
+	check(main.screens.top() == main.map_screen and tree.paused, "M opens the large map, and the game waits")
+	await tree.process_frame
+	main._unhandled_input(press)
+	check(main.screens.top() == null and not tree.paused, "and closes it")
 	await _close(main)

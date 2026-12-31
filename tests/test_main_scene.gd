@@ -3,7 +3,7 @@ extends TestCase
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
 	&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"interact", &"equip",
-	&"choose_upgrade", &"inventory", &"pause", &"lock",
+	&"choose_upgrade", &"inventory", &"map", &"pause", &"lock",
 ]
 
 

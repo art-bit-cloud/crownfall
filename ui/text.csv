@@ -566,6 +566,13 @@ PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
+MAP_REST,Descanso
+MAP_SPOT,Lugar
+MAP_BACK,Volta ao lobby
+MAP_CHEST,Baú
+MAP_FOE,Inimigo
+MAP_MISSION,Missão
+MAP_UNSEEN,O escuro é o que você ainda não visitou.
 WORLD_GATE,Voltar ao Sky Lobby
 MISSION_ROAD,Derrote o bando da estrada
 MISSION_RUIN,Derrote o bando da Casa da Vigília
