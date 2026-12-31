@@ -66,3 +66,10 @@ float field_clouds(vec2 p) {
 	// a closed sky has no clouds that pass
 	return mix(mix(1.0, mix(0.30, 1.0, smoothstep(0.40, 0.56, cover)), open), 0.80, field_cover);
 }
+
+// The tone of one plant among others: paler or darker, and nearer to blue or to yellow. Near and far shapes of a tree ask the same.
+vec3 field_tone(vec2 root, float much) {
+	float light = field_hash(root);
+	float warm = field_hash(root * 1.93 + 7.7) * 0.6 + field_noise(root * 0.03 + 21.0) * 0.4;
+	return mix(vec3(1.0), mix(0.70, 1.28, light) * mix(vec3(0.80, 0.98, 1.14), vec3(1.26, 1.05, 0.72), warm), much);
+}
