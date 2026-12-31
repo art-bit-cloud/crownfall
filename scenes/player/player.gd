@@ -71,9 +71,12 @@ const SHEATHE_TICKS: int = 26
 const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
-const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
+const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance",
+		&"use_skill", &"next_skill", &"next_weapon", &"next_amulet"]
 ## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
+## Holding the button that chooses goes back to the first ability.
+const FIRST_AGAIN_TICKS: int = 24
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35
 ## The throw: the body slides to the point in these ticks, and does not stand up again on the way.
@@ -122,6 +125,11 @@ const SWAY_CALM: float = 0.75
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+## The ability that the controller uses. The arrow up goes to the next one.
+var chosen_skill: int = 0
+var _choosing_ticks: int = 0
+## The slot that changes as soon as the blow ends, or -1.
+var _swap_slot: int = -1
 ## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
 var veil_ticks: int = 0
 var last_seen: Vector3 = Vector3.ZERO
@@ -668,7 +676,8 @@ func _read_buffer() -> void:
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
 		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
 			continue
-		if input.asks(action) and wait <= BUFFER_TICKS:
+		var asked: bool = input.asks(action) or (skill >= 0 and skill == chosen_skill and input.asks(&"use_skill"))
+		if asked and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
 	if _buffered == &"" and input.holds(&"attack"):
@@ -680,6 +689,29 @@ func _read_buffer() -> void:
 		_drink()
 	if input.asks(&"stance") and state == State.MOVE and _stance_ticks == 0:
 		_toggle_stance()
+	_read_quick()
+
+
+## The arrows of the controller: another ability, weapon or amulet. With the button of the zoom held they are of the camera.
+func _read_quick() -> void:
+	if not input.holds(&"pad_shift"):
+		if input.asks(&"next_skill"):
+			chosen_skill = (chosen_skill + 1) % hero.skills().size()
+			_choosing_ticks = 0
+			effects.play(&"ui_move")
+		elif input.holds(&"next_skill"):
+			_choosing_ticks += 1
+			if _choosing_ticks == FIRST_AGAIN_TICKS:
+				chosen_skill = 0
+		if input.asks(&"next_weapon"):
+			_swap_slot = ItemData.Slot.WEAPON
+		elif input.asks(&"next_amulet"):
+			_swap_slot = ItemData.Slot.AMULET
+	if _swap_slot >= 0 and state != State.ATTACK:
+		if not Session.inventory.belt_of(_swap_slot).is_empty():
+			effects.play(&"equip")
+			Session.swap(_swap_slot)
+		_swap_slot = -1
 
 
 func _use_buffer(direction: Vector3) -> void:
@@ -706,6 +738,7 @@ func _use_buffer(direction: Vector3) -> void:
 			else:
 				skill_ticks[index] = skill.cooldown_ticks
 			_start_attack(skill, direction)
+			chosen_skill = index
 		&"attack":
 			if not can_act:
 				return

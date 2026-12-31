@@ -117,21 +117,25 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
-| Redemoinho (habilidade 1) | Q ou botão direito | X (□) |
-| Habilidade 2 | E | Y (△) |
-| Habilidade 3 | F | B (○) |
-| Habilidade 4 (a mais forte) | R | A (✕) |
-| Esquivar | Espaço | LB (L1) |
-| Poção | 1 | LT (L2) |
+| Habilidades 1 a 4 | Q (ou botão direito), E, F, R | Escolher: direcional para cima (segurar volta à primeira). Usar: LT (L2) |
+| Trocar de arma | Seta para a direita | Direcional para a direita |
+| Trocar de amuleto | Seta para a esquerda | Direcional para a esquerda |
+| Esquivar | Espaço | B (○) |
+| Poção | 1 | X (□) |
+| Zoom | Roda do mouse | Segurar LB (L1) e direcional para os lados |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir (só no pátio) | G | A (✕) |
-| Equipar o item do cartão | V | Direcional para cima |
+| Interagir | G | Y (△) |
+| Equipar o item do cartão | V | A (✕) |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
-**Controle (pedido e aprovado pelo dono em 30/12/2026):** as habilidades ficam nos quatro botões da frente. A tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
+**Controle no estilo Elden Ring (pedido do dono em 31/12/2026, falta ele aprovar):** substitui as habilidades nos quatro botões da frente. A seta para cima escolhe a habilidade e um botão usa. As dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
+
+**Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; o quarto faz o mais fraco virar ouro. A armadura continua virando ouro. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
+
+**Nomes dos botões:** a tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
@@ -619,7 +623,8 @@ Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEA
 - **Letra (pedido do dono em 30/12/2026, aprovado por ele jogando):** Cinzel em títulos, menus e números de dano; Alegreya nos textos. O tema sai de `tools/make_theme.gd`.
 - **Contorno preto (pedido do dono em 30/12/2026):** fora de todos os personagens. Para comparar, `-- --ink=1` mostra o fino e `--ink=2` o forte. O contorno dourado do Capataz continua: marca o elite.
 - **Luz de recorte (aprovada pelo dono em 30/12/2026):** acende a borda de cima dos personagens, vista de qualquer lado da câmera; o cenário não recebe. Fica em `rim.gdshaderinc`, força e cor em `rim_light` (`project.godot`; zero desliga). O Ceifador não recebe, porque usa o material simples. Custo medido na RTX 5070, 1080p, 12 inimigos: abaixo da variação da medida (`--bench --compare-rim`). Fotos lado a lado: `tools/film.sh -- polish_look <nome> rim`.
-- **HUD fixo (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
+- **HUD no estilo Elden Ring (pedido do dono em 31/12/2026, falta ele aprovar; substitui o HUD sóbrio):** em cima à esquerda, retrato da classe com nível e XP, e três barras: vermelha (vida), azul (volta da habilidade escolhida) e verde (fôlego da próxima esquiva); buffs embaixo delas. Embaixo à esquerda, a cruz: habilidade em cima, com as próximas pequenas ao lado, amuleto, arma e poção. No teclado, as quatro habilidades ficam em fila, cada uma com sua tecla. Chefe embaixo ao centro, ouro embaixo à direita. Capturas: `tools/film.sh -- hud_shots --film only=cross`.
+- **HUD anterior (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
 - **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
 - **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.
 - **Primeira entrega:** remapear botões, sensibilidade e inversão, escala de texto, volumes, tremor e clarões de 0 a 100%, nada piscando mais de 3 vezes por segundo, mira assistida e Tranquilo.

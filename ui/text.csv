@@ -4,15 +4,16 @@ HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: and
 Botão esquerdo (segure): atacar
 {spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção
 {interact}: interagir  |  {equip}: equipar o item achado
+{next_weapon}: trocar de arma  |  {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
 {inventory}: inventário
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
-HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {dodge}: esquivar  |  {potion}: poção
-{interact}: interagir no pátio  |  {equip}: equipar o item achado
-{stance}: entrar ou sair da postura de combate
-{inventory}: inventário
-{lock}: travar a mira  |  {zoom_out} {zoom_in}: afastar ou aproximar a câmera"
+HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
+{next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
+{next_weapon}: trocar de arma  |  {next_amulet}: trocar de amuleto  |  {potion}: poção
+{interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
+{stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
+{pad_shift} + {next_amulet} {next_weapon}: afastar ou aproximar a câmera"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -669,6 +670,8 @@ LESSON_AIM,Mira travada
 LESSON_LOCK,Travar a mira
 ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
 LESSON_SKILLS,Habilidades
+LESSON_PICK,Escolher
+LESSON_USE,Usar
 ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
 LESSON_POTION,Beber a poção
 ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido
