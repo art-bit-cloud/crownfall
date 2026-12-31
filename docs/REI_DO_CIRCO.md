@@ -26,3 +26,17 @@ Leitura do Claude sobre a reprovação: bobo da corte padrão, com enfeite em to
 1. **Rei Lona (recomendada):** o corpo é a própria tenda do circo. Lona listrada até o chão, sem pernas à vista; em cima, uma máscara pequena e branca; a coroa é a ponta do mastro; dois braços finos e compridos saem pelas frestas. Na luta a lona abre e saem cópias dele: só uma é a verdadeira.
 2. **Rei da Caixa:** vive numa caixa-surpresa, que é o trono. Da cintura para baixo é mola. Some na caixa e pula de outra.
 3. **Rei Marionete:** boneco de madeira torto, grande, com fios que sobem da coroa para o nada. Luta como se alguém o puxasse; cortar os fios muda a luta.
+
+## Identidade visual do Rei Lona (31/12/2026)
+
+O dono pediu a identidade visual e o esboço a partir dela; o Claude seguiu com a ideia recomendada.
+
+- **Ideia única:** ele não veste o circo, ele é o circo. A tenda anda.
+- **Silhueta:** um cone alto e torto, largo no chão, com a ponta caída para um lado. Dois braços finos demais para o tamanho dele. Sem pernas à vista.
+- **Assinatura:** o sorriso não fica no rosto, fica na lona: a entrada da tenda é uma boca curva, costurada com corda. A máscara é lisa e pequena, só com dois olhos em meia-lua.
+- **Cores:** vermelho-vinho `#7A1F24`, creme velho `#E6D8B8`, preto-azulado `#15161C` dentro da tenda e nas luvas. Ouro `#C8973A` só na coroa. Nada além disso.
+- **Formas:** listras largas na vertical, triângulos na barra, remendos grandes. Superfícies lisas e poucas peças.
+- **Materiais:** lona grossa e gasta, corda, madeira do mastro, ouro fosco.
+- **Humor:** convencido e brincalhão, anfitrião que já sabe o truque. Nunca terror.
+- **Proibido:** chapéu de bobo, guizo, losango, gola de babado, fivela, armadura, sangue, dentes.
+- **No reino:** as mesmas listras, a mesma boca costurada nas entradas e o mesmo ouro só no que é do Rei.
