@@ -29,6 +29,8 @@ const TRACK_SPEED: float = 4.0
 const TRACK_LIMIT: float = deg_to_rad(20.0)
 const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
+## Metres that who flies counts as nearer.
+const SKY_GIVES: float = 3.0
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
 const DODGE_COOLDOWN: int = 54
@@ -780,7 +782,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_team.begin()
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
-	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
+	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE), attack.reaches_sky)
 	var target_distance: float = -1.0
 	if _target != null:
 		var offset: Vector3 = _target.global_position - global_position
@@ -1063,7 +1065,7 @@ func _choose_spot() -> void:
 	if not _attack.at_target:
 		return
 	_spot += _direction * minf(_attack.aim_range, 4.0)
-	if is_instance_valid(_target) and _target.is_alive() and _target.global_position.distance_to(global_position) <= _attack.aim_range + 1.0:
+	if is_instance_valid(_target) and _target.is_alive() and far_to(_target) <= _attack.aim_range + 1.0:
 		_spot = _target.global_position
 
 
@@ -1083,7 +1085,8 @@ func _show_picture() -> void:
 		AttackData.Place.TARGET:
 			where = _spot + Vector3.UP * 1.1
 		AttackData.Place.TARGET_FLOOR:
-			where = effects.ground(_spot if _attack.at_target else global_position + _direction * 1.9)
+			# What rises from the ground is shown there, also under who flies.
+			where = effects.ground(_spot, 40.0 if _attack.rite != "" else 4.0) if _attack.at_target else effects.ground(global_position + _direction * 1.9)
 	effects.card(hero.id, _attack.fx_cast, where, _attack.fx_size, yaw if where.y - global_position.y < 0.5 else 0.0)
 	if _attack.hit_stop > 2:
 		effects.glow(hero.id, where + Vector3.UP * 0.8, 1.0, 0.25)
@@ -1376,8 +1379,28 @@ func _switch_lock() -> void:
 		effects.play(&"lock_on")
 
 
-func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
-	if has_lock() and locked.global_position.distance_to(global_position) <= reach:
+## The height of who flies does not count, and it counts as nearer: it goes round and never waits within reach.
+func far_to(enemy: Enemy) -> float:
+	var way: Vector3 = enemy.global_position - global_position
+	if enemy.is_over(global_position):
+		return maxf(Vector2(way.x, way.z).length() - SKY_GIVES, 0.0)
+	return way.length()
+
+
+## Who flies near enough to be looked for in the sky, or null.
+func sky_foe() -> Enemy:
+	if has_lock():
+		return locked if locked.is_over(global_position) else null
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy != null and enemy.is_over(global_position) and far_to(enemy) <= TargetLock.RANGE:
+			return enemy
+	return null
+
+
+## A blow of the ground does not look for who flies.
+func _find_target(direction: Vector3, reach: float = AimAssist.RANGE, in_sky: bool = true) -> Enemy:
+	if has_lock() and far_to(locked) <= reach and (in_sky or not locked.is_over(global_position)):
 		return locked
 	var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -1387,6 +1410,10 @@ func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		var offset: Vector3 = enemy.global_position - global_position
+		if enemy.is_over(global_position):
+			if not in_sky:
+				continue
+			offset = _way_to(enemy) * maxf(far_to(enemy), 0.1)
 		if offset.length() > reach or not HitQuery.is_clear(space, global_position, enemy.global_position):
 			continue
 		enemies.append(enemy)

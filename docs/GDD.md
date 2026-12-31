@@ -186,6 +186,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - A câmera gira sozinha para manter o alvo à frente e o herói parado olha para ele. O jogador ainda inclina a câmera.
 - Alvo que cai passa a trava para o próximo. Solta sozinha a mais de 21 m ou depois de 90 ticks com parede no meio.
 - Marca branca no peito do alvo, sempre do mesmo tamanho na tela.
+- Alvo que voa: a câmera olha para cima, afasta e gira com folga; golpes de longe sobem até ele (detalhes em `docs/DRAGOES.md`; à espera da aprovação do dono).
 
 ### Acerto
 

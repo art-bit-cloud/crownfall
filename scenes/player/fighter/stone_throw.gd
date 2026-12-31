@@ -22,6 +22,8 @@ var _to: Vector3
 var _flight: int = 0
 var _flown: int = 0
 var _turn: Vector3
+## Who flies: the stone goes up to it and does not break the ground.
+var _high: Enemy
 
 
 func _open(_spot: Vector3) -> void:
@@ -57,6 +59,7 @@ func _tick() -> void:
 	if not is_going():
 		_crumble()
 		return
+	_turn_to_sky()
 	var hands: Vector3 = _hands()
 	if ticks == TEARS:
 		var hole: Vector3 = player.global_position + way * 0.75
@@ -90,7 +93,8 @@ func _throw() -> void:
 	way = player.get_facing()
 	_from = _stone.global_position
 	var prey: Enemy = _prey()
-	_to = effects.ground(prey.global_position if prey != null else player.global_position + way * ALONE)
+	_high = prey if prey != null and prey.is_over(player.global_position) else null
+	_to = _high.heart() if _high != null else effects.ground(prey.global_position if prey != null else player.global_position + way * ALONE)
 	if prey == null and not HitQuery.is_clear(get_world_3d().direct_space_state, player.global_position, _to):
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, _to + Vector3.UP, HitQuery.WORLD_MASK))
 		if not hit.is_empty():
@@ -100,17 +104,34 @@ func _throw() -> void:
 	effects.punch(_from, way, true, GOLD)
 
 
+## Who flies does not wait for the stone: he turns with it while he lifts.
+func _turn_to_sky() -> void:
+	var foe: Enemy = _sky_prey()
+	if foe == null:
+		return
+	var to: Vector3 = (foe.global_position - player.global_position) * Vector3(1.0, 0.0, 1.0)
+	if to.length() > 0.5:
+		player.turn_at_once(player.get_facing().rotated(Vector3.UP, clampf(player.get_facing().signed_angle_to(to, Vector3.UP), -0.06, 0.06)))
+
+
+func _sky_prey() -> Enemy:
+	var foe: Enemy = player.locked if player.has_lock() else (player._target if is_instance_valid(player._target) else null)
+	return foe if foe != null and foe.is_over(player.global_position) and player.far_to(foe) <= FAR else null
+
+
 ## The one that he looks at, or the locked one.
 func _prey() -> Enemy:
-	if player.has_lock() and player.locked.global_position.distance_to(player.global_position) <= FAR:
+	if player.has_lock() and player.far_to(player.locked) <= FAR:
 		return player.locked
+	if _sky_prey() != null:
+		return _sky_prey()
 	var best: Enemy = null
 	var least: float = INF
-	for enemy: Enemy in enemies(player.global_position, FAR):
+	for enemy: Enemy in enemies(player.global_position, FAR + 4.0):
 		var to: Vector3 = enemy.global_position - player.global_position
 		to.y = 0.0
 		var angle: float = way.angle_to(to)
-		if angle > deg_to_rad(38.0) or not HitQuery.is_clear(get_world_3d().direct_space_state, player.global_position, enemy.global_position):
+		if player.far_to(enemy) > FAR or angle > deg_to_rad(38.0) or not HitQuery.is_clear(get_world_3d().direct_space_state, player.global_position, enemy.global_position):
 			continue
 		if to.length() * (1.0 + angle) < least:
 			least = to.length() * (1.0 + angle)
@@ -120,6 +141,8 @@ func _prey() -> Enemy:
 
 func _fly() -> void:
 	_flown += 1
+	if is_instance_valid(_high) and _high.is_alive():
+		_to = _high.heart()
 	var share: float = minf(float(_flown) / _flight, 1.0)
 	_stone.global_position = _from.lerp(_to, share) + Vector3.UP * 4.0 * share * (1.0 - share) * minf(_flight * 0.035, 1.1)
 	_stone.rotate_object_local(Vector3.RIGHT, _turn.x / 60.0)
@@ -131,6 +154,14 @@ func _fly() -> void:
 
 
 func _land() -> void:
+	if _high != null:
+		effects.play_at(&"hit_wall", _to, 0.6)
+		effects.dust(_to, way, 16)
+		effects.lamp(_to, GOLD, 1.6, 5.0, 0.3)
+		effects.shake(0.3)
+		strike(_to + Vector3.DOWN * HitQuery.CHEST_HEIGHT, _blow.radius, _blow, [], way)
+		queue_free()
+		return
 	effects.scars.break_at(_to, _blow.radius * 0.62)
 	effects.quake(_to, _blow.radius, &"brute_slam", player.hero.trail_color if is_instance_valid(player) else GOLD)
 	effects.dust(_to + Vector3.UP * 0.3, Vector3.UP, 14)
