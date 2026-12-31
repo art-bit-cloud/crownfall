@@ -83,10 +83,10 @@ const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
 const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance",
-		&"use_skill", &"next_skill", &"next_weapon", &"next_amulet", &"next_flask"]
+		&"next_weapon", &"next_amulet", &"next_flask"]
 ## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
-## Holding the button that chooses goes back to the first ability.
+## Holding the button that chooses goes back to the first flask.
 const FIRST_AGAIN_TICKS: int = 24
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35
@@ -136,7 +136,7 @@ const SWAY_CALM: float = 0.75
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
-## The ability that the controller uses. The arrow up goes to the next one.
+## The last ability that was used, for its name and the blue bar.
 var chosen_skill: int = 0
 var _choosing_ticks: int = 0
 ## The last flask that was drunk, for the color of the light.
@@ -718,7 +718,7 @@ func _read_buffer() -> void:
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
 		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
 			continue
-		var asked: bool = input.asks(action) or (skill >= 0 and skill == chosen_skill and input.asks(&"use_skill"))
+		var asked: bool = input.asks(action)
 		if asked and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
@@ -734,17 +734,9 @@ func _read_buffer() -> void:
 	_read_quick()
 
 
-## The arrows of the controller: another ability, weapon, amulet or flask. With the button of the zoom held they are of the camera.
+## The arrows of the controller: another weapon, amulet or flask. With the button of the zoom held they are of the camera.
 func _read_quick() -> void:
 	if not input.holds(&"pad_shift"):
-		if input.asks(&"next_skill"):
-			chosen_skill = (chosen_skill + 1) % hero.skills().size()
-			_choosing_ticks = 0
-			effects.play(&"ui_move")
-		elif input.holds(&"next_skill"):
-			_choosing_ticks += 1
-			if _choosing_ticks == FIRST_AGAIN_TICKS:
-				chosen_skill = 0
 		if input.asks(&"next_flask"):
 			chosen_flask = ((chosen_flask + 1) % Flask.size()) as Flask
 			_choosing_ticks = 0

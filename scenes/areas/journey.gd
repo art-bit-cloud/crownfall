@@ -348,10 +348,8 @@ func _hints(what: Lesson) -> Array[Array]:
 			return [[Settings.prompt(&"lock"), &"LESSON_LOCK", false]]
 		Lesson.SKILLS:
 			var all: Array[Array] = []
-			if pad:
-				all = [[Settings.prompt(&"next_skill"), &"LESSON_PICK", false], [Settings.prompt(&"use_skill"), &"LESSON_USE", false]]
 			for i: int in _player.hero.skills().size():
-				all.append(["" if pad else Settings.key_or_button(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
+				all.append([Settings.key_or_button(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
 			return all
 		Lesson.POTION:
 			return [[Settings.prompt(&"potion"), &"LESSON_POTION", false]]

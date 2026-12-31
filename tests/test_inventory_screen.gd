@@ -135,6 +135,40 @@ func test_the_controller_reaches_everything() -> void:
 	Settings.using_controller = false
 
 
+## A real stick sends many events in the same frame, of both axes. One push is one step, and holding it goes on walking.
+func test_a_push_of_the_stick_is_one_step() -> void:
+	var main: Main = await _open_main()
+	var screen: InventoryScreen = await _open_bag(main, 20)
+	var row: Array[Node] = screen._bag.get_children().slice(0, 5)
+	(row[0] as Control).grab_focus()
+	await _shove(JOY_AXIS_LEFT_X, 1.0)
+	check(_focus() == row[1], "one push, one step")
+	await _shove(JOY_AXIS_LEFT_X, 0.0)
+	check(_focus() == row[1], "letting it go does not walk")
+	await _shove(JOY_AXIS_LEFT_X, 1.0)
+	await wait_ticks(60)
+	check(row.find(_focus()) >= 3, "holding the stick goes on")
+	await _shove(JOY_AXIS_LEFT_X, 0.0)
+	(row[0] as Control).grab_focus()
+	_button(JOY_BUTTON_DPAD_RIGHT, true)
+	await wait_ticks(60)
+	_button(JOY_BUTTON_DPAD_RIGHT, false)
+	check(row.find(_focus()) >= 3, "and so does holding the arrow")
+	await _close(main)
+	Settings.using_controller = false
+
+
+func _shove(axis: JoyAxis, to: float) -> void:
+	for i: int in 6:
+		for part: Array in [[axis, to * (0.7 + i * 0.05)], [JOY_AXIS_LEFT_Y, 0.02 * i], [JOY_AXIS_RIGHT_X, 0.01 * i]]:
+			var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+			event.axis = part[0]
+			event.axis_value = part[1]
+			Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await wait_ticks(3)
+
+
 func test_he_turns_by_mouse_and_stick() -> void:
 	var main: Main = await _open_main()
 	var screen: InventoryScreen = await _open_bag(main, 1)

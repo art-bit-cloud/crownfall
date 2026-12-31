@@ -2,7 +2,7 @@ extends Node
 ## Pictures of the HUD in the real game: rest, damage, heal, guard, recharge, boss with the breach, item card, the seven classes, controller and square.
 ## Usage: godot --path . --windowed --resolution 1920x1080 --fixed-fps 60 -s res://tools/play.gd -- hud_shots --film [only=classes]
 ## With "--group only=fight": a fight beside an ally, both really striking and being struck.
-## With "only=cross": the controller, choosing an ability, a weapon and an amulet, and the boss.
+## With "only=cross": the controller, holding the trigger, an ability, a weapon and an amulet, and the boss.
 ## With "only=flasks": each flask in the hand, seen from near.
 ## Pictures go to build/captures/hud_*.png. The numbers come from the game: nothing is written on the HUD by this file.
 
@@ -130,8 +130,8 @@ func _cross() -> void:
 	var player: Player = _main.player
 	arena.spawns_waves = false
 	Session.add_gold(1474)
-	for found: Array in [[&"sword_broad", Rarity.RARE, 180], [&"sword_light", Rarity.EPIC, 240], [&"amulet", Rarity.RARE, 180], [&"amulet", Rarity.EPIC, 220]]:
-		var item: ItemInstance = ItemInstance.new(Session.CATALOG.find(found[0]), found[1], found[2], 1)
+	for found: Array in [[&"sword_broad", Rarity.RARE, 180], [&"sword_light", Rarity.EPIC, 240], [&"amulet_heart", Rarity.RARE, 180], [&"amulet_medal", Rarity.EPIC, 220]]:
+		var item: ItemInstance = ItemInstance.new(Session.CATALOG.find(found[0]), found[1], found[2])
 		Session.collect(item)
 		Session.equip(item)
 	await _ticks(260)
@@ -140,10 +140,10 @@ func _cross() -> void:
 	await _tap(JOY_BUTTON_DPAD_RIGHT)
 	await _ticks(70)
 	await _shot("cruz_1_parado")
-	for i: int in 2:
-		await _tap(JOY_BUTTON_DPAD_UP)
+	await _pull(1.0)
 	await _ticks(20)
-	await _shot("cruz_2_escolhe")
+	await _shot("cruz_2_segura")
+	await _pull(0.0)
 	await _tap(JOY_BUTTON_DPAD_RIGHT)
 	await _ticks(20)
 	await _shot("cruz_3_arma")
@@ -152,14 +152,12 @@ func _cross() -> void:
 		player.status.share(buff)
 	arena.call(&"_spawn_king", player.global_position + _ahead() * 6.0)
 	await _ticks(60)
-	var pull: InputEventJoypadMotion = InputEventJoypadMotion.new()
-	pull.axis = JOY_AXIS_TRIGGER_LEFT
-	pull.axis_value = 1.0
-	Input.parse_input_event(pull)
-	await _ticks(30)
-	await _tap(JOY_BUTTON_X)
-	await _ticks(20)
+	await _pull(1.0)
+	await _tap(JOY_BUTTON_Y)
+	await _ticks(24)
 	await _shot("cruz_4_usa")
+	await _pull(0.0)
+	await _tap(JOY_BUTTON_X)
 	for flask: int in [1, 2]:
 		await _ticks(50)
 		await _tap(JOY_BUTTON_DPAD_DOWN)
@@ -177,6 +175,14 @@ func _cross() -> void:
 		await get_tree().process_frame
 	await _shot("cruz_6_pausa")
 	get_tree().quit()
+
+
+func _pull(amount: float) -> void:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_TRIGGER_LEFT
+	event.axis_value = amount
+	Input.parse_input_event(event)
+	await _ticks(3)
 
 
 func _tap(button: JoyButton) -> void:
