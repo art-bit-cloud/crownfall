@@ -79,3 +79,14 @@ O dono mandou uma imagem de referência (não está no repositório, é arte de 
 **Esboço gerado em 31/12/2026** (Nano Banana 3, 4 créditos), à espera do dono: `docs/estudos/esbocos/mago_dos_corvos_fundo.png` (para ver) e `mago_dos_corvos.png` (recorte original do Meshy). Para o 3D falta, só com o ok dele: imagem do corpo de frente, braços abertos, mãos vazias e capa menos esvoaçante; e imagem do cajado sozinho. Capa, penas e trapos precisam de movimento próprio.
 
 **Mago dos Corvos aprovado pelo dono em 31/12/2026, até 86 créditos no teste.** Gastos até aqui: 8 (duas imagens). Imagens para o 3D: `mago_corvos_corpo.png` e `mago_corvos_cajado.png` (recorte do Meshy; as de final `_fundo` são só para ver). Próximo, depois de ele ver as imagens: modelo do mago (30), do cajado (30), conferência e esqueleto (6), parado e três magias (12). Tarefas do Meshy: corpo `01a2cad7-7952-70c3-9d66-64b59ef74dce`, cajado `01a2cad7-8694-7160-918a-ba4338348404`.
+
+## Habilidades do Mago dos Corvos (proposta de 31/12/2026)
+
+O dono pediu para decidir as habilidades. Proposta, **sem resposta dele ainda**:
+
+- **Q:** um corvo marca o inimigo e volta trazendo uma brasa.
+- **E:** um bando carrega o mago e deixa penas em chamas no caminho.
+- **F:** a coroa cai em volta de um grupo e queima quem tentar sair.
+- **R:** a revoada ataca todos os marcados de uma vez, mais forte a cada brasa guardada.
+
+Imagens aprovadas para o 3D em 31/12 ("pode seguir", até 78 créditos). Tarefas do Meshy: modelo do mago `01a2cad8-d041-734d-85d7-1f8489b82bb4`, do cajado `01a2cad8-d665-7543-bda7-40778995b590`.
