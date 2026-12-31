@@ -21,7 +21,7 @@ const PACKS: Array[Array] = [
 	[Vector2(92.0, 559.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
 	[Vector2(0.0, 614.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
 	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
-	[Vector2(133.0, 515.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
+	[Vector2(115.0, 516.0), 21.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
 	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.EMBER]],
 	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
 	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],

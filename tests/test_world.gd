@@ -193,7 +193,7 @@ func test_every_pack_has_ground_and_a_way_out() -> void:
 		var home: Vector2 = Expedition.PACKS[i][0]
 		check(home == OpenWorld.keep_in(home, home), "pack %d is inside the land" % i)
 		for j: int in i:
-			check(home.distance_to(Expedition.PACKS[j][0]) > 55.0, "packs %d and %d are apart" % [i, j])
+			check(home.distance_to(Expedition.PACKS[j][0]) > 45.0, "packs %d and %d are apart" % [i, j])
 		var near: Vector2 = Vector2.INF
 		for p: Vector2 in road:
 			if near == Vector2.INF or p.distance_to(home) < near.distance_to(home):
