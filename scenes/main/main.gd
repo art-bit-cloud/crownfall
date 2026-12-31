@@ -253,7 +253,8 @@ func _on_screens_changed() -> void:
 	if get_tree().paused and not stops:
 		player.hush()
 	get_tree().paused = stops
-	hud.visible = is_playing and not stops
+	# the bars are there only while a scene is watched
+	hud.visible = is_playing and not stops and _bars.bars == 0.0
 	_update_mouse()
 
 
