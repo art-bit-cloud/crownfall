@@ -66,6 +66,8 @@ def show(o, yes):
 
 
 for n in only:
+    # a frame that is already in the folder is not made again
+    if len(args) < 3 and os.path.exists(os.path.join(folder, "%04d.png" % n)): continue
     (length, words, two, angle, clock), f = plan[n]
     title.data.body = words
     left.data.body, right.data.body = ("Hoje: Lâmina Leve", "Teste: 219") if two else ("", "")
@@ -85,7 +87,7 @@ if len(args) > 2: sys.exit()
 v = bpy.data.scenes.new("film"); v.render.fps = 60; v.render.resolution_x, v.render.resolution_y = 1280, 720
 v.view_settings.view_transform = "Standard"
 v.sequence_editor_create()
-strips = getattr(v.sequence_editor, "strips", None) or v.sequence_editor.sequences
+strips = v.sequence_editor.strips
 i = strips.new_image("i", os.path.join(folder, "0000.png"), 1, 1)
 for n in range(1, len(plan)): i.elements.append("%04d.png" % n)
 i.frame_final_duration = len(plan); v.frame_start, v.frame_end = 1, len(plan)
