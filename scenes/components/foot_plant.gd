@@ -20,6 +20,9 @@ const FADE: float = 9.0
 const LIFTED: float = 0.22
 ## A leg is never pulled fully straight.
 const REACH: float = 0.995
+## With soften() it gets straight little by little, or the knee would snap (metres before its whole length).
+const SOFT: float = 0.06
+const EASY: float = 0.96
 
 ## Set in each tick by who owns the body: false in the air, in a roll and on the floor.
 var is_planted: bool = true
@@ -136,3 +139,28 @@ static func reach(skeleton: Skeleton3D, hips: int, leg: Vector3i, goal: Vector3)
 	var now: Vector3 = skeleton.get_bone_global_pose(leg.z).origin - thigh.origin
 	thigh.basis = Basis(Quaternion(now.normalized(), (goal - thigh.origin).normalized())) * thigh.basis
 	skeleton.set_bone_global_pose(leg.x, thigh)
+
+
+static func whole(skeleton: Skeleton3D, leg: Vector3i) -> float:
+	var knee: Vector3 = skeleton.get_bone_global_pose(leg.y).origin
+	return (knee - skeleton.get_bone_global_pose(leg.x).origin).length() + (skeleton.get_bone_global_pose(leg.z).origin - knee).length()
+
+
+## How much the hips have to go down for the leg to get there.
+static func too_far(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3, up: Vector3) -> float:
+	var most: float = whole(skeleton, leg) * EASY
+	var way: Vector3 = skeleton.get_bone_global_pose(leg.x).origin - goal
+	var high: float = way.dot(up)
+	var aside: float = (way - up * high).length()
+	return maxf(high - sqrt(maxf(most * most - aside * aside, 0.0)), 0.0)
+
+
+## The goal, a little nearer when the leg would be almost straight.
+static func soften(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3, share: float) -> Vector3:
+	var top: Vector3 = skeleton.get_bone_global_pose(leg.x).origin
+	var most: float = whole(skeleton, leg)
+	var far: float = (goal - top).length()
+	var over: float = far - (most - SOFT)
+	if over <= 0.0:
+		return goal
+	return top + (goal - top) * lerpf(1.0, (most - SOFT * exp(-over / SOFT)) / far, share)

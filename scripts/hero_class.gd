@@ -43,6 +43,8 @@ extends Resource
 @export var blends_steps: bool = false
 ## In a turn the foot on the ground stays there and the hips go over it, and he starts to go back before he has turned.
 @export var turns_on_foot: bool = false
+## To start he pushes from the foot on the ground, and to stop each foot steps to its place.
+@export var starts_on_foot: bool = false
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
 ## The weapon goes through a blow and slows down after it, instead of changing speed at once.

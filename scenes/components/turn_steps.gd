@@ -26,9 +26,6 @@ const LOWER: float = 0.5
 const BACKWARD: float = 0.6
 ## How far a foot goes past the middle of the body to the other side, in metres.
 const CROSSES: float = 0.05
-## A leg gets straight little by little, or the knee would snap (metres before its whole length).
-const SOFT: float = 0.06
-const REACH: float = 0.96
 
 var is_on: bool = false
 
@@ -133,7 +130,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var wanted: float = SINK * clampf(absf(_turning) / 6.0, 0.0, 1.0)
 		for i: int in 2:
 			if _is_down[i]:
-				wanted = maxf(wanted, _too_far(skeleton, _legs[i], goals[i], up))
+				wanted = maxf(wanted, FootPlant.too_far(skeleton, _legs[i], goals[i], up))
 		_sunk = lerpf(_sunk, minf(wanted, DEEPEST), 1.0 - exp(-16.0 * delta))
 	hips.origin -= up * _sunk * _share
 	skeleton.set_bone_global_pose(_hips, hips)
@@ -142,7 +139,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var thigh: Transform3D = skeleton.get_bone_global_pose(_legs[i].x)
 		thigh.basis = Basis(up, _twist[i] * _share * 0.5) * thigh.basis
 		skeleton.set_bone_global_pose(_legs[i].x, thigh)
-		FootPlant.reach(skeleton, _hips, _legs[i], _soften(skeleton, _legs[i], goals[i]))
+		FootPlant.reach(skeleton, _hips, _legs[i], FootPlant.soften(skeleton, _legs[i], goals[i], _share))
 		var foot: Transform3D = skeleton.get_bone_global_pose(_legs[i].z)
 		foot.basis = Basis(up, _twist[i] * _share) * soles[i].basis
 		skeleton.set_bone_global_pose(_legs[i].z, foot)
@@ -170,26 +167,3 @@ func _hold(i: int, place: Vector3, yaw: float, height: float, delta: float) -> v
 	_twist[i] = clampf(angle_difference(yaw, _held_yaw[i]), -MOST_TWIST, MOST_TWIST)
 	_held_yaw[i] = yaw + _twist[i]
 
-
-## How much the hips have to go down for the leg to get there.
-func _too_far(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3, up: Vector3) -> float:
-	var top: Vector3 = skeleton.get_bone_global_pose(leg.x).origin
-	var knee: Vector3 = skeleton.get_bone_global_pose(leg.y).origin
-	var most: float = ((knee - top).length() + (skeleton.get_bone_global_pose(leg.z).origin - knee).length()) * REACH
-	var way: Vector3 = top - goal
-	var high: float = way.dot(up)
-	var aside: float = (way - up * high).length()
-	return maxf(high - sqrt(maxf(most * most - aside * aside, 0.0)), 0.0)
-
-
-## The goal, a little nearer when the leg would be almost straight.
-func _soften(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3) -> Vector3:
-	var top: Vector3 = skeleton.get_bone_global_pose(leg.x).origin
-	var knee: Vector3 = skeleton.get_bone_global_pose(leg.y).origin
-	var whole: float = (knee - top).length() + (skeleton.get_bone_global_pose(leg.z).origin - knee).length()
-	var far: float = (goal - top).length()
-	var over: float = far - (whole - SOFT)
-	if over <= 0.0:
-		return goal
-	var soft: float = whole - SOFT * exp(-over / SOFT)
-	return top + (goal - top) * lerpf(1.0, soft / far, _share)

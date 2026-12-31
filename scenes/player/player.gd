@@ -381,6 +381,8 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	move_and_slide()
 	visual.stands_on_ground(is_on_floor() and state in [State.MOVE, State.ATTACK, State.KNOCKDOWN] and not _is_gone)
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	visual.coast(ground * ground.length() / (2.0 * HEAVY_BRAKE))
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
@@ -436,6 +438,7 @@ func become(p_hero: HeroClass) -> void:
 	visual.plant_feet(hero.plants_feet)
 	visual.blend_steps(hero.blends_steps)
 	visual.turn_on_foot(hero.turns_on_foot)
+	visual.start_on_foot(hero.starts_on_foot)
 	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":

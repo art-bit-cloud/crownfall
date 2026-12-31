@@ -1,6 +1,7 @@
 extends Node
 ## Measures the locomotion as the player gets it: reply to the keys, sliding feet and jumps of the pose. Headless, nothing is changed.
-## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [only=curva,volta] [class ...]
+## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [loose] [only=curva,volta] [class ...]
+## loose: without the feet that push to start and step to stop.
 ## flat: without the feet that hold the ground in the turns. only: the parts with one of these words in the name.
 ## before: without the mix of the steps. Each part is done TIMES times, from another moment of the step, or else luck would decide.
 
@@ -60,6 +61,9 @@ func _ready() -> void:
 	var is_before: bool = names.has("before")
 	if is_before:
 		names.remove_at(names.find("before"))
+	var is_loose: bool = names.has("loose")
+	if is_loose:
+		names.remove_at(names.find("loose"))
 	var is_flat: bool = names.has("flat")
 	if is_flat:
 		names.remove_at(names.find("flat"))
@@ -73,6 +77,9 @@ func _ready() -> void:
 		if is_before:
 			_hero.hero.blends_steps = false
 			_hero.visual.blend_steps(false)
+		if is_loose:
+			_hero.hero.starts_on_foot = false
+			_hero.visual.start_on_foot(false)
 		if is_flat:
 			_hero.hero.turns_on_foot = false
 			_hero.visual.turn_on_foot(false)
