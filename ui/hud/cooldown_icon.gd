@@ -7,6 +7,8 @@ const EDGE: Color = Color("8d7748")
 const BRIGHT: Color = Color("c9a566")
 ## The drawings are calmer than their files.
 const CALM: Color = Color(0.88, 0.86, 0.83)
+## While its button works now.
+const LIT: Color = Color(1.35, 1.3, 1.2)
 const GROUND_TOP: Color = Color(0.015, 0.016, 0.018, 0.62)
 const GROUND_END: Color = Color(0.03, 0.03, 0.028, 0.86)
 const FLASH_UP: float = 0.07
@@ -28,6 +30,14 @@ var shows_key: bool = true:
 	set(value):
 		shows_key = value
 		queue_redraw()
+## Its button works now: gold edge and gold button.
+var is_lit: bool = false:
+	set(value):
+		if is_lit != value:
+			is_lit = value
+			queue_redraw()
+## Of the letters of the button. Zero goes by the size of the place.
+var letters: int = 0
 ## The strongest ability: only its edge is lighter while it is ready.
 @export var is_supreme: bool = false
 
@@ -77,11 +87,11 @@ func _draw() -> void:
 	elif icon != null:
 		# Without the outer part of the drawing, which has a border of its own.
 		var whole: Vector2 = icon.get_size()
-		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else CALM)
+		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else (LIT if is_lit else CALM))
 	if charging:
 		_draw_shade(inside, 1.0 - _ready_part)
 		_write(str(_seconds), Rect2(0.0, -4.0, size.x, size.y), 30 if size.x > 80.0 else (24 if size.x > 55.0 else 19), HORIZONTAL_ALIGNMENT_CENTER)
-	HudConsole.draw_frame(self, box, BRIGHT if is_supreme and not charging else EDGE)
+	HudConsole.draw_frame(self, box, BRIGHT if is_lit or (is_supreme and not charging) else EDGE)
 	if _flash < FLASH_UP + FLASH_DOWN:
 		var light: float = _flash / FLASH_UP if _flash < FLASH_UP else 1.0 - (_flash - FLASH_UP) / FLASH_DOWN
 		draw_rect(inside, Color(1.0, 0.95, 0.85, light * 0.22))
@@ -124,19 +134,22 @@ func _draw_key() -> void:
 	if count > 0:
 		_write("+%d" % count, Rect2(0.0, 2.0, size.x - 5.0, 18.0), 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	var text: String = Settings.key_or_button(action)
-	var letters: int = 18 if size.x > 80.0 else 16
-	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x + 10.0, size.x - 4.0)
-	var room: Rect2 = Rect2(2.0, size.y - letters - 8.0, wide, letters + 5.0)
+	var tall: int = letters if letters > 0 else (18 if size.x > 80.0 else 16)
+	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x + 10.0, size.x - 4.0)
+	var room: Rect2 = Rect2(2.0, size.y - tall - 8.0, wide, tall + 5.0)
 	draw_rect(room, Color(0.0, 0.0, 0.0, 0.78))
-	_write(text, room, letters, HORIZONTAL_ALIGNMENT_CENTER)
+	if is_lit:
+		draw_rect(room, BRIGHT, false, 2.0)
+		draw_rect(Rect2(Vector2.ZERO, size), BRIGHT * 1.2, false, 3.0)
+	_write(text, room, tall, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _font() -> Font:
 	return get_theme_font(&"font", &"HudLabel")
 
 
-func _write(text: String, room: Rect2, letters: int, align: HorizontalAlignment) -> void:
+func _write(text: String, room: Rect2, tall: int, align: HorizontalAlignment) -> void:
 	var font: Font = _font()
-	var at: Vector2 = Vector2(room.position.x, room.get_center().y + (font.get_ascent(letters) - font.get_descent(letters)) * 0.5)
-	draw_string_outline(font, at, text, align, room.size.x, letters, 4, Color(0.0, 0.0, 0.0, 0.8))
-	draw_string(font, at, text, align, room.size.x, letters, IVORY)
+	var at: Vector2 = Vector2(room.position.x, room.get_center().y + (font.get_ascent(tall) - font.get_descent(tall)) * 0.5)
+	draw_string_outline(font, at, text, align, room.size.x, tall, 4, Color(0.0, 0.0, 0.0, 0.8))
+	draw_string(font, at, text, align, room.size.x, tall, IVORY)
