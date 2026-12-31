@@ -16,10 +16,12 @@ var _side: Vector3 = Vector3.RIGHT
 func _ready() -> void:
 	get_window().unfocusable = true
 	Settings.set_process_input(false)
-	get_tree().create_timer(80.0).timeout.connect(get_tree().quit)
+	get_tree().create_timer(150.0).timeout.connect(get_tree().quit)
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
 	await get_tree().process_frame
+	while _main.field == null or _main._curtain.visible:
+		await get_tree().process_frame
 	_main.expedition.beaten.fill(true)
 	_main.hud.hide()
 	_eye = Camera3D.new()
