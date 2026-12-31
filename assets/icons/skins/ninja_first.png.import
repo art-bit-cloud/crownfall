@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buvalkob0o0v3"
-path="res://.godot/imported/ninja_nameless.png-5c88b3c5df7eab268a13f7227320f3c2.ctex"
+uid="uid://sxfet2tt527m"
+path="res://.godot/imported/ninja_first.png-47f02b928c6c7e7b6fe693bb2f116d8a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/skins/ninja_nameless.png"
-dest_files=["res://.godot/imported/ninja_nameless.png-5c88b3c5df7eab268a13f7227320f3c2.ctex"]
+source_file="res://assets/icons/skins/ninja_first.png"
+dest_files=["res://.godot/imported/ninja_first.png-47f02b928c6c7e7b6fe693bb2f116d8a.ctex"]
 
 [params]
 
