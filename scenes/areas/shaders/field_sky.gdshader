@@ -6,6 +6,21 @@ uniform float turn = 0.0;
 uniform float power = 1.0;
 uniform vec3 haze : source_color = vec3(0.60, 0.70, 0.82);
 
+// How much of it the clouds of bad weather close.
+uniform float cover = 0.0;
+
+float sky_hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1137));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
+}
+
+float sky_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(0.0, 1.0, fract(p));
+	return mix(mix(sky_hash(i), sky_hash(i + vec2(1, 0)), f.x), mix(sky_hash(i + vec2(0, 1)), sky_hash(i + vec2(1, 1)), f.x), f.y);
+}
+
 void sky() {
 	float up = asin(clamp(EYEDIR.y, -1.0, 1.0)) / (PI * 0.5);
 	float around = atan(EYEDIR.x, -EYEDIR.z) / TAU + turn;
@@ -15,9 +30,17 @@ void sky() {
 	// the picture has no more than white: what is near it shines again
 	float bright = max(color.r, max(color.g, color.b));
 	color *= 1.0 + 1.6 * smoothstep(0.70, 1.0, bright);
-	color = mix(haze, color, smoothstep(-0.005, 0.085, up));
+	vec3 low = mix(haze, vec3(0.36, 0.40, 0.43), cover);
+	if (cover > 0.0) {
+		vec2 roof = EYEDIR.xz / (max(EYEDIR.y, 0.0) + 0.22) * 1.6 + 40.0;
+		float heavy = sky_noise(roof) * 0.50 + sky_noise(roof * 2.3 + 7.0) * 0.26 + sky_noise(roof * 5.1 + 3.0) * 0.15 + sky_noise(roof * 11.0) * 0.09;
+		vec3 closed = mix(vec3(0.115, 0.130, 0.150), vec3(0.40, 0.43, 0.46), smoothstep(0.28, 0.74, heavy));
+		// the blue holes close one by one
+		color = mix(color, closed, smoothstep(0.0, 0.45, cover * 1.45 - (1.0 - heavy) * 0.55 * (1.0 - cover)));
+	}
+	color = mix(low, color, smoothstep(-0.005, 0.085, up));
 	if (AT_CUBEMAP_PASS && up < 0.0) {
-		color = mix(haze, vec3(0.09, 0.10, 0.05), smoothstep(0.0, -0.12, up));
+		color = mix(low, vec3(0.09, 0.10, 0.05), smoothstep(0.0, -0.12, up));
 	}
 	COLOR = color * power;
 }

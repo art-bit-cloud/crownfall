@@ -73,6 +73,7 @@ var _sight: float
 @onready var screens: ScreenStack = $GUI/Screens
 @onready var main_menu: MainMenu = $GUI/Screens/MainMenu
 @onready var inventory_screen: InventoryScreen = $GUI/Screens/InventoryScreen
+var map_screen: MapScreen = MapScreen.new()
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
 @onready var travel_screen: TravelScreen = $GUI/Screens/TravelScreen
@@ -151,6 +152,7 @@ func _setup_screens() -> void:
 	screens.effects = arena.effects
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
+	screens.add_child(map_screen)
 	for screen: SquareScreen in [forge_screen, market_screen, board_screen] as Array[SquareScreen]:
 		screen.effects = arena.effects
 		screen.hide()
@@ -187,6 +189,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			screens.back()
 		get_viewport().set_input_as_handled()
+	elif _asks_map(event) and expedition != null and (screens.top() == null or screens.top() == map_screen):
+		if screens.top() == null:
+			screens.open(map_screen.show_map(expedition.map))
+		else:
+			screens.back()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"pause"):
 		screens.open(pause_menu)
 		get_viewport().set_input_as_handled()
@@ -212,6 +220,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
+
+
+## On the controller the arrow down is of the flasks: only with the button of the zoom held it is the map.
+func _asks_map(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"map") and (event is not InputEventJoypadButton or Input.is_action_pressed(&"pad_shift"))
 
 
 func _notification(what: int) -> void:
