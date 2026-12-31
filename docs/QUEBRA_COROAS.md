@@ -65,3 +65,7 @@ O dono lembrou que o jogo ainda não tem um mago jogável (só o Necromante e a 
 1. **Astrônomo Cego:** olhos vendados com ouro, anéis de um astrolábio enorme girando em volta do corpo. Puxa pedaços do céu; cada feitiço alinha um anel, e com todos alinhados cai uma estrela. Sem cajado.
 2. **Escriba Proibido:** magia escrita. Tiras de pergaminho saem do corpo e das mangas; ele escreve no chão e no inimigo, e a palavra acontece depois. Ficar parado completa a frase.
 3. **Mago de Vidro:** corpo de vidro rachado com uma tempestade dentro. Quanto mais magia usa, mais racha e mais forte fica; ao esfriar, se recompõe.
+
+### Esboço do Astrônomo Cego
+
+`docs/estudos/esbocos/astronomo_cego.png`, gerado no Meshy em 31/12/2026 (Nano Banana 3, 4 créditos), **à espera do dono**. Bom: venda de ouro, estrela no peito, braços queimados com constelações, anéis quebrados. A melhorar: o casaco de lapela e as botas parecem modernos; trocar por manto antigo. No modelo 3D, gerar o corpo **sem os anéis** e fazer os três anéis como peças separadas, girando pelo jogo. Nenhum modelo gerado.
