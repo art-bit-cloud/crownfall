@@ -876,6 +876,7 @@ locale/fallback="pt_BR"
 3d_physics/layer_4="player_hurtbox"
 3d_physics/layer_5="enemy_hurtbox"
 3d_physics/layer_7="camera"
+3d_physics/layer_8="friend_hurtbox"
 
 [physics]
 

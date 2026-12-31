@@ -564,6 +564,7 @@ SKILL_POSSESSION,Possessão
 PLACE_FIELD,Campos do Reino
 PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
+MAP_BATTLE,Batalha
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
 WORLD_GATE,Voltar ao Sky Lobby
@@ -624,3 +625,8 @@ MIDLAND_LINE,O reino dos sete Reis
 CROWN_FIRST,A primeira parte da coroa acendeu
 HUNT_TITLE,A Caça aos Reis
 HUNT_LINE,Um Rei caiu. Restam seis.
+MAGE_NAME,Mago da Fumaça
+SAY_MAGE_THANKS_1,Boa briga. Fica com um pouco do que a fumaça sabe.
+SAY_MAGE_THANKS_2,Devemos uma a você. Aceite antes que esfrie.
+SAY_MAGE_THANKS_3,Obrigado. Sozinhos a gente teria virado cinza.
+SAY_MAGE_THANKS_4,Você luta bem para quem não fuma.

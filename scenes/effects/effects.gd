@@ -95,6 +95,12 @@ func dizzy(who: Node3D, height: float, seconds: float) -> void:
 	turn.tween_callback(ring.queue_free)
 
 
+## A blow far from the eye does not shake it.
+func _felt(where: Vector3) -> float:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	return 1.0 if eye == null else 1.0 - smoothstep(18.0, 40.0, eye.global_position.distance_to(where))
+
+
 func shake(strength: float) -> void:
 	shook.emit(strength)
 
@@ -110,7 +116,7 @@ func body_fall(where: Vector3, speed: float, size: float) -> void:
 		for i: int in 4:
 			_vfx.dust(floor_place, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 4.0 + 0.4), Settings.amount(roundi(1.0 + 3.0 * strength)))
 	if size > 1.5:
-		shake(0.06 * size * strength)
+		shake(0.06 * size * strength * _felt(where))
 
 
 ## A moment of slow time at the end of a fight. It is counted in real time and never adds up.
@@ -335,7 +341,7 @@ func coal_burst(where: Vector3) -> void:
 func quake(where: Vector3, radius: float, sound: StringName = &"", color: Color = Color(0.75, 0.70, 0.64)) -> void:
 	if sound != &"":
 		play_at(sound, where)
-	shook.emit(0.12 + radius * 0.06)
+	shook.emit((0.12 + radius * 0.06) * _felt(where))
 	var floor_place: Vector3 = Vector3(where.x, where.y + 0.02, where.z)
 	_vfx.crack(floor_place, radius)
 	_vfx.ring(floor_place, radius * 1.15, color, 0.4, 0.9)

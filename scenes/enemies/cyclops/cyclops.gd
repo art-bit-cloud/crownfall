@@ -1,0 +1,47 @@
+class_name Cyclops
+extends Enemy
+## Ciclope: a giant who strikes slow and wide. From afar he tears a stone from the ground and throws it where his only eye was looking.
+
+const ROCK: StringName = &"attack_rock"
+## Share of the warning in which the hands reach the ground, and in which the mark stops following who he looks at.
+const TEARS_AT: float = 0.19
+const AIMS_UNTIL: float = 0.72
+
+var _boulder: Boulder
+
+
+func _attack_tick(delta: float) -> void:
+	if _attack.animation == ROCK and _state_ticks <= _attack.startup_ticks:
+		if _state_ticks <= _attack.startup_ticks * AIMS_UNTIL:
+			_landing = _mark()
+			if _warning != null:
+				_warning.global_position = _landing + Vector3.UP * 0.06
+		if _state_ticks == roundi(_attack.startup_ticks * TEARS_AT):
+			_boulder = Boulder.new(self, _attack)
+			effects.add_child(_boulder)
+	super(delta)
+
+
+func _mark() -> Vector3:
+	var offset: Vector3 = _where_player_is() - global_position
+	offset.y = 0.0
+	return effects.ground(global_position + offset.limit_length(_attack.reach) + Vector3.UP * (_where_player_is().y - global_position.y))
+
+
+func _warn() -> Node3D:
+	if _attack.animation != ROCK:
+		return super()
+	_landing = _mark()
+	return effects.spot_warning(_landing, _attack.radius, _attack.startup_ticks)
+
+
+func _throw(attack: AttackData) -> void:
+	if _warning != null:
+		# it goes when the stone falls
+		var mark: Node3D = _warning
+		_warning = null
+		mark.create_tween().tween_callback(mark.queue_free).set_delay(global_position.distance_to(_landing) / Boulder.SPEED / 60.0)
+	if is_instance_valid(_boulder):
+		effects.play_at(&"swing_heavy", global_position, 0.6)
+		_boulder.throw(_landing, roundi(attack.damage * damage_mult), roundi(attack.damage * rival_harm), side)
+	_boulder = null

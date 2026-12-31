@@ -49,3 +49,7 @@ Modelos: `zombie_v1.glb` e `beastman_v1.glb` em `art/tripo/`. Movimentos: `gore_
 ## Poção (29/12/2026, aprovada pelo usuário)
 
 `potion_moves.glb` (238 quadros: frasco à boca, cabeça para trás). Não vira clipe de cada classe: `art/drink.py` grava só os giros do braço esquerdo, da cabeça e do tronco em relação ao peito (`data/drink_take.tres`), e `scenes/components/drink_pose.gd` os aplica por cima do clipe que estiver tocando. Por isso vale para todo corpo com os nossos ossos, parado ou correndo, e uma classe nova não precisa de nada. A cura continua na hora do botão; golpe, esquiva ou dano cortam só a pose. Arma na mão esquerda espera no lugar de descanso. Filme: `tools/skill_film.gd -- "Guerreiro" class=0 drink`.
+
+## Mago da Fumaça e Ciclope (30/12/2026)
+
+Só os modelos foram pagos: `mage_v1.glb` e `cyclops_v1.glb`. Nenhum esqueleto nem movimento novo. O mago usa os do Lança-Brasa (baforada e anel saem de `lunge`); o Ciclope, os do Minotauro, mais 360-460 de `gore_moves.glb` (dois punhos) e a Pedrada do Lutador. Tudo em `art/pack.py` (`mage`, `cyclops`). O Ciclope é montado com 2,25 m e cresce 1,45 vez no fim.

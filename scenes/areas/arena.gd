@@ -15,6 +15,8 @@ const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
 const ZOMBIE: PackedScene = preload("res://scenes/enemies/zombie.tscn")
 const MINOTAUR: PackedScene = preload("res://scenes/enemies/minotaur.tscn")
+const CYCLOPS: PackedScene = preload("res://scenes/enemies/cyclops/cyclops.tscn")
+const MAGE: PackedScene = preload("res://scenes/enemies/mage/smoke_mage.tscn")
 const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
 const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
 const GUARDIAN: PackedScene = preload("res://scenes/enemies/guardian.tscn")
@@ -32,10 +34,12 @@ const PACKS: Dictionary[int, Array] = {
 	5: ["zzzl", "tzzd", "tzml"],
 	6: ["tmll", "ttzd", "mzld"],
 	7: ["mmtl", "tzzml", "tmzdl"]}
-const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR}
+const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR, "c": CYCLOPS, "f": MAGE}
 ## One more enemy for each danger after the first.
 const MAX_EXTRAS: int = 3
 const MAX_ACTIVE: int = 12
+## Below this share of the life taken by the hero, an enemy of a battle leaves no orb.
+const ORB_SHARE: float = 0.25
 const WAVES_PER_DANGER: int = 8
 const FIRST_WAIT_TICKS: int = 90
 const NEXT_WAIT_TICKS: int = 150
@@ -52,6 +56,8 @@ const HALF_SIZE: float = 15.0
 @export var ends_in_square: bool = false
 
 var wave: int = 1
+## How many may stand at once here. The open world raises it.
+var most: int = MAX_ACTIVE
 
 ## Which pack each place had last, and the wave it was chosen for.
 var _ways: Dictionary[int, int] = {}
@@ -219,8 +225,8 @@ func _way_of(number: int) -> int:
 
 
 ## health and harm: a share of what it has in the hunts.
-func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0) -> Enemy:
-	if alive_enemies() >= MAX_ACTIVE:
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0, is_announced: bool = true) -> Enemy:
+	if alive_enemies() >= most:
 		return null
 	var enemy: Enemy = scene.instantiate()
 	# The boss only follows the Danger, not the stretch of the map.
@@ -229,6 +235,7 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
 			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
 	enemy.position = where
+	enemy.is_announced = is_announced
 	enemy.died.connect(_on_enemy_died)
 	enemy.spoke.connect(enemy_spoke.emit)
 	_enemies.add_child(enemy)
@@ -312,10 +319,11 @@ func _free_place(wanted: Vector3) -> Vector3:
 func _on_enemy_died(enemy: Enemy) -> void:
 	var where: Vector3 = _ground_below(enemy.global_position)
 	var table: DropTable = enemy.data.drops
-	if randf() < table.orb_chance:
+	var share: float = _share_of_hero(enemy)
+	if share >= ORB_SHARE and randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
-		_reward(enemy, where, table)
+		_reward(enemy, where, table, share)
 	if _is_fighting and _to_come.is_empty() and alive_enemies() == 0 and not player.is_dead():
 		_is_fighting = false
 		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
@@ -328,7 +336,18 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		_attract_all.call_deferred()
 
 
-func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+## Whoever watches a battle earns nothing: of its fighters, the hero is paid for the life that he took.
+func _share_of_hero(enemy: Enemy) -> float:
+	return 1.0 if enemy.side == 0 else clampf(float(enemy.hurt_by_player) / enemy.health.max_health, 0.0, 1.0)
+
+
+func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0) -> void:
+	if enemy.side != 0:
+		if roundi(table.gold * share) > 0:
+			drop(Pickup.Kind.GOLD, where, roundi(table.gold * share))
+		if roundi(enemy.data.xp * share) > 0:
+			Session.add_xp(roundi(enemy.data.xp * share))
+		return
 	var is_boss: bool = enemy is King
 	if is_boss:
 		Session.count_boss_win()

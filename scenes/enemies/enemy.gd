@@ -22,6 +22,9 @@ const PULL_END: float = 1.7
 const SLOT_TICKS: int = 150
 const REQUEST_RANGE: float = 5.5
 const PATH_TICKS: int = 15
+## Room between two bodies of a battle, as a share of their heights together, and how fast they make it.
+const BODY_ROOM: float = 0.36
+const ELBOW_SPEED: float = 5.0
 const SEPARATION: float = 1.2
 ## Share of the warning in which a leap is still on the ground.
 const CROUCH: float = 0.45
@@ -65,6 +68,16 @@ var seat: float = randf() * TAU
 var is_minion: bool = false
 ## Runes on the floor and a sound when it comes.
 var is_announced: bool = true
+## In the battles of the open world: 1 or 2, and only who is of another side is struck. 0 is of no side, as in the hunts.
+var side: int = 0
+## The enemy that this one fights. Null: the player.
+var rival: Enemy
+## What its blows do to another enemy.
+var rival_harm: float = 1.0
+## Nobody to fight: stands where it is.
+var stays: bool = false
+## How much of its life the player took. In a battle, only that is paid.
+var hurt_by_player: int = 0
 
 var _attack: AttackData
 var _cooldowns: Dictionary[AttackData, int] = {}
@@ -127,6 +140,38 @@ func setup(p_player: Player, p_director: EncounterDirector, p_effects: Effects, 
 	damage_mult = p_damage
 
 
+func has_rival() -> bool:
+	return is_instance_valid(rival) and rival.is_alive()
+
+
+## A friend of the hero: he neither strikes it nor is struck by it.
+func is_friend() -> bool:
+	return false
+
+
+## Everybody whose body takes room.
+func _others() -> Array[Node]:
+	return get_tree().get_nodes_in_group(&"enemies") + get_tree().get_nodes_in_group(&"friends")
+
+
+## Whom it fights now.
+func _foe() -> Node3D:
+	return rival if has_rival() else player
+
+
+func _has_nobody() -> bool:
+	return stays or (not has_rival() and player.is_dead())
+
+
+## Another one to fight, or the player with null, and who gives the turns of that fight.
+func fight(who: Enemy, turns: EncounterDirector) -> void:
+	if who == rival and turns == director:
+		return
+	_give_slot_back()
+	rival = who
+	director = turns
+
+
 func _ready() -> void:
 	_attack = data.attacks[0]
 	_body_layer = collision_layer
@@ -181,7 +226,7 @@ func _physics_process(delta: float) -> void:
 	_blind_ticks = maxi(_blind_ticks - 1, 0)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
-	if _wits != null:
+	if _wits != null and side == 0:
 		_answer(_wits.think())
 	match state:
 		State.SPAWN:
@@ -238,6 +283,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	velocity -= _slide
 	_slide = Vector3.ZERO if is_on_wall() else _slide.move_toward(Vector3.ZERO, Impact.SHOVE_BRAKE * delta)
+	if side != 0:
+		_elbow(delta)
 
 
 func speak(moment: String) -> void:
@@ -360,7 +407,7 @@ func _choose_any(distance: float) -> AttackData:
 
 func _is_ready(attack: AttackData) -> bool:
 	return _cooldowns.get(attack, 0) == 0 and (not attack.when_angry or health.health * 2 <= health.max_health) \
-			and (attack.shape != AttackData.Shape.GRAB or Grapple.is_free(player))
+			and (attack.shape != AttackData.Shape.GRAB or (side == 0 and Grapple.is_free(player)))
 
 
 func _longest_range() -> float:
@@ -371,18 +418,20 @@ func _longest_range() -> float:
 
 
 func _can_see_player() -> bool:
-	return not has_lost_player() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, player.global_position)
+	return not has_lost_player() and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, _foe().global_position)
 
 
 ## Where this enemy believes that the player is.
 func _where_player_is() -> Vector3:
 	if _blind_ticks > 0:
 		return _blind_at
+	if has_rival():
+		return rival.global_position
 	return player.last_seen if player.is_unseen() else player.global_position
 
 
 func has_lost_player() -> bool:
-	return _blind_ticks > 0 or player.is_unseen()
+	return _blind_ticks > 0 or (not has_rival() and player.is_unseen())
 
 
 ## Sees nobody for that time, and only believes that they are around that place.
@@ -417,14 +466,15 @@ func _give_slot_back() -> void:
 
 
 func _approach(delta: float) -> void:
-	var offset: Vector3 = player.global_position - global_position
+	var foe: Vector3 = _foe().global_position
+	var offset: Vector3 = foe - global_position
 	offset.y = 0.0
 	var distance: float = offset.length()
 	var toward: Vector3 = offset / distance if distance > 0.01 else Vector3.FORWARD
-	if has_lost_player() and not player.is_dead():
+	if has_lost_player() and not _has_nobody():
 		_search(delta)
 		return
-	if player.is_dead():
+	if _has_nobody():
 		_give_slot_back()
 		_brake(delta, 20.0)
 		_stand(0.25)
@@ -444,7 +494,7 @@ func _approach(delta: float) -> void:
 			_face(toward, TAU)
 			_change_state(State.ATTACK)
 			return
-		_walk_to(player.global_position, data.speed * (data.temper.hurry if _wits != null else 1.0), delta)
+		_walk_to(foe, data.speed * (data.temper.hurry if _wits != null else 1.0), delta)
 		_face(toward, 10.0 * delta)
 		_roam()
 		return
@@ -469,7 +519,7 @@ func _approach(delta: float) -> void:
 		ring += 1.2 if _retreat_ticks > 0 else sin(_prowl_phase) * data.temper.prowl
 	var now: float = atan2(-toward.z, -toward.x)
 	var next: float = now + clampf(angle_difference(now, seat), -0.8, 0.8)
-	_walk_to(player.global_position + Vector3(cos(next), 0.0, sin(next)) * ring, data.speed * (0.7 if is_waiting and _retreat_ticks == 0 else 1.0), delta)
+	_walk_to(foe + Vector3(cos(next), 0.0, sin(next)) * ring, data.speed * (0.7 if is_waiting and _retreat_ticks == 0 else 1.0), delta)
 	_face(toward, 8.0 * delta)
 	_roam()
 	if is_waiting and is_on_wall():
@@ -524,7 +574,8 @@ func _hurt_clip() -> StringName:
 
 func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
-		if HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
+		# in a battle, who scrapes along a trunk does not fit through the straight way
+		if not (side != 0 and is_on_wall()) and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
 			_path = PackedVector3Array([goal])
 			_path_index = 0
 		# without a turn the old way goes on from where it was
@@ -550,7 +601,7 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 
 func _separation() -> Vector3:
 	var push: Vector3 = Vector3.ZERO
-	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+	for node: Node in _others():
 		if node == self:
 			continue
 		var away: Vector3 = global_position - (node as Enemy).global_position
@@ -561,6 +612,23 @@ func _separation() -> Vector3:
 		elif distance < SEPARATION:
 			push += away / distance * (1.0 - distance / SEPARATION)
 	return push
+
+
+## In a battle many want the same place: the bodies push each other aside, also in the middle of a blow.
+func _elbow(delta: float) -> void:
+	var push: Vector3 = Vector3.ZERO
+	for node: Node in _others():
+		var other: Enemy = node as Enemy
+		if other == self or other.side == 0:
+			continue
+		var away: Vector3 = global_position - other.global_position
+		away.y = 0.0
+		var distance: float = away.length()
+		var room: float = (data.height + other.data.height) * BODY_ROOM
+		if distance < room:
+			push += (away / distance if distance > 0.01 else Vector3(_strafe, 0.0, 0.0)) * (1.0 - distance / room)
+	if not push.is_zero_approx():
+		move_and_collide(push.limit_length(1.0) * ELBOW_SPEED * delta)
 
 
 func _attack_tick(delta: float) -> void:
@@ -625,6 +693,8 @@ func _throw(attack: AttackData) -> void:
 	var far: Vector3 = _where_player_is() - global_position
 	way.y = far.y / maxf(Vector2(far.x, far.z).length(), 2.0)
 	shot.setup(player, effects, way, attack, roundi(attack.damage * damage_mult))
+	shot.source = self if side != 0 else null
+	shot.rival = rival if has_rival() else null
 	shot.position = from
 	effects.add_child(shot)
 
@@ -636,8 +706,13 @@ func _strike(attack: AttackData) -> void:
 		_pull(attack)
 		return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	for target: Hurtbox in HitQuery.find(space, global_position, get_facing(), attack.radius, attack.arc_deg, HitQuery.PLAYER_HURTBOX_MASK):
-		var hit: Hit = Hit.new(roundi(attack.damage * damage_mult), get_facing(), attack.knockback, attack.heavy)
+	var mask: int = (0 if is_friend() else HitQuery.PLAYER_HURTBOX_MASK) | (HitQuery.ENEMY_HURTBOX_MASK | HitQuery.FRIEND_HURTBOX_MASK if side != 0 else 0)
+	for target: Hurtbox in HitQuery.find(space, global_position, get_facing(), attack.radius, attack.arc_deg, mask):
+		var other: Enemy = target.owner as Enemy
+		if other != null and (other.side == 0 or other.side == side):
+			continue
+		var hit: Hit = Hit.new(roundi(attack.damage * (damage_mult if other == null else rival_harm)), get_facing(), attack.knockback, attack.heavy)
+		hit.source = self if side != 0 else null
 		_attack_landed = target.take(hit) or _attack_landed
 
 
@@ -666,8 +741,12 @@ func _face(direction: Vector3, max_step: float) -> void:
 
 func _on_hit_taken(hit: Hit) -> void:
 	_last_hit = hit
-	visual.flash(Color(1.0, 1.0, 1.0, 0.2))
-	effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
+	if hit.source == null:
+		hurt_by_player += mini(hit.damage, health.health)
+	# many of them strike each other all the time: only the blows of the hero light the whole body
+	if hit.source == null:
+		visual.flash(Color(1.0, 1.0, 1.0, 0.2))
+		effects.damage_number(global_position + Vector3.UP * (data.height + 0.1), hit.damage, hit.critical)
 	effects.hit_burst(global_position + Vector3.UP * 1.1, hit.direction, hit.critical, data.is_armored)
 	if hit.critical and data.is_armored:
 		effects.play_at(data.sound_hurt, global_position)
@@ -702,13 +781,16 @@ func _on_hit_taken(hit: Hit) -> void:
 		return
 	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)
 	if not breaks:
+		# many of them would hold one forever
+		if hit.source != null:
+			return
 		if data.stagger == EnemyData.Stagger.NEVER or (data.stagger == EnemyData.Stagger.SKILL and not hit.skill):
 			_give_ground(hit)
 			return
 		if _is_committed() and not hit.skill:
 			_give_ground(hit)
 			return
-	if _wits != null and not breaks and _wits.learns(hit):
+	if _wits != null and side == 0 and not breaks and _wits.learns(hit):
 		_face(-hit.direction, TAU)
 		_change_state(State.GUARD)
 		return
@@ -749,7 +831,7 @@ func _answer(answer: EnemyWits.Answer) -> void:
 
 
 func _toward_player() -> Vector3:
-	var offset: Vector3 = player.global_position - global_position
+	var offset: Vector3 = _foe().global_position - global_position
 	offset.y = 0.0
 	return offset.normalized() if offset.length() > 0.01 else get_facing()
 
@@ -772,7 +854,7 @@ func _guard_tick(delta: float) -> void:
 
 ## Called by the hurtbox before a blow counts. True when the guard stops it.
 func _parries(hit: Hit) -> bool:
-	if state != State.GUARD or hit.skill or hit.heavy:
+	if state != State.GUARD or hit.skill or hit.heavy or hit.source != null:
 		return false
 	var from: Vector3 = Vector3(-hit.direction.x, 0.0, -hit.direction.z).normalized()
 	if get_facing().dot(from) < cos(deg_to_rad(data.temper.guard_arc_deg * 0.5)):
@@ -830,7 +912,7 @@ func _roll_tick() -> void:
 func _make_room(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var other: Enemy = node as Enemy
-		if other == self or other._wits == null or other.data.is_ranged != data.is_ranged:
+		if other == self or other._wits == null or other.data.is_ranged != data.is_ranged or other.rival != rival:
 			continue
 		var gap: float = angle_difference(other.seat, seat)
 		if absf(gap) < ELBOW_ROOM:
@@ -925,7 +1007,7 @@ func _down_tick() -> void:
 	var here: Vector3 = effects.ground(_ragdoll.center())
 	global_position = here
 	_still_ticks = _still_ticks + 1 if _ragdoll.is_still else 0
-	if (_still_ticks > data.impact.recovery_ticks or _state_ticks > DOWN_LIMIT) and not player.is_dead():
+	if (_still_ticks > data.impact.recovery_ticks or _state_ticks > DOWN_LIMIT) and (side != 0 or not player.is_dead()):
 		_get_up()
 
 
@@ -1034,10 +1116,11 @@ func _on_died() -> void:
 	# The blow that kills may be the one that closes it.
 	breach.forget.call_deferred()
 	remove_from_group(&"enemies")
+	remove_from_group(&"friends")
 	collision_layer = 0
 	hurtbox.set_deferred(&"monitorable", false)
 	effects.play_at(data.sound_death, global_position)
-	if (_last_hit.skill or data.is_elite) and get_tree().get_first_node_in_group(&"enemies") == null:
+	if _last_hit.source == null and (_last_hit.skill or data.is_elite) and get_tree().get_first_node_in_group(&"enemies") == null:
 		effects.slow_time()
 	if was_down and _ragdoll != null:
 		visual.outline(Color.TRANSPARENT)

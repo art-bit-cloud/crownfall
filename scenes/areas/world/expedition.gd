@@ -30,6 +30,11 @@ const GATE: Vector2 = Vector2(4.0, 489.5)
 const GATE_REACH: float = 4.2
 const GATE_SIZE: float = 0.5
 const GATE_LIGHT: Color = Color(0.50, 0.36, 1.0)
+## A pack, a battle and the herds may stand at the same time.
+const MOST_ACTIVE: int = 19
+
+## The animals wait for the word of the owner of the game.
+static var has_animals: bool = false
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
@@ -37,6 +42,8 @@ var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
+var herds: Herds = Herds.new()
+var battles: Battles = Battles.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -68,6 +75,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	add_child(_fire)
 	_fire.global_position = world.ground_point(CAMP.x, CAMP.y)
 	(_fire.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+	add_child(herds)
+	if has_animals:
+		herds.begin(world, player, arena)
 	hud.add_child(map)
 	map.follow(player, world)
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
@@ -79,6 +89,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
 	_tell_missions()
+	arena.most = MOST_ACTIVE
+	add_child(battles)
+	battles.begin(world, player, arena, map)
 
 
 func _exit_tree() -> void:
@@ -217,6 +230,8 @@ func _send_away(index: int) -> void:
 
 
 func _stand_up() -> void:
+	herds.gather()
+	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():
 		if not beaten[i]:
