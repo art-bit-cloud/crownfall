@@ -52,6 +52,7 @@ var _bank: float = 0.0
 var _hurt_in_air: int = 0
 var _has_passed: bool = false
 var _fire: DragonFire
+var _body: DragonBody
 var _chest: OmniLight3D = OmniLight3D.new()
 
 
@@ -59,6 +60,9 @@ func _ready() -> void:
 	is_announced = false
 	super()
 	visual.position.y = 0.0
+	_body = DragonBody.new(self)
+	visual.skeleton().add_child(_body)
+	_body.stepped.connect(func(where: Vector3) -> void: effects.body_fall(where, 4.6, 1.8))
 	_fire = DragonFire.new(self)
 	effects.add_child(_fire)
 	_chest.light_color = Color(1.0, 0.36, 0.08)
@@ -93,6 +97,20 @@ func is_flying() -> bool:
 	return is_alive() and flight in [Flight.ROUND, Flight.PASS, Flight.LAND, Flight.FALL] or flight == Flight.LEAVE and _flight_ticks > LEAVES_AT
 
 
+## Its weight is on the legs.
+func is_on_feet() -> bool:
+	match flight:
+		Flight.NONE:
+			return true
+		Flight.LAND:
+			return _flight_ticks > LAND_TICKS
+		Flight.LEAVE:
+			return _flight_ticks < LEAVES_AT
+		Flight.RISE:
+			return _flight_ticks > 60
+	return false
+
+
 ## Where it will be in some ticks, if it goes on turning as now.
 func ahead_of(ticks: float) -> Vector3:
 	if flight != Flight.ROUND:
@@ -120,6 +138,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_flight_ticks += 1
 	_warm(delta)
+	_body.is_standing = is_alive() and is_on_feet()
 	if state == State.DEAD:
 		if flight == Flight.FALL:
 			_fall(delta)

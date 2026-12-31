@@ -1,34 +1,104 @@
-"""Dragão das Cinzas: two legs, and the wings in place of the arms. Skeleton, clips and a provisional body, all ours.
+"""Dragão das Cinzas: two legs, and the wings in place of the arms. The body came from Tripo; the skeleton and the clips are ours.
 
 blender -b --factory-startup --python art/dragon.py -- [sheet]
 
-The flight, the landing and the blows are written here as poses in time, because no library has a dragon that flies. The body is a stand-in:
-when there is a better one, only build_body changes, and the joints below go to where they are in it. "sheet" also draws the poses in build/dragon.
+The flight, the landing and the blows are written here as poses in time, because no library has a dragon that flies.
+The body came standing, with the chest up and the tail to one side: FOUND says where its joints are, and LAID to where each part looks
+in our pose of rest. repose() bends the skin from one to the other, so the clips do not know about it. "sheet" also draws the poses in build/dragon.
 """
 import math
 import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from animals import OUT, bend, turn_to, write  # noqa: E402
+import generated_model as generated  # noqa: E402
+from animals import OUT, bend, skin, turn_to, write  # noqa: E402
 
 FPS = 30
+FACES = 32000
 V = Vector
-# Joints in metres: looks to +Y, its right at +X, feet on the ground, wings open.
-SPINE = [("hips", (0, -.5, 1.78)), ("spine", (0, .1, 1.88)), ("chest", (0, .75, 1.98)), ("neck", (0, 1.35, 2.12)), ("neck2", (0, 1.9, 2.5)),
-         ("neck3", (0, 2.28, 3.0)), ("head", (0, 2.6, 3.4)), ("tip", (0, 3.5, 3.2))]
-JAW = ((0, 2.68, 3.3), (0, 3.38, 3.05))
-TAIL = [(0, -.5, 1.78), (0, -1.3, 1.72), (0, -2.1, 1.55), (0, -2.9, 1.34), (0, -3.7, 1.18), (0, -4.6, 1.1)]
-LEG = [(.42, -.4, 1.68), (.6, .16, 1.12), (.56, -.42, .52), (.56, -.2, .1), (.56, .32, .02)]
+TALL = 4.33
+WING = 1.45
+FINGER_COUNT = 5
 LEG_BONES = ["hind_up", "hind_low", "hind_shank", "hind_foot"]
-SHOULDER, ELBOW, WRIST = (.4, .85, 2.2), (1.5, .45, 2.3), (2.6, 1.15, 2.34)
-FINGERS = [[(3.9, 1.1, 2.34), (5.0, .75, 2.3)], [(3.6, .3, 2.34), (4.5, -.6, 2.3)], [(3.1, -.1, 2.34), (3.5, -1.4, 2.3)], [(2.5, -.2, 2.34), (2.3, -1.7, 2.3)]]
-# Turn of each part when the wing closes, in degrees over the plane of the wing.
-CLOSED = {"wing_up": -58, "wing_low": 110, "finger_0": -132, "finger_1": -99, "finger_2": -72, "finger_3": -46}
+# Joints in the body as it came, in metres: looks to +Y, its right at +X, feet on the ground.
+FOUND = {
+    "spine": [("hips", (0, .5, 1.55)), ("spine", (0, .78, 1.85)), ("chest", (0, .98, 2.2)), ("neck", (0, 1.08, 2.7)), ("neck2", (0, 1.0, 3.15)), ("neck3", (0, 1.07, 3.55)), ("head", (0, 1.4, 3.86)), ("tip", (0, 2.08, 3.78))],
+    "jaw": [(0, 1.5, 3.72), (0, 1.92, 3.5)],
+    "tail": [(0, .45, 1.5), (0, -.2, 1.47), (-.13, -.75, 1.42), (-.62, -1.35, 1.28), (-1.45, -1.78, 1.15), (-2.7, -2.1, 1.08)],
+    "leg": [(.33, .72, 1.66), (.36, .88, 1.1), (.31, .46, .56), (.34, .68, .14), (.42, 1.02, .04)],
+    "wing": [(.42, .95, 2.65), (1.05, .66, 2.8), (1.62, .6, 3.62)],
+    "fingers": [[(2.0, .8, 3.83), (2.5, 1.05, 3.7)], [(2.1, .56, 3.63), (2.7, .62, 3.25)], [(2.2, .42, 3.12), (2.68, .42, 2.5)], [(2.0, .34, 2.82), (2.12, .35, 1.65)], [(1.57, .33, 2.6), (1.38, .4, 1.55)]],
+}
+# To where each part looks in our pose of rest: degrees over the horizon for the spine and the tail, over the plane of the wing for the wing.
+LAID = {"hips": 14, "spine": 12, "chest": 15, "neck": 34, "neck2": 50, "neck3": 38, "head": -8, "tail": [-4, -8, -10, -7, -3],
+        "wing_up": -8, "wing_low": 38, "fingers": [14, -4, -36, -64, -92]}
+# Where the wing is when it closes, in degrees over its plane.
+SHUT = {"wing_up": -78, "wing_low": 84, "fingers": [-80, -83, -86, -89, -92]}
+# The mouth came open.
+BITE = 20
+
+
+def slope(degrees):
+    a = math.radians(degrees)
+    return V((0, math.cos(a), math.sin(a)))
+
+
+def frame(along, over):
+    along = V(along).normalized()
+    over = (V(over) - along * V(over).dot(along)).normalized()
+    return Matrix((along, over, along.cross(over))).transposed()
+
+
+def lay():
+    """For each bone of the center and of the right side: where it starts in the body, where it starts in our pose, its turn and its size."""
+    places, f = {}, FOUND
+
+    def put(name, head, tail, up, own, size=1.0):
+        head, tail = V(head), V(tail)
+        if up:
+            a, b, r, k = places[up][:4]
+            at = b + r @ (head - a) * k
+        else:
+            at = V((0, -.4, head.z))
+        places[name] = (head, at, own, size, at + own @ (tail - head) * size)
+    line = f["spine"]
+    for i in range(len(line) - 1):
+        name, head = line[i]
+        way = V(line[i + 1][1]) - V(head)
+        put(name, head, line[i + 1][1], line[i - 1][0] if i else None, frame(slope(LAID[name]), (1, 0, 0)) @ frame(way, (1, 0, 0)).transposed())
+    put("jaw", f["jaw"][0], f["jaw"][1], "head", turn(BITE, "X") @ places["head"][2])
+    for i in range(5):
+        way = V(f["tail"][i + 1]) - V(f["tail"][i])
+        goal = slope(LAID["tail"][i])
+        put("tail_%d" % i, f["tail"][i], f["tail"][i + 1], "tail_%d" % (i - 1) if i else "hips", frame((0, -goal.y, goal.z), (0, 0, 1)) @ frame(way, (0, 0, 1)).transposed())
+    for i, name in enumerate(LEG_BONES):
+        put(name, f["leg"][i], f["leg"][i + 1], LEG_BONES[i - 1] if i else "hips", Matrix.Identity(3))
+
+    def wing(name, head, tail, up, degrees, face):
+        a = math.radians(degrees)
+        put(name, head, tail, up, frame((math.cos(a), math.sin(a), 0), (0, 0, -1)) @ frame(V(tail) - V(head), face).transposed(), WING)
+    # the side that looked ahead is the one below when it flies
+    wing("wing_up", f["wing"][0], f["wing"][1], "chest", LAID["wing_up"], (.35, 1, -.1))
+    wing("wing_low", f["wing"][1], f["wing"][2], "wing_up", LAID["wing_low"], (.1, 1, 0))
+    for i, (middle, end) in enumerate(f["fingers"]):
+        wing("finger_%d" % i, f["wing"][2], middle, "wing_low", LAID["fingers"][i], (-.1, 1, 0))
+        wing("point_%d" % i, middle, end, "finger_%d" % i, LAID["fingers"][i], (-.1, 1, 0))
+    # the feet on the ground
+    low = places["hind_up"][1].z - places["hind_up"][0].z
+    return {name: (a, b - V((0, 0, low)), r, k, c - V((0, 0, low))) for name, (a, b, r, k, c) in places.items()}
+
+
+# Turn of each part when the wing closes.
+CLOSED = {"wing_up": SHUT["wing_up"] - LAID["wing_up"]}
+CLOSED["wing_low"] = SHUT["wing_low"] - LAID["wing_low"] - CLOSED["wing_up"]
+for _i in range(FINGER_COUNT):
+    CLOSED["finger_%d" % _i] = SHUT["fingers"][_i] - LAID["fingers"][_i] - CLOSED["wing_up"] - CLOSED["wing_low"]
 
 REST = dict(z=0, y=0, pitch=0, roll=0, neck=0, neckyaw=0, head=0, jaw=0, tail=0, tailyaw=0, wave=0, up=6, fold=1, flex=0, sweep=0, tuck=0, footl=0, footr=0, liftl=0, liftr=0)
 
@@ -41,22 +111,27 @@ def flip(p):
     return V((-p[0], p[1], p[2]))
 
 
-def bones():
-    """name, head, tail, parent."""
+def bones(laid, came=False):
+    """name, head, tail, parent. came: where they are in the body as it came."""
     found = [("root", V(), V((0, .3, 0)), None)]
-    for i in range(len(SPINE) - 1):
-        found.append((SPINE[i][0], V(SPINE[i][1]), V(SPINE[i + 1][1]), SPINE[i - 1][0] if i else "root"))
-    found.append(("jaw", V(JAW[0]), V(JAW[1]), "head"))
+
+    def add(name, own, up, put=V):
+        head, at, turned, size, end = laid[own]
+        found.append((name, put(head), put(head + turned.transposed() @ (end - at) / size), up) if came else (name, put(at), put(end), up))
+    chain_ = [name for name, _ in FOUND["spine"][:-1]]
+    for i, name in enumerate(chain_):
+        add(name, name, chain_[i - 1] if i else "root")
+    add("jaw", "jaw", "head")
     for i in range(5):
-        found.append(("tail_%d" % i, V(TAIL[i]), V(TAIL[i + 1]), "tail_%d" % (i - 1) if i else "hips"))
+        add("tail_%d" % i, "tail_%d" % i, "tail_%d" % (i - 1) if i else "hips")
     for side, put in (("r", V), ("l", flip)):
         for i, name in enumerate(LEG_BONES):
-            found.append((name + "_" + side, put(LEG[i]), put(LEG[i + 1]), LEG_BONES[i - 1] + "_" + side if i else "hips"))
-        found.append(("wing_up_" + side, put(SHOULDER), put(ELBOW), "chest"))
-        found.append(("wing_low_" + side, put(ELBOW), put(WRIST), "wing_up_" + side))
-        for i, (middle, end) in enumerate(FINGERS):
-            found.append(("finger_%d_%s" % (i, side), put(WRIST), put(middle), "wing_low_" + side))
-            found.append(("point_%d_%s" % (i, side), put(middle), put(end), "finger_%d_%s" % (i, side)))
+            add(name + "_" + side, name, LEG_BONES[i - 1] + "_" + side if i else "hips", put)
+        add("wing_up_" + side, "wing_up", "chest", put)
+        add("wing_low_" + side, "wing_low", "wing_up_" + side, put)
+        for i in range(FINGER_COUNT):
+            add("finger_%d_%s" % (i, side), "finger_%d" % i, "wing_low_" + side, put)
+            add("point_%d_%s" % (i, side), "point_%d" % i, "finger_%d_%s" % (i, side), put)
     return found
 
 
@@ -75,208 +150,85 @@ def build_rig(found):
     return rig
 
 
-# ---- the stand-in body
+# ---- the body
 
-class Clay:
-    """Gathers corners, faces and the weights of each corner."""
-    def __init__(self):
-        self.points, self.faces, self.paints, self.weights = [], [], [], []
-
-    def point(self, p, weights):
-        self.points.append(V(p))
-        self.weights.append(weights)
-        return len(self.points) - 1
-
-    def face(self, corners, paint):
-        self.faces.append(corners)
-        self.paints.append(paint)
-
-    def tube(self, rings, paint, sides=14, up=(0, 0, 1), belly=None):
-        """rings: middle, width, height, weights. belly: another paint for the lower part."""
-        rows = []
-        for i, (middle, wide, high, weights) in enumerate(rings):
-            along = (V(rings[min(i + 1, len(rings) - 1)][0]) - V(rings[max(i - 1, 0)][0])).normalized()
-            aside = along.cross(V(up)).normalized()
-            over = aside.cross(along)
-            rows.append([self.point(V(middle) + aside * math.cos(math.tau * k / sides) * wide + over * math.sin(math.tau * k / sides) * high, weights) for k in range(sides)])
-        for a, b in zip(rows, rows[1:]):
-            for k in range(sides):
-                low = belly is not None and math.sin(math.tau * (k + .5) / sides) < -.55
-                self.face([a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]], belly if low else paint)
-        self.face(rows[0][::-1], paint)
-        self.face(rows[-1], paint)
-
-    def horn(self, base, end, thick, bone, paint, bow=(0, 0, 0)):
-        rings = []
-        for i in range(6):
-            t = i / 5
-            rings.append((V(base).lerp(V(end), t) + V(bow) * 4 * t * (1 - t), thick * (1 - t) + .004, thick * (1 - t) + .004, {bone: 1}))
-        self.tube(rings, paint, 7, (1, 0, 0) if abs((V(end) - V(base)).normalized().x) < .8 else (0, 0, 1))
+def soft(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def chain(joints, names, steps, sizes):
-    """Rings along joints. Each one belongs to its bone, and to the neighbour near the joint."""
-    rings = []
-    last = len(names)
-    for i in range(last):
-        for k in range(steps + (i == last - 1)):
-            t = k / steps
-            weights = {names[i]: 1.0}
-            if t < .5 and i:
-                weights = {names[i]: .5 + t, names[i - 1]: .5 - t}
-            elif t > .5 and i < last - 1:
-                weights = {names[i]: 1.5 - t, names[i + 1]: t - .5}
-            before, a, b, after = (V(joints[max(min(i + d, last), 0)]) for d in (-1, 0, 1, 2))
-            p = .5 * ((2 * a) + (b - before) * t + (2 * before - 5 * a + 4 * b - after) * t * t + (3 * a - before - 3 * b + after) * t ** 3)
-            at = (i + t) / last * (len(sizes) - 1)
-            low = min(int(at), len(sizes) - 2)
-            wide, high = (sizes[low][n] + (sizes[low + 1][n] - sizes[low][n]) * (at - low) for n in (0, 1))
-            rings.append((p, wide, high, weights))
-    return rings
+def kindle(body):
+    """The cracks of the chest and the eyes shine by themselves. Not the horns (more yellow) nor the skin of the wings (more red)."""
+    tree = body.material_slots[0].material.node_tree
+    p = generated.read(next(n for n in tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image)
+    p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+    r, g, b = p[:, :, 0], p[:, :, 1], p[:, :, 2]
+    most = np.maximum(r, .01)
+    hot = soft(.28, .6, r) * soft(.55, .75, (r - b) / most) * soft(.24, .34, g / most) * (1 - soft(.62, .74, g / most))
+    light = np.stack([r * hot, g * hot * .8, b * hot * .4, np.ones_like(r)], 2)
+    image = bpy.data.images.new("Dragon_emission", p.shape[1], p.shape[0])
+    image.pixels.foreach_set(light.astype(np.float32).ravel())
+    image.pack()
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tree.links.new(node.outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = 3.0
+    print("EMBER %.4f" % float((hot > .3).mean()))
 
 
-def mix(a, b, t):
-    found = {}
-    for weights, share in ((a, 1 - t), (b, t)):
-        for name, w in weights.items():
-            found[name] = found.get(name, 0) + w * share
-    return found
-
-
-def sail(clay, first, second, paint, hollow, across=6):
-    """Skin between two lines of the wing. hollow: how much its free edge goes in."""
-    rows = []
-    for i, ((p, wp), (q, wq)) in enumerate(zip(first, second)):
-        share = i / (len(first) - 1)
-        row = []
-        for k in range(across + 1):
-            t = k / across
-            bay = 4 * t * (1 - t)
-            back = V(first[0][0]).lerp(V(second[0][0]), t)
-            place = V(p).lerp(V(q), t)
-            place = place.lerp(back, hollow * bay * share) - V((0, 0, .1 * bay * share))
-            row.append(clay.point(place, mix(wp, wq, t)))
-        rows.append(row)
-    for a, b in zip(rows, rows[1:]):
-        for k in range(across):
-            clay.face([a[k], a[k + 1], b[k + 1], b[k]], paint)
-
-
-def line(points, names, count=9):
-    """count places along points, with the weights of the bones between them."""
-    rings = chain(points, names, 4, [(0, 0), (0, 0)])
-    found = []
-    for i in range(count):
-        at = i / (count - 1) * (len(rings) - 1)
-        low = min(int(at), len(rings) - 2)
-        found.append((rings[low][0].lerp(rings[low + 1][0], at - low), mix(rings[low][3], rings[low + 1][3], at - low)))
-    return found
-
-
-SCALE, BELLY, SKIN, HORN, EMBER = range(5)
-
-
-def build_body(rig):
-    clay = Clay()
-    trunk = [p for p in reversed(TAIL[1:])] + [p for _, p in SPINE[:-1]]
-    names = ["tail_%d" % i for i in reversed(range(5))] + [n for n, _ in SPINE[:-2]]
-    sizes = [(.03, .03), (.08, .08), (.13, .14), (.19, .21), (.28, .31), (.44, .46), (.50, .54), (.55, .62), (.38, .44), (.24, .28), (.19, .22), (.17, .19)]
-    clay.tube(chain(trunk, names, 5, sizes), SCALE, 18, belly=BELLY)
-    # skull and jaw
-    H = {"head": 1}
-    clay.tube([((0, 2.42, 3.32), .12, .13, {"head": .5, "neck3": .5}), ((0, 2.6, 3.43), .22, .19, H), ((0, 2.82, 3.46), .24, .19, H), ((0, 3.02, 3.4), .17, .13, H),
-               ((0, 3.25, 3.32), .13, .10, H), ((0, 3.45, 3.26), .11, .09, H), ((0, 3.54, 3.22), .05, .05, H)], SCALE, 14)
-    J = {"jaw": 1}
-    clay.tube([((0, 2.62, 3.25), .15, .07, J), ((0, 2.85, 3.2), .17, .07, J), ((0, 3.15, 3.13), .11, .05, J), ((0, 3.42, 3.1), .08, .04, J), ((0, 3.49, 3.1), .03, .02, J)], SCALE, 12)
-    clay.tube([((0, 2.62, 3.31), .10, .03, H), ((0, 2.95, 3.27), .10, .03, H), ((0, 3.1, 3.25), .05, .02, H)], EMBER, 8)
-    for s in (1, -1):
-        clay.tube([((s * .19, 2.86, 3.52), .035, .03, H), ((s * .205, 2.92, 3.51), .04, .035, H), ((s * .185, 2.98, 3.49), .02, .02, H)], EMBER, 8)
-        clay.horn((s * .13, 2.62, 3.56), (s * .42, 1.95, 3.95), .075, "head", HORN, (s * .06, 0, -.1))
-        clay.horn((s * .19, 2.6, 3.42), (s * .42, 2.15, 3.42), .05, "head", HORN, (0, 0, -.05))
-        clay.horn((s * .14, 2.64, 3.24), (s * .26, 2.36, 3.02), .04, "jaw", HORN)
-        for i, y in enumerate((3.42, 3.3, 3.18, 3.06)):
-            clay.horn((s * (.075 + i * .012), y, 3.24 + i * .02), (s * (.085 + i * .012), y - .01, 3.10 + i * .025), .017, "head", HORN)
-            clay.horn((s * (.055 + i * .014), y - .05, 3.13 + i * .015), (s * (.06 + i * .014), y - .05, 3.23 + i * .015), .014, "jaw", HORN)
-    # spikes from the neck to the tail
-    ridge = chain(trunk, names, 5, sizes)
-    for i in range(4, len(ridge) - 1, 2):
-        middle, _, high, weights = ridge[i]
-        along = (ridge[min(i + 1, len(ridge) - 1)][0] - ridge[i - 1][0]).normalized()
-        over = V((1, 0, 0)).cross(along).normalized()
-        size = .10 + high * .42
-        bone = max(weights, key=weights.get)
-        clay.horn(middle + over * high * .86, middle + over * (high + size) - along * size * .9, .035 + high * .07, bone, HORN)
-    for side, put in (("r", V), ("l", flip)):
-        leg = [put(p) for p in LEG]
-        clay.tube(chain(leg, [n + "_" + side for n in LEG_BONES], 5, [(.26, .30), (.24, .27), (.17, .18), (.11, .12), (.09, .09), (.08, .08), (.09, .08), (.12, .07), (.05, .03)]), SCALE, 12, (1, 0, 0))
-        foot = {"hind_foot_" + side: 1}
-        for x, y in ((-.16, .52), (0, .62), (.16, .52), (.02, -.5)):
-            from_, to = put((.56 + x * .3, -.05 if y > 0 else -.2, .09)), put((.56 + x, y, .05))
-            clay.tube([(from_, .06, .05, foot), (from_.lerp(to, .5) + V((0, 0, .03)), .05, .05, foot), (to, .035, .035, foot)], SCALE, 8)
-            clay.horn(to, to + (to - from_).normalized() * .16 - V((0, 0, .05)), .035, "hind_foot_" + side, HORN)
-        arm = [put(SHOULDER), put(ELBOW), put(WRIST)]
-        arm_names = ["wing_up_" + side, "wing_low_" + side]
-        clay.tube([(put((.12, .8, 2.15)), .2, .2, {"chest": 1})] + chain(arm, arm_names, 5, [(.17, .19), (.11, .12), (.09, .09), (.07, .07), (.075, .075)]), SCALE, 12)
-        clay.horn(arm[2], arm[2] + V((0, .42, .06)), .05, arm_names[1], HORN, (0, 0, .05))
-        lines = []
-        for i, (middle, end) in enumerate(FINGERS):
-            pair = ["finger_%d_%s" % (i, side), "point_%d_%s" % (i, side)]
-            clay.tube(chain([put(WRIST), put(middle), put(end)], pair, 5, [(.055, .055), (.035, .035), (.012, .012)]), SCALE, 7)
-            lines.append(line([put(WRIST), put(middle), put(end)], pair))
-        for a, b in zip(lines, lines[1:]):
-            sail(clay, a, b, SKIN, .30)
-        # from the last finger to the flank
-        flank = [({"chest": 1}, (.42, .5, 2.1)), ({"spine": 1}, (.47, 0, 1.98)), ({"hips": 1}, (.42, -.75, 1.82))]
-        inner = []
-        for i in range(9):
-            at = i / 8
-            root = put(ELBOW)
-            end = put(flank[2][1])
-            inner.append((root.lerp(end, at), mix({arm_names[0]: .5, arm_names[1]: .5}, flank[2][0], at)))
-        sail(clay, lines[3], inner, SKIN, .22)
-        low = []
-        for i in range(9):
-            at = i / 8 * 2
-            k = min(int(at), 1)
-            low.append((put(flank[k][1]).lerp(put(flank[k + 1][1]), at - k), mix(flank[k][0], flank[k + 1][0], at - k)))
-        sail(clay, inner, low, SKIN, 0)
-        # the small one ahead of the arm
-        front = line([put(SHOULDER), put(WRIST)], [arm_names[0]])
-        front = [(p + V((0, .1, 0)), mix({arm_names[0]: 1}, {arm_names[1]: 1}, i / 8)) for i, (p, _) in enumerate(front)]
-        sail(clay, line(arm, arm_names), front, SKIN, 0, 3)
-    mesh = bpy.data.meshes.new("Body")
-    mesh.from_pydata(clay.points, [], clay.faces)
-    looks = [("scale", (.028, .026, .028), .58, 0), ("belly", (.10, .055, .035), .7, 0), ("wing_skin", (.075, .022, .018), .75, 0), ("horn", (.30, .20, .085), .42, .35), ("glow", (1, .28, .04), 1, 0)]
-    for name, color, rough, metal in looks:
-        paint = bpy.data.materials.new(name)
-        paint.use_nodes = True
-        shade = next(n for n in paint.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        shade.inputs["Base Color"].default_value = (*color, 1)
-        shade.inputs["Roughness"].default_value = rough
-        shade.inputs["Metallic"].default_value = metal
-        paint.diffuse_color = (*color, 1)
-        if name == "glow":
-            shade.inputs["Emission Color"].default_value = (*color, 1)
-            shade.inputs["Emission Strength"].default_value = 3
-        paint.use_backface_culling = name != "wing_skin"
-        mesh.materials.append(paint)
-    mesh.polygons.foreach_set("material_index", clay.paints)
-    mesh.polygons.foreach_set("use_smooth", [True] * len(clay.paints))
-    body = bpy.data.objects.new("Body", mesh)
-    bpy.context.scene.collection.objects.link(body)
-    groups = {b.name: body.vertex_groups.new(name=b.name) for b in rig.data.bones if b.use_deform}
-    for i, weights in enumerate(clay.weights):
-        most = sorted(weights.items(), key=lambda w: -w[1])[:4]
-        whole = sum(w for _, w in most)
-        for name, w in most:
-            groups[name].add([i], w / whole, "REPLACE")
-    body.parent = rig
-    body.modifiers.new("Rig", "ARMATURE").object = rig
-    print("BODY triangles", sum(len(f) - 2 for f in clay.faces))
+def build_body(laid):
+    """The body of Tripo with fewer faces, tied to the bones where it came, and bent to our pose of rest."""
+    body = generated.load("ash_dragon_v1", 90, TALL, FACES, 2048, 1.25, weld=True)
+    body.name = body.data.name = "Dragon"
+    for image in {n.image for slot in body.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.endswith("rm")}:
+        # it came polished as if it was wet
+        p = generated.read(image)
+        p[:, :, 1] = .4 + .6 * p[:, :, 1]
+        p[:, :, 2] *= .3
+        image.pixels.foreach_set(p.ravel())
+        image.update()
+        image.pack()
+    kindle(body)
+    body.vertex_groups.new(name="rigid_mark")
+    rig = build_rig(bones(laid, True))
+    places, weights, names = skin(body, rig)
+    column = {n: i for i, n in enumerate(names)}
+    # the jaw is what is under the line of the mouth, and the bones do not know it
+    head = [column["head"], column["jaw"]]
+    both = weights[:, head].sum(1)
+    x, y, z = places.T
+    lower = soft(1.4, 1.62, y) * (1 - soft(3.62, 3.68, z + .0 * y)) * (np.abs(x) < .3)
+    weights[:, column["jaw"]] = both * lower
+    weights[:, column["head"]] = both * (1 - lower)
+    bent = np.zeros_like(places)
+    for name in names:
+        own = name[:-2] if name[-2:] in ("_r", "_l") else name
+        a, b, r, k = laid[own][:4]
+        side = np.array([-1.0 if name.endswith("_l") else 1.0, 1, 1])
+        moved = (places * side - np.array(a)) @ np.array(r).T * k + np.array(b)
+        bent += weights[:, [column[name]]] * moved * side
+    body.data.vertices.foreach_set("co", bent.ravel())
+    if body.data.has_custom_normals:
+        body.data.attributes.remove(body.data.attributes["custom_normal"])
+    body.data.shade_smooth()
+    body.data.update()
+    body.vertex_groups.clear()
+    for name in names:
+        group = body.vertex_groups.new(name=name)
+        for v in np.where(weights[:, column[name]] > .002)[0]:
+            group.add([int(v)], float(weights[v, column[name]]), "REPLACE")
+    body.modifiers.clear()
+    body.parent = None
+    bpy.data.objects.remove(rig)
+    print("BODY low %.2f high %.2f, wide %.2f, long %.2f" % (bent[:, 2].min(), bent[:, 2].max(), np.ptp(bent[:, 0]), np.ptp(bent[:, 1])))
     return body
 
 
-# ---- the clips
+def tie(body, rig):
+    body.parent = rig
+    body.modifiers.new("Rig", "ARMATURE").object = rig
+
 
 def keys(*marks):
     """marks: (second, {what changes}). What is not said again stays as it was."""
@@ -342,17 +294,17 @@ def walk(t):
         s = (q - .6) / .4
         return STRIDE * (-.5 + s * s * (3 - 2 * s)), .26 * math.sin(math.pi * s)
     (fl, ll), (fr, lr) = foot(p), foot(p + math.pi)
-    return {**REST, "footl": fl, "liftl": ll, "footr": fr, "liftr": lr, "z": -.06 + .03 * math.cos(2 * p), "roll": 3 * math.sin(p), "neck": -10 + 2 * math.sin(2 * p), "head": 5, "tailyaw": 5 * math.sin(p), "wave": p, "up": 6}
+    return {**REST, "footl": fl, "liftl": ll, "footr": fr, "liftr": lr, "z": -.15 + .035 * math.cos(2 * p), "roll": 3 * math.sin(p), "neck": -10 + 2 * math.sin(2 * p), "head": 5, "tailyaw": 5 * math.sin(p), "wave": p, "up": 6}
 
 
 LYING = dict(z=-1.12, pitch=-3, roll=14, neck=-62, head=34, neckyaw=20, jaw=14, tail=6, tailyaw=16, up=-4, fold=.45, flex=-6, tuck=.55)
 TIMED = {
-    # second 0.75 is the touch of the feet
+    # second 0.75 is the touch of the feet: after it the weight goes into the legs, and comes back up
     "land": keys((0, dict(AIR, up=30, pitch=20)), (.22, dict(pitch=38, up=-25, tuck=.4, tail=-20, neck=-34)), (.42, dict(up=46, fold=.2)), (.62, dict(up=-16, fold=0, tuck=0, pitch=26)),
-                 (.8, dict(z=-.34, pitch=4, up=20, tail=0, neck=-10, head=0)), (1.1, dict(z=0, up=38, fold=.5, pitch=0, neck=0)), (1.5, dict(REST))),
-    "takeoff": keys((0, dict(REST)), (.38, dict(z=-.42, up=52, fold=.1, neck=-20, pitch=8)), (.62, dict(z=.25, up=-34, fold=0, flex=16, pitch=26, tuck=.1, tail=-14)), (.95, dict(up=46, fold=.25, flex=-10, tuck=.7, z=.1)),
+                 (.75, dict(z=0, pitch=14)), (.87, dict(z=-.42, pitch=-4, up=14, tail=12, neck=-22, head=8)), (1.14, dict(z=.03, up=38, fold=.5, pitch=1, tail=-3, neck=4, head=0)), (1.5, dict(REST))),
+    "takeoff": keys((0, dict(REST)), (.14, dict(z=.05, up=24, fold=.6, neck=6)), (.42, dict(z=-.5, up=56, fold=.05, neck=-24, head=10, pitch=-6, tail=14, y=-.14)), (.5, dict(z=-.52)), (.66, dict(z=.25, y=.1, up=-34, fold=0, flex=16, pitch=26, tuck=.1, tail=-14, neck=-14, head=0)), (.95, dict(up=46, fold=.25, flex=-10, tuck=.7, z=.1)),
                     (1.2, dict(AIR, up=-30, fold=0, flex=14, pitch=12, z=.1)), (1.5, dict(AIR, up=48, flex=0, pitch=0, z=-.17))),
-    "attack_bite": keys((0, dict(REST)), (.5, dict(neck=34, head=-30, y=-.25, jaw=6, up=16, fold=.85)), (.62, dict(neck=36, jaw=40)), (.78, dict(neck=-58, head=26, y=.35, z=-.2, jaw=42)), (.86, dict(jaw=0, neck=-62)),
+    "attack_bite": keys((0, dict(REST)), (.46, dict(neck=36, head=-30, y=-.34, z=-.12, pitch=5, jaw=6, up=22, fold=.75, tail=10)), (.64, dict(neck=40, y=-.38, jaw=40)), (.77, dict(neck=-52, head=24, y=.42, z=-.16, pitch=-5, jaw=42, tail=-6)), (.85, dict(jaw=0, neck=-60)),
                         (1.05, dict(neck=-54, neckyaw=10)), (1.7, dict(REST))),
     # the wings open and clap ahead: wind
     "attack_gale": keys((0, dict(REST)), (.55, dict(up=62, fold=.05, sweep=-24, pitch=22, z=-.1, neck=8, head=-14, tail=-14, jaw=10)), (.8, dict(up=66, jaw=30)), (.96, dict(up=-32, sweep=34, flex=22, pitch=2, z=-.16, neck=-16, head=0)),
@@ -371,8 +323,13 @@ TIMED = {
 LOOPS = {"fly": (fly, 1.0), "glide": (glide, 2.0), "swoop": (swoop, 1.0), "hover": (hover, .8), "idle": (idle, 4.0), "walk": (walk, 1.2)}
 
 
-def solve(p, found, rest):
-    """The place and the turn of every bone for one set of numbers."""
+# How late each part follows the hips, in seconds: the farther from the body, the later.
+LATE = {"neck": .03, "head": .05, "tail": .065, "finger": .04, "point": .09}
+
+
+def solve(late, found, rest):
+    """The place and the turn of every bone. late(s): the numbers as they were s seconds ago, for what follows behind."""
+    p = late(0)
     places = {name: head for name, head, _, _ in found}
     ends = {name: tail for name, _, tail, _ in found}
     parents = {name: parent for name, _, _, parent in found}
@@ -389,21 +346,26 @@ def solve(p, found, rest):
     put("hips", turn(p["roll"], "Y") @ turn(p["pitch"], "X"), places["hips"] + V((0, p["y"], p["z"])))
     put("spine", turn(p["neck"] * .04, "X"))
     put("chest", turn(p["neck"] * .06, "X"))
+    whole = p
     for i, name in enumerate(("neck", "neck2", "neck3")):
+        p = late(LATE["neck"] * i)
         put(name, turn(p["neckyaw"] / 3, "Z") @ turn(p["neck"] * .3 - p["pitch"] * .22, "X"))
+    p = late(LATE["head"])
     put("head", turn(p["neckyaw"] * .2, "Z") @ turn(p["head"] - p["neck"] * .45 - p["pitch"] * .2, "X"))
-    put("jaw", turn(-p["jaw"], "X"))
+    put("jaw", turn(-whole["jaw"], "X"))
     for i in range(5):
+        p = late(LATE["tail"] * (i + 1))
         # the tail looks back: a positive turn raises it
         put("tail_%d" % i, turn(p["tailyaw"] * .4 + 3.0 * (i + 1) * .5 * wave(i), "Z") @ turn(-p["tail"] * .3 + p["pitch"] * .12 - 1.6 * wave(i + 2), "X"))
+    p = whole
     for side, s in (("r", 1), ("l", -1)):
         f = p["fold"]
         # over +Y a positive turn takes the right wing down
         put("wing_up_" + side, turn(-s * p["up"], "Y") @ turn(s * (CLOSED["wing_up"] * f + p["sweep"]), "Z") @ turn(-14 * f, "X"))
         put("wing_low_" + side, turn(-s * p["flex"] * .45, "Y") @ turn(s * CLOSED["wing_low"] * f, "Z"))
-        for i in range(4):
-            put("finger_%d_%s" % (i, side), turn(-s * p["flex"] * .55, "Y") @ turn(s * CLOSED["finger_%d" % i] * f, "Z"))
-            put("point_%d_%s" % (i, side), turn(-s * p["flex"] * .8, "Y") @ turn(-s * 10 * f, "Z"))
+        for i in range(FINGER_COUNT):
+            put("finger_%d_%s" % (i, side), turn(-s * late(LATE["finger"])["flex"] * .55, "Y") @ turn(s * CLOSED["finger_%d" % i] * f, "Z"))
+            put("point_%d_%s" % (i, side), turn(-s * late(LATE["point"])["flex"] * .8, "Y") @ turn(-s * 10 * f, "Z"))
         # legs: the foot is on the ground, or hangs from the body
         names = [n + "_" + side for n in LEG_BONES]
         points = [places[n] for n in names] + [ends[names[-1]]]
@@ -432,7 +394,7 @@ def draw_sheet(rig, body, clips):
     os.makedirs(folder, exist_ok=True)
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.color_type = "TEXTURE"
     scene.display.shading.show_cavity = True
     scene.view_settings.exposure = 2.2
     scene.render.resolution_x, scene.render.resolution_y = 420, 300
@@ -456,14 +418,17 @@ def draw_sheet(rig, body, clips):
 def make(has_sheet):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
-    found = bones()
+    laid = lay()
+    body = build_body(laid)
+    found = bones(laid)
     rig = build_rig(found)
-    body = build_body(rig)
+    tie(body, rig)
     rest = {b.name: b.matrix_local.to_3x3() for b in rig.data.bones}
     clips = {}
     for name, (make_pose, long) in {**LOOPS, **TIMED}.items():
         count = round(long * FPS)
-        frames = [solve(make_pose(k / FPS), found, rest) for k in range(count + 1)]
+        around = name in LOOPS
+        frames = [solve(lambda s: make_pose(k / FPS - s if around else max(k / FPS - s, 0)), found, rest) for k in range(count + 1)]
         clips[name] = (write(rig, name, frames), len(frames))
     print("WALK %.2f m/s" % (STRIDE / (1.2 * .6)))
     rig.animation_data.action = None

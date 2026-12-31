@@ -168,3 +168,34 @@ func test_the_stone_of_the_cyclops_brings_it_down() -> void:
 			break
 	check(fell, "one of them reaches it")
 	await _close()
+
+
+func test_the_feet_stay_where_they_step() -> void:
+	var dragon: Dragon = await _open()
+	dragon._fly(Dragon.Flight.FALL)
+	await _until(700, func() -> bool: return dragon.flight == Dragon.Flight.NONE)
+	var walked: int = 0
+	var slid: float = 0.0
+	var off: float = 0.0
+	var before: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	await wait_ticks(20)
+	for i: int in 420:
+		dragon._limit = 100000
+		# it goes after who walks around it
+		_arena.player.global_position = dragon.middle + Vector3(cos(i * 0.012), 0.0, sin(i * 0.012)) * 7.0
+		await wait_ticks(1)
+		if dragon.flight != Dragon.Flight.NONE:
+			break
+		walked += 1 if dragon.visual.current_clip() == "walk" else 0
+		for k: int in 2:
+			var foot: DragonBody.Foot = dragon._body.feet[k]
+			var is_held: bool = foot.is_down and foot.step < 0.0
+			if is_held and before[k] != Vector3.INF:
+				slid = maxf(slid, Vector2(foot.now.x - before[k].x, foot.now.z - before[k].z).length())
+				off = maxf(off, absf(foot.now.y - foot.rest_height - dragon.floor_under(foot.now + Vector3.UP * 0.5).y))
+			before[k] = foot.now if is_held else Vector3.INF
+	print("DRAGON_FEET walked %d ticks, slid %.3f m in a tick, %.3f m off the ground" % [walked, slid, off])
+	check(walked > 40, "it walks: %d" % walked)
+	check(slid < 0.02, "a foot on the ground does not slide: %.3f" % slid)
+	check(off < 0.08, "nor goes into it, nor over it: %.3f" % off)
+	await _close()
