@@ -102,7 +102,7 @@ Substituem a proposta dos corvos. O mago é de **magia negra e do céu**. Pedido
 
 Premissas até ele dizer outra coisa: Q, E, F e R nesta ordem; qual é a penalidade do círculo, os números e os nomes são escolha nossa.
 
-### Como ficou no jogo (falta ele ver e aprovar)
+### Como ficou no jogo (aprovado pelo dono em 31/12/2026)
 
 Classe `crow_mage`, a oitava da lista. Golpe comum: disco pequeno; dois discos que abrem e fecham no alvo; sol negro sob o alvo.
 

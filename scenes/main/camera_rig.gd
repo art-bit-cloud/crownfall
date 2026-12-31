@@ -38,9 +38,9 @@ const SKY_RATE: float = 4.0
 const SKY_ROOM: float = deg_to_rad(8.0)
 const SKY_MOST: float = deg_to_rad(17.0)
 ## Degrees that the lens opens when that is not enough, with who flies almost over the hero.
+const SKY_WIDE: float = 21.0
 ## Where the lens points when a rite asks to see what comes from above.
 const GAZE_PITCH: float = deg_to_rad(-15.0)
-const SKY_WIDE: float = 21.0
 ## Without the lock, how much more he can look up while somebody flies near.
 const SKY_LOOK: float = deg_to_rad(30.0)
 const ZOOM_STEP: float = 0.5
