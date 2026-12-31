@@ -110,7 +110,14 @@ func _coal() -> void:
 	errands._prepare()
 	await _go(MageErrands.COAL_PLACE + Vector2(0.0, -12.0), MageErrands.COAL_PLACE)
 	await _wait(140)
-	await _shoot("cyclops")
+	# From three sides, because a tree may stand in front of one of them.
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.3)]:
+		for one: Variant in _main.expedition.battles.bodies:
+			if is_instance_valid(one) and one is Cyclops:
+				var there: Vector3 = _main.field.to_local((one as Cyclops).global_position)
+				var giant: Vector2 = Vector2(there.x, there.z)
+				await _go(giant + side * 8.0, giant + side.orthogonal() * 2.5)
+				await _shoot("cyclops")
 	_kill(_main.expedition.battles.bodies.filter(func(one: Variant) -> bool: return is_instance_valid(one) and one is Cyclops))
 	await _wait(100)
 	if is_instance_valid(errands.coal):
