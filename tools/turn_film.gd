@@ -31,14 +31,13 @@ func _ready() -> void:
 	_eye.make_current()
 	await _ticks(40)
 	for on: bool in [false, true]:
-		_hero.hero.turns_on_foot = on
-		_hero.visual.turn_on_foot(on)
+		_turn_on(on)
 		_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0))
 		_hero.set_armed(true)
 		_hero.visual.rotation.y = 0.0
 		await _ticks(30)
 		print("TURN %s from frame %d" % ["after" if on else "before", Engine.get_frames_drawn()])
-		for part: Array in PLAN:
+		for part: Array in _plan():
 			_hold(part[0])
 			await _ticks(part[1])
 		_hold("")
@@ -46,8 +45,17 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func _plan() -> Array:
+	return PLAN
+
+
+func _turn_on(on: bool) -> void:
+	_hero.hero.turns_on_foot = on
+	_hero.visual.turn_on_foot(on)
+
+
 func _hold(keys: String) -> void:
-	for key: String in ["move_right", "move_left", "move_back", "move_forward"]:
+	for key: String in ["move_right", "move_left", "move_back", "move_forward", "walk"]:
 		if key in keys.split(" "):
 			Input.action_press(key)
 		else:

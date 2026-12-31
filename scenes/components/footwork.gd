@@ -17,7 +17,7 @@ const NEAR_TWIST: float = deg_to_rad(16.0)
 ## With more than this the foot does not wait for the other one.
 const TOO_FAR: float = 0.40
 ## Seconds of a step: the shortest, for each metre, and the longest.
-const STEP: Vector3 = Vector3(0.13, 0.14, 0.24)
+const STEP: Vector3 = Vector3(0.16, 0.16, 0.30)
 ## Height of a step: the least, for each metre, and the most.
 const LIFT: Vector3 = Vector3(0.03, 0.16, 0.12)
 ## How fast a free leg goes back to its clip (per second). It begins softly, in EASES seconds.
@@ -42,6 +42,8 @@ var _yaw: PackedFloat32Array = [0.0, 0.0]
 var _is_known: bool = false
 var _off: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _twist: PackedFloat32Array = [0.0, 0.0]
+## A foot that points down has no way on the ground: 1 when it is level.
+var _level: PackedFloat32Array = [1.0, 1.0]
 var _is_held: Array[bool] = [false, false]
 var _free_for: PackedFloat32Array = [0.0, 0.0]
 ## The step of each foot: how long, how much of it has gone (1 when it stands), and from where.
@@ -49,7 +51,7 @@ var _long: PackedFloat32Array = [0.2, 0.2]
 var _gone: PackedFloat32Array = [1.0, 1.0]
 var _from: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _from_speed: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
-var _from_yaw: PackedFloat32Array = [0.0, 0.0]
+var _from_twist: PackedFloat32Array = [0.0, 0.0]
 var _lift: PackedFloat32Array = [0.0, 0.0]
 var _begins: bool = false
 var _sunk: float = 0.0
@@ -104,6 +106,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		clip.append(foot.origin)
 		soles.append(skeleton.get_bone_global_pose(_legs[i].z).basis)
 		yaws.append(atan2(-toes.x, -toes.z))
+		_level[i] = smoothstep(0.55, 0.85, Vector2(toes.x, toes.z).length())
 	if runs:
 		match mode:
 			Mode.STOP:
@@ -137,6 +140,11 @@ func _know(skeleton: Skeleton3D) -> bool:
 	return true
 
 
+## How much the foot is turned from its clip, when it stays as it was.
+func _turned(i: int, yaw: float) -> float:
+	return clampf(angle_difference(yaw, _yaw[i]), -MOST_TWIST, MOST_TWIST) * _level[i]
+
+
 func _forget(i: int, delta: float) -> void:
 	_free_for[i] += delta
 	var keeps: float = exp(-FORGETS * minf(_free_for[i] / EASES, 1.0) * delta)
@@ -151,13 +159,13 @@ func _push(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: PackedFloat32Ar
 		if _begins:
 			_is_held[i] = _at[i].y - ground - _rest[i] < LEAVES
 			_off[i] = _at[i] - clip[i]
-			_twist[i] = clampf(angle_difference(yaws[i], _yaw[i]), -MOST_TWIST, MOST_TWIST)
+			_twist[i] = _turned(i, yaws[i])
 		if _is_held[i] and clip[i].y - ground - _rest[i] < LEAVES:
 			var off: Vector3 = _at[i] - clip[i]
 			var high: float = _off[i].y * exp(-FORGETS * delta)
 			off.y = 0.0
 			_off[i] = off.limit_length(FARTHEST) + Vector3.UP * high
-			_twist[i] = clampf(angle_difference(yaws[i], _yaw[i]), -MOST_TWIST, MOST_TWIST)
+			_twist[i] = _turned(i, yaws[i])
 		else:
 			_is_held[i] = false
 			_forget(i, delta)
@@ -180,35 +188,35 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 		for i: int in 2:
 			_gone[i] = 1.0
 			if _at[i].y - ground - _rest[i] > LEAVES:
-				_begin_step(i, gaps[i], false)
+				_begin_step(i, gaps[i], 0.0, false)
 	var first: int = 0 if gaps[0] >= gaps[1] else 1
 	for i: int in [first, 1 - first]:
-		var is_off: bool = gaps[i] > NEAR or absf(angle_difference(yaws[i], _yaw[i])) > NEAR_TWIST
+		var is_off: bool = gaps[i] > NEAR or absf(_turned(i, yaws[i])) > NEAR_TWIST
 		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= 1.0 or gaps[i] > TOO_FAR):
-			_begin_step(i, gaps[i], true)
+			_begin_step(i, gaps[i], _turned(i, yaws[i]), true)
 	for i: int in 2:
 		var now: Vector3 = _at[i]
-		var yaw: float = _yaw[i]
+		var twist: float = _turned(i, yaws[i])
 		if _gone[i] < 1.0:
 			_gone[i] = minf(_gone[i] + delta / _long[i], 1.0)
 			var t: float = _gone[i]
 			var smooth: float = t * t * (3.0 - 2.0 * t)
 			now = _from[i].lerp(goals[i], smooth) + _from_speed[i] * _long[i] * t * (1.0 - t) * (1.0 - t)
 			now.y = maxf(now.y, ground + _rest[i]) + _lift[i] * sin(PI * t)
-			yaw = _from_yaw[i] + angle_difference(_from_yaw[i], yaws[i]) * smooth
+			twist = _from_twist[i] * (1.0 - smooth)
 		else:
 			now.y = lerpf(now.y, goals[i].y, 1.0 - exp(-20.0 * delta))
 		_off[i] = now - clip[i]
-		_twist[i] = angle_difference(yaws[i], yaw)
+		_twist[i] = twist
 
 
-func _begin_step(i: int, far: float, is_from_ground: bool) -> void:
+func _begin_step(i: int, far: float, twist: float, is_from_ground: bool) -> void:
 	_gone[i] = 0.0
 	_long[i] = minf(STEP.x + STEP.y * far, STEP.z)
 	_lift[i] = minf(LIFT.x + LIFT.y * far, LIFT.z) if is_from_ground else 0.0
 	_from[i] = _at[i]
 	_from_speed[i] = Vector3.ZERO if is_from_ground else _speed[i]
-	_from_yaw[i] = _yaw[i]
+	_from_twist[i] = twist
 
 
 func _pose(skeleton: Skeleton3D, clip: PackedVector3Array, soles: Array[Basis], delta: float) -> void:

@@ -216,3 +216,23 @@ Andar, correr e passo de lado viraram uma mistura só, lida sempre no mesmo mome
 - O maior giro de um osso num quadro subiu de cerca de 17° para 21° nas viradas, e chega a 31° no vaivém rápido de A e D.
 - **Não resolvido:** a coxa atravessa um pouco o saiote na saída para trás; o pior instante isolado do pé continua alto no vaivém rápido. Com a mira travada nada muda (o giro parado é a etapa 5).
 - Repetir: `loco_probe only=curva,volta,tras warrior`; com `flat`, mede sem o pé plantado. Vídeo: `tools/turn_film.gd`.
+
+## Etapa 3, medida em 31/12 (Guerreiro): sair e parar
+
+`scenes/components/footwork.gd` (`Footwork`), ligado por `starts_on_foot` na classe. Fica depois da ponte de poses e antes do ajuste ao terreno. Na largada, o pé que está no chão fica ali e empurra até o ciclo o levantar. Na parada, cada pé dá um passo até o lugar dele, um de cada vez, já contando os metros que o corpo ainda vai andar. Golpe, esquiva ou pancada soltam os pés no mesmo tique. Só imagem: velocidade, freio e tempos de resposta são os mesmos.
+
+| | Antes | Depois |
+|---|---|---|
+| Começar a correr, pé no chão | 191 cm/s | 77 cm/s |
+| Começar a andar | 129 cm/s | 54 cm/s |
+| Parar de correr, pé arrastado por parada | 152 cm | 19 cm |
+| Parar de andar, idem | 64 cm | 12 cm |
+| W apertado e solto, quatro toques | 363 cm | 12 cm |
+| Parado, sair para trás | 97 cm/s | 55 cm/s |
+| Pé dentro do chão ao parar | 4 a 5 cm | 0 |
+
+- "Antes" é o fim da etapa 2. Ela tinha piorado a largada (de 135 para 191 cm/s ao correr, de 96 para 129 ao andar); esta etapa resolveu.
+- Maior giro de um osso num quadro ao parar de correr: 22,6° antes, 21,8° depois.
+- **Não mudou:** correr reto, meia-volta e curvas; parar depois de um golpe ou do rolamento, que são do combate aprovado.
+- **Não testado:** ladeira e degrau (etapa 4).
+- Repetir: `loco_probe only=comecar,parar,solto warrior`; com `loose`, mede sem isto. Vídeo: `tools/start_film.gd`.
