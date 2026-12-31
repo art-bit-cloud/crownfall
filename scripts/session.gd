@@ -45,7 +45,7 @@ var quest: QuestLine = QuestLine.new()
 var danger: int
 var boss_wins: int
 var inventory: Inventory
-## Where the points of the levels are.
+## What he chose beside the fires.
 var build: Build = Build.new()
 var roller: LootRoller
 ## The next pack. It is where the player comes back.
@@ -231,7 +231,7 @@ func to_data() -> Dictionary:
 		"class": String(hero.id),
 		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
 		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
-		"wave": wave, "chest_lap": chest_lap, "build": build.to_data(),
+		"wave": wave, "chest_lap": chest_lap, "stats": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"belt": inventory.belt.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
@@ -249,8 +249,9 @@ func to_data() -> Dictionary:
 func from_data(data: Dictionary) -> void:
 	_become(find_class(str(data.get("class", ""))))
 	level = clampi(int(data.get("level", 1)), 1, Formulas.MAX_LEVEL)
-	build = Build.from_data(data.get("build"), level)
-	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
+	# The points of an older match, in "build", were of other paths: all of them come back to be chosen again.
+	build = Build.from_data(data.get("stats"), level)
+	xp = maxi(int(data.get("xp", 0)), 0)
 	gold = maxi(int(data.get("gold", 0)), 0)
 	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
 	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
@@ -484,22 +485,65 @@ func show_gear_effects(shown: bool) -> void:
 	stats_changed.emit()
 
 
-func get_attack() -> float:
-	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON), forge, Market.MIGHT if &"might" in tonics else 0.0)
+## Of the blows of the body, or of the magic. Without an answer, the ones of his class.
+func get_attack(is_magic: bool = hero.is_magic) -> float:
+	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON), forge, Market.MIGHT if &"might" in tonics else 0.0, build.damage(is_magic))
 
 
 func get_max_health() -> int:
-	var bonus: float = build.health() + (Market.VIGOR if &"vigor" in tonics else 0.0)
+	var bonus: float = (Market.VIGOR if &"vigor" in tonics else 0.0)
 	if inventory.pieces_of(ItemData.ArmorSet.STEEL) >= 2:
 		bonus += GearPowers.STEEL_HEALTH
-	return Formulas.max_health(level, inventory.armor_power(), forge, bonus)
+	return Formulas.max_health(level, inventory.armor_power(), forge, bonus, build.health())
 
 
-## One point of the levels in a path. False when there is none, or no room.
-func spend_point(path: Build.Path) -> bool:
-	if not build.add(path, level):
+## He has the experience of the next level. It only comes beside a fire.
+func can_rise() -> bool:
+	return level < Formulas.MAX_LEVEL and xp >= Formulas.xp_to_next(level)
+
+
+## What he would be with these improvements, and one more level when he rises. For the screen of the fire: nothing changes.
+func preview(picks: Array[int], rises: bool) -> Dictionary:
+	var kept: Build = build
+	build = Build.new()
+	build.points = kept.points.duplicate()
+	build.add(picks)
+	level += int(rises)
+	var made: Dictionary = {"LIFE": get_max_health(), "MANA": build.mana()}
+	if hero.is_mixed():
+		made["HARM_BODY"] = get_attack(false)
+		made["HARM_MAGIC"] = get_attack(true)
+	else:
+		made["HARM"] = get_attack()
+	made["WAIT"] = build.wait(hero.has_mana)
+	made["EFFECT"] = build.effect()
+	made["CRIT"] = Player.CRIT_CHANCE + build.crit(hero.is_magic, false, hero.has_mana)
+	level -= int(rises)
+	build = kept
+	return made
+
+
+## How many improvements he may choose now: the ones that wait, or the ones of the next level.
+func choices() -> int:
+	var waiting: int = build.left(level)
+	return waiting if waiting > 0 else (Build.PER_LEVEL if can_rise() else 0)
+
+
+## Beside the fire. picks: how many for each attribute. The next level asks for all of its improvements at once; the ones that wait may be
+## chosen in parts. False, and nothing changes, when it cannot be.
+func improve(picks: Array[int]) -> bool:
+	var waiting: int = build.left(level)
+	var wanted: int = Build.sum(picks)
+	var rises: bool = waiting == 0
+	if wanted <= 0 or wanted > choices() or (rises and wanted != Build.PER_LEVEL) or not build.add(picks):
 		return false
+	if rises:
+		xp -= Formulas.xp_to_next(level)
+		level += 1
 	stats_changed.emit()
+	if rises:
+		xp_changed.emit()
+		leveled_up.emit(level)
 	return true
 
 
@@ -521,14 +565,10 @@ func add_xp(amount: int) -> void:
 	if &"wisdom" in tonics:
 		amount = roundi(amount * (1.0 + Market.WISDOM))
 	xp += amount
-	while xp >= Formulas.xp_to_next(level):
+	# The level waits for a fire. After the last one, each full bar is gold.
+	while level >= Formulas.MAX_LEVEL and xp >= Formulas.xp_to_next(level):
 		xp -= Formulas.xp_to_next(level)
-		if level < Formulas.MAX_LEVEL:
-			level += 1
-			stats_changed.emit()
-			leveled_up.emit(level)
-		else:
-			add_gold(BONUS_GOLD)
+		add_gold(BONUS_GOLD)
 	xp_changed.emit()
 	xp_gained.emit(amount)
 

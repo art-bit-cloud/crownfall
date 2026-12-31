@@ -142,6 +142,11 @@ func _on_leveled_up(_level: int) -> void:
 	pass
 
 
+## The computer plays him, by the wait of the abilities alone.
+func can_pay(_index: int) -> bool:
+	return true
+
+
 func _update_ring(_direction: Vector3) -> void:
 	_ring.visible = false
 	_marker.visible = false

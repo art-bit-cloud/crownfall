@@ -38,20 +38,20 @@ Cada set tem elmo, peitoral e manoplas. As peças variam de raridade, e isso só
 
 ## Amuletos
 
-Dois espaços. O mesmo amuleto não pode ser usado duas vezes. Dois para cada caminho de build:
+Dois espaços. O mesmo amuleto não pode ser usado duas vezes. Com que atributo cada um combina:
 
-| Amuleto | Raridade | Caminho | Efeito |
+| Amuleto | Raridade | Combina com | Efeito |
 |---|---|---|---|
-| Nó do Peregrino | Comum | Ruptura | A Brecha que você abre dura 7 s em vez de 5 |
-| Medalha de Estanho | Comum | Sangue | Orbe de vida cura 22% em vez de 15% |
-| Lágrima de Breu | Incomum | Carrasco | O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico |
-| Selo do Despenseiro | Incomum | Muralha | Beber a poção também dá Escudo |
-| Coração de Varda | Raro | Carrasco | Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s |
-| Voto de Sal Negro | Raro | Muralha | Com Escudo, você causa 15% a mais e golpe comum não o interrompe |
-| Sol debaixo da Terra | Épico | Ruptura | Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s |
-| O Silêncio dos Herdeiros | Épico | Sangue | Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida, uma vez por golpe |
+| Nó do Peregrino | Comum | Magia | A Brecha que você abre dura 7 s em vez de 5 |
+| Medalha de Estanho | Comum | Vida | Orbe de vida cura 22% em vez de 15% |
+| Lágrima de Breu | Incomum | Força | O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico |
+| Selo do Despenseiro | Incomum | Vida | Beber a poção também dá Escudo |
+| Coração de Varda | Raro | Força | Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s |
+| Voto de Sal Negro | Raro | Vida | Com Escudo, você causa 15% a mais e golpe comum não o interrompe |
+| Sol debaixo da Terra | Épico | Magia | Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s |
+| O Silêncio dos Herdeiros | Épico | Vida | Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida, uma vez por golpe |
 
-O teto de 50% de crítico continua. Os quatro caminhos e os números deles, já aprovados, não mudam.
+O teto de 50% de crítico continua. Os quatro caminhos de antes deram lugar aos quatro atributos da fogueira (GDD, seção 5); os efeitos dos amuletos não mudaram.
 
 ## De onde cai
 

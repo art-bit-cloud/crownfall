@@ -158,7 +158,7 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
-Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio, mana, ou vigor.
+Correr é o movimento normal; andar é opcional. Sem pulo, disparada, bloqueio ou vigor. Mana, só em cinco classes: ver a seção 5.
 
 ### Ações do jogador (em ticks)
 
@@ -232,7 +232,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ## 5. Progressão
 
-**Dois atributos:** Ataque e Vida. **Nível 1 a 30**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+**Nível 1 a 30**, só na fogueira: +2 Ataque, +20 Vida e 3 melhorias em Vida, Força, Magia e Status. Ver "Fogueira", mais abaixo.
 
 ```gdscript
 class_name Formulas
@@ -306,19 +306,25 @@ Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `Worl
 - **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
 - **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
 
-### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; caminhos e números aprovados por ele)
+### Fogueira: subir de nível e quatro atributos (31/12/2026, pedido do dono; números aprovados por ele)
 
-O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
+Substitui o nível automático e os quatro caminhos (Carrasco, Ruptura, Sangue e Muralha). O XP junta na luta e **o nível só sobe na fogueira**, um por vez, com **3 melhorias** à escolha, que podem ir todas no mesmo atributo. São 87 no nível 30, com teto de 40 em cada atributo e um perk a cada 10. Cair não tira XP. Cada nível dá sozinho +2 de Ataque e +20 de Vida. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
 
-| Caminho | A cada ponto | Com 5 pontos | Com 10 pontos |
-|---|---|---|---|
-| Carrasco | +1,5% de chance de crítico | +25% de dano em quem tem menos de 30% da vida | Matar com crítico corta pela metade a espera das três primeiras habilidades |
-| Ruptura | As três primeiras habilidades voltam 2,5% mais rápido | Fechar uma Brecha bate 25% mais forte | Fechar uma Brecha explode em 3,5 m (100% do Ataque) |
-| Sangue | +2% de dano com menos da metade da vida | Matar cura 3% da vida | O golpe que mataria cura 25% da vida, a cada 90 s |
-| Muralha | +3% de vida máxima | Recebe 12% menos dano | Ser atingido dá um Escudo; se ele quebra, explode em 3,5 m |
+| Atributo | A cada ponto | 10 | 20 | 30 | 40 |
+|---|---|---|---|---|---|
+| Vida | +20 de Vida | Poção cura 60% | Devolver o golpe em 3 s recupera 1/3 da vida perdida | Recebe 10% menos dano | O golpe que mataria deixa com 20% da vida, uma vez por descanso |
+| Força | +3 de dano físico | +5% de crítico | Último golpe da sequência +30% e empurra | +10% de crítico | Esse golpe +60%; quem morre nele é arremessado e fere os de trás (100% do Ataque, até 3,5 m) |
+| Magia | +3 de dano mágico e +1% nos efeitos das habilidades | +5% de crítico nas magias | Depois de uma habilidade, o próximo golpe comum +50% | Curas e escudos das habilidades +25% | A cada quatro habilidades, a quarta volta na metade do tempo e não gasta mana |
+| Status | +2 de Mana e +5 de Vida | Golpes comuns devolvem 25% mais mana | Esquiva no último instante devolve 15 de mana | Habilidades voltam 20% mais rápido | Com mais da metade da mana, +20% de dano |
 
-- **Pegar os pontos de volta:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
-- **Fogueiras:** oito, em lugares fixos (`scripts/world_fires.gd`). Descansar enche a vida, devolve a poção, salva e abre os caminhos. Quem cai volta na última fogueira em que chegou. O jogo continua salvando sozinho.
+- **Físico e mágico:** Guerreiro, Lutador e Algoz são só físicos; Necromante, Sineira e Mago dos Corvos, só mágicos (Força não vale para eles, e a tela avisa). O Ceifador tem Colheita e Possessão mágicas, e a Ninja, Véu da Noite e Cortina da Noite. Campos `is_magic` em `HeroClass` e em `AttackData`.
+- **Efeitos das habilidades:** duração de atordoar, de buffs e de marcas, e força das curas e dos escudos. Frascos e o escudo de itens não contam.
+- **Mana:** 100 de base; Q gasta 25, E 35, F 40 e R 80. Volta 1% por segundo e 2% por golpe comum que acerta. Fogueira e Frasco de recarga enchem. A espera das habilidades continua. Em troca, as habilidades batem 50% mais forte (20% no Mago dos Corvos).
+- **Sem mana (Guerreiro, Lutador e Algoz):** a barra fica preta e as habilidades batem 15% mais forte. Magia dá só o +1% nos efeitos; no 10, o crítico vale para as habilidades, e no 40, a quarta volta na metade do tempo. Status dá +5 de Vida e −0,5% de espera; no 10, o último golpe da sequência adianta as habilidades em 0,5 s; no 20, a esquiva no último instante adianta 1 s; no 40, conta a metade da vida em vez da mana.
+- **A suprema** fica fora da quarta habilidade e do que adianta a espera.
+- **Refazer os pontos:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
+- **Onde:** as oito fogueiras do mundo aberto (`scripts/world_fires.gd`), a da fortaleza (pela lista de viagem) e uma no castelo, ao lado da porta do trono. Descansar enche vida, mana e frascos e salva. Quem cai no mundo aberto volta na última fogueira em que chegou.
+- **Save antigo:** mantém nível e XP, e todas as melhorias ficam livres para distribuir na primeira fogueira.
 
 ### Melhorias: 1 de 3 cartas
 
@@ -684,7 +690,7 @@ Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEA
 - **Letra (pedido do dono em 30/12/2026, aprovado por ele jogando):** Cinzel em títulos, menus e números de dano; Alegreya nos textos. O tema sai de `tools/make_theme.gd`.
 - **Contorno preto (pedido do dono em 30/12/2026):** fora de todos os personagens. Para comparar, `-- --ink=1` mostra o fino e `--ink=2` o forte. O contorno dourado do Capataz continua: marca o elite.
 - **Luz de recorte (aprovada pelo dono em 30/12/2026):** acende a borda de cima dos personagens, vista de qualquer lado da câmera; o cenário não recebe. Fica em `rim.gdshaderinc`, força e cor em `rim_light` (`project.godot`; zero desliga). O Ceifador não recebe, porque usa o material simples. Custo medido na RTX 5070, 1080p, 12 inimigos: abaixo da variação da medida (`--bench --compare-rim`). Fotos lado a lado: `tools/film.sh -- polish_look <nome> rim`.
-- **HUD no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele; substitui o HUD sóbrio):** em cima à esquerda, retrato da classe com nível e XP, e três barras: vermelha (vida), azul (volta da habilidade escolhida) e verde (fôlego da próxima esquiva); buffs embaixo delas. Embaixo à esquerda, a cruz: habilidade em cima, com as próximas pequenas ao lado, amuleto, arma e poção. No teclado, as quatro habilidades ficam em fila, cada uma com sua tecla. Chefe embaixo ao centro, ouro embaixo à direita. Capturas: `tools/film.sh -- hud_shots --film only=cross`.
+- **HUD no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele; substitui o HUD sóbrio):** em cima à esquerda, retrato da classe com nível e XP, e três barras: vermelha (vida), azul (mana; preta em quem não usa) e verde (fôlego da próxima esquiva); buffs embaixo delas. Embaixo à esquerda, a cruz: habilidade em cima, com as próximas pequenas ao lado, amuleto, arma e poção. No teclado, as quatro habilidades ficam em fila, cada uma com sua tecla. Chefe embaixo ao centro, ouro embaixo à direita. Capturas: `tools/film.sh -- hud_shots --film only=cross`.
 - **HUD anterior (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
 - **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
 - **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.
@@ -816,8 +822,8 @@ O chefe é um esqueleto ampliado, com coroa, material próprio e arma grande: o 
 **Cortado de vez:**
 
 - multiplayer, crafting e dublagem (o mundo aberto voltou em 30/12/2026, a pedido do dono: ver a última seção)
-- vigor, mana, postura, trava de mira, bloqueio e aparo
-- pontos de atributo, árvore, classes, resistências, atributos secundários, conjuntos, encaixes e durabilidade
+- vigor, postura, bloqueio e aparo (a mana entrou em 31/12/2026, a pedido do dono)
+- árvore, resistências, atributos secundários, conjuntos, encaixes e durabilidade
 - perda ao morrer
 - mapa sorteado e quebra-cabeça (o minimapa voltou com o mundo aberto)
 - diálogo com escolhas

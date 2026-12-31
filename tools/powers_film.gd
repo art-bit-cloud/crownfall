@@ -212,7 +212,7 @@ func _film_dragon() -> void:
 func _film_heart() -> void:
 	await _begin("Coração de Varda", "Um crítico marca o inimigo. A próxima habilidade nele é crítica.", [GearPowers.HEART, GearPowers.TEAR], -1, [Vector2(2.1, 0.0)], Vector3(-3.4, 2.8, 3.8))
 	Session.level = 30
-	Session.build.points[Build.Path.EXECUTIONER] = 10
+	Session.build.points[Build.Stat.STRENGTH] = 30
 	var lucky: int = 1
 	seed(lucky)
 	while randf() > 0.02:

@@ -69,6 +69,14 @@ func test_the_whole_way_can_be_walked() -> void:
 				(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
 			return walk.beaten == i + 1), "it falls")
 	check(walk.is_open, "the door opens after the last")
+	check(await _go(main, HallWalk.FIRE + Vector3(-0.4, 0.0, -2.2)) and walk.is_at_fire, "he stands beside the fire")
+	main.player.health.damage(100)
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"interact"
+	press.pressed = true
+	main._unhandled_input(press)
+	check(main.screens.top() == main.build_screen and main.player.health.health == main.player.health.max_health, "whole again, and he may rise in level")
+	main.screens.close_all()
 	await wait_ticks(5)
 	_go(main, Vector3(45.0, 0.0, -32.0))
 	check(await _until(func() -> bool: return main.throne != null and not main._curtain.visible), "it leads to the court of the king")

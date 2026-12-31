@@ -222,6 +222,7 @@ func test_impale_guards_both_and_misses_give_nothing() -> void:
 	await _use(&"skill_3", 70)
 	check(not _arena.player.status.has(BuffData.Kind.GUARD), "nobody was hit")
 	_arena.player.skill_ticks.fill(0)
+	_arena.player.mana = _arena.player.get_max_mana()
 	var enemy: Enemy = _enemy(_arena.player.global_position + Vector3(0.0, 0.0, -2.2), Arena.KING)
 	await _use(&"skill_3", 40)
 	check(_arena.player.status.has(BuffData.Kind.GUARD) and ally.status.has(BuffData.Kind.GUARD), "the hero and the ally")

@@ -27,3 +27,4 @@ tumble = 1.0
 poise = 60.0
 strike_height = 0.7
 rite = "res://scenes/player/reaper/soul_harvest.gd"
+is_magic = true

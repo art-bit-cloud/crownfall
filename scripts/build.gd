@@ -1,94 +1,158 @@
 class_name Build
 extends RefCounted
-## Where the hero put the points of his levels: one for each level, spent beside a fire of the open world.
-## Each point gives a little, and the fifth and the tenth of a path change the way to play.
+## What the hero became beside the fires: three improvements for each level, in four attributes. Each point gives a little, and at every
+## tenth one of an attribute a perk changes the way to play. Who fights only with the body has no mana (HeroClass.has_mana): for him the
+## attribute STATUS shortens the wait of the abilities instead.
 
-enum Path { EXECUTIONER, RUPTURE, BLOOD, WALL }
+enum Stat { LIFE, STRENGTH, MAGIC, STATUS }
 
-const KEYS: Array[String] = ["EXECUTIONER", "RUPTURE", "BLOOD", "WALL"]
-const COLORS: Array[Color] = [Color(1.0, 0.72, 0.26), Color(0.55, 0.50, 1.0), Color(0.86, 0.17, 0.17), Color(0.60, 0.72, 0.82)]
-const MOST: int = 10
-const FIRST_GIFT: int = 5
+const KEYS: Array[String] = ["LIFE", "STRENGTH", "MAGIC", "STATUS"]
+const PER_LEVEL: int = 3
+const MOST: int = 40
+## Points between two perks.
+const STEP: int = 10
 ## Coins for each level of the hero, to take all the points back.
 const UNDO_GOLD: int = 40
 
-const CRIT: float = 0.015
-const WEAK_PART: float = 0.3
-const WEAK_BONUS: float = 0.25
-const CRIT_KILL_RECHARGE: float = 0.5
-const RECHARGE: float = 0.025
-const CLOSE_BONUS: float = 0.25
-const RAGE: float = 0.02
-const RAGE_PART: float = 0.5
-const KILL_HEAL: float = 0.03
-const LAST_HEAL: float = 0.25
-const LAST_WAIT: int = 5400
-const HEALTH: float = 0.03
-const SOFTER: float = 0.12
-const BLAST_REACH: float = 3.5
-## Beside the attack of the hero.
-const BLAST: float = 1.0
+const LIFE_HEALTH: int = 20
+const STATUS_HEALTH: int = 5
+const DAMAGE: int = 3
+const EFFECT: float = 0.01
+const STATUS_WAIT: float = 0.005
+
+## Mana: what a hero without points has, what comes back in a second and with a common blow (shares of the whole), and what each key asks.
+const MANA: int = 100
+const STATUS_MANA: int = 2
+const MANA_SECOND: float = 0.01
+const MANA_BLOW: float = 0.02
+const MANA_COSTS: Array[int] = [25, 35, 40, 80]
+
+const POTION: float = 0.6
+const REGAIN_TICKS: int = 180
+const REGAIN_SHARE: float = 1.0 / 3.0
+const SOFTER: float = 0.10
+const SPARED_PART: float = 0.2
+
+const FIRST_CRIT: float = 0.05
+const SECOND_CRIT: float = 0.10
+const LAST_BLOW: float = 0.3
+const LAST_BLOW_MORE: float = 0.6
+const LAST_BLOW_PUSH: float = 1.6
+## Who dies in the last blow is thrown at whoever is behind him: metres, and damage beside the attack of the hero.
+const THROW_REACH: float = 3.5
+const THROW_DAMAGE: float = 1.0
+
+const AFTER_SKILL: float = 0.5
+const MENDING: float = 1.25
+## The ability that comes back sooner and asks no mana: one in each so many. The strongest one never counts.
+const FREE_EACH: int = 4
+const FREE_WAIT: float = 0.5
+
+const MORE_MANA: float = 1.25
+const DODGE_MANA: float = 15.0
+const SOONER: float = 0.8
+const FULL_PART: float = 0.5
+const FULL_BONUS: float = 0.2
+## Without mana: ticks that the abilities lose, but not the strongest one.
+const BLOW_SOONER: int = 30
+const DODGE_SOONER: int = 60
 
 var points: Array[int] = [0, 0, 0, 0]
 
 
 static func earned(level: int) -> int:
-	return level - 1
+	return (level - 1) * PER_LEVEL
+
+
+static func sum(picks: Array[int]) -> int:
+	var all: int = 0
+	for one: int in picks:
+		all += one
+	return all
 
 
 func spent() -> int:
-	return points[0] + points[1] + points[2] + points[3]
+	return sum(points)
 
 
 func left(level: int) -> int:
 	return maxi(earned(level) - spent(), 0)
 
 
-func has_first(path: Path) -> bool:
-	return points[path] >= FIRST_GIFT
+## at: 10, 20, 30 or 40.
+func has(stat: Stat, at: int) -> bool:
+	return points[stat] >= at
 
 
-func has_last(path: Path) -> bool:
-	return points[path] >= MOST
-
-
-func add(path: Path, level: int) -> bool:
-	if left(level) == 0 or points[path] >= MOST:
-		return false
-	points[path] += 1
+## False, and nothing changes, when one of them has no room.
+func add(picks: Array[int]) -> bool:
+	for i: int in points.size():
+		if picks[i] < 0 or points[i] + picks[i] > MOST:
+			return false
+	for i: int in points.size():
+		points[i] += picks[i]
 	return true
 
 
-func crit() -> float:
-	return CRIT * points[Path.EXECUTIONER]
+func health() -> int:
+	return LIFE_HEALTH * points[Stat.LIFE] + STATUS_HEALTH * points[Stat.STATUS]
 
 
-## What multiplies a blow. hero and enemy: the share of the health that each one still has.
-func power(hero: float, enemy: float, closes: bool) -> float:
-	var sum: float = 1.0
-	if has_first(Path.EXECUTIONER) and enemy < WEAK_PART:
-		sum += WEAK_BONUS
-	if has_first(Path.RUPTURE) and closes:
-		sum += CLOSE_BONUS
-	if hero < RAGE_PART:
-		sum += RAGE * points[Path.BLOOD]
-	return sum
+func damage(is_magic: bool) -> int:
+	return DAMAGE * points[Stat.MAGIC if is_magic else Stat.STRENGTH]
 
 
-## What the abilities recharge beyond one tick, in each tick.
-func recharge() -> float:
-	return RECHARGE * points[Path.RUPTURE]
+func mana() -> int:
+	return MANA + STATUS_MANA * points[Stat.STATUS]
 
 
-func health() -> float:
-	return HEALTH * points[Path.WALL]
+## What multiplies how long an ability stuns, marks or strengthens.
+func effect() -> float:
+	return 1.0 + EFFECT * points[Stat.MAGIC]
+
+
+## What multiplies the healing and the guards of the abilities.
+func mending() -> float:
+	return effect() * (MENDING if has(Stat.MAGIC, 30) else 1.0)
+
+
+func potion(common: float) -> float:
+	return POTION if has(Stat.LIFE, 10) else common
+
+
+## Beside the chance that every hero has.
+func crit(is_magic: bool, is_skill: bool, has_mana: bool) -> float:
+	var more: float = 0.0
+	if has(Stat.MAGIC, 10) and (is_magic or (is_skill and not has_mana)):
+		more += FIRST_CRIT
+	if not is_magic:
+		more += (FIRST_CRIT if has(Stat.STRENGTH, 10) else 0.0) + (SECOND_CRIT if has(Stat.STRENGTH, 30) else 0.0)
+	return more
+
+
+## What multiplies the wait of an ability.
+func wait(has_mana: bool) -> float:
+	return (1.0 if has_mana else 1.0 - STATUS_WAIT * points[Stat.STATUS]) * (SOONER if has(Stat.STATUS, 30) else 1.0)
+
+
+## What multiplies a blow. is_last: the one that ends the sequence. is_after_skill: the first common one after an ability.
+## full: share of the mana that he has, or of the health for who has no mana.
+func power(is_last: bool, is_after_skill: bool, full: float) -> float:
+	var more: float = 1.0
+	if is_last and has(Stat.STRENGTH, 20):
+		more += LAST_BLOW_MORE if has(Stat.STRENGTH, 40) else LAST_BLOW
+	if is_after_skill and has(Stat.MAGIC, 20):
+		more += AFTER_SKILL
+	if full > FULL_PART and has(Stat.STATUS, 40):
+		more += FULL_BONUS
+	return more
 
 
 func to_data() -> Array:
 	return points.duplicate()
 
 
-## More points than the level gives, or something that makes no sense: all of them come back to be spent again.
+## More points than the level gives, or something that makes no sense: all of them come back to be chosen again.
 static func from_data(data: Variant, level: int) -> Build:
 	var made: Build = Build.new()
 	if data is Array and data.size() == made.points.size():

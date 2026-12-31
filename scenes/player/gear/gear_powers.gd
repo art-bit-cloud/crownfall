@@ -1,7 +1,7 @@
 class_name GearPowers
 extends RefCounted
 ## What the weapon, the sets and the amulets of the hero do in the fight (docs/ITENS.md). The hero tells it what happens and asks for
-## what changes; the numbers of the paths of the levels stay in Build.
+## what changes; the numbers of the attributes stay in Build.
 
 const WARRIOR: StringName = &"warrior"
 const SLAM: AttackData = preload("res://data/attacks/stun_slam.tres")
@@ -222,7 +222,7 @@ func orb_heal() -> float:
 
 func drank() -> void:
 	if wears(SEAL):
-		_hero.status.take(Player.OWN_GUARD, _hero.status)
+		_hero.status.take(Player.OWN_GUARD, _hero.status, true)
 
 
 ## A blow that counted on somebody, dead or alive.

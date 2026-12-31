@@ -34,3 +34,4 @@ crosses = -0.7
 crosses_empty = 2.5
 rite_from = 1
 rite = "res://scenes/player/reaper/possession.gd"
+is_magic = true

@@ -181,9 +181,12 @@ func test_rarity_weights() -> void:
 func test_session_levels_and_collects() -> void:
 	Session.reset()
 	Session.add_xp(Formulas.xp_to_next(1) + Formulas.xp_to_next(2))
+	var picks: Array[int] = [1, 1, 1, 0]
+	check(Session.level == 1 and Session.improve(picks) and Session.improve(picks), "the levels wait for the fire")
 	check(Session.level == 3 and Session.xp == 0, "level 3 with what the first two ask")
 	for level: int in range(3, Formulas.MAX_LEVEL):
 		Session.add_xp(Formulas.xp_to_next(level))
+		Session.improve(picks)
 	check(Session.level == Formulas.MAX_LEVEL and Session.gold == 0, "the last level")
 	Session.add_xp(2 * Formulas.xp_to_next(Formulas.MAX_LEVEL))
 	check(Session.level == Formulas.MAX_LEVEL and Session.gold == 2 * Session.BONUS_GOLD, "after it, gold for each full bar")
@@ -192,7 +195,7 @@ func test_session_levels_and_collects() -> void:
 	check(Session.gold == 5 and Session.inventory.bag.is_empty(), "weak item becomes gold")
 	Session.collect(_item(1, 130))
 	Session.equip_best()
-	check(Session.get_max_health() == 400 + 40 * (Formulas.MAX_LEVEL - 1) + 25 + 130 + 25, "the three pieces become health")
+	check(Session.get_max_health() == 400 + (20 + Build.LIFE_HEALTH) * (Formulas.MAX_LEVEL - 1) + 25 + 130 + 25, "the three pieces become health")
 	Session.reset()
 
 

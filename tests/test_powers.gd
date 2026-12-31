@@ -256,8 +256,8 @@ func test_the_amulets_of_the_critical() -> void:
 func test_the_critical_has_a_ceiling() -> void:
 	await _open([GearPowers.TEAR])
 	Session.level = 30
-	Session.build.points[Build.Path.EXECUTIONER] = 10
-	check(Player.CRIT_CHANCE + Session.build.crit() + GearPowers.TEAR_CRIT <= Player.CRIT_MOST + 0.001 and is_equal_approx(Player.CRIT_MOST, 0.5), "half of the blows at most")
+	Session.build.points[Build.Stat.STRENGTH] = 30
+	check(Player.CRIT_CHANCE + Session.build.crit(false, false, false) + GearPowers.TEAR_CRIT <= Player.CRIT_MOST + 0.001 and is_equal_approx(Player.CRIT_MOST, 0.5), "half of the blows at most")
 	await _close()
 
 

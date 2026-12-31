@@ -77,7 +77,7 @@ Horda com mira assistida: aponte, segure o botão e acerte vários.
 - Movimento de 6 m/s com giro quase imediato. O comando apertado cedo fica guardado por 10 ticks.
 - A mira pontua ângulo e distância e favorece o alvo atual, para não pular. Pode ser desligada.
 - **Impacto é prioridade:** pausa curta, clarão, som, empurrão, número de dano e inimigo arremessado ao morrer. O loot salta no mesmo instante.
-- Não existe stamina, mana, bloqueio, trava de alvo, pulo nem ataque carregado.
+- Mana só em cinco classes (GDD, seção 5). Não existe stamina, bloqueio, trava de alvo, pulo nem ataque carregado.
 
 ### Inimigos
 - **Ossada Ladra:** corpo a corpo, a massa do bando. Cai em 3 golpes no começo, depois 2, depois 1.
@@ -103,7 +103,7 @@ Cada item mostra **um número: Poder**. Maior é sempre melhor. Arma dá Ataque,
 - Quem calcula o Poder é uma única função. Se um item com seta verde deixar o jogador mais fraco, é bug.
 
 ### Progressão
-- Dois atributos: Ataque e Vida. Nível 1 a 10, automático, com vida cheia ao subir e sem pausar.
+- Nível 1 a 30, só na fogueira, com 3 melhorias por nível em Vida, Força, Magia e Status (GDD, seção 5).
 - Nos níveis 3, 5, 7 e 9, escolha de 1 entre 3 cartas de uma frase. Nenhuma é ruim.
 - Depois do nível 10, a barra de XP continua e solta itens.
 - Ouro tem um uso: um botão que reforça todo o equipamento, para sempre.

@@ -107,35 +107,74 @@ MOB_RARE,Raro
 MOB_EPIC,Épico
 XP_LEFT,Faltam %s XP para o nível %d
 XP_TOP,Nível máximo
-XP_POINT,1 ponto para usar na fogueira
-XP_POINTS,%d pontos para usar na fogueira
+XP_POINT,1 melhoria para escolher na fogueira
+XP_POINTS,%d melhorias para escolher na fogueira
+XP_READY,Nível %d pronto: suba na fogueira
+XP_RISE,Descanse em uma fogueira para subir de nível
 WORLD_REST,Descansar
 BUILD_TITLE,Descanso na fogueira
-BUILD_LEFT,%d pontos para usar
-BUILD_LEFT_ONE,1 ponto para usar
-BUILD_ADD,Pôr um ponto
-BUILD_UNDO,Pegar todos os pontos de volta  ·  %s de ouro
-BUILD_EACH,A cada ponto
-BUILD_EXECUTIONER,Carrasco
-BUILD_EXECUTIONER_ABOUT,Acerta onde dói e termina o serviço.
-BUILD_EXECUTIONER_EACH,"+1,5% de chance de crítico"
-BUILD_EXECUTIONER_5,Bate 25% mais forte em quem tem menos de 30% da vida
-BUILD_EXECUTIONER_10,Matar com crítico corta pela metade a espera das três primeiras habilidades
-BUILD_RUPTURE,Ruptura
-BUILD_RUPTURE_ABOUT,Habilidade atrás de habilidade.
-BUILD_RUPTURE_EACH,"As três primeiras habilidades voltam 2,5% mais rápido"
-BUILD_RUPTURE_5,Fechar uma Brecha bate 25% mais forte
-BUILD_RUPTURE_10,Fechar uma Brecha explode e atinge quem está em volta
-BUILD_BLOOD,Sangue
-BUILD_BLOOD_ABOUT,"Quanto mais perto da morte, mais perigoso."
-BUILD_BLOOD_EACH,+2% de dano enquanto você tem menos da metade da vida
-BUILD_BLOOD_5,Matar cura 3% da vida
-BUILD_BLOOD_10,O golpe que mataria cura 25% da vida. Uma vez a cada 90 segundos
-BUILD_WALL,Muralha
-BUILD_WALL_ABOUT,Aguenta o golpe e devolve.
-BUILD_WALL_EACH,+3% de vida máxima
-BUILD_WALL_5,Recebe 12% menos dano
-BUILD_WALL_10,"Ao ser atingido, ganha um Escudo. Se ele quebra, explode em volta"
+BUILD_STATE,"Nível %d  ·  %s de XP, o próximo nível custa %s"
+BUILD_STATE_TOP,"Nível %d, o mais alto"
+BUILD_LEFT,Faltam %d melhorias
+BUILD_LEFT_ONE,Falta 1 melhoria
+BUILD_ALL_CHOSEN,Tudo escolhido
+BUILD_ADD,Pôr melhoria
+BUILD_TAKE,Tirar
+BUILD_STATS,Atributos
+BUILD_PERKS,Perks
+BUILD_HERO,Seu herói
+BUILD_NOW,Agora
+BUILD_AFTER,Depois
+BUILD_RISE,Subir para o nível %d
+BUILD_ACCEPT,Confirmar melhorias
+BUILD_UNDO,Refazer os pontos  ·  %s de ouro
+BUILD_HAS,Ativo
+BUILD_WILL_HAVE,Ativo ao confirmar
+BUILD_MISSING,Faltam %d pontos
+BUILD_MISSING_ONE,Falta 1 ponto
+BUILD_USELESS,Não vale para esta classe
+BUILD_NO_MANA,não usa
+BUILD_OPEN,Descansar e subir de nível
+BUILD_SHEET_LIFE,Vida
+BUILD_SHEET_MANA,Mana
+BUILD_SHEET_HARM,Dano
+BUILD_SHEET_HARM_BODY,Dano físico
+BUILD_SHEET_HARM_MAGIC,Dano mágico
+BUILD_SHEET_WAIT,Espera das habilidades
+BUILD_SHEET_EFFECT,Efeito das habilidades
+BUILD_SHEET_CRIT,Chance de crítico
+BUILD_LIFE,Vida
+BUILD_LIFE_EACH,+20 de Vida
+BUILD_LIFE_10,A poção cura 60% da vida
+BUILD_LIFE_20,Devolver o golpe em até 3 s recupera 1/3 da vida que ele tirou
+BUILD_LIFE_30,Recebe 10% menos dano
+BUILD_LIFE_40,O golpe que mataria deixa você com 20% da vida. Uma vez a cada descanso
+BUILD_STRENGTH,Força
+BUILD_STRENGTH_EACH,"+3 de dano com espada, luva e foice"
+BUILD_STRENGTH_NONE,Sua classe só causa dano mágico
+BUILD_STRENGTH_10,+5% de chance de crítico
+BUILD_STRENGTH_20,O último golpe da sequência bate 30% mais forte e empurra
+BUILD_STRENGTH_30,+10% de chance de crítico
+BUILD_STRENGTH_40,"O último golpe bate 60% mais forte, e quem morre nele é arremessado e fere quem está atrás"
+BUILD_MAGIC,Magia
+BUILD_MAGIC_EACH,+3 de dano mágico e +1% nos efeitos
+BUILD_MAGIC_EACH_BODY,+1% nos efeitos das habilidades
+BUILD_MAGIC_10,+5% de chance de crítico nas magias
+BUILD_MAGIC_10_BODY,+5% de chance de crítico nas habilidades
+BUILD_MAGIC_20,"Depois de uma habilidade, o próximo golpe comum bate 50% mais forte"
+BUILD_MAGIC_30,Curas e escudos das habilidades 25% maiores
+BUILD_MAGIC_40,"A cada quatro habilidades, a quarta não gasta mana e volta na metade do tempo (menos a suprema)"
+BUILD_MAGIC_40_BODY,"A cada quatro habilidades, a quarta volta na metade do tempo (menos a suprema)"
+BUILD_STATUS,Status
+BUILD_STATUS_EACH,+2 de Mana e +5 de Vida
+BUILD_STATUS_EACH_BODY,"+5 de Vida e −0,5% de espera"
+BUILD_STATUS_10,Golpes comuns devolvem 25% mais mana
+BUILD_STATUS_10_BODY,"O último golpe da sequência adianta as habilidades em 0,5 s (menos a suprema)"
+BUILD_STATUS_20,Esquivar no último instante devolve 15 de mana
+BUILD_STATUS_20_BODY,Esquivar no último instante adianta as habilidades em 1 s (menos a suprema)
+BUILD_STATUS_30,Habilidades voltam 20% mais rápido
+BUILD_STATUS_40,"Com mais da metade da mana, você causa 20% mais dano"
+BUILD_STATUS_40_BODY,"Com mais da metade da vida, você causa 20% mais dano"
 RARITY_COMMON,Comum
 RARITY_UNCOMMON,Incomum
 RARITY_RARE,Raro
@@ -920,7 +959,8 @@ FORT_FREE,Fortaleza Libertada
 FORT_WATCH,A guarnição desperta!
 FORT_CAPTAIN_COMES,O capitão chegou
 FORT_CAPTAIN,Capitão da Fortaleza
-FORT_TRAVEL,Viajar
+FORT_TRAVEL,Descansar ou viajar
+FORT_FIRE,Fogueira da fortaleza
 FORT_REST,Você descansou
 MAP_FORT,Fortaleza
 MISSION_FORT,Liberte a fortaleza

@@ -17,9 +17,9 @@ func _ready() -> void:
 
 func _run() -> void:
 	Session.level = 14
-	Session.xp = roundi(Formulas.xp_to_next(14) * 0.42)
+	Session.xp = roundi(Formulas.xp_to_next(14) * 1.24)
 	Session.gold = 1240
-	Session.build.points.assign([5, 0, 3, 0])
+	Session.build.points.assign([12, 14, 4, 9])
 	for told: Signal in [Session.stats_changed, Session.xp_changed, Session.gold_changed]:
 		told.emit()
 	await _ticks(120)

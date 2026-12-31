@@ -4,6 +4,8 @@ extends Area3D
 ## direction of the blow when it dies.
 
 signal hit_taken(hit: Hit)
+## A blow that would have counted found nobody to hurt.
+signal slipped(hit: Hit)
 
 @export var health: HealthComponent
 @export var body_radius: float = 0.4
@@ -15,7 +17,10 @@ var guard: Callable
 
 ## Returns false when the hit was ignored.
 func take(hit: Hit) -> bool:
-	if invulnerable or health.is_dead():
+	if health.is_dead():
+		return false
+	if invulnerable:
+		slipped.emit(hit)
 		return false
 	if guard.is_valid() and guard.call(hit):
 		return false

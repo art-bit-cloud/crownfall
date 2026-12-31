@@ -156,6 +156,7 @@ func _enemies(amount: int, away: float, they_come: bool = false) -> void:
 
 func _cast(key: StringName, ticks: int) -> void:
 	_hero.skill_ticks.fill(0)
+	_hero.mana = _hero.get_max_mana()
 	await _tap(key)
 	await _go(ticks)
 

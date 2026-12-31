@@ -56,6 +56,7 @@ func _start() -> void:
 func take_class(index: int) -> void:
 	Session.choose(Session.CLASSES[index])
 	arena.player.skill_ticks.fill(0)
+	arena.player.mana = arena.player.get_max_mana()
 	set_ally(true)
 	_write()
 
@@ -128,6 +129,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			call_foes()
 		KEY_F7:
 			arena.player.skill_ticks.fill(0)
+			arena.player.mana = arena.player.get_max_mana()
 		KEY_F9:
 			arena.player.status.share(MIGHT)
 		KEY_F10:

@@ -238,8 +238,7 @@ func _reach_fire() -> void:
 
 ## Health and flasks come back, and the match is kept.
 func rest() -> void:
-	_player.health.heal(_player.health.max_health)
-	_player.flask_ticks.fill(0)
+	_player.rest()
 	_arena.effects.play(&"potion")
 	Session.save_now()
 

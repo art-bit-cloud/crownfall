@@ -17,3 +17,4 @@ trail = 6
 is_safe = true
 is_quiet = true
 rite = "res://scenes/player/ninja/night_smoke.gd"
+is_magic = true

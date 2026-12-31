@@ -101,6 +101,8 @@ enum BreachUse { NONE, OPENS, CLOSES }
 ## Pushes away from the center of the blow.
 @export var is_radial: bool = false
 @export_group("Ability")
+## The attribute of the magic makes it stronger, even in the hands of who also strikes with the body.
+@export var is_magic: bool = false
 ## Whoever is hit stays dizzy for this long. The big ones shake it off sooner.
 @export var stun_ticks: int = 0
 ## The body only loses its footing for that time, without the stars over the head.

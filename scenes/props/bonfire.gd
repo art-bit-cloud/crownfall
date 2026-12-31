@@ -1,7 +1,7 @@
 class_name Bonfire
 extends StaticBody3D
 ## A fire on the ground to rest beside: a ring of stones, burning logs leaning on each other and two fallen trunks to sit on.
-## Everything is made of what the hunt already had. lay() puts it on the ground of the open world.
+## Everything is made of what the hunt already had. lay() puts it on the ground of the open world, and stand() on a flat floor, without the trunks.
 
 const THING: Shader = preload("res://scenes/areas/shaders/field_thing.gdshader")
 const IMAGES: String = "res://assets/models/map/"
@@ -24,6 +24,13 @@ func _init() -> void:
 	collision_mask = 0
 
 
+## On stone, inside the castle.
+func stand(where: Vector3) -> void:
+	_seed = where.x * 0.37 + where.z
+	global_position = where
+	_build(Vector3.UP)
+
+
 ## Where: the place in the field.
 func lay(world: Field, where: Vector2) -> void:
 	_seed = where.x * 0.37 + where.y
@@ -31,7 +38,13 @@ func lay(world: Field, where: Vector2) -> void:
 	# the ring follows the slope, the flames stay upright
 	var east: float = world.height(where.x + 0.8, where.y) - world.height(where.x - 0.8, where.y)
 	var south: float = world.height(where.x, where.y + 0.8) - world.height(where.x, where.y - 0.8)
-	var up: Vector3 = Vector3(-east, 1.6, -south).normalized()
+	_build(Vector3(-east, 1.6, -south).normalized())
+	for angle: float in SEATS:
+		_seat(world, where, angle)
+
+
+## up: how the ground leans.
+func _build(up: Vector3) -> void:
 	var lean: Basis = Basis(Quaternion(Vector3.UP, up))
 	_piece("stone_fire_pit", "stone_fire_pit", Vector3(2.1, 2.0, 1.9), Transform3D((lean * Basis(Vector3.UP, _seed)).scaled_local(Vector3.ONE * RING), up * -0.05))
 	_burning(lean)
@@ -53,8 +66,6 @@ func lay(world: Field, where: Vector2) -> void:
 	body.radius = 0.85
 	body.height = 1.4
 	_shape(body, Transform3D(Basis(), Vector3.UP * 0.6))
-	for angle: float in SEATS:
-		_seat(world, where, angle)
 	Sounds.add_loop(self, &"fire_loop", 0.6, 16.0)
 
 

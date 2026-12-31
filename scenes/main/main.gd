@@ -209,6 +209,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		expedition.rest()
 		screens.open(build_screen)
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and hall_walk != null and hall_walk.is_at_fire and not player.is_dead() and event.is_action_pressed(&"interact"):
+		hall_walk.rest()
+		screens.open(build_screen)
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.is_at_passage and event.is_action_pressed(&"interact"):
 		_go_to_bishop()
 		get_viewport().set_input_as_handled()
@@ -712,12 +716,18 @@ func _ask_way(has_home: bool) -> void:
 	# he is already on his way
 	if _is_moving or player.is_dead() or not player.has_controls or expedition == null:
 		return
-	var ways: Array[Array] = []
+	var ways: Array[Array] = [[&"BUILD_OPEN", _rest_at_fort]]
 	for way: Array in expedition.ways():
 		ways.append([way[0], _travel.bind(way[1])])
 	if has_home:
 		ways.append([&"TRAVEL_HOME", _go_home])
-	screens.open(travel_screen.ask(ways))
+	screens.open(travel_screen.ask(ways, &"FORT_FIRE"))
+
+
+func _rest_at_fort() -> void:
+	if expedition != null:
+		expedition.fort.rest()
+		screens.open(build_screen)
 
 
 func _travel(to: Vector2) -> void:

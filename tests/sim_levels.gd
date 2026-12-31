@@ -2,7 +2,7 @@ extends SceneTree
 ## How long the farm of the open world takes, with the real formulas, packs, rarities and pay.
 ## Usage: godot --headless --path . -s res://tests/sim_levels.gd -- [players]
 ##
-## Assumptions, not measures: the starting weapon only, fights as in sim_loot.gd (0.5 s per blow of 1.2 on 2 bodies, 60% of the time striking),
+## Assumptions, not measures: the starting weapon only, one improvement of each level in the damage, fights as in sim_loot.gd (0.5 s per blow of 1.2 on 2 bodies, 60% of the time striking),
 ## 20 s from one pack to the next, a tenth of the time lost, and a part of the world for each four levels, with the hero always in the best one for him.
 
 const FIRST_LEVEL: int = 4
@@ -40,7 +40,7 @@ func _initialize() -> void:
 				var its: int = mini(base + rng.randi_range(0, WorldAreas.SPREAD), Formulas.MAX_LEVEL)
 				var rank: int = MobRank.roll(rng)
 				var life: float = data.max_health * Formulas.wild_health(its) * MobRank.HEALTH[rank]
-				seconds += life / (Formulas.attack(level, 100, 0, 0) * Formulas.level_edge(level, its) * BLOW)
+				seconds += life / (Formulas.attack(level, 100, 0, 0.0, Build.DAMAGE * (level - 1)) * Formulas.level_edge(level, its) * BLOW)
 				xp += Formulas.wild_xp(data.xp, rank, its, level)
 				gold[level] += Formulas.wild_gold(data.drops.gold, rank, its)
 				kills[level] += 1.0

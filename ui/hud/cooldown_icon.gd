@@ -7,6 +7,8 @@ const EDGE: Color = Color("8d7748")
 const BRIGHT: Color = Color("c9a566")
 ## The drawings are calmer than their files.
 const CALM: Color = Color(0.88, 0.86, 0.83)
+## The ability is ready, but there is no mana for it.
+const NO_MANA: Color = Color(0.26, 0.30, 0.44)
 const GROUND_TOP: Color = Color(0.015, 0.016, 0.018, 0.62)
 const GROUND_END: Color = Color(0.03, 0.03, 0.028, 0.86)
 const FLASH_UP: float = 0.07
@@ -36,6 +38,13 @@ var count: int = 0:
 	set(value):
 		if count != value:
 			count = value
+			queue_redraw()
+
+## There is mana enough for it.
+var is_paid: bool = true:
+	set(value):
+		if is_paid != value:
+			is_paid = value
 			queue_redraw()
 
 var _ready_part: float = 1.0
@@ -77,7 +86,7 @@ func _draw() -> void:
 	elif icon != null:
 		# Without the outer part of the drawing, which has a border of its own.
 		var whole: Vector2 = icon.get_size()
-		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else CALM)
+		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else (CALM if is_paid else NO_MANA))
 	if charging:
 		_draw_shade(inside, 1.0 - _ready_part)
 		_write(str(_seconds), Rect2(0.0, -4.0, size.x, size.y), 30 if size.x > 80.0 else (24 if size.x > 55.0 else 19), HORIZONTAL_ALIGNMENT_CENTER)

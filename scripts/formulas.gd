@@ -17,12 +17,14 @@ static func item_power(level: int, rarity: int, quality: float, share: float = 1
 	return roundi(100.0 * (1.0 + POWER_GROWTH * (level - 1)) * RARITY_MULT[rarity] * quality * share)
 
 
-static func attack(level: int, weapon: int, forge: int, bonus: float = 0.0) -> float:
-	return (5.0 * (level - 1) + weapon * (1.0 + 0.03 * forge)) * (1.0 + bonus)
+## A level alone gives little: most of it is what was chosen beside the fire.
+## trained: what the attributes give, see Build.
+static func attack(level: int, weapon: int, forge: int, bonus: float = 0.0, trained: int = 0) -> float:
+	return (2.0 * (level - 1) + trained + weapon * (1.0 + 0.03 * forge)) * (1.0 + bonus)
 
 
-static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0) -> int:
-	return roundi((400.0 + 40.0 * (level - 1) + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0, trained: int = 0) -> int:
+	return roundi((400.0 + 20.0 * (level - 1) + trained + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
 
 
 ## What an enemy of this level of the open world has beside one of the first level.

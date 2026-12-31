@@ -39,7 +39,7 @@ func _tick() -> void:
 		_fly(i)
 	if ticks > _marked.size() * APART + FLIGHT + 4:
 		if is_instance_valid(player) and not player.is_dead() and not _souls.is_empty():
-			player.heal(HEAL * mini(_souls.size(), MOST_HEALS))
+			player.heal(HEAL * mini(_souls.size(), MOST_HEALS) * player.status.mending)
 			effects.card(WHO, &"buff", player.global_position + Vector3.UP * 0.05, 2.6, 0.0, player, 0.7)
 			effects.glow(WHO, player.global_position + Vector3.UP * 1.3, 2.4, 0.4)
 		queue_free()

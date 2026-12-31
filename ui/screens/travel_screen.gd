@@ -22,11 +22,11 @@ func _ready() -> void:
 
 
 ## Each way: [its name, what happens].
-func ask(ways: Array[Array]) -> TravelScreen:
+func ask(ways: Array[Array], title: StringName = &"TRAVEL_TITLE") -> TravelScreen:
 	for child: Node in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
-	_box.add_child(make_label(&"TRAVEL_TITLE", &"HeadingLabel"))
+	_box.add_child(make_label(title, &"HeadingLabel"))
 	_box.add_child(HSeparator.new())
 	_first = null
 	for way: Array in ways:

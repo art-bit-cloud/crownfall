@@ -41,6 +41,7 @@ func _run() -> void:
 	Session.add_gold(474)
 	while Session.level < 8:
 		Session.add_xp(Formulas.xp_to_next(Session.level) - Session.xp)
+		Session.improve([1, 1, 1, 0] as Array[int])
 	await _ticks(260)
 	player.health.heal(99999)
 	Session.add_xp(floori(Formulas.xp_to_next(Session.level) * 0.35))

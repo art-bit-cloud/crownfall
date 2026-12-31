@@ -18,6 +18,10 @@ const REACH: float = 12.0
 
 @export var health: HealthComponent
 
+## What multiplies how long his abilities strengthen, and what multiplies their healing and guards. See Build.
+var effect: float = 1.0
+var mending: float = 1.0
+
 var _slots: Dictionary[BuffData.Kind, Slot] = {}
 var _rests: Dictionary[BuffData.Kind, int] = {}
 ## What was healed lately: each one is [ticks left, share].
@@ -97,24 +101,26 @@ func share(buff: BuffData) -> void:
 		ally.take(buff, self)
 
 
-## False when it is not accepted.
-func take(buff: BuffData, from: StatusComponent) -> bool:
+## False when it is not accepted. is_plain: from a flask or an item, so the attributes of who gives it do not count.
+func take(buff: BuffData, from: StatusComponent, is_plain: bool = false) -> bool:
 	if not is_alive() or _rests.has(buff.kind):
 		return false
 	if buff.kind == BuffData.Kind.MEND:
-		return _mend(buff, from)
+		return _mend(buff, from, 1.0 if is_plain else from.mending)
+	var amount: float = buff.amount * (from.mending if buff.kind == BuffData.Kind.GUARD and not is_plain else 1.0)
+	var ticks: int = roundi(buff.ticks * (1.0 if is_plain or buff.kind == BuffData.Kind.GUARD else from.effect))
 	var slot: Slot = _slots.get(buff.kind)
 	if slot == null:
 		slot = Slot.new()
 		_slots[buff.kind] = slot
-	if slot.buff == null or buff.amount >= slot.amount:
+	if slot.buff == null or amount >= slot.amount:
 		slot.buff = buff
-	slot.amount = maxf(slot.amount, buff.amount)
+	slot.amount = maxf(slot.amount, amount)
 	slot.pace = maxf(slot.pace, buff.pace)
-	slot.ticks = maxi(slot.ticks, buff.ticks)
+	slot.ticks = maxi(slot.ticks, ticks)
 	slot.total = slot.ticks
 	if buff.kind == BuffData.Kind.GUARD:
-		slot.points = maxi(slot.points, roundi(health.max_health * buff.amount))
+		slot.points = maxi(slot.points, roundi(health.max_health * amount))
 		slot.full_points = maxi(slot.points, 1)
 	elif buff.kind == BuffData.Kind.WARD:
 		health.least = 1
@@ -198,11 +204,11 @@ func _absorb(damage: int) -> int:
 	return damage - taken
 
 
-func _mend(buff: BuffData, from: StatusComponent) -> bool:
-	var room: float = buff.most_in_window
+func _mend(buff: BuffData, from: StatusComponent, more: float) -> bool:
+	var room: float = buff.most_in_window * more
 	for old: Array in _mended:
 		room -= old[1]
-	var part: float = minf(buff.amount, room)
+	var part: float = minf(buff.amount * more, room)
 	if part < 0.001:
 		return false
 	var before: int = health.health

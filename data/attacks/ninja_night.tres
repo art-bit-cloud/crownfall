@@ -15,3 +15,4 @@ cooldown_ticks = 1500
 trail = 6
 is_quiet = true
 rite = "res://scenes/player/ninja/night_veil.gd"
+is_magic = true

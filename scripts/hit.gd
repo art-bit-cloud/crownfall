@@ -22,6 +22,8 @@ var origin: Vector3 = Vector3.INF
 var place: Vector3 = Vector3.INF
 ## Share of the force of the attack.
 var power: float = 1.0
+## What multiplies how long it stuns.
+var hold: float = 1.0
 ## The enemy that struck another one. Null for the player.
 var source: Enemy
 

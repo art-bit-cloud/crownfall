@@ -815,7 +815,7 @@ func _on_hit_taken(hit: Hit) -> void:
 		_change_state(State.HURT)
 		return
 	if hit.attack != null and hit.attack.stun_ticks > 0:
-		stun(hit.attack.stun_ticks, not hit.attack.is_starless)
+		stun(roundi(hit.attack.stun_ticks * hit.hold), not hit.attack.is_starless)
 		_shove(hit)
 		return
 	var breaks: bool = reaction != ImpactReceiver.Reaction.BEND and not (self is King)

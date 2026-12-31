@@ -41,6 +41,12 @@ extends Resource
 @export var has_driven_blows: bool = false
 ## Damage done to the back of an enemy.
 @export var back_mult: float = 1.0
+## His abilities ask for mana. Who fights only with the body has none, and his bar stays black.
+@export var has_mana: bool = false
+## All his blows are magic. For the others, see AttackData.is_magic.
+@export var is_magic: bool = false
+## What multiplies the damage of the abilities. Who pays with mana gets more for it.
+@export var skill_power: float = 1.15
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.
 @export var weapon_word: String = "WEAPON"
 ## What falls on the ground in place of the sword.
@@ -58,6 +64,11 @@ var drop: PackedScene:
 
 func skills() -> Array[AttackData]:
 	return ([skill] as Array[AttackData]) + more_skills
+
+
+## Strikes with the body, and some of his abilities are magic.
+func is_mixed() -> bool:
+	return not is_magic and skills().any(func(attack: AttackData) -> bool: return attack.is_magic)
 
 
 ## Position of an ability, or -1 for a blow of the combo.

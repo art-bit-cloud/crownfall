@@ -4,6 +4,8 @@ extends Control
 
 const LOST_WAIT: float = 0.35
 const LOST_SPEED: float = 0.6
+const WARN_SECONDS: float = 0.45
+const WARN: Color = Color(0.95, 0.42, 0.34)
 
 @export var color: Color = Color("a72b36")
 @export var framed: bool = true
@@ -20,6 +22,13 @@ var part: float = 1.0:
 		part = value
 		set_process(true)
 		queue_redraw()
+
+## Nothing to show in it: only the black inside and the frame.
+var is_blank: bool = false:
+	set(value):
+		if is_blank != value:
+			is_blank = value
+			queue_redraw()
 
 ## The guard of the group, as a share of the full health. It lies over the health.
 var shield: float = 0.0:
@@ -38,6 +47,13 @@ var _gift_from: float = 0.0
 var _gift_age: float = 0.0
 var _gift_seconds: float = 0.0
 var _wait: float = 0.0
+var _warn_left: float = 0.0
+
+
+## There was not enough of it: the frame blinks.
+func warn() -> void:
+	_warn_left = WARN_SECONDS
+	set_process(true)
 
 
 ## share: how much of the full health came. late: seconds until it begins to enter.
@@ -61,6 +77,7 @@ func gather(share: float, late: float, seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
+	_warn_left = maxf(_warn_left - delta, 0.0)
 	if _gift_seconds > 0.0:
 		_gift_age += delta
 		# The light on what came stays a little longer than the movement.
@@ -68,12 +85,16 @@ func _process(delta: float) -> void:
 			_gift_seconds = 0.0
 	if _wait <= 0.0:
 		_lost = maxf(move_toward(_lost, part, LOST_SPEED * delta), part)
-	set_process(_wait > 0.0 or _lost > part or _gift_seconds > 0.0)
+	set_process(_wait > 0.0 or _lost > part or _gift_seconds > 0.0 or _warn_left > 0.0)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var inside: Rect2 = Rect2(Vector2.ZERO, size)
+	if is_blank:
+		draw_rect(inside, Color(0.0, 0.0, 0.0, 0.92))
+		_draw_frame()
+		return
 	draw_rect(inside, Color(0.03, 0.03, 0.036, 0.82))
 	if framed:
 		inside = inside.grow(-3.0)
@@ -92,8 +113,14 @@ func _draw() -> void:
 		var from: float = minf(filled.end.x, inside.end.x - wide)
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y), Color(0.80, 0.89, 1.0, 0.92))
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y * 0.35), Color(1, 1, 1, 0.5))
-	if framed:
-		draw_rect(Rect2(Vector2.ZERO, size), HudConsole.BRONZE, false, 1.5)
-		var half: float = size.y * 0.5
-		for side: Vector2 in [Vector2(0.0, -1.0), Vector2(size.x, 1.0)]:
-			draw_colored_polygon([Vector2(side.x, 0.0), Vector2(side.x + side.y * half * 0.9, half), Vector2(side.x, size.y)], HudConsole.BRONZE)
+	_draw_frame()
+
+
+func _draw_frame() -> void:
+	if not framed:
+		return
+	var tint: Color = HudConsole.BRONZE.lerp(WARN, absf(sin(_warn_left / WARN_SECONDS * TAU)))
+	draw_rect(Rect2(Vector2.ZERO, size), tint, false, 1.5)
+	var half: float = size.y * 0.5
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(size.x, 1.0)]:
+		draw_colored_polygon([Vector2(side.x, 0.0), Vector2(side.x + side.y * half * 0.9, half), Vector2(side.x, size.y)], tint)

@@ -14,6 +14,7 @@ const HARM: float = 1.25
 const CURSE_TICKS: int = 36
 const HIGH: float = 3.5
 
+var _stay: int = STAY
 var _from: Vector3
 var _middle: Vector3
 var _disc: FlyingDisc
@@ -27,6 +28,7 @@ var _marks: Dictionary[int, MeshInstance3D] = {}
 
 
 func _open(spot: Vector3) -> void:
+	_stay = roundi(STAY * player.status.effect)
 	_from = stone()
 	_middle = effects.ground(spot, 40.0)
 	_disc = FlyingDisc.new(self, _from, way * 10.0, null, 1.1)
@@ -40,7 +42,7 @@ func _tick() -> void:
 		return
 	var age: int = ticks - FLIGHT
 	var opened: float = 1.0 - pow(1.0 - clampf(float(age) / OPENS, 0.0, 1.0), 3.0)
-	var over: float = clampf(float(age - STAY) / CLOSES, 0.0, 1.0)
+	var over: float = clampf(float(age - _stay) / CLOSES, 0.0, 1.0)
 	_paint.set_shader_parameter(&"open_part", opened * (1.0 - over * over))
 	_paint.set_shader_parameter(&"light", 1.0 - over)
 	_sun.scale = Vector3.ONE * maxf(2.4 * opened * (1.0 - over) * (1.0 + 0.03 * sin(age * 0.13)), 0.01)
@@ -49,11 +51,11 @@ func _tick() -> void:
 		_hold()
 	if age > OPENS and over <= 0.0 and age % 84 == 0:
 		effects.play_at(&"eclipse_hum", _middle + Vector3.UP * 2.0)
-	if age == STAY:
+	if age == _stay:
 		_motes.emitting = false
 		effects.play_at(&"eclipse_end", _middle)
 	_follow_marks()
-	if age > STAY + CLOSES + 50:
+	if age > _stay + CLOSES + 50:
 		queue_free()
 
 

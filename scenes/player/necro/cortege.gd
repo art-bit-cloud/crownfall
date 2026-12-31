@@ -42,4 +42,4 @@ func rest(wait: int) -> void:
 static func rest_of(who: Player, wait: int) -> void:
 	for i: int in who.hero.skills().size():
 		if who.hero.skills()[i].rite.ends_with("cortege.gd"):
-			who.skill_ticks[i] = wait
+			who.begin_wait(i, wait)

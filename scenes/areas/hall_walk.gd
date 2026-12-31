@@ -1,7 +1,7 @@
 class_name HallWalk
 extends Node3D
 ## What happens in the halls of the castle: three small packs of weak ones, and the door to the throne, which opens after the last. A fall costs only the way
-## from the last pack that he beat.
+## from the last pack that he beat. Beside the door there is a fire, where he may rise in level before the first king.
 
 signal passed
 
@@ -17,10 +17,15 @@ const HEALTH: float = 0.55
 const HARM: float = 0.55
 const FALL_SECONDS: float = 2.6
 const DOOR_HIGH: float = 4.6
+## The fire, against the wall and out of the way, and how near he has to be.
+const FIRE: Vector3 = Vector3(37.4, 0.0, -29.9)
+const FIRE_REACH: float = 3.6
 const DOOR_SECONDS: float = 2.4
 
 var is_open: bool = false
 var beaten: int = 0
+## He is beside the fire, and nobody is fighting him.
+var is_at_fire: bool = false
 
 var _hall: CastleHall
 var _player: Player
@@ -59,6 +64,9 @@ func begin(hall: CastleHall, player: Player, arena: Arena, hud: Hud, rig: Camera
 	_door_shape.shape = box
 	body.add_child(_door_shape)
 	add_child(body)
+	var fire: Bonfire = Bonfire.new()
+	add_child(fire)
+	fire.stand(to_global(FIRE))
 
 
 func _physics_process(delta: float) -> void:
@@ -70,6 +78,10 @@ func _physics_process(delta: float) -> void:
 			_stand_up()
 		return
 	var at: Vector3 = _hall.to_local(_player.global_position)
+	var is_near: bool = not _is_up and at.distance_to(FIRE) < FIRE_REACH
+	if is_near != is_at_fire:
+		is_at_fire = is_near
+		_hud.show_near(&"WORLD_REST" if is_near else &"", true)
 	if beaten < PACKS.size():
 		if not _is_up:
 			if at.distance_to(PACKS[beaten][0]) < PACKS[beaten][1]:
@@ -82,8 +94,17 @@ func _physics_process(delta: float) -> void:
 				_open()
 	elif at.x > CastleHall.END:
 		_is_over = true
+		is_at_fire = false
+		_hud.show_near(&"", false)
 		_hud.show_lesson(&"", [] as Array[Array], &"", false)
 		passed.emit()
+
+
+## Whole again, and the match is kept.
+func rest() -> void:
+	_player.rest()
+	_arena.effects.play(&"potion")
+	Session.save_now()
 
 
 func _raise() -> void:

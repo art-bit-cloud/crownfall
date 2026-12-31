@@ -145,6 +145,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
 	Session.stats_changed.connect(_show_xp)
+	player.mana_lacked.connect(_skill_bar.warn)
 	_show_skill()
 	_lay_cross()
 	_show_xp()
@@ -181,8 +182,9 @@ func _process(delta: float) -> void:
 		_lay_cross()
 	var skills: Array[AttackData] = _player.hero.skills()
 	for i: int in skills.size():
-		_skills[i].set_cooldown(_player.skill_ticks[i], skills[i].cooldown_ticks)
-		if _player.skill_ticks[i] > skills[i].cooldown_ticks - 10:
+		_skills[i].set_cooldown(_player.skill_ticks[i], maxi(_player.skill_waits[i], _player.skill_ticks[i]))
+		_skills[i].is_paid = _player.can_pay(i)
+		if _player.skill_ticks[i] > _player.skill_waits[i] - 10:
 			_name_time = NAME_SECONDS
 	if _player.flask_ticks[_top_flask] > Player.FLASK_COOLDOWNS[_top_flask] - 10:
 		_item_time = NAME_SECONDS
@@ -193,7 +195,8 @@ func _process(delta: float) -> void:
 	_action_name.text = tr(Session.hero.key_of(chosen))
 	_action_name.modulate.a = clampf(_name_time * 3.0, 0.0, 1.0)
 	_health_bar.shield = _player.status.shield_part()
-	_skill_bar.part = 1.0 - float(_player.skill_ticks[chosen]) / skills[chosen].cooldown_ticks
+	_skill_bar.is_blank = not _player.hero.has_mana
+	_skill_bar.part = _player.mana / _player.get_max_mana()
 	_breath_bar.part = 1.0 - float(_player.get_dodge_cooldown()) / Player.DODGE_COOLDOWN
 	_objective.text = _arena.objective() if _arena != null else ""
 	_breach_text.modulate.a = move_toward(_breach_text.modulate.a, float(_boss_breach.is_open()), delta / (BREACH_IN if _boss_breach.is_open() else BREACH_OUT))
@@ -387,15 +390,29 @@ func _show_boss_health(health: int, max_health: int) -> void:
 	_boss_bar.part = float(health) / max_health
 
 
+var _could_rise: bool = false
+var _has_shown_xp: bool = false
+
+
 func _show_xp() -> void:
 	var need: int = Formulas.xp_to_next(Session.level)
 	_xp_bar.is_full = Session.level >= Formulas.MAX_LEVEL
 	_xp_bar.next_level = mini(Session.level + 1, Formulas.MAX_LEVEL)
 	_xp_bar.part = float(Session.xp) / need
-	_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
+	var can_rise: bool = Session.can_rise()
 	var points: int = Session.build.left(Session.level)
 	if points > 0:
-		_xp_left.text = "%s   ·   %s" % [_xp_left.text, tr(&"XP_POINTS") % points if points > 1 else tr(&"XP_POINT")]
+		_xp_left.text = tr(&"XP_POINTS") % points if points > 1 else tr(&"XP_POINT")
+	elif can_rise:
+		_xp_left.text = tr(&"XP_READY") % (Session.level + 1)
+	else:
+		_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
+	_xp_left.add_theme_color_override(&"font_color", XP_LIGHT if can_rise or points > 0 else Color(0.78, 0.73, 0.62, 0.9))
+	# Told once, when it happens in the fight.
+	if can_rise and not _could_rise and _has_shown_xp:
+		_say(tr(&"XP_RISE"), 3.0)
+	_could_rise = can_rise
+	_has_shown_xp = true
 	_console.level = Session.level
 
 

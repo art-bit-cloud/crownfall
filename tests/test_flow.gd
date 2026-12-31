@@ -52,6 +52,7 @@ func _rest() -> void:
 		await wait_ticks(1)
 	_player.respawn(Vector3(0.0, 0.05, 6.0))
 	_player.skill_ticks.fill(0)
+	_player.mana = _player.get_max_mana()
 	_player._buffered = &""
 	await wait_ticks(4)
 
@@ -97,6 +98,7 @@ func test_one_ability_goes_into_the_next() -> void:
 			await _rest()
 			await _press(Player.SKILLS[index])
 			await wait_ticks(4)
+			_player.mana = _player.get_max_mana()
 			await _press(Player.SKILLS[next])
 			var last: int = 0
 			var done_at: int = 0

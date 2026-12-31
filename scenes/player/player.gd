@@ -5,6 +5,8 @@ extends CharacterBody3D
 signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
 signal died
+## An ability was asked, and there is not enough mana for it.
+signal mana_lacked
 
 enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT }
 
@@ -33,6 +35,8 @@ const COMBO_MEMORY_TICKS: int = 24
 const SKY_GIVES: float = 3.0
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
+## A blow that passes in these first ticks of the dodge was dodged at the last moment.
+const DODGE_JUST_TICKS: int = 12
 const DODGE_COOLDOWN: int = 54
 const DODGE_DISTANCE: float = 4.8
 ## The roll leaves fast and ends at the pace of the run. 1 would be a constant speed.
@@ -74,6 +78,7 @@ const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
 ## The highest chance, whatever he wears.
 const CRIT_MOST: float = 0.5
+const SPARED_LIGHT: Color = Color(0.86, 0.17, 0.17)
 const OWN_GUARD: BuffData = preload("res://data/buffs/guard.tres")
 ## Drawing and sheathing the sword, and the tick when it changes place.
 const DRAW_TICKS: int = 22
@@ -177,6 +182,10 @@ var potion_ticks: int:
 	set(value):
 		flask_ticks[Flask.LIFE] = value
 var skill_ticks: Array[int] = [0, 0, 0, 0]
+## How long each of them waits in all, since it was used.
+var skill_waits: Array[int] = [1, 1, 1, 1]
+## What the abilities ask for. Who has none does not use it, see HeroClass.has_mana.
+var mana: float = Build.MANA
 var spin_ticks: int:
 	get:
 		return skill_ticks[0]
@@ -252,10 +261,21 @@ var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
 var _last_attack: AttackData
-## Parts of a tick that the build recharges, the wait of its last breath, and of its explosion.
-var _spare_recharge: float = 0.0
-var _last_breath_wait: int = 0
-var _blast_wait: int = 0
+## Abilities used, without the strongest one: see Build.FREE_EACH.
+var _casts: int = 0
+## The next common blow comes after an ability, and the one that does.
+var _is_charged: bool = false
+var _charged_blow: AttackData
+## The blow that already gave its mana, and the dodge that already gave its own.
+var _paid_blow: int = -1
+var _has_slipped: bool = false
+## Life that a blow in answer brings back, and for how long.
+var _regain: int = 0
+var _regain_ticks: int = 0
+## The attributes did not let a blow kill him since the last fire.
+var _was_spared: bool = false
+## The same blow, but whoever dies in it flies further.
+var _throwing: Dictionary[AttackData, AttackData] = {}
 var _travel_speed: float = 0.0
 ## Who is on the blade, and who will take the second blow.
 var _held: Enemy
@@ -293,7 +313,7 @@ func _ready() -> void:
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
-	status.ended.connect(_on_buff_ended)
+	hurtbox.slipped.connect(_on_slipped)
 	Session.stats_changed.connect(_on_stats_changed)
 	Session.leveled_up.connect(_on_leveled_up)
 	_on_stats_changed()
@@ -401,9 +421,13 @@ func become(p_hero: HeroClass) -> void:
 		hero = p_hero
 		_combo_index = 0
 		skill_ticks.fill(0)
+		mana = get_max_mana()
 		visual.embody(hero.model)
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
+	status.effect = Session.build.effect()
+	status.mending = Session.build.mending()
+	mana = minf(mana, get_max_mana())
 	visual.bridge_poses(true)
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
@@ -514,6 +538,7 @@ func respawn(where: Vector3) -> void:
 	_lock(null)
 	flask_ticks.fill(0)
 	skill_ticks.fill(0)
+	_renew()
 	gear.forget()
 	velocity = Vector3.ZERO
 	global_position = where
@@ -525,13 +550,40 @@ func respawn(where: Vector3) -> void:
 	_hurt_safe = 60
 
 
+## Beside a fire: whole again, with his flasks.
+func rest() -> void:
+	health.heal(health.max_health)
+	flask_ticks.fill(0)
+	_renew()
+
+
+## The mana is whole, and the attributes may save him once more.
+func _renew() -> void:
+	mana = get_max_mana()
+	_was_spared = false
+	_regain_ticks = 0
+
+
+func get_max_mana() -> int:
+	return Session.build.mana()
+
+
+## Share of the mana that he has, or of the health for who has no mana.
+func fullness() -> float:
+	return mana / get_max_mana() if hero.has_mana else float(health.health) / health.max_health
+
+
 ## On the feet again where he fell, with this share of the health. The abilities still wait what they had to wait.
 func rise_again(part: float) -> void:
 	if not is_dead():
 		return
 	var waits: Array[int] = skill_ticks.duplicate()
 	var flasks: Array[int] = flask_ticks.duplicate()
+	var before: float = mana
+	var spared: bool = _was_spared
 	respawn(global_position)
+	mana = before
+	_was_spared = spared
 	skill_ticks.assign(waits)
 	flask_ticks.assign(flasks)
 	health.health = maxi(roundi(health.max_health * part), 1)
@@ -565,6 +617,7 @@ func _change_state(new_state: State) -> void:
 	match state:
 		State.DODGE:
 			_state_ticks = 1
+			_has_slipped = false
 			_dodge_cooldown = DODGE_COOLDOWN
 			gear.dodged()
 			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else LIGHT_BRIDGE)
@@ -655,12 +708,8 @@ func _count_down() -> void:
 	for i: int in flask_ticks.size():
 		flask_ticks[i] = maxi(flask_ticks[i] - 1, 0)
 	var recharge: int = status.recharge()
-	_spare_recharge += Session.build.recharge()
-	if _spare_recharge >= 1.0:
-		_spare_recharge -= 1.0
-		recharge += 1
-	_last_breath_wait = maxi(_last_breath_wait - 1, 0)
-	_blast_wait = maxi(_blast_wait - 1, 0)
+	_gain_mana(get_max_mana() * Build.MANA_SECOND / Engine.physics_ticks_per_second)
+	_regain_ticks = maxi(_regain_ticks - 1, 0)
 	for i: int in skill_ticks.size():
 		# The haste of the group does not reach the strongest ability.
 		skill_ticks[i] = maxi(skill_ticks[i] - (recharge if i < SKILLS.size() - 1 else 1), 0)
@@ -719,6 +768,10 @@ func _read_buffer() -> void:
 		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
 			continue
 		var asked: bool = input.asks(action) or (skill >= 0 and skill == chosen_skill and input.asks(&"use_skill"))
+		if asked and wait <= BUFFER_TICKS and skill >= 0 and not can_pay(skill):
+			effects.play(&"ui_denied")
+			mana_lacked.emit()
+			continue
 		if asked and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
@@ -779,14 +832,14 @@ func _use_buffer(direction: Vector3) -> void:
 			_change_state(State.DODGE)
 		&"spin", &"skill_2", &"skill_3", &"skill_4":
 			var index: int = SKILLS.find(_buffered)
-			if not (can_act or _can_cut()) or skill_ticks[index] > 0:
+			if not (can_act or _can_cut()) or skill_ticks[index] > 0 or not can_pay(index):
 				return
 			var skill: AttackData = hero.skills()[index]
 			if _second_of == index:
 				skill = skill.second
 				close_second()
 			else:
-				skill_ticks[index] = skill.cooldown_ticks
+				_pay(index)
 			_start_attack(skill, direction)
 			chosen_skill = index
 		&"attack":
@@ -797,6 +850,60 @@ func _use_buffer(direction: Vector3) -> void:
 		_:
 			return
 	_buffered = &""
+
+
+## An order to who already fights for him, not a new ability.
+func _is_order(index: int) -> bool:
+	return hero.skills()[index].rite.ends_with("cortege.gd") \
+			and get_tree().get_nodes_in_group(&"cortege").any(func(node: Node) -> bool: return node.call(&"obeys"))
+
+
+## The next ability that is not the strongest one asks nothing.
+func _is_free(index: int) -> bool:
+	return index < SKILLS.size() - 1 and _casts % Build.FREE_EACH == Build.FREE_EACH - 1 and Session.build.has(Build.Stat.MAGIC, 40)
+
+
+func can_pay(index: int) -> bool:
+	return not hero.has_mana or _second_of == index or mana >= Build.MANA_COSTS[index] or _is_free(index) or _is_order(index)
+
+
+func _pay(index: int) -> void:
+	var is_order: bool = _is_order(index)
+	var is_free: bool = _is_free(index) and not is_order
+	if hero.has_mana and not is_free and not is_order:
+		mana = maxf(mana - Build.MANA_COSTS[index], 0.0)
+	if index < SKILLS.size() - 1 and not is_order:
+		_casts += 1
+	begin_wait(index, hero.skills()[index].cooldown_ticks * (Build.FREE_WAIT if is_free else 1.0))
+
+
+## This ability waits from now on. ticks: for who has no points.
+func begin_wait(index: int, ticks: float) -> void:
+	skill_waits[index] = maxi(roundi(ticks * Session.build.wait(hero.has_mana)), 1)
+	skill_ticks[index] = skill_waits[index]
+
+
+func _gain_mana(amount: float) -> void:
+	if hero.has_mana:
+		mana = minf(mana + amount, get_max_mana())
+
+
+## All the abilities but the strongest one come back sooner.
+func _hasten(ticks: int) -> void:
+	for i: int in skill_ticks.size() - 1:
+		skill_ticks[i] = maxi(skill_ticks[i] - ticks, 0)
+
+
+## A blow passed by him. At the last moment of a dodge it is worth something, once in each dodge.
+func _on_slipped(_hit: Hit) -> void:
+	if state != State.DODGE or _state_ticks > DODGE_JUST_TICKS or _has_slipped or not Session.build.has(Build.Stat.STATUS, 20):
+		return
+	_has_slipped = true
+	if hero.has_mana:
+		_gain_mana(Build.DODGE_MANA)
+	else:
+		_hasten(Build.DODGE_SOONER)
+	effects.glow(hero.id, global_position + Vector3.UP * 1.1, 1.8, 0.3)
 
 
 func _can_chain() -> bool:
@@ -819,7 +926,7 @@ func is_unseen() -> bool:
 
 ## Out of sight of every enemy until the time is over or the first blow, which is this much harder.
 func take_veil(ticks: int, ambush: float) -> void:
-	veil_ticks = ticks
+	veil_ticks = roundi(ticks * status.effect)
 	_ambush = ambush
 	last_seen = global_position
 
@@ -846,6 +953,8 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_reach = 1.0
 	_blade_damage = 1.0
 	var is_skill: bool = _is_skill(attack)
+	_charged_blow = attack if _is_charged and not is_skill else null
+	_is_charged = is_skill
 	if not is_skill:
 		var weapon: ItemData = Session.inventory.equipped[ItemData.Slot.WEAPON].data
 		pace = weapon.get_speed()
@@ -1302,9 +1411,14 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			_stopped_time = false
 	if target != null:
 		var struck: Enemy = target.owner as Enemy
-		var critical: bool = gear.is_certain(struck, attack) or randf() < minf(CRIT_CHANCE + Session.build.crit() + gear.crit(struck), CRIT_MOST)
-		var amount: float = Session.get_attack() * (attack.damage + gear.more_damage(attack)) * _blade_damage * share * (CRIT_MULT if critical else 1.0)
-		amount *= gear.power(attack)
+		# what a rite strikes with is not always one of the four, but it is never a blow of the combo
+		var is_ability: bool = not hero.combo.has(attack)
+		var is_magic: bool = hero.is_magic or attack.is_magic
+		var is_last: bool = not is_magic and attack == hero.combo.back()
+		var build: Build = Session.build
+		var critical: bool = gear.is_certain(struck, attack) or randf() < minf(CRIT_CHANCE + build.crit(is_magic, is_ability, hero.has_mana) + gear.crit(struck), CRIT_MOST)
+		var amount: float = Session.get_attack(is_magic) * (attack.damage + gear.more_damage(attack)) * _blade_damage * share * (CRIT_MULT if critical else 1.0)
+		amount *= gear.power(attack) * (hero.skill_power if is_ability else 1.0)
 		if attack == _ambush_blow:
 			amount *= _ambush
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
@@ -1315,26 +1429,28 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
 		var closes: bool = _team.closing(breach, attack) > 1.0
-		amount *= Session.build.power(float(health.health) / health.max_health,
-				float(struck.health.health) / struck.health.max_health if struck != null else 1.0, closes)
+		amount *= build.power(is_last, attack == _charged_blow, fullness())
 		if struck != null:
 			amount *= struck.frailty()
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
 		var is_metal: bool = struck != null and struck.data.is_armored
-		var hit: Hit = Hit.new(roundi(amount), push, attack.knockback, false, critical, _is_skill(attack))
+		var knockback: float = attack.knockback * (Build.LAST_BLOW_PUSH if is_last and build.has(Build.Stat.STRENGTH, 20) else 1.0)
+		var hit: Hit = Hit.new(roundi(amount), push, knockback, false, critical, _is_skill(attack))
 		hit.shoves = hero.combo.has(attack)
-		if not target.take(hit.strike_from(attack, _spot, share)):
+		hit.hold = status.effect if is_ability else 1.0
+		var throws: bool = is_last and struck != null and hit.damage >= struck.health.health and build.has(Build.Stat.STRENGTH, 40)
+		if not target.take(hit.strike_from(_as_throw(attack) if throws else attack, _spot, share)):
 			return
+		if struck != null:
+			_reward(attack, is_ability)
 		var killed: bool = struck != null and not struck.is_alive()
 		_team.open_ticks = gear.breach_ticks()
 		_team.landed(breach, attack, not killed)
 		gear.landed(struck, attack, critical, closes, order)
-		if killed:
-			_reap_build(critical)
-		if closes and Session.build.has_last(Build.Path.RUPTURE):
-			_blast(target.global_position, struck)
+		if killed and throws:
+			_throw_at(struck, push)
 		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
@@ -1362,6 +1478,46 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			landed_hit.emit(critical or attack.hit_stop > 2)
 
 
+## What the attributes give for a blow that counted: mana, abilities that come back sooner, and the life of the last wound.
+func _reward(attack: AttackData, is_ability: bool) -> void:
+	var build: Build = Session.build
+	if not is_ability and _paid_blow != blow_count:
+		_paid_blow = blow_count
+		_gain_mana(get_max_mana() * Build.MANA_BLOW * (Build.MORE_MANA if build.has(Build.Stat.STATUS, 10) else 1.0))
+		if not hero.has_mana and attack == hero.combo.back() and build.has(Build.Stat.STATUS, 10):
+			_hasten(Build.BLOW_SOONER)
+	if _regain_ticks > 0 and _regain > 0 and not is_dead():
+		_regain_ticks = 0
+		_heal_points(_regain)
+
+
+func _as_throw(attack: AttackData) -> AttackData:
+	if not _throwing.has(attack):
+		var harder: AttackData = attack.duplicate() as AttackData
+		harder.launch = maxf(attack.launch * 2.2, 8.0)
+		harder.lift = maxf(attack.lift * 1.5, 2.6)
+		harder.tumble = attack.tumble + 3.0
+		_throwing[attack] = harder
+	return _throwing[attack]
+
+
+## The dead one falls over whoever is behind him.
+func _throw_at(dead: Enemy, push: Vector3) -> void:
+	var way: Vector3 = Vector3(push.x, 0.0, push.z).normalized()
+	effects.play_at(&"hit_heavy", dead.breast())
+	effects.dust(dead.global_position, way, 12)
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy == null or enemy == dead or not enemy.is_alive() or enemy.global_position.distance_to(dead.global_position) > Build.THROW_REACH:
+			continue
+		var to: Vector3 = enemy.global_position - dead.global_position
+		to.y = 0.0
+		if to.length() > 0.3 and to.normalized().dot(way) < 0.35:
+			continue
+		var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
+		enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * Build.THROW_DAMAGE * edge), way, 5.0))
+
+
 ## A breach that an item opens. False when the enemy does not accept one now.
 func open_breach(enemy: Enemy) -> bool:
 	_team.open_ticks = gear.breach_ticks()
@@ -1376,37 +1532,6 @@ func aimed_at() -> Enemy:
 ## Before this blow comes out.
 func is_preparing(attack: AttackData) -> bool:
 	return state == State.ATTACK and _attack == attack and _state_ticks <= _startup
-
-
-## What the build gives for a death.
-func _reap_build(critical: bool) -> void:
-	if Session.build.has_first(Build.Path.BLOOD) and not is_dead() and health.health < health.max_health:
-		heal(Build.KILL_HEAL)
-	if critical and Session.build.has_last(Build.Path.EXECUTIONER):
-		# the strongest ability keeps its own time
-		for i: int in skill_ticks.size() - 1:
-			skill_ticks[i] = floori(skill_ticks[i] * Build.CRIT_KILL_RECHARGE)
-
-
-## An explosion of the build. At most two in each second, and it never begins another.
-func _blast(where: Vector3, but: Enemy = null) -> void:
-	if _blast_wait > 0:
-		return
-	_blast_wait = 30
-	effects.quake(effects.ground(where), Build.BLAST_REACH, &"hit_heavy")
-	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
-		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy == but or not enemy.is_alive() or enemy.global_position.distance_to(where) > Build.BLAST_REACH:
-			continue
-		var way: Vector3 = enemy.global_position - where
-		way = Vector3(way.x, 0.0, way.z).normalized() if Vector2(way.x, way.z).length() > 0.05 else Vector3.FORWARD
-		var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
-		enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * Build.BLAST * edge), way, 3.0))
-
-
-func _on_buff_ended(buff: BuffData, is_broken: bool) -> void:
-	if is_broken and buff.kind == BuffData.Kind.GUARD and Session.build.has_last(Build.Path.WALL) and not is_dead():
-		_blast.call_deferred(global_position)
 
 
 ## The blow came from the back third of where the enemy looks.
@@ -1698,13 +1823,13 @@ func _face(direction: Vector3) -> void:
 	visual.rotation.y = ViewMath.facing_yaw(direction)
 
 
-## Full health needs no life, and abilities that are ready need no recharge.
+## Full health needs no life, and abilities that are ready, with all the mana, need no recharge.
 func _would_help(flask: Flask) -> bool:
 	match flask:
 		Flask.LIFE:
 			return health.health < health.max_health
 		Flask.SURGE:
-			return skill_ticks.max() > 0
+			return skill_ticks.max() > 0 or (hero.has_mana and mana < get_max_mana() - 1.0)
 	return not status.is_resting(BuffData.Kind.MIGHT)
 
 
@@ -1731,12 +1856,13 @@ func _drink() -> void:
 	match chosen_flask:
 		Flask.LIFE:
 			_drank_at = Engine.get_physics_frames()
-			heal(POTION_HEAL)
+			heal(Session.build.potion(POTION_HEAL))
 			gear.drank()
 		Flask.SURGE:
 			skill_ticks.fill(0)
+			mana = get_max_mana()
 		Flask.MIGHT:
-			status.take(FLASK_BUFF, status)
+			status.take(FLASK_BUFF, status, true)
 	effects.play(&"potion")
 	var pose: DrinkPose = visual.drink_pose()
 	if state != State.MOVE or pose == null:
@@ -1759,24 +1885,31 @@ func _glow_of_potion() -> void:
 
 
 func heal(fraction: float) -> void:
-	var amount: int = roundi(health.max_health * fraction)
+	_heal_points(roundi(health.max_health * fraction))
+
+
+func _heal_points(amount: int) -> void:
 	health.heal(amount)
 	effects.heal_number(global_position + Vector3.UP * 2.2, amount)
 
 
-## The build softens the blow, raises a guard before it, and once in a while does not let it kill.
+## The attributes soften the blow, once from fire to fire they do not let it kill, and keep part of what it takes for the answer.
 func _soften(hit: Hit) -> void:
-	if Session.build.has_first(Build.Path.WALL):
+	var build: Build = Session.build
+	if build.has(Build.Stat.LIFE, 30):
 		hit.damage = roundi(hit.damage * (1.0 - Build.SOFTER))
-	if Session.build.has_last(Build.Path.WALL) and not status.has(BuffData.Kind.GUARD):
-		status.take(OWN_GUARD, status)
 	var guard: StatusComponent.Slot = status.slot_of(BuffData.Kind.GUARD)
-	var held: int = health.health + (guard.points if guard != null else 0)
-	if hit.damage >= held and _last_breath_wait == 0 and Session.build.has_last(Build.Path.BLOOD):
-		_last_breath_wait = Build.LAST_WAIT
-		hit.damage = 0
-		heal(Build.LAST_HEAL)
-		effects.lamp(global_position + Vector3.UP * 1.5, Build.COLORS[Build.Path.BLOOD], 6.0, 6.0, 0.7)
+	var held: int = guard.points if guard != null else 0
+	if hit.damage >= health.health + held and health.least == 0 and not _was_spared and build.has(Build.Stat.LIFE, 40):
+		_was_spared = true
+		var stays: int = maxi(roundi(health.max_health * Build.SPARED_PART), 1)
+		if health.health < stays:
+			_heal_points(stays - health.health)
+		hit.damage = held + health.health - stays
+		effects.lamp(global_position + Vector3.UP * 1.5, SPARED_LIGHT, 6.0, 6.0, 0.7)
+	if build.has(Build.Stat.LIFE, 20):
+		_regain = roundi(clampi(hit.damage - held, 0, health.health) * Build.REGAIN_SHARE)
+		_regain_ticks = Build.REGAIN_TICKS
 
 
 func _on_hit_taken(hit: Hit) -> void:
@@ -1830,5 +1963,6 @@ func _on_leveled_up(_level: int) -> void:
 	if is_dead():
 		return
 	health.setup(Session.get_max_health())
+	mana = get_max_mana()
 	effects.level_up(self)
 	effects.card(hero.id, &"buff", global_position + Vector3.UP, 2.6, 0.0, self, 1.6)
