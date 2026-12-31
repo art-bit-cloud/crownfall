@@ -3,8 +3,8 @@ extends Node3D
 ## Crows that wheel over a place, seen from far above the trees. They scatter when somebody arrives.
 
 const COUNT: int = 13
-const SIZE: float = 3.6
-const HEIGHT: Vector2 = Vector2(19.0, 27.0)
+const SIZE: float = 4.2
+const HEIGHT: Vector2 = Vector2(14.0, 22.0)
 const WIDTH: Vector2 = Vector2(5.0, 11.0)
 const SEEN: float = 300.0
 const SCATTER_SECONDS: float = 5.0
@@ -29,9 +29,16 @@ func _ready() -> void:
 	for i: int in COUNT:
 		_birds.append({"turn": TAU * i / COUNT + randf() * 0.4, "wide": randf_range(WIDTH.x, WIDTH.y), "high": randf_range(HEIGHT.x, HEIGHT.y),
 			"spin": randf_range(0.42, 0.62), "beat": randf() * TAU, "quick": randf_range(8.0, 11.0)})
+	# black against the sky, whatever the sun and the haze do
+	var black: StandardMaterial3D = StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color(0.018, 0.018, 0.024)
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	black.disable_fog = true
 	for many: MultiMesh in [_body, _head, _wings] as Array[MultiMesh]:
 		var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		node.multimesh = many
+		node.material_override = black
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.custom_aabb = AABB(Vector3(-60, 0, -60), Vector3(120, 80, 120))
 		add_child(node)

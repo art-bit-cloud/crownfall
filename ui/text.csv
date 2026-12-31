@@ -725,10 +725,10 @@ BELL_RING,Tocar o sino amaldiçoado
 BELL_AGAIN,Tocar de novo
 BELL_TAKE,Pegar o prêmio e parar
 BELL_WAVE,Badalada %d de %d
-BELL_PRIZE,O baú guarda %d de ouro. Pare ou toque de novo
-BELL_LOST,O sino se calou. O prêmio se perdeu
+BELL_PRIZE,O baú guarda %d de ouro
+BELL_LOST,O prêmio se perdeu
 CHEST_OPEN,Abrir o baú
 CHEST_TRAP,Emboscada!
-SECRET_FOUND,Segredo descoberto  %d de %d
-SCAVENGER_STOLE,O Carniceiro roubou %d de ouro. Alcance-o!
-SCAVENGER_GONE,O Carniceiro fugiu com %d de ouro
+SECRET_FOUND,Segredo  %d de %d
+SCAVENGER_STOLE,Roubou %d de ouro!
+SCAVENGER_GONE,Fugiu com %d de ouro

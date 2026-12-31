@@ -4,9 +4,9 @@ extends Node3D
 
 const LONGEST: float = 78.0
 const FROM_ROAD: float = 3.5
-const STEP: Vector2 = Vector2(2.6, 1.1)
+const STEP: Vector2 = Vector2(1.7, 1.0)
 const SEEN: float = 46.0
-const DARK: Color = Color(0.30, 0.012, 0.010)
+const DARK: Color = Color(0.36, 0.010, 0.008)
 const PICTURES: int = 3
 const DOTS: int = 128
 
@@ -37,7 +37,7 @@ func lay(world: OpenWorld, from: Vector2, road: PackedVector2Array) -> void:
 	var dots: PackedVector2Array = way(from, road)
 	for i: int in dots.size():
 		var near: float = 1.0 - float(i) / dots.size()
-		var size: float = randf_range(0.55, 0.95) * lerpf(0.9, 1.9, near * near)
+		var size: float = randf_range(0.8, 1.15) * lerpf(1.1, 1.9, near * near)
 		var spot: Decal = Decal.new()
 		spot.texture_albedo = picture(i)
 		spot.modulate = DARK

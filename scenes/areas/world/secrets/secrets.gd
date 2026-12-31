@@ -50,14 +50,17 @@ func begin(world: OpenWorld, player: Player, arena: Arena, hud: Hud, battles: Ba
 	_battles = battles
 	var road: PackedVector2Array = (load("res://assets/map/world/road.res") as Curve2D).get_baked_points()
 	for one: Array in draw(OS.get_cmdline_user_args().has("--segredos")):
-		var site: SecretSite = _make(one[0])
-		site.settle(world, player, arena, hud, one[2])
-		site.done.connect(_on_done)
-		add_child(site)
-		if site is ScavengerSite:
-			(site as ScavengerSite).came.connect(_listen)
-		sites.append(site)
-		_signs[site] = _make_sign(one[1], site, road)
+		place(_make(one[0]), one[1], one[2], road)
+
+
+func place(site: SecretSite, kind: Sign, at: Vector2, road: PackedVector2Array) -> void:
+	site.settle(_world, _player, _arena, _hud, at)
+	site.done.connect(_on_done)
+	add_child(site)
+	if site is ScavengerSite:
+		(site as ScavengerSite).came.connect(_listen)
+	sites.append(site)
+	_signs[site] = _make_sign(kind, site, road)
 
 
 ## [what it is, what shows it, where], five for each way out. is_trial: the places nearest to the gate.
@@ -114,7 +117,12 @@ func _make_sign(kind: Sign, site: SecretSite, road: PackedVector2Array) -> Node3
 
 ## Thin and dark at the foot, wide over the trees, and carried by the wind.
 static func smoke_column() -> CPUParticles3D:
-	var smoke: CPUParticles3D = Vfx.smoke(34, 11.0, 8.0, Color(0.085, 0.080, 0.085, 0.62))
+	var smoke: CPUParticles3D = Vfx.smoke(34, 11.0, 8.0, Color(0.10, 0.092, 0.095, 0.62))
+	# the haze of the valley would hide it
+	var mesh: QuadMesh = smoke.mesh.duplicate()
+	mesh.material = mesh.material.duplicate()
+	(mesh.material as BaseMaterial3D).disable_fog = true
+	smoke.mesh = mesh
 	smoke.local_coords = false
 	smoke.preprocess = 11.0
 	smoke.emission_sphere_radius = 0.35

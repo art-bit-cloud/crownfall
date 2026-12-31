@@ -41,6 +41,10 @@ func _ready() -> void:
 	data.temper.roll_ticks = ROLL_TICKS
 	super()
 	visual.outline(LIGHT)
+	# his life is on top of the screen
+	for bar: Node in get_children():
+		if bar is EnemyBar:
+			bar.queue_free()
 
 
 ## [the blows in a row, the dash, the ability, the answer to a blow on the guard], from what the class has.

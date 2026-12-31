@@ -218,6 +218,8 @@ func test_the_scavenger_steals_and_pays_twice() -> void:
 	Session.gold = 200
 	var site: ScavengerSite = await _meet(main)
 	check(site.thief != null and site.thief.mood == Scavenger.Mood.EAT, "he eats")
+	await wait_ticks(40)
+	check(main.arena.alive_enemies() == 1, "alone")
 	_stand(main, AT + Vector2(0.0, 8.0))
 	check(await _until(400, func() -> bool: return site.thief.loot > 0), "he snatches")
 	check(site.thief.loot == 30 and Session.gold == 170, "a part of it: %d" % site.thief.loot)

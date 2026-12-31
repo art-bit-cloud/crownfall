@@ -33,6 +33,12 @@ func _ready() -> void:
 	eye.fov = 60.0
 	add_child(eye)
 	Session.gold = 300
+	# the pictures are being prepared behind the curtain
+	for i: int in 3000:
+		await get_tree().process_frame
+		if i > 30 and not main._waiting.visible:
+			break
+	await _wait(100)
 	await _signs()
 	await _tombs()
 	await _bell()
@@ -53,11 +59,7 @@ func _put(site: SecretSite, kind: Secrets.Sign) -> void:
 		old.queue_free()
 	secrets.sites.clear()
 	secrets._signs.clear()
-	site.settle(world, main.player, main.arena, main.hud, AT)
-	site.done.connect(secrets._on_done)
-	secrets.add_child(site)
-	secrets.sites.append(site)
-	secrets._signs[site] = secrets._make_sign(kind, site, (load("res://assets/map/world/road.res") as Curve2D).get_baked_points())
+	secrets.place(site, kind, AT, (load("res://assets/map/world/road.res") as Curve2D).get_baked_points())
 
 
 func _hero(at: Vector2, to: Vector2) -> void:
@@ -89,7 +91,7 @@ func _signs() -> void:
 		_hero(Vector2(4.0, 505.0), AT)
 		await _wait(150)
 		await _shot("%s_far" % ["crows", "smoke"][kind])
-		_hero(AT + Vector2(-26.0, -22.0), AT)
+		_hero(AT + Vector2(-42.0, 6.0), AT)
 		await _wait(60)
 		await _shot("%s_near" % ["crows", "smoke"][kind])
 	_put(ChestSite.new(), Secrets.Sign.BLOOD)
@@ -99,7 +101,9 @@ func _signs() -> void:
 		_hero(Vector2(spot.x, spot.z), AT)
 		await _wait(70)
 		await _shot("blood_%s" % part[1])
-	_look(AT + Vector2(-3.6, -3.4), 1.7, AT, 0.4)
+	_hero(AT + Vector2(1.9, -1.4), AT)
+	secrets.sites[0]._chest.rotation.y = 2.4
+	_look(AT + Vector2(-2.0, -2.8), 1.5, AT, 0.4)
 	await _wait(20)
 	await _shot("chest")
 
@@ -149,8 +153,8 @@ func _bell() -> void:
 		return
 	var bell: BellSite = BellSite.new()
 	_put(bell, Secrets.Sign.SMOKE)
-	_hero(AT + Vector2(-1.6, -2.0), AT)
-	_look(AT + Vector2(-3.4, -4.6), 1.9, AT, 0.8)
+	_hero(AT + Vector2(1.9, -1.2), AT)
+	_look(AT + Vector2(-2.6, -3.6), 1.7, AT, 0.8)
 	await _wait(60)
 	await _shot("bell")
 	main.camera.make_current()
@@ -178,7 +182,9 @@ func _thief() -> void:
 		await get_tree().physics_frame
 		if site.thief.loot > 0:
 			break
-	await _wait(6)
+	eye.look_at_from_position(main.player.global_position + Vector3(4.6, 2.2, -2.6), main.player.global_position + Vector3(0.0, 0.9, 0.6))
+	eye.make_current()
+	await _wait(3)
 	await _shot("thief_steals")
 	await _wait(70)
 	main.player.visual.rotation.y = ViewMath.facing_yaw((site.thief.global_position - main.player.global_position) * Vector3(1, 0, 1))

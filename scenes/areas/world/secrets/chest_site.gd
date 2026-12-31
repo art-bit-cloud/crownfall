@@ -11,6 +11,7 @@ const TRAP: Array[Array] = [
 	[Arena.ZOMBIE, Arena.ZOMBIE, Arena.THIEF, Arena.THIEF],
 	[Arena.MINOTAUR, Arena.ZOMBIE, Arena.EMBER],
 ]
+const GLOW: Color = Color(1.0, 0.78, 0.45)
 const GOLD: int = 45
 const TRAP_GOLD: int = 90
 
@@ -26,6 +27,7 @@ func _build() -> void:
 	add_child(_chest)
 	_chest.position.y = -0.04
 	_chest.rotation.y = randf() * TAU
+	_lamp(GLOW, 0.5, 3.4, 1.3)
 	_rock("c", Vector2(-1.2, 0.6), 1.0, 1.4)
 
 

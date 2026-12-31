@@ -19,13 +19,13 @@ func _build() -> void:
 
 func _tick(distance: float) -> void:
 	if thief == null:
-		if distance < COMES and _to_come.is_empty():
-			var seat: Vector3 = world.to_local(_meal.seat(0))
-			_to_come.append([Arena.SCAVENGER, Vector2(seat.x, seat.z), 1.0, 1.0])
-		elif not foes.is_empty():
+		if not foes.is_empty():
 			thief = foes[0] as Scavenger
 			thief.eat(_meal.way_from(0))
 			came.emit(thief)
+		elif distance < COMES and _to_come.is_empty():
+			var seat: Vector3 = world.to_local(_meal.seat(0))
+			_to_come.append([Arena.SCAVENGER, Vector2(seat.x, seat.z), 1.0, 1.0])
 		return
 	if not is_instance_valid(thief) or not thief.is_alive():
 		finish()

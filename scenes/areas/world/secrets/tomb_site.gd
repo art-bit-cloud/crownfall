@@ -23,7 +23,7 @@ func _build() -> void:
 	_weapon = FallenHero.planted_weapon(hero)
 	add_child(_weapon)
 	_stood = _weapon.position
-	_light = _lamp(FallenHero.LIGHT, 1.4, 5.0, 0.9)
+	_light = _lamp(FallenHero.LIGHT, 0.75, 4.2, 0.9)
 
 
 func _tick(distance: float) -> void:
