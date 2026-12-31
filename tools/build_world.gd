@@ -648,8 +648,14 @@ func _boulders() -> void:
 			_boulder(kinds[_chance.randi() % kinds.size()], p, size)
 
 
+## The bigger stones are of two families, chosen by the place so that the dice of the rest do not change.
+static func _is_mossy(p: Vector2, size: float) -> bool:
+	return size > 1.5 and posmod(int(p.x * 7.0) + int(p.y * 13.0), 5) < 3
+
+
 func _boulder(kind: String, p: Vector2, size: float) -> void:
-	var mesh: Mesh = load(MESHES + kind + ".res")
+	var is_mossy: bool = _is_mossy(p, size)
+	var mesh: Mesh = _prop("rock") if is_mossy else load(MESHES + kind + ".res")
 	var box: AABB = mesh.get_aabb()
 	var share: float = size / maxf(box.size.x, box.size.z)
 	var lean: Vector3 = _slope(p)
@@ -657,7 +663,8 @@ func _boulder(kind: String, p: Vector2, size: float) -> void:
 	var at: Vector3 = Vector3(p.x, _high(p) - box.size.y * share * 0.16, p.y)
 	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
 	node.transform = Transform3D(turn.scaled_local(Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)), at)
-	node.set_surface_override_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres"))
+	if not is_mossy:
+		node.set_surface_override_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres"))
 	node.visibility_range_end = 60.0 + size * 32.0
 	if size > 1.1:
 		var points: PackedVector3Array = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
@@ -779,7 +786,7 @@ static func _is_free_of(stand: Dictionary[Vector2i, PackedVector2Array], p: Vect
 
 ## sink: how much of its height is under the ground.
 func _stone(kind: String, p: Vector2, size: float, turn: Basis, sink: float, tall: float) -> void:
-	var mesh: Mesh = _light_stone(kind)
+	var mesh: Mesh = _prop("rock") if kind.begins_with("rock_moss") and _is_mossy(p, size) else _light_stone(kind)
 	var box: AABB = mesh.get_aabb()
 	var share: float = size / maxf(box.size.x, box.size.z)
 	var scale: Vector3 = Vector3(share, share * tall, share)
@@ -794,6 +801,17 @@ func _stone(kind: String, p: Vector2, size: float, turn: Basis, sink: float, tal
 	shape.points = points
 	_add_shape(p, shape, Transform3D(turn, at))
 	_solid.append(Vector3(p.x, p.y, size * 0.42))
+
+
+## A piece that came from Meshy, made ready by tools/world_props.gd.
+func _prop(kind: String) -> Mesh:
+	if _materials.has("prop_" + kind):
+		return _materials["prop_" + kind]
+	var mesh: ArrayMesh = (load("res://tools/world_props.gd") as GDScript).mesh(kind)
+	mesh.surface_set_material(0, _shader("prop_skin_" + kind, "world_prop", {"moss": 0.45 if kind == "rock" else 0.3, "opens": 0.0 if kind == "rock" else 1.0},
+			{"color_map": TEXTURES + "prop_%s.png" % kind, "normal_map": TEXTURES + "prop_%s_normal.png" % kind}))
+	_materials["prop_" + kind] = _saved(mesh, "prop_" + kind)
+	return mesh
 
 
 ## The same stone with its simpler shapes for the distance, and by day.
@@ -822,7 +840,7 @@ const LOW: Array[Array] = [
 	["flora_bush", 1.15, 66.0, 13000], ["flora_low_bush", 1.15, 62.0, 13000], ["shrub_02_c", 0.55, 58.0, 0],
 	["flora_juniper", 1.15, 62.0, 13000], ["flora_reeds", 1.25, 66.0, 42000],
 	["dry_branches_medium_01_a", 1.7, 28.0, 2600], ["dry_branches_medium_01_b", 1.9, 26.0, 2600],
-	["flora_stump", 1.0, 70.0, 700], ["flora_roots", 1.0, 40.0, 0]]
+	["prop_stump", 1.0, 70.0, 700], ["flora_roots", 1.0, 40.0, 0]]
 
 
 func _undergrowth(trees: Array[Array]) -> void:
@@ -925,6 +943,8 @@ func _leaf(title: String, picture: String, values: Dictionary) -> ShaderMaterial
 func _low_mesh(kind: String) -> Mesh:
 	if _materials.has("low_" + kind):
 		return _materials["low_" + kind]
+	if kind.begins_with("prop_"):
+		return _prop(kind.trim_prefix("prop_"))
 	var mesh: ArrayMesh
 	if kind.begins_with("flora_"):
 		var leaf: ShaderMaterial = _leaf("flora_low", _flora.PICTURE, {"wind": 0.0, "flutter": 0.05})
@@ -954,7 +974,8 @@ func _fallen(trees: Array[Array]) -> void:
 		if not stand.has(cell):
 			stand[cell] = PackedVector2Array()
 		stand[cell].append(tree[0])
-	var kinds: Array[Array] = [[_low_mesh("flora_log_mesh"), 1.25, -0.04], [_low_mesh("dead_tree_trunk_02"), 1.35, 0.02], [_low_mesh("dead_tree_trunk"), 2.3, 0.0]]
+	# the mesh, its size, how much of it is under the ground, and the middle and the thickness of its body
+	var kinds: Array[Array] = [[_low_mesh("flora_log_mesh"), 1.25, -0.04, 0.30, 0.32], [_low_mesh("dead_tree_trunk_02"), 1.35, 0.02, 0.30, 0.0], [_low_mesh("dead_tree_trunk"), 2.3, 0.0, 0.30, 0.0], [_prop("log"), 1.1, 0.36, 0.72, 0.38]]
 	var put: PackedVector2Array = []
 	for i: int in 9000:
 		var p: Vector2 = Vector2(_chance.randf_range(-215, 215), _chance.randf_range(545, 995))
@@ -972,7 +993,7 @@ func _fallen(trees: Array[Array]) -> void:
 		if not is_clear:
 			continue
 		put.append(p)
-		var kind: Array = kinds[[0, 0, 0, 1, 1, 2][_chance.randi() % 6]]
+		var kind: Array = kinds[[3, 3, 3, 0, 1, 2][_chance.randi() % 6]]
 		var size: float = float(kind[1]) * _chance.randf_range(0.8, 1.2)
 		var mesh: Mesh = kind[0]
 		# it lies on the ground from end to end
@@ -990,8 +1011,8 @@ func _fallen(trees: Array[Array]) -> void:
 		var points: PackedVector3Array = []
 		for x: float in [-0.44, 0.46]:
 			for k: int in 6:
-				var thick: float = minf(box.size.y, 0.9) * 0.36
-				points.append(Vector3(box.get_center().x + box.size.x * x, 0.30 + sin(TAU * k / 6.0) * thick, cos(TAU * k / 6.0) * thick) * size)
+				var thick: float = float(kind[4]) if kind[4] > 0.0 else minf(box.size.y, 0.9) * 0.36
+				points.append(Vector3(box.get_center().x + box.size.x * x, float(kind[3]) + sin(TAU * k / 6.0) * thick, cos(TAU * k / 6.0) * thick) * size)
 		var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 		shape.points = points
 		_add_shape(p, shape, Transform3D(turned, at))
@@ -1053,6 +1074,8 @@ func _photograph() -> void:
 			paint.vertex_color_use_as_albedo = true
 			if mesh.surface_get_material(s) == _bark():
 				paint.albedo_color = Color(0.60, 0.60, 0.60)
+			elif i == _flora.Sort.BROKEN:
+				paint.albedo_texture = (mesh.surface_get_material(s) as ShaderMaterial).get_shader_parameter(&"color_map")
 			else:
 				paint.albedo_texture = load(_flora.PICTURE)
 				paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -1085,6 +1108,9 @@ func _photograph() -> void:
 func _tree_mesh(kind: int) -> Mesh:
 	var title: String = "tree_" + String(_flora.NAMES[kind])
 	if not _materials.has(title):
+		if kind == _flora.Sort.BROKEN:
+			_materials[title] = _prop("snag")
+			return _materials[title]
 		_materials[title] = _saved(_flora.tree(kind, _bark(), _leaf("flora_leaf", _flora.PICTURE, {"wind": 0.07})), title)
 	return _materials[title]
 
