@@ -467,7 +467,7 @@ func _choose_for(foe: Enemy, is_hidden: bool) -> void:
 		return
 	var is_seen: bool = not is_hidden and (_grudges.get(foe, 0) > _ticks or foe.global_position.distance_to(_player.global_position) < 5.0)
 	if is_seen:
-		foe.turn_to(null, _arena.director)
+		foe.fight(null, _arena.director)
 		return
 	if foe.has_rival():
 		return
@@ -475,7 +475,7 @@ func _choose_for(foe: Enemy, is_hidden: bool) -> void:
 	for mage: SmokeMage in mages:
 		if best == null or mage.global_position.distance_to(foe.global_position) < best.global_position.distance_to(foe.global_position):
 			best = mage
-	foe.turn_to(best, _turns)
+	foe.fight(best, _turns)
 
 
 func _lose() -> void:

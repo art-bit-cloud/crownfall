@@ -69,7 +69,7 @@ func roar() -> void:
 	effects.quake(global_position, 2.0)
 
 
-func fight() -> void:
+func begin_fight() -> void:
 	act = Act.FIGHT
 	_pose.amount = 0.0
 	hurtbox.invulnerable = false

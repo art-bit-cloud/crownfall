@@ -26,3 +26,16 @@ Ver: `godot --path . --windowed --resolution 960x540 -- --mundo --magos` (a prim
 ## Travadas (31/12)
 
 Um amigo do dono jogou a primeira versão e ela parou no começo. Causa medida, com o programa antigo rodando como num PC que nunca o abriu: a placa preparava cada imagem nova no meio da partida.
+
+Medido com a missão inteira jogada por um robô, 4 núcleos, sem nada guardado pela placa, um programa por vez. Paradas acima de 50 ms, soma e a pior:
+
+| Parte | Antes | Depois |
+|---|---|---|
+| Chegada | 2,7 s (2,1 s) | nenhuma |
+| Batalha dos magos | 4,2 s (1,7 s) | 0,14 s |
+| A erva | 2,3 s (1,8 s) | 0,11 s |
+| A brasa | 2,3 s (2,0 s) | 0,15 s |
+| A roda | 1,6 s (1,5 s) | 0,11 s |
+| Abrir o inventário | 0,49 s | 0,48 s |
+
+A primeira abertura passou de 37 para 59 s, com o aviso na tela. Medido antes de trazer o dragão e os animais. Falta: o primeiro abrir do inventário e um PC fraco de verdade.

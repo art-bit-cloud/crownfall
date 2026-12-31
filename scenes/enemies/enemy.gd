@@ -164,7 +164,7 @@ func _has_nobody() -> bool:
 
 
 ## Another one to fight, or the player with null, and who gives the turns of that fight.
-func turn_to(who: Enemy, turns: EncounterDirector) -> void:
+func fight(who: Enemy, turns: EncounterDirector) -> void:
 	if who == rival and turns == director:
 		return
 	_give_slot_back()

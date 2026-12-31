@@ -50,6 +50,16 @@ func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float 
 	_sounds.play_at(sound, where, pitch, from, louder_db)
 
 
+func murmur(sound: StringName, where: Vector3, pitch: float = 1.0) -> void:
+	_sounds.murmur(sound, where, pitch)
+
+
+## What flies from the mouth of an animal that eats. ahead is where it looks, strength 1 for a bite and less for chewing.
+func feed(meal: AnimalData.Meal, where: Vector3, ahead: Vector3, strength: float) -> void:
+	if Settings.shows_effects:
+		_vfx.feed(meal, where, ahead, strength, Settings.amount(100) * 0.01)
+
+
 func set_heartbeat(on: bool) -> void:
 	_sounds.set_heartbeat(on)
 

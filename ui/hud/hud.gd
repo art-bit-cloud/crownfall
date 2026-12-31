@@ -77,8 +77,8 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lesson.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_lesson.offset_top = -170
-	_lesson.offset_bottom = -170
+	_lesson.offset_top = -180
+	_lesson.offset_bottom = -180
 	_lesson.add_theme_stylebox_override(&"panel", plate)
 	_lesson.hide()
 	add_child(_lesson)

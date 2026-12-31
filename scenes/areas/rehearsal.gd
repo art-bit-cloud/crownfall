@@ -99,6 +99,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		enemy.queue_free()
 	if Arena.MAGE in troop:
 		_show_smoke(arena, where, props)
+	if Arena.DRAGON in troop:
+		_show_fire(where, props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	arena.player.visual.flash(Color.WHITE)
@@ -131,6 +133,13 @@ static func _show_smoke(arena: Arena, where: Vector3, props: Node3D) -> void:
 	for part: Node3D in [SmokeLook.ember(0.17), SmokeLook.wisp(8, 0.6, 0.6, 0.4), SmokeLook.ring(0.3, 0.075), MageErrands.make_joint(false), MageErrands.make_joint(true), (load(MageErrands.HERB) as PackedScene).instantiate()]:
 		props.add_child(part)
 		part.position.y = 0.8
+
+
+## What the dragon breathes, and what stays burning where it falls (DragonFire).
+static func _show_fire(where: Vector3, props: Node3D) -> void:
+	for part: Node3D in [Vfx.flames(40, 0.4, 1.9, 1.0), Vfx.flames(14, 0.7, 0.95, 0.7), Vfx.smoke(12, 1.3, 2.2, Color(0.09, 0.08, 0.08, 0.4))]:
+		props.add_child(part)
+		part.global_position = where + Vector3.UP * 0.5
 
 
 static func unveil(land: Node3D, tree: SceneTree) -> void:

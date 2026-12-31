@@ -745,7 +745,7 @@ func _rehearse() -> void:
 	if is_in_square:
 		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:

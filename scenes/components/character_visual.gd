@@ -9,7 +9,7 @@ const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
-const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard", &"graze"]
+const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard", &"graze", &"fly", &"glide", &"swoop", &"hover", &"down"]
 ## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
 const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
@@ -251,6 +251,12 @@ func bone_point(bone: StringName) -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin if index >= 0 else global_position + Vector3.UP
 
 
+## A place along a bone, in metres from where it begins.
+func bone_place(bone: StringName, along: float) -> Vector3:
+	var index: int = _skeleton.find_bone(bone) if _skeleton != null else -1
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(index) * Vector3(0.0, along, 0.0)) if index >= 0 else global_position
+
+
 ## The hand or the foot that is farther ahead.
 func striking_point(_clip: StringName, direction: Vector3) -> Vector3:
 	var best: Vector3 = global_position + Vector3.UP * 1.3
@@ -449,6 +455,11 @@ func _count_steps() -> void:
 
 func current_clip() -> String:
 	return _animation.current_animation if _animation != null else ""
+
+
+## How far the clip of now has gone, from 0 to 1.
+func clip_share() -> float:
+	return _animation.current_animation_position / _animation.current_animation_length if _animation != null and _animation.is_playing() else 0.0
 
 
 func has_clip(clip: StringName) -> bool:

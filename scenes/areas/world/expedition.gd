@@ -33,8 +33,8 @@ const GATE_LIGHT: Color = Color(0.50, 0.36, 1.0)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
 
-## The animals wait for the word of the owner of the game.
-static var has_animals: bool = false
+## Turned on by the owner of the game on 2026-12-30.
+static var has_animals: bool = true
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
@@ -93,6 +93,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	arena.most = MOST_ACTIVE
 	add_child(battles)
 	battles.begin(world, player, arena, map)
+	herds.battles = battles
 	add_child(errands)
 	errands.changed.connect(_tell_missions)
 	errands.begin(world, player, arena, hud, battles)

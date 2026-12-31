@@ -32,7 +32,7 @@ const THINK_TICKS: int = 6
 const THANKS: float = 0.5
 const REHEARSAL: float = 0.6
 ## What a blow does to another fighter, for each kind: the Minotaur is alone against many.
-const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45}
+const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45, Arena.DRAGON: 0.5}
 ## Who is on each side, and what evens the fight: the share of the blows of the first side.
 const SIDES: Array[Array] = [
 	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
@@ -41,6 +41,8 @@ const SIDES: Array[Array] = [
 	[[Arena.CYCLOPS], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 2.0],
 	[[Arena.MAGE, Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.MINOTAUR, Arena.ZOMBIE], 1.2],
 	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
+	[[Arena.DRAGON], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 3.1],
+	[[Arena.DRAGON], [Arena.CYCLOPS], 1.85],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
 const LUCK: Vector2 = Vector2(0.78, 1.28)
@@ -94,7 +96,7 @@ func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void
 	_noise.attenuation_filter_cutoff_hz = 2400.0
 	add_child(_noise)
 	_rehearse()
-	if OS.get_cmdline_user_args().has("--batalha") or _wants_mages():
+	if OS.get_cmdline_user_args().has("--batalha") or OS.get_cmdline_user_args().has("--dragao") or _wants_mages():
 		_wait = 1.0
 
 
@@ -155,6 +157,11 @@ func _physics_process(delta: float) -> void:
 				finish()
 
 
+## With "-- --mundo --dragao" the dragon is in all of them.
+static func pick_sides(only_dragon: bool) -> Array:
+	return SIDES.filter(func(sides: Array) -> bool: return not only_dragon or sides[0].has(Arena.DRAGON)).pick_random()
+
+
 ## A place that is not too near and not too far, and never the last one again.
 func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
@@ -168,9 +175,11 @@ func pick_place(hero: Vector2) -> Vector2:
 ## Until the mages have asked for help, they are in every other battle, or somebody might never meet them.
 func _pick_sides() -> Array:
 	var is_unknown: bool = Session.errand.part == MageErrand.Part.NONE or Session.errand.part == MageErrand.Part.OFFERED
+	if OS.get_cmdline_user_args().has("--dragao"):
+		return pick_sides(true)
 	if _wants_mages() or (is_unknown and randf() < 0.5):
 		return SIDES.filter(func(sides: Array) -> bool: return sides[0].has(Arena.MAGE) or sides[1].has(Arena.MAGE)).pick_random()
-	return SIDES.pick_random()
+	return pick_sides(false)
 
 
 func start(where: Vector2, sides: Array, awaited: bool = false) -> void:
@@ -273,6 +282,8 @@ func _bring_next() -> void:
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
 	body.hurtbox.hit_taken.connect(_on_hit.bind(body))
 	body.died.connect(body_fell.emit)
+	if body is Dragon:
+		(body as Dragon).middle = _world.ground_point(place.x, place.y)
 	bodies[index] = body
 
 
@@ -329,9 +340,9 @@ func _choose_for(body: Enemy) -> void:
 				best = other
 	if best != null:
 		body.stays = false
-		body.turn_to(best, _turns[body.side - 1])
+		body.fight(best, _turns[body.side - 1])
 		return
-	body.turn_to(null, _arena.director)
+	body.fight(null, _arena.director)
 	body.stays = body.is_friend() or not is_angry and body.global_position.distance_to(_player.global_position) > NOTICES
 
 
