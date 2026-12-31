@@ -26,6 +26,13 @@ func _init() -> void:
 	_liquid = get_child(1) as MeshInstance3D
 
 
+func paint(color: Color) -> void:
+	var wine: StandardMaterial3D = _meshes[1].surface_get_material(0).duplicate()
+	wine.albedo_color = color
+	wine.emission = color
+	_liquid.material_override = wine
+
+
 func fill(share: float) -> void:
 	_liquid.visible = share > 0.03
 	_liquid.scale = Vector3(1.0, maxf(share, 0.05), 1.0)

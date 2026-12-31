@@ -77,7 +77,7 @@ func roll_item(level: int, inventory: Inventory, lowest_rarity: int = Rarity.COM
 		rarity = Rarity.LEGENDARY
 	if dry_items >= MAX_DRY_ITEMS:
 		slot = inventory.weakest_slot()
-		while rarity < Rarity.RARE and Formulas.item_power(level, rarity, quality) <= inventory.equipped_power(slot):
+		while rarity < Rarity.RARE and Formulas.item_power(level, rarity, quality) <= inventory.best_power(slot):
 			rarity += 1
 	var options: Array[ItemData] = catalog.options(slot, rarity == Rarity.LEGENDARY)
 	var item: ItemInstance = ItemInstance.new(options[rng.randi() % options.size()], rarity,

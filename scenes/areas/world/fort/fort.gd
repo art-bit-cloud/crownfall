@@ -306,7 +306,7 @@ func _free() -> void:
 ## Beside the fire: whole again, and the match is kept.
 func rest() -> void:
 	player.health.heal(player.health.max_health)
-	player.potion_ticks = 0
+	player.flask_ticks.fill(0)
 	arena.effects.play(&"ui_confirm")
 	hud.say_text(tr(&"FORT_REST"))
 	Session.save_now()

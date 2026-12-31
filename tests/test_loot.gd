@@ -58,7 +58,8 @@ func test_worse_or_equal_becomes_gold() -> void:
 	var good: ItemInstance = _item(0, 120)
 	var better: ItemInstance = _item(0, 150)
 	check(inventory.add(good) == 0 and inventory.add(better) == 0, "better ones are kept")
-	check(inventory.equip(better) == 10, "old sword and the now useless 120 give 5 each")
+	check(inventory.equip(better) == 5, "the now useless 120 gives 5, and the old sword goes to the belt")
+	check(inventory.belt_of(0).size() == 1, "at hand")
 	check(inventory.bag.is_empty() and inventory.equipped[0] == better, "bag cleaned")
 	check(inventory.equip(better) == 0, "equipping twice gives nothing")
 
@@ -190,3 +191,37 @@ func test_every_line_is_written_and_does_not_repeat() -> void:
 				var line: StringName = Speech.pick(voice, moment)
 				check(line != last and TranslationServer.translate(line) != line, "%s after %s" % [line, last])
 				last = line
+
+
+func test_the_belt_keeps_three_weapons_and_no_armor() -> void:
+	var inventory: Inventory = Inventory.new()
+	for power: int in [100, 200, 300, 400]:
+		var gold: int = 0
+		for slot: int in 2:
+			var item: ItemInstance = _item(slot, power)
+			inventory.add(item)
+			gold += inventory.equip(item)
+		check(gold == [0, 5, 5, 10][power / 100 - 1], "%d: the old armor, and the fourth weapon, become gold, got %d" % [power, gold])
+	check(inventory.belt_of(0).map(func(item: ItemInstance) -> int: return item.power) == [200, 300], "the weakest one left")
+	check(not inventory.swap(1), "there is no other armor")
+	check(inventory.swap(0) and inventory.equipped_power(0) == 200, "the next one of the belt")
+	check(inventory.add(_item(0, 350)) > 0 and inventory.bag.is_empty(), "a weak weapon in the hand does not make a weak find good")
+	inventory.swap(0)
+	inventory.swap(0)
+	check(inventory.equipped_power(0) == 400 and inventory.belt.size() == 2, "three turns and it is the first again")
+
+
+func test_the_belt_is_saved() -> void:
+	Session.reset()
+	var better: ItemInstance = _item(0, 300)
+	Session.collect(better)
+	Session.equip(better)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Session.to_data()))
+	Session.reset()
+	Session.from_data(data)
+	check(Session.inventory.equipped_power(0) == 300 and Session.inventory.belt_of(0).size() == 1, "both weapons came back")
+	data.erase("belt")
+	Session.reset()
+	Session.from_data(data)
+	check(Session.inventory.belt.is_empty() and Session.inventory.equipped_power(0) == 300, "a save from before the belt still opens")
+	Session.reset()

@@ -159,6 +159,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif target != null and target.has_controls and not (event is InputEventMouseButton and target.has_lock()):
 		# With the aim locked, the wheel changes the target.
 		var steps: int = int(event.is_action_pressed(&"zoom_out")) - int(event.is_action_pressed(&"zoom_in"))
+		if event is InputEventJoypadButton and Input.is_action_pressed(&"pad_shift"):
+			steps = int(event.is_action_pressed(&"next_amulet")) - int(event.is_action_pressed(&"next_weapon"))
 		if steps != 0:
 			if event is InputEventMouseButton:
 				_count_notch(steps)

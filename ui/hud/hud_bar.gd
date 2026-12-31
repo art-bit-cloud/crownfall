@@ -1,6 +1,6 @@
 class_name HudBar
 extends Control
-## Thin bar with a dark inside and a grey frame. The part just lost stays pale for a moment.
+## Thin bar with a dark inside, a frame of old gold and a point at each end. The part just lost stays pale for a moment.
 
 const LOST_WAIT: float = 0.35
 const LOST_SPEED: float = 0.6
@@ -11,6 +11,8 @@ const LOST_SPEED: float = 0.6
 var part: float = 1.0:
 	set(value):
 		value = clampf(value, 0.0, 1.0)
+		if value == part:
+			return
 		if value < part:
 			_wait = LOST_WAIT
 		else:
@@ -91,4 +93,7 @@ func _draw() -> void:
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y), Color(0.80, 0.89, 1.0, 0.92))
 		draw_rect(Rect2(from, inside.position.y, wide, inside.size.y * 0.35), Color(1, 1, 1, 0.5))
 	if framed:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.60, 0.60, 0.61, 0.8), false, 1.5)
+		draw_rect(Rect2(Vector2.ZERO, size), HudConsole.BRONZE, false, 1.5)
+		var half: float = size.y * 0.5
+		for side: Vector2 in [Vector2(0.0, -1.0), Vector2(size.x, 1.0)]:
+			draw_colored_polygon([Vector2(side.x, 0.0), Vector2(side.x + side.y * half * 0.9, half), Vector2(side.x, size.y)], HudConsole.BRONZE)

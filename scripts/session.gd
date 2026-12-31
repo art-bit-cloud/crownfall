@@ -206,6 +206,7 @@ func to_data() -> Dictionary:
 		"wave": wave, "chest_lap": chest_lap,
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
+		"belt": inventory.belt.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
 		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
 		"forts": forts.map(func(fort: StringName) -> String: return String(fort)),
@@ -234,6 +235,12 @@ func from_data(data: Dictionary) -> void:
 			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
 			if item != null:
 				inventory.equipped[item.data.slot] = item
+	var belt: Variant = data.get("belt")
+	if belt is Array:
+		for saved: Variant in belt:
+			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
+			if item != null and Inventory.BELT_SLOTS.has(item.data.slot) and inventory.belt_of(item.data.slot).size() < Inventory.BELT_SIZE - 1:
+				inventory.belt.append(item)
 	var bag: Variant = data.get("bag")
 	if bag is Array:
 		for saved: Variant in bag:
@@ -477,6 +484,12 @@ func collect(item: ItemInstance) -> void:
 func equip(item: ItemInstance) -> void:
 	add_gold(inventory.equip(item))
 	stats_changed.emit()
+
+
+## Another weapon or amulet of the belt, in the middle of the hunt.
+func swap(slot: int) -> void:
+	if inventory.swap(slot):
+		stats_changed.emit()
 
 
 func equip_best() -> void:
