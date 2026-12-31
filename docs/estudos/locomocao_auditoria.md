@@ -256,3 +256,16 @@ O `FootPlant` procurava o chão e seguia atrasado: a 6 m/s numa rampa, o atraso 
 - **Não resolvido:** em ressalto baixo o pé ainda atravessa a quina, e andando devagar ficou um pouco pior (5 para 8 cm). Nas escadas do jogo a colisão é uma rampa: o pé pisa na rampa, não em cada degrau desenhado. Pisar no degrau pede colisão só para os pés em cada escada.
 - No ar e na esquiva o ajuste já desligava, e continua assim.
 - Repetir: `hill_probe`. Vídeo: `tools/hill_film.gd`, uma vez com cada versão do código.
+
+## Etapa 5, medida em 31/12 (Guerreiro): girar parado
+
+| Modo | O que ele faz |
+|---|---|
+| Exploração | A cabeça, e um pouco o tronco, olham para onde a câmera olha. Os pés não se mexem. O que está atrás dele, ele não segue |
+| Luta, sem travar a mira | O mesmo, olhando para o inimigo próximo |
+| Mira travada | Cabeça e tronco vão na frente, e os pés dão passos (`Footwork`). Vira no mesmo tempo de antes |
+
+- Girar meia-volta parado, com a mira travada: o pé arrastava 139 cm e agora 8. Maior giro de um osso num quadro: 0,6° antes, porque ele era uma estátua, e 8,8° agora.
+- Só imagem. Código: `look` em `turn_lead.gd`, `to_turn` em `footwork.gd`, `_turn_standing` e `_look_from_here` em `player.gd`.
+- **Visto no filme:** com a cabeça bem virada aparece uma pequena ponta clara na gola.
+- Repetir: `loco_probe only=mira warrior`. Vídeo: `tools/spin_film.gd`.
