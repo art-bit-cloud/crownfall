@@ -84,3 +84,9 @@ Pedido do dono, com peças do Meshy. Fim de tarde virando noite, névoa baixa, l
 **No Meshy, 8 peças:** portal-boca, barraca, carroça-jaula, cavalo de carrossel, caixa-surpresa, canhão, trono, boneco da plateia. Cada uma: imagem (4) + modelo de poucos triângulos (10) + textura (10) = 24. Total 192, mais 4 da arte do lugar = **196**. Sobrariam 530.
 
 **Sem crédito, no Blender e no Godot:** chão, lona grande, cercas, cordas, bandeirinhas, lâmpadas, arquibancada, luz e névoa.
+
+### Arte do lugar, tentativa 1 (31/12/2026): incompleta
+
+- `docs/estudos/circo/lugar_1.png` (original) e `lugar_1_fundo.png` (com fundo escuro, só para ver). Nano Banana 3, 4 créditos. Tarefa `01a2ccfc-6881-77c7-a467-450a390062ae`. Saldo: 722.
+- **O Meshy recorta o fundo sozinho e apaga a paisagem; as cores não ficam no arquivo.** Serve para objeto e personagem, não para lugar: não repetir. Sobrou só a entrada em forma de boca.
+- Alternativa: o site do Tripo Studio, que não cobrou pelas seis imagens de `docs/ESBOCOS.md`. Conferir o 0 no botão.
