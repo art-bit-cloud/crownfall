@@ -36,6 +36,8 @@ var forge: int
 var danger: int
 var boss_wins: int
 var inventory: Inventory
+## Where the points of the levels are.
+var build: Build = Build.new()
 var roller: LootRoller
 ## The next pack. It is where the player comes back.
 var wave: int
@@ -84,6 +86,7 @@ func reset() -> void:
 	wings = null
 	hides_wings = false
 	shows_gear_effects = true
+	build = Build.new()
 	inventory = Inventory.new()
 	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
 	roller = LootRoller.new(CATALOG)
@@ -187,7 +190,7 @@ func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
 		"level": level, "xp": xp, "gold": gold, "forge": forge, "danger": danger, "boss_wins": boss_wins,
-		"wave": wave, "chest_lap": chest_lap,
+		"wave": wave, "chest_lap": chest_lap, "build": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
@@ -202,6 +205,7 @@ func to_data() -> Dictionary:
 func from_data(data: Dictionary) -> void:
 	_become(find_class(str(data.get("class", ""))))
 	level = clampi(int(data.get("level", 1)), 1, Formulas.MAX_LEVEL)
+	build = Build.from_data(data.get("build"), level)
 	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
 	gold = maxi(int(data.get("gold", 0)), 0)
 	forge = maxi(int(data.get("forge", 0)), 0)
@@ -317,7 +321,29 @@ func get_attack() -> float:
 
 func get_max_health() -> int:
 	return Formulas.max_health(level, inventory.equipped_power(ItemData.Slot.ARMOR),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+			inventory.equipped_power(ItemData.Slot.AMULET), forge, build.health())
+
+
+## One point of the levels in a path. False when there is none, or no room.
+func spend_point(path: Build.Path) -> bool:
+	if not build.add(path, level):
+		return false
+	stats_changed.emit()
+	return true
+
+
+func undo_price() -> int:
+	return Build.UNDO_GOLD * level
+
+
+## All the points come back, for some gold.
+func take_points_back() -> bool:
+	if build.spent() == 0 or gold < undo_price():
+		return false
+	add_gold(-undo_price())
+	build = Build.new()
+	stats_changed.emit()
+	return true
 
 
 func add_xp(amount: int) -> void:

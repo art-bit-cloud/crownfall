@@ -100,6 +100,35 @@ MOB_RARE,Raro
 MOB_EPIC,Épico
 XP_LEFT,Faltam %s XP para o nível %d
 XP_TOP,Nível máximo
+XP_POINT,1 ponto para usar na fogueira
+XP_POINTS,%d pontos para usar na fogueira
+WORLD_REST,Descansar
+BUILD_TITLE,Descanso na fogueira
+BUILD_LEFT,%d pontos para usar
+BUILD_LEFT_ONE,1 ponto para usar
+BUILD_ADD,Pôr um ponto
+BUILD_UNDO,Pegar todos os pontos de volta  ·  %s de ouro
+BUILD_EACH,A cada ponto
+BUILD_EXECUTIONER,Carrasco
+BUILD_EXECUTIONER_ABOUT,Acerta onde dói e termina o serviço.
+BUILD_EXECUTIONER_EACH,"+1,5% de chance de crítico"
+BUILD_EXECUTIONER_5,Bate 25% mais forte em quem tem menos de 30% da vida
+BUILD_EXECUTIONER_10,Matar com crítico corta pela metade a espera das três primeiras habilidades
+BUILD_RUPTURE,Ruptura
+BUILD_RUPTURE_ABOUT,Habilidade atrás de habilidade.
+BUILD_RUPTURE_EACH,"As três primeiras habilidades voltam 2,5% mais rápido"
+BUILD_RUPTURE_5,Fechar uma Brecha bate 25% mais forte
+BUILD_RUPTURE_10,Fechar uma Brecha explode e atinge quem está em volta
+BUILD_BLOOD,Sangue
+BUILD_BLOOD_ABOUT,"Quanto mais perto da morte, mais perigoso."
+BUILD_BLOOD_EACH,+2% de dano enquanto você tem menos da metade da vida
+BUILD_BLOOD_5,Matar cura 3% da vida
+BUILD_BLOOD_10,O golpe que mataria cura 25% da vida. Uma vez a cada 90 segundos
+BUILD_WALL,Muralha
+BUILD_WALL_ABOUT,Aguenta o golpe e devolve.
+BUILD_WALL_EACH,+3% de vida máxima
+BUILD_WALL_5,Recebe 12% menos dano
+BUILD_WALL_10,"Ao ser atingido, ganha um Escudo. Se ele quebra, explode em volta"
 RARITY_COMMON,Comum
 RARITY_RARE,Raro
 RARITY_EPIC,Épico

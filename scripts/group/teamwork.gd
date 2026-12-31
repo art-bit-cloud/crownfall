@@ -22,8 +22,12 @@ func begin() -> void:
 
 ## What multiplies the damage of a blow on somebody. Null has no breach.
 func power(breach: Breach, attack: AttackData) -> float:
-	var closing: float = breach.bonus(status, _cast) if breach != null and attack.breach == AttackData.BreachUse.CLOSES else 1.0
-	return status.power() * closing
+	return status.power() * closing(breach, attack)
+
+
+## Above one when this blow closes the breach of somebody.
+func closing(breach: Breach, attack: AttackData) -> float:
+	return breach.bonus(status, _cast) if breach != null and attack.breach == AttackData.BreachUse.CLOSES else 1.0
 
 
 ## The blow counted on somebody.

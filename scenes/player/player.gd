@@ -62,6 +62,7 @@ const POTION_HEAL: float = 0.5
 const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
+const OWN_GUARD: BuffData = preload("res://data/buffs/guard.tres")
 ## Drawing and sheathing the sword, and the tick when it changes place.
 const DRAW_TICKS: int = 22
 const DRAW_GRAB: int = 9
@@ -215,6 +216,10 @@ var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
 var _last_attack: AttackData
+## Parts of a tick that the build recharges, the wait of its last breath, and of its explosion.
+var _spare_recharge: float = 0.0
+var _last_breath_wait: int = 0
+var _blast_wait: int = 0
 var _travel_speed: float = 0.0
 ## Who is on the blade, and who will take the second blow.
 var _held: Enemy
@@ -252,6 +257,7 @@ func _ready() -> void:
 	health.setup(Session.get_max_health())
 	health.died.connect(_on_died)
 	hurtbox.hit_taken.connect(_on_hit_taken)
+	status.ended.connect(_on_buff_ended)
 	Session.stats_changed.connect(_on_stats_changed)
 	Session.leveled_up.connect(_on_leveled_up)
 	_on_stats_changed()
@@ -609,6 +615,12 @@ func _count_down() -> void:
 			visual.sheathe(not is_armed)
 	potion_ticks = maxi(potion_ticks - 1, 0)
 	var recharge: int = status.recharge()
+	_spare_recharge += Session.build.recharge()
+	if _spare_recharge >= 1.0:
+		_spare_recharge -= 1.0
+		recharge += 1
+	_last_breath_wait = maxi(_last_breath_wait - 1, 0)
+	_blast_wait = maxi(_blast_wait - 1, 0)
 	for i: int in skill_ticks.size():
 		# The haste of the group does not reach the strongest ability.
 		skill_ticks[i] = maxi(skill_ticks[i] - (recharge if i < SKILLS.size() - 1 else 1), 0)
@@ -1210,7 +1222,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if attack.shots > 0:
 			_stopped_time = false
 	if target != null:
-		var critical: bool = randf() < CRIT_CHANCE
+		var critical: bool = randf() < CRIT_CHANCE + Session.build.crit()
 		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
 		if attack == _ambush_blow:
@@ -1222,6 +1234,9 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			amount *= Formulas.level_edge(Session.level, struck.level)
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
+		var closes: bool = _team.closing(breach, attack) > 1.0
+		amount *= Session.build.power(float(health.health) / health.max_health,
+				float(struck.health.health) / struck.health.max_health if struck != null else 1.0, closes)
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
@@ -1232,6 +1247,10 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			return
 		var killed: bool = struck != null and not struck.is_alive()
 		_team.landed(breach, attack, not killed)
+		if killed:
+			_reap_build(critical)
+		if closes and Session.build.has_last(Build.Path.RUPTURE):
+			_blast(target.global_position, struck)
 		var impact: Impact = Impact.of(attack, struck.data.mass if struck != null else 1.0, critical, killed)
 		var where: Vector3 = target.global_position + Vector3.UP * 1.1
 		if attack.fx_hit != &"" and order < 4:
@@ -1257,6 +1276,37 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## What the build gives for a death.
+func _reap_build(critical: bool) -> void:
+	if Session.build.has_first(Build.Path.BLOOD) and not is_dead() and health.health < health.max_health:
+		heal(Build.KILL_HEAL)
+	if critical and Session.build.has_last(Build.Path.EXECUTIONER):
+		# the strongest ability keeps its own time
+		for i: int in skill_ticks.size() - 1:
+			skill_ticks[i] = floori(skill_ticks[i] * Build.CRIT_KILL_RECHARGE)
+
+
+## An explosion of the build. At most two in each second, and it never begins another.
+func _blast(where: Vector3, but: Enemy = null) -> void:
+	if _blast_wait > 0:
+		return
+	_blast_wait = 30
+	effects.quake(effects.ground(where), Build.BLAST_REACH, &"hit_heavy")
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy == null or enemy == but or not enemy.is_alive() or enemy.global_position.distance_to(where) > Build.BLAST_REACH:
+			continue
+		var way: Vector3 = enemy.global_position - where
+		way = Vector3(way.x, 0.0, way.z).normalized() if Vector2(way.x, way.z).length() > 0.05 else Vector3.FORWARD
+		var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
+		enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * Build.BLAST * edge), way, 3.0))
+
+
+func _on_buff_ended(buff: BuffData, is_broken: bool) -> void:
+	if is_broken and buff.kind == BuffData.Kind.GUARD and Session.build.has_last(Build.Path.WALL) and not is_dead():
+		_blast.call_deferred(global_position)
 
 
 ## The blow came from the back third of where the enemy looks.
@@ -1555,7 +1605,23 @@ func heal(fraction: float) -> void:
 	effects.heal_number(global_position + Vector3.UP * 2.2, amount)
 
 
+## The build softens the blow, raises a guard before it, and once in a while does not let it kill.
+func _soften(hit: Hit) -> void:
+	if Session.build.has_first(Build.Path.WALL):
+		hit.damage = roundi(hit.damage * (1.0 - Build.SOFTER))
+	if Session.build.has_last(Build.Path.WALL) and not status.has(BuffData.Kind.GUARD):
+		status.take(OWN_GUARD, status)
+	var guard: StatusComponent.Slot = status.slot_of(BuffData.Kind.GUARD)
+	var held: int = health.health + (guard.points if guard != null else 0)
+	if hit.damage >= held and _last_breath_wait == 0 and Session.build.has_last(Build.Path.BLOOD):
+		_last_breath_wait = Build.LAST_WAIT
+		hit.damage = 0
+		heal(Build.LAST_HEAL)
+		effects.lamp(global_position + Vector3.UP * 1.5, Build.COLORS[Build.Path.BLOOD], 6.0, 6.0, 0.7)
+
+
 func _on_hit_taken(hit: Hit) -> void:
+	_soften(hit)
 	_hurt_safe = HURT_SAFE_TICKS
 	hurtbox.invulnerable = true
 	visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)

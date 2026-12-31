@@ -5,7 +5,7 @@ extends RefCounted
 
 enum { COMMON, UNCOMMON, RARE, EPIC }
 
-const WEIGHTS: Array[float] = [80.0, 15.0, 4.0, 1.0]
+const WEIGHTS: Array[float] = [86.5, 11.0, 2.0, 0.5]
 const NAMES: Array[StringName] = [&"MOB_COMMON", &"MOB_UNCOMMON", &"MOB_RARE", &"MOB_EPIC"]
 const COLORS: Array[Color] = [Color(0.45, 0.80, 0.42), Color(0.32, 0.62, 1.0), Color(1.0, 0.76, 0.22), Color(1.0, 0.20, 0.15)]
 const HEALTH: Array[float] = [1.0, 1.6, 2.8, 5.0]

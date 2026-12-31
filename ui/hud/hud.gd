@@ -135,6 +135,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.item_recycled.connect(_on_item_recycled)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
+	Session.stats_changed.connect(_show_xp)
 	_show_skill()
 	_show_xp()
 	_show_gold()
@@ -251,7 +252,6 @@ func _write_near() -> void:
 	for child: Node in _near.get_children():
 		_near.remove_child(child)
 		child.queue_free()
-	_near.reset_size()
 	_near.visible = _near_name != &""
 	if _near_name == &"":
 		return
@@ -260,6 +260,8 @@ func _write_near() -> void:
 	else:
 		var label: Label = GameScreen.make_label("%s  ·  %s" % [tr(_near_name), tr(&"SQUARE_SOON")], &"HudLabel")
 		_near.add_child(label)
+	# only now: with the same text as before the panel would not hear that it has to grow again
+	_near.reset_size()
 
 
 ## The portrait, what is worn and the drawings of the abilities follow the class.
@@ -322,6 +324,9 @@ func _show_xp() -> void:
 	_xp_bar.next_level = mini(Session.level + 1, Formulas.MAX_LEVEL)
 	_xp_bar.part = float(Session.xp) / need
 	_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
+	var points: int = Session.build.left(Session.level)
+	if points > 0:
+		_xp_left.text = "%s   ·   %s" % [_xp_left.text, tr(&"XP_POINTS") % points if points > 1 else tr(&"XP_POINT")]
 	_console.level = Session.level
 
 

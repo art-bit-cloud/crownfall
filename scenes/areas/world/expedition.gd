@@ -1,6 +1,6 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: two packs that rise again some time after they fall, a fire that keeps the hero, a chest in the ruin and the small map.
+## One way out into the open world: two packs that rise again some time after they fall, fires that keep the hero and where he spends the points of his levels, a chest in the ruin and the small map.
 ## In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
 
@@ -8,7 +8,7 @@ signal pack_fell
 ## He fell, and there is a square to go back to.
 signal fell
 
-const CAMP: Vector2 = Vector2(-22.0, 640.0)
+const CAMP: Vector2 = WorldFires.FIRES[0]
 const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
@@ -37,6 +37,8 @@ var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
+## The fire within reach, or -1.
+var fire: int = -1
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
 ## Seconds that each beaten pack still stays down.
@@ -49,7 +51,6 @@ var _player: Player
 var _arena: Arena
 var _hud: Hud
 var _chest: Node3D
-var _fire: Node3D
 var _safe: Vector2 = OpenWorld.START
 var _before: Vector2 = OpenWorld.START
 var _fall_left: float = 0.0
@@ -69,10 +70,11 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	_chest.global_position = world.ground_point(CHEST.x, CHEST.y) + Vector3.DOWN * 0.04
 	_chest.rotation.y = PI + 0.2
 	(_chest.get_node(^"Mesh") as MeshInstance3D).set_surface_override_material(0, load("res://assets/map/field/day_prop_chest.tres"))
-	_fire = (load("res://scenes/props/brazier.tscn") as PackedScene).instantiate()
-	add_child(_fire)
-	_fire.global_position = world.ground_point(CAMP.x, CAMP.y)
-	(_fire.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+	for place: Vector2 in WorldFires.FIRES:
+		var brazier: Node3D = (load("res://scenes/props/brazier.tscn") as PackedScene).instantiate()
+		add_child(brazier)
+		brazier.global_position = world.ground_point(place.x, place.y)
+		(brazier.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
 	hud.add_child(map)
 	map.follow(player, world)
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
@@ -89,7 +91,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 func _exit_tree() -> void:
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate:
+	if is_at_gate or fire >= 0:
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -117,17 +119,37 @@ func _physics_process(delta: float) -> void:
 	if here.y < ground - 3.0:
 		_player.global_position = world.ground_point(at.x, at.y) + Vector3.UP * 0.3
 	_before = at
-	if not has_rested and at.distance_to(CAMP) < CAMP_REACH:
-		has_rested = true
-		_safe = CAMP + Vector2(2.6, 1.6)
-		_arena.effects.play(&"ui_confirm")
-		_hud.say_place(&"MAP_FIRE")
+	var by: int = WorldFires.near(at, CAMP_REACH)
+	if by != fire:
+		fire = by
+		_hud.show_near(&"WORLD_REST" if fire >= 0 else &"", true)
+		if fire >= 0:
+			_reach_fire()
 	if not has_opened and beaten[1] and at.distance_to(CHEST) < CHEST_REACH:
 		_open_chest()
 	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
 		is_at_gate = not is_at_gate
 		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
 	_watch_packs(at, delta)
+
+
+## The last fire that he came to is where he stands up again.
+func _reach_fire() -> void:
+	var safe: Vector2 = WorldFires.FIRES[fire] + Vector2(2.6, 1.6)
+	if safe == _safe:
+		return
+	has_rested = true
+	_safe = safe
+	_arena.effects.play(&"ui_confirm")
+	_hud.say_place(&"MAP_FIRE")
+
+
+## Health and potion come back, and the match is kept.
+func rest() -> void:
+	_player.health.heal(_player.health.max_health)
+	_player.potion_ticks = 0
+	_arena.effects.play(&"potion")
+	Session.save_now()
 
 
 ## What there is to do in this way out. For now only what the stretch already has: the owner has not decided the missions yet.

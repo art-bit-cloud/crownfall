@@ -69,6 +69,7 @@ var _sight: float
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
+@onready var build_screen: BuildScreen = $GUI/Screens/BuildScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
@@ -170,6 +171,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fire >= 0 and not _is_moving and not player.is_dead() and event.is_action_pressed(&"interact"):
+		expedition.rest()
+		screens.open(build_screen)
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
