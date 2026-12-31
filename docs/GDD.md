@@ -208,7 +208,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ## 5. Progressão
 
-**Dois atributos:** Ataque e Vida. **Nível 1 a 10**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+**Dois atributos:** Ataque e Vida. **Nível 1 a 30**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
 
 ```gdscript
 class_name Formulas
@@ -235,7 +235,8 @@ static func danger_damage(danger: int) -> float:
 	return 1.0 if danger <= 1 else 1.5 * pow(1.17, danger - 2)
 
 static func xp_to_next(level: int) -> int:
-	return 40 + 30 * (level - 1) if level < 10 else 250
+	var step := mini(level, 30) - 1
+	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
@@ -258,6 +259,26 @@ Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
 (Valores no Perigo 1, com qualidade 1,0.)
 
 **XP:** comum 10, Capataz 30, chefe 250. A primeira volta dá 940: nível 7 antes do chefe, **8 depois dele** e 10 durante a segunda volta. Do 10 em diante, cada 250 XP solta um item. Capangas chamados pelo chefe não dão XP nem item, para não virarem farm.
+
+### Mundo aberto: níveis, raridade dos inimigos e farm (30/12/2026, pedido do dono)
+
+Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `WorldAreas`; testes em `tests/test_levels.gd`; tempos em `tests/sim_levels.gd`.
+
+- **Combate normal não solta item:** só XP e moedas. Os itens novos vêm depois, com outra regra.
+- **Áreas:** cada parte do mundo tem um nível base (`scripts/world_areas.gd`), e os inimigos dela têm esse nível ou até 2 a mais. Hoje há uma só, de nível base 3, porque o herói sai do castelo perto do nível 4.
+- **Raridade do inimigo:**
+
+| Raridade | Cor | Chance | Vida | Dano | XP | Moedas |
+|---|---|---:|---:|---:|---:|---:|
+| Comum | verde | 80% | 1,0 | 1,0 | 1,0 | 1 |
+| Incomum | azul | 15% | 1,6 | 1,15 | 2,5 | 2 |
+| Raro | dourado | 4% | 2,8 | 1,3 | 6,0 | 5 |
+| Épico | vermelho | 1% | 5,0 | 1,5 | 15,0 | 12 |
+
+- **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
+- **Os bandos voltam** 40 s depois de cair. A força não sobe mais a cada bando vencido.
+- **Tempo de farm [Conta, com suposições escritas na simulação]:** do nível 4 ao 10, cerca de 40 min; ao 20, 5 h; ao 30, 16 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
+- **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
 
 ### Melhorias: 1 de 3 cartas
 

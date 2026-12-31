@@ -1,7 +1,7 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: two packs, a fire that keeps the hero, a chest in the ruin and the small map.
-## Whoever is beaten stays down until the next way out. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
+## One way out into the open world: two packs that rise again some time after they fall, a fire that keeps the hero, a chest in the ruin and the small map.
+## In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
 
 signal pack_fell
@@ -20,6 +20,8 @@ const PACKS: Array[Array] = [
 const PACK_ROOM: float = 3.0
 ## Farther than this from its place, a pack gives up.
 const PACK_LEAVES: float = 62.0
+## Seconds until a beaten pack may rise again. The mission counts only the first time.
+const PACK_RESTS: float = 40.0
 const CAMP_REACH: float = 6.0
 const CHEST_REACH: float = 2.6
 const CHEST_COINS: int = 10
@@ -37,9 +39,12 @@ var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
 var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
+## Seconds that each beaten pack still stays down.
+var rests: Array[float] = [0.0, 0.0]
 var has_opened: bool = false
 var has_rested: bool = false
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _player: Player
 var _arena: Arena
 var _hud: Hud
@@ -122,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
 		is_at_gate = not is_at_gate
 		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
-	_watch_packs(at)
+	_watch_packs(at, delta)
 
 
 ## What there is to do in this way out. For now only what the stretch already has: the owner has not decided the missions yet.
@@ -181,15 +186,18 @@ func _make_gate() -> void:
 	body.add_child(shape)
 
 
-func _watch_packs(at: Vector2) -> void:
+func _watch_packs(at: Vector2, delta: float) -> void:
 	for i: int in PACKS.size():
-		if beaten[i]:
+		rests[i] -= delta
+		if rests[i] > 0.0:
 			continue
 		var home: Vector2 = PACKS[i][0]
 		if packs[i].is_empty():
 			if at.distance_to(home) < float(PACKS[i][1]):
 				_raise(i)
 		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+			packs[i] = []
+			rests[i] = PACK_RESTS
 			beaten[i] = true
 			_arena.effects.play(&"wave_clear")
 			pack_fell.emit()
@@ -202,7 +210,8 @@ func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
+		var enemy: Enemy = _arena.spawn_wild(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i],
+				WorldAreas.roll_level(place, _rng), MobRank.roll(_rng))
 		if enemy != null:
 			enemy.seat = TAU * i / scenes.size()
 			packs[index].append(enemy)
@@ -219,8 +228,7 @@ func _send_away(index: int) -> void:
 func _stand_up() -> void:
 	_arena.clear_enemies()
 	for i: int in packs.size():
-		if not beaten[i]:
-			packs[i] = []
+		packs[i] = []
 	world.prepare(_safe)
 	_player.respawn(world.ground_point(_safe.x, _safe.y) + Vector3.UP * 0.05)
 	_before = _safe

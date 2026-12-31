@@ -13,8 +13,8 @@ signal item_recycled(gold: int)
 const SAVE_WAIT: float = 2.0
 const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
-## For each full bar of experience after the last level. Items only fall from bosses.
-const BONUS_GOLD: int = 40
+## For each full bar of experience after the last level.
+const BONUS_GOLD: int = 400
 const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/warrior.tres"),
 	preload("res://data/classes/fighter.tres"),

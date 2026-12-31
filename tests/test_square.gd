@@ -136,12 +136,13 @@ func test_the_whole_way_and_back() -> void:
 		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
 			(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
 		return main.expedition.beaten[0]), "the pack of the road falls")
-	check(main.expedition.map.goals.size() == 1 and Session.wave == wave + 1, "its mission is done and the next ones are stronger")
+	check(main.expedition.map.goals.size() == 1 and Session.wave == wave, "its mission is done, and the next ones are not stronger for it")
+	check(main.expedition.rests[0] > 0.0 and main.expedition.packs[0].is_empty(), "the pack rests before it rises again")
 	var gold: int = Session.gold
 	main.player.health.damage(100000000)
 	check(await _until(_in_square.bind(main)), "a fall leads back to the square")
 	check(not main.player.is_dead() and main.player.health.health == main.player.health.max_health, "he stands up healed")
-	check(Session.gold >= gold and Session.wave == wave + 1, "nothing was lost")
+	check(Session.gold >= gold and Session.wave == wave, "nothing was lost")
 	gold = Session.gold
 	await _close(main)
 

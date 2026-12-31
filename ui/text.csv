@@ -94,6 +94,12 @@ EMPTY,Vazio
 SLOT_WEAPON,Arma
 SLOT_ARMOR,Armadura
 SLOT_AMULET,Amuleto
+MOB_COMMON,Comum
+MOB_UNCOMMON,Incomum
+MOB_RARE,Raro
+MOB_EPIC,Épico
+XP_LEFT,Faltam %s XP para o nível %d
+XP_TOP,Nível máximo
 RARITY_COMMON,Comum
 RARITY_RARE,Raro
 RARITY_EPIC,Épico

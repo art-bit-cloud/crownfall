@@ -22,6 +22,8 @@ var _shown_name: StringName = &"POTION_NAME"
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
 var _xp_sum: int = 0
+## How much is left, under the bar.
+var _xp_left: Label = Label.new()
 var _xp_time: float = 0.0
 var _gold_shown: int = -1
 var _gold_tween: Tween
@@ -41,7 +43,7 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _potion: CooldownIcon = %Potion
 @onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
 @onready var _dodge: CooldownIcon = %Dodge
-@onready var _xp_bar: HudBar = %XpBar
+@onready var _xp_bar: XpBar = %XpBar
 @onready var _gold: Label = %Gold
 @onready var _objective: Label = %Objective
 @onready var _coin: TextureRect = %Coin
@@ -105,6 +107,19 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_xp_gain.offset_top = -44.0
 	_xp_gain.offset_bottom = -16.0
 	_xp_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_xp_left.theme_type_variation = &"HudLabel"
+	_xp_left.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_xp_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_left.add_theme_font_size_override(&"font_size", 14)
+	_xp_left.add_theme_color_override(&"font_color", Color(0.78, 0.73, 0.62, 0.9))
+	_xp_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_xp_left)
+	_xp_left.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_xp_left.offset_left = -238.0
+	_xp_left.offset_right = 132.0
+	_xp_left.offset_top = -18.0
+	_xp_left.offset_bottom = 0.0
+	Session.leveled_up.connect(func(_level: int) -> void: _xp_bar.rise())
 	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
@@ -302,7 +317,11 @@ func _show_boss_health(health: int, max_health: int) -> void:
 
 
 func _show_xp() -> void:
-	_xp_bar.part = float(Session.xp) / Formulas.xp_to_next(Session.level)
+	var need: int = Formulas.xp_to_next(Session.level)
+	_xp_bar.is_full = Session.level >= Formulas.MAX_LEVEL
+	_xp_bar.next_level = mini(Session.level + 1, Formulas.MAX_LEVEL)
+	_xp_bar.part = float(Session.xp) / need
+	_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
 	_console.level = Session.level
 
 

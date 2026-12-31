@@ -235,6 +235,22 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 	return enemy
 
 
+## One of the open world: its strength comes from its level and its rarity, not from the waves.
+func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> Enemy:
+	if alive_enemies() >= MAX_ACTIVE:
+		return null
+	var enemy: Enemy = scene.instantiate()
+	enemy.level = level
+	enemy.rank = rank
+	enemy.setup(player, director, effects, Formulas.wild_health(level) * MobRank.HEALTH[rank],
+			Formulas.wild_harm(level) * MobRank.HARM[rank] * Formulas.level_edge(level, Session.level))
+	enemy.position = where
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+	return enemy
+
+
 func drop(kind: Pickup.Kind, where: Vector3, amount: int = 0, item: ItemInstance = null) -> void:
 	var pickup: Pickup = Pickup.new()
 	pickup.kind = kind
@@ -329,6 +345,9 @@ func _on_enemy_died(enemy: Enemy) -> void:
 
 
 func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	if enemy.level > 0:
+		_reward_wild(enemy, where, table)
+		return
 	var is_boss: bool = enemy is King
 	if is_boss:
 		Session.count_boss_win()
@@ -342,6 +361,17 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
 	effects.xp_wisps(where, player, enemy.data.xp)
+
+
+## Only experience and coins: no item falls in the common fights of the open world.
+func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
+	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
+	for i: int in piles:
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
+	Session.add_xp(xp)
+	effects.xp_wisps(where, player, xp)
 
 
 ## A pack may die in the air.

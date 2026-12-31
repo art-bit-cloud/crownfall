@@ -658,11 +658,8 @@ func _go_home() -> void:
 	_is_moving = false
 
 
-## Each pack that falls makes the next ones stronger, as in the hunt of the ring.
+## In the open world the strength comes from the level of each part, so nothing grows here.
 func _on_pack_fell() -> void:
-	Session.wave += 1
-	arena.wave = Session.wave
-	Session.danger = Arena.wave_danger(Session.wave)
 	Session.save_now()
 
 

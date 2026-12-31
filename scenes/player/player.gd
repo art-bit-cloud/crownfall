@@ -1218,6 +1218,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
 		if is_in_the_back:
 			amount *= hero.back_mult
+		if struck != null and struck.level > 0:
+			amount *= Formulas.level_edge(Session.level, struck.level)
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
 		if attack.follow != null and struck != null and struck.can_be_held():
