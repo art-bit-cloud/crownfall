@@ -3,6 +3,7 @@ extends TestCase
 
 
 func _open() -> Main:
+	Expedition.has_animals = true
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	main.starts_in_menu = false
 	tree.root.add_child(main)
@@ -17,6 +18,7 @@ func _open() -> Main:
 
 
 func _close(main: Main) -> void:
+	Expedition.has_animals = false
 	Session.is_saving = false
 	tree.paused = false
 	main.queue_free()
@@ -114,6 +116,13 @@ func test_a_battle_drives_the_herd_away() -> void:
 	battles.start(Battles.PLACES[4], Battles.SIDES[2])
 	await wait_ticks(5)
 	check(herds.herds[3].is_empty(), "and goes when another starts, far from the hero")
+	battles.finish()
+	battles.reserved = [at + Vector2(20.0, 0.0)]
+	await wait_ticks(5)
+	check(herds.herds[3].is_empty(), "nor beside a place that the mages asked for")
+	battles.reserved = []
+	await wait_ticks(5)
+	check(herds.herds[3].size() == 3, "and it comes back after that")
 	await _close(main)
 
 

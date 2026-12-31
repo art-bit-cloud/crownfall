@@ -41,6 +41,8 @@ func _ready() -> void:
 		_main.expedition.beaten.fill(true)
 	for i: int in 90:
 		await get_tree().process_frame
+	while _main._curtain.visible:
+		await get_tree().process_frame
 	_last = Time.get_ticks_usec()
 	_is_timing = words.has("bench")
 	var first: int = int(words.get("first", "0"))

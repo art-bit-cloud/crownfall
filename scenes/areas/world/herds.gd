@@ -93,8 +93,14 @@ func _watch(index: int, distance: float, delta: float) -> void:
 		_send_away(index)
 
 
+## A battle near it, or a place that the errand of the mages keeps for itself.
 func _hears_battle(index: int) -> bool:
-	return battles != null and battles.state != Battles.State.NONE and battles.place.distance_to(PLACES[index][0]) < NOISY
+	if battles == null:
+		return false
+	var busy: Array[Vector2] = battles.reserved.duplicate()
+	if battles.state != Battles.State.NONE:
+		busy.append(battles.place)
+	return busy.any(func(spot: Vector2) -> bool: return spot.distance_to(PLACES[index][0]) < NOISY)
 
 
 static func _lives(one: Variant) -> bool:

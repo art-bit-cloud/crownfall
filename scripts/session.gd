@@ -53,6 +53,12 @@ var worn_skins: Dictionary[StringName, StringName] = {}
 ## The skins that were found. The free ones are not here.
 var found_skins: Array[StringName] = []
 var wings: GearData
+## Null: his own head.
+var hat: GearData
+## What was won and stays open: GearData.gift.
+var gifts: Array[StringName] = []
+## What the mages of the smoke asked of him.
+var errand: MageErrand = MageErrand.new()
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
@@ -84,6 +90,9 @@ func reset() -> void:
 	found_skins = []
 	body_look = BodyLook.new()
 	wings = null
+	hat = null
+	gifts = []
+	errand = MageErrand.new()
 	hides_wings = false
 	shows_gear_effects = true
 	inventory = Inventory.new()
@@ -194,6 +203,7 @@ func to_data() -> Dictionary:
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
+		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
 		"skins": worn_skins.duplicate(), "found_skins": found_skins.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
@@ -235,6 +245,14 @@ func from_data(data: Dictionary) -> void:
 
 ## A skin or a pair of wings that does not exist is left out, and so is a skin that was not found.
 func _load_gear(data: Dictionary) -> void:
+	errand = MageErrand.from_data(data.get("mages"))
+	gifts.clear()
+	if data.get("gifts") is Array:
+		for gift: Variant in data["gifts"]:
+			if not gifts.has(StringName(str(gift))):
+				gifts.append(StringName(str(gift)))
+	var worn: GearData = GEAR.find(StringName(str(data.get("hat", ""))))
+	hat = worn if worn != null and worn.kind == GearData.Kind.HAT and is_open(worn) else null
 	worn_skins.clear()
 	found_skins.clear()
 	if data.get("found_skins") is Array:
@@ -273,6 +291,7 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	for slot: ItemData.Slot in [ItemData.Slot.WEAPON, ItemData.Slot.ARMOR] as Array[ItemData.Slot]:
 		now.put_on(slot, worn_skin(slot, p_hero))
 	now.wings = shown_wings()
+	now.hat = hat
 	now.shows_gear_effects = shows_gear_effects
 	return now
 
@@ -280,6 +299,31 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 ## The equipment that the class shows in the hands. Null: an item, or nothing.
 func weapon_look(p_hero: HeroClass = hero) -> GearData:
 	return sheet(p_hero).weapon_look
+
+
+func is_open(gear: GearData) -> bool:
+	return gear.gift == &"" or gifts.has(gear.gift)
+
+
+## Something won for good. False when he already had it.
+func win_gift(gift: StringName) -> bool:
+	if gifts.has(gift):
+		return false
+	gifts.append(gift)
+	stats_changed.emit()
+	return true
+
+
+func wear_hat(p_hat: GearData) -> void:
+	hat = p_hat
+	stats_changed.emit()
+
+
+## Off and on again, through all the hats that he won.
+func change_hat() -> void:
+	var choices: Array[GearData] = [null]
+	choices.append_array(GEAR.of_kind(GearData.Kind.HAT).filter(is_open))
+	wear_hat(choices[(choices.find(hat) + 1) % choices.size()])
 
 
 func _place(hero_id: StringName, slot: ItemData.Slot) -> StringName:
@@ -292,7 +336,14 @@ func worn_skin(slot: ItemData.Slot, p_hero: HeroClass = hero) -> GearSkin:
 
 
 func has_skin(skin: GearSkin) -> bool:
+	if skin.gift() != &"":
+		return gifts.has(skin.gift())
 	return skin.is_free() or skin.id in found_skins
+
+
+## The skins of a slot that he hears about. A prize stays a secret until it is won.
+func skins_of(slot: ItemData.Slot, p_hero: HeroClass = hero) -> Array[GearSkin]:
+	return GearSkin.of(p_hero, slot).filter(func(skin: GearSkin) -> bool: return skin.gift() == &"" or has_skin(skin))
 
 
 ## Puts a skin over the piece of its slot. Null takes off the one of that slot.
