@@ -149,6 +149,7 @@ A luta foi **aprovada** ("Gostei, pode seguir"). O dono decidiu a entrada, a ord
 - **Bonecos que acordam:** 11 sentados à beira da rua (`CircusKingdom.SLEEPERS`) e mais 3 no apagão do carrossel (`AMBUSH`). Parecem os outros. Levantam quando o herói dá as costas, andam cambaleando e param quando ele olha. Encarados de perto por 2,4 segundos, inclinam a cabeça e atacam assim mesmo; um golpe também os acorda. Dois golpes: marretada e braçada.
 - **Queda:** na rua, volta ao portão ou, depois do apagão, a poucos passos do carrossel; quem caiu continua caído. Com o Rei, recomeça só a luta.
 - **Volta:** portal junto ao portão e, depois da vitória, no picadeiro. No lobby acende a terceira parte da Coroa. Depois de vencido, o circo sai do portal.
+- Fotos: `docs/estudos/circo/no_jogo.jpg` e `premio.jpg`.
 - **Prêmio:** máscara e adagas viram aparência no inventário (`Campaign.MASK`, `Campaign.DAGGERS`), feitas dos modelos que já existiam por `art/jester_gifts.py`. Fotos: `tools/film.sh -- hat_look <nome> jester_mask --film` e `tools/film.sh -- gift_look <nome> jester ninja --film`.
 - **Código:** `scenes/areas/bosses/circus_trip.gd` (a viagem), `scenes/enemies/circus_doll/` (o boneco), `_go_to_circus` em `main.gd`. Números em `data/enemies/circus_doll.tres`. Modelo por `art/circus_doll.py`. Teste: `tests/test_circus_trip.gd`. Fotos: `tools/film.sh -- circus_trip_look <nome> <portal|doll|ambush|fight|home> --film`.
 - **Créditos:** 21 no Meshy (corpo em pé, esqueleto e 5 movimentos), autorizados. Saldo: 503. Outro gasto, só com novo ok.

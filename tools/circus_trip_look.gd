@@ -62,6 +62,7 @@ func _run() -> void:
 			await _main._go_to_circus()
 			await _shot("came")
 			await _main._pass_in_circus(_main.circus._go_in)
+			await _shot("came_in")
 			_main.circus.tent.skip_show()
 			_main.circus._call_king()
 			await _wait(30)
