@@ -62,7 +62,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 
 ## Controles
 
-WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, M mapa grande, Esc pausa. As setas trocam arma (direita), amuleto (esquerda) e frasco (baixo). No controle, como no Elden Ring: seta para cima escolhe a habilidade e LT usa, as outras setas fazem o mesmo que no teclado, RB ataca, B esquiva, X bebe, Y interage, A equipa, LB com as setas dos lados é o zoom, e LB com a seta para baixo abre o mapa grande. A tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
+WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, M mapa grande, Esc pausa. As setas trocam arma (direita), amuleto (esquerda) e frasco (baixo). No controle, como no Elden Ring: LT seguro com X, Y, B ou A solta as habilidades (A é a suprema), as setas fazem o mesmo que no teclado, RB ataca, B esquiva, X bebe, Y interage, A equipa, LB com as setas dos lados é o zoom, e LB com a seta para baixo abre o mapa grande. A tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
 
 ## O que já está no `main`
 

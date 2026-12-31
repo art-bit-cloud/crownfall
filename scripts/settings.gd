@@ -86,6 +86,11 @@ func amount(full: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	notice_device(event)
+
+
+## The screens keep the events of the sticks to themselves, and tell them here.
+func notice_device(event: InputEvent) -> void:
 	var controller: bool = using_controller
 	var sony: bool = is_playstation
 	if event is InputEventJoypadButton:
@@ -122,6 +127,8 @@ static func is_sony_pad(pad: String, guid: String) -> bool:
 
 ## Short label of the button for an action on the device in use.
 func prompt(action: StringName) -> String:
+	if using_controller and HeroInput.PAD_SKILLS.has(action):
+		return "%s + %s" % [prompt(&"use_skill"), prompt(HeroInput.PAD_SKILLS[action])]
 	for event: InputEvent in InputMap.action_get_events(action):
 		if using_controller and event is InputEventJoypadButton:
 			var button: JoyButton = (event as InputEventJoypadButton).button_index

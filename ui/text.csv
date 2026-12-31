@@ -9,7 +9,7 @@ Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {inventory}: inventário  |  {map}: mapa do mundo aberto
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
-Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
+Segure {use_skill} e aperte {pad_skill_1} {pad_skill_2} {pad_skill_3} {pad_skill_4}: habilidades
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 Seta {next_flask}: trocar de frasco  |  {potion}: beber
 {interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
@@ -715,8 +715,6 @@ LESSON_AIM,Mira travada
 LESSON_LOCK,Travar a mira
 ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
 LESSON_SKILLS,Habilidades
-LESSON_PICK,Escolher
-LESSON_USE,Usar
 ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
 LESSON_POTION,Beber a poção
 ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido

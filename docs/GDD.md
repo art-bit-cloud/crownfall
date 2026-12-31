@@ -127,7 +127,7 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
-| Habilidades 1 a 4 | Q (ou botão direito), E, F, R | Escolher: direcional para cima (segurar volta à primeira). Usar: LT (L2) |
+| Habilidades 1 a 4 | Q (ou botão direito), E, F, R | Segurar LT (L2) e apertar X, Y, B ou A (□, △, ○, ✕). A é a suprema |
 | Trocar de arma | Seta para a direita | Direcional para a direita |
 | Trocar de amuleto | Seta para a esquerda | Direcional para a esquerda |
 | Esquivar | Espaço | B (○) |
@@ -142,7 +142,7 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
-**Controle no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele):** substitui as habilidades nos quatro botões da frente. A seta para cima escolhe a habilidade e um botão usa. As dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
+**Controle no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele):** com LT seguro, cada botão da frente é uma habilidade, e nada do que ele faz sozinho. No mesmo dia, a escolha pela seta para cima saiu, a pedido do dono, porque obrigava a largar o analógico na luta; essa seta fica livre. As setas dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
 
 **Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; com o quarto, o mais fraco vai para a mochila, e só vira ouro se não servir para nada. As peças de armadura trocadas vão para a mochila. A seta troca o primeiro amuleto; o segundo se muda no inventário. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
 
