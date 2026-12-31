@@ -171,3 +171,22 @@ Cada etapa termina com testes, medida e vídeo antes e depois, normal e lento. O
 ## Como repetir as medidas
 
 `godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe warrior ninja`, com `APPDATA` numa pasta temporária. Um Godot por vez.
+
+`loco_probe before warrior` mede sem a mistura dos passos. Vídeo: `tools/film.sh --write-movie build/stride.avi -- stride_film --film`, depois `tools/before_after.py` com os quadros que ele mostra. A pista lisa dos dois é `tools/long_floor.gd`.
+
+## Etapa 1, medida em 31/12 (Guerreiro)
+
+Andar, correr e passo de lado viraram uma mistura só, lida sempre no mesmo momento do passo (`scenes/components/stride_blend.gd`). Entre 2,2 e 5,0 m/s ele anda e corre em partes; fora disso é o andar ou o correr aprovado, sem mudança.
+
+| Maior giro de um osso num quadro | Antes | Depois |
+|---|---|---|
+| Correr reto (referência) | 16,7° | 16,7° |
+| Curva de 90° | 30,2° | 16,7° |
+| Meia-volta | 28,3° | 16,7° |
+| W e S seguidos | 23,6° | 13,5° |
+| A e D seguidos | 23,5° | 14,6° |
+| Correr para andar | 21,0° | 9,2° |
+
+- O tempo de resposta às teclas é o mesmo em todas as medidas.
+- **Não resolvido, fica para as etapas da virada e dos pés:** no total, o pé ainda escorrega quase o mesmo. A média de "correr reto" varia de 76 a 119 cm/s só pelo instante em que cada quadro cai, então diferenças desse tamanho não dizem nada.
+- **Achado:** no começo do golpe correndo, um pé chega a pular 38 cm num quadro. Já era assim antes.

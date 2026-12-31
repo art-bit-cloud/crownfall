@@ -1640,7 +1640,8 @@ func _play_steps(push: float) -> void:
 		visual.play(_clip(&"walk"), 0, 0.15, push * speed * status.pace() / WALK_CLIP_SPEED)
 	else:
 		visual.play(_clip(&"run"), 0, 0.12, push * speed * status.pace() / RUN_CLIP_SPEED)
-	_was_running = push > WALK_LIMIT
+	# A tap is not a run: only who got to running has something to brake.
+	_was_running = push > WALK_LIMIT if not hero.blends_steps else _run_share(push * speed * status.pace()) > 0.5
 	if push > 0.0:
 		_stop_ticks = 0
 		# walking and running carry it there too
@@ -1794,7 +1795,7 @@ func _step_aside(push: float) -> void:
 		_strafe_turn = deg_to_rad(turned)
 	if hero.blends_steps:
 		_stride_aside(pace)
-		_was_running = push > WALK_LIMIT
+		_was_running = _run_share(pace) > 0.5
 		_stop_ticks = 0
 		_is_shouldered = false
 		return

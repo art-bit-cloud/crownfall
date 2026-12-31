@@ -1,6 +1,9 @@
 extends Node
 ## Measures the locomotion as the player gets it: reply to the keys, sliding feet and jumps of the pose. Headless, nothing is changed.
-## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [class ...]
+## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [class ...]
+## before: without the mix of the steps. Each part is done TIMES times, from another moment of the step, or else luck would decide.
+
+const TIMES: int = 4
 
 const KEYS: Array[String] = ["move_right", "move_left", "move_back", "move_forward", "walk", "attack", "dodge"]
 const BONES: Array[String] = ["hips", "spine", "head", "arm_l", "fore_l", "arm_r", "fore_r", "leg_l", "shin_l", "leg_r", "shin_r"]
@@ -35,6 +38,10 @@ var _hero: Player
 var _bones: Skeleton3D
 var _rows: Array[Dictionary] = []
 var _marked: bool = false
+var _slid: float = 0.0
+var _held: int = 0
+var _worst: float = 0.0
+var _jump: float = 0.0
 
 
 func _ready() -> void:
@@ -46,14 +53,23 @@ func _ready() -> void:
 	await _arena.ready
 	get_tree().physics_frame.connect(HitStop.advance)
 	_hero = _arena.player
+	_arena.add_child(LongFloor.new())
 	var names: PackedStringArray = OS.get_cmdline_user_args().slice(1)
+	var is_before: bool = names.has("before")
+	if is_before:
+		names.remove_at(names.find("before"))
 	for id: String in names if not names.is_empty() else PackedStringArray(["warrior"]):
 		_hero.become(load("res://data/classes/%s.tres" % id) as HeroClass)
+		if is_before:
+			_hero.hero.blends_steps = false
+			_hero.visual.blend_steps(false)
 		_bones = _hero.visual.skeleton()
 		_bones.skeleton_updated.connect(_note)
 		print("CLASSE ", id)
 		for plan: String in PLANS:
-			await _film(plan, PLANS[plan])
+			_clear()
+			for i: int in TIMES:
+				await _film(plan, PLANS[plan], i)
 		await _turns_to_lock()
 		_bones.skeleton_updated.disconnect(_note)
 	get_tree().quit()
@@ -71,8 +87,15 @@ func _hold(keys: String) -> void:
 			Input.action_release(key)
 
 
-func _film(title: String, plan: Array) -> void:
-	_hero.respawn(Vector3(0.0, 0.05, 0.0))
+func _clear() -> void:
+	_slid = 0.0
+	_held = 0
+	_worst = 0.0
+	_jump = 0.0
+
+
+func _film(title: String, plan: Array, time: int) -> void:
+	_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0))
 	_hero.set_armed(true)
 	_hero.visual.rotation.y = 0.0
 	_hero.view_yaw = 0.0
@@ -83,37 +106,39 @@ func _film(title: String, plan: Array) -> void:
 		_hold(part[0])
 		if _marked:
 			last = part[0]
-		await _ticks(part[1])
+		await _ticks(part[1] + (time * 5 if part == plan[0] else 0))
 	_marked = false
 	_hold("")
-	_tell(title, last)
+	_tell(title, last, time == TIMES - 1)
 
 
 ## Standing, with an enemy locked that is behind him.
 func _turns_to_lock() -> void:
 	var enemy: Enemy = Arena.THIEF.instantiate()
 	enemy.setup(_hero, _arena.director, _arena.effects, 1.0, 0.0)
-	enemy.position = Vector3(0.0, 0.05, -4.0)
+	enemy.position = LongFloor.TOP + Vector3(0.0, 0.05, -4.0)
 	_arena.get_node("Enemies").add_child(enemy)
 	enemy.health.setup(1000000)
 	await _ticks(5)
 	enemy.process_mode = Node.PROCESS_MODE_DISABLED
-	_hero.respawn(Vector3(0.0, 0.05, 0.0))
+	_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0))
 	_hero.set_armed(true)
 	_hero.visual.rotation.y = PI * 0.95
 	await _ticks(60)
 	_hero._lock(enemy)
 	_rows.clear()
+	_clear()
 	_marked = true
 	await _ticks(50)
 	_tell("mira travada: girar parado", "")
 	for way: String in ["move_right", "move_back"]:
-		_hero.respawn(Vector3(0.0, 0.05, 0.0))
+		_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0))
 		_hero.set_armed(true)
 		_hero._lock(enemy)
 		_hold(way)
 		await _ticks(40)
 		_rows.clear()
+		_clear()
 		_marked = true
 		await _ticks(40)
 		_tell("mira travada: " + way, way)
@@ -142,17 +167,13 @@ func _note() -> void:
 	_rows.append(row)
 
 
-func _tell(title: String, last: String) -> void:
+func _tell(title: String, last: String, is_last: bool = true) -> void:
 	var goal: Vector3 = Vector3.ZERO
 	for way: Array in [["move_right", Vector3.RIGHT], ["move_left", Vector3.LEFT], ["move_back", Vector3.BACK], ["move_forward", Vector3.FORWARD]]:
 		if way[0] in last.trim_prefix("!").split(" "):
 			goal += way[1]
 	goal = goal.normalized()
 	var from: int = -1
-	var slid: float = 0.0
-	var held: int = 0
-	var worst: float = 0.0
-	var jump: float = 0.0
 	var where: String = ""
 	var clips: Array[String] = []
 	var starts: int = -1
@@ -175,13 +196,13 @@ func _tell(title: String, last: String) -> void:
 			if row.low[f] < 0.035 and old.low[f] < 0.035:
 				var way: Vector3 = row.feet[f] - old.feet[f]
 				way.y = 0.0
-				slid += way.length()
-				held += 1
-				worst = maxf(worst, way.length() * 60.0)
+				_slid += way.length()
+				_held += 1
+				_worst = maxf(_worst, way.length() * 60.0)
 		for b: int in BONES.size():
 			var turn: float = rad_to_deg((row.turns[b] as Quaternion).normalized().angle_to((old.turns[b] as Quaternion).normalized()))
-			if turn > jump:
-				jump = turn
+			if turn > _jump:
+				_jump = turn
 				where = "%s t%d" % [BONES[b], t]
 		spin = maxf(spin, absf(rad_to_deg(angle_difference(old.yaw, row.yaw))) * 60.0)
 		if goal != Vector3.ZERO:
@@ -192,4 +213,7 @@ func _tell(title: String, last: String) -> void:
 				full = t
 			if turned < 0 and absf(angle_difference(row.yaw, ViewMath.facing_yaw(goal))) < 0.09:
 				turned = t
-	print("%-28s pe no chao desliza %4.0f cm/s (pior %4.0f, total %3.0f cm) | maior giro num tique %5.1f g (%s) | giro do corpo %4.0f g/s | anda na direcao t%d, 90%% t%d, de frente t%d | pe mais fundo %.0f cm | %s" % [title, slid / maxi(held, 1) * 6000.0, worst * 100.0, slid * 100.0, jump, where, spin, starts, full, turned, deep * 100.0, " ".join(clips)])
+	if not is_last:
+		return
+	var parts: int = TIMES if not title.begins_with("mira") else 1
+	print("%-28s pe no chao desliza %4.0f cm/s (pior %4.0f, total %3.0f cm) | maior giro num tique %5.1f g (%s) | giro do corpo %4.0f g/s | anda na direcao t%d, 90%% t%d, de frente t%d | pe mais fundo %.0f cm | %s" % [title, _slid / maxi(_held, 1) * 6000.0, _worst * 100.0, _slid * 100.0 / parts, _jump, where, spin, starts, full, turned, deep * 100.0, " ".join(clips)])

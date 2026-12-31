@@ -27,6 +27,7 @@ func _ready() -> void:
 	await _arena.ready
 	get_tree().physics_frame.connect(HitStop.advance)
 	_hero = _arena.player
+	_arena.add_child(LongFloor.new())
 	_eye = Camera3D.new()
 	_eye.fov = 34.0
 	add_child(_eye)
@@ -35,7 +36,7 @@ func _ready() -> void:
 	enemy.data = enemy.data.duplicate()
 	enemy.data.temper = null
 	enemy.setup(_hero, _arena.director, _arena.effects, 1.0, 0.0)
-	enemy.position = Vector3(0.0, 0.05, -4.6)
+	enemy.position = LongFloor.TOP + Vector3(0.0, 0.05, -4.6)
 	_arena.get_node("Enemies").add_child(enemy)
 	enemy.health.setup(1000000)
 	await _ticks(70)
@@ -44,7 +45,7 @@ func _ready() -> void:
 		for on: bool in [false, true]:
 			_hero.hero.blends_steps = on
 			_hero.visual.blend_steps(on)
-			_hero.respawn(Vector3(0.0, 0.05, 0.0 if plan == LOCKED else 7.0))
+			_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0 if plan == LOCKED else 7.0))
 			_hero.set_armed(true)
 			_hero.visual.rotation.y = 0.0
 			enemy.visible = plan == LOCKED
