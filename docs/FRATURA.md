@@ -1,6 +1,6 @@
 # A Fratura da Coroa
 
-Rachaduras douradas no céu do mundo aberto. Oito estágios, de 0 a 7 Reis derrotados, e um evento de 11 segundos quando um Rei cai. O Estágio 1 foi aprovado pelo dono em 31/12/2026; os outros e o evento esperam o ok dele.
+Rachaduras douradas no céu do mundo aberto. Oito estágios, de 0 a 7 Reis derrotados, e um evento de 11 segundos quando um Rei cai. Tudo aprovado pelo dono em 31/12/2026; juntar ao `main` só com pedido dele.
 
 - **Ver:** `tools/jogar_fratura.ps1`, ou `tools/jogar_fratura.ps1 -Estagio 5`. F8 abre o painel de teste (estágio, "Cai um Rei", abrir de novo, chuva de fragmentos, qualidade, noite simulada, clima, brilho). Nada dele vai para o save.
 - **Fotos e medidas:** `tools/film.sh -- fracture_look <nome> photos --mundo --film --tempo=limpo --classe=warrior` (ou `cost`, `event`, `open to=7`, `panel`). As fotos `vale_` usam uma câmera da ferramenta; as `jogo_` usam a do jogo. Finais em `docs/estudos/fratura/`.
@@ -54,4 +54,4 @@ Hoje tocam substitutos do próprio jogo, com outro tom. Para trocar, basta pôr 
 
 ## Falta
 
-Ok do dono; os quatro sons; medir no `.exe` e em PC fraco; bateria completa de testes antes de juntar ao `main`. O céu fechado de chuva e tempestade tem riscos horizontais fracos que aparecem também com a Fratura desligada: são do clima.
+Os quatro sons; medir no `.exe` e em PC fraco. Bateria completa em 31/12/2026: 431 testes, nenhuma falha. O céu fechado de chuva e tempestade tem riscos horizontais fracos que aparecem também com a Fratura desligada: são do clima.
