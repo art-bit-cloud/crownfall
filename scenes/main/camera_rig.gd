@@ -27,6 +27,20 @@ const LIFT_AHEAD: float = 0.4
 ## Room that a new view looks for, before it accepts the direction that was asked.
 const OPEN_ROOM: float = 5.0
 const LOCK_TURN: float = 7.0
+## With the aim on who flies: the camera goes low and away, the lens looks up as much as it takes, and the view only turns
+## when the target leaves the middle of the picture, or else it would go round with it.
+const SKY_PITCH: float = deg_to_rad(-8.0)
+const SKY_FAR: float = 7.5
+const SKY_FREE: float = deg_to_rad(14.0)
+const SKY_TURN: float = 7.0
+const SKY_RATE: float = 4.0
+## Room over the target, and how high the middle of the picture may go before the hero leaves it.
+const SKY_ROOM: float = deg_to_rad(8.0)
+const SKY_MOST: float = deg_to_rad(17.0)
+## Degrees that the lens opens when that is not enough, with who flies almost over the hero.
+const SKY_WIDE: float = 21.0
+## Without the lock, how much more he can look up while somebody flies near.
+const SKY_LOOK: float = deg_to_rad(30.0)
 const ZOOM_STEP: float = 0.5
 const ZOOM_RATE: float = 10.0
 ## The shake is a wave, not a new place at each frame, that looked like a stutter.
@@ -78,6 +92,11 @@ var _far: float = 7.0
 var _rise: float = 0.0
 var _high_far: float = HIGH_START
 var _high_goal: float = HIGH_START
+## How much the lens looks up to who flies: by itself, and by the hand of who plays.
+var _up: float = 0.0
+var _free_up: float = 0.0
+var _wide: float = 0.0
+var _sky: Enemy
 var _notches: int = 0
 var _notch_time: float = 0.0
 ## Where the lens is behind the hero, while the picture is from above.
@@ -105,13 +124,16 @@ func _process(delta: float) -> void:
 	if _rise > 0.0:
 		_camera.transform = _low
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+	_sky = target.sky_foe()
 	_look(stick * stick_speed * delta)
 	if target.has_lock():
 		_turn_to_lock(delta)
 	var lift: float = _needed_lift()
 	_lift = lerpf(_lift, lift, 1.0 - exp(-(LIFT_RATE if lift > _lift else LIFT_BACK_RATE) * delta))
 	target.camera_slip *= exp(-SLIP_RATE * delta)
-	_far = lerpf(_far, distance + Settings.zoom, 1.0 - exp(-ZOOM_RATE * delta))
+	_look_at_sky(delta)
+	var far: float = distance + Settings.zoom
+	_far = lerpf(_far, maxf(far, SKY_FAR) if _is_sky_locked() else far, 1.0 - exp(-ZOOM_RATE * delta))
 	_place()
 	var free: float = _free_distance()
 	var soft: float = _free_distance(soft_radius) if soft_radius > 0.0 else free
@@ -187,7 +209,7 @@ func _climb(delta: float) -> void:
 	_rise = move_toward(_rise, 1.0 if is_high else 0.0, delta / RISE_SECONDS)
 	_low = _camera.transform
 	if _rise <= 0.0:
-		_camera.fov = _low_fov
+		_camera.fov = _low_fov + _wide
 		return
 	_high_far = lerpf(_high_far, _high_goal, 1.0 - exp(-ZOOM_RATE * delta))
 	var share: float = smoothstep(0.0, 1.0, _rise)
@@ -246,22 +268,49 @@ func _look(amount: Vector2) -> void:
 		return
 	if target == null or not target.has_lock():
 		_yaw = wrapf(_yaw - amount.x, -PI, PI)
-	_pitch = ViewMath.clamp_pitch(_pitch - amount.y)
+	if _is_sky_locked():
+		return
+	var wanted: float = _pitch + _free_up - amount.y
+	_pitch = ViewMath.clamp_pitch(wanted)
+	_free_up = clampf(wanted - _pitch, 0.0, SKY_LOOK) if is_instance_valid(_sky) else 0.0
+
+
+func _is_sky_locked() -> bool:
+	return target != null and target.has_lock() and target.locked.is_over(target.global_position)
+
+
+## The lens goes up only as far as it takes to have who flies in the picture.
+func _look_at_sky(delta: float) -> void:
+	var goal: float = 0.0
+	var wide: float = 0.0
+	if _is_sky_locked():
+		var way: Vector3 = target.locked.get_global_transform_interpolated().origin + Vector3.UP * target.locked.data.height * 0.6 - _camera.global_position
+		var middle: float = atan2(way.y, Vector2(way.x, way.z).length()) - deg_to_rad(_low_fov) * 0.5 + SKY_ROOM
+		wide = clampf(rad_to_deg(middle - SKY_MOST) * 2.0, 0.0, SKY_WIDE)
+		goal = maxf(minf(middle, SKY_MOST) - rotation.x - deg_to_rad(lens_up), 0.0)
+	if goal > 0.0 or not is_instance_valid(_sky):
+		_free_up = lerpf(_free_up, 0.0, 1.0 - exp(-SKY_RATE * delta))
+	_wide = lerpf(_wide, wide, 1.0 - exp(-SKY_RATE * delta))
+	_up = lerpf(_up, goal, 1.0 - exp(-SKY_RATE * delta))
 
 
 ## Slower with the target very near, where one step would swing the whole view.
 func _turn_to_lock(delta: float) -> void:
 	var way: Vector3 = target.locked.get_global_transform_interpolated().origin - target.get_global_transform_interpolated().origin
-	var rate: float = LOCK_TURN * clampf((Vector2(way.x, way.z).length() - 0.5) / 3.0, 0.0, 1.0)
-	_yaw = lerp_angle(_yaw, ViewMath.facing_yaw(way), 1.0 - exp(-rate * delta))
-	var highest: float = deg_to_rad(lock_pitch)
+	var in_sky: bool = _is_sky_locked()
+	var rate: float = (SKY_TURN if in_sky else LOCK_TURN) * clampf((Vector2(way.x, way.z).length() - (0.0 if in_sky else 0.5)) / 3.0, 0.0, 1.0)
+	var off: float = angle_difference(_yaw, ViewMath.facing_yaw(way))
+	if in_sky:
+		off = signf(off) * maxf(absf(off) - SKY_FREE, 0.0)
+	_yaw = wrapf(_yaw + off * (1.0 - exp(-rate * delta)), -PI, PI)
+	var highest: float = SKY_PITCH if in_sky else deg_to_rad(lock_pitch)
 	if _pitch < highest:
 		_pitch = lerpf(_pitch, highest, 1.0 - exp(-4.0 * delta))
 
 
 func _place() -> void:
 	rotation = Vector3(maxf(_pitch - _lift, minf(_pitch, STEEPEST)), _yaw, 0.0)
-	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD + deg_to_rad(lens_up)
+	_camera.rotation.x = (_pitch - rotation.x) * LIFT_AHEAD + deg_to_rad(lens_up) + _up + _free_up
 	if target.is_inside_tree():
 		position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT + target.camera_slip
 

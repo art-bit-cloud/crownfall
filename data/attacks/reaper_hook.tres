@@ -11,6 +11,7 @@ recovery_ticks = 45
 chain_from = 30
 damage = 1.7
 radius = 2.4
+reaches_sky = true
 arc_deg = 60.0
 knockback = 0.5
 hit_stop = 5

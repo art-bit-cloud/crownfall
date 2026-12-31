@@ -20,15 +20,27 @@ func _tick() -> void:
 	if not is_going():
 		queue_free()
 		return
-	if ticks == GOES and is_instance_valid(_victim) and _victim.is_alive():
+	if ticks == GOES and is_instance_valid(_victim) and _victim.is_alive() and not _is_high():
 		_arrive()
-	if ticks == attack.startup_ticks:
+	if ticks == attack.startup_ticks and _is_high():
+		# Nobody stands up there: the crescent itself opens the cut.
+		way = flat(player.global_position, _victim.global_position)
+		player.turn_at_once(way)
+		effects.cleave(_victim.heart(), 4.2, PI * 0.5, player.hero.trail_color)
+		effects.glow(WHO, _victim.heart(), 1.8, 0.2)
+		hurt(_victim, attack, way, _victim.global_position - _victim.get_facing())
+		queue_free()
+	elif ticks == attack.startup_ticks:
 		var middle: Vector3 = player.global_position + way * 1.2 + Vector3.UP * 1.1
 		effects.cleave(middle, 3.4, PI * 0.5, player.hero.trail_color)
 		effects.razor(player.global_position, way, 2.1, 150.0, true, PI * 0.5, player.hero.trail_color)
 		for target: Hurtbox in HitQuery.find(get_world_3d().direct_space_state, player.global_position, way, attack.radius, attack.arc_deg, HitQuery.ENEMY_HURTBOX_MASK):
 			hurt(target.owner as Enemy, attack, way)
 		queue_free()
+
+
+func _is_high() -> bool:
+	return is_instance_valid(_victim) and _victim.is_alive() and _victim.is_over(player.global_position)
 
 
 ## The nearest place to its back where she fits.

@@ -156,8 +156,8 @@ func _exit_tree() -> void:
 
 
 ## The floor under a point.
-func ground(where: Vector3) -> Vector3:
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * 4.0, HitQuery.WORLD_MASK)
+func ground(where: Vector3, deep: float = 4.0) -> Vector3:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * deep, HitQuery.WORLD_MASK)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 	return hit["position"] if not hit.is_empty() else where
 

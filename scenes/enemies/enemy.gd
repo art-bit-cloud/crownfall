@@ -955,6 +955,16 @@ func breast() -> Vector3:
 
 
 ## Light and on its feet: a blade can take it from the ground.
+## Flying too high for a sword held by who stands there.
+func is_over(_from: Vector3) -> bool:
+	return false
+
+
+## The middle of the body, where what is thrown goes.
+func heart() -> Vector3:
+	return global_position + Vector3.UP * minf(data.height * 0.55, 1.8)
+
+
 func can_be_held() -> bool:
 	return is_alive() and data.mass <= LIFT_MASS and not data.is_elite and not data.is_colossal and state not in [State.SPAWN, State.DOWN, State.RISE, State.HELD]
 
