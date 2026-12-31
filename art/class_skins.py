@@ -55,7 +55,7 @@ LOOKS = {
         "skirt": ((30, 62, 95, 130, 160, 200, 230, 265, 298, 330), 1.10, 0.72, 0.26, (0.20, 0.24, -0.03), (0.40, 0.22, -0.26)), "apart": ((1.06, 0.33), (0.80, 1.0)),
         "hair": ((0, 0.005, 1.72), (0, -0.045, 1.60), (0, -0.055, 1.48), (0, -0.050, 1.36)),
         "plates": ((1, 0.14, 1.47, 0.45), (-1, 0.14, 1.47, 0.45)), "mane": ((1.345, 0.012), (1.40, 0.050), (1.47, 0.085), (1.56, 0.100), (1.66, 0.100), (1.78, 0.098)),
-        "light": ("violet", 4.0),
+        "light": ("violet", 3.0),
     },
     "necromancer": {
         "source": "necromancer_v2", "turn": 90, "height": 2.00, "faces": 54000, "bright": 1.25, "sole": (-0.11, 0.20), "fists": False, "curl": (30, 36, 26),
@@ -80,7 +80,7 @@ LOOKS = {
                    "hip": (0.10, 0.04, 0.98), "knee": (0.120, 0.0, 0.52), "ankle": (0.155, -0.04, 0.13), "toe": (0.170, 0.10, 0.04)},
         "skirt": ((0, 28, 62, 95, 130, 160, 200, 230, 265, 298, 332), 1.03, 0.62, 0.16, (0.21, 0.20, -0.12), (0.32, 0.24, -0.24)), "apart": ((1.06, 0.262), (0.79, 1.0)),
         "hair": ((0, -0.075, 1.64), (0, -0.115, 1.48), (0, -0.135, 1.32), (0, -0.140, 1.18)),
-        "plates": ((1, 0.13, 1.44, 0.40), (-1, 0.13, 1.44, 0.40)), "veil": True,
+        "plates": ((1, 0.13, 1.44, 0.40), (-1, 0.13, 1.44, 0.40)), "veil": True, "gown": 0.6,
     },
 }
 
@@ -232,7 +232,7 @@ def build(name):
             look[key] = {at: (x, y - ahead, z) for at, (x, y, z) in look[key].items()}
         look["hair"] = tuple((x, y - ahead, z) for x, y, z in look["hair"])
         look["skirt"] = (*look["skirt"][:4], *((half, front - ahead, back - ahead) for half, front, back in look["skirt"][4:]))
-    ours = ("middle", "ropes", "skull", "cloth", "back", "curl", "plates", "pelt", "mane", "light", "veil")
+    ours = ("middle", "ropes", "skull", "cloth", "back", "curl", "plates", "pelt", "mane", "light", "veil", "gown")
     heroes.BODIES[name] = {key: v for key, v in look.items() if key not in ours}
     forge, heat = make_models.forge, monsters.heat
 
@@ -343,6 +343,13 @@ def rule(ob, look, k):
         one = np.zeros_like(w)
         one[:, at["spine"]], one[:, at["hips"]] = 1 - low, low
         w[:] = w * (1 - share[:, None]) + one * share[:, None]
+    if "gown" in look:
+        # closed all around: its hem goes with the shins, or a long step comes out through it
+        share = look["gown"] * smooth(0.72, 0.26, z) * smooth(0.10, 0.15, z)
+        right = smooth(-0.13, 0.13, x)
+        one = np.zeros_like(w)
+        one[:, at["shin_r"]], one[:, at["shin_l"]] = right, 1 - right
+        w[:] = w * (1 - share[:, None]) + one * share[:, None]
     joints = [spot[2] for spot in look.get("hair", ())]
 
     def strand():
@@ -360,8 +367,10 @@ def rule(ob, look, k):
         # the skull, the ring of light and what is tied to them are stiff
         head = np.maximum(smooth(1.60, 1.66, z), smooth(1.52, 1.58, z) * (y > 0.09) * (np.abs(x) < 0.09))
         give(head, head=1.0)
-        edge = np.interp(z, (1.17, 1.30, 1.42, 1.52, 1.62, 1.72), (-0.095, -0.095, -0.080, -0.065, -0.050, -0.040))
-        share = smooth(edge + 0.008, edge - 0.012, y) * smooth(1.10, 1.14, z) * smooth(1.76, 1.68, z)
+        # at the sides the trunk is round, so the cloth begins more ahead, and the arms start right after it
+        edge = np.interp(z, (1.17, 1.30, 1.42, 1.52, 1.62, 1.72), (-0.090, -0.090, -0.078, -0.065, -0.050, -0.040))
+        edge = edge + 0.030 * smooth(0.08, 0.14, np.abs(x))
+        share = smooth(edge + 0.010, edge - 0.008, y) * smooth(1.10, 1.14, z) * smooth(1.76, 1.68, z) * smooth(0.235, 0.205, np.abs(x) + 0.35 * np.maximum(z - 1.36, 0))
         w[:] = w * (1 - share[:, None]) + strand() * share[:, None]
         print("INFO veil: %d points" % (share > 0.5).sum())
     if "mane" in look:
@@ -422,9 +431,9 @@ def lit(ob, name, kind, strength):
     most = np.maximum(p[:, :, :3].max(2), 1e-4)
     if kind == "violet":
         # the drawing had these cracks, and the paint came with only a shade of them: any violet counts
-        hot = smooth(0.030, 0.085, b - g) * smooth(-0.004, 0.012, r - g)
-        for turn in range(2):
-            hot = np.maximum(hot, 0.8 * np.max([np.roll(hot, step, axis) for axis in (0, 1) for step in (1, -1)], axis=0))
+        hot = smooth(0.038, 0.110, b - g) * smooth(-0.004, 0.012, r - g)
+        for turn in range(1):
+            hot = np.maximum(hot, 0.6 * np.max([np.roll(hot, step, axis) for axis in (0, 1) for step in (1, -1)], axis=0))
         color = (0.42, 0.10, 1.0)
         # the paint under the light gets its color back too
         tint = np.stack([0.30 * hot, 0.10 * hot, 0.62 * hot], 2)
