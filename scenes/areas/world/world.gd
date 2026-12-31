@@ -165,7 +165,7 @@ func _bring(at: Vector2) -> void:
 
 ## The piece itself enters empty. What the hero steps on goes first, alone, and the ground that is seen goes last, with the far one leaving.
 func _begin_piece(key: Vector2i, scene: PackedScene) -> void:
-	var piece: Node3D = scene.instantiate()
+	var piece: Node3D = _made(scene)
 	_open_fort(key, piece)
 	_tell(piece)
 	_parts = piece.get_children()
@@ -177,6 +177,14 @@ func _begin_piece(key: Vector2i, scene: PackedScene) -> void:
 	add_child(piece)
 	pieces[key] = piece
 	_entering = key
+
+
+## Nothing in a piece moves. With the smoothing of movement on, each group of plants that enters makes the processor wait for the card:
+## a whole picture lost, dozens of times on the way.
+static func _made(scene: PackedScene) -> Node3D:
+	var piece: Node3D = scene.instantiate()
+	piece.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	return piece
 
 
 static func _order(part: Node) -> int:
@@ -206,7 +214,7 @@ func _exit_tree() -> void:
 
 
 func _place_piece(key: Vector2i, scene: PackedScene) -> void:
-	var piece: Node3D = scene.instantiate()
+	var piece: Node3D = _made(scene)
 	_open_fort(key, piece)
 	_tell(piece)
 	add_child(piece)
