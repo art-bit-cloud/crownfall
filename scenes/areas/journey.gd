@@ -348,8 +348,10 @@ func _hints(what: Lesson) -> Array[Array]:
 			return [[Settings.prompt(&"lock"), &"LESSON_LOCK", false]]
 		Lesson.SKILLS:
 			var all: Array[Array] = []
+			if pad:
+				all = [[Settings.prompt(&"next_skill"), &"LESSON_PICK", false], [Settings.prompt(&"use_skill"), &"LESSON_USE", false]]
 			for i: int in _player.hero.skills().size():
-				all.append([Settings.key_or_button(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
+				all.append(["" if pad else Settings.key_or_button(Player.SKILLS[i]), _player.hero.key_of(i), _used[i]])
 			return all
 		Lesson.POTION:
 			return [[Settings.prompt(&"potion"), &"LESSON_POTION", false]]
@@ -371,20 +373,19 @@ func _watch_packs(at: Vector2) -> void:
 		if _packs[i].is_empty():
 			if at.distance_to(PACKS[i][0]) < PACK_SEEN:
 				_raise(i)
-		elif _packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+		elif not _arena.is_rising(_packs[i]) and _packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			_beaten[i] = true
 			_arena.effects.play(&"wave_clear")
 
 
 func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][1]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var off: Vector2 = Vector2(PACK_ROOM if scenes.size() > 1 else 0.0, 0.0).rotated(TAU * i / scenes.size())
 		var place: Vector2 = PACKS[index][0] + off
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(_field.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
-			_packs[index].append(enemy)
+		places.append(_arena.to_local(_field.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
+	_arena.raise_pack(_packs[index], scenes, places)
 
 
 ## A fall costs only the way from the last stone. The pack that was not beaten rises again.

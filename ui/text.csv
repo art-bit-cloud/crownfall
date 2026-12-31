@@ -2,17 +2,19 @@ keys,pt_BR
 GAME_NAME,Crownfall
 HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção
+{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção  |  Seta {next_flask}: trocar de frasco
 {interact}: interagir  |  {equip}: equipar o item achado
+Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
-{inventory}: inventário
+{inventory}: inventário  |  {map}: mapa do mundo aberto
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
-HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {dodge}: esquivar  |  {potion}: poção
-{interact}: interagir no pátio  |  {equip}: equipar o item achado
-{stance}: entrar ou sair da postura de combate
-{inventory}: inventário
-{lock}: travar a mira  |  {zoom_out} {zoom_in}: afastar ou aproximar a câmera"
+HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
+Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
+Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
+Seta {next_flask}: trocar de frasco  |  {potion}: beber
+{interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
+{stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
+{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera  |  {pad_shift} + seta {map}: mapa do mundo aberto"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -67,7 +69,10 @@ WAVE_CLEARED,Onda vencida!
 FELL,Você caiu! Nada foi perdido.
 OBJECTIVE,Onda %d  ·  %d restantes
 LEVEL_SHORT,Nv. %d
+BREACH_OPEN,Brecha aberta
 POTION_NAME,Poção de vida
+FLASK_SURGE,Frasco de recarga
+FLASK_MIGHT,Frasco de força
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d
@@ -406,9 +411,86 @@ GEAR_WINGS_BONE_ABOUT,Ossos envoltos em névoa.
 GEAR_WINGS_CRYSTAL,Cristal
 GEAR_WINGS_CRYSTAL_ABOUT,Lascas que guardam a luz azul.
 LOOK_TITLE,Aparência
-LOOK_WEAPON,Visual da arma
-LOOK_PLAIN_ITEM,Arma equipada
-LOOK_PLAIN_FISTS,Mãos livres
+SKIN_TITLE,Skins
+SKIN_OF_WEAPON,Skin da arma
+SKIN_OF_ARMOR,Skin da armadura
+SKIN_NONE,Sem skin
+SKIN_NONE_ABOUT,Mostra a peça equipada.
+SKIN_NO_CHOICE,Nenhuma ainda
+SKIN_COUNT,%s  %d / %d
+SKIN_KEEPS,Só muda o visual. O Poder continua o da peça equipada.
+SKIN_LOCKED,Bloqueada
+SKIN_WORN,Em uso
+SKIN_HAVE,Disponível
+SKIN_FIND_WEAPON,Encontre esta espada uma vez para usar a skin.
+SKIN_FIND_ARMOR,Encontre uma armadura desta raridade para usar a skin: %s.
+SKIN_LEARNED,Skin nova: %s
+SKIN_RUIN,Ruína dos Reis
+SKIN_RUIN_ABOUT,Espada colossal de duas mãos.
+SKIN_SWORD_BALANCED,Espada do Soldado
+SKIN_SWORD_BALANCED_ABOUT,A lâmina reta de quem saiu de casa a pé.
+SKIN_SWORD_LIGHT,Lâmina Leve
+SKIN_SWORD_LIGHT_ABOUT,Fina e rápida.
+SKIN_SWORD_BROAD,Lâmina Larga
+SKIN_SWORD_BROAD_ABOUT,Pesada e larga.
+SKIN_SWORD_LEGENDARY,Espada Lendária
+SKIN_SWORD_LEGENDARY_ABOUT,A que os reis quiseram enterrar.
+SKIN_FIGHTER_BARE,Mãos livres
+SKIN_FIGHTER_BARE_ABOUT,Sem manoplas: só os punhos.
+SKIN_WARRIOR_EAGLE,Águia
+SKIN_WARRIOR_EAGLE_ABOUT,Aço negro com a águia no peito.
+SKIN_WARRIOR_STEEL,Aço e ouro
+SKIN_WARRIOR_STEEL_ABOUT,Placas de aço com frisos dourados.
+SKIN_WARRIOR_DRAGON,Dragão
+SKIN_WARRIOR_DRAGON_ABOUT,Escamas negras com brasa por dentro.
+SKIN_FIGHTER_ROAD,Couro da Estrada
+SKIN_FIGHTER_ROAD_ABOUT,O couro gasto de sempre.
+SKIN_FIGHTER_WOLF,Lobo Cinzento
+SKIN_FIGHTER_WOLF_ABOUT,Couro frio e ferro claro.
+SKIN_FIGHTER_LION,Leão Rubro
+SKIN_FIGHTER_LION_ABOUT,Couro vermelho e metal dourado.
+SKIN_NINJA_NIGHT,Sombra sem Nome
+SKIN_NINJA_NIGHT_ABOUT,"Cabelo branco, máscara e um cachecol vermelho que ninguém alcança."
+SKIN_NINJA_MOON,Lua Azul
+SKIN_NINJA_MOON_ABOUT,Azul de noite clara e metal de prata.
+SKIN_NINJA_BLOOD,Lua de Sangue
+SKIN_NINJA_BLOOD_ABOUT,Vermelho fundo e metal dourado.
+SKIN_REAPER_ABYSS,Abismo
+SKIN_REAPER_ABYSS_ABOUT,A sombra com que ele subiu.
+SKIN_REAPER_FROST,Geada
+SKIN_REAPER_FROST_ABOUT,O frio de um campo já colhido.
+SKIN_REAPER_ECLIPSE,Eclipse
+SKIN_REAPER_ECLIPSE_ABOUT,A luz vermelha de um sol apagado.
+SKIN_NECROMANCER_GRAVE,Sepulcro
+SKIN_NECROMANCER_GRAVE_ABOUT,O manto de quem conversa com os mortos.
+SKIN_NECROMANCER_PLAGUE,Peste
+SKIN_NECROMANCER_PLAGUE_ABOUT,Verde de água parada.
+SKIN_NECROMANCER_KING,Rei Morto
+SKIN_NECROMANCER_KING_ABOUT,Púrpura de rei e ouro de tumba.
+SKIN_ALGOZ_SHADOW,Sombra
+SKIN_ALGOZ_SHADOW_ABOUT,O casaco longo e escuro de sempre.
+SKIN_ALGOZ_VERDICT,Veredito
+SKIN_ALGOZ_VERDICT_ABOUT,"Aço negro, fio de ouro e capa cor de sangue."
+SKIN_ALGOZ_SCAFFOLD,Cadafalso
+SKIN_ALGOZ_SCAFFOLD_ABOUT,Vermelho de fim de sentença.
+SKIN_BELLRINGER_CHAPEL,Capela
+SKIN_BELLRINGER_CHAPEL_ABOUT,A roupa de todo dia de quem toca o sino.
+SKIN_BELLRINGER_VIGIL,Vigília
+SKIN_BELLRINGER_VIGIL_ABOUT,Azul das horas sem sono.
+SKIN_BELLRINGER_DAWN,Alvorada
+SKIN_BELLRINGER_DAWN_ABOUT,Vermelho e bronze do primeiro toque.
+SKIN_FIGHTER_BEAR,Urso de Ferro
+SKIN_FIGHTER_BEAR_ABOUT,"Elmo de urso, aço negro e a pele de quem o usou antes."
+SKIN_NINJA_FIRST,Noite
+SKIN_NINJA_FIRST_ABOUT,O pano escuro de quem não quer ser visto.
+SKIN_REAPER_FACELESS,Rei sem Rosto
+SKIN_REAPER_FACELESS_ABOUT,"Uma coroa, uma capa rasgada e nada atrás da máscara."
+SKIN_NECROMANCER_BURIED,Rei Enterrado
+SKIN_NECROMANCER_BURIED_ABOUT,Os mortos lhe devolveram a coroa.
+SKIN_ALGOZ_JUDGE,Juiz Negro
+SKIN_ALGOZ_JUDGE_ABOUT,A balança no peito já escolheu um lado.
+SKIN_BELLRINGER_HALO,Auréola Quebrada
+SKIN_BELLRINGER_HALO_ABOUT,"A luz partiu, e ela continuou tocando."
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
@@ -564,6 +646,7 @@ SKILL_POSSESSION,Possessão
 PLACE_FIELD,Campos do Reino
 PLACE_WORLD,Vale da Vigília
 MAP_FIRE,Fogueira
+MAP_BATTLE,Batalha
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
 MAP_REST,Descanso
@@ -597,6 +680,8 @@ LESSON_AIM,Mira travada
 LESSON_LOCK,Travar a mira
 ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
 LESSON_SKILLS,Habilidades
+LESSON_PICK,Escolher
+LESSON_USE,Usar
 ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
 LESSON_POTION,Beber a poção
 ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido
@@ -612,7 +697,7 @@ HIT_AMBUSH,Emboscada!
 SKILL_SMOKE,Cortina da Noite
 BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
-BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  F4: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
 BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
 CLASS_BELLRINGER,Sineira
 CLASS_BELLRINGER_ABOUT,Cega que ouve tudo. O sino do cajado protege o grupo e fere quem chega perto.
@@ -631,3 +716,60 @@ MIDLAND_LINE,O reino dos sete Reis
 CROWN_FIRST,A primeira parte da coroa acendeu
 HUNT_TITLE,A Caça aos Reis
 HUNT_LINE,Um Rei caiu. Restam seis.
+MAGE_NAME,Mago da Fumaça
+SAY_MAGE_THANKS_1,Boa briga. Fica com um pouco do que a fumaça sabe.
+SAY_MAGE_THANKS_2,Devemos uma a você. Aceite antes que esfrie.
+SAY_MAGE_THANKS_3,Obrigado. Sozinhos a gente teria virado cinza.
+SAY_MAGE_THANKS_4,Você luta bem para quem não fuma.
+GEAR_MAGE_HAT,Chapéu da Fumaça
+GEAR_MAGE_HAT_ABOUT,Presente dos magos. Nunca perde o cheiro.
+GEAR_JOINT,O Maior de Todos
+GEAR_JOINT_ABOUT,Enrolado em roda pelos magos. A brasa não apaga.
+MAGE_ACCEPT,Aceitar a missão dos magos
+MAGE_CIRCLE,Começar a roda
+MISSION_HERBS,Erva-de-fumaça (%d/%d)
+MISSION_COAL,Recupere a brasa do Ciclope
+MISSION_CIRCLE,Proteja a roda dos magos
+HERB_FOUND,Erva-de-fumaça  %d/%d
+COAL_FOUND,A brasa que nunca apaga
+CIRCLE_WAVE,Onda %d de %d
+GIFTS_WON,Novos visuais no inventário
+GIFT_HAT_WON,Novo visual: Chapéu da Fumaça
+SAY_MAGE_OFFER,"Espera aí. Você é dos bons. Topa fazer três favores pra gente?"
+SAY_MAGE_HERBS,"Sabia. Primeiro a erva: são três maços e os bichos acharam antes de nós."
+SAY_MAGE_COAL,"Que cheiro bom. Agora falta fogo: um Ciclope levou a brasa que nunca apaga."
+SAY_MAGE_CIRCLE,"Essa é das boas. Vem pra roda, a gente vai enrolar o maior de todos."
+SAY_MAGE_BEGIN,"Segura eles longe. Dentro da fumaça ninguém te enxerga."
+SAY_MAGE_LOST,"Tossiram na roda. Volta depois que a gente recomeça."
+SAY_MAGE_DONE,"Ficou pronto. Olha o tamanho disso."
+SAY_MAGE_PRIZE,"O chapéu é seu, e esse aqui também. Veste no inventário. Agora você é da roda."
+PREPARING,Preparando o jogo... A primeira vez neste computador demora mais.
+TOMB_TOUCH,Tocar a arma do túmulo
+FALLEN_HERO,Herói Caído
+BELL_RING,Tocar o sino amaldiçoado
+BELL_AGAIN,Tocar de novo
+BELL_TAKE,Pegar o prêmio e parar
+BELL_WAVE,Badalada %d de %d
+BELL_PRIZE,O baú guarda %d de ouro
+BELL_LOST,O prêmio se perdeu
+CHEST_OPEN,Abrir o baú
+CHEST_TRAP,Emboscada!
+SECRET_FOUND,Segredo  %d de %d
+SCAVENGER_STOLE,Roubou %d de ouro!
+SCAVENGER_GONE,Fugiu com %d de ouro
+FORT_HELD,Fortaleza Tomada
+FORT_FREE,Fortaleza Libertada
+FORT_WATCH,A guarnição desperta!
+FORT_CAPTAIN_COMES,O capitão chegou
+FORT_CAPTAIN,Capitão da Fortaleza
+FORT_TRAVEL,Viajar
+FORT_REST,Você descansou
+MAP_FORT,Fortaleza
+MISSION_FORT,Liberte a fortaleza
+TRAVEL_TITLE,Viajar para
+TRAVEL_GATE,Entrada do vale
+TRAVEL_CAMP,Fogueira da mata
+TRAVEL_FORT,Fortaleza
+TRAVEL_HOME,Sky Lobby
+TRAVEL_STAY,Ficar aqui
+TRAVEL_BUSY,Há inimigos por perto

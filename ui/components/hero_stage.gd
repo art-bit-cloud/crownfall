@@ -38,8 +38,8 @@ func _ready() -> void:
 	_rest()
 
 
-## Dresses him as he is now.
-func show_hero() -> void:
+## Dresses him as he is now, or as this sheet says.
+func show_hero(sheet: HeroSheet = Session.sheet()) -> void:
 	if _visual == null:
 		_visual = CharacterVisual.new()
 		_visual.name = "Visual"
@@ -55,7 +55,7 @@ func show_hero() -> void:
 		_visual.embody(_hero.model)
 		_visual.bridge_poses(true)
 		_stand()
-	_visual.show_sheet(Session.sheet(), _hero)
+	_visual.show_sheet(sheet, _hero)
 	_visual.rotation.y = _yaw
 
 

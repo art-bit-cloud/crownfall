@@ -3,7 +3,7 @@ extends Control
 ## The small map in the corner: the land in relief, turning with the view, the way to the open mission in gold and what is near.
 ## It only shows where he has already been near. The images come from tools/build_world.gd. MapScreen shows the whole valley with the same marks.
 
-enum Kind { FIRE, PLACE, CHEST, GATE }
+enum Kind { FIRE, PLACE, CHEST, GATE, BATTLE }
 
 const PLACES: String = "res://assets/map/world/"
 const PAINT: Shader = preload("res://ui/map/mini_map.gdshader")
@@ -105,12 +105,12 @@ func known(at: Vector2) -> float:
 	return _seen.get_pixelv(dot).r if Rect2i(Vector2i.ZERO, _seen.get_size()).has_point(dot) else 0.0
 
 
-## Where the enemies that are awake stand.
+## Where the enemies that are awake stand. Game that means no harm is found with the eyes.
 func foes() -> PackedVector2Array:
 	var places: PackedVector2Array = []
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
-		if enemy != null and enemy.is_alive():
+		if enemy != null and enemy.is_alive() and not (enemy is Animal and not (enemy as Animal).is_hunting()):
 			var place: Vector3 = _world.to_local(enemy.global_position)
 			places.append(Vector2(place.x, place.z))
 	return places
@@ -205,6 +205,10 @@ func _draw_marks() -> void:
 	MapIcons.write(_pen, font, Vector2(0.0, -11.0), tr(&"PLACE_WORLD"), 20, Color(0.93, 0.91, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 8.0)
 	for mark: Dictionary in marks:
 		var at: Vector2 = to_map(mark["at"], 3.0)
+		if mark["kind"] == Kind.BATTLE:
+			# it is heard from far: at the edge of the map it still says to which side it is
+			MapIcons.mark(_pen, Kind.BATTLE, to_edge(at, 16.0))
+			continue
 		# the mission is drawn over its place, so what is right under it waits
 		var is_under: bool = goals.any(func(goal: Vector2) -> bool: return to_map(goal, 14.0).distance_to(at) < 26.0)
 		if not is_under and _is_inside(at, 16.0) and known(mark["at"]) > 0.4:
@@ -222,6 +226,8 @@ func _draw_marks() -> void:
 	_pen.draw_circle(north, 11.0, _chip.bg_color, true, -1.0, true)
 	_pen.draw_string(font, north + Vector2(-20.0, 5.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 40.0, 15, Color(0.93, 0.91, 0.85))
 	var key: String = Settings.prompt(&"map")
+	if Settings.using_controller:
+		key = "%s %s" % [Settings.prompt(&"pad_shift"), key]
 	var wide: float = maxf(font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0, 24.0)
 	var spot: Rect2 = Rect2(SIZE - Vector2(wide + 12.0, 34.0), Vector2(wide, 22.0))
 	_pen.draw_style_box(_chip, spot)

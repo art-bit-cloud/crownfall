@@ -4,18 +4,29 @@ extends Control
 const NAME_SECONDS: float = 2.0
 const GAIN_SECONDS: float = 1.6
 const XP_LIGHT: Color = Color(1.0, 0.93, 0.70)
+const BREACH_IN: float = 0.09
+const BREACH_OUT: float = 0.14
 const SPEECH_SECONDS: float = 3.6
 const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
-const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
+## Places of the cross, from its corner. The controller has the chosen ability above and the next ones small beside it.
+const SIDE: Vector2 = Vector2(92.0, 112.0)
+const SMALL: Vector2 = Vector2(42.0, 50.0)
+const ROW: Vector2 = Vector2(68.0, 80.0)
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "MAGE": &"MAGE_NAME"}
 
 var _player: Player
 var _arena: Arena
 var _notice_time: float = 0.0
 var _message_time: float = 0.0
-var _king: King
+## Whoever owns the bar on the top.
+var _king: Enemy
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
-var _shown_skill: int = 0
+var _item_time: float = 0.0
+## The one above in the cross, or -1 while the keyboard shows all of them alike.
+var _top_skill: int = -1
+var _top_flask: int = -1
+var _held: Array[ItemInstance] = []
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
 var _xp_sum: int = 0
@@ -28,17 +39,23 @@ var _near: PanelContainer = PanelContainer.new()
 var _lesson: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
-## Beside the health bar of the boss, and under the one of the hero.
+## Below the health bar of the boss, and under the one of the hero.
 var _boss_breach: BreachIcon = BreachIcon.new()
 var _buffs: BuffRow = BuffRow.new()
 
+@onready var _console: HudConsole = %Console
 @onready var _health_bar: HudBar = %HealthBar
-@onready var _health_text: Label = %HealthText
-@onready var _potion: CooldownIcon = %Potion
+## Blue: the chosen ability comes back. Green: the breath for the next dodge.
+@onready var _skill_bar: HudBar = %SkillBar
+@onready var _breath_bar: HudBar = %BreathBar
+@onready var _cross: Control = %Cross
+@onready var _weapon: CooldownIcon = %Weapon
+@onready var _amulet: CooldownIcon = %Amulet
+@onready var _item_name: Label = %ItemName
+## Life, recharge and might, in the order of Player.Flask.
+@onready var _flasks: Array[CooldownIcon] = [%Potion, %Surge, %Might]
 @onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
-@onready var _dodge: CooldownIcon = %Dodge
 @onready var _xp_bar: HudBar = %XpBar
-@onready var _level: Label = %Level
 @onready var _gold: Label = %Gold
 @onready var _objective: Label = %Objective
 @onready var _coin: TextureRect = %Coin
@@ -47,11 +64,13 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _speech: RichTextLabel = %Speech
 @onready var _notice: Label = %Notice
 @onready var _boss_bar: HudBar = %BossBar
-@onready var _boss_name: Label = $BossBar/BossName
+@onready var _boss_name: Label = %BossName
+@onready var _breach_text: Label = %BreachText
 @onready var _card: ItemCard = %ItemCard
 
 
-func setup(player: Player, arena: Arena) -> void:
+## Without an arena (the room of the bosses) there are no waves and no places to tell.
+func setup(player: Player, arena: Arena = null) -> void:
 	_player = player
 	_arena = arena
 	_near.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -72,66 +91,100 @@ func setup(player: Player, arena: Arena) -> void:
 	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lesson.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_lesson.offset_top = -170
-	_lesson.offset_bottom = -170
+	_lesson.offset_top = -180
+	_lesson.offset_bottom = -180
 	_lesson.add_theme_stylebox_override(&"panel", plate)
 	_lesson.hide()
 	add_child(_lesson)
-	_buffs.position = Vector2(114.0, 118.0)
+	_buffs.side = 32.0
 	add_child(_buffs)
+	_buffs.position = Vector2(156.0, 114.0)
 	_buffs.follow(player.status)
-	_boss_breach.position = Vector2(854.0, -24.0)
-	_boss_breach.size = Vector2(62.0, 62.0)
+	_boss_breach.position = Vector2(362.0, 20.0)
+	_boss_breach.size = Vector2(28.0, 28.0)
 	_boss_bar.add_child(_boss_breach)
 	_xp_bar.gift_color = XP_LIGHT
 	_xp_gain.theme_type_variation = &"HudHeading"
 	_xp_gain.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_xp_gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_gain.add_theme_font_size_override(&"font_size", 26)
+	_xp_gain.add_theme_font_size_override(&"font_size", 19)
 	_xp_gain.add_theme_color_override(&"font_color", XP_LIGHT)
-	_xp_gain.position = Vector2(550.0, 80.0)
 	_xp_gain.modulate.a = 0.0
 	add_child(_xp_gain)
+	_xp_gain.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_xp_gain.offset_left = -224.0
+	_xp_gain.offset_right = -52.0
+	_xp_gain.offset_top = -108.0
+	_xp_gain.offset_bottom = -80.0
+	_xp_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Settings.device_changed.connect(_write_near)
+	Settings.device_changed.connect(_lay_cross)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
 	player.status.received.connect(func(buff: BuffData, from: StatusComponent, heals: int) -> void:
 		if buff.kind == BuffData.Kind.MEND and heals > 0:
 			_health_bar.fill(float(heals) / player.health.max_health, 0.3, buff.look.birth_seconds))
+	if arena != null:
+		_listen(arena)
+	Session.xp_changed.connect(_show_xp)
+	Session.xp_gained.connect(_on_xp_gained)
+	Session.gold_changed.connect(_show_gold)
+	Session.item_found.connect(_on_item_found)
+	Session.item_recycled.connect(_on_item_recycled)
+	Session.skin_learned.connect(_on_skin_learned)
+	Session.stats_changed.connect(_drop_stale_card)
+	Session.stats_changed.connect(_show_skill)
+	_show_skill()
+	_lay_cross()
+	_show_xp()
+	_show_gold()
+
+
+func _listen(arena: Arena) -> void:
 	arena.wave_started.connect(_on_wave_started)
 	arena.boss_came.connect(_on_boss_came)
 	arena.enemy_spoke.connect(_on_enemy_spoke)
 	arena.wave_cleared.connect(func(wave: int) -> void: _say(tr(&"BOSS_CLEARED" if Arena.is_boss_wave(wave) else &"WAVE_CLEARED"), 2.4))
 	arena.player_fell.connect(func() -> void: _say(tr(&"FELL"), 2.4))
 	arena.place_changed.connect(func(place: StringName, _ambience: StringName) -> void: _say(tr(place), 2.4))
-	Session.xp_changed.connect(_show_xp)
-	Session.xp_gained.connect(_on_xp_gained)
-	Session.gold_changed.connect(_show_gold)
-	Session.item_found.connect(_on_item_found)
-	Session.item_recycled.connect(_on_item_recycled)
-	Session.stats_changed.connect(_drop_stale_card)
-	Session.stats_changed.connect(_show_skill)
-	_show_skill()
-	_show_xp()
-	_show_gold()
 
 
 func _process(delta: float) -> void:
 	if _player == null:
 		return
-	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
-	# The potion keeps the name on the screen. The skill borrows it when used.
+	for i: int in _flasks.size():
+		_flasks[i].set_cooldown(_player.flask_ticks[i], Player.FLASK_COOLDOWNS[i])
+	if _player.chosen_flask != _top_flask:
+		if _top_flask >= 0:
+			_item_time = NAME_SECONDS
+			_item_name.text = tr(Player.FLASK_NAMES[_player.chosen_flask])
+		_top_flask = _player.chosen_flask
+		_lay_cross()
+	# What was just chosen or used says its name.
+	var chosen: int = _player.chosen_skill
+	if chosen != _top_skill:
+		if _top_skill >= 0:
+			_name_time = NAME_SECONDS
+		_top_skill = chosen
+		_lay_cross()
 	var skills: Array[AttackData] = _player.hero.skills()
 	for i: int in skills.size():
 		_skills[i].set_cooldown(_player.skill_ticks[i], skills[i].cooldown_ticks)
 		if _player.skill_ticks[i] > skills[i].cooldown_ticks - 10:
 			_name_time = NAME_SECONDS
-			_shown_skill = i
+	if _player.flask_ticks[_top_flask] > Player.FLASK_COOLDOWNS[_top_flask] - 10:
+		_item_time = NAME_SECONDS
+		_item_name.text = tr(Player.FLASK_NAMES[_top_flask])
 	_name_time -= delta
-	_action_name.text = tr(Session.hero.key_of(mini(_shown_skill, skills.size() - 1)) if _name_time > 0.0 else &"POTION_NAME")
+	_item_time -= delta
+	_item_name.modulate.a = clampf(_item_time * 3.0, 0.0, 1.0)
+	_action_name.text = tr(Session.hero.key_of(chosen))
+	_action_name.modulate.a = clampf(_name_time * 3.0, 0.0, 1.0)
 	_health_bar.shield = _player.status.shield_part()
-	_dodge.set_cooldown(_player.get_dodge_cooldown(), Player.DODGE_COOLDOWN)
-	_objective.text = _arena.objective()
+	_skill_bar.part = 1.0 - float(_player.skill_ticks[chosen]) / skills[chosen].cooldown_ticks
+	_breath_bar.part = 1.0 - float(_player.get_dodge_cooldown()) / Player.DODGE_COOLDOWN
+	_objective.text = _arena.objective() if _arena != null else ""
+	_breach_text.modulate.a = move_toward(_breach_text.modulate.a, float(_boss_breach.is_open()), delta / (BREACH_IN if _boss_breach.is_open() else BREACH_OUT))
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
 	_notice_time -= delta
 	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
@@ -143,13 +196,13 @@ func _process(delta: float) -> void:
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
 
 
-## In the square there is nothing to fight, so the abilities and the objective go away. In the open field only the objective does.
+## In the square there is nothing to fight: the abilities rest and the objective goes away. In the open field only the objective does.
 func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 	_is_calm = calm
-	for part: Control in [_potion, _dodge, _action_name]:
-		part.visible = not calm
+	for part: Control in [_weapon, _amulet] + _flasks:
+		part.modulate.a = 0.3 if calm else 1.0
 	_objective.visible = has_objective
-	$ObjectiveLine.visible = has_objective
+	_action_name.visible = not calm
 	_king = null
 	_speech_time = 0.0
 	_show_skill()
@@ -158,6 +211,10 @@ func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 
 func say_place(place: StringName) -> void:
 	_say(tr(place), 2.4)
+
+
+func say_text(text: String, seconds: float = 2.4) -> void:
+	_say(text, seconds)
 
 
 ## What is in front of the hero: with the key when it works, or "soon". Empty takes it off.
@@ -224,13 +281,55 @@ func _write_near() -> void:
 		_near.add_child(label)
 
 
+## The portrait, what is worn and the drawings of the abilities follow the class.
 func _show_skill() -> void:
+	_console.portrait = HudArt.portrait(Session.hero)
+	_show_held()
 	for i: int in _skills.size():
-		_skills[i].visible = not _is_calm and i < Session.hero.skills().size()
+		_skills[i].visible = i < Session.hero.skills().size()
+		_skills[i].modulate.a = 0.3 if _is_calm else 1.0
 		if i < Session.hero.skills().size():
-			_skills[i].icon = Session.hero.icon_of(i)
-	_action_name.offset_left = 268.0 + 106.0 * (Session.hero.skills().size() - 1)
-	_action_name.offset_right = _action_name.offset_left + 372.0
+			_skills[i].icon = HudArt.skill(Session.hero, i)
+
+
+## The weapon to the right and the amulet to the left. The button only shows when there is another one to change to.
+func _show_held() -> void:
+	var now: Array[ItemInstance] = [Session.inventory.equipped[ItemData.Slot.WEAPON], Session.inventory.equipped[ItemData.Slot.AMULET]]
+	for i: int in 2:
+		if not _held.is_empty() and now[i] != null and now[i] != _held[i]:
+			_item_name.text = tr(now[i].name_key())
+			_item_time = NAME_SECONDS
+	_held = now
+	_weapon.item = now[0]
+	_amulet.item = now[1]
+	_weapon.shows_key = not Session.inventory.belt_of(ItemData.Slot.WEAPON).is_empty()
+	_amulet.shows_key = not Session.inventory.belt_of(ItemData.Slot.AMULET).is_empty()
+
+
+## The controller: a cross, with the chosen ability above. The keyboard has a key for each ability, so all four are alike in a row.
+func _lay_cross() -> void:
+	var pad: bool = Settings.using_controller
+	var count: int = Session.hero.skills().size()
+	for i: int in _skills.size():
+		var turn: int = posmod(i - maxi(_top_skill, 0), count)
+		var place: Rect2 = Rect2(i * (ROW.x + 9.0), 64.0, ROW.x, ROW.y)
+		if pad:
+			place = Rect2(104.0, 36.0, SIDE.x, SIDE.y) if turn == 0 else Rect2(212.0 + (turn - 1) * (SMALL.x + 7.0), 36.0, SMALL.x, SMALL.y)
+		_skills[i].action = &"use_skill" if pad else Player.SKILLS[i]
+		_skills[i].shows_key = turn == 0 or not pad
+		_skills[i].position = place.position
+		_skills[i].size = place.size
+		_skills[i].queue_redraw()
+	for i: int in _flasks.size():
+		var turn: int = posmod(i - maxi(_top_flask, 0), _flasks.size())
+		var small: Vector2 = Vector2((212.0 if pad else 318.0) + (turn - 1) * (SMALL.x + 7.0), 222.0)
+		_flasks[i].icon = HudArt.flask(i)
+		_flasks[i].shows_key = turn == 0
+		_flasks[i].position = Vector2(104.0, 160.0) if turn == 0 else small
+		_flasks[i].size = SIDE if turn == 0 else SMALL
+	_amulet.position = Vector2(0.0, 98.0 if pad else 160.0)
+	_weapon.position = Vector2(208.0, 98.0 if pad else 160.0)
+	_action_name.position.y = 0.0 if pad else 28.0
 
 
 func equip_card() -> void:
@@ -245,7 +344,6 @@ func equip_card() -> void:
 
 func _show_health(health: int, max_health: int) -> void:
 	_health_bar.part = float(health) / max_health
-	_health_text.text = "%d / %d" % [health, max_health]
 
 
 func _on_wave_started(wave: int) -> void:
@@ -254,13 +352,17 @@ func _on_wave_started(wave: int) -> void:
 
 
 func _on_boss_came(king: King) -> void:
-	_king = king
-	king.health.changed.connect(_show_boss_health)
-	_show_boss_health(king.health.health, king.health.max_health)
-	_boss_breach.follow(king.breach)
-	_boss_name.text = king.title
-	if king.title != &"":
-		_say(tr(king.title), 2.8)
+	show_boss(king, king.title)
+
+
+func show_boss(boss: Enemy, title: StringName) -> void:
+	_king = boss
+	_boss_name.text = title
+	boss.health.changed.connect(_show_boss_health)
+	_show_boss_health(boss.health.health, boss.health.max_health)
+	_boss_breach.follow(boss.breach)
+	if title != &"":
+		_say(tr(title), 2.8)
 
 
 func _on_enemy_spoke(voice: String, line: StringName) -> void:
@@ -274,7 +376,7 @@ func _show_boss_health(health: int, max_health: int) -> void:
 
 func _show_xp() -> void:
 	_xp_bar.part = float(Session.xp) / Formulas.xp_to_next(Session.level)
-	_level.text = tr(&"LEVEL_SHORT") % Session.level
+	_console.level = Session.level
 
 
 ## The bar fills when the light reaches the hero.
@@ -293,8 +395,8 @@ func _show_gold() -> void:
 		_shine_gold()
 	_gold_shown = Session.gold
 	var wide: float = _gold.get_theme_font(&"font").get_string_size(_gold.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
-	_coin.offset_right = _gold.offset_right - wide - 18.0
-	_coin.offset_left = _coin.offset_right - 34.0
+	_coin.offset_right = _gold.offset_right - wide - 8.0
+	_coin.offset_left = _coin.offset_right - 24.0
 
 
 func _shine_gold() -> void:
@@ -330,6 +432,10 @@ func _drop_stale_card() -> void:
 
 func _on_item_recycled(gold: int) -> void:
 	_show_notice(tr(&"RECYCLED") % gold, Color(1.0, 0.85, 0.4))
+
+
+func _on_skin_learned(skin: GearSkin) -> void:
+	_show_notice(tr(&"SKIN_LEARNED") % tr(skin.name_key()), Color(0.86, 0.8, 1.0))
 
 
 func _show_notice(text: String, color: Color) -> void:

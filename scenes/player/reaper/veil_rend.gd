@@ -36,6 +36,8 @@ func _cut() -> void:
 	var line: Vector3 = _to - _from
 	line.y = 0.0
 	for enemy: Enemy in enemies((_from + _to) * 0.5, line.length() * 0.5 + 4.0):
+		if enemy.is_over(_from):
+			continue
 		var offset: Vector3 = enemy.global_position - _from
 		offset.y = 0.0
 		var along: float = clampf(offset.dot(line) / maxf(line.length_squared(), 0.01), 0.0, 1.0)

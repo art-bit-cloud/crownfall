@@ -5,6 +5,10 @@ extends LobbySketch
 
 const STEPS: int = 8
 const LINK: String = "res://assets/map/heaven/link.res"
+## Degrees around the crown and metres from it of who lives here, and the turn of each one from the middle of the place.
+const SMITH_AT: Vector3 = Vector3(266.0, 18.35, 14.0)
+const TRADER_AT: Vector3 = Vector3(75.5, 18.55, 10.0)
+const FORGE_AT: Vector2 = Vector2(261.0, 20.45)
 
 ## The place of each link of the chains.
 @export var links: Array[Transform3D]
@@ -20,6 +24,8 @@ var _until_fall: float = 3.0
 var _fall: float = 1.0
 ## The light of the kings who fell.
 var parts: CrownParts = CrownParts.new()
+var _smith: LobbyFolk = LobbyFolk.smith()
+var _trader: LobbyFolk = LobbyFolk.trader()
 
 @onready var _wheels: Array[Node3D] = [$Wheels/WheelInner, $Wheels/WheelMiddle, $Wheels/WheelOuter, $Wheels/Signs]
 @onready var _cages: Array[Node3D] = [$Cage/CageOuter, $Cage/CageMiddle, $Cage/CageInner]
@@ -31,7 +37,14 @@ func _ready() -> void:
 	ambience = &"amb_heaven"
 	gate_sound = &"heaven_gate"
 	step_sound = &"footstep_sky"
+	# before super(), which makes the fires tremble and gives them their sound
+	_smith.add_to_group(SPOT_GROUP + "forge")
+	_trader.add_to_group(SPOT_GROUP + "merchant")
+	_build_forge()
 	super()
+	_settle(_smith, SMITH_AT)
+	_settle(_trader, TRADER_AT)
+	_smith.struck.connect(func(where: Vector3) -> void: _effects.play_at(&"anvil", where, randf_range(0.97, 1.03)))
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_steps.resize(STEPS)
 	_steps.fill(Vector4(0.0, 0.0, -1.0, 0.0))
@@ -49,6 +62,27 @@ func _ready() -> void:
 	var gate: Node3D = $Gate
 	Sounds.add_loop(gate, &"heaven_gate_loop", 3.0, 20.0)
 	_hum = gate.get_child(-1)
+
+
+func _build_forge() -> void:
+	var forge: Node3D = LobbyFolk.forge(load(MESHES + "brazier1.res"))
+	forge.position = _at(FORGE_AT.x, FORGE_AT.y)
+	forge.rotation_degrees.y = -FORGE_AT.x
+	forge.add_to_group(&"fires")
+	forge.add_to_group(SPOT_GROUP + "forge")
+	add_child(forge)
+	# the anvil comes in the same file, and stands where he strikes
+	var anvil: Node3D = forge.find_child("Anvil", true, false)
+	anvil.get_parent().remove_child(anvil)
+	anvil.owner = null
+	_smith.add_child(anvil)
+	anvil.position = LobbyFolk.ANVIL
+
+
+func _settle(who: LobbyFolk, at: Vector3) -> void:
+	who.position = _at(at.x, at.y)
+	who.rotation_degrees.y = -at.x + at.z
+	add_child(who)
 
 
 ## The candles of the mirror, in the colors that they have in the court.
@@ -215,6 +249,8 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _player != null:
 		RenderingServer.global_shader_parameter_set(&"hero_place", _player.get_global_transform_interpolated().origin + Vector3.UP)
+	_smith.attend(_near == &"forge")
+	_trader.attend(_near == &"merchant")
 	for i: int in STEPS:
 		if _steps[i].z >= 0.0:
 			_steps[i].z = _steps[i].z + delta if _steps[i].z < 2.5 else -1.0

@@ -1,5 +1,7 @@
 // What the dead are made of, read from the colors of their paint: old bone, rusted iron, rotten cloth and wet flesh.
 
+#include "wear.gdshaderinc"
+
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 // Roughness in green and metal in blue.
@@ -55,8 +57,9 @@ void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3
 
 	// Cloth, leather and hide: dirt in the folds, no shine.
 	color = mix(paint, vec3(light) * vec3(1.0, 0.95, 0.84), 0.25) * mix(0.45, 0.90, stain);
+	vec2 worn = wear(uv);
 	metal = 0.0;
-	rough = 0.93;
+	rough = mix(0.96, 0.62, worn.x * 0.7 * worn.y + edge * 0.3);
 
 	// Damp earth climbed the bone in large stains, and stayed in every crack.
 	float earth = smoothstep(0.44, 0.66, noise(vec3(uv * 17.0, 9.0)) * 0.7 + stain * 0.3) * (1.0 - edge * 0.6);
@@ -71,12 +74,13 @@ void carrion(vec2 uv, out vec3 color, out float metal, out float rough, out vec3
 	color = mix(color, vec3(0.15, 0.012, 0.010) * clamp(light / 0.05, 0.4, 1.6), is_flesh * 0.8);
 	rough = mix(rough, 0.28, is_flesh);
 
-	color *= mix(1.0, 0.30, gap);
+	color *= mix(1.0, 0.30, gap) * mix(0.48, 1.14, worn.x * 0.5 + worn.y * 0.5);
+	rough += (0.5 - worn.y) * 0.18;
 	rough = clamp(rough + gap * 0.2, 0.2, 1.0);
 	vec3 big = texture(normal_map, uv).rgb;
 	float hard = clamp(is_iron + is_bone, 0.0, 1.0);
 	vec2 fine = mix(texture(thread_map, uv * 22.0).xy, texture(scratch_map, uv * 9.0).xy, hard) - 0.5;
-	bend = vec3(big.xy + fine * mix(0.7, 0.6, hard) + vec2(stain - 0.5, 0.5 - stain) * 0.22 * is_iron * eaten, big.z);
+	bend = vec3(big.xy + fine * mix(1.0, 0.8, hard) + vec2(stain - 0.5, 0.5 - stain) * 0.22 * is_iron * eaten, big.z);
 	open = 1.0 - gap * 0.75;
 	shine = color * lift + texture(glow_map, uv).rgb * glow + paint * burns * 2.4;
 }

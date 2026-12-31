@@ -2,7 +2,7 @@ extends TestCase
 
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
-	&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"interact", &"equip",
+	&"attack", &"dodge", &"potion", &"interact", &"equip", &"next_weapon", &"next_amulet", &"next_flask",
 	&"choose_upgrade", &"inventory", &"map", &"pause", &"lock",
 ]
 
@@ -356,7 +356,12 @@ func test_zoom_by_wheel_and_pad() -> void:
 	check_near(camera.position.z, main.camera_rig.distance + Settings.ZOOM_NEAR, 0.1, "the wheel comes near and stops at the limit")
 	_button(JOY_BUTTON_DPAD_LEFT, true)
 	_button(JOY_BUTTON_DPAD_LEFT, false)
-	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "the pad goes away")
+	check_near(Settings.zoom, Settings.ZOOM_NEAR, 0.001, "alone, the arrow is of the amulets")
+	_button(JOY_BUTTON_LEFT_SHOULDER, true)
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	check_near(Settings.zoom, Settings.ZOOM_NEAR + CameraRig.ZOOM_STEP, 0.001, "with the shoulder held the pad goes away")
 	_dummy(main, Vector3(0.0, 0.05, -4.0))
 	await _tap_lock()
 	check(main.player.has_lock(), "locked")
@@ -376,11 +381,10 @@ func test_zoom_by_wheel_and_pad() -> void:
 func test_the_screen_names_the_buttons_of_the_controller_in_use() -> void:
 	Settings.using_controller = true
 	Settings.is_playstation = false
-	check(Player.SKILLS.map(Settings.prompt) == ["X", "Y", "B", "A"], "the abilities on the buttons of the front")
-	check([&"attack", &"dodge", &"potion"].map(Settings.prompt) == ["RB", "LB", "LT"], "the others on the back")
+	var actions: Array[StringName] = [&"attack", &"use_skill", &"dodge", &"potion", &"interact", &"equip", &"next_skill"]
+	check(actions.map(Settings.prompt) == ["RB", "LT", "B", "X", "Y", "A", "▲"], "one button for each thing")
 	Settings.is_playstation = true
-	check(Player.SKILLS.map(Settings.prompt) == ["□", "△", "○", "✕"], "the drawings of the PlayStation")
-	check([&"attack", &"dodge", &"potion"].map(Settings.prompt) == ["R1", "L1", "L2"], "and its names on the back")
+	check(actions.map(Settings.prompt) == ["R1", "L2", "○", "□", "△", "✕", "▲"], "the names of the PlayStation")
 	check(not Settings.with_prompts(TranslationServer.translate(&"HINT_PAD")).contains("{"), "every button of the pause has a name")
 	Settings.is_playstation = false
 	Settings.using_controller = false
@@ -402,8 +406,98 @@ func test_closing_a_menu_does_not_use_an_ability() -> void:
 		await wait_ticks(4)
 		check(not tree.paused and main.player.state == Player.State.MOVE, "button %d only closed it" % button)
 		check(main.player.skill_ticks.max() == 0, "nothing was used")
-	_button(JOY_BUTTON_A, true)
+	_button(JOY_BUTTON_B, true)
 	await wait_ticks(3)
-	_button(JOY_BUTTON_A, false)
-	check(main.player.state == Player.State.ATTACK and main.player.skill_ticks[3] > 0, "and then it is the last ability")
+	_button(JOY_BUTTON_B, false)
+	check(main.player.state == Player.State.DODGE, "and then it is the dodge")
 	await _close(main)
+
+
+func _tap_pad(button: JoyButton, ticks: int = 2) -> void:
+	_button(button, true)
+	await wait_ticks(ticks)
+	_button(button, false)
+	await wait_ticks(2)
+
+
+## The arrow up chooses, one button uses, and the cross shows the chosen one above.
+func test_the_arrow_chooses_the_ability_and_one_button_uses_it() -> void:
+	var main: Main = await _open_main()
+	var player: Player = main.player
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	check(player.chosen_skill == 2 and player.skill_ticks.max() == 0, "two taps choose the third, and use nothing")
+	var icons: Array[CooldownIcon] = main.hud._skills
+	check(icons[2].size == Hud.SIDE and icons[3].size == Hud.SMALL and icons[2].action == &"use_skill", "the chosen one is the big one")
+	_stick(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await wait_ticks(4)
+	_stick(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	check(player.state == Player.State.ATTACK and player.skill_ticks[2] > 0 and player.skill_ticks[0] == 0, "the button uses the chosen one")
+	check(main.hud._skill_bar.part < 0.5, "the blue bar waits for it")
+	await _tap_pad(JOY_BUTTON_DPAD_UP, Player.FIRST_AGAIN_TICKS + 4)
+	check(player.chosen_skill == 0, "holding goes back to the first")
+	for i: int in 4:
+		await _tap_pad(JOY_BUTTON_DPAD_UP)
+	check(player.chosen_skill == 0, "after the last comes the first")
+	_key(KEY_E, true)
+	await wait_ticks(2)
+	_key(KEY_E, false)
+	check(icons[0].size == Hud.ROW and icons[3].size == Hud.ROW and icons[3].action == &"skill_4", "the keyboard has all four alike")
+	await _close(main)
+
+
+func test_the_arrow_down_chooses_the_flask() -> void:
+	var main: Main = await _open_main()
+	var player: Player = main.player
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	check(player.chosen_flask == Player.Flask.SURGE and main.hud._flasks[1].size == Hud.SIDE and main.hud._flasks[0].size == Hud.SMALL, "the recharge is the big one")
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.flask_ticks.max() == 0, "with everything ready it is not wasted")
+	player.skill_ticks.fill(600)
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.skill_ticks.max() == 0 and player.flask_ticks[Player.Flask.SURGE] > 0, "every ability is ready")
+	check(player.potion_ticks == 0, "the life still waits for its turn")
+	player.skill_ticks.fill(600)
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.skill_ticks.max() > 500, "not twice in a row")
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	var before: float = player.status.power()
+	await _tap_pad(JOY_BUTTON_X)
+	check_near(player.status.power() / before, 1.25, 0.001, "the blows are harder")
+	await wait_ticks(Player.FLASK_BUFF.ticks + 5)
+	check_near(player.status.power(), before, 0.001, "for some seconds")
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN, Player.FIRST_AGAIN_TICKS + 4)
+	check(player.chosen_flask == Player.Flask.LIFE, "after the last comes the life")
+	player.health.damage(floori(player.health.max_health * 0.6))
+	var hurt: int = player.health.health
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.health.health > hurt and player.potion_ticks > 0, "and it heals")
+	await _close(main)
+
+
+func test_the_arrows_change_the_weapon_after_the_blow() -> void:
+	var main: Main = await _open_main()
+	var first: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON] == first and not main.hud._weapon.shows_key, "alone, it stays")
+	var broad: ItemInstance = ItemInstance.new(Session.CATALOG.find(&"sword_broad"), Rarity.RARE, 200)
+	Session.collect(broad)
+	Session.equip(broad)
+	check(main.hud._weapon.item == broad and main.hud._weapon.shows_key, "now there is another one")
+	_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await wait_ticks(4)
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	check(main.player.state == Player.State.ATTACK, "he strikes")
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON] == broad, "not in the middle of the blow")
+	await wait_ticks(90)
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON] == first, "but right after it")
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON] == broad, "and back")
+	_button(JOY_BUTTON_LEFT_SHOULDER, true)
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON] == broad, "with the shoulder held the arrow is of the camera")
+	await _close(main)
+	Session.reset()

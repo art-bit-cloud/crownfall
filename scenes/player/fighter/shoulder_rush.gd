@@ -49,7 +49,7 @@ func _gather() -> void:
 	for enemy: Enemy in enemies(player.global_position, 4.5):
 		var to: Vector3 = enemy.global_position - player.global_position
 		var body: float = maxf(enemy.hurtbox.body_radius - 0.4, 0.0)
-		if _met.has(enemy) or to.dot(way) < -0.4 or to.dot(way) > REACH + body or absf(to.dot(across)) > WIDE + body:
+		if _met.has(enemy) or enemy.is_over(player.global_position) or to.dot(way) < -0.4 or to.dot(way) > REACH + body or absf(to.dot(across)) > WIDE + body:
 			continue
 		_met.append(enemy)
 		var is_light: bool = enemy.can_be_held()

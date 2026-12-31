@@ -202,4 +202,33 @@ func test_the_small_map_shows_what_was_seen() -> void:
 	await tree.process_frame
 	main._unhandled_input(press)
 	check(main.screens.top() == null and not tree.paused, "and closes it")
+	var arrow: InputEventJoypadButton = InputEventJoypadButton.new()
+	arrow.button_index = JOY_BUTTON_DPAD_DOWN
+	arrow.pressed = true
+	main._unhandled_input(arrow)
+	check(main.screens.top() == null, "on the controller the arrow alone is of the flasks")
+	Input.action_press(&"pad_shift")
+	main._unhandled_input(arrow)
+	Input.action_release(&"pad_shift")
+	check(main.screens.top() == main.map_screen, "with the button of the zoom it is the map")
+	main.screens.back()
+	await _close(main)
+
+
+## All of a pack in the same picture stopped it.
+func test_a_pack_rises_one_by_one_and_may_be_called_off() -> void:
+	var main: Main = await _open()
+	var world: OpenWorld = main.field
+	var at: Vector3 = main.arena.to_local(world.ground_point(4.0, 520.0))
+	var pack: Array = []
+	var scenes: Array[PackedScene] = [Arena.THIEF, Arena.THIEF, Arena.THIEF]
+	main.arena.raise_pack(pack, scenes, [at, at + Vector3.RIGHT * 2.0, at + Vector3.LEFT * 2.0])
+	check(pack.size() == 1 and main.arena.is_rising(pack), "only the first one at once")
+	await wait_ticks(3)
+	check(pack.size() == 3 and not main.arena.is_rising(pack), "then all of them")
+	var other: Array = []
+	main.arena.raise_pack(other, scenes, [at, at, at])
+	main.arena.forget_pack(other)
+	await wait_ticks(3)
+	check(other.size() == 1, "who did not rise yet stays away")
 	await _close(main)

@@ -117,21 +117,34 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
-| Redemoinho (habilidade 1) | Q ou botão direito | X (□) |
-| Habilidade 2 | E | Y (△) |
-| Habilidade 3 | F | B (○) |
-| Habilidade 4 (a mais forte) | R | A (✕) |
-| Esquivar | Espaço | LB (L1) |
-| Poção | 1 | LT (L2) |
+| Habilidades 1 a 4 | Q (ou botão direito), E, F, R | Escolher: direcional para cima (segurar volta à primeira). Usar: LT (L2) |
+| Trocar de arma | Seta para a direita | Direcional para a direita |
+| Trocar de amuleto | Seta para a esquerda | Direcional para a esquerda |
+| Esquivar | Espaço | B (○) |
+| Beber o frasco escolhido | 1 | X (□) |
+| Escolher o frasco | Seta para baixo | Direcional para baixo (segurar volta à vida) |
+| Zoom | Roda do mouse | Segurar LB (L1) e direcional para os lados |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir (só no pátio) | G | A (✕) |
-| Equipar o item do cartão | V | Direcional para cima |
+| Interagir | G | Y (△) |
+| Equipar o item do cartão | V | A (✕) |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
-**Controle (pedido e aprovado pelo dono em 30/12/2026):** as habilidades ficam nos quatro botões da frente. A tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
+**Controle no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele):** substitui as habilidades nos quatro botões da frente. A seta para cima escolhe a habilidade e um botão usa. As dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
+
+**Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; o quarto faz o mais fraco virar ouro. A armadura continua virando ouro. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
+
+**Frascos (aprovados pelo dono em 31/12/2026; números escolhidos pelo Claude, falta ele jogar):** cada um tem a sua espera, contada mesmo quando outro está escolhido.
+
+| Frasco | O que faz | Espera |
+|---|---|---|
+| Vida | Recupera metade da vida (como antes) | 20 s |
+| Recarga | Deixa as quatro habilidades prontas na hora; não gasta se todas já estiverem prontas | 90 s |
+| Força | Golpes 25% mais fortes por 12 s, só em quem bebe | 45 s |
+
+**Nomes dos botões:** a tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
@@ -161,6 +174,8 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
 - **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Saída do rolamento (pedido do dono em 30/12/2026, aprovado por ele jogando):** do tick 20 em diante o Guerreiro já sai do agachamento correndo ou, sem direção apertada, freando com um passo. Só a imagem mudou: distância, proteção e recarga são as mesmas.
+- **Virada com peso (mesmo pedido):** nas seis classes pesadas a meia-volta correndo leva cerca de 0,55 s, com começo e fim suaves. A cabeça olha primeiro, o peito vai atrás e o quadril chega por último (`turn_lead.gd`). O corpo só inclina pelo empurrão real (arrancar, frear, curva), não por girar.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -184,6 +199,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - A câmera gira sozinha para manter o alvo à frente e o herói parado olha para ele. O jogador ainda inclina a câmera.
 - Alvo que cai passa a trava para o próximo. Solta sozinha a mais de 21 m ou depois de 90 ticks com parede no meio.
 - Marca branca no peito do alvo, sempre do mesmo tamanho na tela.
+- Alvo que voa: a câmera olha para cima, afasta e gira com folga; golpes de longe sobem até ele (detalhes em `docs/DRAGOES.md`; à espera da aprovação do dono).
 
 ### Acerto
 
@@ -202,7 +218,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 - **Peso (mesma aprovação):** o Algoz passou a ter peso no corpo, e a Ninja troca de golpe com passagem de pose. Sem alvo perto, 75% da corrida entra no golpe e se apaga em 12 ticks. O corpo inclina de leve ao arrancar e parar também durante o golpe.
 - **Avanço e giro do golpe (mesma aprovação):** nos golpes comuns de Guerreiro, Lutador, Algoz e Sineira, com alvo, o avanço ganha velocidade e freia no contato, partindo da velocidade de quem chega. A distância e o tick do golpe não mudam. No preparo, o golpe gira atrás do alvo a 4 rad/s, até 20° para cada lado, e trava 3 ticks antes do contato.
 - **Engasgos (mesma aprovação):** o save é escrito em segundo plano (`Session.finish_saving` espera terminar ao sair e antes de ler); o bando nasce um inimigo por tick; na primeira caçada, `Rehearsal` mostra inimigos e efeitos uma vez atrás da cortina.
-- **É a única câmera.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário.
+- **É a única câmera do combate.** A vista de cima e a tecla de troca saíram em 25/12/2026, por escolha do usuário. A exceção, aprovada em 30/12/2026, existe só no lobby: ver "Visão de cima do lobby", na seção do Céu Cativo.
 
 ## 5. Progressão
 
@@ -343,6 +359,13 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
 - **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
+- **Skins (aprovadas pelo dono em 30/12/2026):** a peça equipada muda o herói, e uma skin pode ficar por cima dela. A skin só muda o visual: Poder, Vida e Ataque continuam os da peça.
+  - Abre no inventário, clicando na arma ou na armadura, ou em "Aparência". As skins ocupam o lugar da mochila. Passar por uma mostra no herói na hora, até bloqueada; clicar veste. "Sem skin" volta a mostrar a peça.
+  - Ganha-se a skin ao achar a peça uma vez, mesmo que ela vire ouro. Livres desde o início: a primeira armadura de cada classe, a Ruína dos Reis e as mãos livres do Lutador. Prêmio de missão entra por `Session.learn_skin`.
+  - Armadura: três visuais por classe (Comum e Rara, Épica, Lendária). No Guerreiro mudam as placas; nas outras, a cor de pano, couro e metal, sem tocar na pele. O brilho da gema segue a raridade da peça. O Veredito do Algoz separa as partes: placas de aço escuro, filete de ouro e casaco vermelho.
+  - Arma: o Guerreiro mostra a espada equipada (a Ruína dos Reis deixou de cobrir todas e virou skin). As outras classes ainda têm um modelo de arma só.
+  - Cada classe guarda a sua escolha no save. Lista e cores em `scripts/gear/gear_skin.gd`; figuras: `tools/skin_icons.gd`; fotos: `tools/film.sh -- skin_look`.
+  - **Armaduras novas das classes (aprovadas pelo dono em 31/12/2026):** Urso de Ferro (Lutador), Sombra sem Nome (Ninja), Rei sem Rosto (Ceifador), Rei Enterrado (Necromante), Juiz Negro (Algoz) e Auréola Quebrada (Sineira). Cada uma troca o corpo inteiro (`GearSkin.BODIES`), com os ossos e os movimentos da classe; os visuais de antes continuam. Vêm liberadas desde o começo. O Guerreiro não ganhou. **A Ninja nova é o visual padrão da classe (decisão do dono em 31/12/2026)**, também nas cores Lua Azul e Lua de Sangue; a antiga ficou como a aparência "Noite". Detalhes em `docs/ESBOCOS.md`.
 
 ### Ouro: um único uso
 
@@ -557,7 +580,8 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - `EncounterDirector`: capacidade 4; golpe comum custa 1, pesado custa 2; 12 ticks entre inícios. A vaga sempre volta ao terminar, ser interrompido ou morrer.
 - Percepção só por distância; quando um percebe, o bando todo vem.
 - O bando nasce em três grupos, em lados diferentes, e cada inimigo tem um lugar no círculo em volta do jogador. Vindo todo junto, um golpe pegava o bando inteiro.
-- Marca no chão significa "saia daí". Sem fintas. Quem está fora da tela não inicia ataque.
+- **Sem marca vermelha no chão (pedido do dono em 30/12/2026):** o corpo e o som do inimigo avisam o golpe. As áreas e os tempos das tabelas não mudaram; as marcas só ficaram invisíveis (`Effects.SHOWS_WARNINGS`). O Bispo de Cera também fica assim. Sem fintas. Quem está fora da tela não inicia ataque.
+- **Barra de vida "Brasa" (escolhida pelo dono em 30/12/2026, entre sete):** risco rasgado vermelho que queima onde a vida acaba; chama e faíscas crescem conforme ela cai, com um clarão a cada golpe. Comum: 0,9 m, aparece ao levar dano e some após 4 s. Elite: 1,6 m, sempre visível, com dois fios dourados. Chefe: barra na tela.
 - Malha de navegação estática; novo caminho a cada 15 ticks no máximo, escalonado; inimigos se repelem por código simples, sem avoidance.
 
 ## 10. História e texto
@@ -605,7 +629,11 @@ Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEA
 
 ## 11. Interface e acessibilidade
 
-- **HUD fixo:** vida, poção e habilidades embaixo à esquerda; XP embaixo ao centro; ouro e objetivo em cima à direita; cartão de item à direita; vida do chefe em cima; números de dano no mundo.
+- **Letra (pedido do dono em 30/12/2026, aprovado por ele jogando):** Cinzel em títulos, menus e números de dano; Alegreya nos textos. O tema sai de `tools/make_theme.gd`.
+- **Contorno preto (pedido do dono em 30/12/2026):** fora de todos os personagens. Para comparar, `-- --ink=1` mostra o fino e `--ink=2` o forte. O contorno dourado do Capataz continua: marca o elite.
+- **Luz de recorte (aprovada pelo dono em 30/12/2026):** acende a borda de cima dos personagens, vista de qualquer lado da câmera; o cenário não recebe. Fica em `rim.gdshaderinc`, força e cor em `rim_light` (`project.godot`; zero desliga). O Ceifador não recebe, porque usa o material simples. Custo medido na RTX 5070, 1080p, 12 inimigos: abaixo da variação da medida (`--bench --compare-rim`). Fotos lado a lado: `tools/film.sh -- polish_look <nome> rim`.
+- **HUD no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele; substitui o HUD sóbrio):** em cima à esquerda, retrato da classe com nível e XP, e três barras: vermelha (vida), azul (volta da habilidade escolhida) e verde (fôlego da próxima esquiva); buffs embaixo delas. Embaixo à esquerda, a cruz: habilidade em cima, com as próximas pequenas ao lado, amuleto, arma e poção. No teclado, as quatro habilidades ficam em fila, cada uma com sua tecla. Chefe embaixo ao centro, ouro embaixo à direita. Capturas: `tools/film.sh -- hud_shots --film only=cross`.
+- **HUD anterior (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
 - **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
 - **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.
 - **Primeira entrega:** remapear botões, sensibilidade e inversão, escala de texto, volumes, tremor e clarões de 0 a 100%, nada piscando mais de 3 vezes por segundo, mira assistida e Tranquilo.
@@ -689,7 +717,7 @@ Fica em `scenes/areas/arena.tscn`, usada pelos testes. O jogo abre no mapa da se
 - **Modelos próprios** (o resto), feitos por código no Blender: `art/forge.py` (ferramentas e texturas), `art/*_model.py` (formas) e `art/make_models.py` (esqueleto, animações e exportação). Os pacotes de modelos da tabela abaixo viraram **reserva**. 
 - **Armadura visível (pedido do usuário em 25/12/2026):** a armadura troca o formato do corpo, não só a cor. Cada conjunto é um corpo inteiro gerado no Tripo, posto no esqueleto do herói por `armor_set` em `art/make_models.py` e cortado em cinco partes (`Helm`, `Chest`, `Arms`, `Belt`, `Legs`), que podem ser misturadas com as de outro conjunto. O herói foi cortado do mesmo jeito. `CharacterVisual.dress` veste. Primeiro conjunto: **dragão de lava**, por enquanto na armadura lendária, sem capa. Os conjuntos seguem o estilo das referências do usuário com desenho próprio; as capturas não são enviadas ao Tripo.
 - **Cavaleiro da águia (pedido do usuário em 26/12/2026):** o Guerreiro ganhou o corpo do desenho que o usuário enviou (elmo com asas, cachecol vinho, águia no ombro esquerdo, sino, coroa partida, saia rasgada). `hero()` ainda lê as juntas do primeiro corpo, porque os movimentos e os conjuntos foram feitos nelas, e veste o corpo novo com `suited`. A capa saiu; a saia tem oito correntes de ossos que seguem as pernas (`eagle_cloth`). O corpo antigo está na etiqueta `antes-cavaleiro-aguia`.
-- **HUD (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla Q também solta a habilidade. "Bando" virou "Onda" nos textos.
+- **HUD antigo, trocado pelo HUD sóbrio em 30/12/2026 (pedido do usuário em 26/12/2026):** segue o desenho que o usuário enviou. Em cima à esquerda ficam coroa, nível, vida e experiência; em cima à direita, a onda e quantos restam, ou para onde ir; embaixo à esquerda, três quadros com desenho (esquiva, poção, habilidade da classe); embaixo à direita, o ouro. A lista de teclas foi para a pausa. A tecla Q também solta a habilidade. "Bando" virou "Onda" nos textos.
 - **Portão (pedido do usuário em 26/12/2026):** os muros do corredor entram nas torres, e pedras cortadas cobrem a borda da abertura (`lining` em `art/map/pieces.py`). A câmera bate na pedra de verdade do portão.
 - **Cotovelos (pedido do usuário em 26/12/2026):** Ninja, Ceifador e Necromante procuram o lugar do cotovelo que uma pessoa conseguiria (`Mover.comfort`), e as duas primeiras classes correm com os braços indo com as pernas (`motion.paced`). O cabelo da Ninja é uma corda com peso que desliza sobre o corpo (`HairChain`).
 - **Quem modela (regra do usuário em 25/12/2026):** enquanto houver créditos no Tripo, toda a modelagem é feita lá. O Blender separa, limpa, ajusta ao esqueleto e anima. Peça ruim se gera de novo.
@@ -778,7 +806,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 | Segurar o botão ficar monótono | M2: a pessoa para de se mover | Mais impacto e recargas menores antes de novos sistemas |
 | Repetir a mesma área cansar | M7: ninguém passa da volta 3 | Mais composições, depois a criatura do tesouro |
 | Tempos reais fugirem da simulação | M4: comparar com `sim_loot.gd` | Ajustar vida e queda, uma variável por vez |
-| Avisos sumirem no meio dos efeitos | M8: golpe tomado sem ser visto | Limitar efeitos; aviso inimigo sempre por cima |
+| Golpe inimigo sumir no meio dos efeitos, já sem marca no chão | M8: golpe tomado sem ser visto | Limitar efeitos; pose e som do golpe bem legíveis |
 | Clipes não baterem com os tempos | M3 | Acelerar o clipe; os ticks mandam |
 | Escopo crescer | Algo fora deste arquivo | Entra um, sai outro de custo igual |
 
@@ -787,7 +815,7 @@ Um de cada vez; só avançar com o anterior pronto. Todo marco termina em `.exe`
 Enquanto não houver resposta, vale a recomendação.
 
 1. **Tema e tom:** o visual já é fantasia sombria (seção 13). Falta decidir se a história e o nome "O Rei Migalha" continuam bem-humorados. Responder antes do M8.
-2. **Câmera:** decidido em 25/12/2026: só a terceira pessoa.
+2. **Câmera:** decidido em 25/12/2026: só a terceira pessoa. Em 30/12/2026 o dono aprovou uma exceção, só no lobby: a visão de cima.
 3. **Baixar músicas e efeitos da seção 13:** todos gratuitos. Os modelos não são mais necessários.
 4. **Modelos de exportação do Godot 4.8:** instalados neste PC em 25/12/2026.
 5. **PC de referência:** qual máquina mais fraca que a sua (RTX 5070, segundo o estudo 08) vai validar os 60 FPS? Responder antes do M8.
@@ -809,7 +837,7 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - Só muda a imagem, sem tocar no mapa, nos personagens nem no céu. Fica em `scenes/areas/night_finish.gd` e nos shaders `gothic*` da pasta `scenes/areas/shaders`.
 - Saturação de 18% na pedra, tom levemente frio, contraste de 1,65, cantos escurecidos e grão leve. Ao longe a cor volta aos poucos, para a névoa combinar com o céu.
 - Grama marcada por stencil e pintada de verde musgo. Além de 36 m ela encolhe até sumir, em vez de ficar transparente.
-- Capa, brasa, fogo, cristal e runas guardam a cor. Avisos vermelhos, feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
+- Capa, brasa, fogo, cristal e runas guardam a cor. Feixes de raridade, golpes e interface são desenhados depois do acabamento e não mudam.
 - Vale no mapa. A sala de testes continua com a luz neutra. `-- --plain` desliga, para comparar; `tools/look_shots.gd` fotografa sete pontos com e sem ele.
 
 ## Ragdoll híbrido e impacto (26/12/2026, pedido do dono)
@@ -862,6 +890,24 @@ O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mai
 - **Sons:** ambiente, portal, aros, estrela, travessia e passos no vidro (`HeavenSounds`).
 - **Fotos, medição e filme:** `tools/heaven_look.gd` e `tools/heaven_film.gd`, abertos por `tools/play.gd`. **Testes:** `tests/test_square_heaven.gd`.
 - **Medido no projeto (não no .exe), RTX 5070, 1920x1080, mediana da placa de vídeo, duas rodadas:** ultra 3,7 e 4,0 ms (pátio: 6,2 e 6,0); alta 2,4 e 2,6 ms (pátio: 4,0 e 3,7).
+
+
+### Visão de cima do lobby e ponteiro do mouse (30/12/2026, aprovados pelo dono)
+
+- **Só no lobby.** Três voltas da roda além do zoom máximo e a câmera sobe para uma vista inclinada do salão inteiro; rolar de volta, na distância mais perto, desce para a terceira pessoa.
+- **Andar:** clique no chão, ou segure o botão para o herói seguir o ponteiro. WASD continua valendo e cancela o clique.
+- **Usar:** passar o ponteiro acende o lugar e mostra o nome; clicar leva o herói até lá. O espelho e o portal abrem sozinhos na chegada.
+- **Ver melhor:** o herói ganha uma luz e um anel fino; paredes, árvores e rochas da frente somem e deixam só a sombra. Encostar o ponteiro na borda desliza a vista.
+- **Ponteiro:** ferro escuro com borda dourada, todo dourado sobre o que dá para clicar. Vale para o jogo inteiro (`assets/ui/cursor/`).
+- **Onde está:** `scenes/main/overhead_view.gd` e `camera_rig.gd`. Teste: `tests/test_overhead.gd`. Filme: `tools/film.sh -- overhead_film <nome> --film`. O FPS nesta vista ainda não foi medido.
+
+### Ferreiro e mercador (30/12/2026, visual aprovado pelo dono)
+
+- Dois homens-dragão pequenos e secundários. O ferreiro (1,75 m até a ponta do chifre) trabalha na forja; o mercador (1,60 m) fica na banca, olhando uma moeda.
+- **Quando o herói chega perto**, cada um para o que faz e o cumprimenta; quando ele sai, voltam ao trabalho. Ainda não há fala, nome, loja nem conserto: a tecla continua mostrando "em breve".
+- **Trabalho do ferreiro:** volta de 7 s com três marretadas (1,0, 2,5 e 4,0 s), com faísca, clarão e som de bigorna no instante do golpe.
+- **Forja nova:** boca com presas, olhos em brasa, coroa partida e chifres, um deles quebrado, como o do dono dela. A forja antiga ficou só no Pátio da Coroa.
+- **Onde está:** `scenes/areas/lobby_folk.gd` (os dois), `scenes/areas/lobby_heaven.gd` (lugares), `art/folk.py`, `art/folk_moves.py` e `art/smithy.py` (modelos). Fotos e filme: `tools/folk_look.gd`. Teste: `tests/test_lobby_folk.gd`.
 
 ## Pátio da Coroa: o lobby novo (28/12/2026, escolhido pelo dono)
 
@@ -967,3 +1013,32 @@ O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar par
 - **Falta:** jogar e medir num PC fraco e no `.exe`.
 - **Clima (30/12/2026, pedido do dono; branch `clima`):** `scenes/areas/world/weather.gd`. Limpo (o visual aprovado), névoa, chuva e tempestade com raio e trovão, um virando o outro em 28 s. Só visual e som: não muda a luta. A primeira ida é sempre no tempo limpo. Durações e valores de cada tempo ficam em `LASTS` e `LOOKS`. Ver um só: `-- --mundo --tempo=limpo`, `nevoa`, `chuva` ou `tempestade`. Fotos e medida: `tools/weather_look.gd`. Sons feitos por `tools/make_weather_sounds.js`. Medido em 960x540, qualidade 2: a chuva não custou mais que o tempo limpo.
 - **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.
+
+### Segredos do mundo aberto (31/12/2026, pedido do dono; branch `segredos`, à espera de aprovação)
+
+Cinco lugares por saída, sorteados entre 14 clareiras. Nada aparece no mapa: um sinal leva até eles. `-- --mundo --segredos` (ou `tools/jogar_segredos.ps1`) põe os cinco perto do início.
+
+| Lugar | Sinal | O que acontece | Prêmio |
+|---|---|---|---|
+| Túmulo | corvos em círculo | Tocar a arma levanta o Herói Caído (Guerreiro, Ninja ou Ceifador), que duela sozinho: emenda golpes, avança, apara, rola e, ferido, usa a habilidade da classe. 2600 de vida | 60 de ouro e um item Épico ou melhor |
+| Sino amaldiçoado | fumaça | Até 5 badaladas, cada uma com uma onda 12% mais forte. Dá para parar quando quiser; quem cai ou vai embora perde o que juntou | 30, 70, 130, 210 ou 320 de ouro; item Raro a partir da 3ª, Épico na 5ª |
+| Carniceiro | sangue no chão | Rouba 15% do ouro (de 8 a 80) e foge; rolar evita o roubo. Escapa em 26 s ou a 46 m. Sem ouro no bolso, ele luta | o dobro do que levou |
+| Baú | qualquer um | Abre na hora | 45 de ouro e um item |
+| Emboscada | qualquer um | Igual ao baú, mas chama inimigos; abre depois da luta | 90 de ouro e item Raro ou melhor |
+
+- O Carniceiro também pode aparecer depois de uma luta (chance de 40%, no máximo uma vez a cada 4 minutos).
+- Cair ou sair no meio da perseguição devolve o ouro roubado. O que já foi descoberto continua descoberto naquela saída.
+- Código em `scenes/areas/world/secrets/`, inimigos em `scenes/enemies/fallen/` e `scenes/enemies/scavenger/`, testes em `tests/test_secrets.gd`, fotos com `tools/secrets_look.sh`. Nenhum modelo novo.
+
+### Fortaleza do vale (31/12/2026, pedido e aprovação do dono)
+
+Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece na lista de missões ("Liberte a fortaleza"), mas é opcional. `-- --mundo --fortaleza` (ou `tools/jogar_fortaleza.ps1`) começa perto dele, sempre tomado, sem gravar.
+
+- **Entradas:** o portão, com a grade meio erguida, e um trecho caído do muro da direita.
+- **Guarnição, em três partes:** guarda do portão (2 ladrões, 1 zumbi, 1 brasa); pátio (2 ladrões, 2 zumbis, 2 brasas); Capitão da Fortaleza (o Capataz com 35% mais vida e 10% mais dano) com 2 ladrões. Cada parte vem quando sobra um da anterior. Quem se afasta mais de 58 m ou cai encontra a guarnição inteira de novo.
+- **Libertar:** 160 de ouro e um item Épico ou melhor. Os panos negros viram vermelhos com a coroa, a fogueira do pátio acende e o forte entra no mapa. Fica livre para sempre naquela partida (`Session.forts`).
+- **Descanso:** chegar à fogueira cura tudo, devolve a poção e salva. Quem cai depois disso, na mesma saída, levanta no forte, em vez de voltar ao Sky Lobby.
+- **Viagem:** na fogueira, a tecla de interagir abre a lista: Entrada do vale, Fogueira da mata (se já descansou nela nesta saída) e Sky Lobby. No portal do Sky Lobby, com o forte livre, dá para escolher a Fortaleza. Com inimigo a menos de 26 m não se viaja.
+- **Como foi feito:** pedras por `tools/build_fort.gd`, com o pedreiro do castelo (`castle_mason.gd`), versão leve para longe e caminhos dos inimigos refeitos só naquele pedaço (`assets/map/world/fort/`). Os arquivos do mapa aprovado não mudaram: o chão de terra do pátio é pintado ao abrir. Nenhum modelo novo, nenhum crédito.
+- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) veio da branch `niveis`; há uma fogueira daquela branch no mesmo lugar, que sai quando as duas se juntarem. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
+- **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).

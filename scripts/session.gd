@@ -8,6 +8,7 @@ signal gold_changed
 signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
+signal skin_learned(skin: GearSkin)
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
 const SAVE_WAIT: float = 2.0
@@ -25,8 +26,6 @@ const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/bellringer.tres"),
 ]
 const GEAR: GearCatalog = preload("res://data/gear/catalog.tres")
-## Asks for the equipment without the ones made for the class.
-const PLAIN: StringName = &"plain"
 
 var hero: HeroClass = CLASSES[0]
 var level: int
@@ -49,9 +48,19 @@ var is_saving: bool = false
 ## What waits to be written, always the newest, and the task that writes. The disk never holds the picture.
 var _to_write: Dictionary = {}
 var _writing: int = -1
-## Look of the weapon of each class. Without a choice, the first one of the class.
-var looks: Dictionary[StringName, StringName] = {}
+## The skin over each piece, by class and slot (see _place). Without one, the piece itself is seen.
+var worn_skins: Dictionary[StringName, StringName] = {}
+## The skins that were found. The free ones are not here.
+var found_skins: Array[StringName] = []
 var wings: GearData
+## Null: his own head.
+var hat: GearData
+## What was won and stays open: GearData.gift.
+var gifts: Array[StringName] = []
+## What the mages of the smoke asked of him.
+var errand: MageErrand = MageErrand.new()
+## The forts of the open world that he freed.
+var forts: Array[StringName] = []
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
@@ -79,13 +88,19 @@ func reset() -> void:
 	wave = 1
 	chest_lap = -1
 	campaign = Campaign.new()
-	looks = {}
+	worn_skins = {}
+	found_skins = []
 	body_look = BodyLook.new()
 	wings = null
+	hat = null
+	gifts = []
+	errand = MageErrand.new()
+	forts = []
 	hides_wings = false
 	shows_gear_effects = true
 	inventory = Inventory.new()
 	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
+	_learn_from(inventory.equipped[ItemData.Slot.WEAPON], false)
 	roller = LootRoller.new(CATALOG)
 	stats_changed.emit()
 	xp_changed.emit()
@@ -190,8 +205,11 @@ func to_data() -> Dictionary:
 		"wave": wave, "chest_lap": chest_lap,
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
+		"belt": inventory.belt.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
-		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
+		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
+		"forts": forts.map(func(fort: StringName) -> String: return String(fort)),
+		"skins": worn_skins.duplicate(), "found_skins": found_skins.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
 		"campaign": campaign.to_data(),
@@ -216,6 +234,12 @@ func from_data(data: Dictionary) -> void:
 			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
 			if item != null:
 				inventory.equipped[item.data.slot] = item
+	var belt: Variant = data.get("belt")
+	if belt is Array:
+		for saved: Variant in belt:
+			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
+			if item != null and Inventory.BELT_SLOTS.has(item.data.slot) and inventory.belt_of(item.data.slot).size() < Inventory.BELT_SIZE - 1:
+				inventory.belt.append(item)
 	var bag: Variant = data.get("bag")
 	if bag is Array:
 		for saved: Variant in bag:
@@ -230,16 +254,40 @@ func from_data(data: Dictionary) -> void:
 	gold_changed.emit()
 
 
-## A look or a pair of wings that does not exist is left out.
+## A skin or a pair of wings that does not exist is left out, and so is a skin that was not found.
 func _load_gear(data: Dictionary) -> void:
-	looks.clear()
-	if data.get("looks") is Dictionary:
-		for id: Variant in data["looks"]:
-			for known: HeroClass in CLASSES:
-				if String(known.id) == str(id):
-					var look: StringName = StringName(str(data["looks"][id]))
-					if (look == PLAIN and known.has_plain_look) or known.looks.has(GEAR.find(look)):
-						looks[known.id] = look
+	errand = MageErrand.from_data(data.get("mages"))
+	forts.clear()
+	if data.get("forts") is Array:
+		for saved: Variant in data["forts"]:
+			if saved is String and saved != "" and not forts.has(StringName(saved)):
+				forts.append(StringName(saved))
+	gifts.clear()
+	if data.get("gifts") is Array:
+		for gift: Variant in data["gifts"]:
+			if not gifts.has(StringName(str(gift))):
+				gifts.append(StringName(str(gift)))
+	var worn: GearData = GEAR.find(StringName(str(data.get("hat", ""))))
+	hat = worn if worn != null and worn.kind == GearData.Kind.HAT and is_open(worn) else null
+	worn_skins.clear()
+	found_skins.clear()
+	if data.get("found_skins") is Array:
+		for id: Variant in data["found_skins"]:
+			var skin: GearSkin = GearSkin.find(StringName(str(id)))
+			if skin != null and not has_skin(skin):
+				found_skins.append(skin.id)
+	# A save older than the skins learns from what he carries.
+	for item: ItemInstance in inventory.equipped + inventory.bag:
+		if item != null:
+			_learn_from(item, false)
+	if data.get("skins") is Dictionary:
+		for id: Variant in (data["skins"] as Dictionary).values():
+			_put_on(GearSkin.find(StringName(str(id))))
+	elif data.get("looks") is Dictionary:
+		# Before the skins, only the weapon had a look.
+		for hero_id: Variant in data["looks"]:
+			var look: String = str(data["looks"][hero_id])
+			_put_on(GearSkin.find(&"fighter_bare" if str(hero_id) == "fighter" and look == "plain" else StringName(look)))
 	var found: GearData = GEAR.find(StringName(str(data.get("wings", ""))))
 	wings = found if found != null and found.kind == GearData.Kind.WINGS else null
 	hides_wings = data.get("hides_wings", false) == true
@@ -256,31 +304,92 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	now.body_look = body_look.copy()
 	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
 	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
-	now.weapon_look = weapon_look(p_hero)
+	for slot: ItemData.Slot in [ItemData.Slot.WEAPON, ItemData.Slot.ARMOR] as Array[ItemData.Slot]:
+		now.put_on(slot, worn_skin(slot, p_hero))
 	now.wings = shown_wings()
+	now.hat = hat
 	now.shows_gear_effects = shows_gear_effects
 	return now
 
 
-## The equipment that the class shows in the hands. Null: the item itself, or nothing.
+## The equipment that the class shows in the hands. Null: an item, or nothing.
 func weapon_look(p_hero: HeroClass = hero) -> GearData:
-	var id: StringName = looks.get(p_hero.id, &"")
-	if id == PLAIN or p_hero.looks.is_empty():
-		return null
-	var found: GearData = GEAR.find(id)
-	return found if found != null else p_hero.looks[0]
+	return sheet(p_hero).weapon_look
 
 
-## Goes to the next look of the class.
-func change_look() -> void:
-	var ids: Array[StringName] = []
-	for look: GearData in hero.looks:
-		ids.append(look.id)
-	if hero.has_plain_look:
-		ids.append(PLAIN)
-	var now: GearData = weapon_look()
-	looks[hero.id] = ids[(ids.find(now.id if now != null else PLAIN) + 1) % ids.size()]
+func is_open(gear: GearData) -> bool:
+	return gear.gift == &"" or gifts.has(gear.gift)
+
+
+## Something won for good. False when he already had it.
+func win_gift(gift: StringName) -> bool:
+	if gifts.has(gift):
+		return false
+	gifts.append(gift)
 	stats_changed.emit()
+	return true
+
+
+func wear_hat(p_hat: GearData) -> void:
+	hat = p_hat
+	stats_changed.emit()
+
+
+## Off and on again, through all the hats that he won.
+func change_hat() -> void:
+	var choices: Array[GearData] = [null]
+	choices.append_array(GEAR.of_kind(GearData.Kind.HAT).filter(is_open))
+	wear_hat(choices[(choices.find(hat) + 1) % choices.size()])
+
+
+func _place(hero_id: StringName, slot: ItemData.Slot) -> StringName:
+	return StringName("%s/%s" % [hero_id, ItemData.SLOT_KEYS[slot]])
+
+
+## The skin over a piece. Null: the piece itself is seen.
+func worn_skin(slot: ItemData.Slot, p_hero: HeroClass = hero) -> GearSkin:
+	return GearSkin.find(worn_skins.get(_place(p_hero.id, slot), &""))
+
+
+func has_skin(skin: GearSkin) -> bool:
+	if skin.gift() != &"":
+		return gifts.has(skin.gift())
+	return skin.is_free() or skin.id in found_skins
+
+
+## The skins of a slot that he hears about. A prize stays a secret until it is won.
+func skins_of(slot: ItemData.Slot, p_hero: HeroClass = hero) -> Array[GearSkin]:
+	return GearSkin.of(p_hero, slot).filter(func(skin: GearSkin) -> bool: return skin.gift() == &"" or has_skin(skin))
+
+
+## Puts a skin over the piece of its slot. Null takes off the one of that slot.
+func wear_skin(slot: ItemData.Slot, skin: GearSkin) -> void:
+	if skin == null:
+		worn_skins.erase(_place(hero.id, slot))
+	else:
+		_put_on(skin)
+	stats_changed.emit()
+
+
+func _put_on(skin: GearSkin) -> void:
+	if skin != null and has_skin(skin):
+		worn_skins[_place(skin.hero, skin.slot)] = skin.id
+
+
+## A skin that comes from a prize, and not from an item. False when he already had it.
+func learn_skin(skin: GearSkin) -> bool:
+	if has_skin(skin):
+		return false
+	found_skins.append(skin.id)
+	_note_change()
+	return true
+
+
+## Even an item that turns into gold teaches its look. The one of the class of now is told.
+func _learn_from(item: ItemInstance, tells: bool = true) -> void:
+	for skin: GearSkin in GearSkin.taught_by(item):
+		if learn_skin(skin) and tells and skin.hero == hero.id:
+			skin_learned.emit(skin)
 
 
 ## Another body, hair or helm. The new look is seen at once.
@@ -368,11 +477,18 @@ func collect(item: ItemInstance) -> void:
 	if recycled > 0:
 		add_gold(recycled)
 		item_recycled.emit(recycled)
+	_learn_from(item)
 
 
 func equip(item: ItemInstance) -> void:
 	add_gold(inventory.equip(item))
 	stats_changed.emit()
+
+
+## Another weapon or amulet of the belt, in the middle of the hunt.
+func swap(slot: int) -> void:
+	if inventory.swap(slot):
+		stats_changed.emit()
 
 
 func equip_best() -> void:

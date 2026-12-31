@@ -40,7 +40,7 @@ func is_drinking() -> bool:
 	return _at >= 0.0 and not _is_cut
 
 
-func start() -> void:
+func start(color: Color = PotionBottle.RED) -> void:
 	_at = 0.0
 	_cut = 1.0
 	_is_cut = false
@@ -49,6 +49,7 @@ func start() -> void:
 		_bottle.top_level = true
 		add_child(_bottle)
 	_bottle.visible = false
+	_bottle.paint(color)
 	_bottle.fill(1.0)
 	active = true
 

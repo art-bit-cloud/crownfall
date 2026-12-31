@@ -5,7 +5,8 @@ extends GameScreen
 ## The part of the world on the sheet, in metres, and how tall the sheet is.
 const SHOWN: Rect2 = Rect2(-256.0, 474.0, 512.0, 550.0)
 const TALL: float = 810.0
-const LEGEND: Array[Array] = [[MiniMap.Kind.FIRE, &"MAP_REST"], [MiniMap.Kind.PLACE, &"MAP_SPOT"], [MiniMap.Kind.GATE, &"MAP_BACK"], [MiniMap.Kind.CHEST, &"MAP_CHEST"]]
+const LEGEND: Array[Array] = [[MiniMap.Kind.FIRE, &"MAP_REST"], [MiniMap.Kind.PLACE, &"MAP_SPOT"], [MiniMap.Kind.GATE, &"MAP_BACK"], [MiniMap.Kind.CHEST, &"MAP_CHEST"],
+	[MiniMap.Kind.BATTLE, &"MAP_BATTLE"]]
 
 var _map: MiniMap
 var _sheet: ColorRect = ColorRect.new()
@@ -61,7 +62,7 @@ func _draw_marks() -> void:
 	MapIcons.write(_pen, font, Vector2(room.x - 34.0, 34.0), "N", 24)
 	var taken: PackedVector2Array = []
 	for mark: Dictionary in _map.marks:
-		if _map.known(mark["at"]) < 0.4 and mark["kind"] != MiniMap.Kind.GATE:
+		if _map.known(mark["at"]) < 0.4 and mark["kind"] not in [MiniMap.Kind.GATE, MiniMap.Kind.BATTLE]:
 			continue
 		var at: Vector2 = to_sheet(mark["at"])
 		# two marks of the same place stand one under the other

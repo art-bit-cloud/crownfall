@@ -1,23 +1,40 @@
 class_name CooldownIcon
 extends Control
-## Square slot with a drawing and its key. A shade goes down while the action recharges.
+## One place of the cross: the drawing on a dark ground, gold above and below, and the button in the corner. While it recharges, a shade goes around like a clock.
 
-const IVORY: Color = Color("f2e7d1")
-const BACK: Color = Color(0.045, 0.048, 0.056, 0.78)
-const FRAME: Color = Color(0.62, 0.58, 0.50, 0.75)
-const FLASH_SECONDS: float = 0.35
+const IVORY: Color = Color("efe6d3")
+const EDGE: Color = Color("8d7748")
+const BRIGHT: Color = Color("c9a566")
+## The drawings are calmer than their files.
+const CALM: Color = Color(0.88, 0.86, 0.83)
+const GROUND_TOP: Color = Color(0.015, 0.016, 0.018, 0.62)
+const GROUND_END: Color = Color(0.03, 0.03, 0.028, 0.86)
+const FLASH_UP: float = 0.07
+const FLASH_DOWN: float = 0.21
+## A button that comes back again and again does not blink all the time.
+const FLASH_REST: float = 0.5
 
 @export var action: StringName
 @export var icon: Texture2D:
 	set(value):
 		icon = value
 		queue_redraw()
-## The key goes under the drawing instead of in the corner.
-@export var key_below: bool = false
+## A weapon or an amulet, in place of the drawing.
+var item: ItemInstance:
+	set(value):
+		item = value
+		queue_redraw()
+var shows_key: bool = true:
+	set(value):
+		shows_key = value
+		queue_redraw()
+## The strongest ability: only its edge is lighter while it is ready.
+@export var is_supreme: bool = false
 
 var _ready_part: float = 1.0
 var _seconds: int = 0
-var _flash: float = 0.0
+## Age of the light of the return.
+var _flash: float = FLASH_REST
 
 
 func _ready() -> void:
@@ -29,8 +46,8 @@ func set_cooldown(ticks: int, total: int) -> void:
 	var part: float = 1.0 - float(ticks) / total
 	if part == _ready_part:
 		return
-	if part >= 1.0:
-		_flash = FLASH_SECONDS
+	if part >= 1.0 and _flash >= FLASH_REST and not Settings.reduced_motion:
+		_flash = 0.0
 		set_process(true)
 	_ready_part = part
 	_seconds = ceili(ticks / 60.0)
@@ -38,72 +55,79 @@ func set_cooldown(ticks: int, total: int) -> void:
 
 
 func _process(delta: float) -> void:
-	_flash -= delta
-	set_process(_flash > 0.0)
+	_flash += delta
+	set_process(_flash < FLASH_REST)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var box: Rect2 = Rect2(Vector2.ZERO, size)
+	var inside: Rect2 = box.grow(-2.0)
 	var charging: bool = _ready_part < 1.0
-	draw_rect(box, BACK)
-	var room: Rect2 = Rect2(size.x * 0.13, size.y * 0.06, size.x * 0.74, size.y * 0.74) if key_below \
-			else Rect2(size.x * 0.10, size.y * 0.08, size.x * 0.76, size.y * 0.76)
-	if icon != null:
-		draw_texture_rect(icon, room, false, Color(0.42, 0.42, 0.45) if charging else Color.WHITE)
+	draw_polygon([box.position, Vector2(box.end.x, 0.0), box.end, Vector2(0.0, box.end.y)], [GROUND_TOP, GROUND_TOP, GROUND_END, GROUND_END])
+	if item != null:
+		_draw_item(inside)
+	elif icon != null:
+		# Without the outer part of the drawing, which has a border of its own.
+		var whole: Vector2 = icon.get_size()
+		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else CALM)
 	if charging:
-		draw_rect(Rect2(0.0, size.y * _ready_part, size.x, size.y * (1.0 - _ready_part)), Color(0, 0, 0, 0.5))
-		draw_line(Vector2(0.0, size.y * _ready_part), Vector2(size.x, size.y * _ready_part), Color(IVORY, 0.5), 1.5)
-	draw_rect(box.grow(-3.0), Color(FRAME, 0.22), false, 1.0)
-	draw_rect(box, FRAME, false, 1.5)
-	if _flash > 0.0:
-		draw_rect(box, Color(IVORY, _flash / FLASH_SECONDS * 0.4))
-	var font: Font = get_theme_font(&"font", &"HudHeading")
-	if charging:
-		_write(font, str(_seconds), Vector2(0.0, size.y * 0.5 + 14.0), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40)
-	_draw_key(font)
+		_draw_shade(inside, 1.0 - _ready_part)
+		_write(str(_seconds), Rect2(0.0, -4.0, size.x, size.y), 30 if size.x > 80.0 else (24 if size.x > 55.0 else 19), HORIZONTAL_ALIGNMENT_CENTER)
+	HudConsole.draw_frame(self, box, BRIGHT if is_supreme and not charging else EDGE)
+	if _flash < FLASH_UP + FLASH_DOWN:
+		var light: float = _flash / FLASH_UP if _flash < FLASH_UP else 1.0 - (_flash - FLASH_UP) / FLASH_DOWN
+		draw_rect(inside, Color(1.0, 0.95, 0.85, light * 0.22))
+		draw_rect(box.grow(-1.0), Color(1.0, 0.95, 0.85, light), false, 2.0)
+	if shows_key:
+		_draw_key()
 
 
-func _draw_key(font: Font) -> void:
-	var base: float = size.y - 9.0
-	if key_below:
-		_write(font, Settings.prompt(action), Vector2(0.0, base), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20)
-		return
-	var right: float = size.x - 9.0
-	if not Settings.using_controller:
-		var button: MouseButton = _mouse_button()
-		if button != MOUSE_BUTTON_NONE:
-			_draw_mouse(Rect2(right - 14.0, base - 18.0, 14.0, 20.0), button)
-			right -= 22.0
+## The biggest square in the middle.
+func _square(room: Rect2) -> Rect2:
+	var side: float = minf(room.size.x, room.size.y)
+	return Rect2(room.get_center() - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+
+
+func _draw_item(room: Rect2) -> void:
+	var picture: Texture2D = ItemArt.of(item)
+	var share: Vector2 = picture.get_size() / maxf(picture.get_width(), picture.get_height())
+	var place: Vector2 = _square(room).size * share
+	draw_texture_rect(picture, Rect2(room.get_center() - place * 0.5, place), false, CALM)
+
+
+## The dark part goes from the top, as a clock, and is as large as the time that is left.
+func _draw_shade(box: Rect2, left: float) -> void:
+	var dark: Color = Color(0.0, 0.0, 0.0, 0.62)
+	var corner: float = atan2(box.size.x, box.size.y) / TAU
+	var turns: PackedFloat32Array = [0.0, corner, 0.5 - corner, 0.5, 0.5 + corner, 1.0 - corner, 1.0]
+	for i: int in turns.size() - 1:
+		var to: float = minf(left, turns[i + 1])
+		if to - turns[i] < 0.0005:
+			return
+		draw_primitive([box.get_center(), _on_edge(box, turns[i]), _on_edge(box, to)], [dark, dark, dark], [])
+
+
+func _on_edge(box: Rect2, turn: float) -> Vector2:
+	var way: Vector2 = Vector2.UP.rotated(TAU * turn)
+	return box.get_center() + way * minf(box.size.x * 0.5 / maxf(absf(way.x), 0.0001), box.size.y * 0.5 / maxf(absf(way.y), 0.0001))
+
+
+func _draw_key() -> void:
 	var text: String = Settings.key_or_button(action)
-	_write(font, text, Vector2(0.0, base), HORIZONTAL_ALIGNMENT_RIGHT, right, 21)
+	var letters: int = 18 if size.x > 80.0 else 16
+	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x + 10.0, size.x - 4.0)
+	var room: Rect2 = Rect2(2.0, size.y - letters - 8.0, wide, letters + 5.0)
+	draw_rect(room, Color(0.0, 0.0, 0.0, 0.78))
+	_write(text, room, letters, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _mouse_button() -> MouseButton:
-	for event: InputEvent in InputMap.action_get_events(action):
-		if event is InputEventMouseButton:
-			return (event as InputEventMouseButton).button_index
-	return MOUSE_BUTTON_NONE
+func _font() -> Font:
+	return get_theme_font(&"font", &"HudLabel")
 
 
-## A small mouse with the right button in ivory.
-func _draw_mouse(box: Rect2, button: MouseButton) -> void:
-	var body: StyleBoxFlat = StyleBoxFlat.new()
-	body.bg_color = Color(0.05, 0.05, 0.06, 0.9)
-	body.border_color = IVORY
-	body.set_border_width_all(1)
-	body.set_corner_radius_all(6)
-	draw_style_box(body, box)
-	var half: Vector2 = Vector2(box.size.x * 0.5, box.size.y * 0.42)
-	var pressed: StyleBoxFlat = StyleBoxFlat.new()
-	pressed.bg_color = IVORY
-	var is_left: bool = button == MOUSE_BUTTON_LEFT
-	pressed.corner_radius_top_left = 6 if is_left else 0
-	pressed.corner_radius_top_right = 0 if is_left else 6
-	draw_style_box(pressed, Rect2(box.position + Vector2(0.0 if is_left else half.x, 0.0), half))
-	draw_line(box.position + Vector2(0.0, half.y), box.position + Vector2(box.size.x, half.y), IVORY, 1.0)
-
-
-func _write(font: Font, text: String, at: Vector2, align: HorizontalAlignment, width: float, font_size: int) -> void:
-	draw_string_outline(font, at, text, align, width, font_size, 6, Color(0, 0, 0, 0.75))
-	draw_string(font, at, text, align, width, font_size, IVORY)
+func _write(text: String, room: Rect2, letters: int, align: HorizontalAlignment) -> void:
+	var font: Font = _font()
+	var at: Vector2 = Vector2(room.position.x, room.get_center().y + (font.get_ascent(letters) - font.get_descent(letters)) * 0.5)
+	draw_string_outline(font, at, text, align, room.size.x, letters, 4, Color(0.0, 0.0, 0.0, 0.8))
+	draw_string(font, at, text, align, room.size.x, letters, IVORY)

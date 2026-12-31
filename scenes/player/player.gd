@@ -29,6 +29,8 @@ const TRACK_SPEED: float = 4.0
 const TRACK_LIMIT: float = deg_to_rad(20.0)
 const TRACK_ENDS: int = 3
 const COMBO_MEMORY_TICKS: int = 24
+## Metres that who flies counts as nearer.
+const SKY_GIVES: float = 3.0
 const DODGE_TICKS: int = 28
 const DODGE_SAFE_TICKS: int = 18
 const DODGE_COOLDOWN: int = 54
@@ -38,6 +40,8 @@ const DODGE_PUSH: float = 1.42
 ## From this tick the hero is on his feet: an attack may come out.
 const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
+## Who rolls does not stand up straight: from the crouch of this tick he already leaves running, or brakes with a step.
+const ROLL_RISE: int = 20
 ## Who darts leaves after the push of the first tick and arrives at the second.
 const DART_FROM: int = 1
 const DART_TO: int = 13
@@ -57,6 +61,12 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+## What the hero carries to drink: life, all the abilities ready again, and harder blows for some seconds.
+enum Flask { LIFE, SURGE, MIGHT }
+const FLASK_COOLDOWNS: Array[int] = [POTION_COOLDOWN, 5400, 2700]
+const FLASK_NAMES: Array[StringName] = [&"POTION_NAME", &"FLASK_SURGE", &"FLASK_MIGHT"]
+const FLASK_TINTS: Array[Color] = [PotionBottle.RED, Color(0.03, 0.16, 0.78), Color(0.86, 0.36, 0.02)]
+const FLASK_BUFF: BuffData = preload("res://data/buffs/flask_might.tres")
 const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
@@ -67,9 +77,12 @@ const SHEATHE_TICKS: int = 26
 const SHEATHE_DROP: int = 15
 const WALK_MASK: int = 5
 const DODGE_MASK: int = 1
-const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance"]
+const COMMANDS: Array[StringName] = [&"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"dodge", &"potion", &"lock", &"stance",
+		&"use_skill", &"next_skill", &"next_weapon", &"next_amulet", &"next_flask"]
 ## One for each ability of the class, in the order of the keys Q, E, F and R.
 const SKILLS: Array[StringName] = [&"spin", &"skill_2", &"skill_3", &"skill_4"]
+## Holding the button that chooses goes back to the first ability.
+const FIRST_AGAIN_TICKS: int = 24
 ## Where the body stays on the blade, in metres from the grip.
 const HOLD_ALONG: float = 1.35
 ## The throw: the body slides to the point in these ticks, and does not stand up again on the way.
@@ -92,8 +105,10 @@ const HOIST_TICKS: int = 42
 const LEAN: float = 0.022
 const LEAN_LIMIT: float = 0.14
 ## Who has weight: how fast the body turns when it walks and when it runs, and how fast that turn begins (radians per second).
-const HEAVY_TURN: Vector2 = Vector2(6.0, 9.5)
-const HEAVY_TWIST: float = 75.0
+const HEAVY_TURN: Vector2 = Vector2(4.6, 7.2)
+const HEAVY_TWIST: float = 38.0
+## Who has no weight turns this much of what is left in a second, up to turn_speed.
+const LIGHT_TURN: float = 16.0
 ## Metres per second gained and lost in a second.
 const HEAVY_START: float = 26.0
 const HEAVY_BRAKE: float = 38.0
@@ -101,15 +116,28 @@ const HEAVY_BRAKE: float = 38.0
 const HEAVY_AIM: float = 0.07
 const HEAVY_BRIDGE: float = 0.13
 const HEAVY_DODGE_BRIDGE: float = 0.07
-## The trunk goes ahead of the feet at the start and stays behind in the brake: radians for each metre per second squared, and the limit.
+const ROLL_BRIDGE: float = 0.42
+## The body leans to where it is being pushed: ahead at the start, back in the brake and into the curve. Radians for each metre per
+## second squared, and the limits. The lean goes and comes as a weight on a spring.
 const PITCH: float = 0.0045
 const PITCH_LIMIT: float = 0.13
+const BANK: float = 0.0040
+const BANK_LIMIT: float = 0.15
+const SWAY_PULL: float = 12.0
+const SWAY_CALM: float = 0.75
 
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
 @export var turn_speed: float = 22.0
 
 var hero: HeroClass = Session.CLASSES[0]
+## The ability that the controller uses. The arrow up goes to the next one.
+var chosen_skill: int = 0
+var _choosing_ticks: int = 0
+## The last flask that was drunk, for the color of the light.
+var _drunk: Flask = Flask.LIFE
+## The slot that changes as soon as the blow ends, or -1.
+var _swap_slot: int = -1
 ## Nobody sees the hero while it lasts, and everybody looks for it where it was seen for the last time.
 var veil_ticks: int = 0
 var last_seen: Vector3 = Vector3.ZERO
@@ -131,7 +159,15 @@ var locked: Enemy
 var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
-var potion_ticks: int = 0
+## What is left for each flask to come back, in the order of Flask.
+var flask_ticks: Array[int] = [0, 0, 0]
+## The one that the button drinks. The arrow down goes to the next one.
+var chosen_flask: Flask = Flask.LIFE
+var potion_ticks: int:
+	get:
+		return flask_ticks[Flask.LIFE]
+	set(value):
+		flask_ticks[Flask.LIFE] = value
 var skill_ticks: Array[int] = [0, 0, 0, 0]
 var spin_ticks: int:
 	get:
@@ -189,12 +225,18 @@ var _drive: float = 0.0
 var _drive_in: float = 0.0
 var _first_direction: Vector3 = Vector3.FORWARD
 var _last_yaw: float = 0.0
+var _is_braking_roll: bool = false
 ## Radians per second of the turn, for who has weight.
 var _twist: float = 0.0
+## What is left of it, and the tick when that was seen.
+var _turn_left: float = 0.0
+var _turn_left_tick: int = 0
 ## Where a blow began to look from, and how much of the turn is left.
 var _aim_yaw: float = 0.0
 var _aim_left: float = 0.0
-var _last_pace: float = 0.0
+var _last_ground: Vector3 = Vector3.ZERO
+var _pitching: Vector2 = Vector2.ZERO
+var _banking: Vector2 = Vector2.ZERO
 var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
@@ -274,9 +316,14 @@ func _physics_process(delta: float) -> void:
 				_haunt_tick()
 			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
+			if _rolls() and _state_ticks == ROLL_RISE:
+				_rise_from_roll(direction)
 			if _state_ticks > DODGE_TICKS:
 				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
+				var is_braking: bool = _rolls() and _is_braking_roll
 				_change_state(State.MOVE)
+				if is_braking:
+					_stop_ticks = STOP_TICKS - (DODGE_TICKS - ROLL_RISE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
 			if _state_ticks >= KNOCKDOWN_TICKS:
@@ -293,6 +340,20 @@ func _physics_process(delta: float) -> void:
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
+
+
+func _rolls() -> bool:
+	return not (hero.melts or hero.haunts or hero.darts or hero.step != "")
+
+
+## The crouch opens into the first step of the run, or into the step that brakes. The rules of the dodge go on until its end.
+func _rise_from_roll(direction: Vector3) -> void:
+	_is_braking_roll = direction.is_zero_approx()
+	if _is_braking_roll:
+		visual.play(&"stop_shoulder" if _rests_on_shoulder() else &"stop", STOP_TICKS, ROLL_BRIDGE)
+	else:
+		visual.play(_clip(&"run"), 0, 0.12, status.pace() * speed / RUN_CLIP_SPEED)
+	visual.rise(ROLL_BRIDGE)
 
 
 func get_facing() -> Vector3:
@@ -435,7 +496,7 @@ func respawn(where: Vector3) -> void:
 	_buffered = &""
 	_target = null
 	_lock(null)
-	potion_ticks = 0
+	flask_ticks.fill(0)
 	skill_ticks.fill(0)
 	velocity = Vector3.ZERO
 	global_position = where
@@ -452,10 +513,10 @@ func rise_again(part: float) -> void:
 	if not is_dead():
 		return
 	var waits: Array[int] = skill_ticks.duplicate()
-	var potion: int = potion_ticks
+	var flasks: Array[int] = flask_ticks.duplicate()
 	respawn(global_position)
 	skill_ticks.assign(waits)
-	potion_ticks = potion
+	flask_ticks.assign(flasks)
 	health.health = maxi(roundi(health.max_health * part), 1)
 	health.changed.emit(health.health, health.max_health)
 
@@ -572,7 +633,8 @@ func _count_down() -> void:
 		_stance_ticks -= 1
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
 			visual.sheathe(not is_armed)
-	potion_ticks = maxi(potion_ticks - 1, 0)
+	for i: int in flask_ticks.size():
+		flask_ticks[i] = maxi(flask_ticks[i] - 1, 0)
 	var recharge: int = status.recharge()
 	for i: int in skill_ticks.size():
 		# The haste of the group does not reach the strongest ability.
@@ -631,7 +693,8 @@ func _read_buffer() -> void:
 		var wait: int = skill_ticks[skill] if skill >= 0 else (_dodge_cooldown if action == &"dodge" else 0)
 		if action == &"attack" and (SKILLS.has(_buffered) or _buffered == &"dodge"):
 			continue
-		if input.asks(action) and wait <= BUFFER_TICKS:
+		var asked: bool = input.asks(action) or (skill >= 0 and skill == chosen_skill and input.asks(&"use_skill"))
+		if asked and wait <= BUFFER_TICKS:
 			_buffered = action
 			_buffer_ticks = (SKILL_BUFFER_TICKS if skill >= 0 else BUFFER_TICKS) + 1
 	if _buffered == &"" and input.holds(&"attack"):
@@ -643,6 +706,37 @@ func _read_buffer() -> void:
 		_drink()
 	if input.asks(&"stance") and state == State.MOVE and _stance_ticks == 0:
 		_toggle_stance()
+	_read_quick()
+
+
+## The arrows of the controller: another ability, weapon, amulet or flask. With the button of the zoom held they are of the camera.
+func _read_quick() -> void:
+	if not input.holds(&"pad_shift"):
+		if input.asks(&"next_skill"):
+			chosen_skill = (chosen_skill + 1) % hero.skills().size()
+			_choosing_ticks = 0
+			effects.play(&"ui_move")
+		elif input.holds(&"next_skill"):
+			_choosing_ticks += 1
+			if _choosing_ticks == FIRST_AGAIN_TICKS:
+				chosen_skill = 0
+		if input.asks(&"next_flask"):
+			chosen_flask = ((chosen_flask + 1) % Flask.size()) as Flask
+			_choosing_ticks = 0
+			effects.play(&"ui_move")
+		elif input.holds(&"next_flask"):
+			_choosing_ticks += 1
+			if _choosing_ticks == FIRST_AGAIN_TICKS:
+				chosen_flask = Flask.LIFE
+		if input.asks(&"next_weapon"):
+			_swap_slot = ItemData.Slot.WEAPON
+		elif input.asks(&"next_amulet"):
+			_swap_slot = ItemData.Slot.AMULET
+	if _swap_slot >= 0 and state != State.ATTACK:
+		if not Session.inventory.belt_of(_swap_slot).is_empty():
+			effects.play(&"equip")
+			Session.swap(_swap_slot)
+		_swap_slot = -1
 
 
 func _use_buffer(direction: Vector3) -> void:
@@ -669,6 +763,7 @@ func _use_buffer(direction: Vector3) -> void:
 			else:
 				skill_ticks[index] = skill.cooldown_ticks
 			_start_attack(skill, direction)
+			chosen_skill = index
 		&"attack":
 			if not can_act:
 				return
@@ -742,7 +837,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_team.begin()
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
-	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
+	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE), attack.reaches_sky)
 	var target_distance: float = -1.0
 	if _target != null:
 		var offset: Vector3 = _target.global_position - global_position
@@ -1025,7 +1120,7 @@ func _choose_spot() -> void:
 	if not _attack.at_target:
 		return
 	_spot += _direction * minf(_attack.aim_range, 4.0)
-	if is_instance_valid(_target) and _target.is_alive() and _target.global_position.distance_to(global_position) <= _attack.aim_range + 1.0:
+	if is_instance_valid(_target) and _target.is_alive() and far_to(_target) <= _attack.aim_range + 1.0:
 		_spot = _target.global_position
 
 
@@ -1045,7 +1140,8 @@ func _show_picture() -> void:
 		AttackData.Place.TARGET:
 			where = _spot + Vector3.UP * 1.1
 		AttackData.Place.TARGET_FLOOR:
-			where = effects.ground(_spot if _attack.at_target else global_position + _direction * 1.9)
+			# What rises from the ground is shown there, also under who flies.
+			where = effects.ground(_spot, 40.0 if _attack.rite != "" else 4.0) if _attack.at_target else effects.ground(global_position + _direction * 1.9)
 	effects.card(hero.id, _attack.fx_cast, where, _attack.fx_size, yaw if where.y - global_position.y < 0.5 else 0.0)
 	if _attack.hit_stop > 2:
 		effects.glow(hero.id, where + Vector3.UP * 0.8, 1.0, 0.25)
@@ -1338,8 +1434,28 @@ func _switch_lock() -> void:
 		effects.play(&"lock_on")
 
 
-func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
-	if has_lock() and locked.global_position.distance_to(global_position) <= reach:
+## The height of who flies does not count, and it counts as nearer: it goes round and never waits within reach.
+func far_to(enemy: Enemy) -> float:
+	var way: Vector3 = enemy.global_position - global_position
+	if enemy.is_over(global_position):
+		return maxf(Vector2(way.x, way.z).length() - SKY_GIVES, 0.0)
+	return way.length()
+
+
+## Who flies near enough to be looked for in the sky, or null.
+func sky_foe() -> Enemy:
+	if has_lock():
+		return locked if locked.is_over(global_position) else null
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy != null and enemy.is_over(global_position) and far_to(enemy) <= TargetLock.RANGE:
+			return enemy
+	return null
+
+
+## A blow of the ground does not look for who flies.
+func _find_target(direction: Vector3, reach: float = AimAssist.RANGE, in_sky: bool = true) -> Enemy:
+	if has_lock() and far_to(locked) <= reach and (in_sky or not locked.is_over(global_position)):
 		return locked
 	var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -1349,6 +1465,10 @@ func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		var offset: Vector3 = enemy.global_position - global_position
+		if enemy.is_over(global_position):
+			if not in_sky:
+				continue
+			offset = _way_to(enemy) * maxf(far_to(enemy), 0.1)
 		if offset.length() > reach or not HitQuery.is_clear(space, global_position, enemy.global_position):
 			continue
 		enemies.append(enemy)
@@ -1415,15 +1535,22 @@ func _lean(delta: float) -> void:
 	_last_yaw = visual.rotation.y
 	var share: float = clampf(Vector2(velocity.x, velocity.z).length() / speed, 0.0, 1.0) if state == State.MOVE else 0.0
 	var wanted: float = clampf(turning * LEAN * share, -LEAN_LIMIT, LEAN_LIMIT)
-	visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if hero.is_heavy:
-		var pace: float = velocity.dot(get_facing())
-		# In a blow the body still feels the start and the stop, at half.
-		var pushed: float = (pace - _last_pace) / delta * (1.0 if state == State.MOVE else (0.5 if state == State.ATTACK and not _is_gone else 0.0))
-		_last_pace = pace
-		visual.rotation.x = lerpf(visual.rotation.x, clampf(-pushed * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), 1.0 - exp(-11.0 * delta))
-	elif visual.rotation.x != 0.0:
+		# What pushes him is measured in the world: only turning the body is not a start nor a stop.
+		var feels: float = 1.0 if state == State.MOVE else (0.5 if state == State.ATTACK and not _is_gone else 0.0)
+		var push: Vector3 = (ground - _last_ground) / delta * feels
+		_pitching = TurnLead.spring(_pitching, clampf(-push.dot(get_facing()) * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), SWAY_PULL, SWAY_CALM, delta)
+		_banking = TurnLead.spring(_banking, clampf(-push.dot(visual.global_basis.x) * BANK, -BANK_LIMIT, BANK_LIMIT), SWAY_PULL, SWAY_CALM, delta)
+		visual.rotation.x = _pitching.x
+		visual.rotation.z = _banking.x
+	else:
+		visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
 		visual.rotation.x = 0.0
+	_last_ground = ground
+	if state != State.MOVE or _turn_left_tick != Engine.get_physics_frames():
+		_turn_left = 0.0
+	visual.lead_turn(_turn_left)
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:
@@ -1435,7 +1562,14 @@ func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -
 	ground = ground.move_toward(direction * speed * factor, (HEAVY_BRAKE if hero.is_heavy else acceleration) * delta)
 	velocity = Vector3(ground.x, velocity.y, ground.z)
 	if turn and not direction.is_zero_approx():
-		visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(direction), turn_speed * delta)
+		var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(direction))
+		visual.rotation.y += signf(left) * minf(minf(turn_speed, absf(left) * LIGHT_TURN + 1.0) * delta, absf(left))
+		_note_turn(left)
+
+
+func _note_turn(left: float) -> void:
+	_turn_left = left
+	_turn_left_tick = Engine.get_physics_frames()
 
 
 ## The feet push where the body looks: to go back he brakes, turns over the planted foot and starts again.
@@ -1452,6 +1586,7 @@ func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
 		_twist = 0.0
 	visual.rotation.y += step
 	left -= step
+	_note_turn(left)
 	var way: Vector3 = get_facing().rotated(Vector3.UP, left * 0.5) if absf(left) < 2.6 else get_facing()
 	var goal: Vector3 = way * push * speed * factor * smoothstep(-0.25, 0.85, cos(left))
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
@@ -1472,12 +1607,36 @@ func _face(direction: Vector3) -> void:
 	visual.rotation.y = ViewMath.facing_yaw(direction)
 
 
+## Full health needs no life, and abilities that are ready need no recharge.
+func _would_help(flask: Flask) -> bool:
+	match flask:
+		Flask.LIFE:
+			return health.health < health.max_health
+		Flask.SURGE:
+			return skill_ticks.max() > 0
+	return not status.is_resting(BuffData.Kind.MIGHT)
+
+
+func has_just_drunk(ticks: int) -> bool:
+	for i: int in flask_ticks.size():
+		if flask_ticks[i] > FLASK_COOLDOWNS[i] - ticks:
+			return true
+	return false
+
+
 func _drink() -> void:
-	if potion_ticks > 0 or is_dead() or health.health >= health.max_health:
+	if flask_ticks[chosen_flask] > 0 or is_dead() or not _would_help(chosen_flask):
 		effects.play(&"ui_denied")
 		return
-	potion_ticks = POTION_COOLDOWN
-	heal(POTION_HEAL)
+	flask_ticks[chosen_flask] = FLASK_COOLDOWNS[chosen_flask]
+	_drunk = chosen_flask
+	match chosen_flask:
+		Flask.LIFE:
+			heal(POTION_HEAL)
+		Flask.SURGE:
+			skill_ticks.fill(0)
+		Flask.MIGHT:
+			status.take(FLASK_BUFF, status)
 	effects.play(&"potion")
 	var pose: DrinkPose = visual.drink_pose()
 	if state != State.MOVE or pose == null:
@@ -1486,12 +1645,14 @@ func _drink() -> void:
 	if not pose.gulped.is_connected(_glow_of_potion):
 		pose.gulped.connect(_glow_of_potion)
 		pose.thrown.connect(func(from: Transform3D, way: Vector3) -> void: ThrownBottle.throw(effects, from, way + velocity * 0.12))
-	pose.start()
+	pose.start(FLASK_TINTS[_drunk])
 
 
 ## The life enters, with the look of the healing of the group. The points came when the button was pressed.
 func _glow_of_potion() -> void:
 	var tint: Color = MEND_STYLE.shadow_tint if hero.melts else MEND_STYLE.tint
+	if _drunk != Flask.LIFE:
+		tint = FLASK_TINTS[_drunk].lightened(0.35)
 	LightThreads.draw_in(effects, self, 4, 0.08, 0.24, tint, 1.0)
 	MendLook.bloom(effects, self, tint, MEND_STYLE.birth_light * 0.6)
 	effects.lamp(global_position + Vector3.UP * 1.5, tint, MEND_STYLE.lamp * 0.6, 4.5, 0.6)

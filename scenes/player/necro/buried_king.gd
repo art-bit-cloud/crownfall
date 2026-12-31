@@ -15,6 +15,10 @@ const WIDER: float = 18.0
 const RISE: int = 22
 const IMPACT: int = 52
 const LEAVE: int = 98
+## The hands pass by the sky this long before they reach the ground.
+const FROM_SKY: int = 9
+## Before that, souls leave the raised hands and take who flies.
+const SOULS: int = 24
 const GONE: int = 142
 ## He comes from beside the target and looks a little to the camera.
 const TURN: float = 1.9
@@ -27,10 +31,15 @@ var _hands: Vector3
 var _lamp: OmniLight3D
 var _eye: Camera3D
 var _lens: float = 0.0
+var _struck: Array[Hurtbox] = []
 
 
 func _open(spot: Vector3) -> void:
-	_hands = effects.ground(spot)
+	# Who flies is caught on the way down of the hands, over the floor below it.
+	var high: Dragon = player._target as Dragon if is_instance_valid(player._target) else null
+	if high != null and high.is_over(player.global_position):
+		spot = high.ahead_of(IMPACT - FROM_SKY)
+	_hands = effects.ground(spot, 40.0)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var facing: Vector3 = way.rotated(Vector3.UP, TURN)
 	if not HitQuery.is_clear(space, _hands, _hands - facing * REACH):
@@ -75,8 +84,11 @@ func _tick() -> void:
 	if ticks < RISE and ticks % 5 == 0:
 		effects.shake(0.10)
 		effects.dust(_home + Vector3.FORWARD.rotated(Vector3.UP, ticks * 1.3) * 1.8, Vector3.UP, 6)
-	if ticks == IMPACT - 9:
+	if ticks >= IMPACT - SOULS and ticks < IMPACT - FROM_SKY and ticks % 3 == 0:
+		_send_up()
+	if ticks == IMPACT - FROM_SKY:
 		effects.play_at(&"king_swing", _hands, 0.7)
+		_take_from_the_sky()
 	if ticks == IMPACT:
 		_smash()
 	if ticks == IMPACT + 9:
@@ -95,13 +107,34 @@ func _exit_tree() -> void:
 	_open_lens(0.0)
 
 
+## Who flies over the place where the hands will fall.
+func _above() -> Array[Enemy]:
+	return enemies(_hands, 14.0).filter(func(enemy: Enemy) -> bool:
+		var off: Vector3 = (enemy.global_position - _hands) * Vector3(1.0, 0.0, 1.0)
+		return enemy.is_over(_hands) and off.length() <= attack.radius)
+
+
+func _send_up() -> void:
+	for enemy: Enemy in _above():
+		effects.soul_way(_home + Vector3.UP * 4.2 + way.rotated(Vector3.UP, ticks * 2.1) * 1.2, enemy, 1.8)
+
+
+func _take_from_the_sky() -> void:
+	if not is_instance_valid(player):
+		return
+	for enemy: Enemy in _above():
+		effects.glow(HERO, enemy.heart(), 3.0, 0.35)
+		player.strike_from(enemy.hurtbox, attack, way, _hands, _struck.size())
+		_struck.append(enemy.hurtbox)
+
+
 func _smash() -> void:
 	effects.play_at(&"king_slam", _hands, 0.75)
 	effects.quake(_hands, attack.radius * 0.75, &"brute_slam", GREEN)
 	effects.card(HERO, &"ultimate", _hands, attack.radius * 2.1)
 	effects.glow(HERO, _hands + Vector3.UP, 4.0, 0.5)
 	effects.shake(0.75)
-	strike(_hands, attack.radius, attack, [], way)
+	strike(_hands, attack.radius, attack, _struck, way)
 
 
 ## The souls that were under the ground leave through the cracks.

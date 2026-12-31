@@ -71,8 +71,8 @@ func set_ally(is_here: bool) -> void:
 		ally.position = arena.player.global_position + Vector3(-0.6, 0.0, 3.2)
 		arena.add_child(ally)
 		ally.visual.rotation.y = arena.player.visual.rotation.y
-		_plate = AllyPlate.new(ally.status, tr(&"TRIAL_ALLY_NAME") % tr(kind.name_key))
-		_plate.position = Vector2(48.0, 184.0)
+		_plate = AllyPlate.new(ally.status, kind, tr(&"TRIAL_ALLY_NAME") % tr(kind.name_key))
+		_plate.position = Vector2(40.0, 164.0)
 		hud.add_child(_plate)
 	_write()
 

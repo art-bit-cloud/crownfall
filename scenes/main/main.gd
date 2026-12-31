@@ -19,6 +19,10 @@ const FIELD_PITCH: float = -9.0
 const SQUARE_SOFT_RADIUS: float = 0.7
 const HALL: String = "res://scenes/areas/lobby_hall.tscn"
 const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
+## The pointer of the whole game: dark iron with a golden edge, and all gold over what can be used. Its tip is the first pixels.
+const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
+const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
+const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -44,6 +48,8 @@ var expedition: Expedition
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
+var overhead: OverheadView = OverheadView.new()
+
 var _menu_view: Node3D
 var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
@@ -62,16 +68,24 @@ var _sight: float
 var map_screen: MapScreen = MapScreen.new()
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
+@onready var travel_screen: TravelScreen = $GUI/Screens/TravelScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
+## On the curtain, while a place gets ready.
+var _waiting: Label = GameScreen.make_label(&"PREPARING", &"HudLabel")
 
 
 func _ready() -> void:
 	$GUI.add_child(_bars)
 	$GUI.move_child(_bars, hud.get_index() + 1)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_waiting.hide()
+	_curtain.add_child(_waiting)
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -80,6 +94,8 @@ func _ready() -> void:
 		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
+	Input.set_custom_mouse_cursor(POINTER, Input.CURSOR_ARROW, POINTER_TIP)
+	Input.set_custom_mouse_cursor(POINTER_USE, Input.CURSOR_POINTING_HAND, POINTER_TIP)
 	HitStop.clear()
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
@@ -92,12 +108,22 @@ func _ready() -> void:
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
 	hud.setup(player, arena)
+	overhead.name = "Overhead"
+	add_child(overhead)
+	overhead.changed.connect(_update_mouse)
+	overhead.arrived.connect(_on_spot_reached)
+	camera_rig.rise_wanted.connect(_look_from_above)
+	camera_rig.fall_wanted.connect(_look_from_behind)
 	music.follow(arena)
 	_setup_screens()
 	if Bench.is_wanted():
 		var bench: Bench = Bench.new()
 		bench.arena = arena
 		add_child(bench)
+	if HitchLog.is_wanted():
+		var log: HitchLog = HitchLog.new()
+		log.main = self
+		add_child(log)
 	if GroupTrial.is_wanted():
 		var trial: GroupTrial = GroupTrial.new()
 		trial.arena = arena
@@ -150,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			screens.back()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"map") and expedition != null and (screens.top() == null or screens.top() == map_screen):
+	elif _asks_map(event) and expedition != null and (screens.top() == null or screens.top() == map_screen):
 		if screens.top() == null:
 			screens.open(map_screen.show_map(expedition.map))
 		else:
@@ -165,8 +191,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.errands.use()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.secrets.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.secrets.use()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fort.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.fort.use()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
+
+
+## On the controller the arrow down is of the flasks: only with the button of the zoom held it is the map.
+func _asks_map(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"map") and (event is not InputEventJoypadButton or Input.is_action_pressed(&"pad_shift"))
 
 
 func _notification(what: int) -> void:
@@ -190,7 +230,24 @@ func _on_screens_changed() -> void:
 
 ## The camera turns with the mouse, so the game keeps it.
 func _update_mouse() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null and not overhead.is_on else Input.MOUSE_MODE_VISIBLE
+
+
+func _look_from_above() -> void:
+	if is_in_square and is_playing and not _is_moving and screens.top() == null and overhead.is_drawn():
+		camera_rig.rise()
+		overhead.turn_on()
+
+
+func _look_from_behind(at_once: bool = false) -> void:
+	camera_rig.fall(at_once)
+	overhead.turn_off()
+
+
+## The hero walked to the place that was clicked: the same as the key in front of it.
+func _on_spot_reached(id: StringName) -> void:
+	_near = id
+	_use_spot()
 
 
 func _enter_menu() -> void:
@@ -208,6 +265,7 @@ func _enter_menu() -> void:
 	(_menu_view.get_child(0) as Camera3D).make_current()
 	screens.has_root = true
 	screens.open(main_menu)
+	_unveil_title()
 
 
 func _enter_field(scene: String = FIELD) -> void:
@@ -229,22 +287,27 @@ func start_world() -> void:
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("--classe="):
 			Session.choose(Session.find_class(word.get_slice("=", 1)))
-	_enter_world(false)
+	_enter_world(false, Fort.TRIAL if OS.get_cmdline_user_args().has("--fortaleza") else OpenWorld.START)
 	is_playing = true
 	hud.show()
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	await _rehearse()
+	await _open_curtain()
 
 
 ## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
-func _enter_world(has_home: bool) -> void:
+func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	arena.spawns_waves = false
 	arena.wave = Session.wave
 	Session.danger = Arena.wave_danger(Session.wave)
 	_enter_field(WORLD)
 	var world: OpenWorld = field as OpenWorld
-	world.prepare(OpenWorld.START)
+	world.prepare(arrival)
 	camera.far = FIELD_SIGHT
 	pause_menu.calm_place = &"PLACE_WORLD"
-	_put_hero(world.ground_point(OpenWorld.START.x, OpenWorld.START.y), Vector3.BACK, false)
+	var ahead: Vector2 = (FortPlan.AT - arrival).normalized() if arrival == Fort.TRIAL else Vector2.DOWN
+	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3(ahead.x, 0.0, ahead.y), false)
 	player.input.is_peaceful = false
 	hud.set_calm(false, false)
 	hud.say_place(&"PLACE_WORLD")
@@ -252,7 +315,9 @@ func _enter_world(has_home: bool) -> void:
 	$World.add_child(expedition)
 	expedition.pack_fell.connect(_on_pack_fell)
 	expedition.fell.connect(_go_home)
+	expedition.rose.connect(music.play.bind(&"music_camp"))
 	expedition.begin(world, player, arena, hud, has_home)
+	expedition.fort.travel_wanted.connect(_ask_way.bind(has_home))
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
@@ -315,8 +380,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 
 ## The same saved match, with another face.
 func _ask_other_body() -> void:
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_body))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_body))
 
 
 func _change_body(look: BodyLook) -> void:
@@ -387,6 +451,7 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
+	await _rehearse()
 	if in_field and not Session.campaign.has_seen(&"intro"):
 		await journey.show_land(camera_rig, _bars)
 	if is_in_square:
@@ -417,6 +482,7 @@ func _on_arrived() -> void:
 	Session.campaign.go_to(&"hall")
 	_enter_hall()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -448,6 +514,7 @@ func _on_hall_passed() -> void:
 	Session.campaign.go_to(&"throne")
 	_enter_throne()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -502,6 +569,7 @@ func _on_passed() -> void:
 	_leave_throne()
 	_enter_square()
 	Session.save_now()
+	await _rehearse()
 	await _show_crown()
 	await _open_curtain()
 	_is_moving = false
@@ -574,6 +642,7 @@ func _enter_square() -> void:
 		$World.add_child(square)
 		square.settle()
 		square.spot_changed.connect(_on_spot_changed)
+		overhead.setup(square, player, camera_rig)
 	arena.set_away(true)
 	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
 	if world != null:
@@ -585,6 +654,7 @@ func _enter_square() -> void:
 	if square is LobbyHeaven:
 		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
+	camera_rig.can_rise = true
 	pause_menu.calm_place = square.place
 	player.input.is_peaceful = true
 	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
@@ -599,7 +669,44 @@ func _enter_square() -> void:
 
 
 ## Through the portal, with the same hero, to the open world.
-func _go_hunting() -> void:
+## At the portal: with a free fort there is a choice.
+func _ask_hunting() -> void:
+	if Session.forts.has(Fort.ID) and not OS.get_cmdline_user_args().has("--anel"):
+		screens.open(travel_screen.ask([[&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))], [&"TRAVEL_GATE", _go_hunting]] as Array[Array]))
+	else:
+		_go_hunting()
+
+
+## At the fire of the fort.
+func _ask_way(has_home: bool) -> void:
+	# he is already on his way
+	if _is_moving or player.is_dead() or not player.has_controls or expedition == null:
+		return
+	var ways: Array[Array] = []
+	for way: Array in expedition.ways():
+		ways.append([way[0], _travel.bind(way[1])])
+	if has_home:
+		ways.append([&"TRAVEL_HOME", _go_home])
+	screens.open(travel_screen.ask(ways))
+
+
+func _travel(to: Vector2) -> void:
+	if _is_moving or player.is_dead() or expedition == null:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	await _fade(1.0)
+	var world: OpenWorld = field as OpenWorld
+	world.prepare(to)
+	_put_hero(world.ground_point(to.x, to.y), Vector3.BACK, false)
+	expedition.arrive(to)
+	await _open_curtain()
+	_is_moving = false
+
+
+func _go_hunting(arrival: Vector2 = OpenWorld.START) -> void:
 	if _is_moving:
 		return
 	if OS.get_cmdline_user_args().has("--anel"):
@@ -610,8 +717,9 @@ func _go_hunting() -> void:
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
 	_leave_square()
-	_enter_world(true)
+	_enter_world(true, arrival)
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -629,6 +737,7 @@ func _go_home() -> void:
 	await _fade(1.0)
 	_leave_field()
 	_enter_square()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -642,6 +751,8 @@ func _on_pack_fell() -> void:
 
 
 func _leave_square() -> void:
+	_look_from_behind(true)
+	camera_rig.can_rise = false
 	square.sleep()
 	is_in_square = false
 	camera_rig.soft_radius = 0.0
@@ -663,7 +774,7 @@ func _go_to_ring() -> void:
 	_put_hero(player.global_position, arena.first_view(), true)
 	hud.set_calm(false)
 	player.has_controls = false
-	await Rehearsal.play(arena)
+	await Rehearsal.play(arena, &"ring", Rehearsal.HUNT)
 	player.has_controls = true
 	await _open_curtain()
 	_is_moving = false
@@ -677,8 +788,59 @@ func _on_hunt_ended(_won: bool) -> void:
 	Session.save_now()
 	await _fade(1.0)
 	_enter_square()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
+
+
+## Behind the curtain: the graphics card gets ready for this place, for who is in it and for what they do.
+func _rehearse() -> void:
+	var had_controls: bool = player.has_controls
+	player.has_controls = false
+	_waiting.show()
+	# no lesson counts and nobody wakes up with what the hero shows here
+	var stories: Array = [expedition, journey, hall_walk, throne].filter(func(story: Node) -> bool: return story != null)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_in_square:
+		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
+	elif expedition != null:
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
+	elif journey != null:
+		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
+	elif hall != null:
+		await Rehearsal.play(arena, &"hall", _troop(HallWalk.PACKS, 2), hall)
+	elif throne != null:
+		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene], court)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_INHERIT
+	_waiting.hide()
+	player.has_controls = had_controls
+
+
+## The title is the first thing that a new computer has to prepare.
+func _unveil_title() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	_waiting.show()
+	# nobody presses what he does not see
+	get_viewport().gui_disable_input = true
+	await Rehearsal.unveil(field, get_tree())
+	get_viewport().gui_disable_input = false
+	_waiting.hide()
+	await _open_curtain()
+
+
+## Each kind once.
+static func _troop(packs: Array, place: int) -> Array[PackedScene]:
+	var kinds: Array[PackedScene] = []
+	for pack: Array in packs:
+		for scene: PackedScene in pack[place]:
+			if scene not in kinds:
+				kinds.append(scene)
+	return kinds
 
 
 func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
@@ -703,7 +865,7 @@ func _use_spot() -> void:
 		return
 	match _near:
 		&"portal":
-			_go_hunting()
+			_ask_hunting()
 		&"mirror":
 			_open_mirror()
 
@@ -723,8 +885,7 @@ func _open_mirror() -> void:
 	_menu_view = _make_view(place, square.spot_view(&"mirror"))
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_look_here))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_look_here))
 
 
 func _change_look_here(look: BodyLook) -> void:

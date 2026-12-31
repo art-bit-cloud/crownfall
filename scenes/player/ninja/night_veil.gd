@@ -23,7 +23,8 @@ func _open(_spot: Vector3) -> void:
 	_is_on = true
 	_parts.assign(player.visual.find_children("*", "GeometryInstance3D", true, false))
 	_count = Label3D.new()
-	_count.font_size = 44
+	_count.font = Effects.NUMBERS
+	_count.font_size = 52
 	_count.outline_size = 14
 	_count.modulate = Color(1.0, 0.36, 0.38, 0.9)
 	_count.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -12,6 +12,7 @@ uniform float tall = 1.0;
 uniform int kind = 0;
 // Far away a tuft is smaller than a dot: its foot takes the colour of the tips, or the field would shimmer.
 uniform float soft = 0.0;
+global uniform vec4 laid_place;
 
 varying vec3 tint;
 varying float rise;
@@ -67,6 +68,11 @@ void vertex() {
 	float push = smoothstep(0.75, 0.18, length(from_hero)) * step(abs(ground + field_at.y - hero_place.y + 1.0), 1.6);
 	body.xz += normalize(from_hero + 0.001) * push * 0.34 * UV.y;
 	body.y *= 1.0 - push * 0.55;
+
+	// what lies on the ground presses it: laid_place has its middle and the way of its side
+	vec2 from_laid = root.xz - laid_place.xy;
+	vec2 inside = vec2(dot(from_laid, laid_place.zw), dot(from_laid, vec2(-laid_place.w, laid_place.z)));
+	body.y *= 1.0 - smoothstep(1.2, 0.75, length(inside / vec2(0.85, 1.25))) * 0.88;
 
 	VERTEX = vec3(root.x, ground + field_at.y, root.z) + body;
 	light = field_clouds(p);

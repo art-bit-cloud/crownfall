@@ -22,6 +22,12 @@ static func make(kind: GearData.Mist) -> CPUParticles3D:
 			mist = _spread(_glint(), 6, 0.7)
 			mist.color = Color(0.55, 0.95, 1.6, 0.9)
 			mist.gravity = Vector3.ZERO
+		GearData.Mist.SMOKE:
+			mist = SmokeLook.wisp(12, 1.9, 0.20, 0.13)
+			mist.gravity = Vector3.UP * 0.75
+			mist.initial_velocity_max = 0.25
+			mist.name = "Mist"
+			return mist
 		_:
 			return null
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

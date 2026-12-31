@@ -17,7 +17,7 @@ var _burst_at: int = -1
 
 
 func _open(_spot: Vector3) -> void:
-	_victim = player._target if is_instance_valid(player._target) and player._target.is_alive() and player._target.global_position.distance_to(player.global_position) <= attack.aim_range else null
+	_victim = player._target if is_instance_valid(player._target) and player._target.is_alive() and player.far_to(player._target) <= attack.aim_range else null
 
 
 func _exit_tree() -> void:

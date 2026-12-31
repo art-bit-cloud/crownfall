@@ -9,6 +9,7 @@ const FIRE: PackedVector2Array = [Vector2(0, -9), Vector2(1.6, -5), Vector2(4.6,
 const PLACE: PackedVector2Array = [Vector2(-8, 7), Vector2(-8, -5), Vector2(-5, -5), Vector2(-5, -2), Vector2(-2, -2), Vector2(-2, -7), Vector2(2, -7), Vector2(2, -2), Vector2(5, -2), Vector2(5, -5), Vector2(8, -5), Vector2(8, 7), Vector2(3, 7), Vector2(3, 2), Vector2(-3, 2), Vector2(-3, 7)]
 const GATE: PackedVector2Array = [Vector2(-7, 8), Vector2(-7, -1), Vector2(-5, -5.8), Vector2(0, -8), Vector2(5, -5.8), Vector2(7, -1), Vector2(7, 8), Vector2(4, 8), Vector2(4, 0), Vector2(2.8, -2.8), Vector2(0, -4), Vector2(-2.8, -2.8), Vector2(-4, 0), Vector2(-4, 8)]
 const CHEST: PackedVector2Array = [Vector2(-7, 6), Vector2(-7, -2), Vector2(-4.6, -5.2), Vector2(4.6, -5.2), Vector2(7, -2), Vector2(7, 6)]
+const BATTLE: PackedVector2Array = [Vector2(0, -2.6), Vector2(5.4, -8), Vector2(8, -5.4), Vector2(2.6, 0), Vector2(8, 5.4), Vector2(5.4, 8), Vector2(0, 2.6), Vector2(-5.4, 8), Vector2(-8, 5.4), Vector2(-2.6, 0), Vector2(-8, -5.4), Vector2(-5.4, -8)]
 const FOE: PackedVector2Array = [Vector2(0, -5.4), Vector2(5.4, 0), Vector2(0, 5.4), Vector2(-5.4, 0)]
 const GOAL: PackedVector2Array = [Vector2(0, -13), Vector2(13, 0), Vector2(0, 13), Vector2(-13, 0)]
 const HERO: PackedVector2Array = [Vector2(0, -11), Vector2(8, 8), Vector2(0, 3.4), Vector2(-8, 8)]
@@ -18,9 +19,11 @@ const GOAL_LATER: Color = Color(0.66, 0.56, 0.33)
 const HERO_COLOR: Color = Color(0.953, 0.918, 0.816)
 const COLORS: Dictionary[MiniMap.Kind, Color] = {
 	MiniMap.Kind.FIRE: Color(0.90, 0.54, 0.235), MiniMap.Kind.PLACE: Color(0.812, 0.776, 0.682),
-	MiniMap.Kind.CHEST: Color(0.78, 0.604, 0.294), MiniMap.Kind.GATE: Color(0.624, 0.706, 0.812)}
+	MiniMap.Kind.CHEST: Color(0.78, 0.604, 0.294), MiniMap.Kind.GATE: Color(0.624, 0.706, 0.812),
+	MiniMap.Kind.BATTLE: Color(0.88, 0.40, 0.24)}
 const SHAPES: Dictionary[MiniMap.Kind, PackedVector2Array] = {
-	MiniMap.Kind.FIRE: FIRE, MiniMap.Kind.PLACE: PLACE, MiniMap.Kind.CHEST: CHEST, MiniMap.Kind.GATE: GATE}
+	MiniMap.Kind.FIRE: FIRE, MiniMap.Kind.PLACE: PLACE, MiniMap.Kind.CHEST: CHEST, MiniMap.Kind.GATE: GATE,
+	MiniMap.Kind.BATTLE: BATTLE}
 
 
 static func shape(pen: CanvasItem, points: PackedVector2Array, at: Vector2, size: float, color: Color, turn: float = 0.0) -> void:

@@ -52,6 +52,8 @@ enum BreachUse { NONE, OPENS, CLOSES }
 @export_range(0.0, 1.0) var aim_share: float = 0.5
 ## The player aims at this distance and does not step to the target. Zero is a blow of the hand.
 @export var aim_range: float = 0.0
+## It also goes up to who flies.
+@export var reaches_sky: bool = false
 ## The blow happens around the target, not around the player.
 @export var at_target: bool = false
 ## Souls that leave the point of the staff and look for a target. They carry the damage, except in an ability with a circle.
