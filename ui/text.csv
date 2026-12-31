@@ -747,7 +747,7 @@ ITEM_CHEST_DRAGON,Peitoral do Dragão
 ITEM_CHEST_DRAGON_STORY,A brasa entre as escamas acende a cada respiração.
 ITEM_GLOVES_DRAGON,Manoplas do Dragão
 ITEM_GLOVES_DRAGON_STORY,Quem as tira encontra cinza entre os dedos.
-POWER_SWORD_ROSE,"O 3º golpe crava um espinho no inimigo por 5 s. A próxima habilidade nele estoura o espinho: 0,6x do Ataque em volta"
+POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 0,6x do Ataque em volta"
 POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
 POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"
 POWER_AMULET_KNOT,A Brecha que você abre dura 7 s em vez de 5

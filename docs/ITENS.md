@@ -95,3 +95,15 @@ A base é a `niveis` (tem os caminhos de build), com o `main` já com as `skins`
 3. Armas e sets do Guerreiro, com efeito visual próprio; mostrar em vídeo.
 4. Amuletos e a regra de onde cai; simular o ritmo.
 5. O dono joga. Só depois, as outras seis classes. Até lá, elas usam as peças pelo Poder, sem efeito de 3 peças.
+
+## O que está feito (31/12/2026)
+
+Etapas 1 a 4 prontas na branch `itens`, à espera de o dono ver os efeitos e jogar. Regras em `scenes/player/gear/gear_powers.gd`, texto em `scripts/gear/gear_text.gd`, testes em `tests/test_powers.gd`. Filmar de novo: `tools/film.sh -- powers_film`; cartões do inventário: `tools/film.sh -- item_text_look`.
+
+Escolhas feitas no caminho:
+
+- O espinho da Rosa entra em quem o herói mira.
+- No cartão das peças de set, os dois bônus ficam no lugar da história. Em verde, o que está valendo.
+- Bônus de 2 peças e amuletos valem para todas as classes. Bônus de 3 peças e efeito de arma, só para o Guerreiro.
+- Chance de crítico tem teto de 50%.
+- O herói novo começa com o set Águia Comum, e a Vida inicial passa de 400 para 500.

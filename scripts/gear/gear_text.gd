@@ -25,5 +25,5 @@ static func _make(key: String, on: bool = false) -> GearText:
 	line.text = TranslationServer.translate("POWER_" + key)
 	# The keys of the abilities are the ones of the device in the hands.
 	if line.text.contains("%s"):
-		line.text = line.text % [Settings.prompt(&"spin"), Settings.prompt(&"skill_2"), Settings.prompt(&"skill_3")]
+		line.text = line.text % [Settings.key_or_button(&"spin"), Settings.key_or_button(&"skill_2"), Settings.key_or_button(&"skill_3")]
 	return line

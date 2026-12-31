@@ -396,8 +396,8 @@ func _tell(item: ItemInstance) -> void:
 	var gain: int = Session.inventory.gain(item)
 	var told: Array[GearText] = GearText.of(item, Session.hero, Session.inventory)
 	# With something to tell, the numbers go up and get smaller.
-	var top: float = 762.0 if told.is_empty() else 724.0
-	var high: float = 34.0 if told.is_empty() else 25.0
+	var top: float = 762.0 if told.is_empty() else 735.0
+	var high: float = 34.0 if told.is_empty() else 20.0
 	var letters: int = 37 if told.is_empty() else 30
 	if item.data.slot == ItemData.Slot.AMULET:
 		if Session.inventory.equipped.has(item):
@@ -412,9 +412,10 @@ func _tell(item: ItemInstance) -> void:
 		_text(_details, &"ITEM_NEW", Rect2(1547, top, 130, 30), 21, SOFT)
 		_text(_details, str(item.power), Rect2(1545, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 		_text(_details, tr(&"POWER_GAIN" if gain > 0 else &"POWER_LOSS") % absi(gain), Rect2(1650, top + high + 2.0, 180, 46), 30 if told.is_empty() else 26, GAIN if gain > 0 else SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-	var below: float = 756.0 if item.data.slot == ItemData.Slot.AMULET else 800.0
+	var below: float = 756.0 if item.data.slot == ItemData.Slot.AMULET else 806.0
+	var letters_told: int = 23 if item.data.slot == ItemData.Slot.AMULET else 20 if told.size() < 2 else 21
 	for line: GearText in told:
-		var label: Label = _wrapped(_details, line.text, Rect2(1375, below, 456, 0), 20 if told.size() < 2 else 19, GAIN if line.is_on else Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
+		var label: Label = _wrapped(_details, line.text, Rect2(1375, below, 456, 0), letters_told, GAIN if line.is_on else Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
 		label.name = "Power%d" % told.find(line)
 		label.size.y = label.get_minimum_size().y
 		below += label.size.y + 5.0
