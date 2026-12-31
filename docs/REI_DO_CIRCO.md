@@ -40,3 +40,9 @@ O dono pediu a identidade visual e o esboço a partir dela; o Claude seguiu com 
 - **Humor:** convencido e brincalhão, anfitrião que já sabe o truque. Nunca terror.
 - **Proibido:** chapéu de bobo, guizo, losango, gola de babado, fivela, armadura, sangue, dentes.
 - **No reino:** as mesmas listras, a mesma boca costurada nas entradas e o mesmo ouro só no que é do Rei.
+
+## Esboço 3, Rei Lona (31/12/2026), à espera do dono
+
+- `docs/estudos/esbocos/rei_do_circo_3.png` (recorte para o 3D) e `rei_do_circo_3_fundo.png` (só para ver). Nano Banana 3, 4 créditos. Tarefa `01a2ccf3-7e21-72bf-bf00-07850d6241c5`.
+- Diferenças da identidade: saiu quase reto e simétrico (era torto), os braços podiam ser mais compridos e a coroa parece nova demais.
+- No 3D: lona, máscara, coroa e braços precisam de movimento próprio; o esqueleto pronto do Meshy é de pessoa com pernas e pode não servir.
