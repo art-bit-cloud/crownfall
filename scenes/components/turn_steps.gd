@@ -20,12 +20,19 @@ const FULL_TURN: float = 3.0
 ## The hips go down over the leg that holds the weight, and more when a foot is out of reach (metres).
 const SINK: float = 0.045
 const DEEPEST: float = 0.13
+## Who steps back does not lift the knee: this much of the height of the step is taken.
+const LOWER: float = 0.5
+## And the steps back are shorter than the ones ahead.
+const BACKWARD: float = 0.6
+## How far a foot goes past the middle of the body to the other side, in metres.
+const CROSSES: float = 0.05
 ## A leg gets straight little by little, or the knee would snap (metres before its whole length).
 const SOFT: float = 0.06
 const REACH: float = 0.96
 
 var is_on: bool = false
 
+var _begins: bool = false
 var _drift: Vector3 = Vector3.ZERO
 var _ahead: Vector3 = Vector3.FORWARD
 var _turning: float = 0.0
@@ -51,8 +58,11 @@ func steer(ahead: Vector3, drift: Vector3, turning: float) -> void:
 	if not is_on:
 		let_go()
 		is_on = true
+		_begins = true
 	_ahead = ahead
 	_drift = drift.limit_length(1.0)
+	var back: float = minf(_drift.dot(_ahead), 0.0)
+	_drift -= _ahead * back * (1.0 - BACKWARD)
 	_turning = turning
 
 
@@ -90,8 +100,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	if runs:
 		var goal: float = clampf(maxf(absf(_turning) / FULL_TURN, astray * 1.6 - 0.1), 0.0, 1.0)
 		_share = move_toward(_share, goal, (COMES if goal > _share else GOES) * delta)
+		# The first pose has all of it already: the bridge takes the body there.
+		if _begins:
+			_share = goal
+			_begins = false
 	var into: Basis = skeleton.global_basis.inverse()
+	var right: Vector3 = _ahead.cross(Vector3.UP)
 	var yaw: float = atan2(-_ahead.x, -_ahead.z)
+	var lower: float = LOWER * smoothstep(0.1, 0.7, -_drift.dot(_ahead)) * _share
 	var soles: Array[Transform3D] = []
 	var goals: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 	for i: int in 2:
@@ -99,10 +115,16 @@ func _process_modification_with_delta(delta: float) -> void:
 		soles.append(foot)
 		# What the clip does along its own way, the foot does along the way of the body.
 		var from: Vector3 = skeleton.global_basis * foot.origin
-		var place: Vector3 = skeleton.global_position + from + (_drift - _ahead) * from.dot(_ahead) * _share
+		var moved: Vector3 = (_drift - _ahead) * from.dot(_ahead) * _share
+		# Each foot keeps to its side: the left one is -1.
+		var side: float = -1.0 if i == 0 else 1.0
+		var past: float = -CROSSES - (from + moved).dot(right) * side
+		moved += right * side * maxf(past, 0.0) * _share
+		var place: Vector3 = skeleton.global_position + from + moved
 		if runs:
 			_hold(i, place, yaw, foot.origin.y - _rest[i], delta)
 		goals[i] = foot.origin + into * (place + _off[i] * _share - skeleton.global_position - from)
+		goals[i].y -= maxf(foot.origin.y - _rest[i], 0.0) * lower
 	if _share < 0.002:
 		return
 	var up: Vector3 = (into * Vector3.UP).normalized()

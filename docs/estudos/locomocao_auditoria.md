@@ -190,3 +190,29 @@ Andar, correr e passo de lado viraram uma mistura só, lida sempre no mesmo mome
 - O tempo de resposta às teclas é o mesmo em todas as medidas.
 - **Não resolvido, fica para as etapas da virada e dos pés:** no total, o pé ainda escorrega quase o mesmo. A média de "correr reto" varia de 76 a 119 cm/s só pelo instante em que cada quadro cai, então diferenças desse tamanho não dizem nada.
 - **Achado:** no começo do golpe correndo, um pé chega a pular 38 cm num quadro. Já era assim antes.
+
+## Etapa 2, medida em 31/12 (Guerreiro): a virada
+
+`scenes/components/turn_steps.gd` (`TurnSteps`), ligado por `turns_on_foot` na classe. Vem logo depois da mistura dos passos. Os pés vão para onde o corpo realmente vai, e não para onde ele olha; o pé no chão fica no lugar enquanto o quadril gira por cima; ao soltar o chão, volta ao ciclo aos poucos. Em linha reta não faz nada: o correr aprovado não muda. A cabeça e o peito continuam indo na frente (`TurnLead`, já aprovada).
+
+| Pé encostado no chão, média | Antes | Depois |
+|---|---|---|
+| Correr reto (referência) | 119 cm/s | 119 cm/s |
+| Curva de 90° | 197 cm/s | 118 cm/s |
+| Curva de 135° | 193 cm/s | 111 cm/s |
+| Meia-volta | 226 cm/s | 135 cm/s |
+| Parado, sair para trás | 199 cm/s | 97 cm/s |
+| W e S seguidos | 198 cm/s | 109 cm/s |
+| Círculo com WASD | 125 cm/s | 47 cm/s |
+
+| Resposta, em quadros de 1/60 s (começa a ir / 90% da velocidade) | Antes | Depois |
+|---|---|---|
+| Parado, sair para trás | 18 / 33 | 0 / 28 |
+| Curva de 90° | 3 / 18 | 1 / 16 |
+| Curva de 135° | 12 / 26 | 9 / 23 |
+| Meia-volta | 18 / 33 | 10 / 28 |
+
+- **Mexe na regra de andar, só no Guerreiro:** enquanto o corpo ainda vira, ele já vai a até 35% da velocidade para o lado pedido (`BACK_STEP`). O corpo fica de frente no mesmo tempo de antes; a velocidade máxima é a mesma.
+- O maior giro de um osso num quadro subiu de cerca de 17° para 21° nas viradas, e chega a 31° no vaivém rápido de A e D.
+- **Não resolvido:** a coxa atravessa um pouco o saiote na saída para trás; o pior instante isolado do pé continua alto no vaivém rápido. Com a mira travada nada muda (o giro parado é a etapa 5).
+- Repetir: `loco_probe only=curva,volta,tras warrior`; com `flat`, mede sem o pé plantado. Vídeo: `tools/turn_film.gd`.
