@@ -661,6 +661,7 @@ func _boulder(kind: String, p: Vector2, size: float) -> void:
 	var lean: Vector3 = _slope(p)
 	var turn: Basis = Basis(Quaternion(Vector3.UP, lean.lerp(Vector3.UP, 0.4).normalized())) * Basis(Vector3.UP, _chance.randf() * TAU)
 	var at: Vector3 = Vector3(p.x, _high(p) - box.size.y * share * 0.16, p.y)
+	at.y = _seated(at, box, turn.scaled_local(Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)), 0.62)
 	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
 	node.transform = Transform3D(turn.scaled_local(Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)), at)
 	if not is_mossy:
@@ -791,6 +792,7 @@ func _stone(kind: String, p: Vector2, size: float, turn: Basis, sink: float, tal
 	var share: float = size / maxf(box.size.x, box.size.z)
 	var scale: Vector3 = Vector3(share, share * tall, share)
 	var at: Vector3 = Vector3(p.x, _high(p) - box.size.y * scale.y * sink, p.y)
+	at.y = _seated(at, box, turn.scaled_local(scale), 0.62 if sink < 0.25 else 0.50)
 	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
 	node.transform = Transform3D(turn.scaled_local(scale), at)
 	node.visibility_range_end = 70.0 + size * 24.0
@@ -817,6 +819,15 @@ func _grey_stone() -> Material:
 	return _materials["grey_stone"]
 
 
+## How high a stone sits so that no side of its foot hangs over the slope. deepest: the most of it that may go under the ground.
+func _seated(at: Vector3, box: AABB, turn: Basis, deepest: float) -> float:
+	var y: float = at.y
+	for i: int in 12:
+		var rim: Vector3 = turn * Vector3(box.get_center().x + cos(TAU * i / 12.0) * box.size.x * 0.42, box.size.y * 0.10, box.get_center().z + sin(TAU * i / 12.0) * box.size.z * 0.42)
+		y = minf(y, _high(Vector2(at.x + rim.x, at.z + rim.z)) - rim.y)
+	return maxf(y, _high(Vector2(at.x, at.z)) - box.size.y * turn.y.length() * deepest)
+
+
 ## A piece that came from Meshy, made ready by tools/world_props.gd.
 func _prop(kind: String) -> Mesh:
 	if _materials.has("prop_" + kind):
@@ -837,7 +848,7 @@ func _light_stone(kind: String) -> Mesh:
 	work.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(0))
 	work.generate_lods(60.0, 25.0, [])
 	var mesh: ArrayMesh = work.get_mesh()
-	mesh.surface_set_material(0, _grey_stone() if kind.begins_with("rock_moss_set_01") else _by_day(from.surface_get_material(0), {"tint": Vector3(1.0, 1.0, 1.0), "saturation": 0.35, "moss": 0.25}))
+	mesh.surface_set_material(0, _grey_stone() if kind.begins_with("rock_moss_set_01") else _by_day(from.surface_get_material(0), {"tint": Vector3(0.62, 0.58, 0.54), "saturation": 0.35, "moss": 0.35}))
 	print("WORLD_STONE ", kind, ", ", work.get_surface_lod_count(0), " simpler shapes")
 	_materials["stone_" + kind] = _saved(mesh, "stone_" + kind)
 	return mesh
