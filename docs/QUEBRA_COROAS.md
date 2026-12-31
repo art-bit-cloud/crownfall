@@ -57,3 +57,11 @@ Regra: a silhueta tem de ser reconhecida só pela sombra, e o corpo tem de conta
 8. **Bobo da Corte:** o bobo que matou o próprio rei. Magro, torto, máscara sorridente de porcelana rachada, guizos feitos de coroas. Martelo enorme demais para o corpo, que o arrasta junto.
 
 Recomendadas: 5 e 8, por fugirem do gigante de armadura; 4 pela habilidade.
+
+## Mudança de rumo (31/12/2026)
+
+O dono lembrou que o jogo ainda não tem um mago jogável (só o Necromante e a Sineira usam magia; os magos da fumaça são do mundo aberto). Nenhuma das ideias acima foi escolhida. Ideias de mago propostas, sem decisão:
+
+1. **Astrônomo Cego:** olhos vendados com ouro, anéis de um astrolábio enorme girando em volta do corpo. Puxa pedaços do céu; cada feitiço alinha um anel, e com todos alinhados cai uma estrela. Sem cajado.
+2. **Escriba Proibido:** magia escrita. Tiras de pergaminho saem do corpo e das mangas; ele escreve no chão e no inimigo, e a palavra acontece depois. Ficar parado completa a frase.
+3. **Mago de Vidro:** corpo de vidro rachado com uma tempestade dentro. Quanto mais magia usa, mais racha e mais forte fica; ao esfriar, se recompõe.
