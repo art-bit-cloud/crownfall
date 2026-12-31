@@ -1,6 +1,6 @@
 # Esboços de personagens
 
-Situação em 31/12/2026: **seis esboços aprovados pelo dono e seis modelos 3D também aprovados por ele em 31/12.** As seis armaduras já funcionam no jogo, na branch `claude/esbocos-57a61f`, **à espera de o dono ver e aprovar**. Nada disso está no `main`. Um visual por classe. Os esboços saíram de graça, pela cota de imagens da conta.
+Situação em 31/12/2026: **seis esboços aprovados pelo dono e seis modelos 3D também aprovados por ele em 31/12.** As seis armaduras já funcionam no jogo, na branch `claude/esbocos-57a61f`, **aprovadas pelo dono em 31/12 pelas fotos do jogo**. Ainda não estão no `main`. Um visual por classe. Os esboços saíram de graça, pela cota de imagens da conta.
 
 | Classe | Nome provisório | Imagem | Situação |
 |---|---|---|---|
