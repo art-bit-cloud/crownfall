@@ -1,6 +1,6 @@
 # Quebra-Coroas (classe nova, experiência com o Meshy)
 
-Situação em 31/12/2026: **nome e ideia aprovados pelo dono. Autorizado: preparar o esboço dos dois visuais e dizer o custo antes.** Nenhuma imagem, modelo ou movimento gerado; nenhum crédito gasto.
+Situação em 31/12/2026: **nome e ideia aprovados pelo dono. Três esboços gerados no Meshy (Nano Banana 3, 4 créditos cada, 12 no total), à espera do ok dele.** Imagens: `docs/estudos/esbocos/quebra_coroas_renegado.png`, `quebra_coroas_penitente.png` e `quebra_coroas_martelo.png`. Nenhum modelo ou movimento gerado. Ver no modelo: o aço do Renegado saiu cinza, e a ideia era negro; as coroas soltas no cinto podem deformar ao andar, talvez precisem ser peças à parte.
 
 ## Ideia
 
@@ -34,8 +34,8 @@ Base, no fim das duas primeiras: `Full body, front view, single character, stand
 - Esqueleto: modelo com textura, GLB, até 380 mil triângulos, rosto virado para +Z. Aceita bípede e quadrúpede.
 - Movimentos candidatos: Combat_Stance (89), Heavy_Hammer_Swing (128), Charged_Ground_Slam (127), Weapon_Combo (199), Two_Handed_Parry (149), Roll_Dodge (158), Hit_Reaction (178), Knock_Down (187).
 - A versão 1 da API para em 15/03/2027: usar a 2.
-- A chave da API nunca entra no repositório.
+- Conexão: `claude mcp login meshy`, com a conta do dono, sem chave. Se um dia houver chave, ela nunca entra no repositório.
 
 ## Próximos passos
 
-1. O dono escolher onde gerar os esboços. 2. Mostrar os três e esperar o ok. 3. Um modelo só, com parado, correr e três marteladas, na sala de teste. 4. Se agradar, o segundo visual e as habilidades.
+1. Feito: esboços no Meshy. 2. Esperar o ok do dono. 3. Um modelo só, com parado, correr e três marteladas, na sala de teste. 4. Se agradar, o segundo visual e as habilidades.
