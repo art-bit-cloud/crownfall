@@ -29,6 +29,7 @@ func _close(main: Main) -> void:
 func _key(code: Key, pressed: bool) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = code
+	event.keycode = code
 	event.pressed = pressed
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -234,4 +235,29 @@ func test_the_card_equips_by_one_key_and_the_item_stays_if_ignored() -> void:
 	Session.item_found.emit(other, 50)
 	await wait_ticks(int(ItemCard.SHOW_SECONDS * 60.0) + 20)
 	check(not card.visible and Session.inventory.bag.has(other), "ignored, it stays in the bag")
+	await _close(main)
+
+
+## The arrow down once went to the side between the wings and the switches.
+func test_the_arrow_down_never_goes_to_the_side() -> void:
+	var main: Main = await _open_main()
+	for items: int in [0, 9]:
+		var screen: InventoryScreen = await _open_bag(main, items)
+		var from: Control = (screen._equipped.get_child(0) if items == 0 else screen._bag.get_child(0)) as Control
+		from.grab_focus()
+		var first: float = from.global_position.x
+		var steps: int = 0
+		for press: int in 9:
+			var before: Control = _focus()
+			_key(KEY_DOWN, true)
+			await wait_ticks(2)
+			_key(KEY_DOWN, false)
+			await wait_ticks(2)
+			if _focus() != before:
+				steps += 1
+				check(_focus().global_position.y > before.global_position.y, "down is down")
+			check(absf(_focus().global_position.x - first) < 5.0, "it keeps to the column, at %s" % _focus().name)
+		check(steps == (5 if items == 0 else 2), "it goes through every row, %d" % steps)
+		main.screens.back()
+		await wait_ticks(5)
 	await _close(main)

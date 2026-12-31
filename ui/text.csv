@@ -67,6 +67,7 @@ WAVE_CLEARED,Onda vencida!
 FELL,Você caiu! Nada foi perdido.
 OBJECTIVE,Onda %d  ·  %d restantes
 LEVEL_SHORT,Nv. %d
+BREACH_OPEN,Brecha aberta
 POTION_NAME,Poção de vida
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
@@ -605,7 +606,7 @@ HIT_AMBUSH,Emboscada!
 SKILL_SMOKE,Cortina da Noite
 BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
-BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  F4: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
 BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
 CLASS_BELLRINGER,Sineira
 CLASS_BELLRINGER_ABOUT,Cega que ouve tudo. O sino do cajado protege o grupo e fere quem chega perto.

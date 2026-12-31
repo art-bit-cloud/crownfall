@@ -38,6 +38,8 @@ const DODGE_PUSH: float = 1.42
 ## From this tick the hero is on his feet: an attack may come out.
 const DODGE_CHAIN: int = 23
 const DODGE_LAND: int = 19
+## Who rolls does not stand up straight: from the crouch of this tick he already leaves running, or brakes with a step.
+const ROLL_RISE: int = 20
 ## Who darts leaves after the push of the first tick and arrives at the second.
 const DART_FROM: int = 1
 const DART_TO: int = 13
@@ -92,8 +94,10 @@ const HOIST_TICKS: int = 42
 const LEAN: float = 0.022
 const LEAN_LIMIT: float = 0.14
 ## Who has weight: how fast the body turns when it walks and when it runs, and how fast that turn begins (radians per second).
-const HEAVY_TURN: Vector2 = Vector2(6.0, 9.5)
-const HEAVY_TWIST: float = 75.0
+const HEAVY_TURN: Vector2 = Vector2(4.6, 7.2)
+const HEAVY_TWIST: float = 38.0
+## Who has no weight turns this much of what is left in a second, up to turn_speed.
+const LIGHT_TURN: float = 16.0
 ## Metres per second gained and lost in a second.
 const HEAVY_START: float = 26.0
 const HEAVY_BRAKE: float = 38.0
@@ -101,9 +105,15 @@ const HEAVY_BRAKE: float = 38.0
 const HEAVY_AIM: float = 0.07
 const HEAVY_BRIDGE: float = 0.13
 const HEAVY_DODGE_BRIDGE: float = 0.07
-## The trunk goes ahead of the feet at the start and stays behind in the brake: radians for each metre per second squared, and the limit.
+const ROLL_BRIDGE: float = 0.42
+## The body leans to where it is being pushed: ahead at the start, back in the brake and into the curve. Radians for each metre per
+## second squared, and the limits. The lean goes and comes as a weight on a spring.
 const PITCH: float = 0.0045
 const PITCH_LIMIT: float = 0.13
+const BANK: float = 0.0040
+const BANK_LIMIT: float = 0.15
+const SWAY_PULL: float = 12.0
+const SWAY_CALM: float = 0.75
 
 @export var speed: float = 6.0
 @export var acceleration: float = 80.0
@@ -189,12 +199,18 @@ var _drive: float = 0.0
 var _drive_in: float = 0.0
 var _first_direction: Vector3 = Vector3.FORWARD
 var _last_yaw: float = 0.0
+var _is_braking_roll: bool = false
 ## Radians per second of the turn, for who has weight.
 var _twist: float = 0.0
+## What is left of it, and the tick when that was seen.
+var _turn_left: float = 0.0
+var _turn_left_tick: int = 0
 ## Where a blow began to look from, and how much of the turn is left.
 var _aim_yaw: float = 0.0
 var _aim_left: float = 0.0
-var _last_pace: float = 0.0
+var _last_ground: Vector3 = Vector3.ZERO
+var _pitching: Vector2 = Vector2.ZERO
+var _banking: Vector2 = Vector2.ZERO
 var _target: Enemy
 ## Where a blow far from the hands happens.
 var _spot: Vector3 = Vector3.ZERO
@@ -274,9 +290,14 @@ func _physics_process(delta: float) -> void:
 				_haunt_tick()
 			elif _state_ticks == (DART_TO if hero.darts else DODGE_LAND):
 				effects.dust(global_position + _direction * 0.3, _direction, 8)
+			if _rolls() and _state_ticks == ROLL_RISE:
+				_rise_from_roll(direction)
 			if _state_ticks > DODGE_TICKS:
 				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
+				var is_braking: bool = _rolls() and _is_braking_roll
 				_change_state(State.MOVE)
+				if is_braking:
+					_stop_ticks = STOP_TICKS - (DODGE_TICKS - ROLL_RISE)
 		State.KNOCKDOWN:
 			_move(Vector3.ZERO, 1.0, delta * KNOCKDOWN_GRIP)
 			if _state_ticks >= KNOCKDOWN_TICKS:
@@ -293,6 +314,20 @@ func _physics_process(delta: float) -> void:
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
+
+
+func _rolls() -> bool:
+	return not (hero.melts or hero.haunts or hero.darts or hero.step != "")
+
+
+## The crouch opens into the first step of the run, or into the step that brakes. The rules of the dodge go on until its end.
+func _rise_from_roll(direction: Vector3) -> void:
+	_is_braking_roll = direction.is_zero_approx()
+	if _is_braking_roll:
+		visual.play(&"stop_shoulder" if _rests_on_shoulder() else &"stop", STOP_TICKS, ROLL_BRIDGE)
+	else:
+		visual.play(_clip(&"run"), 0, 0.12, status.pace() * speed / RUN_CLIP_SPEED)
+	visual.rise(ROLL_BRIDGE)
 
 
 func get_facing() -> Vector3:
@@ -1415,15 +1450,22 @@ func _lean(delta: float) -> void:
 	_last_yaw = visual.rotation.y
 	var share: float = clampf(Vector2(velocity.x, velocity.z).length() / speed, 0.0, 1.0) if state == State.MOVE else 0.0
 	var wanted: float = clampf(turning * LEAN * share, -LEAN_LIMIT, LEAN_LIMIT)
-	visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if hero.is_heavy:
-		var pace: float = velocity.dot(get_facing())
-		# In a blow the body still feels the start and the stop, at half.
-		var pushed: float = (pace - _last_pace) / delta * (1.0 if state == State.MOVE else (0.5 if state == State.ATTACK and not _is_gone else 0.0))
-		_last_pace = pace
-		visual.rotation.x = lerpf(visual.rotation.x, clampf(-pushed * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), 1.0 - exp(-11.0 * delta))
-	elif visual.rotation.x != 0.0:
+		# What pushes him is measured in the world: only turning the body is not a start nor a stop.
+		var feels: float = 1.0 if state == State.MOVE else (0.5 if state == State.ATTACK and not _is_gone else 0.0)
+		var push: Vector3 = (ground - _last_ground) / delta * feels
+		_pitching = TurnLead.spring(_pitching, clampf(-push.dot(get_facing()) * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), SWAY_PULL, SWAY_CALM, delta)
+		_banking = TurnLead.spring(_banking, clampf(-push.dot(visual.global_basis.x) * BANK, -BANK_LIMIT, BANK_LIMIT), SWAY_PULL, SWAY_CALM, delta)
+		visual.rotation.x = _pitching.x
+		visual.rotation.z = _banking.x
+	else:
+		visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
 		visual.rotation.x = 0.0
+	_last_ground = ground
+	if state != State.MOVE or _turn_left_tick != Engine.get_physics_frames():
+		_turn_left = 0.0
+	visual.lead_turn(_turn_left)
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:
@@ -1435,7 +1477,14 @@ func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -
 	ground = ground.move_toward(direction * speed * factor, (HEAVY_BRAKE if hero.is_heavy else acceleration) * delta)
 	velocity = Vector3(ground.x, velocity.y, ground.z)
 	if turn and not direction.is_zero_approx():
-		visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(direction), turn_speed * delta)
+		var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(direction))
+		visual.rotation.y += signf(left) * minf(minf(turn_speed, absf(left) * LIGHT_TURN + 1.0) * delta, absf(left))
+		_note_turn(left)
+
+
+func _note_turn(left: float) -> void:
+	_turn_left = left
+	_turn_left_tick = Engine.get_physics_frames()
 
 
 ## The feet push where the body looks: to go back he brakes, turns over the planted foot and starts again.
@@ -1452,6 +1501,7 @@ func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
 		_twist = 0.0
 	visual.rotation.y += step
 	left -= step
+	_note_turn(left)
 	var way: Vector3 = get_facing().rotated(Vector3.UP, left * 0.5) if absf(left) < 2.6 else get_facing()
 	var goal: Vector3 = way * push * speed * factor * smoothstep(-0.25, 0.85, cos(left))
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
