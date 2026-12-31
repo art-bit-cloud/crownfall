@@ -122,6 +122,8 @@ const LIGHT_TURN: float = 16.0
 ## Metres per second gained and lost in a second.
 const HEAVY_START: float = 26.0
 const HEAVY_BRAKE: float = 38.0
+## Who turns_on_foot: the share of the speed that he already has to the asked way while the body still turns to it.
+const BACK_STEP: float = 0.35
 ## With the eyes on a locked enemy he goes to the sides and back a little slower than ahead: this share of the speed
 ## to the side and straight back. The feet of the clips go at STRAFE_RUN and STRAFE_WALK (ahead, side, back), in metres per second.
 const STRAFE_SHARE: Vector2 = Vector2(0.85, 0.70)
@@ -433,6 +435,7 @@ func become(p_hero: HeroClass) -> void:
 	visual.bridge_poses(true)
 	visual.plant_feet(hero.plants_feet)
 	visual.blend_steps(hero.blends_steps)
+	visual.turn_on_foot(hero.turns_on_foot)
 	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
@@ -1646,6 +1649,7 @@ func _stride_ahead(pace: float) -> void:
 	var run: StringName = _clip(&"run")
 	visual.stride({walk: 1.0 - runs, run: runs} as Dictionary[StringName, float],
 			{walk: WALK_CLIP_SPEED, run: RUN_CLIP_SPEED} as Dictionary[StringName, float], pace)
+	visual.steer_steps(Vector3(velocity.x, 0.0, velocity.z), pace, _twist)
 
 
 ## From 0, only walking, to 1, only running.
@@ -1720,7 +1724,10 @@ func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
 	left -= step
 	_note_turn(left)
 	var way: Vector3 = get_facing().rotated(Vector3.UP, left * 0.5) if absf(left) < 2.6 else get_facing()
-	var goal: Vector3 = way * push * speed * factor * smoothstep(-0.25, 0.85, cos(left))
+	var faces: float = smoothstep(-0.25, 0.85, cos(left))
+	var goal: Vector3 = way * push * speed * factor * faces
+	if hero.turns_on_foot:
+		goal += direction * speed * factor * BACK_STEP * (1.0 - faces)
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var is_braking: bool = goal.length_squared() < ground.length_squared() or goal.dot(ground) < 0.0
 	ground = ground.move_toward(goal, (HEAVY_BRAKE if is_braking else HEAVY_START) * delta)
@@ -1825,6 +1832,7 @@ func _stride_aside(pace: float) -> void:
 			speeds[clip] = native
 			slowest += goal[clip] * native * 0.45
 	visual.stride(goal, speeds, maxf(pace, slowest))
+	visual.steer_straight()
 
 
 ## The rules aim at once; the body gets there in the first ticks of the blow.

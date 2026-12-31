@@ -41,6 +41,8 @@ extends Resource
 @export var has_driven_blows: bool = false
 ## Walking, running and the steps to the sides are mixed by the speed, always at the same moment of the step.
 @export var blends_steps: bool = false
+## In a turn the foot on the ground stays there and the hips go over it, and he starts to go back before he has turned.
+@export var turns_on_foot: bool = false
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
 ## The weapon goes through a blow and slows down after it, instead of changing speed at once.

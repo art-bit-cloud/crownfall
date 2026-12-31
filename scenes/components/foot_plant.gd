@@ -109,7 +109,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	place.origin += up * _drop * _share
 	skeleton.set_bone_global_pose(_hips, place)
 	for i: int in 2:
-		_reach(skeleton, _bones[i], _feet[i] + up * _gaps[i] * _share)
+		reach(skeleton, _hips, _bones[i], _feet[i] + up * _gaps[i] * _share)
 		var low: float = 1.0 - smoothstep(0.03, LIFTED, _feet[i].y - _rest[i])
 		var tilt: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(up.normalized(), (into * _slopes[i]).normalized()), low * _share)
 		var foot: Transform3D = skeleton.get_bone_global_pose(_bones[i].z)
@@ -118,7 +118,7 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 ## The knee folds in the plane that the clip gave it, then the whole leg turns until the foot is there.
-func _reach(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3) -> void:
+static func reach(skeleton: Skeleton3D, hips: int, leg: Vector3i, goal: Vector3) -> void:
 	var thigh: Transform3D = skeleton.get_bone_global_pose(leg.x)
 	var shin: Transform3D = skeleton.get_bone_global_pose(leg.y)
 	var above: Vector3 = shin.origin - thigh.origin
@@ -128,7 +128,7 @@ func _reach(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3) -> void:
 	var far: float = clampf((goal - thigh.origin).length(), absf(a - b) + 0.01, (a + b) * REACH)
 	var axis: Vector3 = above.cross(below)
 	# A straight leg does not say where the knee points: ahead.
-	axis = axis.normalized() if axis.length() > 0.004 else -skeleton.get_bone_global_pose(_hips).basis.x.normalized()
+	axis = axis.normalized() if axis.length() > 0.004 else -skeleton.get_bone_global_pose(hips).basis.x.normalized()
 	var is_folded: float = above.signed_angle_to(below, axis)
 	var folds: float = PI - acos(clampf((a * a + b * b - far * far) / (2.0 * a * b), -1.0, 1.0))
 	shin.basis = Basis(axis, folds - is_folded) * shin.basis

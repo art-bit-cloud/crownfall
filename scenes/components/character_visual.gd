@@ -84,6 +84,7 @@ var _rest: RestingArms
 var _bridge: PoseBridge
 var _feet: FootPlant
 var _stride: StrideBlend
+var _turns: TurnSteps
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -137,6 +138,7 @@ func embody(scene: PackedScene) -> void:
 	_bridge = null
 	_lead = null
 	_stride = null
+	_turns = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -555,6 +557,33 @@ func blend_steps(on: bool) -> void:
 		_stride = null
 
 
+## In the turns the feet hold the ground. Right after the mix of the steps, and before the bridge.
+func turn_on_foot(on: bool) -> void:
+	if on == (_turns != null) or _skeleton == null or not FootPlant.fits(_skeleton):
+		return
+	if on:
+		_turns = TurnSteps.new()
+		_skeleton.add_child(_turns)
+		_skeleton.move_child(_turns, _stride.get_index() + 1 if _stride != null else 0)
+	else:
+		_turns.queue_free()
+		_turns = null
+
+
+## With each stride(). velocity: of the body on the ground. pace: the one of the steps. turning: radians in a second.
+func steer_steps(velocity: Vector3, pace: float, turning: float) -> void:
+	if _turns != null:
+		var ahead: Vector3 = Vector3(-global_basis.z.x, 0.0, -global_basis.z.z).normalized()
+		_turns.steer(ahead, velocity / maxf(pace, 0.1), turning)
+
+
+## To the sides the clips already go where the body goes.
+func steer_straight() -> void:
+	if _turns != null:
+		var ahead: Vector3 = Vector3(-global_basis.z.x, 0.0, -global_basis.z.z).normalized()
+		_turns.steer(ahead, ahead, 0.0)
+
+
 ## The steps of a body that goes at pace metres in a second. goal: how much of each clip, one in all. speeds: the one of the feet in each.
 func stride(goal: Dictionary[StringName, float], speeds: Dictionary[StringName, float], pace: float) -> void:
 	var clock: StringName = _animation.current_animation
@@ -585,6 +614,8 @@ func _end_stride() -> bool:
 	var was_on: bool = _stride != null and _stride.is_on
 	if was_on:
 		_stride.is_on = false
+		if _turns != null:
+			_turns.let_go()
 	return was_on
 
 
@@ -990,11 +1021,13 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var was_bridged: bool = _bridge != null
 	var was_planted: bool = _feet != null
 	var was_blended: bool = _stride != null
+	var was_turning: bool = _turns != null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
 	plant_feet(was_planted)
 	blend_steps(was_blended)
+	turn_on_foot(was_turning)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)

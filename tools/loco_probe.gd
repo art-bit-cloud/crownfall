@@ -1,6 +1,7 @@
 extends Node
 ## Measures the locomotion as the player gets it: reply to the keys, sliding feet and jumps of the pose. Headless, nothing is changed.
-## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [class ...]
+## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [only=curva,volta] [class ...]
+## flat: without the feet that hold the ground in the turns. only: the parts with one of these words in the name.
 ## before: without the mix of the steps. Each part is done TIMES times, from another moment of the step, or else luck would decide.
 
 const TIMES: int = 4
@@ -42,6 +43,7 @@ var _slid: float = 0.0
 var _held: int = 0
 var _worst: float = 0.0
 var _jump: float = 0.0
+var _where: String = ""
 
 
 func _ready() -> void:
@@ -58,19 +60,33 @@ func _ready() -> void:
 	var is_before: bool = names.has("before")
 	if is_before:
 		names.remove_at(names.find("before"))
+	var is_flat: bool = names.has("flat")
+	if is_flat:
+		names.remove_at(names.find("flat"))
+	var only: PackedStringArray = []
+	for name_given: String in names.duplicate():
+		if name_given.begins_with("only="):
+			only = name_given.substr(5).split(",")
+			names.remove_at(names.find(name_given))
 	for id: String in names if not names.is_empty() else PackedStringArray(["warrior"]):
 		_hero.become(load("res://data/classes/%s.tres" % id) as HeroClass)
 		if is_before:
 			_hero.hero.blends_steps = false
 			_hero.visual.blend_steps(false)
+		if is_flat:
+			_hero.hero.turns_on_foot = false
+			_hero.visual.turn_on_foot(false)
 		_bones = _hero.visual.skeleton()
 		_bones.skeleton_updated.connect(_note)
 		print("CLASSE ", id)
 		for plan: String in PLANS:
+			if not only.is_empty() and not Array(only).any(func(word: String) -> bool: return word in plan):
+				continue
 			_clear()
 			for i: int in TIMES:
 				await _film(plan, PLANS[plan], i)
-		await _turns_to_lock()
+		if only.is_empty():
+			await _turns_to_lock()
 		_bones.skeleton_updated.disconnect(_note)
 	get_tree().quit()
 
@@ -174,7 +190,6 @@ func _tell(title: String, last: String, is_last: bool = true) -> void:
 			goal += way[1]
 	goal = goal.normalized()
 	var from: int = -1
-	var where: String = ""
 	var clips: Array[String] = []
 	var starts: int = -1
 	var full: int = -1
@@ -203,7 +218,7 @@ func _tell(title: String, last: String, is_last: bool = true) -> void:
 			var turn: float = rad_to_deg((row.turns[b] as Quaternion).normalized().angle_to((old.turns[b] as Quaternion).normalized()))
 			if turn > _jump:
 				_jump = turn
-				where = "%s t%d" % [BONES[b], t]
+				_where = "%s t%d" % [BONES[b], t]
 		spin = maxf(spin, absf(rad_to_deg(angle_difference(old.yaw, row.yaw))) * 60.0)
 		if goal != Vector3.ZERO:
 			var along: float = (row.v as Vector3).dot(goal)
@@ -216,4 +231,4 @@ func _tell(title: String, last: String, is_last: bool = true) -> void:
 	if not is_last:
 		return
 	var parts: int = TIMES if not title.begins_with("mira") else 1
-	print("%-28s pe no chao desliza %4.0f cm/s (pior %4.0f, total %3.0f cm) | maior giro num tique %5.1f g (%s) | giro do corpo %4.0f g/s | anda na direcao t%d, 90%% t%d, de frente t%d | pe mais fundo %.0f cm | %s" % [title, _slid / maxi(_held, 1) * 6000.0, _worst * 100.0, _slid * 100.0 / parts, _jump, where, spin, starts, full, turned, deep * 100.0, " ".join(clips)])
+	print("%-28s pe no chao desliza %4.0f cm/s (pior %4.0f, total %3.0f cm) | maior giro num tique %5.1f g (%s) | giro do corpo %4.0f g/s | anda na direcao t%d, 90%% t%d, de frente t%d | pe mais fundo %.0f cm | %s" % [title, _slid / maxi(_held, 1) * 6000.0, _worst * 100.0, _slid * 100.0 / parts, _jump, _where, spin, starts, full, turned, deep * 100.0, " ".join(clips)])
