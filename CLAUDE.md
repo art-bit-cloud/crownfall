@@ -62,7 +62,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 
 ## Controles
 
-WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. No controle, as habilidades ficam nos quatro botões da frente, e a tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
+WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. As setas trocam arma (direita), amuleto (esquerda) e frasco (baixo). No controle, como no Elden Ring: seta para cima escolhe a habilidade e LT usa, as outras setas fazem o mesmo que no teclado, RB ataca, B esquiva, X bebe, Y interage, A equipa, LB com as setas dos lados é o zoom. A tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
 
 ## O que já está no `main`
 
@@ -103,7 +103,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Só câmera em terceira pessoa. Única exceção, aprovada em 30/12: no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
 - Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; luz de recorte dos personagens; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa); as seis armaduras novas das classes.
-- Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. HUD sóbrio aprovado em 30/12/2026.
+- Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. Em 31/12/2026 o dono pediu controle e HUD "2000%" inspirados no Elden Ring e mandou juntar: barras em cima à esquerda, cruz embaixo à esquerda. Substituiu o HUD sóbrio de 30/12.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
 

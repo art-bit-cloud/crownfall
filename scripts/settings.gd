@@ -128,7 +128,7 @@ func prompt(action: StringName) -> String:
 			return ("L2" if is_left else "R2") if is_playstation else ("LT" if is_left else "RT")
 		if not using_controller and event is InputEventKey:
 			var code: Key = (event as InputEventKey).physical_keycode
-			return tr(&"KEY_SPACE") if code == KEY_SPACE else ("Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code))
+			return _key_name(code)
 		if not using_controller and event is InputEventMouseButton:
 			return tr(&"MOUSE_LEFT" if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else &"MOUSE_RIGHT")
 	return "?"
@@ -140,8 +140,12 @@ func key_or_button(action: StringName) -> String:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				var code: Key = (event as InputEventKey).physical_keycode
-				return tr(&"KEY_SPACE") if code == KEY_SPACE else OS.get_keycode_string(code)
+				return _key_name(code)
 	return prompt(action)
+
+
+func _key_name(code: Key) -> String:
+	return tr(&"KEY_SPACE") if code == KEY_SPACE else KEY_SIGNS.get(code, OS.get_keycode_string(code))
 
 
 ## Text with the actions between braces, such as {potion}, showing the button of each one.
@@ -152,6 +156,8 @@ func with_prompts(text: String) -> String:
 			names[String(action)] = key_or_button(action)
 	return text.format(names)
 
+
+const KEY_SIGNS: Dictionary[int, String] = {KEY_ESCAPE: "Esc", KEY_LEFT: "◀", KEY_RIGHT: "▶", KEY_DOWN: "▼"}
 
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",

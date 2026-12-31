@@ -415,7 +415,7 @@ func _tell(item: ItemInstance) -> void:
 		_details.add_child(_picture("arrow", Rect2(1490, 812, 34, 22)))
 		_text(_details, &"ITEM_NEW", Rect2(1547, 762, 130, 30), 21, SOFT)
 		_text(_details, str(item.power), Rect2(1545, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_text(_details, tr(&"POWER_GAIN") % Session.inventory.gain(item), Rect2(1650, 798, 180, 46), 30, GAIN, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(_details, tr(&"POWER_GAIN") % (item.power - Session.inventory.equipped_power(item.data.slot)), Rect2(1650, 798, 180, 46), 30, GAIN, HORIZONTAL_ALIGNMENT_RIGHT)
 	_story(item.story_key())
 
 
