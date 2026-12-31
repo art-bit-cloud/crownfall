@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gear/gear_mount.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_fit.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/gear/mage_hat.png" id="4"]
+
+[sub_resource type="Resource" id="mount_0"]
+script = ExtResource("2")
+bone = &"head"
+
+[sub_resource type="Resource" id="fit_0"]
+script = ExtResource("3")
+hero = &"warrior"
+offset = Vector3(0, 1.785, 0.0)
+size = 1.0
+rooms = Dictionary[String, Vector2]({"set_eagle_female": Vector2(0.03, 0), "set_eagle_male": Vector2(0.03, 0), "set_lava_female": Vector2(0.03, 0), "set_lava_male": Vector2(0.03, 0), "set_steel_female": Vector2(0.03, 0), "set_steel_male": Vector2(0.03, 0)})
+
+[sub_resource type="Resource" id="fit_1"]
+script = ExtResource("3")
+hero = &"ninja"
+offset = Vector3(0, 1.7, 0.0)
+size = 1.0
+
+[sub_resource type="Resource" id="fit_2"]
+script = ExtResource("3")
+hero = &"reaper"
+offset = Vector3(0, 1.8, 0.03)
+size = 1.06
+
+[sub_resource type="Resource" id="fit_3"]
+script = ExtResource("3")
+hero = &"necromancer"
+offset = Vector3(0, 1.8, 0.0)
+size = 1.0
+
+[sub_resource type="Resource" id="fit_4"]
+script = ExtResource("3")
+hero = &"bellringer"
+offset = Vector3(0, 1.8, 0.0)
+size = 1.0
+
+[sub_resource type="Resource" id="fit_5"]
+script = ExtResource("3")
+hero = &"fighter"
+offset = Vector3(0, 1.8, 0.0)
+size = 1.0
+
+[sub_resource type="Resource" id="fit_6"]
+script = ExtResource("3")
+hero = &"algoz"
+offset = Vector3(0, 1.87, 0.012)
+size = 1.14
+
+[resource]
+script = ExtResource("1")
+id = &"mage_hat"
+name_key = &"GEAR_MAGE_HAT"
+about_key = &"GEAR_MAGE_HAT_ABOUT"
+kind = 2
+icon = ExtResource("4")
+scene_path = "res://scenes/gear/mage_hat.tscn"
+mounts = Array[ExtResource("2")]([SubResource("mount_0")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6")])
+gift = &"mages_hat"

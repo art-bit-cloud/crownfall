@@ -221,7 +221,7 @@ func _add_equipped(slot: int) -> void:
 			over.focus_mode = Control.FOCUS_NONE
 			over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(over)
-		if not GearSkin.of(Session.hero, slot as ItemData.Slot).is_empty():
+		if not Session.skins_of(slot as ItemData.Slot).is_empty():
 			row.pressed.connect(_choose_skin.bind(slot))
 	_equipped.add_child(row)
 
@@ -235,12 +235,14 @@ func _refresh_looks() -> void:
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
 	choices.append_array(Session.GEAR.of_kind(GearData.Kind.WINGS))
+	# the hat takes the end of the row only when there is one to wear
+	var hats: Array = Session.GEAR.of_kind(GearData.Kind.HAT).filter(Session.is_open)
 	for i: int in choices.size():
 		var wings: GearData = choices[i]
 		var tile: ItemTile = ItemTile.new()
 		tile.name = String(wings.id) if wings != null else "NoWings"
 		tile.size = Vector2(88, 88)
-		tile.position = Vector2(73 + 121 * i, 822)
+		tile.position = Vector2(73 + (121 if hats.is_empty() else 92) * i, 822)
 		tile.picture = wings.icon if wings != null else load(ART + "none.png") as Texture2D
 		tile.fills = true
 		tile.has_frame = wings != null
@@ -249,10 +251,25 @@ func _refresh_looks() -> void:
 		if wings != null:
 			_tell_when_seen(tile, _tell_look.bind(wings))
 		_looks.add_child(tile)
+	if not hats.is_empty():
+		_add_hat(hats[0] if Session.hat == null else Session.hat)
 	var show_button: Button = _switch(&"WINGS_SHOW", Vector2(74, 926), 230.0, Session.wings != null and not Session.hides_wings, func(on: bool) -> void: Session.hide_wings(not on), "Hide")
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0
 	_switch(&"GEAR_EFFECTS", Vector2(317, 926), 227.0, Session.shows_gear_effects, Session.show_gear_effects, "Effects")
+
+
+## At the end of the row of the wings.
+func _add_hat(hat: GearData) -> void:
+	var tile: ItemTile = ItemTile.new()
+	tile.name = "Hat"
+	tile.size = Vector2(88, 88)
+	tile.position = Vector2(456, 822)
+	tile.picture = hat.icon
+	tile.is_on = Session.hat != null
+	tile.pressed.connect(_change.bind(Session.change_hat, "Hat"))
+	_tell_when_seen(tile, _tell_look.bind(hat))
+	_looks.add_child(tile)
 
 
 func _add_skin_row(slot: ItemData.Slot, top: float) -> void:
@@ -265,7 +282,7 @@ func _add_skin_row(slot: ItemData.Slot, top: float) -> void:
 	# The letters are measured with the theme, and only the tree knows it.
 	_looks.add_child(row)
 	_text(row, SKIN_SLOTS[slot], Rect2(12, 9, 170, 32), 21, SOFT)
-	var has_choice: bool = not GearSkin.of(Session.hero, slot).is_empty()
+	var has_choice: bool = not Session.skins_of(slot).is_empty()
 	_text(row, skin.name_key() if skin != null else &"SKIN_NONE" if has_choice else &"SKIN_NO_CHOICE", Rect2(188, 7, 226 if has_choice else 266, 36), 25,
 			Color.WHITE if skin != null else SOFT, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	if has_choice:
@@ -306,7 +323,7 @@ func _refresh_skins() -> void:
 	if _choosing < 0:
 		return
 	var slot: ItemData.Slot = _choosing as ItemData.Slot
-	var known: Array[GearSkin] = GearSkin.of(Session.hero, slot)
+	var known: Array[GearSkin] = Session.skins_of(slot)
 	var worn: GearSkin = Session.worn_skin(slot)
 	_skin_count.text = tr(&"SKIN_COUNT") % [tr(ItemData.SLOT_NAMES[slot]), known.filter(Session.has_skin).size(), known.size()]
 	var choices: Array[GearSkin] = [null]

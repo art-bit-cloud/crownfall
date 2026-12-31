@@ -37,6 +37,14 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"sword_broad": [&"warrior", &"", &"sword_broad"],
 	&"sword_legendary": [&"warrior", &"", &"sword_legendary"],
 	&"fighter_bare": [&"fighter", &"", &""],
+	# The prize of the mages of the smoke (MageErrand): who has it is in Session.gifts, and the name and the picture are the ones of the equipment.
+	&"warrior_joint": [&"warrior", &"joint_sword", &""],
+	&"fighter_joint": [&"fighter", &"joint_fists", &""],
+	&"ninja_joint": [&"ninja", &"joint_twins", &""],
+	&"reaper_joint": [&"reaper", &"joint_scythe", &""],
+	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
+	&"algoz_joint": [&"algoz", &"joint_fists", &""],
+	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
 }
 ## Everybody has them from the start.
 const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
@@ -126,6 +134,11 @@ func gear() -> GearData:
 	return Session.GEAR.find(gear_id)
 
 
+## The prize that opens it, or none.
+func gift() -> StringName:
+	return gear().gift if gear_id != &"" else &""
+
+
 ## What is in the hand when it is not an equipment. Null: nothing.
 func item_scene() -> PackedScene:
 	var data: ItemData = Session.CATALOG.find(item_id)
@@ -137,11 +150,11 @@ func icon() -> Texture2D:
 
 
 func name_key() -> StringName:
-	return StringName("SKIN_" + String(id).to_upper())
+	return gear().name_key if gift() != &"" else StringName("SKIN_" + String(id).to_upper())
 
 
 func about_key() -> StringName:
-	return StringName("SKIN_%s_ABOUT" % String(id).to_upper())
+	return gear().about_key if gift() != &"" else StringName("SKIN_%s_ABOUT" % String(id).to_upper())
 
 
 ## How to get it, for who does not have it yet.

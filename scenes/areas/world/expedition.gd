@@ -44,6 +44,7 @@ var beaten: Array[bool] = [false, false]
 var packs: Array[Array] = [[], []]
 var herds: Herds = Herds.new()
 var battles: Battles = Battles.new()
+var errands: MageErrands = MageErrands.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -93,6 +94,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	add_child(battles)
 	battles.begin(world, player, arena, map)
 	herds.battles = battles
+	add_child(errands)
+	errands.changed.connect(_tell_missions)
+	errands.begin(world, player, arena, hud, battles)
 
 
 func _exit_tree() -> void:
@@ -150,6 +154,7 @@ func missions() -> Array[Dictionary]:
 		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
 	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
 		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
+	all.append_array(errands.missions())
 	return all
 
 
@@ -203,7 +208,7 @@ func _watch_packs(at: Vector2) -> void:
 		if packs[i].is_empty():
 			if at.distance_to(home) < float(PACKS[i][1]):
 				_raise(i)
-		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+		elif not _arena.is_rising(packs[i]) and packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			beaten[i] = true
 			_arena.effects.play(&"wave_clear")
 			pack_fell.emit()
@@ -214,16 +219,16 @@ func _watch_packs(at: Vector2) -> void:
 
 func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
-			packs[index].append(enemy)
+		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
+	_arena.raise_pack(packs[index], scenes, places)
 
 
 ## The same as after a fall: who was left standing comes back whole when the hero does.
 func _send_away(index: int) -> void:
+	_arena.forget_pack(packs[index])
 	for enemy: Variant in packs[index]:
 		if is_instance_valid(enemy):
 			(enemy as Enemy).queue_free()
@@ -232,6 +237,7 @@ func _send_away(index: int) -> void:
 
 func _stand_up() -> void:
 	herds.gather()
+	errands.gather()
 	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():

@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		if not _is_up:
 			if at.distance_to(PACKS[beaten][0]) < PACKS[beaten][1]:
 				_raise()
-		elif _pack.all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+		elif not _arena.is_rising(_pack) and _pack.all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			_is_up = false
 			beaten += 1
 			_arena.effects.play(&"wave_clear")
@@ -90,12 +90,11 @@ func _raise() -> void:
 	_is_up = true
 	_pack.clear()
 	var scenes: Array = PACKS[beaten][2]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var where: Vector3 = PACKS[beaten][0] + Vector3(ROOM, 0.0, 0.0).rotated(Vector3.UP, TAU * i / scenes.size())
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(_hall.to_global(where)), scenes[i], HEALTH, HARM)
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
-			_pack.append(enemy)
+		places.append(_arena.to_local(_hall.to_global(where)))
+	_arena.raise_pack(_pack, scenes, places, HEALTH, HARM)
 
 
 func _open() -> void:
