@@ -754,6 +754,11 @@ func _show_bishop_part() -> void:
 	out = out.normalized()
 	_put_hero(square.global_position + out * CROWN_VIEW, -out, false)
 	player.has_controls = false
+	# the camera follows only who has the controls: it is placed by hand, once the hero is seen where he was put
+	for i: int in 2:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	camera_rig.look_to_open(-out, _square_pitch())
 	await _open_curtain()
 	await get_tree().create_timer(0.7).timeout
 	parts.light_up(king, arena.effects)

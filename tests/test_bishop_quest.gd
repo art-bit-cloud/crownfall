@@ -166,4 +166,16 @@ func test_the_bishop_falls_and_the_crown_waits() -> void:
 	check(Session.campaign.has_fallen(Campaign.BISHOP) and Session.quest.is_done(), "he fell")
 	check(not Campaign.BISHOP in Session.campaign.crown, "his part is lit only in the lobby")
 	main._leave_bishop()
+	ResourceLoader.load_threaded_request(main._square_scene())
+	main._enter_square()
+	main._show_bishop_part()
+	await wait_ticks(75)
+	check(not main.player.has_controls, "he watches")
+	check(main.camera.global_position.distance_to(main.player.global_position) < 15.0, "the camera is with him, not on the terrace")
+	await wait_ticks(300)
+	check(Campaign.BISHOP in Session.campaign.crown and main.player.has_controls, "his part is lit")
+	# the lobby loads what comes next behind the scenes, and it has to end before the tests do
+	for file: String in [Main.FIELD, Main.WORLD]:
+		if ResourceLoader.load_threaded_get_status(file) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+			ResourceLoader.load_threaded_get(file)
 	await _close(main)
