@@ -6,6 +6,7 @@ Atualizado em 30/12/2026, 22h25.
 
 ## Agora
 
+- **Fogueira nova (quatro atributos, perks, mana, nível só na fogueira): em andamento desde 31/12**, branch `fogueira`, pasta `rpg-acao-fogueira`, a partir do `main` já com os itens. As regras e os números estão na linha do pedido, na tabela. Só entra no `main` depois que o dono vir.
 - **Itens do Guerreiro, 30 níveis, pontos e oito fogueiras: juntos ao `main` em 31/12** (165470ee; 418 testes, todos passando). Volta: tag `antes-de-itens`. **O save passa à versão 3:** branch antiga ou `.exe` antigo não abre mais o progresso, e também não o estraga. Quem tem branch aberta traz o `main`, importa duas vezes e confere `session.gd`, `inventory.gd`, `item_data.gd`, `expedition.gd` e `hud.gd`. A tela de pontos ainda é a dos quatro caminhos antigos: o sistema novo da fogueira já pode começar, em branch própria a partir do `main`. O `.exe` novo ainda não foi gerado.
 - **Minimapa novo, mapa grande e clima: juntos ao `main` em 31/12** (bf3f24cb; 385 testes, 0 falhas). Volta: tag `antes-de-minimapa`. Quem tem branch aberta traz o `main` e importa o projeto de novo. Falta o dono jogar e ouvir os sons da chuva e do trovão. O `.exe` novo ainda não foi gerado.
 - **Loja, forja, quadro de missões e quests do Bispo: juntos ao `main` em 31/12** (092747da; 383 testes, 0 falhas). Volta: tag `antes-de-ouro-e-missoes`. Quem tem branch aberta traz o `main` e importa o projeto de novo. Ver com `tools/jogar_bispo.ps1`. Falta o dono jogar.
