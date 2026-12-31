@@ -15,26 +15,30 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"bigtop": preload("res://assets/models/circus/bigtop.glb"), &"post": preload("res://assets/models/circus/post.glb"),
 	&"garland": preload("res://assets/models/circus/garland.glb"), &"carousel": preload("res://assets/models/circus/carousel.glb"),
 	&"wagon": preload("res://assets/models/circus/wagon.glb"), &"horse": preload("res://assets/models/circus/horse.glb"),
+	&"box": preload("res://assets/models/circus/box.glb"), &"cannon": preload("res://assets/models/circus/cannon.glb"),
+	&"dummy": preload("res://assets/models/circus/dummy.glb"),
 }
 ## Where the hero comes in, looking at the gate.
 const START: Vector3 = Vector3(-0.6, 0.05, 19.0)
 const TENT: Vector3 = Vector3(14.0, 0.0, -158.0)
-const CAROUSEL: Vector3 = Vector3(-3.5, 0.0, -62.0)
+const CAROUSEL: Vector3 = Vector3(-6.5, 0.0, -49.0)
 ## Where the hero may walk: from x, z to x, z.
 const LAND: Rect2 = Rect2(-32.0, -94.0, 66.0, 118.0)
 ## Stalls: x, z, size, and how much it is turned away from the way.
 const STALLS: Array[Vector4] = [
-	Vector4(-9.5, -17.0, 1.0, 0.1), Vector4(13.5, -24.0, 0.92, -0.2), Vector4(-7.5, -33.0, 1.12, -0.15), Vector4(-19.0, -26.0, 1.25, 0.3),
-	Vector4(18.5, -40.0, 1.2, 0.1), Vector4(-17.5, -46.0, 1.0, 0.2), Vector4(22.0, -14.0, 1.15, 0.2), Vector4(17.5, -72.0, 1.1, 0.0),
+	Vector4(-13.2, 9.4, 1.15, -0.35), Vector4(-9.5, -17.0, 1.0, 0.1), Vector4(13.5, -24.0, 0.92, -0.2), Vector4(-13.0, -33.0, 1.12, -0.15), Vector4(-19.0, -26.0, 1.25, 0.3),
+	Vector4(18.5, -40.0, 1.2, 0.1), Vector4(-22.0, -47.0, 1.0, 0.2), Vector4(22.0, -14.0, 1.15, 0.2), Vector4(17.5, -72.0, 1.1, 0.0),
 	Vector4(-20.0, -74.0, 1.2, -0.1), Vector4(-23.0, -10.0, 1.1, -0.2), Vector4(26.0, -56.0, 1.3, 0.1), Vector4(-26.0, -60.0, 1.2, 0.0),
 ]
 ## Cage wagons: x, z, turn.
-const WAGONS: Array[Vector3] = [Vector3(8.6, -15.5, 1.25), Vector3(-12.5, -39.5, 0.5), Vector3(15.5, -49.0, 1.9), Vector3(-24.0, -38.0, 2.4), Vector3(23.0, -30.0, 0.2)]
+const WAGONS: Array[Vector3] = [Vector3(10.2, -17.0, 0.35), Vector3(-10.5, -25.5, 0.45), Vector3(15.5, -49.0, 1.9), Vector3(-24.0, -38.0, 2.4), Vector3(23.0, -30.0, 0.2)]
 ## Posts with a lamp, along the way: metres gone and side.
 const POSTS: Array[Vector2] = [
-	Vector2(11.0, -1.0), Vector2(18.0, 1.0), Vector2(26.0, -1.0), Vector2(33.0, 1.0), Vector2(41.0, -1.0), Vector2(48.0, 1.0),
+	Vector2(11.0, -1.0), Vector2(18.0, 1.0), Vector2(26.0, -1.0), Vector2(33.0, 1.0), Vector2(41.0, 1.0), Vector2(56.0, 1.0),
 	Vector2(80.0, -1.0), Vector2(86.0, 1.0),
 ]
+## Two benches of dummies that watch whoever comes in, by the way: metres from it, z, and how many sit.
+const CROWD: Array[Vector3] = [Vector3(-7.6, -35.0, 3), Vector3(-8.6, -37.2, 4)]
 const POST_OFF: float = 5.0
 const WARM: Color = Color(1.0, 0.62, 0.28)
 
@@ -66,10 +70,11 @@ static func air() -> Environment:
 	air.ambient_light_color = Color(0.60, 0.68, 0.82)
 	air.ambient_light_energy = 0.42
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	air.adjustment_saturation = 0.96
+	air.adjustment_saturation = 0.92
+	air.tonemap_exposure = 0.92
 	air.fog_enabled = true
 	air.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	air.fog_light_color = Color(0.245, 0.270, 0.315)
+	air.fog_light_color = Color(0.170, 0.192, 0.230)
 	air.fog_density = 0.0052
 	air.fog_sky_affect = 0.0
 	air.volumetric_fog_enabled = true
@@ -79,13 +84,15 @@ static func air() -> Environment:
 
 
 static func light(key: DirectionalLight3D, rim: DirectionalLight3D) -> void:
-	key.basis = Basis.looking_at(-Vector3(-0.55, 0.75, 0.62).normalized())
+	key.basis = Basis.looking_at(-Vector3(-0.95, 0.62, 0.42).normalized())
 	key.light_color = Color(0.80, 0.86, 1.0)
 	key.light_energy = 0.95
+	key.light_specular = 0.2
 	key.directional_shadow_max_distance = 70.0
 	rim.basis = Basis.looking_at(-Vector3(0.12, 0.28, -1.0).normalized())
-	rim.light_color = Color(1.0, 0.86, 0.70)
-	rim.light_energy = 0.75
+	rim.light_color = Color(1.0, 0.74, 0.52)
+	rim.light_energy = 0.45
+	rim.light_specular = 0.0
 
 
 ## The middle of the way, by z. The same as in circus_ground.gdshader.
@@ -110,11 +117,16 @@ func _mix_paints() -> void:
 	_paints[&"iron"] = _plain(Color(0.045, 0.045, 0.05), 0.55, 0.7)
 	_paints[&"dark"] = _plain(Color(0.030, 0.032, 0.045), 1.0)
 	_paints[&"flag"] = _plain(Color(0.36, 0.05, 0.06), 0.95)
-	_paints[&"gold"] = _plain(Color(0.78, 0.52, 0.17), 0.42, 0.75)
+	var gold: StandardMaterial3D = _plain(Color(0.78, 0.52, 0.17), 0.42, 0.6)
+	# it shows the way from everywhere
+	gold.emission_enabled = true
+	gold.emission = Color(0.62, 0.36, 0.09)
+	gold.emission_energy_multiplier = 0.9
+	_paints[&"gold"] = gold
 	var lamp: StandardMaterial3D = _plain(Color(1.0, 0.72, 0.36), 0.6)
 	lamp.emission_enabled = true
 	lamp.emission = WARM
-	lamp.emission_energy_multiplier = 5.0
+	lamp.emission_energy_multiplier = 7.0
 	_paints[&"glow"] = lamp
 
 
@@ -229,7 +241,7 @@ func _raise_gate() -> void:
 			var to: Vector3 = Vector3(side * spots[i + 1].x, 5.0, spots[i + 1].y)
 			_block(Vector3(from.distance_to(to) + 0.4, 10.0, 0.9), (from + to) * 0.5, atan2(-(to.z - from.z), to.x - from.x))
 		# the lamps of the eyes, in front of the dark lining
-		var eye: OmniLight3D = _lamp(Vector3(side * 3.75, 10.9 + (0.25 if side > 0.0 else 0.0), -0.55), 2.2, 6.0)
+		var eye: OmniLight3D = _lamp(Vector3(side * 3.75, 13.0 + (0.5 if side > 0.0 else 0.0), -0.2), 3.0, 7.0)
 		eye.shadow_enabled = false
 
 
@@ -254,7 +266,39 @@ func _fill_town() -> void:
 	# two that fell
 	var fallen: Node3D = _stand_prop(&"horse", CAROUSEL + Vector3(6.6, 0.45, 3.0), 0.7, 1.9)
 	fallen.rotate_object_local(Vector3.RIGHT, 1.35)
-	_stand(&"bigtop", TENT, -0.1, 1.0, true)
+	var box: Vector3 = Vector3(lane_x(-24.0) - 5.4, 0.0, -24.0)
+	_stand_prop(&"box", box, 0.5, 1.25)
+	_block(Vector3(1.1, 1.0, 1.1), box + Vector3.UP * 0.5, 0.5)
+	var cannon: Vector3 = Vector3(lane_x(-37.0) + 6.4, 0.0, -37.0)
+	_stand_prop(&"cannon", cannon, 2.6, 2.3)
+	_block(Vector3(2.0, 2.2, 3.0), cannon + Vector3.UP * 1.1, 2.6)
+	for row: Vector3 in CROWD:
+		_seat(Vector3(lane_x(row.y) + row.x, 0.0, row.y), 0.35, int(row.z))
+	_stand(&"bigtop", TENT, -0.1, 0.8, true)
+
+
+## A bench and the dummies on it. They look at +Z, where the hero comes from.
+func _seat(where: Vector3, turn: float, many: int) -> void:
+	var plank: BoxMesh = BoxMesh.new()
+	plank.size = Vector3(many * 0.95 + 0.5, 0.09, 0.42)
+	var stand: Basis = Basis(Vector3.UP, turn)
+	var bench: MeshInstance3D = MeshInstance3D.new()
+	bench.mesh = plank
+	bench.material_override = _paints[&"wood"]
+	bench.transform = Transform3D(stand, where + Vector3.UP * 0.40)
+	add_child(bench)
+	for side: float in [-1.0, 1.0]:
+		var leg: BoxMesh = BoxMesh.new()
+		leg.size = Vector3(0.12, 0.38, 0.38)
+		var foot: MeshInstance3D = MeshInstance3D.new()
+		foot.mesh = leg
+		foot.material_override = _paints[&"wood"]
+		foot.transform = Transform3D(stand, where + stand * Vector3(side * many * 0.42, 0.18, 0.0))
+		add_child(foot)
+	for i: int in many:
+		var place: Vector3 = where + stand * Vector3((i - (many - 1) * 0.5) * 0.95, 0.0, 0.20)
+		_stand_prop(&"dummy", place, turn + dice.randf_range(-0.25, 0.25), dice.randf_range(0.66, 0.74))
+	_block(Vector3(plank.size.x, 1.4, 0.8), where + Vector3.UP * 0.7, turn)
 
 
 func _post_place(post: Vector2) -> Vector3:
@@ -273,7 +317,7 @@ func _hang_lamps() -> void:
 	for spot: Vector4 in STALLS:
 		if absf(spot.x) < 20.0:
 			var out: Vector3 = Vector3(0.9, 1.9, 2.5).rotated(Vector3.UP, signf(lane_x(spot.y) - spot.x) * 0.95 + spot.w) * spot.z
-			_lamp(Vector3(spot.x, 0.0, spot.y) + out, 1.1, 5.0)
+			_lamp(Vector3(spot.x, 0.0, spot.y) + out, 2.0, 6.0)
 
 
 func _hang_garland(from: Vector3, to: Vector3) -> void:
@@ -287,6 +331,7 @@ func _lamp(where: Vector3, energy: float, reach: float) -> OmniLight3D:
 	lamp.light_color = WARM
 	lamp.light_energy = energy
 	lamp.omni_range = reach
+	lamp.light_specular = 0.3
 	lamp.position = where
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 60.0
@@ -301,7 +346,7 @@ func _grow_grass() -> void:
 		for i: int in 2600:
 			var spot: Vector2 = Vector2(dice.randf_range(-34.0, 36.0), dice.randf_range(-96.0, 34.0))
 			var off: float = absf(spot.x - lane_x(spot.y))
-			if off < dice.randf_range(3.2, 6.5) or spot.distance_to(Vector2(0.0, -62.0)) < dice.randf_range(10.0, 14.0):
+			if off < dice.randf_range(3.2, 6.5) or spot.distance_to(Vector2(-3.0, -50.0)) < dice.randf_range(8.0, 12.0):
 				continue
 			var stand: Basis = Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3.ONE * dice.randf_range(0.5, 1.15))
 			places.append(Transform3D(stand, Vector3(spot.x, 0.0, spot.y)))
@@ -320,7 +365,7 @@ func _grow_grass() -> void:
 
 ## Mist that lies on the ground, thicker at the feet of the canvas.
 func _lay_mist() -> void:
-	for bed: Array in [[Vector3(-14.0, 0.8, 3.5), Vector3(18.0, 2.6, 12.0), 0.20], [Vector3(15.0, 0.8, 3.0), Vector3(18.0, 2.6, 12.0), 0.22], [Vector3(2.0, 0.8, -52.0), Vector3(80.0, 3.0, 90.0), 0.045]]:
+	for bed: Array in [[Vector3(-14.0, 0.8, 3.5), Vector3(18.0, 2.6, 12.0), 0.13], [Vector3(15.0, 0.8, 3.0), Vector3(18.0, 2.6, 12.0), 0.14], [Vector3(2.0, 0.8, -52.0), Vector3(80.0, 3.0, 90.0), 0.045]]:
 		var paint: FogMaterial = FogMaterial.new()
 		paint.density = bed[2]
 		paint.albedo = Color(0.74, 0.80, 0.90)

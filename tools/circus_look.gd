@@ -7,6 +7,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"game": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(-0.6, 0.05, 15.0)],
 	"town": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(1.5, 0.05, -9.0)],
 	"plaza": [Vector3(9.0, 2.6, -44.0), Vector3(-1.0, 4.0, -66.0), 58.0, Vector3(5.0, 0.05, -52.0)],
+	"crowd": [Vector3(3.0, 2.2, -26.5), Vector3(-3.0, 1.3, -36.0), 55.0, Vector3(4.0, 0.05, -33.0)],
 	"back": [Vector3(4.0, 3.0, -30.0), Vector3(0.0, 6.0, 0.0), 58.0, Vector3(3.0, 0.05, -22.0)],
 	"above": [Vector3(30.0, 42.0, 42.0), Vector3(2.0, 0.0, -50.0), 60.0, Vector3(-0.6, 0.05, 15.0)],
 }
@@ -32,6 +33,7 @@ func _ready() -> void:
 		var from: Vector3 = VIEWS[view][0]
 		var lens: float = VIEWS[view][2]
 		lab.player.respawn(VIEWS[view][3])
+		lab.player.has_controls = lens == 0.0
 		lab.player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
 		lab.hud.visible = lens == 0.0
 		if lens == 0.0:

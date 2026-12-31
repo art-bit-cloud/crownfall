@@ -8,7 +8,7 @@ uniform sampler2D dirt_a : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D dirt_b : filter_linear_mipmap_anisotropic, repeat_enable;
 // The middle of the flat land, and the round place of the carousel (x, z, radius).
 uniform vec2 middle = vec2(4.0, -80.0);
-uniform vec3 plaza = vec3(0.0, -62.0, 13.0);
+uniform vec3 plaza = vec3(-3.0, -50.0, 11.0);
 
 varying vec3 place;
 
@@ -51,9 +51,9 @@ void fragment() {
 	float path = way(p);
 	vec4 a = mix(texture(dirt_a, p * 0.30), texture(mud_a, p * 0.27), smoothstep(0.35, 0.65, night_noise(p * 0.33)));
 	vec4 b = mix(texture(dirt_b, p * 0.30), texture(mud_b, p * 0.27), smoothstep(0.35, 0.65, night_noise(p * 0.33)));
-	vec3 earth = a.rgb * vec3(0.92, 0.80, 0.68) * 0.95;
+	vec3 earth = a.rgb * vec3(1.00, 0.86, 0.70) * 1.45;
 	float tuft = night_noise(p * 2.7) * 0.5 + night_noise(p * 7.0) * 0.3 + a.a * 0.3;
-	vec3 grass = mix(vec3(0.060, 0.066, 0.036), vec3(0.150, 0.145, 0.075), tuft);
+	vec3 grass = mix(vec3(0.060, 0.066, 0.036), vec3(0.165, 0.155, 0.080), tuft);
 	float green = (1.0 - path) * smoothstep(0.30, 0.62, tuft + (night_noise(p * 0.21) - 0.45) * 0.7);
 	vec3 color = mix(earth * mix(0.80, 1.0, path), grass, green * 0.85);
 	float is_near = 1.0 - smoothstep(40.0, 75.0, far);
@@ -62,17 +62,17 @@ void fragment() {
 	vec2 lean = vec2(rut(p + vec2(e, 0.0)) - h, rut(p + vec2(0.0, e)) - h) / e * path * is_near;
 	float level = path * (0.34 - h - a.a * 0.25 + (night_noise(p * 0.23 + 5.0) - 0.52) * 0.9);
 	float wet = smoothstep(-0.10, 0.42, level);
-	float pool = smoothstep(0.40, 0.52, level) * is_near;
-	color *= mix(1.0, 0.48, wet);
+	float pool = smoothstep(0.38, 0.47, level) * is_near;
+	color *= mix(1.0, 0.55, wet);
 	color = mix(color, vec3(0.012, 0.014, 0.018), pool * 0.9);
-	vec2 slope = (b.xy * 2.0 - 1.0) + vec2(-lean.x, lean.y) * 0.22;
+	vec2 slope = (b.xy * 2.0 - 1.0) + vec2(-lean.x, lean.y) * 0.10 * (1.0 - wet * 0.6);
 	vec2 ripple = (vec2(night_noise(p * 4.0 + TIME * 0.3), night_noise(p * 4.0 + 17.0 - TIME * 0.25)) - 0.5) * 0.04;
 	slope = mix(slope, ripple, pool);
 	NORMAL_MAP = vec3(clamp(slope, -0.95, 0.95) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.3;
 	ALBEDO = color;
-	ROUGHNESS = mix(mix(0.92, 0.45, wet * path), 0.05, pool);
-	SPECULAR = mix(0.25, 0.5, wet);
+	ROUGHNESS = mix(mix(0.94, 0.62, wet * path), 0.07, pool);
+	SPECULAR = mix(mix(0.18, 0.26, wet), 0.5, pool);
 	AO = mix(b.w, 1.0, pool);
 	AO_LIGHT_AFFECT = 0.4;
 }

@@ -111,7 +111,16 @@ def skirt(m, at, high, foot, stripes, seed, top=.18, power=1.7, lobes=9, deep=.1
         a = s * math.tau; q = r(a, t)
         z = high * (1 - t) + (hem * max(0, wob(math.cos(a) * 3 + seed, math.sin(a) * 3)) if t == 1 else 0)
         return (x0 + math.cos(a) * q + lean[0] * (1 - t), y0 + math.sin(a) * q + lean[1] * (1 - t), z)
-    m.grid("canvas", nu, nv, point, lambda s, t: (s * stripes, t * high), lambda s, t: 1 - .35 * t ** 3, lambda s, t: max(.12, math.tau * r(s * math.tau, t) / stripes), True)
+    m.grid("canvas", nu, nv, point, lambda s, t: (s * stripes, t * high), lambda s, t: (1 - .35 * t ** 3) * max(.4, min(1, .80 + .30 * math.sin(s * math.tau * lobes + seed + 1.3 * math.sin(s * math.tau * 2 + seed)))), lambda s, t: max(.12, math.tau * r(s * math.tau, t) / stripes), True)
+
+
+def folds(x, seed):
+    """Heavy cloth: wide sharp-backed folds with small ones between them."""
+    k = x * 1.9 + seed + .9 * math.sin(x * .53 + seed)
+    return (1 - abs(math.sin(k * .5))) ** 1.5 * .55 + math.sin(x * 4.6 + seed) * .06 - .2
+
+
+def hollow(f): return max(.42, min(1, .62 + f * 1.15))
 
 
 def wall(m, a, b, za, zb, sag, seed, wide=1.55, start=0.0, nv=16, belly=.35):
@@ -121,12 +130,12 @@ def wall(m, a, b, za, zb, sag, seed, wide=1.55, start=0.0, nv=16, belly=.35):
     def point(s, t):
         x = s * L; hi = top(s); low = .25 * max(0, wob(x * 1.1, seed)) + .1 * (int(x * 1.7) % 2)
         near = min(s, 1 - s) * L
-        pleat = math.sin(x * 4.1 + seed + math.sin(x * .9)) * .10 + math.sin(x * 1.7 + seed) * .14
+        pleat = folds(x, seed)
         pull = math.exp(-near * .8) * math.sin(math.atan2((1 - t) * hi + .5, near + .4) * 13) * .12
         off = belly * math.sin(math.pi * min(1, t * 1.05)) * (.5 + .5 * math.sin(math.pi * s)) + (pleat * (.25 + t) + pull) * (1 if t > 0 else 0)
         q = a + d * x + out * off
         return (q.x, q.y, hi + (low - hi) * t)
-    m.grid("canvas", n, nv, point, lambda s, t: (start + s * round(L / wide), t * top(s)), lambda s, t: 1 - .4 * t ** 3, lambda s, t: L / round(L / wide))
+    m.grid("canvas", n, nv, point, lambda s, t: (start + s * round(L / wide), t * top(s)), lambda s, t: hollow(folds(s * L, seed)) * (1 - .4 * t ** 3), lambda s, t: L / round(L / wide))
 
 
 def stake(m, at, lean=(0, 0), h=.9):
@@ -173,40 +182,42 @@ def ball(m, mat, c, r):
 
 # --- the gate: a face of canvas, whose smile is the way in ---------------------------------------------------
 
-POLE, TOP = 10.4, 16.0
+POLE, TOP = 10.4, 18.4
 
 
 def gate():
     m = Model("gate")
-    def lip(x): return 6.1 + 2.7 * (abs(x) / 9.4) ** 2.2
+    def lip(x): return 8.3 + 2.7 * (abs(x) / 9.4) ** 2.2
     def brow(x):
         k = abs(x) / POLE; return TOP - .6 - 2.1 * (1 - k * k) + .25 * math.sin(x * .55 + .8)
     def face(s, t):
         x = -9.9 + 19.8 * s; hi, lo = brow(x), lip(x)
         lo += .10 * wob(x * 2.3, 4.0) - (.22 * max(0, wob(x * 1.3, 9.0)))
         hung = min(abs(x - h) for h in (-9.9, -4.3, 1.0, 5.6, 9.9))
-        pleat = math.sin(x * 2.6 + .7 * math.sin(x)) * .11 + math.sin(x * 6.3) * .035
+        pleat = folds(x, 1.7) * .62
         pull = math.exp(-hung * 1.1) * .22 * (1 - t) - .30 * math.exp(-((t - .97) / .08) ** 2) * .4
         y = -.55 * math.sin(math.pi * t) - pleat * (.2 + t) + pull
         return (x, y, hi + (lo - hi) * t)
-    m.grid("canvas_eyes", 200, 56, face, lambda s, t: (19.8 * s / 1.65, t * 8), lambda s, t: 1 - .55 * max(0, t - .86) / .14, lambda s, t: 1.65)
+    m.grid("canvas_eyes", 200, 56, face, lambda s, t: (19.8 * s / 1.65, t * 8), lambda s, t: (.35 + .65 * hollow(folds(-9.9 + 19.8 * s, 1.7))) * (1 - .55 * max(0, t - .86) / .14), lambda s, t: 1.65)
     # the lining: a second skin behind, dark, that makes the lip thick and the eyes deep
     m.grid("dark", 80, 6, lambda s, t: (-9.7 + 19.4 * s, 1.7 - 1.3 * max(0, t - .7) / .3, brow(-9.7 + 19.4 * s) - .15 + (lip(-9.7 + 19.4 * s) + .12 - brow(-9.7 + 19.4 * s)) * t), lambda s, t: (s, t))
+    # what is seen from inside: the same stripes, behind the lining
+    m.grid("canvas", 120, 12, lambda s, t: (-9.75 + 19.5 * s, 1.85 - 1.3 * max(0, t - .7) / .3 + folds(-9.75 + 19.5 * s, 4.0) * .5 * (1 - t), brow(-9.75 + 19.5 * s) - .1 + (lip(-9.75 + 19.5 * s) + .06 - brow(-9.75 + 19.5 * s)) * t), lambda s, t: (19.5 * s / 1.65 + 40, t * 8), lambda s, t: hollow(-folds(-9.75 + 19.5 * s, 4.0)), lambda s, t: 1.65)
     m.hang("rope", (-POLE, 0, TOP - .4), (POLE, 0, TOP - .4), 2.0, .075, 40, 7)
-    for x, z in ((-3.75, 11.55), (3.75, 12.05)):
-        lantern(m, (x, .75, z), 1.75)
+    for x, z in ((-3.75, 14.75), (3.75, 15.25)):
+        lantern(m, (x, .55, z), 2.3)
     # two cheeks: poles wrapped in canvas, held back like curtains
     for sx in (-1, 1):
-        skirt(m, (sx * POLE, .3), TOP, 4.1, 12, 2.0 + sx, .30, 1.55, 9, .15, (0, 0), .5, 200, 36)
-        skirt(m, (sx * (POLE - .5), .8), 9.6, 3.6, 10, 5.0 + sx, .55, 1.25, 7, .2, (sx * .5, -.5), .8, 150, 24)
+        skirt(m, (sx * POLE, .3), TOP, 4.2, 12, 2.0 + sx, .30, 1.6, 9, .20, (0, 0), .5, 200, 36)
+        skirt(m, (sx * (POLE - .5), .8), 11.6, 3.8, 10, 5.0 + sx, .55, 1.25, 7, .2, (sx * .5, -.5), .8, 150, 24)
         m.tube("wood", [(sx * POLE, .3, 9), (sx * POLE + .1, .3, TOP + 1.7)], .19, 9, .13)
         for k in range(3):
             m.tube("rope", [(sx * POLE + math.cos(a) * .33, .3 + math.sin(a) * .33, TOP - .2 + k * .11 + a * .012) for a in [i * .45 for i in range(15)]], .055, 6)
         # the belt that ties the curtain
-        belt = [(sx * (POLE - .1) + math.cos(a) * 1.32, .3 + math.sin(a) * 1.32, 8.7 + .12 * math.sin(a * 3)) for a in [math.tau * i / 32 for i in range(33)]]
+        belt = [(sx * (POLE - .1) + math.cos(a) * 1.45, .3 + math.sin(a) * 1.45, 10.2 + .12 * math.sin(a * 3)) for a in [math.tau * i / 32 for i in range(33)]]
         m.tube("rope", belt, .085, 7, cap=False)
         # the lacing of the mouth, half undone
-        for i, (x, z, sag) in enumerate(((3.0, 5.6, 1.0), (4.6, 4.3, 1.3), (6.2, 6.6, .5))):
+        for i, (x, z, sag) in enumerate(((3.0, 7.4, 1.2), (4.6, 5.6, 1.5), (6.2, 8.8, .6))):
             a = (sx * x, -.35, lip(x) + .28); b = (sx * (7.6 + .5 * i), -.9, z - (.6 if sx > 0 else 0))
             m.hang("rope", a, b, sag, .07, 18, 7)
             m.tube("iron", [(a[0] + .15 * math.cos(q), a[1] - .05, a[2] + .15 * math.sin(q)) for q in [math.tau * j / 12 for j in range(13)]], .04, 6, cap=False)
@@ -217,7 +228,7 @@ def gate():
             q = (sx * (POLE + x - 1), y); m.hang("rope", (sx * POLE, .1, h), (*q, .6), .5, .05, 16, 6); stake(m, q, (sx * .12, -.22))
     # walls that go on to both sides
     for sx in (-1, 1):
-        spots = [(sx * POLE, .6, TOP - 1.2), (sx * 19.5, 1.6, 13.0), (sx * 28.5, 4.4, 11.6), (sx * 37.5, 9.0, 10.6), (sx * 46, 15.5, 10.0)]
+        spots = [(sx * POLE, .6, TOP - 1.2), (sx * 19.5, 1.6, 14.6), (sx * 28.5, 4.4, 12.6), (sx * 37.5, 9.0, 10.6), (sx * 46, 15.5, 10.0)]
         for i in range(4):
             a, b = spots[i], spots[i + 1]
             if sx > 0: wall(m, a[:2], b[:2], a[2], b[2], 1.1, 3.1 * i + sx, start=i * 7)

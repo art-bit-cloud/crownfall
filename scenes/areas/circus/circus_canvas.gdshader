@@ -5,9 +5,9 @@ render_mode cull_disabled;
 
 #include "res://scenes/areas/shaders/night.gdshaderinc"
 
-uniform vec3 wine : source_color = vec3(0.430, 0.120, 0.130);
-uniform vec3 cream : source_color = vec3(0.700, 0.620, 0.470);
-uniform vec3 patch_brown : source_color = vec3(0.420, 0.310, 0.200);
+uniform vec3 wine : source_color = vec3(0.545, 0.268, 0.268);
+uniform vec3 cream : source_color = vec3(0.690, 0.680, 0.610);
+uniform vec3 patch_brown : source_color = vec3(0.520, 0.440, 0.345);
 uniform float patches = 0.16;
 uniform float dirt = 1.0;
 uniform float thread = 1.0;
@@ -17,21 +17,21 @@ varying vec3 local;
 varying vec3 place;
 
 float cloth(vec2 p) {
-	return night_noise(p * vec2(1.3, 0.35)) * 0.55 + night_noise(p * vec2(4.0, 1.2)) * 0.30 + night_noise(p * 9.0) * 0.15;
+	return night_noise(p * vec2(0.75, 0.50)) * 0.45 + night_noise(p * vec2(2.3, 1.9) + 7.0) * 0.33 + night_noise(p * 7.0) * 0.22;
 }
 
 // Below zero inside the eye: a half moon with the round side up, leaning outwards.
 float eye(vec2 p, vec2 at, float lean) {
 	vec2 q = p - at;
 	q = vec2(q.x * cos(lean) + q.y * sin(lean), q.y * cos(lean) - q.x * sin(lean));
-	float dome = length(vec2(q.x, q.y + 0.55) * vec2(1.0, 1.12)) - 2.10;
-	return max(dome, -(q.y + 0.10 - 0.075 * q.x * q.x)) + (night_noise(p * 3.0) - 0.5) * 0.08;
+	float dome = length(vec2(q.x, q.y + 0.45) * vec2(1.0, 1.10)) - 2.45;
+	return max(dome, -(q.y + 0.10 - 0.055 * q.x * q.x)) + (night_noise(p * 3.0) - 0.5) * 0.08;
 }
 
 // Short threads across a seam that is off metres away and along metres long.
 float stitch(float off, float along, float pixel) {
-	float each = abs(fract(along * 3.2) - 0.5) / 3.2;
-	return (1.0 - smoothstep(0.018, 0.018 + pixel, each)) * (1.0 - smoothstep(0.10, 0.10 + pixel, abs(off)));
+	float each = abs(fract(along * 2.4) - 0.5) / 2.4;
+	return (1.0 - smoothstep(0.030, 0.030 + pixel, each)) * (1.0 - smoothstep(0.15, 0.15 + pixel, abs(off)));
 }
 
 void vertex() {
@@ -45,10 +45,11 @@ void fragment() {
 		discard;
 	}
 	float wide = COLOR.g * 4.0;
-	vec2 p = vec2(UV.x * wide, 1.0 - UV.y);
-	float pixel = max(length(fwidth(p)), 0.004);
 	float strip = floor(UV.x + 0.0001);
 	float inside = fract(UV.x + 0.0001);
+	// measured inside its own strip: the strips get narrower on the way up
+	vec2 p = vec2(inside * wide + strip * 7.3, 1.0 - UV.y);
+	float pixel = max(length(fwidth(vec2(UV.x * wide, UV.y))), 0.004);
 	float edge = min(inside, 1.0 - inside) * wide;
 	float is_wine = step(0.5, fract(strip * 0.5));
 	float luck = night_hash(vec2(strip, 3.0));
@@ -74,22 +75,22 @@ void fragment() {
 	// years of rain and mud
 	float fold = cloth(p);
 	float streak = night_noise(vec2(p.x * 3.1, p.y * 0.22)) * 0.6 + night_noise(vec2(p.x * 9.0, p.y * 0.5)) * 0.4;
-	color *= 0.62 + 0.62 * fold;
+	color *= 0.72 + 0.50 * fold;
 	color *= mix(1.0, 0.70, dirt * smoothstep(0.45, 0.85, streak));
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))), 0.14);
 	float low = smoothstep(2.6, 0.0, place.y + (fold - 0.5) * 1.8);
 	color = mix(color, vec3(0.055, 0.045, 0.036), low * 0.72 * dirt);
 	color *= 1.0 - 0.55 * clamp(seam, 0.0, 1.0);
-	color = mix(color, vec3(0.20, 0.155, 0.10), sewn * 0.9);
+	color = mix(color, vec3(0.085, 0.062, 0.040), sewn * 0.95);
 	float glow = 0.0;
 	if (has_eyes) {
-		float cut = min(eye(local.xy, vec2(-3.75, 11.05), 0.10), eye(local.xy, vec2(3.75, 11.55), -0.16));
+		float cut = min(eye(local.xy, vec2(-3.75, 12.60), 0.20), eye(local.xy, vec2(3.75, 13.10), -0.24));
 		if (cut < 0.0) {
 			discard;
 		}
 		float hem = 1.0 - smoothstep(0.17, 0.17 + pixel, cut);
 		color = mix(color, cream * (0.60 + 0.3 * fold), hem);
-		vec2 round_eye = local.xy - vec2(sign(local.x) * 3.75, 11.0);
+		vec2 round_eye = local.xy - vec2(sign(local.x) * 3.75, 12.6);
 		float around = atan(round_eye.y, round_eye.x) * 2.0;
 		float spoke = abs(fract(around * 1.9) - 0.5) / 1.9;
 		float sew = (1.0 - smoothstep(0.022, 0.022 + pixel * 0.6, spoke)) * smoothstep(0.03, 0.05, cut) * (1.0 - smoothstep(0.32, 0.36, cut));
@@ -98,17 +99,17 @@ void fragment() {
 		glow = exp(-cut * 1.5);
 	}
 	float wet = soaked(place) * 0.5;
-	ALBEDO = color * mix(0.45, 1.0, COLOR.r) * mix(1.0, 0.75, wet);
+	ALBEDO = color * mix(0.10, 1.0, COLOR.r) * mix(1.0, 0.75, wet);
 	// light that goes through the cloth
 	BACKLIGHT = color * 0.55 * (1.0 - 0.6 * seam) * (1.0 - on * 0.5);
-	EMISSION = color * vec3(1.0, 0.50, 0.18) * glow * 0.55;
+	EMISSION = color * vec3(1.0, 0.50, 0.18) * glow * 0.45;
 	float weave = near * (sin(p.x * 260.0) * sin(p.y * 260.0));
 	float s = 0.05;
 	vec2 slope = vec2(cloth(p + vec2(s, 0.0)) - fold, cloth(p + vec2(0.0, s)) - fold) / s;
 	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 along = normalize(cross(up, n) + vec3(0.0001));
-	NORMAL = normalize(n - along * slope.x * 0.22 - up * slope.y * 0.12 + along * weave * 0.02);
+	NORMAL = normalize(n - along * slope.x * 0.13 - up * slope.y * 0.13 + along * weave * 0.02);
 	ROUGHNESS = mix(0.95, 0.62, wet);
 	SPECULAR = 0.18;
 }
