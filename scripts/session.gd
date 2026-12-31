@@ -60,6 +60,8 @@ var hat: GearData
 var gifts: Array[StringName] = []
 ## What the mages of the smoke asked of him.
 var errand: MageErrand = MageErrand.new()
+## The forts of the open world that he freed.
+var forts: Array[StringName] = []
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
@@ -94,6 +96,7 @@ func reset() -> void:
 	hat = null
 	gifts = []
 	errand = MageErrand.new()
+	forts = []
 	hides_wings = false
 	shows_gear_effects = true
 	inventory = Inventory.new()
@@ -205,6 +208,7 @@ func to_data() -> Dictionary:
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
 		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
+		"forts": forts.map(func(fort: StringName) -> String: return String(fort)),
 		"skins": worn_skins.duplicate(), "found_skins": found_skins.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
@@ -247,6 +251,11 @@ func from_data(data: Dictionary) -> void:
 ## A skin or a pair of wings that does not exist is left out, and so is a skin that was not found.
 func _load_gear(data: Dictionary) -> void:
 	errand = MageErrand.from_data(data.get("mages"))
+	forts.clear()
+	if data.get("forts") is Array:
+		for saved: Variant in data["forts"]:
+			if saved is String and saved != "" and not forts.has(StringName(saved)):
+				forts.append(StringName(saved))
 	gifts.clear()
 	if data.get("gifts") is Array:
 		for gift: Variant in data["gifts"]:

@@ -281,3 +281,14 @@ func test_bodies_bring_him() -> void:
 	secrets.smell(Vector3.ZERO)
 	check(secrets._coming < 0.0, "only one at a time")
 	await _close(main)
+
+
+func test_nobody_robs_him_at_the_entrance() -> void:
+	for i: int in 200:
+		var drawn: Array[Array] = Secrets.draw()
+		var places: Dictionary = {}
+		for one: Array in drawn:
+			places[one[2]] = true
+			if one[0] == Secrets.Kind.SCAVENGER:
+				check((one[2] as Vector2).distance_to(OpenWorld.START) > ScavengerSite.COMES, "the Scavenger is far from %s" % OpenWorld.START)
+		check(places.size() == Secrets.DRAWN.size(), "each one has its place")

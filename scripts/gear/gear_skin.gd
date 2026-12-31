@@ -35,7 +35,8 @@ const ARMORS: Dictionary[StringName, Array] = {
 ## Armors that are another body, with the bones and the clips of the class (art/class_skins.py): the class and the file. No loot teaches them.
 const BODIES: Dictionary[StringName, Array] = {
 	&"fighter_bear": [&"fighter", "res://assets/models/fighter_v2.glb"],
-	&"ninja_nameless": [&"ninja", "res://assets/models/ninja_v2.glb"],
+	# The first Ninja, from before the one of the class was made again.
+	&"ninja_first": [&"ninja", "res://assets/models/ninja.glb"],
 	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
 	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
 	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],

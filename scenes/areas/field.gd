@@ -190,6 +190,26 @@ func _lay(bed: Bed, eye: Vector2) -> void:
 				node.position = Vector3(low.x, height(center.x, center.y), low.y)
 
 
+## Bare earth in a circle, where many feet pass: no grass grows there.
+func tread(middle: Vector2, radius: float) -> void:
+	var edge: int = 2
+	var from: Vector2i = Vector2i((middle - land.position).floor()) - Vector2i.ONE * (ceili(radius) + edge)
+	for z: int in (ceili(radius) + edge) * 2 + 1:
+		for x: int in (ceili(radius) + edge) * 2 + 1:
+			var dot: Vector2i = from + Vector2i(x, z)
+			if not Rect2i(Vector2i.ZERO, _masks.get_size()).has_point(dot):
+				continue
+			var far: float = (Vector2(dot) + Vector2.ONE * 0.5 + land.position).distance_to(middle)
+			var bare: float = 1.0 - smoothstep(radius - edge, radius + edge * 0.5, far)
+			var now: Color = _masks.get_pixelv(dot)
+			_masks.set_pixelv(dot, Color(maxf(now.r, bare), now.g, now.b * (1.0 - bare), now.a * (1.0 - bare)))
+	_mask_dots = _masks.get_data()
+	(load(maps + "mask.res") as ImageTexture).update(_masks)
+	for bed: Bed in _beds:
+		bed.grows.clear()
+		bed.middle = Vector2i(999999, 0)
+
+
 ## Nothing is drawn where the shader would shrink every plant to nothing. The same limits as in field_grass.gdshader.
 func _grows(bed: Bed, cell: Vector2i) -> bool:
 	if bed.grows.has(cell):
