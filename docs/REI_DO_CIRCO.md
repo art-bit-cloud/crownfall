@@ -57,7 +57,7 @@ O dono quer o tipo do Shaco: ágil, traiçoeiro, duas adagas. Mantém da identid
 - Diferenças do pedido: proporção mais humana que exagerada, mãos de pele em vez de luvas, adagas comuns em vez de estacas de tenda.
 - Esta pose não serve para o 3D. Se for aprovado: imagem de frente, braços abertos e mãos vazias (4 créditos), e as adagas à parte.
 
-## Esboço 5, pose para o 3D (31/12/2026), à espera do dono
+## Esboço 5, pose para o 3D: APROVADO pelo dono em 31/12/2026
 
 - `docs/estudos/esbocos/rei_do_circo_5.png` (recorte, **é esta a imagem para o 3D**) e `rei_do_circo_5_fundo.png` (só para ver). Feito a partir do esboço 4, Nano Banana 3, 4 créditos. Tarefa `01a2ccf6-ae8f-7159-b50a-40f1819c0095`.
 - Corrigido: de frente, braços abertos, mãos grandes e vazias com luvas escuras, cabeça maior, corpo mais fino, coroa torta numa ponta do chapéu.
