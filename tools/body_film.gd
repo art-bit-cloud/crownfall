@@ -100,6 +100,7 @@ func _run() -> void:
 	var session: Node = root.get_node("Session")
 	session.get("store").folder = FOLDER
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.begins_in_field = false
 	root.add_child(_main)
 	process_frame.connect(_aim)
 	_make_corner()

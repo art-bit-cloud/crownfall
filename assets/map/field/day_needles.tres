@@ -15,3 +15,4 @@ shader_parameter/color_map = ExtResource("2_vagj0")
 shader_parameter/cut = 0.42
 shader_parameter/tint = Vector3(0.8, 0.92, 0.72)
 shader_parameter/wind = 0.1
+shader_parameter/flutter = 0.0

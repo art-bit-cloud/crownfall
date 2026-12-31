@@ -7,6 +7,7 @@ const XP_LIGHT: Color = Color(1.0, 0.93, 0.70)
 const BREACH_IN: float = 0.09
 const BREACH_OUT: float = 0.14
 const SPEECH_SECONDS: float = 3.6
+const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
 const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME"}
 
 var _player: Player
@@ -21,12 +22,15 @@ var _shown_name: StringName = &"POTION_NAME"
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
 var _xp_sum: int = 0
+## How much is left, under the bar.
+var _xp_left: Label = Label.new()
 var _xp_time: float = 0.0
 var _gold_shown: int = -1
 var _gold_tween: Tween
 ## Without fights: only the hero, the gold and what is near.
 var _is_calm: bool = false
 var _near: PanelContainer = PanelContainer.new()
+var _lesson: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
 ## Below the health bar of the boss, and under the one of the hero.
@@ -39,7 +43,7 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _potion: CooldownIcon = %Potion
 @onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
 @onready var _dodge: CooldownIcon = %Dodge
-@onready var _xp_bar: HudBar = %XpBar
+@onready var _xp_bar: XpBar = %XpBar
 @onready var _gold: Label = %Gold
 @onready var _objective: Label = %Objective
 @onready var _coin: TextureRect = %Coin
@@ -72,6 +76,14 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_near.add_theme_stylebox_override(&"panel", plate)
 	add_child(_near)
 	_near.hide()
+	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_lesson.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_lesson.offset_top = -184
+	_lesson.offset_bottom = -184
+	_lesson.add_theme_stylebox_override(&"panel", plate)
+	_lesson.hide()
+	add_child(_lesson)
 	_buffs.side = 32.0
 	_buffs.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	add_child(_buffs)
@@ -95,6 +107,19 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_xp_gain.offset_top = -44.0
 	_xp_gain.offset_bottom = -16.0
 	_xp_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_xp_left.theme_type_variation = &"HudLabel"
+	_xp_left.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_xp_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_left.add_theme_font_size_override(&"font_size", 14)
+	_xp_left.add_theme_color_override(&"font_color", Color(0.78, 0.73, 0.62, 0.9))
+	_xp_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_xp_left)
+	_xp_left.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_xp_left.offset_left = -238.0
+	_xp_left.offset_right = 132.0
+	_xp_left.offset_top = -18.0
+	_xp_left.offset_bottom = 0.0
+	Session.leveled_up.connect(func(_level: int) -> void: _xp_bar.rise())
 	Settings.device_changed.connect(_write_near)
 	player.health.changed.connect(_show_health)
 	_show_health(player.health.health, player.health.max_health)
@@ -111,6 +136,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.skin_learned.connect(_on_skin_learned)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
+	Session.stats_changed.connect(_show_xp)
 	_show_skill()
 	_show_xp()
 	_show_gold()
@@ -157,12 +183,12 @@ func _process(delta: float) -> void:
 	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
 
 
-## In the square there is nothing to fight: the abilities rest and the objective goes away.
-func set_calm(calm: bool) -> void:
+## In the square there is nothing to fight: the abilities rest and the objective goes away. In the open field only the objective does.
+func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 	_is_calm = calm
 	for part: Control in [_potion, _dodge]:
 		part.modulate.a = 0.3 if calm else 1.0
-	_objective.visible = not calm
+	_objective.visible = has_objective
 	_action_name.visible = not calm
 	_king = null
 	_speech_time = 0.0
@@ -181,11 +207,52 @@ func show_near(place: StringName, is_ready: bool) -> void:
 	_write_near()
 
 
+## A lesson of the first map, that stays until it is done. Each hint: what is written on the button, the text, and if it was done.
+func show_lesson(title: StringName, hints: Array[Array], about: StringName, is_new: bool) -> void:
+	for child: Node in _lesson.get_children():
+		_lesson.remove_child(child)
+		child.queue_free()
+	_lesson.hide()
+	if hints.is_empty():
+		return
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override(&"separation", 8)
+	_lesson.add_child(lines)
+	if title != &"":
+		var head: Label = GameScreen.make_label(title, &"CapLabel")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(head)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 30)
+	lines.add_child(row)
+	for hint: Array in hints:
+		var part: Control = KeyHints.make_hint(hint[0], hint[1]) if hint[0] != "" else GameScreen.make_label(hint[1], &"HudLabel")
+		if hint[2]:
+			part.modulate = LEARNED
+		row.add_child(part)
+	if about != &"":
+		var text: Label = GameScreen.make_label(about, &"HudLabel")
+		text.add_theme_font_size_override(&"font_size", 20)
+		text.modulate = Color(1.0, 1.0, 1.0, 0.82)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(text)
+	_lesson.show()
+	_lesson.reset_size()
+	if is_new:
+		_lesson.modulate.a = 0.0
+		create_tween().tween_property(_lesson, ^"modulate:a", 1.0, 0.35)
+
+
+## A better item is waiting on the card for the key.
+func has_card() -> bool:
+	return _card.item != null
+
+
 func _write_near() -> void:
 	for child: Node in _near.get_children():
 		_near.remove_child(child)
 		child.queue_free()
-	_near.reset_size()
 	_near.visible = _near_name != &""
 	if _near_name == &"":
 		return
@@ -194,6 +261,8 @@ func _write_near() -> void:
 	else:
 		var label: Label = GameScreen.make_label("%s  ·  %s" % [tr(_near_name), tr(&"SQUARE_SOON")], &"HudLabel")
 		_near.add_child(label)
+	# only now: with the same text as before the panel would not hear that it has to grow again
+	_near.reset_size()
 
 
 ## The portrait, what is worn and the drawings of the abilities follow the class.
@@ -228,7 +297,7 @@ func _on_wave_started(wave: int) -> void:
 
 
 func _on_boss_came(king: King) -> void:
-	show_boss(king, &"BOSS_NAME")
+	show_boss(king, king.title)
 
 
 func show_boss(boss: Enemy, title: StringName) -> void:
@@ -237,7 +306,8 @@ func show_boss(boss: Enemy, title: StringName) -> void:
 	boss.health.changed.connect(_show_boss_health)
 	_show_boss_health(boss.health.health, boss.health.max_health)
 	_boss_breach.follow(boss.breach)
-	_say(tr(title), 2.8)
+	if title != &"":
+		_say(tr(title), 2.8)
 
 
 func _on_enemy_spoke(voice: String, line: StringName) -> void:
@@ -250,7 +320,14 @@ func _show_boss_health(health: int, max_health: int) -> void:
 
 
 func _show_xp() -> void:
-	_xp_bar.part = float(Session.xp) / Formulas.xp_to_next(Session.level)
+	var need: int = Formulas.xp_to_next(Session.level)
+	_xp_bar.is_full = Session.level >= Formulas.MAX_LEVEL
+	_xp_bar.next_level = mini(Session.level + 1, Formulas.MAX_LEVEL)
+	_xp_bar.part = float(Session.xp) / need
+	_xp_left.text = tr(&"XP_TOP") if _xp_bar.is_full else tr(&"XP_LEFT") % [thousands(need - Session.xp), Session.level + 1]
+	var points: int = Session.build.left(Session.level)
+	if points > 0:
+		_xp_left.text = "%s   ·   %s" % [_xp_left.text, tr(&"XP_POINTS") % points if points > 1 else tr(&"XP_POINT")]
 	_console.level = Session.level
 
 

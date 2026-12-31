@@ -9,6 +9,8 @@ const SKETCHES: Dictionary[String, String] = {
 	"courtyard": "res://scenes/areas/lobby_courtyard.tscn",
 	"old": "res://scenes/areas/lobby.tscn",
 	"court": "res://scenes/areas/lobby_court.tscn",
+	"hall": "res://scenes/areas/lobby_hall.tscn",
+	"throne": "res://scenes/areas/lobby_throne.tscn",
 	"heaven": "res://scenes/areas/lobby_heaven.tscn",
 }
 const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vector3(1.9, 0.0, 0.4), Vector3(-3.8, 0.0, 1.0), Vector3(3.8, 0.0, 1.0)]
@@ -39,10 +41,14 @@ static func asked() -> String:
 	return ""
 
 
-func _ready() -> void:
+func _gather_flames() -> void:
 	for node: Node in find_children("*", "OmniLight3D", true, false):
 		_flames.append(node as OmniLight3D)
 		_power.append((node as OmniLight3D).light_energy)
+
+
+func _ready() -> void:
+	_gather_flames()
 	var heart: Node3D = $Heart
 	_feed(heart)
 	Sounds.add_loop(heart, &"fire_loop", 1.0, 30.0)

@@ -14,6 +14,7 @@ func _open_square(which: String = "") -> Main:
 	Session.reset()
 	Settings.zoom = -0.5
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	main.begins_in_field = false
 	tree.root.add_child(main)
 	await wait_ticks(10)
 	main._begin_new(Session.CLASSES[0], BodyLook.new())

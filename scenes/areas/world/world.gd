@@ -1,0 +1,190 @@
+class_name OpenWorld
+extends Field
+## The first stretch of the open world: the field of the title with 512 m of wood, water and rock to its south.
+## The far shape of everything is always there. The real ground, its collision, the trees and the paths of the enemies come in pieces around the hero.
+## Built by tools/build_world.gd. Opens with "-- --mundo"; the rest of the game does not know it.
+
+const WORLD: String = "res://assets/map/world/"
+const LAND: Rect2 = Rect2(-512.0, -512.0, 1024.0, 1536.0)
+const STRIP: Rect2 = Rect2(-256.0, 512.0, 512.0, 512.0)
+const PIECE: float = 128.0
+const PIECES: int = 4
+## A piece comes when the hero is this near to it, and goes only a good deal later, so that nobody makes it come and go at its edge.
+const COMES: float = 150.0
+const GOES: float = 215.0
+const EDGE: float = 6.0
+const START: Vector2 = Vector2(4.0, 497.0)
+## Where the air of the wood begins, and where it is whole.
+const DEEP_FROM: float = 545.0
+const DEEP_TO: float = 690.0
+
+var pieces: Dictionary[Vector2i, Node3D] = {}
+var _coming: Dictionary[Vector2i, bool] = {}
+var _far: Node3D
+var _told: Dictionary[Material, bool] = {}
+var _open_air: Environment
+var _sun_open: Color
+var _sun_power: float
+var _deep: float = -1.0
+
+
+static func is_wanted() -> bool:
+	return OS.get_cmdline_user_args().has("--mundo")
+
+
+func _init() -> void:
+	maps = WORLD
+	land = LAND
+	fine_until = [7.0, 30.0, INF, 11.0, 9.0]
+
+
+func _ready() -> void:
+	super()
+	_far = (load(WORLD + "far.scn") as PackedScene).instantiate()
+	add_child(_far)
+	# these hills leave the place of the stretch open
+	$FarHills.queue_free()
+	_sun_open = ($Sun as DirectionalLight3D).light_color
+	_sun_power = ($Sun as DirectionalLight3D).light_energy
+
+
+func settle() -> void:
+	super()
+	_open_air = _air
+	_air = _open_air.duplicate()
+	_tell(_far)
+	Settings.graphics_changed.connect(_lighten)
+	_lighten()
+
+
+## Weaker cards draw the shadows of the sun less far, and no shafts of light. From the third level on everything is as it was approved.
+func _lighten() -> void:
+	var level: int = Settings.graphics_quality
+	($Sun as DirectionalLight3D).directional_shadow_max_distance = ([70.0, 115.0, 170.0, 170.0] as Array[float])[level]
+	_air.volumetric_fog_enabled = level > 0
+
+
+## Everything around a place at once, for who arrives there behind the curtain.
+func prepare(at: Vector2) -> void:
+	for key: Vector2i in _wanted(at, COMES):
+		if not pieces.has(key):
+			_place_piece(key, load(_file(key)))
+
+
+## What is needed to arrive at the start.
+static func first_files() -> Array[String]:
+	var files: Array[String] = [WORLD + "far.scn", "res://scenes/areas/world/world.tscn"]
+	for key: Vector2i in _wanted(START, COMES):
+		files.append(_file(key))
+	return files
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _hero == null:
+		return
+	var here: Vector3 = to_local(_hero.global_position)
+	var at: Vector2 = Vector2(here.x, here.z)
+	_bring(at)
+	_breathe(at, delta)
+
+
+static func _file(key: Vector2i) -> String:
+	return WORLD + "piece_%d_%d.scn" % [key.x, key.y]
+
+
+static func rect_of(key: Vector2i) -> Rect2:
+	return Rect2(STRIP.position + Vector2(key) * PIECE, Vector2.ONE * PIECE)
+
+
+static func _away(key: Vector2i, at: Vector2) -> float:
+	var rect: Rect2 = rect_of(key)
+	return at.distance_to(at.clamp(rect.position, rect.end))
+
+
+static func _wanted(at: Vector2, reach: float) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for z: int in PIECES:
+		for x: int in PIECES:
+			if _away(Vector2i(x, z), at) < reach:
+				found.append(Vector2i(x, z))
+	return found
+
+
+## The files are read in another thread. At most one piece takes its place in each picture.
+func _bring(at: Vector2) -> void:
+	for key: Vector2i in _wanted(at, COMES):
+		if not pieces.has(key) and not _coming.has(key):
+			_coming[key] = true
+			ResourceLoader.load_threaded_request(_file(key))
+	for key: Vector2i in _coming.keys():
+		var state: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(_file(key))
+		if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		_coming.erase(key)
+		var scene: PackedScene = ResourceLoader.load_threaded_get(_file(key))
+		if scene != null and _away(key, at) < GOES and not pieces.has(key):
+			_place_piece(key, scene)
+			return
+	for key: Vector2i in pieces.keys():
+		if _away(key, at) > GOES:
+			pieces[key].queue_free()
+			pieces.erase(key)
+			_far.get_node("Ground_%d_%d" % [key.x, key.y]).show()
+			return
+
+
+func _place_piece(key: Vector2i, scene: PackedScene) -> void:
+	var piece: Node3D = scene.instantiate()
+	_tell(piece)
+	add_child(piece)
+	pieces[key] = piece
+	_far.get_node("Ground_%d_%d" % [key.x, key.y]).hide()
+
+
+## The materials draw by the place in the field, so each one has to know where the field is.
+func _tell(from: Node) -> void:
+	for node: Node in from.find_children("*", "GeometryInstance3D", true, false):
+		var found: Array[Material] = []
+		if node is MeshInstance3D:
+			for i: int in (node as MeshInstance3D).mesh.get_surface_count():
+				found.append((node as MeshInstance3D).get_active_material(i))
+		elif node is MultiMeshInstance3D:
+			var mesh: Mesh = (node as MultiMeshInstance3D).multimesh.mesh
+			for i: int in mesh.get_surface_count():
+				found.append(mesh.surface_get_material(i))
+		for material: Material in found:
+			if material is ShaderMaterial and not _told.has(material):
+				_told[material] = true
+				(material as ShaderMaterial).set_shader_parameter(&"field_at", AWAY)
+
+
+## From the open field to the wood the light goes down, the blue leaves and the mist comes near.
+func _breathe(at: Vector2, delta: float) -> void:
+	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
+	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
+	if is_equal_approx(now, _deep):
+		return
+	_deep = now
+	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
+	_air.fog_light_color = _open_air.fog_light_color.lerp(Color(0.30, 0.37, 0.40), _deep)
+	_air.fog_sun_scatter = lerpf(_open_air.fog_sun_scatter, 0.22, _deep)
+	_air.fog_sky_affect = lerpf(0.0, 0.55, _deep)
+	_air.volumetric_fog_density = lerpf(_open_air.volumetric_fog_density, 0.012, _deep)
+	_air.ambient_light_energy = lerpf(_open_air.ambient_light_energy, 0.62, _deep)
+	_air.background_energy_multiplier = lerpf(1.0, 0.62, _deep)
+	_air.adjustment_saturation = lerpf(_open_air.adjustment_saturation, 0.96, _deep)
+	var sun: DirectionalLight3D = $Sun
+	sun.light_energy = lerpf(_sun_power, 2.7, _deep)
+	sun.light_color = _sun_open.lerp(Color(1.0, 0.78, 0.55), _deep)
+
+
+## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.
+static func keep_in(at: Vector2, before: Vector2) -> Vector2:
+	var field: Rect2 = Rect2(-512.0, -512.0, 1024.0, 1024.0).grow(-EDGE)
+	field.size.y += EDGE
+	var strip: Rect2 = Rect2(STRIP.position.x + EDGE, STRIP.position.y - EDGE, STRIP.size.x - EDGE * 2.0, STRIP.size.y)
+	if field.has_point(at) or strip.has_point(at):
+		return at
+	var home: Rect2 = field if before.y < STRIP.position.y else strip
+	return at.clamp(home.position, home.end)

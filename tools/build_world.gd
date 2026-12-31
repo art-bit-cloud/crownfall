@@ -1,0 +1,981 @@
+extends "res://tools/build_field.gd"
+## Builds the first stretch of the open world: 512 x 512 m to the south of the field, joined to its edge. The field itself is only read.
+## One height and one mask image hold the field and the stretch together; the ground, the trees and the paths of the enemies are cut in pieces
+## of 128 m that the game loads around the hero. The same seed always gives the same world.
+## Usage: godot --path . --windowed --position 6000,200 --resolution 320x180 -s res://tools/build_world.gd   (with a window: the far trees are photographed)
+## With "-- check" at the end nothing is saved: it only prints the mark of the heights.
+
+const PLACE: String = "res://assets/map/world/"
+const LAND: Rect2i = Rect2i(-512, -512, 1024, 1536)
+const STRIP: Rect2i = Rect2i(-256, 512, 512, 512)
+const WIDE: int = 513
+const LONG: int = 769
+const SIDE: int = 257
+const PIECE: int = 128
+const TRAIL: Array[Vector2] = [Vector2(4, 500), Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834), Vector2(34, 846)]
+const STREAM: Array[Vector2] = [Vector2(-262, 772), Vector2(-206, 758), Vector2(-150, 768), Vector2(-104, 742), Vector2(-52, 722), Vector2(14, 714), Vector2(66, 730), Vector2(112, 706), Vector2(168, 716), Vector2(214, 696), Vector2(262, 702)]
+const RUIN: Vector2 = Vector2(40, 864)
+const RUIN_TURN: float = 0.16
+const CAMP: Vector2 = Vector2(-22, 640)
+## Kept open for the two fights: the place and its radius.
+const GLADES: Array[Vector3] = [Vector3(-20, 790, 15), Vector3(40, 864, 24), Vector3(-22, 640, 9), Vector3(14, 714, 9), Vector3(3, 520, 12)]
+const WATER_WIDE: float = 4.6
+
+var _stream_at: PackedVector2Array = []
+var _level: PackedFloat32Array = []
+var _hills: FastNoiseLite = _noise(91, 0.0085, 4)
+var _cliff: FastNoiseLite = _noise(17, 0.021, 3)
+var _bend: FastNoiseLite = _noise(63, 0.011, 2)
+var _thick: FastNoiseLite = _noise(29, 0.022, 3)
+var _ruin_high: float = 0.0
+## What stops the hero, for the small map: circles (x, z, radius), and the walls as pairs of points.
+var _solid: PackedVector3Array = []
+var _walls: PackedVector2Array = []
+var _pieces: Dictionary[Vector2i, Node3D] = {}
+var _bodies: Dictionary[Vector2i, StaticBody3D] = {}
+
+
+func _run() -> void:
+	_chance.seed = 41
+	DirAccess.make_dir_recursive_absolute(PLACE)
+	_road_at = _curve(TRAIL)
+	_stream_at = _curve(STREAM)
+	_measure()
+	print("WORLD_HEIGHTS ", _heights.to_byte_array().hex_encode().md5_text())
+	if OS.get_cmdline_user_args().has("check"):
+		quit()
+		return
+	_world = Node3D.new()
+	root.add_child(_world)
+	_save_height()
+	_save_road()
+	_paint_masks()
+	_start_pieces()
+	_ruin()
+	_boulders()
+	var trees: Array[Array] = _forest()
+	_undergrowth()
+	await _photograph()
+	_far_things(trees)
+	_water()
+	_draw_map()
+	_finish_pieces()
+	print("WORLD_DONE")
+	quit()
+
+
+func _curve(points: Array[Vector2]) -> PackedVector2Array:
+	var line: PackedVector2Array = []
+	for i: int in points.size() - 1:
+		var before: Vector2 = points[maxi(i - 1, 0)]
+		var after: Vector2 = points[mini(i + 2, points.size() - 1)]
+		var steps: int = ceili(points[i].distance_to(points[i + 1]) / 0.8)
+		for k: int in steps:
+			line.append(points[i].cubic_interpolate(points[i + 1], before, after, float(k) / steps))
+	line.append(points[-1])
+	return line
+
+
+static func _near(line: PackedVector2Array, p: Vector2, step: int = 2) -> Vector2:
+	var best: float = INF
+	var at: int = 0
+	for k: int in range(0, line.size(), step):
+		var far: float = line[k].distance_squared_to(p)
+		if far < best:
+			best = far
+			at = k
+	return Vector2(sqrt(best), at)
+
+
+## The lay of the land around the stretch, before the water. Where it meets the field it is still the land of the field.
+func _lay_of(p: Vector2) -> float:
+	var old: float = _raw(p)
+	var share: float = smoothstep(512.0, 596.0, p.y) * (1.0 - smoothstep(1040.0, 1400.0, p.y)) * (1.0 - smoothstep(300.0, 620.0, absf(p.x)))
+	if share <= 0.0:
+		return old
+	var q: Vector2 = p + Vector2(_bend.get_noise_2dv(p), _bend.get_noise_2dv(p + Vector2(500, 0))) * 34.0
+	var high: float = 3.0 + _hills.get_noise_2dv(q) * 13.0 + _bumps.get_noise_2dv(p) * 0.45
+	# two walls of rock hold the valley, and close it at the end
+	var aside: float = absf(q.x + 6.0)
+	var ridge: float = 1.0 - absf(_cliff.get_noise_2dv(q))
+	var wall: float = maxf(smoothstep(104.0, 176.0, aside), smoothstep(906.0, 962.0, q.y))
+	high += wall * (15.0 + 13.0 * ridge)
+	# shelves: the rock breaks in steps and not in one slope
+	var shelf: float = 7.0
+	var part: float = high / shelf
+	high = lerpf(high, (floorf(part) + smoothstep(0.30, 0.72, part - floorf(part))) * shelf, wall * 0.75)
+	return lerpf(old, high, share)
+
+
+func _at_strip(x: int, z: int) -> int:
+	return (z * SIDE) + x
+
+
+func _measure() -> void:
+	_heights.resize(WIDE * LONG)
+	var old: PackedFloat32Array = (load(OUT + "height.res") as Texture2D).get_image().get_data().to_float32_array()
+	for i: int in old.size():
+		_heights[i] = old[i]
+	var land: PackedFloat32Array = []
+	land.resize(SIDE * SIDE)
+	for z: int in SIDE:
+		for x: int in SIDE:
+			land[_at_strip(x, z)] = _lay_of(Vector2(STRIP.position) + Vector2(x, z) * STEP)
+	_rain(land)
+	_cut_stream(land)
+	_level_places(land)
+	for z: int in range(WIDE, LONG):
+		for x: int in WIDE:
+			var p: Vector2 = Vector2(LAND.position) + Vector2(x, z) * STEP
+			_heights[z * WIDE + x] = land[_at_strip((x - 128), z - 512)] if absf(p.x) <= 256.0 else _lay_of(p)
+
+
+## Drops that run down, take earth from the steep places and leave it in the flat ones. Not at the rims, which meet other land.
+func _rain(land: PackedFloat32Array) -> void:
+	var drops: RandomNumberGenerator = RandomNumberGenerator.new()
+	drops.seed = 77
+	for n: int in 52000:
+		var p: Vector2 = Vector2(drops.randf_range(3.0, SIDE - 4.0), drops.randf_range(3.0, SIDE - 4.0))
+		var way: Vector2 = Vector2.ZERO
+		var speed: float = 1.0
+		var water: float = 1.0
+		var load_now: float = 0.0
+		for step: int in 34:
+			var x: int = int(p.x)
+			var z: int = int(p.y)
+			var f: Vector2 = p - Vector2(x, z)
+			var i: int = z * SIDE + x
+			var a: float = land[i]
+			var b: float = land[i + 1]
+			var c: float = land[i + SIDE]
+			var d: float = land[i + SIDE + 1]
+			var slope: Vector2 = Vector2(lerpf(b - a, d - c, f.y), lerpf(c - a, d - b, f.x))
+			var here: float = lerpf(lerpf(a, b, f.x), lerpf(c, d, f.x), f.y)
+			way = way * 0.12 - slope * 0.88
+			if way.length_squared() < 0.000001:
+				break
+			way = way.normalized()
+			p += way
+			if p.x < 3.0 or p.y < 3.0 or p.x > SIDE - 4.0 or p.y > SIDE - 4.0:
+				break
+			var k: int = int(p.y) * SIDE + int(p.x)
+			var g: Vector2 = p - Vector2(int(p.x), int(p.y))
+			var fall: float = here - lerpf(lerpf(land[k], land[k + 1], g.x), lerpf(land[k + SIDE], land[k + SIDE + 1], g.x), g.y)
+			var can: float = maxf(fall, 0.02) * speed * water * 1.5
+			var change: float
+			if fall < 0.0:
+				change = minf(-fall, load_now)
+			elif load_now > can:
+				change = (load_now - can) * 0.25
+			else:
+				change = -minf((can - load_now) * 0.22, fall * 0.5)
+			load_now -= change
+			var edge: float = minf(minf(x, SIDE - 1 - x), minf(z, SIDE - 1 - z))
+			change *= smoothstep(4.0, 16.0, edge)
+			land[i] += change * (1.0 - f.x) * (1.0 - f.y)
+			land[i + 1] += change * f.x * (1.0 - f.y)
+			land[i + SIDE] += change * (1.0 - f.x) * f.y
+			land[i + SIDE + 1] += change * f.x * f.y
+			speed = sqrt(maxf(speed * speed + fall * 0.8, 0.05))
+			water *= 0.965
+
+
+static func _read(land: PackedFloat32Array, p: Vector2) -> float:
+	var at: Vector2 = ((p - Vector2(STRIP.position)) / STEP).clampf(0.0, SIDE - 1.001)
+	var i: int = int(at.y) * SIDE + int(at.x)
+	return lerpf(lerpf(land[i], land[i + 1], fposmod(at.x, 1.0)), lerpf(land[i + SIDE], land[i + SIDE + 1], fposmod(at.x, 1.0)), fposmod(at.y, 1.0))
+
+
+## The water never climbs: its level at each place is the lowest so far. Its bed is shallow enough to walk.
+func _cut_stream(land: PackedFloat32Array) -> void:
+	var low: float = INF
+	_level.resize(_stream_at.size())
+	for i: int in _stream_at.size():
+		low = minf(low - 0.002, _read(land, _stream_at[i]) - 0.9)
+		_level[i] = low
+	for z: int in SIDE:
+		for x: int in SIDE:
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x, z) * STEP
+			var found: Vector2 = _near(_stream_at, p)
+			var far: float = found.x + _bumps.get_noise_2dv(p * 1.6) * 2.0
+			var level: float = _level[int(found.y)]
+			if far < 46.0:
+				var i: int = _at_strip(x, z)
+				# the banks open, more where the land is low
+				land[i] = lerpf(minf(land[i], level + 0.35 + maxf(far - 5.0, 0.0) * 0.55), land[i], smoothstep(14.0, 46.0, far))
+				land[i] = lerpf(level - 0.42, land[i], smoothstep(2.6, 6.4, far))
+
+
+## Flat where somebody fights, and the road level from side to side.
+func _level_places(land: PackedFloat32Array) -> void:
+	_ruin_high = _read(land, RUIN) + 1.2
+	var from: PackedFloat32Array = land.duplicate()
+	for z: int in SIDE:
+		for x: int in SIDE:
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x, z) * STEP
+			var i: int = _at_strip(x, z)
+			land[i] = lerpf(_ruin_high, land[i], smoothstep(18.0, 46.0, p.distance_to(RUIN)))
+			for glade: Vector3 in [GLADES[0], GLADES[2]]:
+				var middle: Vector2 = Vector2(glade.x, glade.y)
+				land[i] = lerpf(lerpf(_read(from, middle), land[i], 0.25), land[i], smoothstep(glade.z * 0.6, glade.z * 1.9, p.distance_to(middle)))
+	# the height along the road, without its small steps
+	var along: PackedFloat32Array = []
+	for p: Vector2 in _road_at:
+		along.append(_read(land, p) if p.y > 512.0 else _old_high(p))
+	for turn: int in 5:
+		var smooth: PackedFloat32Array = along.duplicate()
+		for i: int in along.size():
+			var sum: float = 0.0
+			var many: int = 0
+			for k: int in range(maxi(i - 9, 0), mini(i + 10, along.size())):
+				sum += along[k]
+				many += 1
+			smooth[i] = sum / many
+		along = smooth
+	for z: int in SIDE:
+		for x: int in SIDE:
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x, z) * STEP
+			var found: Vector2 = _near(_road_at, p)
+			if found.x > 11.0:
+				continue
+			var i: int = _at_strip(x, z)
+			var wet: float = 1.0 - smoothstep(6.0, 13.0, _near(_stream_at, p).x)
+			var share: float = (1.0 - smoothstep(2.4, 11.0, found.x)) * smoothstep(513.0, 540.0, p.y) * (1.0 - wet)
+			land[i] = lerpf(land[i], along[int(found.y)] - 0.10, share)
+	# the first line is the last one of the field, to the last bit
+	for x: int in SIDE:
+		land[x] = _heights[512 * WIDE + 128 + x]
+
+
+func _old_high(p: Vector2) -> float:
+	var at: Vector2 = (p + Vector2.ONE * HALF) / STEP
+	return _heights[int(at.y) * WIDE + int(at.x)]
+
+
+func _high(p: Vector2) -> float:
+	var at: Vector2 = ((p - Vector2(LAND.position)) / STEP).clamp(Vector2.ZERO, Vector2(WIDE - 1.001, LONG - 1.001))
+	var i: int = int(at.y) * WIDE + int(at.x)
+	return lerpf(lerpf(_heights[i], _heights[i + 1], fposmod(at.x, 1.0)), lerpf(_heights[i + WIDE], _heights[i + WIDE + 1], fposmod(at.x, 1.0)), fposmod(at.y, 1.0))
+
+
+func _save_height() -> void:
+	var image: Image = Image.create_from_data(WIDE, LONG, false, Image.FORMAT_RF, _heights.to_byte_array())
+	ResourceSaver.save(ImageTexture.create_from_image(image), PLACE + "height.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## The road as the small map draws it.
+func _save_road() -> void:
+	var line: Curve2D = Curve2D.new()
+	for i: int in range(0, _road_at.size(), 4):
+		line.add_point(_road_at[i])
+	ResourceSaver.save(line, PLACE + "road.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## The mask of the field with the stretch below it, and the life of the wood: r damp, g under the trees, b gravel.
+func _paint_masks() -> void:
+	var old: Image = (load(OUT + "mask.res") as Texture2D).get_image()
+	var mask: Image = Image.create(LAND.size.x, LAND.size.y, false, Image.FORMAT_RGBA8)
+	mask.fill(Color(1.0, 0.0, 0.0, 0.0))
+	mask.blit_rect(old, Rect2i(0, 0, 1024, 1024), Vector2i.ZERO)
+	var life: Image = Image.create(512, 512, false, Image.FORMAT_RGB8)
+	var tall: FastNoiseLite = _noise(51, 0.03, 3)
+	var bloom: FastNoiseLite = _noise(77, 0.055, 2)
+	for z: int in 512:
+		for x: int in 512:
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x + 0.5, z + 0.5)
+			var road: float = _near(_road_at, p, 3).x
+			var water: float = _near(_stream_at, p, 3).x + _bumps.get_noise_2dv(p * 1.6) * 2.0
+			var wood: float = _wood_at(p) * smoothstep(3.0, 8.0, road)
+			var begin: float = smoothstep(500.0, 540.0, p.y)
+			var ruin: float = 1.0 - smoothstep(6.0, 15.0, p.distance_to(RUIN) + _bumps.get_noise_2dv(p * 2.0) * 5.0)
+			var camp: float = 1.0 - smoothstep(1.6, 4.0, p.distance_to(CAMP))
+			var worn: float = maxf(maxf((1.0 - smoothstep(0.8, 2.6, road)) * lerpf(0.3, 0.95, begin), ruin * 0.62), camp * 0.95)
+			var gravel: float = 1.0 - smoothstep(3.6, 7.0, water)
+			var high: float = (0.62 + tall.get_noise_2dv(p) * 0.75) * (1.0 - 0.72 * (1.0 - smoothstep(1.6, 4.6, road)))
+			high *= lerpf(1.0, 0.42, wood) * (1.0 - ruin * 0.55) * (1.0 - gravel)
+			if gravel > 0.5:
+				worn = 1.0
+			var flowers: float = smoothstep(0.24, 0.55, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75 * (1.0 - wood) * (1.0 - gravel)
+			mask.set_pixel(x + 256, z + 1024, Color(worn, 1.0 - smoothstep(1.5, 7.0, road), clampf(high, 0.0, 1.0), flowers))
+			life.set_pixel(x, z, Color(1.0 - smoothstep(3.4, 9.0, water), wood * smoothstep(520.0, 590.0, p.y), gravel))
+	ResourceSaver.save(ImageTexture.create_from_image(mask), PLACE + "mask.res", ResourceSaver.FLAG_COMPRESS)
+	life.generate_mipmaps()
+	ResourceSaver.save(ImageTexture.create_from_image(life), PLACE + "life.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## How thick the wood is.
+func _wood_at(p: Vector2) -> float:
+	var share: float = smoothstep(-0.16, 0.16, _thick.get_noise_2dv(p) + 0.12 * smoothstep(640.0, 780.0, p.y))
+	share *= smoothstep(540.0, 610.0, p.y + _thick.get_noise_2dv(p * 0.7) * 40.0)
+	for glade: Vector3 in GLADES:
+		share *= smoothstep(glade.z, glade.z * 1.6, p.distance_to(Vector2(glade.x, glade.y)))
+	return share
+
+
+## What the field already has is only used. New materials go to the folder of the world, with the images of the world.
+func _shader(title: String, file: String, values: Dictionary, pictures: Dictionary) -> ShaderMaterial:
+	if _materials.has(title):
+		return _materials[title]
+	if ResourceLoader.exists(OUT + title + ".tres"):
+		_materials[title] = load(OUT + title + ".tres")
+		return _materials[title]
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(SHADERS + file + ".gdshader")
+	material.set_shader_parameter(&"height_map", load(PLACE + "height.res"))
+	material.set_shader_parameter(&"mask_map", load(PLACE + "mask.res"))
+	material.set_shader_parameter(&"map_middle", Vector2(LAND.get_center()))
+	material.set_shader_parameter(&"map_size", Vector2(LAND.size))
+	for key: String in values:
+		material.set_shader_parameter(key, values[key])
+	for key: String in pictures:
+		material.set_shader_parameter(key, pictures[key] if pictures[key] is Texture2D else load(pictures[key]))
+	ResourceSaver.save(material, PLACE + title + ".tres")
+	material.take_over_path(PLACE + title + ".tres")
+	_materials[title] = material
+	return material
+
+
+func _world_ground() -> ShaderMaterial:
+	return _shader("world_ground", "world_ground", {}, {
+		"soil_a": TEXTURES + "forest_leaves_03_a.png", "soil_b": TEXTURES + "forest_leaves_03_b.png",
+		"road_a": TEXTURES + "brown_mud_02_a.png", "road_b": TEXTURES + "brown_mud_02_b.png",
+		"wood_a": TEXTURES + "mud_forest_a.png", "wood_b": TEXTURES + "mud_forest_b.png",
+		"rock_a": TEXTURES + "rock_wall_08_a.png", "rock_b": TEXTURES + "rock_wall_08_b.png",
+		"gravel_a": TEXTURES + "grey_stone_path_a.png", "gravel_b": TEXTURES + "grey_stone_path_b.png",
+		"life_map": PLACE + "life.res"})
+
+
+func _saved(mesh: Mesh, title: String) -> Mesh:
+	ResourceSaver.save(mesh, PLACE + title + ".res", ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(PLACE + title + ".res")
+	return mesh
+
+
+## step: metres between the samples. rim: how much the edge goes down, to hide the gap to a neighbour with another step.
+func _cut_ground(area: Rect2i, step: int, rim: float) -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var many: Vector2i = area.size / step
+	for z: int in many.y + 1:
+		for x: int in many.x + 1:
+			var p: Vector2 = Vector2(area.position + Vector2i(x, z) * step)
+			tool.set_normal(_slope(p, maxf(step * 0.5, 2.0)))
+			tool.add_vertex(Vector3(p.x, _high(p), p.y))
+	for z: int in many.y:
+		for x: int in many.x:
+			var i: int = z * (many.x + 1) + x
+			for corner: int in [i, i + 1, i + many.x + 1, i + 1, i + many.x + 2, i + many.x + 1]:
+				tool.add_index(corner)
+	if rim > 0.0:
+		var next: int = (many.x + 1) * (many.y + 1)
+		for side: Array in [[area.position, Vector2i(1, 0), many.x], [area.position + Vector2i(area.size.x, 0), Vector2i(0, 1), many.y], [area.end, Vector2i(-1, 0), many.x], [area.position + Vector2i(0, area.size.y), Vector2i(0, -1), many.y]]:
+			for k: int in int(side[2]) + 1:
+				var p: Vector2 = Vector2((side[0] as Vector2i) + (side[1] as Vector2i) * k * step)
+				for low: float in [0.0, rim]:
+					tool.set_normal(_slope(p, maxf(step * 0.5, 2.0)))
+					tool.add_vertex(Vector3(p.x, _high(p) - low, p.y))
+				if k > 0:
+					for corner: int in [next - 2, next - 1, next, next, next - 1, next + 1]:
+						tool.add_index(corner)
+				next += 2
+	tool.set_material(_world_ground())
+	return tool.commit()
+
+
+func _start_pieces() -> void:
+	for cz: int in 4:
+		for cx: int in 4:
+			var key: Vector2i = Vector2i(cx, cz)
+			var node: Node3D = Node3D.new()
+			node.name = "Piece_%d_%d" % [cx, cz]
+			_world.add_child(node)
+			_pieces[key] = node
+			var area: Rect2i = Rect2i(STRIP.position + key * PIECE, Vector2i.ONE * PIECE)
+			# the last line of the field goes down: the stretch begins one line before
+			var seen: Rect2i = area.grow_individual(0, 2 if cz == 0 else 0, 0, 0)
+			_stand(node, _cut_ground(seen, STEP, 0.0), "Ground")
+			var body: StaticBody3D = StaticBody3D.new()
+			body.name = "Solid"
+			body.collision_layer = 1 | CAMERA_LAYER
+			body.collision_mask = 0
+			node.add_child(body)
+			_bodies[key] = body
+			var side: int = PIECE / STEP + 1
+			var shape: HeightMapShape3D = HeightMapShape3D.new()
+			shape.map_width = side
+			shape.map_depth = side
+			var flat: PackedFloat32Array = []
+			for z: int in side:
+				for x: int in side:
+					flat.append(_high(Vector2(area.position + Vector2i(x, z) * STEP)) / STEP)
+			shape.map_data = flat
+			var solid: CollisionShape3D = CollisionShape3D.new()
+			solid.name = "Floor"
+			solid.shape = shape
+			solid.scale = Vector3.ONE * STEP
+			var middle: Vector2 = Vector2(area.get_center())
+			solid.position = Vector3(middle.x, 0.0, middle.y)
+			body.add_child(solid)
+
+
+func _key(p: Vector2) -> Vector2i:
+	return Vector2i(((p - Vector2(STRIP.position)) / PIECE).floor()).clampi(0, 3)
+
+
+func _add_shape(p: Vector2, shape: Shape3D, at: Transform3D) -> void:
+	var node: CollisionShape3D = CollisionShape3D.new()
+	node.shape = shape
+	node.transform = at
+	_bodies[_key(p)].add_child(node)
+
+
+## A watch house of the old guard: laid stone, broken from the top. No pillar stands in it.
+func _ruin() -> void:
+	for fine: bool in [true, false]:
+		var work: CastleMason = CastleMason.new(fine)
+		var stone: ShaderMaterial = load(OUT + "field_castle.tres")
+		var hollow: StandardMaterial3D = StandardMaterial3D.new()
+		hollow.albedo_color = Color(0.012, 0.013, 0.016)
+		var turn: Basis = Basis(Vector3.UP, RUIN_TURN)
+		# where it begins, along which way, and how high each piece of 1.3 m still is. Negative: the opening of the door
+		var sides: Array[Array] = [
+			[Vector3(-8.5, 0, 6.5), Vector3.RIGHT, [3.4, 2.7, 1.2, 0.5, -1.0, -1.0, -1.0, 1.0, 2.2, 3.6, 4.7, 5.6, 5.9]],
+			[Vector3(8.4, 0, 6.5), Vector3.FORWARD, [6.1, 6.4, 6.0, 5.4, 4.1, 2.6, 2.0, 1.1, 0.6, 0.9]],
+			[Vector3(8.4, 0, -6.5), Vector3.LEFT, [0.8, 1.4, 2.9, 3.8, 4.6, 5.8, 6.3, 6.6, 7.0, 6.7, 7.3, 7.1, 6.2]],
+			[Vector3(-8.5, 0, -6.5), Vector3.BACK, [6.4, 5.7, 4.4, 4.0, 3.0, 1.6, 0.7, 0.4, 1.5, 2.8]],
+		]
+		for data: Array in sides:
+			_broken_wall(work, data[0], data[1], data[2], fine)
+		# what fell from it
+		for i: int in 54:
+			var p: Vector2 = Vector2(work.chance.randf_range(-13, 13), work.chance.randf_range(-11, 13))
+			if absf(p.x + 0.7) < 2.4 and p.y > 0.0:
+				continue
+			var size: Vector3 = Vector3(work.chance.randf_range(0.35, 0.95), work.chance.randf_range(0.25, 0.5), work.chance.randf_range(0.3, 0.6))
+			var lean: Basis = Basis.from_euler(Vector3(work.chance.randf_range(-0.5, 0.5), work.chance.randf() * TAU, work.chance.randf_range(-0.5, 0.5)))
+			work.stone(Vector3(p.x, size.y * 0.22, p.y), lean.x, lean.y, size, 0.25)
+		var node: MeshInstance3D = _stand(_pieces[_key(RUIN)], _saved(work.finish(stone, hollow), "ruin" if fine else "ruin_far"), "Ruin" if fine else "RuinFar")
+		node.transform = Transform3D(turn, Vector3(RUIN.x, _ruin_high, RUIN.y))
+		if fine:
+			node.visibility_range_end = 95.0
+		else:
+			node.visibility_range_begin = 95.0
+	var fall: Transform3D = Transform3D(Basis(Vector3.UP, 0.7), Vector3(RUIN.x - 3.0, _ruin_high - 0.05, RUIN.y - 3.6))
+	var rubble: MeshInstance3D = _stand(_pieces[_key(RUIN)], load(MESHES + "rubble.res"), "Rubble")
+	rubble.transform = fall
+
+
+func _broken_wall(work: CastleMason, at: Vector3, right: Vector3, tops: Array, fine: bool) -> void:
+	var out: Vector3 = right.cross(Vector3.UP)
+	var step: float = 1.3
+	var thick: float = 0.95
+	var place: Transform3D = Transform3D(Basis(Vector3.UP, RUIN_TURN), Vector3(RUIN.x, _ruin_high, RUIN.y))
+	for i: int in tops.size():
+		var high: float = tops[i]
+		if high < 0.0:
+			continue
+		var from: Vector3 = at + right * i * step
+		var opens: Array[Dictionary] = []
+		if high > 5.6 and i % 3 == 1:
+			opens = [CastleMason.window(step * 0.5, 0.36, 2.6, 2.1)]
+		work.wall(from, right, step, -1.6, high, opens)
+		work.wall(from + right * step - out * thick, -right, step, -1.6, high, [])
+		for end: int in [-1, 1]:
+			var other: float = tops[i + end] if i + end >= 0 and i + end < tops.size() else -1.6
+			other = maxf(other, -1.6)
+			if other < high - 0.01:
+				var corner: Vector3 = from + right * (step if end > 0 else 0.0)
+				work.wall(corner if end > 0 else corner - out * thick, -out if end > 0 else out, thick, other, high, [])
+		# the last stones, that hold by habit
+		var x: float = 0.0
+		while x < step - 0.1:
+			var wide: float = work.chance.randf_range(0.34, 0.62)
+			var tall: float = work.chance.randf_range(0.18, 0.46)
+			var skew: Basis = Basis(Vector3.UP, work.chance.randf_range(-0.12, 0.12))
+			work.stone(from + right * (x + wide * 0.5) - out * thick * 0.5 + Vector3.UP * (high + tall * 0.36), skew * right, Vector3.UP, Vector3(wide, tall, thick * work.chance.randf_range(0.7, 1.04)), clampf(high / 7.0, 0.2, 1.0))
+			x += wide
+		if fine and high > 0.55:
+			var box: BoxShape3D = BoxShape3D.new()
+			box.size = Vector3(step, high + 1.6, thick)
+			var middle: Vector3 = from + right * step * 0.5 - out * thick * 0.5 + Vector3.UP * (high - 1.6) * 0.5
+			_add_shape(RUIN, box, place * Transform3D(Basis(right, Vector3.UP, -out).orthonormalized() if right.cross(Vector3.UP).dot(-out) > 0.0 else Basis(right, Vector3.UP, right.cross(Vector3.UP)), middle))
+			for k: float in [0.0, 1.0]:
+				var end: Vector3 = place * (from + right * step * k - out * thick * 0.5)
+				_walls.append(Vector2(end.x, end.z))
+
+
+func _slope_at(p: Vector2) -> float:
+	return _slope(p).y
+
+
+## Bigger rocks at the foot of the cliffs and along the water, small ones anywhere. Always in groups.
+func _boulders() -> void:
+	var kinds: Array[String] = ["rock_moss_set_01_a", "rock_moss_set_01_b", "rock_moss_set_01_c", "rock_moss_set_01_d"]
+	var spots: Array[Vector3] = []
+	# made by hand: what one goes around on the way
+	spots.append_array([Vector3(-44, 604, 6.5), Vector3(-15, 604, 4.4), Vector3(16, 640, 7.0), Vector3(-38, 670, 5.2), Vector3(27, 742, 6.0), Vector3(-46, 800, 7.5), Vector3(-2, 806, 4.2), Vector3(5, 862, 5.0), Vector3(70, 838, 6.8), Vector3(66, 884, 5.4), Vector3(18, 560, 5.0), Vector3(-26, 548, 3.6)])
+	for i: int in 420:
+		var p: Vector2 = Vector2(_chance.randf_range(-190, 190), _chance.randf_range(560, 985))
+		var by_water: float = _near(_stream_at, p, 4).x
+		var steep: float = _slope_at(p)
+		var wants: float = maxf(smoothstep(0.93, 0.80, steep) * 0.9, (1.0 - smoothstep(6.0, 12.0, by_water)) * 0.7)
+		if _chance.randf() < maxf(wants, 0.07):
+			spots.append(Vector3(p.x, p.y, _chance.randf_range(0.9, 4.2) if wants > 0.3 else _chance.randf_range(0.7, 1.8)))
+	for spot: Vector3 in spots:
+		var middle: Vector2 = Vector2(spot.x, spot.y)
+		var many: int = 1 + (2 if spot.z > 3.4 else int(_chance.randf() < 0.5))
+		for k: int in many:
+			var size: float = spot.z * (1.0 if k == 0 else _chance.randf_range(0.3, 0.55))
+			var p: Vector2 = middle + (Vector2.ZERO if k == 0 else Vector2.from_angle(_chance.randf() * TAU) * (spot.z + size) * 0.42)
+			if _near(_road_at, p, 2).x < 2.6 + size * 0.5 or p.distance_to(CAMP) < 4.0 + size * 0.5 or p.distance_to(RUIN) < 15.0 + size * 0.5:
+				continue
+			if p.distance_to(Vector2(GLADES[0].x, GLADES[0].y)) < 10.0 + size * 0.5:
+				continue
+			_boulder(kinds[_chance.randi() % kinds.size()], p, size)
+
+
+func _boulder(kind: String, p: Vector2, size: float) -> void:
+	var mesh: Mesh = load(MESHES + kind + ".res")
+	var box: AABB = mesh.get_aabb()
+	var share: float = size / maxf(box.size.x, box.size.z)
+	var lean: Vector3 = _slope(p)
+	var turn: Basis = Basis(Quaternion(Vector3.UP, lean.lerp(Vector3.UP, 0.4).normalized())) * Basis(Vector3.UP, _chance.randf() * TAU)
+	var at: Vector3 = Vector3(p.x, _high(p) - box.size.y * share * 0.16, p.y)
+	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
+	node.transform = Transform3D(turn.scaled_local(Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)), at)
+	node.set_surface_override_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres"))
+	node.visibility_range_end = 60.0 + size * 32.0
+	if size > 1.1:
+		var points: PackedVector3Array = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+		for i: int in points.size():
+			points[i] *= Vector3(share, share * (1.25 if size > 3.0 else 1.0), share)
+		var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+		shape.points = points
+		_add_shape(p, shape, Transform3D(turn, at))
+		_solid.append(Vector3(p.x, p.y, size * 0.44))
+
+
+## Each tree: its place, its kind and its size.
+func _forest() -> Array[Array]:
+	var trees: Array[Array] = []
+	var taken: Dictionary[Vector2i, PackedVector2Array] = {}
+	for i: int in 15000:
+		var p: Vector2 = Vector2(_chance.randf_range(-252, 252), _chance.randf_range(530, 1020))
+		if _chance.randf() > _wood_at(p) * 0.9 + 0.02 or _slope_at(p) < 0.80:
+			continue
+		if _near(_road_at, p, 4).x < 5.2 or _near(_stream_at, p, 4).x < 8.5 or p.distance_to(RUIN) < 19.0 or p.distance_to(CAMP) < 7.0:
+			continue
+		var cell: Vector2i = Vector2i((p / 5.0).floor())
+		var is_free: bool = true
+		for z: int in range(-1, 2):
+			for x: int in range(-1, 2):
+				for other: Vector2 in taken.get(cell + Vector2i(x, z), PackedVector2Array()):
+					is_free = is_free and other.distance_to(p) > 4.3
+		for rock: Vector3 in _solid:
+			is_free = is_free and p.distance_to(Vector2(rock.x, rock.y)) > rock.z + 0.8
+		if not is_free:
+			continue
+		if not taken.has(cell):
+			taken[cell] = PackedVector2Array()
+		taken[cell].append(p)
+		var size: float = _chance.randf_range(0.85, 1.45)
+		trees.append([p, _chance.randi() % 3, size, _chance.randf() * TAU])
+		var pole: CylinderShape3D = CylinderShape3D.new()
+		pole.radius = 0.28 * size
+		pole.height = 5.0
+		_add_shape(p, pole, Transform3D(Basis(), Vector3(p.x, _high(p) + 2.0, p.y)))
+	print("WORLD_TREES ", trees.size())
+	return trees
+
+
+const CELL: int = 64
+const TREE_SIGHT: float = 105.0
+
+
+## Ferns, bushes and dead branches under the trees and by the water.
+func _undergrowth() -> void:
+	var kinds: Array[Array] = [["fern_02_a", 2.0, 34.0], ["fern_02_b", 2.0, 34.0], ["shrub_02_a", 0.95, 60.0], ["dry_branches_medium_01_a", 1.7, 30.0]]
+	var spots: Dictionary = {}
+	for i: int in 30000:
+		var p: Vector2 = Vector2(_chance.randf_range(-170, 170), _chance.randf_range(535, 960))
+		var kind: int = [0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 2][_chance.randi() % 11]
+		var water: float = _near(_stream_at, p, 6).x
+		var wants: float = maxf(_wood_at(p) * 0.55, (1.0 - smoothstep(6.5, 13.0, water)) * 0.7)
+		if _chance.randf() > wants or water < 5.4 or _slope_at(p) < 0.84 or _near(_road_at, p, 4).x < 3.0 or p.distance_to(RUIN) < 12.0 or p.distance_to(CAMP) < 4.0:
+			continue
+		var cell: Vector2i = Vector2i(((p - Vector2(STRIP.position)) / 32.0).floor())
+		var key: Array = [cell, kind]
+		if not spots.has(key):
+			spots[key] = []
+		var size: float = float(kinds[kind][1]) * _chance.randf_range(0.7, 1.3)
+		var lean: Basis = Basis(Quaternion(Vector3.UP, _slope(p)))
+		spots[key].append(Transform3D((lean * Basis(Vector3.UP, _chance.randf() * TAU)).scaled_local(Vector3.ONE * size), Vector3(p.x, _high(p) - 0.03, p.y)))
+	for key: Array in spots:
+		var data: Array = kinds[key[1]]
+		var mesh: Mesh = _day_mesh(data[0])
+		var middle: Vector2 = Vector2(STRIP.position) + (Vector2(key[0]) + Vector2.ONE * 0.5) * 32.0
+		var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], mesh, spots[key], middle, "Under_%d_%d_%d" % [key[0].x, key[0].y, key[1]])
+		node.visibility_range_end = float(data[2]) + 20.0
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The mesh of the kingdom with its material for the day.
+func _day_mesh(kind: String) -> Mesh:
+	if ResourceLoader.exists(OUT + "day_" + kind + ".res"):
+		return load(OUT + "day_" + kind + ".res")
+	if _materials.has("mesh_" + kind):
+		return _materials["mesh_" + kind]
+	var mesh: Mesh = load(MESHES + kind + ".res").duplicate()
+	for s: int in mesh.get_surface_count():
+		mesh.surface_set_material(s, _by_day(mesh.surface_get_material(s), {"tint": Vector3(0.80, 0.92, 0.72), "wind": 0.05}))
+	_materials["mesh_" + kind] = _saved(mesh, "day_" + kind)
+	return mesh
+
+
+func _many(parent: Node3D, mesh: Mesh, places: Array, middle: Vector2, title: String) -> MultiMeshInstance3D:
+	var at: Vector3 = Vector3(middle.x, _high(middle), middle.y)
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for i: int in places.size():
+		var place: Transform3D = places[i]
+		place.origin -= at
+		many.set_instance_transform(i, place)
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.name = title
+	node.multimesh = many
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+## One picture with the three pines side by side, seen from the side and without light.
+func _photograph() -> void:
+	var room: SubViewport = SubViewport.new()
+	room.size = Vector2i(1536, 768)
+	room.transparent_bg = true
+	room.own_world_3d = true
+	room.msaa_3d = Viewport.MSAA_4X
+	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(room)
+	var kinds: Array[String] = ["conifer_a", "conifer_b", "conifer_c"]
+	for i: int in 3:
+		var mesh: Mesh = load(OUT + "day_" + kinds[i] + ".res")
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.mesh = mesh
+		var box: AABB = mesh.get_aabb()
+		node.scale = Vector3(1.0 / box.size.x, 1.0 / box.size.y, 1.0 / box.size.x) * Vector3(0.96, 0.98, 0.96)
+		node.position = Vector3(i - 1.0 - box.get_center().x * node.scale.x, 0.01 - box.position.y * node.scale.y, 0.0)
+		for s: int in mesh.get_surface_count():
+			var old: ShaderMaterial = mesh.surface_get_material(s)
+			var paint: StandardMaterial3D = StandardMaterial3D.new()
+			paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if old.get_shader_parameter(&"color_map") != null:
+				paint.albedo_texture = old.get_shader_parameter(&"color_map")
+				paint.albedo_color = Color(0.80, 0.92, 0.72)
+				paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				paint.alpha_scissor_threshold = 0.4
+			else:
+				paint.albedo_color = Color(0.10, 0.075, 0.055)
+			node.set_surface_override_material(s, paint)
+		room.add_child(node)
+	var eye: Camera3D = Camera3D.new()
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.keep_aspect = Camera3D.KEEP_WIDTH
+	eye.size = 3.0
+	eye.position = Vector3(0.0, 0.75, 6.0)
+	room.add_child(eye)
+	var air: Environment = Environment.new()
+	air.background_mode = Environment.BG_CLEAR_COLOR
+	air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	eye.environment = air
+	eye.make_current()
+	for i: int in 6:
+		await process_frame
+	var image: Image = room.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	# the picture is 1.5 tall and the trees are 1: the sky above is cut
+	image = image.get_region(Rect2i(0, 256, 1536, 512))
+	image.fix_alpha_edges()
+	image.generate_mipmaps()
+	ResourceSaver.save(ImageTexture.create_from_image(image), PLACE + "far_trees.res", ResourceSaver.FLAG_COMPRESS)
+	room.queue_free()
+
+
+## Near trees go in the pieces; the far ones, the far ground and the hills are always there.
+func _far_things(trees: Array[Array]) -> void:
+	var folder: Node3D = Node3D.new()
+	folder.name = "Far"
+	_world.add_child(folder)
+	var boxes: Array[AABB] = []
+	for kind: String in ["conifer_a", "conifer_b", "conifer_c"]:
+		boxes.append((load(OUT + "day_" + kind + ".res") as Mesh).get_aabb())
+	var groups: Dictionary[Vector2i, Array] = {}
+	for tree: Array in trees:
+		var cell: Vector2i = Vector2i((((tree[0] as Vector2) - Vector2(STRIP.position)) / CELL).floor())
+		if not groups.has(cell):
+			groups[cell] = []
+		groups[cell].append(tree)
+	var card: ArrayMesh = _tree_card()
+	for cell: Vector2i in groups:
+		var middle: Vector2 = Vector2(STRIP.position) + (Vector2(cell) + Vector2.ONE * 0.5) * CELL
+		var at: Vector3 = Vector3(middle.x, _high(middle), middle.y)
+		var near: Array[Array] = [[], [], []]
+		var many: MultiMesh = MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
+		many.mesh = card
+		many.instance_count = groups[cell].size()
+		for i: int in groups[cell].size():
+			var tree: Array = groups[cell][i]
+			var p: Vector2 = tree[0]
+			var kind: int = tree[1]
+			var size: float = tree[2]
+			var foot: Vector3 = Vector3(p.x, _high(p) - 0.15, p.y)
+			near[kind].append(Transform3D(Basis(Vector3.UP, tree[3]).scaled(Vector3(size, size * 1.08, size)), foot))
+			many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(boxes[kind].size.x * size / 0.96, boxes[kind].size.y * size * 1.08, 1.0)), foot + Vector3.UP * boxes[kind].position.y * size - at))
+			many.set_instance_custom_data(i, Color(kind, 0, 0, 0))
+		for kind: int in 3:
+			if not near[kind].is_empty():
+				var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], load(OUT + "day_conifer_" + ["a", "b", "c"][kind] + ".res"), near[kind], middle, "Pines_%d_%d_%d" % [cell.x, cell.y, kind])
+				node.visibility_range_end = TREE_SIGHT
+		var far: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		far.name = "Trees_%d_%d" % [cell.x, cell.y]
+		far.multimesh = many
+		far.position = at
+		far.visibility_range_begin = TREE_SIGHT
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far.custom_aabb = AABB(Vector3(-CELL * 0.5 - 6.0, -40.0, -CELL * 0.5 - 6.0), Vector3(CELL + 12.0, 100.0, CELL + 12.0))
+		folder.add_child(far)
+	for key: Vector2i in _pieces:
+		var area: Rect2i = Rect2i(STRIP.position + key * PIECE, Vector2i.ONE * PIECE)
+		_stand(folder, _saved(_cut_ground(area, 8, 5.0), "far_%d_%d" % [key.x, key.y]), "Ground_%d_%d" % [key.x, key.y])
+	_stand(folder, _saved(_hills_mesh(), "far_hills"), "Hills").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _tree_card() -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector2 in [Vector2(-0.5, 0), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(-0.5, 1), Vector2(0.5, 1)]:
+		tool.set_normal(Vector3.BACK)
+		tool.set_uv(Vector2(corner.x + 0.5, 1.0 - corner.y))
+		tool.add_vertex(Vector3(corner.x, corner.y, 0.0))
+	tool.set_material(_shader("far_trees", "world_far_tree", {}, {"color_map": PLACE + "far_trees.res"}))
+	return _saved(tool.commit(), "tree_card")
+
+
+## The hills of the field with a second opening, for the stretch, and with the walls of the valley on their near side.
+func _hills_mesh() -> ArrayMesh:
+	var side: int = FAR_HALF * 2 / FAR_STEP + 1
+	var high: Callable = func(p: Vector2) -> float:
+		if maxf(absf(p.x), absf(p.y)) < HALF or Rect2(STRIP).has_point(p):
+			return _high(p)
+		return _lay_of(p)
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: int in side:
+		for x: int in side:
+			var p: Vector2 = Vector2(x * FAR_STEP - FAR_HALF, z * FAR_STEP - FAR_HALF)
+			var reach: float = FAR_STEP * 0.5
+			tool.set_normal(Vector3(high.call(p - Vector2(reach, 0)) - high.call(p + Vector2(reach, 0)), reach * 2.0, high.call(p - Vector2(0, reach)) - high.call(p + Vector2(0, reach))).normalized())
+			tool.add_vertex(Vector3(p.x, high.call(p), p.y))
+	_weave(tool, side, func(x: int, z: int) -> bool:
+		var p: Vector2i = Vector2i(x, z) * FAR_STEP - Vector2i.ONE * FAR_HALF
+		return not Rect2i(-HALF, -HALF, HALF * 2, HALF * 2).has_point(p) and not STRIP.has_point(p))
+	tool.set_material(load(OUT + "field_ground.tres"))
+	return tool.commit()
+
+
+func _water() -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gone: float = 0.0
+	var rows: int = 0
+	for i: int in range(0, _stream_at.size(), 3):
+		var p: Vector2 = _stream_at[i]
+		var way: Vector2 = (_stream_at[mini(i + 3, _stream_at.size() - 1)] - _stream_at[maxi(i - 3, 0)]).normalized()
+		if i > 0:
+			gone += p.distance_to(_stream_at[i - 3])
+		for k: int in 5:
+			var share: float = k / 4.0
+			var spot: Vector2 = p + way.orthogonal() * (share - 0.5) * 2.0 * (WATER_WIDE + 2.2)
+			tool.set_normal(Vector3.UP)
+			tool.set_uv(Vector2(share, gone))
+			tool.add_vertex(Vector3(spot.x, _level[i], spot.y))
+		rows += 1
+	for r: int in rows - 1:
+		for k: int in 4:
+			var i: int = r * 5 + k
+			for corner: int in [i, i + 5, i + 1, i + 1, i + 5, i + 6]:
+				tool.add_index(corner)
+	tool.set_material(_shader("stream", "world_water", {}, {}))
+	var node: MeshInstance3D = _stand(_world.get_node(^"Far"), _saved(tool.commit(), "stream"), "Stream")
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The image of the small map, one dot for each metre of the stretch and of the end of the field.
+## r: how far the edge of what stops the hero is (0.5 is the edge, more is inside, 16 m from end to end), g: water, b: road.
+func _draw_map() -> void:
+	var wide: int = 1024
+	var tall: int = 1536
+	var solid: PackedByteArray = []
+	solid.resize(wide * tall)
+	for z: int in tall:
+		for x: int in wide:
+			var p: Vector2 = Vector2(LAND.position) + Vector2(x + 0.5, z + 0.5)
+			if p.y >= 512.0 and absf(p.x) > 256.0:
+				solid[z * wide + x] = 1
+			elif _slope(p, 2.5).y < 0.80:
+				solid[z * wide + x] = 1
+	# small dots of slope are only noise
+	_drop_small(solid, wide, tall, 26)
+	var field: Node = (load("res://scenes/areas/field.tscn") as PackedScene).instantiate()
+	for node: Node in field.get_node(^"Rocks").get_children():
+		if node is StaticBody3D:
+			_solid.append(Vector3((node as Node3D).position.x, (node as Node3D).position.z, 1.1))
+	field.free()
+	for rock: Vector3 in _solid:
+		if rock.z > 0.8:
+			_dot(solid, wide, tall, Vector2(rock.x, rock.y), rock.z)
+	for i: int in range(0, _walls.size(), 2):
+		for k: int in 5:
+			_dot(solid, wide, tall, _walls[i].lerp(_walls[i + 1], k / 4.0), 0.95)
+	var inside: PackedFloat32Array = _far_from(solid, wide, tall, 0)
+	var outside: PackedFloat32Array = _far_from(solid, wide, tall, 1)
+	var data: PackedByteArray = []
+	data.resize(wide * tall * 3)
+	for i: int in solid.size():
+		data[i * 3] = int(clampf(0.5 + (inside[i] - outside[i]) / 16.0, 0.0, 1.0) * 255.0)
+	for line: Array in [[_stream_at, 1, 4.2], [_road_at, 2, 1.6]]:
+		for p: Vector2 in line[0]:
+			var reach: float = line[2]
+			var middle: Vector2 = p - Vector2(LAND.position)
+			for z: int in range(maxi(floori(middle.y - reach), 0), mini(ceili(middle.y + reach), tall)):
+				for x: int in range(maxi(floori(middle.x - reach), 0), mini(ceili(middle.x + reach), wide)):
+					if Vector2(x + 0.5, z + 0.5).distance_to(middle) < reach:
+						data[(z * wide + x) * 3 + int(line[1])] = 255
+	var image: Image = Image.create_from_data(wide, tall, false, Image.FORMAT_RGB8, data)
+	ResourceSaver.save(ImageTexture.create_from_image(image), PLACE + "map.res", ResourceSaver.FLAG_COMPRESS)
+
+
+func _dot(solid: PackedByteArray, wide: int, tall: int, p: Vector2, reach: float) -> void:
+	var middle: Vector2 = p - Vector2(LAND.position)
+	for z: int in range(maxi(floori(middle.y - reach), 0), mini(ceili(middle.y + reach) + 1, tall)):
+		for x: int in range(maxi(floori(middle.x - reach), 0), mini(ceili(middle.x + reach) + 1, wide)):
+			if Vector2(x + 0.5, z + 0.5).distance_to(middle) <= reach:
+				solid[z * wide + x] = 1
+
+
+func _drop_small(solid: PackedByteArray, wide: int, tall: int, least: int) -> void:
+	var seen: PackedByteArray = []
+	seen.resize(solid.size())
+	for start: int in solid.size():
+		if solid[start] == 0 or seen[start] == 1:
+			continue
+		var group: PackedInt32Array = [start]
+		seen[start] = 1
+		var next: int = 0
+		while next < group.size():
+			var i: int = group[next]
+			next += 1
+			var x: int = i % wide
+			for other: int in [i - 1 if x > 0 else -1, i + 1 if x < wide - 1 else -1, i - wide, i + wide]:
+				if other >= 0 and other < solid.size() and solid[other] == 1 and seen[other] == 0:
+					seen[other] = 1
+					group.append(other)
+		if group.size() < least:
+			for i: int in group:
+				solid[i] = 0
+
+
+## Metres to the nearest dot of that kind, up to 9, in two passes.
+func _far_from(solid: PackedByteArray, wide: int, tall: int, kind: int) -> PackedFloat32Array:
+	var far: PackedFloat32Array = []
+	far.resize(solid.size())
+	for i: int in solid.size():
+		far[i] = 0.0 if solid[i] == kind else 9.0
+	for z: int in range(1, tall - 1):
+		for x: int in range(1, wide - 1):
+			var i: int = z * wide + x
+			if far[i] > 0.0:
+				far[i] = minf(far[i], minf(minf(far[i - 1], far[i - wide]) + 1.0, minf(far[i - wide - 1], far[i - wide + 1]) + 1.414))
+	for z: int in range(tall - 2, 0, -1):
+		for x: int in range(wide - 2, 0, -1):
+			var i: int = z * wide + x
+			if far[i] > 0.0:
+				far[i] = minf(far[i], minf(minf(far[i + 1], far[i + wide]) + 1.0, minf(far[i + wide + 1], far[i + wide - 1]) + 1.414))
+	return far
+
+
+## The paths of the enemies, piece by piece, and then each piece to its file.
+func _finish_pieces() -> void:
+	for key: Vector2i in _pieces:
+		var area: Rect2 = Rect2(STRIP.position + key * PIECE, Vector2.ONE * PIECE)
+		var source: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
+		var faces: PackedVector3Array = []
+		var grown: Rect2 = area.grow(4.0)
+		for z: int in int(grown.size.y / 2.0):
+			for x: int in int(grown.size.x / 2.0):
+				var p: Vector2 = grown.position + Vector2(x, z) * 2.0
+				var corners: Array[Vector3] = []
+				for off: Vector2 in [Vector2.ZERO, Vector2(2, 0), Vector2(2, 2), Vector2(0, 2)]:
+					var spot: Vector2 = (p + off).clamp(Vector2(LAND.position), Vector2(LAND.end))
+					corners.append(Vector3(spot.x, _high(spot), spot.y))
+				for c: int in [0, 2, 1, 0, 3, 2] if (corners[1] - corners[0]).cross(corners[2] - corners[0]).y > 0.0 else [0, 1, 2, 0, 2, 3]:
+					faces.append(corners[c])
+		source.add_faces(faces, Transform3D())
+		for other: Vector2i in _pieces:
+			if maxi(absi(other.x - key.x), absi(other.y - key.y)) > 1:
+				continue
+			for node: Node in _bodies[other].get_children():
+				var shape: CollisionShape3D = node
+				if shape.shape is HeightMapShape3D or not grown.has_point(Vector2(shape.position.x, shape.position.z)):
+					continue
+				var outline: PackedVector2Array = []
+				if shape.shape is CylinderShape3D:
+					for k: int in 6:
+						outline.append(Vector2.from_angle(k * TAU / 6.0) * (shape.shape as CylinderShape3D).radius + Vector2(shape.position.x, shape.position.z))
+				else:
+					var flat: PackedVector2Array = []
+					for point: Vector3 in shape.shape.get_debug_mesh().get_faces():
+						var spot: Vector3 = shape.transform * point
+						flat.append(Vector2(spot.x, spot.z))
+					outline = Geometry2D.convex_hull(flat)
+				var ring: PackedVector3Array = []
+				for point: Vector2 in outline:
+					ring.append(Vector3(point.x, 0.0, point.y))
+				source.add_projected_obstruction(ring, shape.position.y - 4.0, 9.0, false)
+		var paths: NavigationMesh = NavigationMesh.new()
+		paths.cell_size = 0.25
+		paths.cell_height = 0.25
+		paths.agent_height = 1.75
+		paths.agent_radius = 0.75
+		paths.agent_max_climb = 0.5
+		paths.agent_max_slope = 38.0
+		paths.region_min_size = 24.0
+		paths.border_size = 2.0
+		paths.filter_baking_aabb = AABB(Vector3(area.position.x - 2.0, -80.0, area.position.y - 2.0), Vector3(PIECE + 4.0, 200.0, PIECE + 4.0))
+		NavigationServer3D.bake_from_source_geometry_data(paths, source)
+		var region: NavigationRegion3D = NavigationRegion3D.new()
+		region.name = "Paths"
+		region.navigation_mesh = paths
+		_pieces[key].add_child(region)
+		_give(_pieces[key], _pieces[key])
+		var packed: PackedScene = PackedScene.new()
+		packed.pack(_pieces[key])
+		var file: String = PLACE + "piece_%d_%d.scn" % [key.x, key.y]
+		var saved: int = ResourceSaver.save(packed, file, ResourceSaver.FLAG_COMPRESS)
+		print("PIECE %s saved %d, %d nodes, %d paths, %d KB" % [key, saved, _pieces[key].get_child_count(), paths.get_polygon_count(), FileAccess.get_file_as_bytes(file).size() / 1024])
+	var far: Node3D = _world.get_node(^"Far")
+	_give(far, far)
+	var rest: PackedScene = PackedScene.new()
+	rest.pack(far)
+	ResourceSaver.save(rest, PLACE + "far.scn", ResourceSaver.FLAG_COMPRESS)
+
+
+func _give(node: Node, owner_of: Node) -> void:
+	for child: Node in node.get_children():
+		child.owner = owner_of
+		_give(child, owner_of)

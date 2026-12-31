@@ -118,7 +118,7 @@ func set_away(away: bool) -> void:
 		return
 	spawns_waves = false
 	effects.scars.clear()
-	_clear_enemies()
+	clear_enemies()
 	for child: Node in get_children():
 		var piece: Node3D = child as Node3D
 		if piece != null and piece.visible and not piece in [player, effects, _enemies, _pickups]:
@@ -218,15 +218,32 @@ func _way_of(number: int) -> int:
 	return _ways[number % WAVES_PER_DANGER]
 
 
-func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
+## health and harm: a share of what it has in the hunts.
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0) -> Enemy:
 	if alive_enemies() >= MAX_ACTIVE:
 		return null
 	var enemy: Enemy = scene.instantiate()
 	# The boss only follows the Danger, not the stretch of the map.
 	var is_boss: bool = scene == KING
 	enemy.setup(player, director, effects,
-			Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave),
-			Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave))
+			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
+			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
+	enemy.position = where
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+	return enemy
+
+
+## One of the open world: its strength comes from its level and its rarity, not from the waves.
+func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> Enemy:
+	if alive_enemies() >= MAX_ACTIVE:
+		return null
+	var enemy: Enemy = scene.instantiate()
+	enemy.level = level
+	enemy.rank = rank
+	enemy.setup(player, director, effects, Formulas.wild_health(level) * MobRank.HEALTH[rank],
+			Formulas.wild_harm(level) * MobRank.HARM[rank] * Formulas.level_edge(level, Session.level))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
 	enemy.spoke.connect(enemy_spoke.emit)
@@ -328,6 +345,9 @@ func _on_enemy_died(enemy: Enemy) -> void:
 
 
 func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	if enemy.level > 0:
+		_reward_wild(enemy, where, table)
+		return
 	var is_boss: bool = enemy is King
 	if is_boss:
 		Session.count_boss_win()
@@ -341,6 +361,17 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
 	effects.xp_wisps(where, player, enemy.data.xp)
+
+
+## Only experience and coins: no item falls in the common fights of the open world.
+func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
+	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
+	for i: int in piles:
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
+	Session.add_xp(xp)
+	effects.xp_wisps(where, player, xp)
 
 
 ## A pack may die in the air.
@@ -361,21 +392,24 @@ func _attract_all() -> void:
 
 
 func _on_player_died() -> void:
+	player_fell.emit()
+	# in the field, the journey says where he stands up
+	if _is_away:
+		return
 	_end_ticks = 0
 	_respawn_ticks = RESPAWN_TICKS
-	player_fell.emit()
 
 
 ## Dying costs time only: what is on the ground is collected and the same wave starts again.
 func _restart_wave() -> void:
-	_clear_enemies()
+	clear_enemies()
 	player.respawn(_start)
 	collect_all()
 	_is_fighting = false
 	_wait_ticks = FIRST_WAIT_TICKS
 
 
-func _clear_enemies() -> void:
+func clear_enemies() -> void:
 	_to_come.clear()
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")

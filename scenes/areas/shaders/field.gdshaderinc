@@ -8,6 +8,9 @@ uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform sampler2D mask_map : filter_linear, repeat_disable;
 
 const float FIELD_SIZE = 1024.0;
+// Which part of the world the two images cover. As they are here: the field alone. The open world has larger images.
+uniform vec2 map_middle = vec2(0.0);
+uniform vec2 map_size = vec2(1024.0);
 
 float field_hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1137));
@@ -22,12 +25,12 @@ float field_noise(vec2 p) {
 }
 
 vec2 field_uv(vec2 p) {
-	return p / FIELD_SIZE + 0.5;
+	return (p - map_middle) / map_size + 0.5;
 }
 
 // The picture has a sample in each corner of the squares of 2 m.
 float field_height(vec2 p) {
-	return texture(height_map, (p / 2.0 + 256.0 + 0.5) / 513.0).r;
+	return texture(height_map, ((p - map_middle) / 2.0 + map_size * 0.25 + 0.5) / (map_size * 0.5 + 1.0)).r;
 }
 
 // Large patches where the summer dried the grass, and small ones inside them.
@@ -40,6 +43,14 @@ float field_dry(vec2 p) {
 vec3 field_grass(vec2 p) {
 	vec3 green = mix(vec3(0.040, 0.053, 0.018), vec3(0.074, 0.080, 0.027), field_noise(p * 0.09 + 5.0));
 	return mix(green, vec3(0.245, 0.182, 0.064), field_dry(p) * 0.75);
+}
+
+// The one wind of the field: long waves that run over the grass, the flowers and the crowns of the trees at the same time.
+const vec2 FIELD_WAY = vec2(0.9439, 0.3304);
+
+float field_gust(vec2 p) {
+	float wave = field_noise(p * 0.11 - FIELD_WAY * TIME * 0.95) * 0.75 + field_noise(p * 0.42 - FIELD_WAY * TIME * 1.9) * 0.25;
+	return smoothstep(0.25, 0.85, wave);
 }
 
 // Clouds that pass: whole stretches of the field in the shade, and others in the sun.

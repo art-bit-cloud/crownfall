@@ -94,6 +94,41 @@ EMPTY,Vazio
 SLOT_WEAPON,Arma
 SLOT_ARMOR,Armadura
 SLOT_AMULET,Amuleto
+MOB_COMMON,Comum
+MOB_UNCOMMON,Incomum
+MOB_RARE,Raro
+MOB_EPIC,Épico
+XP_LEFT,Faltam %s XP para o nível %d
+XP_TOP,Nível máximo
+XP_POINT,1 ponto para usar na fogueira
+XP_POINTS,%d pontos para usar na fogueira
+WORLD_REST,Descansar
+BUILD_TITLE,Descanso na fogueira
+BUILD_LEFT,%d pontos para usar
+BUILD_LEFT_ONE,1 ponto para usar
+BUILD_ADD,Pôr um ponto
+BUILD_UNDO,Pegar todos os pontos de volta  ·  %s de ouro
+BUILD_EACH,A cada ponto
+BUILD_EXECUTIONER,Carrasco
+BUILD_EXECUTIONER_ABOUT,Acerta onde dói e termina o serviço.
+BUILD_EXECUTIONER_EACH,"+1,5% de chance de crítico"
+BUILD_EXECUTIONER_5,Bate 25% mais forte em quem tem menos de 30% da vida
+BUILD_EXECUTIONER_10,Matar com crítico corta pela metade a espera das três primeiras habilidades
+BUILD_RUPTURE,Ruptura
+BUILD_RUPTURE_ABOUT,Habilidade atrás de habilidade.
+BUILD_RUPTURE_EACH,"As três primeiras habilidades voltam 2,5% mais rápido"
+BUILD_RUPTURE_5,Fechar uma Brecha bate 25% mais forte
+BUILD_RUPTURE_10,Fechar uma Brecha explode e atinge quem está em volta
+BUILD_BLOOD,Sangue
+BUILD_BLOOD_ABOUT,"Quanto mais perto da morte, mais perigoso."
+BUILD_BLOOD_EACH,+2% de dano enquanto você tem menos da metade da vida
+BUILD_BLOOD_5,Matar cura 3% da vida
+BUILD_BLOOD_10,O golpe que mataria cura 25% da vida. Uma vez a cada 90 segundos
+BUILD_WALL,Muralha
+BUILD_WALL_ABOUT,Aguenta o golpe e devolve.
+BUILD_WALL_EACH,+3% de vida máxima
+BUILD_WALL_5,Recebe 12% menos dano
+BUILD_WALL_10,"Ao ser atingido, ganha um Escudo. Se ele quebra, explode em volta"
 RARITY_COMMON,Comum
 RARITY_RARE,Raro
 RARITY_EPIC,Épico
@@ -147,12 +182,12 @@ ITEM_WEAPON_EPIC_5,Rosa do Cadafalso
 ITEM_WEAPON_EPIC_5_STORY,Aço negro e pétalas de rubi marcam o fim da linhagem dos Orval.
 ITEM_WEAPON_LEGENDARY_1,Testamento da Fome
 ITEM_WEAPON_LEGENDARY_1_STORY,"Com este fio, o povo partiu o pão guardado no cofre dos reis."
-ITEM_WEAPON_LEGENDARY_2,Aurora sem Coroa
-ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a soberana fincou a espada no trono vazio."
+ITEM_WEAPON_LEGENDARY_2,Aurora de Midland
+ITEM_WEAPON_LEGENDARY_2_STORY,"Na manhã do exílio, a guardiã fincou a espada diante do trono."
 ITEM_WEAPON_LEGENDARY_3,A Viúva dos Estandartes
-ITEM_WEAPON_LEGENDARY_3_STORY,Os reis vencidos bordaram a bainha com fios de seus próprios mantos.
+ITEM_WEAPON_LEGENDARY_3_STORY,Sete Reis bordaram a bainha com fios de seus próprios mantos.
 ITEM_WEAPON_LEGENDARY_4,Fio do Último Edito
-ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que aboliu a coroa foi gravado nesta lâmina.
+ITEM_WEAPON_LEGENDARY_4_STORY,O decreto que dividiu a Coroa em sete foi gravado nesta lâmina.
 ITEM_WEAPON_LEGENDARY_5,Juramento de Cinzamar
 ITEM_WEAPON_LEGENDARY_5_STORY,"Sobre este aço, os senhores do mar juraram sepultar o próprio reino."
 ITEM_ARMOR_COMMON_1,Gibão de Estopa
@@ -194,7 +229,7 @@ ITEM_ARMOR_LEGENDARY_3_STORY,Os sinos da capital viraram placas para o peito da 
 ITEM_ARMOR_LEGENDARY_4,Sudário do Sol Poente
 ITEM_ARMOR_LEGENDARY_4_STORY,"Vestiram o imperador com ouro ao enterrá-lo de pé, de frente para o oeste."
 ITEM_ARMOR_LEGENDARY_5,O Peso da Sucessão
-ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com a coroa fundida ao peito.
+ITEM_ARMOR_LEGENDARY_5_STORY,A herdeira cruzou o campo de cinzas com o brasão fundido ao peito.
 ITEM_AMULET_COMMON_1,Botão de Osso
 ITEM_AMULET_COMMON_1_STORY,Um cordão de linho passa pelos furos gastos do botão.
 ITEM_AMULET_COMMON_2,Seixo da Barca
@@ -231,8 +266,8 @@ ITEM_AMULET_LEGENDARY_2,Relíquia da Mesa Vazia
 ITEM_AMULET_LEGENDARY_2_STORY,"Do banquete que encerrou a dinastia, restou apenas este caco de louça."
 ITEM_AMULET_LEGENDARY_3,Sol debaixo da Terra
 ITEM_AMULET_LEGENDARY_3_STORY,A joia da coroação foi sepultada com os mineiros que a extraíram.
-ITEM_AMULET_LEGENDARY_4,Cinzas de uma Coroa
-ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó do trono que o povo queimou.
+ITEM_AMULET_LEGENDARY_4,Cinzas de um Estandarte
+ITEM_AMULET_LEGENDARY_4_STORY,A urna de cristal guarda o pó da bandeira que o povo queimou.
 ITEM_AMULET_LEGENDARY_5,O Silêncio dos Herdeiros
 ITEM_AMULET_LEGENDARY_5_STORY,"Dentro do medalhão, o retrato da família real tem os rostos raspados."
 SAY_KING_ENTRANCE_1,Quem abriu as portas do meu túmulo?
@@ -296,13 +331,13 @@ ITEM_GAUNTLET_EPIC_3_STORY,"O campeão bateu no chão, e não no homem caído."
 ITEM_GAUNTLET_EPIC_4,Batida da Véspera
 ITEM_GAUNTLET_EPIC_4_STORY,"Três golpes no portão avisaram a cidade, tarde demais."
 ITEM_GAUNTLET_EPIC_5,Espinhos do Cadafalso
-ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos vieram de uma coroa desfeita.
+ITEM_GAUNTLET_EPIC_5_STORY,Os rubis entre os dedos foram arrancados de um cofre real.
 ITEM_GAUNTLET_LEGENDARY_1,Juízo da Fome
 ITEM_GAUNTLET_LEGENDARY_1_STORY,Com elas o povo abriu o cofre onde o rei guardava o pão.
 ITEM_GAUNTLET_LEGENDARY_2,Alvorada de Ferro
 ITEM_GAUNTLET_LEGENDARY_2_STORY,A soberana as deixou sobre o trono e saiu de mãos nuas.
 ITEM_GAUNTLET_LEGENDARY_3,O Luto dos Estandartes
-ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um rei vencido.
+ITEM_GAUNTLET_LEGENDARY_3_STORY,Cada placa foi o broche de um cavaleiro vencido.
 ITEM_GAUNTLET_LEGENDARY_4,Selo do Último Edito
 ITEM_GAUNTLET_LEGENDARY_4_STORY,A marca no punho direito encerrou uma linhagem inteira.
 ITEM_GAUNTLET_LEGENDARY_5,Pacto de Cinzamar
@@ -605,9 +640,9 @@ MASK_BONE,Meia máscara de osso
 MASK_IRON,Ferro rachado
 MASK_SCARF,Lenço escuro
 PLACE_SQUARE,Praça da Coroa
-PLACE_HEAVEN,O Céu Cativo
+PLACE_HEAVEN,Sky Lobby
 PAUSE_CALM,%s  ·  Nível %d
-SQUARE_PORTAL,Partir para a caçada
+SQUARE_PORTAL,Partir para Midland
 SQUARE_MIRROR,Mudar aparência
 SQUARE_MERCHANT,Banca do mercador
 SQUARE_FORGE,Forja
@@ -627,6 +662,43 @@ SKILL_VEIL,Rasga-Véu
 SKILL_HOOK,Gancho dos Mortos
 SKILL_SOULS,Colheita
 SKILL_POSSESSION,Possessão
+PLACE_FIELD,Campos do Reino
+PLACE_WORLD,Vale da Vigília
+MAP_FIRE,Fogueira
+MAP_RUIN,Casa da Vigília
+MAP_GATE,Portal
+WORLD_GATE,Voltar ao Sky Lobby
+MISSION_ROAD,Derrote o bando da estrada
+MISSION_RUIN,Derrote o bando da Casa da Vigília
+MISSION_CHEST,Abra o baú
+MISSION_HOME,Volte ao Sky Lobby
+MISSION_DONE,%s  ·  feito
+LESSON_MOVE,Andar
+LESSON_LOOK,Olhar em volta
+STORY_SKIP,Segure para pular
+LESSON_ENTER,O portão abriu. Entre no castelo
+LESSON_ROAD,Siga a estrada até o castelo
+LESSON_ATTACK,Ataque
+LESSON_BREAK,Quebrar os caixotes
+ABOUT_ATTACK,Segure para encadear os golpes
+LESSON_RARITY,Raridade
+LESSON_EQUIP,Equipar a arma nova
+LESSON_OPEN_BAG,Abrir o inventário e trocar
+ABOUT_RARITY,"A cor mostra a raridade: branco comum, azul raro, roxo épico, laranja lendário"
+LESSON_DODGE,Esquivar
+ABOUT_DODGE,"Durante a esquiva nenhum golpe acerta você. Use quando o chão ficar marcado"
+LESSON_AIM,Mira travada
+LESSON_LOCK,Travar a mira
+ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
+LESSON_SKILLS,Habilidades
+ABOUT_SKILLS,Cada uma precisa de um tempo para voltar. Experimente todas
+LESSON_POTION,Beber a poção
+ABOUT_POTION,Recupera metade da vida e demora a voltar. Só funciona se você estiver ferido
+LESSON_CHEST,Baú
+LESSON_OPEN,Chegue perto para abrir
+ABOUT_CHEST,Baús guardam ouro e equipamento melhor
+LESSON_BAG,Troca de item
+ABOUT_BAG,O que é mais forte vai para a bolsa. O resto vira ouro sozinho
 SKILL_DANCE,Dança das Lâminas
 SKILL_NIGHT,Véu da Noite
 SKILL_MOON,Meia-Lua
@@ -644,3 +716,12 @@ SKILL_TOLL,Badalada
 SKILL_MANTLE,Manto de Bronze
 SKILL_VIGIL,Vigília
 SKILL_LAST_TOLL,Último Toque
+PLACE_DUNGEON,Calabouço
+PLACE_HALL,Salões do Castelo
+LESSON_HALL,A porta do trono se abriu
+LESSON_PASSAGE,Uma porta se abriu atrás do trono
+MIDLAND_TITLE,Midland
+MIDLAND_LINE,O reino dos sete Reis
+CROWN_FIRST,A primeira parte da coroa acendeu
+HUNT_TITLE,A Caça aos Reis
+HUNT_LINE,Um Rei caiu. Restam seis.

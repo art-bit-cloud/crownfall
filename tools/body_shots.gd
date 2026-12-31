@@ -21,6 +21,7 @@ func _run() -> void:
 	session.get("store").folder = FOLDER
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	_main.begins_in_field = false
 	root.add_child(_main)
 	await _wait(100)
 	var hero: Resource = session.get("CLASSES")[0]

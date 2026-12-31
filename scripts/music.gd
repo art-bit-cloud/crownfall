@@ -84,10 +84,15 @@ func set_ambience(next: StringName) -> void:
 
 func _on_wave_cleared(wave: int) -> void:
 	if Arena.is_boss_wave(wave):
-		_fade(_current, SILENCE_DB, VICTORY_DELAY)
-		_after(VICTORY_DELAY, &"music_victory")
+		win()
 	else:
 		_after(CALM_SECONDS, &"music_camp")
+
+
+## A boss fell.
+func win() -> void:
+	_fade(_current, SILENCE_DB, VICTORY_DELAY)
+	_after(VICTORY_DELAY, &"music_victory")
 
 
 func _after(seconds: float, next: StringName) -> void:

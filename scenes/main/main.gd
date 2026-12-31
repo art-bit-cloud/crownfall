@@ -1,17 +1,24 @@
 class_name Main
 extends Node3D
 ## Joins the world, the camera and the screens. The main menu is the open field before the castle. A match starts in the square, and the portal
-## there leads to the hunt in the kingdom; after a fall or after the king, the hero is back in the square.
+## there leads to the open world; after a fall, or by the gate that waits for him there, the hero is back in the square.
 
 ## The hero of the title stands with his back to the castle.
 const MENU_FACING: Vector3 = Vector3.BACK
 const MENU_TURN: float = -0.22
+## From the start of the road the mountains are far.
+const FIELD_SIGHT: float = 6000.0
 const FIELD: String = "res://scenes/areas/field.tscn"
+const WORLD: String = "res://scenes/areas/world/world.tscn"
 const FADE_SECONDS: float = 0.35
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
+## Enough sky to see the castle.
+const FIELD_PITCH: float = -9.0
 ## The pillars there stand close to the ways.
 const SQUARE_SOFT_RADIUS: float = 0.7
+const HALL: String = "res://scenes/areas/lobby_hall.tscn"
+const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
 ## The pointer of the whole game: dark iron with a golden edge, and all gold over what can be used. Its tip is the first pixels.
 const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
 const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
@@ -25,8 +32,21 @@ var is_playing: bool = false
 ## Null until the first match.
 var square: Lobby
 var is_in_square: bool = false
-## Null until the first menu.
+## The one of the title, and of the beginning of a new match. Null in the rest of the game.
 var field: Field
+var journey: Journey
+## The halls between the gate and the court, and who is in them. Null in the rest of the game.
+var hall: CastleHall
+var hall_walk: HallWalk
+## The court of the first king and what happens there. Null in the rest of the game.
+var court: ThroneCourt
+var throne: ThroneFight
+## The first part of the crown and the crows. Null in the rest of the game.
+var crown_scene: CrownScene
+## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
+var expedition: Expedition
+## Tools and tests that want the square at once turn it off.
+var begins_in_field: bool = true
 
 var overhead: OverheadView = OverheadView.new()
 
@@ -35,6 +55,7 @@ var _near: StringName = &""
 ## Behind the curtain nothing else can be asked.
 var _is_moving: bool = false
 var _is_dressing: bool = false
+var _sight: float
 
 @onready var arena: Arena = $World/Arena
 @onready var player: Player = $World/Arena/Player
@@ -48,11 +69,15 @@ var _is_dressing: bool = false
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
+@onready var build_screen: BuildScreen = $GUI/Screens/BuildScreen
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
+var _bars: StoryBars = StoryBars.new()
 
 
 func _ready() -> void:
+	$GUI.add_child(_bars)
+	$GUI.move_child(_bars, hud.get_index() + 1)
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -67,6 +92,7 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
 	get_tree().auto_accept_quit = false
+	_sight = camera.far
 	arena.set_camera(camera)
 	camera_rig.follow(player)
 	player.was_hit.connect(func(heavy: bool) -> void: camera_rig.shake(0.35 if heavy else 0.2))
@@ -77,7 +103,7 @@ func _ready() -> void:
 	overhead.name = "Overhead"
 	add_child(overhead)
 	overhead.changed.connect(_update_mouse)
-	overhead.arrived.connect(_on_arrived)
+	overhead.arrived.connect(_on_walked_to)
 	camera_rig.rise_wanted.connect(_look_from_above)
 	camera_rig.fall_wanted.connect(_look_from_behind)
 	music.follow(arena)
@@ -91,7 +117,9 @@ func _ready() -> void:
 		trial.arena = arena
 		trial.hud = hud
 		add_child(trial)
-	if starts_in_menu and not Bench.is_wanted() and not GroupTrial.is_wanted():
+	if OpenWorld.is_wanted():
+		start_world()
+	elif starts_in_menu and not Bench.is_wanted() and not GroupTrial.is_wanted():
 		ResourceLoader.load_threaded_request(_square_scene())
 		_enter_menu()
 	else:
@@ -104,7 +132,7 @@ func _setup_screens() -> void:
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
 	main_menu.confirm = confirm
-	main_menu.continued.connect(_begin)
+	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
 	main_menu.class_wanted.connect(_ask_other_class)
 	main_menu.body_wanted.connect(_ask_other_body)
@@ -140,6 +168,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and is_in_square and event.is_action_pressed(&"interact"):
 		_use_spot()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fire >= 0 and not _is_moving and not player.is_dead() and event.is_action_pressed(&"interact"):
+		expedition.rest()
+		screens.open(build_screen)
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
@@ -181,7 +216,7 @@ func _look_from_behind(at_once: bool = false) -> void:
 
 
 ## The hero walked to the place that was clicked: the same as the key in front of it.
-func _on_arrived(id: StringName) -> void:
+func _on_walked_to(id: StringName) -> void:
 	_near = id
 	_use_spot()
 
@@ -203,8 +238,8 @@ func _enter_menu() -> void:
 	screens.open(main_menu)
 
 
-func _enter_field() -> void:
-	field = (load(FIELD) as PackedScene).instantiate()
+func _enter_field(scene: String = FIELD) -> void:
+	field = (load(scene) as PackedScene).instantiate()
 	$World.add_child(field)
 	field.settle()
 	arena.set_away(true)
@@ -215,12 +250,45 @@ func _enter_field() -> void:
 	music.set_ambience(&"amb_court")
 
 
+## Straight to the first stretch of the open world, with the hero of the saved match, or with "--classe=" another one. The save is only read.
+func start_world() -> void:
+	Session.is_saving = false
+	Session.load_save()
+	for word: String in OS.get_cmdline_user_args():
+		if word.begins_with("--classe="):
+			Session.choose(Session.find_class(word.get_slice("=", 1)))
+	_enter_world(false)
+	is_playing = true
+	hud.show()
+
+
+## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
+func _enter_world(has_home: bool) -> void:
+	arena.spawns_waves = false
+	arena.wave = Session.wave
+	Session.danger = Arena.wave_danger(Session.wave)
+	_enter_field(WORLD)
+	var world: OpenWorld = field as OpenWorld
+	world.prepare(OpenWorld.START)
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_WORLD"
+	_put_hero(world.ground_point(OpenWorld.START.x, OpenWorld.START.y), Vector3.BACK, false)
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_WORLD")
+	expedition = Expedition.new()
+	$World.add_child(expedition)
+	expedition.pack_fell.connect(_on_pack_fell)
+	expedition.fell.connect(_go_home)
+	expedition.begin(world, player, arena, hud, has_home)
+
+
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
 func _make_title_view() -> Node3D:
 	var view: Node3D = Node3D.new()
 	var eye: Camera3D = Camera3D.new()
 	eye.fov = 38.0
-	eye.far = 6000.0
+	eye.far = FIELD_SIGHT
 	var foot: Vector3 = field.ground_point(0.0, 0.0)
 	eye.position = foot + Vector3(-0.93, 1.80, 4.50)
 	eye.basis = Basis.looking_at(Vector3(0.0, -0.45, -4.45))
@@ -270,7 +338,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 	if look != null:
 		Session.body_look = look
 	Session.choose(hero)
-	_begin()
+	_begin(begins_in_field)
 
 
 ## The same saved match, with another face.
@@ -311,24 +379,208 @@ func _change_class(hero: HeroClass) -> void:
 	screens.back()
 
 
-## From the menu to the square, behind a short dark curtain.
-func _begin() -> void:
+## A saved match goes on from its chapter.
+func _continue() -> void:
+	match Session.campaign.chapter:
+		&"road":
+			_begin(true)
+		&"hall", &"throne", &"dungeon":
+			_begin(false, true)
+		_:
+			_begin()
+
+
+## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
+func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	screens.has_root = false
 	screens.close_all()
 	await _fade(1.0)
 	_menu_view.queue_free()
-	field.sleep()
-	field.queue_free()
-	field = null
 	camera.current = true
 	arena.ends_in_square = true
-	_enter_square()
+	if in_field:
+		_start_journey()
+	elif at_throne:
+		_leave_field()
+		if Session.campaign.chapter == &"hall":
+			_enter_hall()
+		else:
+			_enter_throne()
+	else:
+		_leave_field()
+		_enter_square()
 	hud.show()
 	is_playing = true
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
+	if in_field and not Session.campaign.has_seen(&"intro"):
+		await journey.show_land(camera_rig, _bars)
+	if is_in_square:
+		await _show_crown()
 	await _open_curtain()
+
+
+## The hero of the title turns to the castle and the person takes him from there.
+func _start_journey() -> void:
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_FIELD"
+	_put_hero(field.ground_point(0.0, 0.0), Vector3(0.42, 0.0, -1.0).normalized(), false)
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_FIELD")
+	journey = Journey.new()
+	$World.add_child(journey)
+	journey.arrived.connect(_on_arrived)
+	journey.begin(field, player, arena, hud, camera_rig, _bars)
+
+
+func _on_arrived() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	_leave_field()
+	Session.campaign.go_to(&"hall")
+	_enter_hall()
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+## The way inside, from the gate to the door of the throne.
+func _enter_hall() -> void:
+	hall = (load(HALL) as PackedScene).instantiate()
+	_go_inside(hall)
+	_put_hero(hall.spawn_point(), Vector3.FORWARD, false)
+	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
+	hud.say_place(hall.place)
+	hall_walk = HallWalk.new()
+	$World.add_child(hall_walk)
+	hall_walk.passed.connect(_on_hall_passed)
+	hall_walk.begin(hall, player, arena, hud, camera_rig)
+
+
+func _on_hall_passed() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	arena.clear_enemies()
+	hall_walk.queue_free()
+	hall_walk = null
+	hall.sleep()
+	hall.queue_free()
+	hall = null
+	Session.campaign.go_to(&"throne")
+	_enter_throne()
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+## What every place inside the walls asks of the rest of the game.
+func _go_inside(inside: LobbyCourt) -> void:
+	$World.add_child(inside)
+	inside.settle()
+	arena.set_away(true)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = inside.air()
+	inside.wake(player, arena.effects)
+	pause_menu.calm_place = inside.place
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	music.play(&"music_camp")
+	music.set_ambience(inside.ambience)
+
+
+## Inside the walls: the court where the first king waits, or, after him, the dungeon under it.
+func _enter_throne() -> void:
+	court = (load(THRONE) as PackedScene).instantiate()
+	_go_inside(court)
+	var is_beaten: bool = Session.campaign.has_fallen(Campaign.FIRST_KING)
+	_put_hero(court.to_global(ThroneCourt.DUNGEON_BORN) if is_beaten else court.spawn_point(), Vector3.FORWARD, false)
+	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
+	hud.say_place(&"PLACE_DUNGEON" if is_beaten else court.place)
+	throne = ThroneFight.new()
+	$World.add_child(throne)
+	throne.king_fell.connect(_on_first_king_fell)
+	throne.passed.connect(_on_passed)
+	throne.begin(court, player, arena, hud, camera_rig, _bars, music, is_beaten)
+	# the castle that the crows leave is read while he walks down
+	if is_beaten:
+		ResourceLoader.load_threaded_request(FIELD)
+
+
+func _on_first_king_fell() -> void:
+	Session.campaign.fell(Campaign.FIRST_KING)
+	Session.campaign.go_to(&"dungeon")
+	Session.save_now()
+	ResourceLoader.load_threaded_request(FIELD)
+
+
+## Out of the dungeon: the Captive Sky, for the first time.
+func _on_passed() -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	_leave_throne()
+	_enter_square()
+	Session.save_now()
+	await _show_crown()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Behind the curtain, the first time in the lobby after the first king: his part of the crown takes fire, and the crows tell the others.
+## Who closes the game before its end sees it the next time.
+func _show_crown() -> void:
+	if not square is LobbyHeaven or not Session.campaign.has_fallen(Campaign.FIRST_KING) or Campaign.FIRST_KING in Session.campaign.crown:
+		return
+	var land: Field = (load(FIELD) as PackedScene).instantiate()
+	$World.add_child(land)
+	land.settle()
+	land.sleep()
+	_put_hero(square.to_global(CrownScene.HERO), (square.global_position - square.to_global(CrownScene.HERO)).normalized(), false)
+	hud.hide()
+	crown_scene = CrownScene.new()
+	crown_scene.setup(square, land, arena.get_node_or_null(^"WorldEnvironment"), player, arena.effects, music, camera_rig, _bars)
+	$World.add_child(crown_scene)
+	crown_scene.ended.connect(func() -> void:
+		Session.campaign.light(Campaign.FIRST_KING)
+		Session.campaign.see(&"crown_1")
+		Session.save_now()
+		hud.show()
+		hud.say_place(&"CROWN_FIRST")
+		crown_scene.queue_free()
+		crown_scene = null)
+	await crown_scene.play()
+
+
+func _leave_throne() -> void:
+	arena.clear_enemies()
+	throne.queue_free()
+	throne = null
+	court.sleep()
+	court.queue_free()
+	court = null
+	hud.show_lesson(&"", [] as Array[Array], &"", false)
+
+
+func _leave_field() -> void:
+	arena.clear_enemies()
+	if journey != null:
+		journey.queue_free()
+		journey = null
+	if expedition != null:
+		expedition.queue_free()
+		expedition = null
+	field.sleep()
+	field.queue_free()
+	field = null
+	camera.far = _sight
 
 
 ## The square of the game, or another one asked for in the command line.
@@ -356,6 +608,10 @@ func _enter_square() -> void:
 		world.environment = square.air()
 	square.wake(player, arena.effects)
 	is_in_square = true
+	Session.campaign.go_to(&"hunt")
+	Session.campaign.open(&"world")
+	if square is LobbyHeaven:
+		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
 	camera_rig.can_rise = true
 	pause_menu.calm_place = square.place
@@ -365,21 +621,69 @@ func _enter_square() -> void:
 	hud.say_place(square.place)
 	music.play(&"music_camp")
 	music.set_ambience(square.ambience)
+	# while he walks to the portal, what is behind it is read in another thread
+	if begins_in_field:
+		for file: String in OpenWorld.first_files():
+			ResourceLoader.load_threaded_request(file)
 
 
-## Through the portal, with the same hero, to the pack where he stopped.
+## Through the portal, with the same hero, to the open world.
 func _go_hunting() -> void:
+	if _is_moving:
+		return
+	if OS.get_cmdline_user_args().has("--anel"):
+		_go_to_ring()
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(square.gate_sound)
+	await _fade(1.0)
+	_leave_square()
+	_enter_world(true)
+	Session.save_now()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Back to the square: by the gate, or after a fall. What was on the ground comes along.
+func _go_home() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	if not player.is_dead():
+		arena.effects.play(square.gate_sound)
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_leave_field()
+	_enter_square()
+	await _open_curtain()
+	_is_moving = false
+
+
+## In the open world the strength comes from the level of each part, so nothing grows here.
+func _on_pack_fell() -> void:
+	Session.save_now()
+
+
+func _leave_square() -> void:
+	_look_from_behind(true)
+	camera_rig.can_rise = false
+	square.sleep()
+	is_in_square = false
+	camera_rig.soft_radius = 0.0
+
+
+## The old hunt in the ring, with the king at its end. It is out of the way of the game, and the portal leads to it only with "-- --anel".
+func _go_to_ring() -> void:
 	if _is_moving:
 		return
 	_is_moving = true
 	player.has_controls = false
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
-	_look_from_behind(true)
-	camera_rig.can_rise = false
-	square.sleep()
-	is_in_square = false
-	camera_rig.soft_radius = 0.0
+	_leave_square()
 	pause_menu.calm_place = &""
 	player.input.is_peaceful = false
 	arena.set_away(false)
@@ -411,7 +715,7 @@ func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
 	player.has_controls = true
 	player.hush()
 	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
-	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else camera_rig.start_pitch)
+	camera_rig.look_to_open(ahead, _square_pitch() if is_in_square else (FIELD_PITCH if field != null else camera_rig.start_pitch))
 
 
 func _on_spot_changed(id: StringName) -> void:

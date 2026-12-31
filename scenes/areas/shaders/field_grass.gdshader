@@ -17,6 +17,7 @@ varying vec3 tint;
 varying float rise;
 varying float light;
 varying float seed;
+varying vec3 petals;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -32,7 +33,8 @@ void vertex() {
 
 	float away = distance(vec3(root.x, ground + field_at.y, root.z), CAMERA_POSITION_WORLD);
 	float shown = smoothstep(reach.x, reach.y, away + (chance - 0.5) * 3.0) * (1.0 - smoothstep(reach.z, reach.w, away + (chance - 0.5) * 3.0));
-	shown *= step(max(abs(p.x), abs(p.y)), FIELD_SIZE * 0.5 - 4.0);
+	vec2 to_edge = map_size * 0.5 - 4.0 - abs(p - map_middle);
+	shown *= step(0.0, min(to_edge.x, to_edge.y));
 	float grown = mask.b;
 	if (kind == 0) {
 		shown *= smoothstep(0.62, 0.20, mask.r + (chance - 0.5) * 0.5);
@@ -52,9 +54,8 @@ void vertex() {
 	body.y *= tall * grown;
 
 	// long waves that run over the field, and each blade trembling by itself
-	vec2 way = normalize(vec2(1.0, 0.35));
-	float wave = field_noise(p * 0.11 - way * TIME * 0.95) * 0.75 + field_noise(p * 0.42 - way * TIME * 1.9) * 0.25;
-	float gust = smoothstep(0.25, 0.85, wave);
+	vec2 way = FIELD_WAY;
+	float gust = field_gust(p);
 	float tremble = sin(TIME * (3.2 + chance * 2.4) + chance * 40.0) * 0.045 + sin(TIME * 7.1 + other * 30.0) * 0.014;
 	float bend = (0.05 + gust * 0.40 + tremble) * UV.y * UV.y;
 	float size = length(body);
@@ -69,6 +70,10 @@ void vertex() {
 
 	VERTEX = vec3(root.x, ground + field_at.y, root.z) + body;
 	light = field_clouds(p);
+	// each stretch has its own flower. Around the title they are all white
+	float family = field_noise(p * 0.028 + 71.0) + (other - 0.5) * 0.16;
+	petals = family > 0.63 ? vec3(0.36, 0.20, 0.60) : (family < 0.34 ? vec3(0.86, 0.58, 0.07) : (family > 0.52 && chance > 0.72 ? vec3(0.62, 0.060, 0.030) : vec3(0.80, 0.79, 0.72)));
+	petals = mix(vec3(0.80, 0.79, 0.72), petals, smoothstep(40.0, 60.0, length(p)));
 	seed = chance;
 	float dry = field_dry(p);
 	tint = field_grass(p) * mix(0.80, 1.30, other);
@@ -92,7 +97,7 @@ void fragment() {
 	} else {
 		// the heads are above 0.9 of the picture
 		float head = step(0.92, rise);
-		color = mix(vec3(0.060, 0.100, 0.028), vec3(0.80, 0.79, 0.72), head);
+		color = mix(vec3(0.060, 0.100, 0.028), petals, head);
 		BACKLIGHT = color * 0.35 * light;
 	}
 	ALBEDO = color * light;

@@ -59,6 +59,9 @@ var director: EncounterDirector
 var effects: Effects
 var health_mult: float = 1.0
 var damage_mult: float = 1.0
+## Only the wild ones of the open world have a level and a rarity. Zero: the story decides how strong it is.
+var level: int = 0
+var rank: int = MobRank.COMMON
 ## Side of the player where this enemy waits, in radians. The pack shares the circle.
 var seat: float = randf() * TAU
 ## Called by the boss: gives only orbs.
@@ -156,16 +159,27 @@ func _ready() -> void:
 	speak("ENTRANCE")
 	if data.sound_step != &"":
 		visual.stepped.connect(func(_is_running: bool) -> void: effects.play_at(data.sound_step, global_position, data.step_pitch))
-	if data.is_elite:
+	if level > 0 and rank > MobRank.COMMON:
+		visual.outline(_rest_outline())
+	elif data.is_elite:
 		# The colossal ones are known by the size; the outline would hide their armor.
 		if not data.is_colossal:
 			visual.outline(Color(1.0, 0.78, 0.25))
 	# The bosses have theirs on the screen.
 	if not (self is King or self is GrandBoss):
-		var bar: EnemyBar = EnemyBar.new(data.is_elite)
+		var bar: EnemyBar = EnemyBar.new(data.is_elite or rank >= MobRank.RARE)
 		bar.position.y = data.height + (0.35 if data.is_elite else 0.25)
 		add_child(bar)
 		bar.follow(health)
+		if level > 0:
+			bar.tell(level, rank)
+
+
+func _rest_outline() -> Color:
+	if level > 0 and rank > MobRank.COMMON:
+		# a light on the edges, not a paint over the body
+		return MobRank.COLORS[rank].darkened(0.6)
+	return Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT
 
 
 func _exit_tree() -> void:
@@ -528,9 +542,14 @@ func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
 		if HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):
 			_path = PackedVector3Array([goal])
-		else:
-			_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true)
-		_path_index = 0
+			_path_index = 0
+		# without a turn the old way goes on from where it was
+		elif Ways.has_turn() or _path.is_empty():
+			_path = Ways.find(get_world_3d().navigation_map, global_position, goal)
+			# where nobody made a map of the ground, straight ahead
+			if _path.is_empty() or _path[0].distance_to(global_position) > 5.0:
+				_path = PackedVector3Array([goal])
+			_path_index = 0
 	var direction: Vector3 = Vector3.ZERO
 	while _path_index < _path.size():
 		direction = _path[_path_index] - global_position
@@ -756,7 +775,7 @@ func _show_guard(is_up: bool) -> void:
 		_wits.guarded()
 		visual.outline(GUARD_LIGHT)
 	else:
-		visual.outline(Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT)
+		visual.outline(_rest_outline())
 
 
 ## Follows the player slowly, so that going around it works.

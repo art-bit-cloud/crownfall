@@ -1,21 +1,26 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_lfjsi"]
-[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="2_3c3vm"]
-[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="3_qvmf8"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_a.png" id="4_mjxqt"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/rock_wall_08_b.png" id="5_xfk2o"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_castle.gdshader" id="1_mjxqt"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_cut_a.png" id="2_xfk2o"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_cut_b.png" id="3_1cl7h"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="4_2a01i"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="5_yqtt0"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_rain.png" id="6_orh62"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_wall_a.png" id="7_bqv03"]
+[ext_resource type="Texture2D" path="res://assets/map/field/castle_wall_b.png" id="8_1l85j"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_lfjsi")
+shader = ExtResource("1_mjxqt")
 shader_parameter/field_at = Vector3(0, 0, 0)
-shader_parameter/height_map = ExtResource("2_3c3vm")
-shader_parameter/mask_map = ExtResource("3_qvmf8")
-shader_parameter/tint = Vector3(0.5, 0.485, 0.46)
-shader_parameter/saturation = 0.6
-shader_parameter/moss = 0.35
-shader_parameter/metal = 0.0
-shader_parameter/stone_scale = 0.16
-shader_parameter/stone_a = ExtResource("4_mjxqt")
-shader_parameter/stone_b = ExtResource("5_xfk2o")
+shader_parameter/height_map = ExtResource("4_2a01i")
+shader_parameter/mask_map = ExtResource("5_yqtt0")
+shader_parameter/wall_a = ExtResource("7_bqv03")
+shader_parameter/wall_b = ExtResource("8_1l85j")
+shader_parameter/cut_a = ExtResource("2_xfk2o")
+shader_parameter/cut_b = ExtResource("3_1cl7h")
+shader_parameter/rain_map = ExtResource("6_orh62")
+shader_parameter/tile = 2.9
+shader_parameter/relief = 0.055
+shader_parameter/wall_tint = Vector3(3.55, 3.6, 3.65)
+shader_parameter/cut_tint = Vector3(2, 2.08, 2.3)

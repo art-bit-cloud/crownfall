@@ -208,7 +208,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ## 5. Progressão
 
-**Dois atributos:** Ataque e Vida. **Nível 1 a 10**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+**Dois atributos:** Ataque e Vida. **Nível 1 a 30**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
 
 ```gdscript
 class_name Formulas
@@ -235,7 +235,8 @@ static func danger_damage(danger: int) -> float:
 	return 1.0 if danger <= 1 else 1.5 * pow(1.17, danger - 2)
 
 static func xp_to_next(level: int) -> int:
-	return 40 + 30 * (level - 1) if level < 10 else 250
+	var step := mini(level, 30) - 1
+	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
@@ -258,6 +259,40 @@ Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
 (Valores no Perigo 1, com qualidade 1,0.)
 
 **XP:** comum 10, Capataz 30, chefe 250. A primeira volta dá 940: nível 7 antes do chefe, **8 depois dele** e 10 durante a segunda volta. Do 10 em diante, cada 250 XP solta um item. Capangas chamados pelo chefe não dão XP nem item, para não virarem farm.
+
+### Mundo aberto: níveis, raridade dos inimigos e farm (30/12/2026, pedido do dono)
+
+Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `WorldAreas`; testes em `tests/test_levels.gd`; tempos em `tests/sim_levels.gd`.
+
+- **Combate normal não solta item:** só XP e moedas. Os itens novos vêm depois, com outra regra.
+- **Áreas:** cada parte do mundo tem um nível base (`scripts/world_areas.gd`), e os inimigos dela têm esse nível ou até 2 a mais. Hoje há uma só, de nível base 3, porque o herói sai do castelo perto do nível 4.
+- **Raridade do inimigo:**
+
+| Raridade | Cor | Chance | Vida | Dano | XP | Moedas |
+|---|---|---:|---:|---:|---:|---:|
+| Comum | verde | 86,5% | 1,0 | 1,0 | 1,0 | 1 |
+| Incomum | azul | 11% | 1,6 | 1,15 | 2,5 | 2 |
+| Raro | dourado | 2% | 2,8 | 1,3 | 6,0 | 5 |
+| Épico | vermelho | 0,5% | 5,0 | 1,5 | 15,0 | 12 |
+
+- **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
+- **Os bandos voltam** 40 s depois de cair. A força não sobe mais a cada bando vencido.
+- **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
+- **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
+
+### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; caminhos e números aprovados por ele)
+
+O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
+
+| Caminho | A cada ponto | Com 5 pontos | Com 10 pontos |
+|---|---|---|---|
+| Carrasco | +1,5% de chance de crítico | +25% de dano em quem tem menos de 30% da vida | Matar com crítico corta pela metade a espera das três primeiras habilidades |
+| Ruptura | As três primeiras habilidades voltam 2,5% mais rápido | Fechar uma Brecha bate 25% mais forte | Fechar uma Brecha explode em 3,5 m (100% do Ataque) |
+| Sangue | +2% de dano com menos da metade da vida | Matar cura 3% da vida | O golpe que mataria cura 25% da vida, a cada 90 s |
+| Muralha | +3% de vida máxima | Recebe 12% menos dano | Ser atingido dá um Escudo; se ele quebra, explode em 3,5 m |
+
+- **Pegar os pontos de volta:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
+- **Fogueiras:** oito, em lugares fixos (`scripts/world_fires.gd`). Descansar enche a vida, devolve a poção, salva e abre os caminhos. Quem cai volta na última fogueira em que chegou. O jogo continua salvando sozinho.
 
 ### Melhorias: 1 de 3 cartas
 
@@ -523,11 +558,17 @@ Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e q
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 4.200 / 2,3 m/s; 2,85 m de altura, barra de vida |
-| Açoite | Arco de 150° até 3,8 m; aviso 42, ativo 8, recuperação 54 ticks; dano 160 |
-| Fisgada | Faixa de 7,2 x 1,3 m; aviso 48, ativo 6, recuperação 62 ticks; dano 120, derruba e puxa o herói até 1,7 m dele |
-| Redemoinho | Só com metade da vida ou menos; círculo de 3,8 m; aviso 58, ativo 24, recuperação 68 ticks; dano 210, derruba |
-| Reação | Nunca interrompido; ao morrer, cai de joelhos onde está |
+| Vida / velocidade | 4.200 / 2,7 m/s; 2,85 m de altura, barra de vida |
+| Açoite, Revés e Pancada | Sequência de um a três golpes. Aviso / ativo / recuperação: 38 / 8 / 44, 28 / 8 / 46 e 40 / 5 / 56 ticks; dano 160, 150 e 220 |
+| Fisgada | Aviso 44, ativo 6, recuperação 60 ticks; dano 120, puxa o herói. Se acertar, vem a batida no chão: aviso 42, ativo 5, recuperação 52, dano 200 |
+| Redemoinho | Só com metade da vida ou menos; anda atrás do herói e só fere onde a corrente está; aviso 54, ativo 60, recuperação 58 ticks; dano 190 |
+| Guarda | Responde ao começo de um golpe do herói: a corrente esticada deixa passar 15% do dano e ele devolve um chute (aviso 26, dano 140). Habilidade quebra a guarda |
+| Passo de lado | A outra resposta ao golpe do herói, 42 ticks |
+| Fúria | Na metade da vida: urro e pisada (raio 4,4 m, dano 140). Depois, 25% mais rápido, avisos 16% mais curtos, descansa menos e emenda mais golpes |
+| Tonteio | Cada um dura menos: 100%, 60%, 30%, e então nenhum, até passar 540 ticks |
+| Chegada | `Chainer.arrive()`, 468 ticks: começa 5,8 m atrás no ritmo do andar (2,22 m/s), freia do tick 130 ao 192, puxa as correntes e urra; serve para a cutscene |
+
+Os números da luta ficam no topo de `scenes/enemies/chainer.gd` e em `data/attacks/chainer_*.tres`. Os movimentos vêm da biblioteca e do texto para movimento do Tripo (`art/capataz.py`, fontes em `art/tripo/chainer_*`).
 
 Os dois grandes não têm contorno dourado: o tamanho e a barra já os distinguem, e o contorno escondia a armadura.
 
@@ -571,26 +612,40 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
-### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+### A história: os sete Reis (decidida pelo dono em 30/12/2026)
 
-Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+Para a história e a ordem das cenas vale `docs/HISTORIA.md` (no `main`). O lobby se chama **Sky Lobby**, no lugar de Céu Cativo.
 
-- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
-- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
-- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
-- **Frase:** "A coroa caiu. O céu veio junto."
-- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
-- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre eles, e cada um ainda governa o seu território, mas o reino está entrando em colapso. O jogador começa como um simples aventureiro e, ao longo da jornada, toma o poder dos sete.
 
-**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+- **O nome do jogo:** a Coroa ainda não caiu. Quem a derruba é o jogador.
+- **O final, nas palavras do dono:** "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos."
+- **Sky Lobby:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
+- **A Coroa do centro:** sete partes, uma por Rei. Cada parte acende quando o Rei dela é derrotado.
+- **Corvos (decidido; falta fazer):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
+- **Reação dos Reis (decidida; falta fazer):** os outros seis passam a ver o jogador como ameaça e reforçam defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
+- **Dois dos sete já existem (decidido pelo dono):** o Bispo de Cera e a Duelista de Espelhos. Hoje só na arena de teste (`--chefes`); os nomes atuais ficam até o dono dizer outra coisa. O **Vharog não é um dos sete**: é um chefe comum.
+- **Sem definição:** o que é a maldição e se o jogador escolhe algo no final; nomes, histórias, territórios e ordem dos outros Reis, e o lugar, a ordem e o prêmio do Bispo e da Duelista; funções do mercador, da forja e do quadro.
+- **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
 
-1. Atravessa o campo aberto até o castelo.
-2. O Capataz aparece no portão.
-3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
-4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
-5. Daí em diante a sala é o refúgio dele.
+**A primeira chegada (decidida pelo dono em 30/12/2026; feita na branch `caca-aos-reis`, à espera de aprovação):**
 
-Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
+1. **Midland:** 15 s no campo aberto, feitos no próprio jogo, antes de o jogador assumir. Pode pular.
+2. **Estrada e Capataz:** o campo ensina os controles e o Capataz guarda o portão.
+3. **Salões do Castelo** (decisão do dono de 30/12/2026: só um trecho de passagem que finge ser grande, com inimigos fracos; feito na branch `entrada-castelo`, à espera de aprovação): do portão ao trono por um salão alto e uma galeria, com três bandos fracos. A porta do trono abre depois do último. O que parece grande é só para olhar: corredores atrás de grades, portas fechadas e a nave escura debaixo da galeria. Sem colunas. Quem cai volta ao último bando vencido. Capítulo `hall` no save. Números: `PACKS`, `HEALTH` e `HARM` (0,55 da caçada) em `scenes/areas/hall_walk.gd`. O lugar é gerado por `tools/build_hall.gd`.
+4. **O primeiro Rei:** no antigo Pátio da Coroa, sem portal, com o fundo fechado e em ruínas: arcos e colunas quebrados, estátuas e braseiros no chão, muralha do fundo sem o topo, entulho nas bordas. O meio e a escada ficam livres para a luta (`_ruin` em `tools/build_throne.gd`). Provisório: usa o corpo do Rei Migalha, sem nome e sem falas. Espera sentado, levanta quando o herói chega e luta como chefe. Quem cai volta à entrada do pátio e não revê a cena.
+5. **Calabouço:** com o Rei morto, a porta atrás do trono sobe e a escada desce até a luz roxa.
+6. **Sky Lobby e a cena da Coroa** (`scenes/areas/crown_scene.gd`, 27 s, segurar a tecla pula): o lobby aparece pela primeira vez com o nome, a primeira das sete partes da coroa acende na frente do herói e a câmera corta para o castelo, numa hora escura. Os corvos saem dos telhados, giram na torre e se dividem em seis revoadas, uma por Rei que resta (`scenes/areas/crow_flock.gd`). Título: "A Caça aos Reis. Um Rei caiu. Restam seis." O herói fica de frente para a parte acesa. Quem fecha o jogo no meio revê a cena ao voltar. Daí em diante o jogador só vê o lobby; o pátio não volta.
+
+**Do lobby para o mundo aberto (30/12/2026; na mesma branch, à espera de aprovação):**
+
+- O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
+- **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
+- **Força dos inimigos:** cada bando vencido soma 1 em `Session.wave`, com os mesmos números dos bandos da caçada.
+- **Missões:** marca dourada no minimapa, seta na borda quando está longe, e lista com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
+- `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
+
+Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEALTH` e `HARM` em `scenes/areas/throne_fight.gd`, sobre a ficha do Rei da caçada.
 
 ## 11. Interface e acessibilidade
 
@@ -727,11 +782,11 @@ O chefe é um esqueleto ampliado, com coroa, material próprio e arma grande: o 
 
 **Cortado de vez:**
 
-- multiplayer, mundo aberto, crafting e dublagem
+- multiplayer, crafting e dublagem (o mundo aberto voltou em 30/12/2026, a pedido do dono: ver a última seção)
 - vigor, mana, postura, trava de mira, bloqueio e aparo
 - pontos de atributo, árvore, classes, resistências, atributos secundários, conjuntos, encaixes e durabilidade
 - perda ao morrer
-- mapa sorteado, minimapa e quebra-cabeça
+- mapa sorteado e quebra-cabeça (o minimapa voltou com o mundo aberto)
 - diálogo com escolhas
 - compra com dinheiro real, espera artificial, tarefa ou prêmio diário
 - telemetria pela internet
@@ -846,7 +901,7 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 
 O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
 
-- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
+- **História:** a sala escondida embaixo do castelo. Ver "A história: os sete Reis" na seção 10.
 - **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
 - **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
 - **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
@@ -945,11 +1000,33 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 
 ## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
 
-O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. O Novo jogo começa nele: a estrada ensina os comandos e termina na luta com o Capataz, no portão do castelo. Vencer abre o portão, que leva ao pátio. Quem continua uma partida vai direto ao pátio.
 
 - **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
 - **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
 - **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
 - **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
-- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Castelo:** pedras, ameias, janelas, grade e portas feitas por `tools/castle_mason.gd`, para ser visto de perto, com uma versão leve para longe. A grade e as portas se movem.
+- **Caminho:** `scenes/areas/journey.gd` mostra as lições (as teclas vêm dos comandos configurados) e chama a cena da chegada.
+- **Chegada ao castelo:** `scenes/areas/arrival.gd`, uns 29 segundos num relógio só. O herói sobe o morro, os corvos fogem, o céu fecha, a grade sobe, o Capataz sai arrastando as correntes e urra, o herói saca a arma, aparece CROWNFALL e a luta começa sem corte. Segurar Espaço (A no controle) pula. Cair na luta não repete a cena. O Capataz daqui tem 42% da vida e 60% do dano do das caçadas.
+- **Classes na cena:** a última tomada baixa a mira conforme a altura da cabeça de cada classe, para o título não cobrir o rosto. O Algoz e o Lutador lutam com manoplas, então não sacam nada.
+- **Sons da cena:** as correntes são geradas por `art/arrival_sounds.py` (Blender); passos, grade e urro são os que o jogo já tinha.
+- **Teste e filme da cena:** `tests/test_arrival.gd` e `tools/arrival_look.gd <nome> <classe> film`.
 - **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.
+
+## Mundo aberto: Vale da Vigília (30/12/2026, pedido do dono)
+
+O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar para história e farm, e um minimapa translúcido. Viu as imagens e aprovou ("ficou bom"). O portal do Sky Lobby leva até ele, com volta.
+
+- **Ver:** `godot --path . -- --mundo` (com `--classe=` escolhe o herói; aberto assim, não grava progresso).
+- **Tamanho:** uma faixa de 512 x 512 m emendada no fim do campo aberto, que não mudou. Estrada, riacho com vau, bosque, dois grupos de inimigos, fogueira e a ruína da Casa da Vigília, sem pilares.
+- **Terreno:** feito uma vez, com semente fixa, por `tools/build_world.gd`: camadas de ruído, degraus de pedra, erosão por 52 mil gotas e o leito do riacho. Todo mundo joga o mesmo mapa.
+- **Pedaços:** 16 de 128 m, em `assets/map/world/`. Só os próximos ficam carregados, cada um com seu mapa de caminhos para os inimigos. Longe, entram um relevo simples e pinheiros em imagem.
+- **Caminho dos inimigos:** `scripts/ways.gd` olha só os pedaços em volta e faz no máximo duas buscas por tick.
+- **Minimapa:** `ui/map/mini_map.gd`, 150 m de lado, norte para cima. Mostra o que já foi visitado: contornos lilás, estrada em pontos, riacho, fogueira, ruína e o herói.
+- **Capim mais leve (30/12/2026):** quadrado onde nada nasce não é desenhado, e cada planta tem uma versão com menos pontas para longe (`fine_until` em `field.gd`, só no mundo aberto). O visual aprovado foi comparado em fotos do mesmo lugar.
+- **Gráfico Baixo e Médio:** a sombra do sol vai menos longe (70 e 115 m, contra 170), e o Baixo não tem os raios de luz na névoa. Alto e Ultra não mudaram.
+- **Medido** no projeto (não no `.exe`), RTX 5070, 1920x1080, qualidade 2, sem inimigos, média de quatro lugares, com outros programas usando a placa: de 9,2 para 5,5 milhões de triângulos e de 12,7 para 10,0 ms de placa por quadro. No gráfico Baixo, de 5,4 para 3,2 ms.
+- **Travessias:** o herói automático cruza a faixa da estrada até dentro da ruína, ida e volta, por dez linhas diferentes, duas vezes cada: 20 de 20, sem cair nem prender. A porta da ruína fica do lado oposto ao da estrada.
+- **Falta:** jogar e medir num PC fraco e no `.exe`.
+- **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.

@@ -13,10 +13,6 @@ func _item(slot: int, power: int, rarity: int = 0) -> ItemInstance:
 
 
 func test_tables_match_the_gdd() -> void:
-	var total: int = 0
-	for level: int in range(1, 10):
-		total += Formulas.xp_to_next(level)
-	check(total == 1440, "1440 XP to level 10, got %d" % total)
 	check(Formulas.item_power(10, Rarity.COMMON, 1.0) == 236, "common at level 10")
 	check(Formulas.item_power(5, Rarity.LEGENDARY, 1.0) == 205, "legendary at level 5")
 	check_near(Formulas.danger_health(5), 3.99, 0.01, "danger 5 health")
@@ -142,16 +138,19 @@ func test_rarity_weights() -> void:
 
 func test_session_levels_and_collects() -> void:
 	Session.reset()
-	Session.add_xp(110)
-	check(Session.level == 3 and Session.xp == 0, "level 3 at 110 XP")
-	Session.add_xp(1330 + 500)
-	check(Session.level == 10 and Session.gold == 2 * Session.BONUS_GOLD, "after level 10, gold for each 250 XP")
+	Session.add_xp(Formulas.xp_to_next(1) + Formulas.xp_to_next(2))
+	check(Session.level == 3 and Session.xp == 0, "level 3 with what the first two ask")
+	for level: int in range(3, Formulas.MAX_LEVEL):
+		Session.add_xp(Formulas.xp_to_next(level))
+	check(Session.level == Formulas.MAX_LEVEL and Session.gold == 0, "the last level")
+	Session.add_xp(2 * Formulas.xp_to_next(Formulas.MAX_LEVEL))
+	check(Session.level == Formulas.MAX_LEVEL and Session.gold == 2 * Session.BONUS_GOLD, "after it, gold for each full bar")
 	Session.gold = 0
 	Session.collect(_item(0, 50))
 	check(Session.gold == 5 and Session.inventory.bag.is_empty(), "weak item becomes gold")
 	Session.collect(_item(1, 130))
 	Session.equip_best()
-	check(Session.get_max_health() == 400 + 360 + 130, "armor becomes health")
+	check(Session.get_max_health() == 400 + 40 * (Formulas.MAX_LEVEL - 1) + 130, "armor becomes health")
 	Session.reset()
 
 
