@@ -145,7 +145,7 @@ func test_life_takes_less_and_answers() -> void:
 	check(player.health.health == 9400, "and only once")
 	player.health.setup(1000)
 	player.health.damage(800)
-	player._drink(Player.Flask.LIFE)
+	player._drink()
 	check(player.health.health == 800, "the potion heals 60%%, got %d" % player.health.health)
 	await _close(arena)
 

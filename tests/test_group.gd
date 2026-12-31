@@ -211,7 +211,7 @@ func test_the_warrior_opens_and_closes_alone() -> void:
 	hits.clear()
 	await _use(&"spin", 30)
 	check(not enemy.breach.is_open() and enemy.breach.rest_ticks > 0, "the spin closes it")
-	var plain: float = Session.get_attack() * 2.0 * (2.0 if hits[0].critical else 1.0)
+	var plain: float = Session.get_attack() * 2.0 * _arena.player.hero.skill_power * (2.0 if hits[0].critical else 1.0)
 	check_near(hits[0].damage, plain * 1.25, 1.0, "a quarter more")
 	await _close()
 
