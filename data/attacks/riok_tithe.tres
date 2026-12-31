@@ -24,3 +24,4 @@ poise = 6
 strike_height = 0.95
 rite = "res://scenes/player/riok/tithe.gd"
 rite_from = 17
+reaches_sky = true

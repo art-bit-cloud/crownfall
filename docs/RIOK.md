@@ -70,4 +70,5 @@ Cada braço extra já é peça separada no modelo, o que permite soltá-lo do co
 - Ícones e retrato: `tools/film.sh -- riok_pictures`.
 - Jogar: `tools/jogar_riok.ps1` (sala de teste) ou `tools/jogar_riok.ps1 -jogo` (jogo inteiro, progresso à parte). Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Testes: `tests/test_riok.gd`.
 - Na escolha de classe (`Session.CLASSES`, a última). Aparências: Penitente (como ele é), Abismo (azul) e Brasa Santa (vermelha), que tingem só a saia e os braços escuros. Veste o chapéu, as asas e os punhos do prêmio dos magos. Ver tudo: `tools/film.sh -- riok_wear`.
-- **Falta:** ver em jogo longo o equilíbrio e o peso no desempenho, a bateria completa (só com o ok do dono) e juntar ao `main`, quando ele pedir.
+- Bateria completa em 31/12: 433 de 434; a única falha (o Dízimo não estava marcado para acertar quem voa) foi corrigida e os grupos ligados a ela passaram.
+- **Falta:** ver em jogo longo o equilíbrio e o peso no desempenho, e juntar ao `main`, quando ele pedir.
