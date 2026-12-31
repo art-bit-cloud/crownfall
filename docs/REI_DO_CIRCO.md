@@ -50,3 +50,9 @@ O dono pediu a identidade visual e o esboço a partir dela; o Claude seguiu com 
 ## Nova direção (31/12/2026): bobo assassino feito da lona
 
 O dono quer o tipo do Shaco: ágil, traiçoeiro, duas adagas. Mantém da identidade as cores, a lona, a boca costurada com corda e o ouro só na coroa. Muda o corpo: magro, agachado, membros compridos, pronto para pular. O chapéu de bobo volta, feito de duas pontas de tenda. As adagas são estacas de tenda. O desenho continua nosso.
+
+## Esboço 4, bobo assassino (31/12/2026), à espera do dono
+
+- `docs/estudos/esbocos/rei_do_circo_4.png` (recorte) e `rei_do_circo_4_fundo.png` (só para ver). Nano Banana 3, 4 créditos. Tarefa `01a2ccf4-e9c5-756c-8dc6-efeaa0392ba9`.
+- Diferenças do pedido: proporção mais humana que exagerada, mãos de pele em vez de luvas, adagas comuns em vez de estacas de tenda.
+- Esta pose não serve para o 3D. Se for aprovado: imagem de frente, braços abertos e mãos vazias (4 créditos), e as adagas à parte.
