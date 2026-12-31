@@ -50,7 +50,7 @@ const DYES: Dictionary[StringName, Array] = {
 	&"reaper_eclipse": [Color(0.90, 0.14, 0.08), Color(0.95, 0.62, 0.26)],
 	&"necromancer_plague": [Color(0.42, 0.56, 0.30), Color(0.62, 0.72, 0.50)],
 	&"necromancer_king": [Color(0.48, 0.30, 0.66), Color(0.95, 0.70, 0.32)],
-	&"algoz_verdict": [Color(0.50, 0.07, 0.07), Color(0.42, 0.44, 0.50), {&"dull_cloth": 1.0, &"gilded": 1.0, &"keeps_gold": 1.0, &"dye_share": 0.88}],
+	&"algoz_verdict": [Color(0.66, 0.05, 0.07), Color(0.31, 0.33, 0.38), {&"dull_cloth": 1.0, &"gilded": 1.0, &"keeps_gold": 1.0, &"dye_share": 0.88}],
 	&"algoz_scaffold": [Color(0.54, 0.24, 0.20), Color(0.62, 0.36, 0.28)],
 	&"bellringer_vigil": [Color(0.36, 0.46, 0.68), Color(0.74, 0.80, 0.92)],
 	&"bellringer_dawn": [Color(0.62, 0.24, 0.18), Color(0.98, 0.72, 0.32)],

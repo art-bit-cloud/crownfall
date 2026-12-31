@@ -107,12 +107,16 @@ func _play_class(main: Main) -> void:
 		Session.wear_skin(ItemData.Slot.ARMOR, skin)
 		await get_tree().create_timer(0.6).timeout
 		await _shot("game_%s" % skin.id)
+		# Turned to the light, which comes from behind who plays.
+		main.player.visual.rotation.y += PI
+		await get_tree().physics_frame
 		var feet: Vector3 = main.player.global_position
 		front.global_position = feet - main.player.visual.global_basis.z.normalized().rotated(Vector3.UP, 0.4) * 3.6 + Vector3.UP * 1.25
 		front.look_at(feet + Vector3.UP * 0.95)
 		front.make_current()
 		await _shot("game_%s_front" % skin.id)
 		played.make_current()
+		main.player.visual.rotation.y -= PI
 	get_tree().quit()
 
 
