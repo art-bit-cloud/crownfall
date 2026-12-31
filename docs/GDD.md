@@ -280,7 +280,7 @@ Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `Worl
 - **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
 - **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
 
-### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; números à espera da opinião dele)
+### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; caminhos e números aprovados por ele)
 
 O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
 
