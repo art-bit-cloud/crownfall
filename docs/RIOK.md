@@ -1,6 +1,6 @@
 # Riok
 
-Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e parado, à espera do ok dele.** Sem esqueleto nem movimento, e ainda não entrou no Godot. Falta decidir: chefe ou classe jogável (recomendado: chefe).
+Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e parado, à espera do ok dele.** Sem esqueleto nem movimento, e ainda não entrou no Godot. **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.**
 
 - **Pedido do dono:** personagem exatamente igual à imagem de referência dele. Ele declarou em 31/12/2026 que tem autorização para usar a arte. A referência não está no repositório; guardar a autorização por escrito antes de publicar.
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
@@ -28,3 +28,16 @@ O esqueleto pronto do Meshy tem dois braços. Gerar o corpo com os dois braços 
 - O aro é peça à parte e não custou crédito. A cor dos braços em oração é ajustada no script (`Riok_ArmsPale`).
 - Fotos: `docs/estudos/esbocos/riok_3d.jpg` e `riok_3d_perto.jpg`.
 - Próximo: conferir se o esqueleto do Meshy aceita `riok_body_v1.glb` (a saia comprida cobre as pernas), somar os 18 ossos dos braços e animar no Blender.
+
+## Jeito de jogar (proposta de 31/12/2026, sem decisão)
+
+O Lutador já é "suporte agressivo" (quebra o chão, dá Força) e a Sineira cura. O Riok precisa ser outra coisa: **ele empresta os próprios braços.** Os quatro braços escuros saem das costas dele e lutam junto com os aliados; sozinho, lutam ao lado dele. As duas mãos em oração só se abrem na suprema.
+
+- **Q, Mão Emprestada:** um braço escuro vai para as costas do aliado (sozinho, fica com o Riok) e repete parte de cada golpe dele por alguns segundos. O braço some do corpo do Riok enquanto está fora.
+- **E, Arrancar:** os braços agarram um inimigo de longe, puxam e arrancam a guarda dele. Abre Brecha, e o que foi arrancado vira Escudo para o grupo.
+- **F, Dízimo:** marca um inimigo. Enquanto a marca dura, quem bate nele recupera um pouco de vida, no teto de Cura que já existe.
+- **R, Oito Mãos:** ele para de rezar, o aro acende e oito mãos gigantes esmagam a área. Fecha a Brecha de todos os atingidos. Por alguns segundos, uma mão segura o aliado que ia cair, uma vez cada (sozinho, vale para ele).
+
+Números só depois do ok. Cada braço extra já é peça separada no modelo, o que permite soltá-lo do corpo.
+
+**Pendente:** ver o Riok parado dentro do jogo. A pasta `rpg-acao-riok` está reduzida (só `docs/estudos/esbocos` e o que foi posto à mão); para rodar o jogo, `git sparse-checkout disable`, copiar um `.godot` pronto e importar.
