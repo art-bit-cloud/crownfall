@@ -1,6 +1,6 @@
 # Quebra-Coroas (classe nova, experiência com o Meshy)
 
-Situação em 31/12/2026: **nome e ideia aprovados pelo dono. Três esboços gerados no Meshy (Nano Banana 3, 4 créditos cada, 12 no total), à espera do ok dele.** Imagens: `docs/estudos/esbocos/quebra_coroas_renegado.png`, `quebra_coroas_penitente.png` e `quebra_coroas_martelo.png`. Nenhum modelo ou movimento gerado. Ver no modelo: o aço do Renegado saiu cinza, e a ideia era negro; as coroas soltas no cinto podem deformar ao andar, talvez precisem ser peças à parte.
+Situação em 31/12/2026: **nome e ideia aprovados; os três primeiros esboços (Renegado, Penitente e martelo, 12 créditos) foram reprovados pelo dono: "muito genérico".** Não usar nem gerar modelo deles. Nenhum modelo ou movimento gerado.
 
 ## Ideia
 
@@ -39,3 +39,11 @@ Base, no fim das duas primeiras: `Full body, front view, single character, stand
 ## Próximos passos
 
 1. Feito: esboços no Meshy. 2. Esperar o ok do dono. 3. Um modelo só, com parado, correr e três marteladas, na sala de teste. 4. Se agradar, o segundo visual e as habilidades.
+
+## Segunda leva de ideias (31/12/2026, sem decisão)
+
+Regra: a silhueta tem de ser reconhecida só pela sombra, e o corpo tem de contar a história. Nada de "cavaleiro com enfeite".
+
+1. **Coroa Derretida (recomendada):** as coroas dos vencidos foram fundidas em cima dele. Ouro escorrido cobre metade do rosto e do corpo negro; pontas de coroa saem dos ombros e das costas como espinhos. Martelo: um bolo de coroas fundidas. As lascas da habilidade viram parte dessa casca.
+2. **Ladrão do Trono:** gigante curvado que carrega nas costas, preso por correntes, o trono partido de um rei. Martelo: a cabeça de pedra da estátua desse rei.
+3. **Estátua sem Rosto:** a estátua de um rei que arrancou o próprio rosto e desceu do pedestal. Mármore negro rachado, ouro nas rachaduras, um braço maior que o outro. Martelo: um pedaço do pedestal.
