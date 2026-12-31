@@ -2,10 +2,11 @@
 
 Leia isto primeiro. É o resumo que passa de um Claude para o outro. Regras no `CLAUDE.md`, em "Passagem entre contas". Este arquivo vale na versão do `main`.
 
-Atualizado em 30/12/2026, 22h25.
+Atualizado em 31/12/2026, 07h20.
 
 ## Agora
 
+- **Troca de conta em 31/12, de manhã.** Comece por `docs/PROMPT_PROXIMO_CLAUDE.md`, reescrito hoje. Três trabalhos abertos, os três no GitHub e fora do `main`: `animacoes-heroi` (2663421b; aprovada, falta trazer o `main`, repetir a bateria e juntar), `fogueira` (f53ac992, WIP; código escrito e **nunca aberto nem testado**) e `feature/world-visual-overhaul` (c4dfedd2; só o diagnóstico). Só retomar quando o dono mandar.
 - **Visual novo do mundo aberto: diagnóstico pronto em 31/12, esperando o ok do dono para a Etapa 1.** Branch `feature/world-visual-overhaul`, pasta `rpg-acao-visual`, já com o `main` de 31/12. Leia `docs/VISUAL_MUNDO.md` nessa branch: medidas, fotos do "antes", o que não pode mudar e as seis etapas. Nada do visual mudou ainda. Achado de passagem: os modelos ocupam 2,6 GB da memória da placa por falta de compressão das texturas; é trabalho à parte, ainda sem ok.
 - **Fogueira nova (quatro atributos, perks, mana, nível só na fogueira): em andamento desde 31/12**, branch `fogueira`, pasta `rpg-acao-fogueira`, a partir do `main` já com os itens. As regras e os números estão na linha do pedido, na tabela. Só entra no `main` depois que o dono vir.
 - **Itens do Guerreiro, 30 níveis, pontos e oito fogueiras: juntos ao `main` em 31/12** (165470ee; 418 testes, todos passando). Volta: tag `antes-de-itens`. **O save passa à versão 3:** branch antiga ou `.exe` antigo não abre mais o progresso, e também não o estraga. Quem tem branch aberta traz o `main`, importa duas vezes e confere `session.gd`, `inventory.gd`, `item_data.gd`, `expedition.gd` e `hud.gd`. A tela de pontos ainda é a dos quatro caminhos antigos: o sistema novo da fogueira já pode começar, em branch própria a partir do `main`. O `.exe` novo ainda não foi gerado.
