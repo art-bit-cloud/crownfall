@@ -309,6 +309,69 @@ def bigtop():
     return m
 
 
+def arena():
+    """The inside of the great tent. The way in is at -Y and the stage at +Y; the middle of the ring is the origin."""
+    m = Model("arena"); R, eave, high, st = 29.0, 9.5, 27.0, 44
+    def fold(a): return math.sin(a * st * 1.5) * .16 + math.sin(a * 17 + 1) * .12
+    m.grid("canvas", st * 12, 10, lambda s, t: (math.cos(s * math.tau) * (R + fold(s * math.tau) * (.3 + t)), math.sin(s * math.tau) * (R + fold(s * math.tau) * (.3 + t)), eave * (1 - t)), lambda s, t: (s * st, t * eave), lambda s, t: (.72 + 1.3 * fold(s * math.tau)) * (1 - .3 * t), lambda s, t: math.tau * R / st, True)
+    def roof(s, t):
+        a = s * math.tau; k = .05 + .95 * t; q = (R + .4) * k
+        return (math.cos(a) * q, math.sin(a) * q, high - (high - eave) * (1 - (1 - t) ** 1.55) - 1.1 * math.sin(math.pi * t) * abs(math.sin(a * st / 8)))
+    m.grid("canvas", st * 10, 24, roof, lambda s, t: (s * st, t * 34), lambda s, t: .55 + .45 * abs(math.sin(s * math.tau * st / 8)), lambda s, t: math.tau * R * max(t, .06) / st, True)
+    drop = 1.5
+    m.grid("canvas", st * 10, 4, lambda s, t: (math.cos(s * math.tau) * (R - .5), math.sin(s * math.tau) * (R - .5), eave + .2 - t * drop * (.35 + .65 * abs(math.sin(s * math.tau * st / 2)))), lambda s, t: (s * st, t * drop), None, lambda s, t: math.tau * R / st, True)
+    for i in range(8):
+        a = math.tau * (i + .5) / 8
+        m.hang("rope", (math.cos(a) * 1.2, math.sin(a) * 1.2, high - 1.5), (math.cos(a) * 28, math.sin(a) * 28, eave), 1.2, .07, 20, 6)
+    # the benches: five steps at each side, behind a striped fence
+    steps = [(16.8, 0.0)]
+    for k in range(5):
+        r, h = 16.8 + 2 * k, .9 + .6 * k
+        steps += [(r, h), (r + 1.0, h), (r + 1.0, h + .42), (r + 1.5, h + .42), (r + 1.5, h), (r + 2.0, h)]
+    long = [0.0]
+    for i in range(1, len(steps)): long.append(long[-1] + math.dist(steps[i], steps[i - 1]))
+    for a0, a1 in ((math.radians(-73), math.radians(60)), (math.radians(120), math.radians(253))):
+        n = 72; last = len(steps) - 1
+        def at(s, t): i = round(t * last); a = a0 + (a1 - a0) * s; return (math.cos(a) * steps[i][0], math.sin(a) * steps[i][0], steps[i][1])
+        m.grid("wood_box", n, last, at, lambda s, t: ((a1 - a0) * s * 20, long[round(t * last)]))
+        m.grid("canvas", n * 3, 3, lambda s, t: (math.cos(a0 + (a1 - a0) * s) * 16.72, math.sin(a0 + (a1 - a0) * s) * 16.72, 1.02 * (1 - t)), lambda s, t: (s * 44, t), lambda s, t: 1 - .4 * t, lambda s, t: .9)
+        m.tube("wood", [(math.cos(a0 + (a1 - a0) * i / 60) * 16.74, math.sin(a0 + (a1 - a0) * i / 60) * 16.74, 1.04) for i in range(61)], .06, 6)
+        for a in (a0, a1):
+            for k in range(5):
+                r, h = 16.8 + 2 * k, .9 + .6 * k; c = (math.cos(a) * (r + 1), math.sin(a) * (r + 1), h / 2); m.box("wood_box", c, (2.0, .08, h), a)
+    # the curb of the ring, open to the door and to the stage
+    for a0, a1 in ((math.radians(-80), math.radians(80)), (math.radians(100), math.radians(260))):
+        def curb(s, t): a = a0 + (a1 - a0) * s; b = math.pi * t; q = 13.6 + math.cos(b) * .3; return (math.cos(a) * q, math.sin(a) * q, .06 + math.sin(b) * .42)
+        m.grid("canvas", 160, 8, curb, lambda s, t: (s * 40, t * .9), None, lambda s, t: .95)
+    # the stage
+    m.box("wood_box", (0, 22.0, .55), (15.0, 9.4, 1.1))
+    m.grid("canvas", 120, 3, lambda s, t: (-7.5 + 15 * s, 17.24 + .05 * math.sin(s * 90), 1.08 * (1 - t)), lambda s, t: (s * 16, t), None, lambda s, t: .94)
+    for i in range(3): m.box("wood_box", (0, 16.95 - .55 * i, .55 - .18 * (i + 1) - .09), (3.6 + .5 * i, .56, 1.1 - .36 * (i + 1) + .18))
+    # its curtain, held open over the throne
+    def cloth(s, t):
+        x = -8.6 + 17.2 * s; open_ = max(0, 1 - abs(x) / 3.4); f = (1 - abs(math.sin(x * 2.4))) ** 1.4 * .5
+        return (x, 25.6 - f * (.4 + .6 * t), 11.0 - 9.9 * t * (1 - .55 * open_ ** .6))
+    m.grid("flag", 170, 12, cloth, lambda s, t: (s, t))
+    m.grid("dark", 2, 2, lambda s, t: (-6 + 12 * s, 26.2, 9 * t), lambda s, t: (s, t))
+    m.grid("flag", 120, 5, lambda s, t: (-9 + 18 * s, 24.6 + .2 * math.sin(s * 60), 11.3 - t * (1.0 + 1.5 * abs(math.sin(s * math.pi * 4)))), lambda s, t: (s, t))
+    for i in range(4): m.hang("gold", (-9 + 4.5 * i, 24.45, 10.4), (-4.5 + 4.5 * i, 24.45, 10.4), 1.6, .05, 14, 6)
+    m.tube("wood", [(-9.4, 24.9, 11.3), (9.4, 24.9, 11.3)], .16, 8)
+    for i in range(9):
+        x = -6.4 + 1.6 * i; m.tube("iron", [(x, 17.5, 1.1), (x, 17.5, 1.24)], .16, 8, .20); ball(m, "glow", (x, 17.52, 1.33), .11)
+    # the flaps of the door
+    for sx in (-1, 1):
+        m.grid("flag", 40, 8, lambda s, t: (sx * (1.7 + 2.6 * s), -26.6 + .16 * math.sin(s * 22), 5.6 * (1 - t)), lambda s, t: (s, t))
+    m.grid("dark", 2, 2, lambda s, t: (-2.6 + 5.2 * s, -27.8, 5.4 * t), lambda s, t: (s, t)); m.grid("flag", 60, 3, lambda s, t: (-4.4 + 8.8 * s, -26.75 + .1 * math.sin(s * 40), 6.4 - t * 1.3), lambda s, t: (s, t))
+    return m
+
+
+def trapeze():
+    """It hangs from the origin."""
+    m = Model("trapeze")
+    for sx in (-1, 1): m.tube("rope", [(sx * .62, 0, 0), (sx * .55, 0, -9.0)], .025, 5)
+    m.tube("wood", [(-.85, 0, -9.0), (.85, 0, -9.0)], .05, 8); return m
+
+
 def post():
     m = Model("post")
     m.tube("wood", [(0, 0, -.3), (.05, 0, 2.4), (-.03, .02, 5.3)], .11, 8, .08)
@@ -344,7 +407,7 @@ def carousel():
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(3); made = {}
-    for f in (gate, side_a, side_b, lamp, stall, bigtop, post, garland, carousel):
+    for f in (gate, side_a, side_b, lamp, stall, bigtop, post, garland, carousel, arena, trapeze):
         objs = f().build(); made[f.__name__] = objs
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs: o.select_set(True)

@@ -1,15 +1,21 @@
 class_name CircusLab
 extends Node3D
 ## A walk through the kingdom of the jester king. Usage: Crownfall.exe -- --circo. Nothing is saved, nothing of the rest of the game is loaded.
-## Keys: F7 another class, F4 back to the gate, Esc leaves.
+## With --lona it starts inside the great tent. Keys: F7 another class, F4 back to the gate, Esc leaves.
 
 const HUD: PackedScene = preload("res://ui/hud/hud.tscn")
 ## Low, as in the drawing: the gate is tall.
 const VIEW: float = -7.0
+## The inside of the tent is beyond the hills.
+const FAR: Vector3 = Vector3(0.0, 0.0, 1200.0)
 
 var director: EncounterDirector = EncounterDirector.new()
 var hud: Hud = HUD.instantiate()
 var land: CircusKingdom
+var tent: CircusTent
+
+var _curtain: ColorRect = ColorRect.new()
+var _is_passing: bool = false
 
 @onready var player: Player = $Player
 @onready var effects: Effects = $Effects
@@ -38,10 +44,17 @@ func _ready() -> void:
 	add_child(gui)
 	gui.add_child(hud)
 	hud.setup(player)
+	_curtain.color = Color.BLACK
+	_curtain.modulate.a = 0.0
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gui.add_child(_curtain)
 	player.become(Session.hero)
 	_sharpen()
 	get_viewport().size_changed.connect(_sharpen)
 	restart()
+	if OS.get_cmdline_user_args().has("--lona"):
+		go_in()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -49,6 +62,11 @@ func _ready() -> void:
 func _make_land() -> void:
 	if land != null:
 		land.free()
+	if tent != null:
+		tent.free()
+		tent = null
+	($Key as Node3D).show()
+	($Rim as Node3D).show()
 	var air: Environment = CircusKingdom.air()
 	($Environment as WorldEnvironment).environment = air
 	CircusKingdom.light($Key as DirectionalLight3D, $Rim as DirectionalLight3D)
@@ -59,6 +77,61 @@ func _make_land() -> void:
 	add_child(land)
 	if is_node_ready():
 		_sharpen()
+
+
+func is_inside() -> bool:
+	return tent != null and tent.visible
+
+
+## The town sleeps while the hero is in the tent.
+func go_in() -> void:
+	if tent == null:
+		tent = CircusTent.new()
+		tent.position = FAR
+		tent.world = CircusTent.air()
+		tent.hero = player
+		add_child(tent)
+	_wake(tent, land)
+	_put(FAR + CircusTent.START, Vector3.FORWARD)
+
+
+func go_out() -> void:
+	_wake(land, tent)
+	_put(CircusKingdom.OUTSIDE, Vector3.BACK)
+
+
+func _wake(place: CircusPlace, other: CircusPlace) -> void:
+	other.hide()
+	other.process_mode = Node.PROCESS_MODE_DISABLED
+	place.show()
+	place.process_mode = Node.PROCESS_MODE_INHERIT
+	($Environment as WorldEnvironment).environment = place.world
+	($Key as Node3D).visible = place == land
+	($Rim as Node3D).visible = place == land
+	_sharpen()
+
+
+func _put(where: Vector3, ahead: Vector3) -> void:
+	player.respawn(where)
+	player.set_armed(true)
+	player.visual.rotation.y = ViewMath.facing_yaw(ahead)
+	rig.look_to(ahead, VIEW)
+
+
+## Black, the other place, and light again.
+func _pass(change: Callable) -> void:
+	_is_passing = true
+	player.has_controls = false
+	var here: CircusKingdom = land
+	var veil: Tween = create_tween()
+	veil.tween_property(_curtain, ^"modulate:a", 1.0, 0.45)
+	await veil.finished
+	if land == here:
+		change.call()
+	await get_tree().create_timer(0.35).timeout
+	player.has_controls = true
+	_is_passing = false
+	create_tween().tween_property(_curtain, ^"modulate:a", 0.0, 0.7)
 
 
 ## Thin ropes, grass and stripes: the picture is made larger than a small window and then brought down.
@@ -77,15 +150,22 @@ func _sharpen() -> void:
 
 
 func restart() -> void:
-	player.respawn(CircusKingdom.START)
-	player.set_armed(true)
-	player.visual.rotation.y = ViewMath.facing_yaw(Vector3.FORWARD)
-	rig.look_to(Vector3.FORWARD, VIEW)
+	if is_inside():
+		_put(FAR + CircusTent.START, Vector3.FORWARD)
+	else:
+		_put(CircusKingdom.START, Vector3.FORWARD)
 
 
 func _physics_process(_delta: float) -> void:
 	HitStop.advance()
 	player.view_yaw = rig.get_view_yaw()
+	if _is_passing:
+		return
+	if is_inside():
+		if player.global_position.z - FAR.z > CircusTent.DOOR:
+			_pass(go_out)
+	elif player.global_position.distance_to(CircusKingdom.DOOR) < 2.3:
+		_pass(go_in)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

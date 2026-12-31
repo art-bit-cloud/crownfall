@@ -148,3 +148,47 @@ func test_the_guests_surround_him_in_the_blackout_and_f4_starts_again() -> void:
 	check(_lab.land._dark_time < 0.0 or _lab.land._dark_time < 0.2, "a new circus has not gone dark yet")
 	check(_lab.land._circle[0].global_position.distance_to(_lab.player.global_position) > 6.0, "and its guests are on their benches")
 	await _close()
+
+
+func _enter() -> void:
+	await _open()
+	_lab.player.respawn(CircusKingdom.DOOR)
+	await wait_ticks(80)
+	check(_lab.is_inside() and not _lab.land.visible, "the door leads into the great tent")
+	_lab.player.has_controls = false
+
+
+func test_the_great_tent_is_open_to_the_throne_and_shut_to_the_benches() -> void:
+	await _enter()
+	var far: Vector3 = CircusLab.FAR
+	check(not _touched(far + CircusTent.START, far + Vector3(0.0, 0.05, -13.5)), "the way to the stage is free")
+	for turn: float in [-60.0, -20.0, 20.0, 50.0, 130.0, 170.0, 210.0, 245.0]:
+		var out: Vector3 = Vector3(cos(deg_to_rad(turn)), 0.0, -sin(deg_to_rad(turn)))
+		check(_touched(far + out * 8.0, far + out * 24.0), "nobody climbs to the guests at %d" % int(turn))
+	check(_lab.tent.suspects.instance_count > 200, "the tent is full")
+	_lab.player.respawn(far + Vector3(0.0, 0.05, CircusTent.DOOR + 0.4))
+	await wait_ticks(80)
+	check(not _lab.is_inside() and _lab.land.visible, "and the same door leads out")
+	check(_lab.player.global_position.distance_to(CircusKingdom.OUTSIDE) < 1.0, "in front of the tent")
+	await _close()
+
+
+func test_the_show_of_the_king() -> void:
+	await _enter()
+	var tent: CircusTent = _lab.tent
+	await wait_ticks(60)
+	check(tent.show_time < 0.0 and not tent.is_lit() and not tent.king_stands(), "nothing happens at the door")
+	_lab.player.respawn(CircusLab.FAR + Vector3(0.0, 0.05, 4.0))
+	await wait_ticks(int(CircusTent.LIT * 60.0) + 20)
+	check(tent.is_lit() and not tent.king_stands(), "the lamps are lit")
+	await wait_ticks(int((CircusTent.KING - CircusTent.LIT) * 60.0) + 60)
+	check(tent.king_stands() and tent._king.position.z < -18.0, "the king is on the stage")
+	_lab.player.respawn(CircusLab.FAR + Vector3(0.0, 0.05, -13.5))
+	await wait_ticks(20)
+	check(not tent.king_stands(), "he is gone")
+	await wait_ticks(int(CircusTent.GONE * 60.0) + 20)
+	check(tent.king_stands() and tent._king.position.z > 18.0, "he is behind, at the door")
+	_lab.player.respawn(CircusLab.FAR + Vector3(0.0, 0.05, 14.0))
+	await wait_ticks(10)
+	check(not tent.king_stands(), "and gone again")
+	await _close()

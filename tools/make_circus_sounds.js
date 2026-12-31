@@ -23,6 +23,11 @@ function noise(n, low) { const x = new Float64Array(n), over = R; const raw = []
   for (let b = 0; b < bars; b++) { pluck(bass[b] + 12, b * 3 * beat, .5); pluck(bass[b] + 24 + (b % 3 ? 3 : 0), (b * 3 + 1) * beat + .02, .2); pluck(bass[b] + 31, (b * 3 + 2) * beat, .2);
     tune[b].forEach((m, k) => { if (m && !(b === 10 && k === 1)) pluck(m, (b * 3 + k) * beat + rnd() * .05 + (b % 8 === 7 ? .12 : 0), .62); }); }
   save('music_box.wav', d, .7);
+  // the same waltz on the pipes of an old organ, for the great tent
+  const o = new Float64Array(n);
+  const pipe = (m, t, L, g) => { const f = 440 * 2 ** ((m + (rnd() - .5) * .3 - 69) / 12), from = Math.round(t * R), len = L * R; for (let i = 0; i < len + R * .12; i++) { const s = i / R, e = Math.min(1, i / (R * .035)) * (i > len ? Math.exp(-(i - len) / (R * .03)) : 1), w = 6.2832 * f * s + .35 * Math.sin(6.2832 * 5.3 * s); o[(from + i) % n] += g * e * (Math.sin(w) + .5 * Math.sin(2 * w + .4) + .33 * Math.sin(3 * w) + .2 * Math.sin(5 * w) + .3 * Math.sin(w * 1.006)); } };
+  for (let b = 0; b < bars; b++) { pipe(bass[b], b * 3 * beat, .5, .9); for (const k of [1, 2]) for (const u of [12, b % 3 ? 15 : 16, 19]) pipe(bass[b] + u, (b * 3 + k) * beat, .16, .22); tune[b].forEach((m, k) => { if (m) { pipe(m - 12, (b * 3 + k) * beat, .46, .5); if (b > 7) pipe(m, (b * 3 + k) * beat, .4, .2); } }); }
+  save('organ.wav', o, .6);
 }
 { // wind: two bands that swell at their own pace
   const n = 24 * R, a = noise(n, .02), b = noise(n, .12), d = new Float64Array(n); let lo = 0, bp = 0;
@@ -62,4 +67,13 @@ function mouth(buzz, shapes) { const out = new Float64Array(buzz.length); for (c
 { // a lamp dies
   const n = Math.round(.7 * R), d = new Float64Array(n); for (let i = 0; i < n; i++) { const s = i / R; d[i] = (rnd() * 2 - 1) * Math.exp(-s * 160) + .3 * Math.sin(6.2832 * 3150 * s) * Math.exp(-s * 26) + .22 * Math.sin(6.2832 * 4420 * s) * Math.exp(-s * 34) + (rnd() * 2 - 1) * .07 * Math.exp(-s * 7); }
   once('pop.wav', d, .5);
+}
+{ // the guests clap: many soft hands, slow, almost together
+  const n = Math.round(5.2 * R), d = new Float64Array(n);
+  for (let k = 0; k < 9; k++) for (let h = 0; h < 26; h++) { const at = Math.round((.1 + k * .52 + Math.abs(rnd() + rnd() - 1) * .07) * R), g = (.4 + rnd() * .6) * (1 - k * .03); let lo = 0, bp = 0; const c = 2 * Math.sin(Math.PI * (420 + rnd() * 700) / R); for (let i = 0; i < .09 * R && at + i < n; i++) { lo += c * bp; bp += c * ((rnd() * 2 - 1) * Math.exp(-i / R * 75) - lo - .5 * bp); d[at + i] += bp * g; } }
+  once('applause.wav', d, .8);
+}
+{ // the switch of a great lamp
+  const n = Math.round(1.6 * R), a = noise(R * 2, .3), d = new Float64Array(n); for (let i = 0; i < n; i++) { const s = i / R; d[i] = a[i] * 3 * Math.exp(-s * 60) + Math.sin(6.2832 * 62 * s) * Math.exp(-s * 7) + .35 * Math.sin(6.2832 * 412 * s) * Math.exp(-s * 13) + .2 * Math.sin(6.2832 * 1130 * s) * Math.exp(-s * 20) + .05 * Math.sin(6.2832 * 120 * s) * Math.exp(-s * 2); }
+  once('clunk.wav', d, .85);
 }
