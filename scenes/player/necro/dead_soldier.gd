@@ -126,7 +126,7 @@ func _look_for() -> void:
 	var best: float = INF
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.global_position.distance_to(_player.global_position) > SIGHT:
+		if enemy == null or not enemy.is_alive() or enemy.is_over(global_position) or enemy.global_position.distance_to(_player.global_position) > SIGHT:
 			continue
 		var far: float = enemy.global_position.distance_to(global_position) - (3.0 if enemy == _player.locked else 0.0)
 		# Not all of them on the same one.

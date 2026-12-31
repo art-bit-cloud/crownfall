@@ -10,6 +10,8 @@ enum Flight { ROUND, PASS, LAND, NONE, LEAVE, FALL, LIE, RISE }
 const HIGH: float = 8.0
 const ROUND: float = 5.2
 const PACE: float = 7.5
+## With the feet higher than this, only what flies reaches it.
+const OVER: float = 2.4
 const ROUND_TICKS: Vector2i = Vector2i(200, 320)
 ## The pass: how low, how long, and in which share of it the fire comes out.
 const LOW: float = 2.6
@@ -95,6 +97,10 @@ func floor_under(where: Vector3) -> Vector3:
 
 func is_flying() -> bool:
 	return is_alive() and flight in [Flight.ROUND, Flight.PASS, Flight.LAND, Flight.FALL] or flight == Flight.LEAVE and _flight_ticks > LEAVES_AT
+
+
+func is_over(from: Vector3) -> bool:
+	return is_alive() and is_flying() and global_position.y - from.y > OVER
 
 
 ## Its weight is on the legs.
