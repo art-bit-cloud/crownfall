@@ -94,8 +94,13 @@ func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void
 	_noise.attenuation_filter_cutoff_hz = 2400.0
 	add_child(_noise)
 	_rehearse()
-	if OS.get_cmdline_user_args().has("--batalha") or OS.get_cmdline_user_args().has("--magos"):
+	if OS.get_cmdline_user_args().has("--batalha") or _wants_mages():
 		_wait = 1.0
+
+
+## Usage: Crownfall.exe -- --mundo --magos, or the build with the feature "mages_test".
+static func _wants_mages() -> bool:
+	return OS.has_feature("mages_test") or OS.get_cmdline_user_args().has("--magos")
 
 
 ## The first body of each kind stops the picture for some 0.4 s. So one of each comes at the start, under the ground, and goes away.
@@ -163,7 +168,7 @@ func pick_place(hero: Vector2) -> Vector2:
 ## Until the mages have asked for help, they are in every other battle, or somebody might never meet them.
 func _pick_sides() -> Array:
 	var is_unknown: bool = Session.errand.part == MageErrand.Part.NONE or Session.errand.part == MageErrand.Part.OFFERED
-	if OS.get_cmdline_user_args().has("--magos") or (is_unknown and randf() < 0.5):
+	if _wants_mages() or (is_unknown and randf() < 0.5):
 		return SIDES.filter(func(sides: Array) -> bool: return sides[0].has(Arena.MAGE) or sides[1].has(Arena.MAGE)).pick_random()
 	return SIDES.pick_random()
 

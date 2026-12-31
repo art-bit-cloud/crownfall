@@ -29,7 +29,7 @@ var _deep: float = -1.0
 
 
 static func is_wanted() -> bool:
-	return OS.get_cmdline_user_args().has("--mundo")
+	return OS.has_feature("mages_test") or OS.get_cmdline_user_args().has("--mundo")
 
 
 func _init() -> void:

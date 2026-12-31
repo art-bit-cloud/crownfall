@@ -14,6 +14,8 @@ Ver: `godot --path . --windowed --resolution 960x540 -- --mundo --magos` (a prim
 - **Desligar o tema da arma:** `MageErrand.GIVES_JOINT = false`. A missão continua e dá só o chapéu.
 - Testes: `tests/test_mage_errand.gd`. Fotos: `sh tools/film.sh -- errand_film <nome> offer herb coal circle bag --mundo --film` (uma ou duas partes por vez).
 
+- **Versão para amigos:** modelo de exportação `Missao dos magos` (recurso `mages_test`): abre direto na missão, não salva nada e usa pasta própria. Gerar com janela, sem `--headless`, para os shaders irem prontos. Zip de 31/12: `build/Crownfall_Magos_teste.zip`, só no PC do dono. Não tem as correções de código da `sem-travadas`.
+
 ## Ao juntar com outras branches
 
 - `skins`: a aparência passa a ser escolhida lá; chapéu e arma dos magos entram por ela. Conflito em `session.gd`, `hero_sheet.gd`, `character_visual.gd` e `inventory_screen.gd`.
