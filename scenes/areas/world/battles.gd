@@ -38,7 +38,7 @@ const SIDES: Array[Array] = [
 	[[Arena.MAGE, Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.MINOTAUR, Arena.ZOMBIE], 1.2],
 	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
 	[[Arena.DRAGON], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 3.1],
-	[[Arena.DRAGON], [Arena.CYCLOPS], 1.6],
+	[[Arena.DRAGON], [Arena.CYCLOPS], 1.85],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
 const LUCK: Vector2 = Vector2(0.78, 1.28)

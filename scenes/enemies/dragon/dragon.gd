@@ -93,6 +93,14 @@ func is_flying() -> bool:
 	return is_alive() and flight in [Flight.ROUND, Flight.PASS, Flight.LAND, Flight.FALL] or flight == Flight.LEAVE and _flight_ticks > LEAVES_AT
 
 
+## Where it will be in some ticks, if it goes on turning as now.
+func ahead_of(ticks: float) -> Vector3:
+	if flight != Flight.ROUND:
+		return global_position + _speed * ticks / 60.0
+	var around: float = atan2(global_position.z - middle.z, global_position.x - middle.x) + PACE / ROUND * ticks / 60.0
+	return Vector3(middle.x + cos(around) * ROUND, global_position.y, middle.z + sin(around) * ROUND)
+
+
 func can_be_held() -> bool:
 	return false
 

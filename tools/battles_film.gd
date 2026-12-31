@@ -13,6 +13,9 @@ var _battles: Battles
 var _eye: Camera3D = Camera3D.new()
 var _every: int = 0
 var _kind: int = 0
+## Seen from the side for this long. With "watch=" the hero does not come in.
+var _watched: int = WATCHED
+var _only_watches: bool = false
 var _tick: int = 0
 var _rolls: bool = false
 
@@ -26,6 +29,9 @@ func _ready() -> void:
 			_every = int(word.trim_prefix("every="))
 		elif word.begins_with("kind="):
 			_kind = int(word.trim_prefix("kind="))
+		elif word.begins_with("watch="):
+			_watched = int(word.trim_prefix("watch="))
+			_only_watches = true
 	DirAccess.make_dir_recursive_absolute("res://build/captures/battles")
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
@@ -76,7 +82,9 @@ func _film() -> void:
 	_main.hud.visible = false
 	await _wait(20)
 	_rolls = true
-	await _wait(WATCHED)
+	await _wait(_watched)
+	if _only_watches:
+		return
 	_main.hud.visible = true
 	_main.camera.make_current()
 	for blow: int in 26:
