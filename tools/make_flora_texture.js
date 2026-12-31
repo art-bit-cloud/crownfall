@@ -1,9 +1,9 @@
-// Draws what the plants of the open world are made of, four pictures in one of 1024: a bough of spruce, tufts of pine, a dead twig with
-// lichen, and reeds. Each one grows from the middle of its lower edge. Nothing is downloaded.
+// Draws what the plants of the open world are made of, six pictures in one of 1536 x 1024: a bough of spruce, tufts of pine,
+// the frond of a fern, a dead twig with lichen, reeds, and a sprig of a bush. Each one grows from the middle of its lower edge. Nothing is downloaded.
 // Usage: node tools/make_flora_texture.js     Then import the project.
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
-const OUT = 1024, FINE = 2, N = OUT * FINE, H = N / 2;
-const col = new Float32Array(N * N * 3), alpha = new Float32Array(N * N);
+const OUT = 1536, TALL = 1024, FINE = 2, N = OUT * FINE, H = N / 3;
+const col = new Float32Array(N * H * 2 * 3), alpha = new Float32Array(N * H * 2);
 let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const between = (a, b) => a + (b - a) * rnd(), mix = (a, b, t) => a + (b - a) * t;
 let ox = 0, oy = 0;
@@ -80,15 +80,32 @@ for (let k = 0; k < 74; k++) {
 	let px = x, py = 0; for (let j = 1; j <= 14; j++) { const t = j / 14, qx = Math.max(Math.min(x + lean * t * t, 0.47), -0.47), qy = tall * (t - Math.abs(lean) * 0.35 * t * t), w = (head ? 0.0035 : 0.0085 * Math.sqrt(1 - t * 0.97)); line(px, py, qx, qy, w, w, shade(c, l * mix(0.55, 1.1, t)), shade(c, l * mix(0.6, 1.15, t)));
 		if (head && j > 10 && j < 14) line(px, py, qx, qy, 0.012, 0.012, [86, 58, 36], [96, 66, 40]); px = qx; py = qy; }
 }
+// 5. a fern: a stem that bends, with leaflets that get shorter to the tip and are cut in smaller ones
+ox = 2 * H; oy = 0;
+const fern = [[80, 104, 46], [92, 114, 52], [70, 94, 44], [106, 118, 56]];
+for (const light of [0.7, 1.05]) for (let k = 0; k < 34; k++) for (const s of [-1, 1]) {
+	const t = 0.07 + 0.90 * k / 34, reach = 0.44 * Math.pow(1 - t, 0.72) * Math.min(1, 0.55 + t * 2.2) * between(0.88, 1.08) + 0.012, x = Math.sin(t * 2.4) * 0.025, y = t * 0.93, way = s * (1.38 - t * 0.55 + (light < 1 ? between(-0.16, 0.16) : 0)), c = fern[Math.floor(rnd() * 4)], l = light * between(0.86, 1.12), many = Math.max(Math.round(reach / 0.011), 3);
+	line(x, y, x + Math.sin(way) * reach, y + Math.cos(way) * reach, 0.0022, 0.0010, shade([104, 96, 50], l), shade(c, l));
+	for (let j = 1; j < many; j++) { const u = j / many, n = 0.024 * (1 - u * 0.8) * Math.min(1, reach / 0.16); for (const q of [-1, 1]) { const go = way + q * s * 1.15, px = x + Math.sin(way) * reach * u, py = y + Math.cos(way) * reach * u; line(px, py, px + Math.sin(go) * n, py + Math.cos(go) * n, 0.0050 * (1 - u * 0.5), 0.0016, shade(c, l * 0.85), shade(c, l * 1.12)); } }
+}
+for (let k = 0; k < 20; k++) line(Math.sin(k * 0.12) * 0.025, k * 0.0465, Math.sin((k + 1) * 0.12) * 0.025, (k + 1) * 0.0465, 0.0065 * (1 - k / 22), 0.0065 * (1 - (k + 1) / 22), [112, 92, 52], [112, 92, 52]);
+// 6. a bush: thin stems with small leaves, a few of them already red
+ox = 2 * H; oy = H;
+const leafy = [[84, 98, 48], [98, 110, 54], [72, 88, 46], [112, 116, 58], [128, 84, 46]];
+for (const light of [0.62, 0.85, 1.08]) for (let k = 0; k < 15; k++) {
+	let a = between(-0.75, 0.75), x = a * 0.05, y = 0, long = between(0.55, 0.88) * (1 - Math.abs(a) * 0.25), steps = 24;
+	for (let j = 0; j < steps; j++) { const t = j / steps, qx = x + Math.sin(a) * long / steps, qy = y + Math.cos(a) * long / steps; if (Math.abs(qx) > 0.44) break; line(x, y, qx, qy, 0.0055 * (1 - t * 0.7), 0.0055 * (1 - t * 0.7), shade([92, 70, 52], light), shade([92, 70, 52], light));
+		if (t > 0.16) for (const s of [-1, 1]) { const go = a + s * between(0.5, 1.3), n = between(0.024, 0.044), c = leafy[Math.floor(Math.pow(rnd(), 1.35) * 5)], l = light * between(0.82, 1.16), mx = qx + Math.sin(go) * n * 0.55, my = qy + Math.cos(go) * n * 0.55; line(qx, qy, mx, my, 0.002, 0.0105, shade(c, l * 0.8), shade(c, l)); line(mx, my, qx + Math.sin(go) * n, qy + Math.cos(go) * n, 0.0105, 0.001, shade(c, l), shade(c, l * 1.12)); }
+		x = qx; y = qy; a += between(-0.11, 0.11); }
+}
 // smaller, and the colour of the plants goes on under the holes, or the distance would draw dark edges
-const a = Buffer.alloc(OUT * OUT * 4);
-const big = new Float32Array(OUT * OUT * 4);
-for (let y = 0; y < OUT; y++) for (let x = 0; x < OUT; x++) { const o = (y * OUT + x) * 4; for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) { const p = (y * FINE + j) * N + x * FINE + i; if (alpha[p]) { for (let c = 0; c < 3; c++) big[o + c] += col[p * 3 + c]; big[o + 3]++; } } if (big[o + 3]) for (let c = 0; c < 3; c++) big[o + c] /= big[o + 3]; }
-const mean = [0, 1, 2, 3].map(q => { const s = [0, 0, 0, 0]; for (let y = 0; y < OUT / 2; y++) for (let x = 0; x < OUT / 2; x++) { const o = ((y + (q >> 1) * OUT / 2) * OUT + x + (q & 1) * OUT / 2) * 4; if (big[o + 3]) { for (let c = 0; c < 3; c++) s[c] += big[o + c]; s[3]++; } } console.log('covered', (s[3] / (OUT * OUT / 4)).toFixed(2)); return s.map(v => v / s[3]); });
-for (let y = 0; y < OUT; y++) for (let x = 0; x < OUT; x++) { const o = (y * OUT + x) * 4, m = mean[(y >= OUT / 2 ? 2 : 0) + (x >= OUT / 2 ? 1 : 0)]; for (let c = 0; c < 3; c++) a[o + c] = Math.min(big[o + 3] ? big[o + c] : m[c], 255); a[o + 3] = Math.round(big[o + 3] / FINE / FINE * 255); }
+const a = Buffer.alloc(OUT * TALL * 4), big = new Float32Array(OUT * TALL * 4), P = TALL / 2;
+for (let y = 0; y < TALL; y++) for (let x = 0; x < OUT; x++) { const o = (y * OUT + x) * 4; for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) { const p = (y * FINE + j) * N + x * FINE + i; if (alpha[p]) { for (let c = 0; c < 3; c++) big[o + c] += col[p * 3 + c]; big[o + 3]++; } } if (big[o + 3]) for (let c = 0; c < 3; c++) big[o + c] /= big[o + 3]; }
+const mean = [0, 1, 2, 3, 4, 5].map(q => { const s = [0, 0, 0, 0]; for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const o = ((y + Math.floor(q / 3) * P) * OUT + x + (q % 3) * P) * 4; if (big[o + 3]) { for (let c = 0; c < 3; c++) s[c] += big[o + c]; s[3]++; } } console.log('covered', (s[3] / P / P).toFixed(2)); return s.map(v => v / s[3]); });
+for (let y = 0; y < TALL; y++) for (let x = 0; x < OUT; x++) { const o = (y * OUT + x) * 4, m = mean[(y >= P ? 3 : 0) + Math.floor(x / P)]; for (let c = 0; c < 3; c++) a[o + c] = Math.min(big[o + 3] ? big[o + c] : m[c], 255); a[o + 3] = Math.round(big[o + 3] / FINE / FINE * 255); }
 const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
 const crc = d => { let c = 0xffffffff; for (const x of d) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const part = (name, data) => { const d = Buffer.concat([Buffer.from(name), data]), o = Buffer.alloc(d.length + 8); o.writeUInt32BE(data.length, 0); d.copy(o, 4); o.writeUInt32BE(crc(d), d.length + 4); return o; };
-const rows = Buffer.alloc((OUT * 4 + 1) * OUT); for (let y = 0; y < OUT; y++) a.copy(rows, y * (OUT * 4 + 1) + 1, y * OUT * 4, (y + 1) * OUT * 4);
-const head = Buffer.alloc(13); head.writeUInt32BE(OUT, 0); head.writeUInt32BE(OUT, 4); head[8] = 8; head[9] = 6;
+const rows = Buffer.alloc((OUT * 4 + 1) * TALL); for (let y = 0; y < TALL; y++) a.copy(rows, y * (OUT * 4 + 1) + 1, y * OUT * 4, (y + 1) * OUT * 4);
+const head = Buffer.alloc(13); head.writeUInt32BE(OUT, 0); head.writeUInt32BE(TALL, 4); head[8] = 8; head[9] = 6;
 fs.writeFileSync(path.join(__dirname, '../assets/textures/map/flora.png'), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', zlib.deflateSync(rows, { level: 9 })), part('IEND', Buffer.alloc(0))]));

@@ -27,6 +27,9 @@ const WATER_WIDE: float = 4.6
 var _stream_at: PackedVector2Array = []
 ## Loaded only when the build runs: it reads the places of the game, and those need the autoloads.
 var _relief: RefCounted
+## tools/world_flora.gd and what it knows of the ground.
+var _flora: GDScript
+var _climate: RefCounted
 ## The heights without the relief: where each plant and each rock stands is still chosen by them, so that none changes its place.
 var _before: PackedFloat32Array = []
 var _level: PackedFloat32Array = []
@@ -54,6 +57,8 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("check") or OS.get_cmdline_user_args().has("relief"):
 		quit()
 		return
+	_flora = load("res://tools/world_flora.gd")
+	_climate = _flora.Climate.new(self, _relief)
 	_world = Node3D.new()
 	root.add_child(_world)
 	_save_height()
@@ -65,7 +70,8 @@ func _run() -> void:
 	_boulders()
 	var trees: Array[Array] = _forest()
 	_outcrops(trees)
-	_undergrowth()
+	_undergrowth(trees)
+	_fallen(trees)
 	await _photograph()
 	_far_things(trees)
 	_water()
@@ -372,13 +378,13 @@ func _save_road() -> void:
 	ResourceSaver.save(line, PLACE + "road.res", ResourceSaver.FLAG_COMPRESS)
 
 
-## The mask of the field with the stretch below it, and the life of the wood: r damp, g under the trees, b gravel.
+## The mask of the field with the stretch below it, and the life of the wood: r damp, g under the trees, b gravel, a how green.
 func _paint_masks() -> void:
 	var old: Image = (load(OUT + "mask.res") as Texture2D).get_image()
 	var mask: Image = Image.create(LAND.size.x, LAND.size.y, false, Image.FORMAT_RGBA8)
 	mask.fill(Color(1.0, 0.0, 0.0, 0.0))
 	mask.blit_rect(old, Rect2i(0, 0, 1024, 1024), Vector2i.ZERO)
-	var life: Image = Image.create(512, 512, false, Image.FORMAT_RGB8)
+	var life: Image = Image.create(512, 512, false, Image.FORMAT_RGBA8)
 	var tall: FastNoiseLite = _noise(51, 0.03, 3)
 	var bloom: FastNoiseLite = _noise(77, 0.055, 2)
 	for z: int in 512:
@@ -393,12 +399,15 @@ func _paint_masks() -> void:
 			var worn: float = maxf(maxf((1.0 - smoothstep(0.8, 2.6, road)) * lerpf(0.3, 0.95, begin), ruin * 0.62), camp * 0.95)
 			var gravel: float = 1.0 - smoothstep(3.6, 7.0, water)
 			var high: float = (0.62 + tall.get_noise_2dv(p) * 0.75) * (1.0 - 0.72 * (1.0 - smoothstep(1.6, 4.6, road)))
-			high *= lerpf(1.0, 0.42, wood) * (1.0 - ruin * 0.55) * (1.0 - gravel)
+			high += (_climate.lush(p) - 0.5) * 0.45 * begin
+			high *= lerpf(1.0, 0.42, wood) * (1.0 - ruin * 0.55) * (1.0 - gravel) * (1.0 - _climate.rocky(p) * 0.45)
+			# where there is a fight the grass stays under the knee
+			high = lerpf(minf(high, 0.42), high, lerpf(1.0, _climate.open_at(p), begin))
 			if gravel > 0.5:
 				worn = 1.0
-			var flowers: float = smoothstep(0.24, 0.55, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75 * (1.0 - wood) * (1.0 - gravel)
+			var flowers: float = smoothstep(0.20, 0.50, bloom.get_noise_2dv(p)) * (1.0 - worn) * 0.75 * (1.0 - wood) * (1.0 - gravel)
 			mask.set_pixel(x + 256, z + 1024, Color(worn, 1.0 - smoothstep(1.5, 7.0, road), clampf(high, 0.0, 1.0), flowers))
-			life.set_pixel(x, z, Color(1.0 - smoothstep(3.4, 9.0, water), wood * smoothstep(520.0, 590.0, p.y), gravel))
+			life.set_pixel(x, z, Color(1.0 - smoothstep(3.4, 9.0, water), wood * smoothstep(520.0, 590.0, p.y), gravel, _climate.lush(p)))
 	ResourceSaver.save(ImageTexture.create_from_image(mask), PLACE + "mask.res", ResourceSaver.FLAG_COMPRESS)
 	life.generate_mipmaps()
 	ResourceSaver.save(ImageTexture.create_from_image(life), PLACE + "life.res", ResourceSaver.FLAG_COMPRESS)
@@ -406,11 +415,10 @@ func _paint_masks() -> void:
 
 ## How thick the wood is.
 func _wood_at(p: Vector2) -> float:
-	var share: float = smoothstep(-0.16, 0.16, _thick.get_noise_2dv(p) + 0.12 * smoothstep(640.0, 780.0, p.y))
-	share *= smoothstep(540.0, 610.0, p.y + _thick.get_noise_2dv(p * 0.7) * 40.0)
+	var share: float = _climate.wood(p)
 	for glade: Vector3 in GLADES:
 		share *= smoothstep(glade.z, glade.z * 1.6, p.distance_to(Vector2(glade.x, glade.y)))
-	return share
+	return share * _climate.open_at(p)
 
 
 ## What the field already has is only used. New materials go to the folder of the world, with the images of the world.
@@ -661,49 +669,55 @@ func _boulder(kind: String, p: Vector2, size: float) -> void:
 		_solid.append(Vector3(p.x, p.y, size * 0.44))
 
 
-## Each tree: its place, its kind and its size.
+## Each tree: its place, its kind, its size, its turn, how much taller than wide and how it leans.
+## The old ones stand first, far from each other; the others fill the wood between them, and the young ones stay at its edge.
 func _forest() -> Array[Array]:
 	var trees: Array[Array] = []
-	var taken: Dictionary[Vector2i, PackedVector2Array] = {}
-	var fallen: int = 0
-	var moved: int = 0
-	for i: int in 15000:
+	var taken: Dictionary[Vector2i, PackedVector3Array] = {}
+	var many: PackedInt32Array = []
+	many.resize(_flora.NAMES.size())
+	for i: int in 26000:
 		var p: Vector2 = Vector2(_chance.randf_range(-252, 252), _chance.randf_range(530, 1020))
-		if _chance.randf() > _wood_at(p) * 0.9 + 0.02 or _slope_at(p) < 0.80:
+		var wood: float = _wood_at(p)
+		if _chance.randf() > wood * 0.95 + 0.012 * _climate.open_at(p):
 			continue
-		if _near(_road_at, p, 4).x < 5.2 or _near(_stream_at, p, 4).x < 8.5 or p.distance_to(RUIN) < 19.0 or p.distance_to(CAMP) < 7.0:
+		var steep: float = _slope(p).y
+		if steep < 0.74 or _near(_road_at, p, 4).x < 5.0 + 2.5 * _chance.randf() or _near(_stream_at, p, 4).x < 7.0 or p.distance_to(RUIN) < 19.0 or p.distance_to(CAMP) < 7.0 or _climate.way(p) < 2.8:
 			continue
-		var cell: Vector2i = Vector2i((p / 5.0).floor())
+		var kind: int = _climate.kind(p, wood, _chance)
+		# only the pine of the rocks holds on to a slope like this
+		if steep < 0.84 and kind not in [_flora.Sort.ROCK_PINE, _flora.Sort.YOUNG, _flora.Sort.FIR]:
+			kind = _flora.Sort.ROCK_PINE
+		var size: float = _chance.randf_range(0.62, 1.0) + 0.45 * pow(_chance.randf(), 2.2) * lerpf(0.5, 1.0, wood)
+		var room: float = 1.5 if kind == _flora.Sort.YOUNG else lerpf(2.9, 2.1, wood) * lerpf(0.75, 1.2, clampf(size - 0.4, 0.0, 1.0))
+		if kind in [_flora.Sort.SPRUCE, _flora.Sort.OLD_SPRUCE]:
+			room += 0.35
+		var cell: Vector2i = Vector2i((p / 7.0).floor())
 		var is_free: bool = true
 		for z: int in range(-1, 2):
 			for x: int in range(-1, 2):
-				for other: Vector2 in taken.get(cell + Vector2i(x, z), PackedVector2Array()):
-					is_free = is_free and other.distance_to(p) > 4.3
+				for other: Vector3 in taken.get(cell + Vector2i(x, z), PackedVector3Array()):
+					is_free = is_free and Vector2(other.x, other.y).distance_to(p) > other.z + room
 		for rock: Vector3 in _solid:
 			is_free = is_free and p.distance_to(Vector2(rock.x, rock.y)) > rock.z + 0.8
 		if not is_free:
 			continue
 		if not taken.has(cell):
-			taken[cell] = PackedVector2Array()
-		taken[cell].append(p)
-		var size: float = _chance.randf_range(0.85, 1.45)
-		var tree: Array = [p, _chance.randi() % 3, size, _chance.randf() * TAU]
-		# on the new faces of rock none can stand: it goes to the nearest place where it can
-		if _slope(p).y < 0.60:
-			var foot: Vector2 = _foothold(p, trees)
-			if foot == Vector2.INF:
-				fallen += 1
-				continue
-			moved += 1
-			p = foot
-			tree[0] = foot
-		trees.append(tree)
+			taken[cell] = PackedVector3Array()
+		taken[cell].append(Vector3(p.x, p.y, room))
+		many[kind] += 1
+		var lean: Vector3 = _slope(p)
+		trees.append([p, kind, size, _chance.randf() * TAU, _chance.randf_range(0.88, 1.18), Vector3(lean.x * 0.12 + _chance.randfn(0.0, 0.022), 1.0, lean.z * 0.12 + _chance.randfn(0.0, 0.022)).normalized()])
 		var pole: CylinderShape3D = CylinderShape3D.new()
-		pole.radius = 0.28 * size
-		pole.height = 5.0
-		_add_shape(p, pole, Transform3D(Basis(), Vector3(p.x, _high(p) + 2.0, p.y)))
-	print("WORLD_TREES %d; %d moved off the bare rock, %d left out" % [trees.size(), moved, fallen])
+		pole.radius = maxf(float(_flora.TRUNKS[kind]) * size, 0.12)
+		pole.height = 5.0 if kind != _flora.Sort.YOUNG else 2.0
+		_add_shape(p, pole, Transform3D(Basis(), Vector3(p.x, _high(p) + pole.height * 0.4, p.y)))
+	print("WORLD_TREES %d: " % trees.size(), many)
 	return trees
+
+
+static func _tree_basis(tree: Array) -> Basis:
+	return Basis(Quaternion(Vector3.UP, tree[5])) * Basis(Vector3.UP, tree[3]).scaled(Vector3(tree[2], float(tree[2]) * float(tree[4]), tree[2]))
 
 
 ## What breaks out of the ground: faces of rock on the steep sides, stones piled on the tops, and what fell at their feet.
@@ -797,50 +811,191 @@ func _light_stone(kind: String) -> Mesh:
 	return mesh
 
 
-## The nearest place around p where a tree stands: not steep, with room, and never where it could close a way.
-func _foothold(p: Vector2, trees: Array[Array]) -> Vector2:
-	for ring: int in range(1, 12):
-		for k: int in 6 + ring * 2:
-			var q: Vector2 = p + Vector2.from_angle(TAU * k / (6 + ring * 2) + ring) * ring * 2.0
-			if absf(q.x) > 252.0 or q.y < 530.0 or q.y > 1020.0 or _slope(q).y < 0.74 or _relief.far_from_kept(q) < 2.0:
-				continue
-			if trees.all(func(tree: Array) -> bool: return (tree[0] as Vector2).distance_squared_to(q) > 9.0) \
-					and Array(_solid).all(func(rock: Vector3) -> bool: return q.distance_to(Vector2(rock.x, rock.y)) > rock.z + 0.8):
-				return q
-	return Vector2.INF
-
-
 const CELL: int = 64
 const TREE_SIGHT: float = 105.0
 
 
-## Ferns, bushes and dead branches under the trees and by the water.
-func _undergrowth() -> void:
-	var kinds: Array[Array] = [["fern_02_a", 2.0, 34.0], ["fern_02_b", 2.0, 34.0], ["shrub_02_a", 0.95, 60.0], ["dry_branches_medium_01_a", 1.7, 30.0]]
+## What grows and lies under the trees, by the water and between the stones. Each kind keeps to its own ground and stands in groups.
+## Name, size, how far it is seen, and how many times it is tried.
+const LOW: Array[Array] = [
+	["flora_fern", 1.45, 46.0, 19000], ["flora_small_fern", 1.35, 40.0, 19000], ["fern_02_b", 1.0, 30.0, 0],
+	["flora_bush", 1.15, 66.0, 13000], ["flora_low_bush", 1.15, 62.0, 13000], ["shrub_02_c", 0.55, 58.0, 0],
+	["flora_juniper", 1.15, 62.0, 13000], ["flora_reeds", 1.25, 66.0, 42000],
+	["dry_branches_medium_01_a", 1.7, 28.0, 2600], ["dry_branches_medium_01_b", 1.9, 26.0, 2600],
+	["flora_stump", 1.0, 70.0, 700], ["flora_roots", 1.0, 40.0, 0]]
+
+
+func _undergrowth(trees: Array[Array]) -> void:
 	var spots: Dictionary = {}
-	for i: int in 30000:
-		var p: Vector2 = Vector2(_chance.randf_range(-170, 170), _chance.randf_range(535, 960))
-		var kind: int = [0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 2][_chance.randi() % 11]
-		var water: float = _near(_stream_at, p, 6).x
-		var wants: float = maxf(_wood_at(p) * 0.55, (1.0 - smoothstep(6.5, 13.0, water)) * 0.7)
-		if _chance.randf() > wants or water < 5.4 or _slope_at(p) < 0.84 or _near(_road_at, p, 4).x < 3.0 or p.distance_to(RUIN) < 12.0 or p.distance_to(CAMP) < 4.0:
+	var many: PackedInt32Array = []
+	many.resize(LOW.size())
+	var stand: Dictionary[Vector2i, PackedVector2Array] = {}
+	for tree: Array in trees:
+		var cell: Vector2i = Vector2i(((tree[0] as Vector2) / 8.0).floor())
+		if not stand.has(cell):
+			stand[cell] = PackedVector2Array()
+		stand[cell].append(tree[0])
+	for which: int in LOW.size():
+		for i: int in int(LOW[which][3]):
+			var p: Vector2 = Vector2(_chance.randf_range(-215, 215), _chance.randf_range(532, 1000))
+			var wood: float = _climate.wood(p)
+			var open: float = _climate.open_at(p)
+			var steep: float = _slope(p).y
+			var water: float = _near(_stream_at, p, 4).x
+			var road: float = _near(_road_at, p, 4).x
+			var group: float = _climate.clump(p, which if which > 2 else which * 0.02)
+			if water < (4.6 if which == 7 else 5.4) or steep < 0.72 or road < 2.8 or p.distance_to(RUIN) < 12.0 or p.distance_to(CAMP) < 4.0:
+				continue
+			var wants: float = 0.0
+			var is_tall: bool = false
+			match which:
+				0, 1, 2:
+					# in the shade and where it is damp
+					wants = smoothstep(-0.06, 0.18, group) * maxf(wood * 0.75, _climate.damp(p)) * smoothstep(0.78, 0.86, steep) * lerpf(0.25, 1.0, open)
+				3, 4, 5:
+					# at the edge of the wood
+					wants = smoothstep(0.04, 0.24, group) * (0.14 + smoothstep(0.05, 0.4, wood) * smoothstep(1.0, 0.6, wood)) * smoothstep(0.80, 0.88, steep)
+					is_tall = true
+				6:
+					wants = smoothstep(0.0, 0.28, group) * _climate.rocky(p) * (1.0 - _climate.damp(p) * 0.7)
+					is_tall = true
+				7:
+					wants = smoothstep(-0.05, 0.16, group) * (1.0 - smoothstep(7.5, 13.0, water)) * smoothstep(0.80, 0.90, steep)
+					is_tall = true
+				8, 9:
+					wants = maxf(wood * 0.5, _climate.dying(p) * 0.7) * smoothstep(0.80, 0.88, steep)
+				10:
+					wants = wood * 0.22 + _climate.dying(p) * 0.4
+					is_tall = true
+			# nothing that hides a fighter, or that one stumbles on, where people fight and pass
+			if is_tall:
+				wants *= 0.0 if open < 0.95 or road < 4.5 or _climate.way(p) < 2.4 else 1.0
+			if _chance.randf() > wants or (is_tall and not _is_free_of(stand, p, 1.3)):
+				continue
+			var size: float = float(LOW[which][1]) * _chance.randf_range(0.62, 1.32)
+			many[which] += 1
+			var lean: Basis = Basis(Quaternion(Vector3.UP, _slope(p))) if which != 7 else Basis()
+			_low_spot(spots, which, p, Transform3D((lean * Basis(Vector3.UP, _chance.randf() * TAU)).scaled_local(Vector3(size, size * _chance.randf_range(0.8, 1.2), size)), Vector3(p.x, _high(p) - 0.03, p.y)))
+			if which == 10:
+				var pole: CylinderShape3D = CylinderShape3D.new()
+				pole.radius = 0.40 * size
+				pole.height = 1.2
+				_add_shape(p, pole, Transform3D(Basis(), Vector3(p.x, _high(p) + 0.1, p.y)))
+	# the ground went away from under the old trees, more on a slope and near the water
+	for tree: Array in trees:
+		var p: Vector2 = tree[0]
+		if tree[1] in [_flora.Sort.YOUNG, _flora.Sort.FIR] or _chance.randf() > 0.22 + (1.0 - _slope(p).y) * 2.2 + _climate.damp(p) * 0.3:
 			continue
-		var cell: Vector2i = Vector2i(((p - Vector2(STRIP.position)) / 32.0).floor())
-		var key: Array = [cell, kind]
-		if not spots.has(key):
-			spots[key] = []
-		var size: float = float(kinds[kind][1]) * _chance.randf_range(0.7, 1.3)
-		var lean: Basis = Basis(Quaternion(Vector3.UP, _slope(p)))
-		if _slope(p).y < 0.66:
-			continue
-		spots[key].append(Transform3D((lean * Basis(Vector3.UP, _chance.randf() * TAU)).scaled_local(Vector3.ONE * size), Vector3(p.x, _high(p) - 0.03, p.y)))
+		many[11] += 1
+		var size: float = float(_flora.TRUNKS[tree[1]]) * float(tree[2]) / 0.30
+		_low_spot(spots, 11, p, Transform3D((Basis(Quaternion(Vector3.UP, _slope(p, 1.0))) * Basis(Vector3.UP, _chance.randf() * TAU)).scaled_local(Vector3.ONE * size), Vector3(p.x, _high(p) - 0.04, p.y)))
+	print("WORLD_LOW ", many)
+	# where each of them is thickest, for the photographs
+	for which: int in [0, 3, 6, 7, 10]:
+		var best: Array = []
+		for key: Array in spots:
+			if key[1] == which and (best.is_empty() or spots[key].size() > spots[best].size()):
+				best = key
+		if not best.is_empty():
+			print("WORLD_THICK ", LOW[which][0], " ", spots[best].size(), " at ", (spots[best][spots[best].size() / 2] as Transform3D).origin)
 	for key: Array in spots:
-		var data: Array = kinds[key[1]]
-		var mesh: Mesh = _day_mesh(data[0])
+		var data: Array = LOW[key[1]]
 		var middle: Vector2 = Vector2(STRIP.position) + (Vector2(key[0]) + Vector2.ONE * 0.5) * 32.0
-		var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], mesh, spots[key], middle, "Under_%d_%d_%d" % [key[0].x, key[0].y, key[1]])
+		var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], _low_mesh(data[0]), spots[key], middle, "Under_%d_%d_%d" % [key[0].x, key[0].y, key[1]])
 		node.visibility_range_end = float(data[2]) + 20.0
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key[1] in [3, 4, 5, 6, 10] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _low_spot(spots: Dictionary, which: int, p: Vector2, place: Transform3D) -> void:
+	var key: Array = [Vector2i(((p - Vector2(STRIP.position)) / 32.0).floor()), which]
+	if not spots.has(key):
+		spots[key] = []
+	spots[key].append(place)
+
+
+func _bark() -> ShaderMaterial:
+	return _shader("flora_bark", "world_bark", {}, {"bark_a": TEXTURES + "bark_willow_02_a.png", "bark_b": TEXTURES + "bark_willow_02_b.png"})
+
+
+func _leaf(title: String, picture: String, values: Dictionary) -> ShaderMaterial:
+	return _shader(title, "world_leaf", values, {"color_map": picture})
+
+
+## The plants made here, and those of the kingdom in the light of the day, with simpler shapes for the distance.
+func _low_mesh(kind: String) -> Mesh:
+	if _materials.has("low_" + kind):
+		return _materials["low_" + kind]
+	var mesh: ArrayMesh
+	if kind.begins_with("flora_"):
+		var leaf: ShaderMaterial = _leaf("flora_low", _flora.PICTURE, {"wind": 0.0, "flutter": 0.05})
+		mesh = _flora.call(kind.trim_prefix("flora_"), _bark(), leaf)
+	else:
+		var from: Mesh = load(MESHES + kind + ".res")
+		var work: ImporterMesh = ImporterMesh.new()
+		work.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(0))
+		work.generate_lods(60.0, 25.0, [])
+		mesh = work.get_mesh()
+		var old: ShaderMaterial = from.surface_get_material(0)
+		var is_fern: bool = kind.begins_with("fern")
+		if is_fern or kind.begins_with("shrub"):
+			mesh.surface_set_material(0, _leaf("low_fern" if is_fern else "low_shrub", (old.get_shader_parameter(&"color_map") as Texture2D).resource_path,
+					{"tint": Vector3(0.62, 0.70, 0.46) if is_fern else Vector3(0.42, 0.46, 0.30), "wind": 0.0, "flutter": 0.06}))
+		else:
+			mesh.surface_set_material(0, _by_day(old, {"tint": Vector3(0.80, 0.80, 0.72)}))
+	_materials["low_" + kind] = _saved(mesh, "low_" + kind.trim_prefix("flora_"))
+	return mesh
+
+
+## Trunks that fell and stayed, where the wood is thick, where it is dying and along the water. They are solid: never where somebody passes.
+func _fallen(trees: Array[Array]) -> void:
+	var stand: Dictionary[Vector2i, PackedVector2Array] = {}
+	for tree: Array in trees:
+		var cell: Vector2i = Vector2i(((tree[0] as Vector2) / 8.0).floor())
+		if not stand.has(cell):
+			stand[cell] = PackedVector2Array()
+		stand[cell].append(tree[0])
+	var kinds: Array[Array] = [[_low_mesh("flora_log_mesh"), 1.25, -0.04], [_low_mesh("dead_tree_trunk_02"), 1.35, 0.02], [_low_mesh("dead_tree_trunk"), 2.3, 0.0]]
+	var put: PackedVector2Array = []
+	for i: int in 9000:
+		var p: Vector2 = Vector2(_chance.randf_range(-215, 215), _chance.randf_range(545, 995))
+		if _chance.randf() > 0.10 + _climate.wood(p) * 0.3 + _climate.dying(p) * 0.6 or _slope(p, 3.0).y < 0.86 or _relief.far_from_kept(p) < 3.5 or _near(_road_at, p, 4).x < 7.0:
+			continue
+		var turn: float = _chance.randf() * PI
+		var along: Vector2 = Vector2(cos(turn), -sin(turn))
+		var is_clear: bool = true
+		for other: Vector2 in put:
+			is_clear = is_clear and other.distance_to(p) > 17.0
+		for k: int in range(-3, 4):
+			is_clear = is_clear and _is_free_of(stand, p + along * k * 1.2, 0.9)
+		for rock: Vector3 in _solid:
+			is_clear = is_clear and p.distance_to(Vector2(rock.x, rock.y)) > rock.z + 3.2
+		if not is_clear:
+			continue
+		put.append(p)
+		var kind: Array = kinds[[0, 0, 0, 1, 1, 2][_chance.randi() % 6]]
+		var size: float = float(kind[1]) * _chance.randf_range(0.8, 1.2)
+		var mesh: Mesh = kind[0]
+		# it lies on the ground from end to end
+		var half: float = mesh.get_aabb().size.x * size * 0.42
+		var a: Vector2 = p + along * half
+		var b: Vector2 = p - along * half
+		var side: Vector3 = Vector3(a.x - b.x, _high(a) - _high(b), a.y - b.y).normalized()
+		var up: Vector3 = (_slope(p, 3.0) - side * _slope(p, 3.0).dot(side)).normalized()
+		var turned: Basis = Basis(side, up, side.cross(up)) * Basis(Vector3.RIGHT, _chance.randf_range(-0.5, 0.5))
+		var at: Vector3 = Vector3(p.x, minf(_high(p), (_high(a) + _high(b)) * 0.5) - float(kind[2]) * size, p.y)
+		var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Log_%d" % _pieces[_key(p)].get_child_count())
+		node.transform = Transform3D(turned.scaled_local(Vector3.ONE * size), at)
+		node.visibility_range_end = 95.0
+		var box: AABB = mesh.get_aabb()
+		var points: PackedVector3Array = []
+		for x: float in [-0.44, 0.46]:
+			for k: int in 6:
+				var thick: float = minf(box.size.y, 0.9) * 0.36
+				points.append(Vector3(box.get_center().x + box.size.x * x, 0.30 + sin(TAU * k / 6.0) * thick, cos(TAU * k / 6.0) * thick) * size)
+		var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+		shape.points = points
+		_add_shape(p, shape, Transform3D(turned, at))
+	print("WORLD_FALLEN %d, some at " % put.size(), put.slice(0, 8))
 
 
 ## The mesh of the kingdom with its material for the day.
@@ -874,42 +1029,41 @@ func _many(parent: Node3D, mesh: Mesh, places: Array, middle: Vector2, title: St
 	return node
 
 
-## One picture with the three pines side by side, seen from the side and without light.
+## One picture with all the kinds of tree side by side, seen from the side and without light.
 func _photograph() -> void:
+	var kinds: int = _flora.NAMES.size()
 	var room: SubViewport = SubViewport.new()
-	room.size = Vector2i(1536, 768)
+	room.size = Vector2i(kinds * 256, 512)
 	room.transparent_bg = true
 	room.own_world_3d = true
 	room.msaa_3d = Viewport.MSAA_4X
 	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(room)
-	var kinds: Array[String] = ["conifer_a", "conifer_b", "conifer_c"]
-	for i: int in 3:
-		var mesh: Mesh = load(OUT + "day_" + kinds[i] + ".res")
+	for i: int in kinds:
+		var mesh: Mesh = _tree_mesh(i)
 		var node: MeshInstance3D = MeshInstance3D.new()
 		node.mesh = mesh
 		var box: AABB = mesh.get_aabb()
-		node.scale = Vector3(1.0 / box.size.x, 1.0 / box.size.y, 1.0 / box.size.x) * Vector3(0.96, 0.98, 0.96)
-		node.position = Vector3(i - 1.0 - box.get_center().x * node.scale.x, 0.01 - box.position.y * node.scale.y, 0.0)
+		node.scale = Vector3(0.96 / box.size.x, 1.96 / box.size.y, 0.96 / box.size.x)
+		node.position = Vector3(i + 0.5 - kinds * 0.5 - box.get_center().x * node.scale.x, 0.02 - box.position.y * node.scale.y, 0.0)
 		for s: int in mesh.get_surface_count():
-			var old: ShaderMaterial = mesh.surface_get_material(s)
 			var paint: StandardMaterial3D = StandardMaterial3D.new()
 			paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-			if old.get_shader_parameter(&"color_map") != null:
-				paint.albedo_texture = old.get_shader_parameter(&"color_map")
-				paint.albedo_color = Color(0.80, 0.92, 0.72)
+			paint.vertex_color_use_as_albedo = true
+			if mesh.surface_get_material(s) == _bark():
+				paint.albedo_color = Color(0.60, 0.60, 0.60)
+			else:
+				paint.albedo_texture = load(_flora.PICTURE)
 				paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				paint.alpha_scissor_threshold = 0.4
-			else:
-				paint.albedo_color = Color(0.10, 0.075, 0.055)
 			node.set_surface_override_material(s, paint)
 		room.add_child(node)
 	var eye: Camera3D = Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
 	eye.keep_aspect = Camera3D.KEEP_WIDTH
-	eye.size = 3.0
-	eye.position = Vector3(0.0, 0.75, 6.0)
+	eye.size = kinds
+	eye.position = Vector3(0.0, 1.0, 6.0)
 	room.add_child(eye)
 	var air: Environment = Environment.new()
 	air.background_mode = Environment.BG_CLEAR_COLOR
@@ -920,12 +1074,19 @@ func _photograph() -> void:
 		await process_frame
 	var image: Image = room.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
-	# the picture is 1.5 tall and the trees are 1: the sky above is cut
-	image = image.get_region(Rect2i(0, 256, 1536, 512))
 	image.fix_alpha_edges()
+	image.save_png("res://build/captures/arvores.png")
 	image.generate_mipmaps()
+	image.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_SRGB)
 	ResourceSaver.save(ImageTexture.create_from_image(image), PLACE + "far_trees.res", ResourceSaver.FLAG_COMPRESS)
 	room.queue_free()
+
+
+func _tree_mesh(kind: int) -> Mesh:
+	var title: String = "tree_" + String(_flora.NAMES[kind])
+	if not _materials.has(title):
+		_materials[title] = _saved(_flora.tree(kind, _bark(), _leaf("flora_leaf", _flora.PICTURE, {"wind": 0.07})), title)
+	return _materials[title]
 
 
 ## Near trees go in the pieces; the far ones, the far ground and the hills are always there.
@@ -933,9 +1094,7 @@ func _far_things(trees: Array[Array]) -> void:
 	var folder: Node3D = Node3D.new()
 	folder.name = "Far"
 	_world.add_child(folder)
-	var boxes: Array[AABB] = []
-	for kind: String in ["conifer_a", "conifer_b", "conifer_c"]:
-		boxes.append((load(OUT + "day_" + kind + ".res") as Mesh).get_aabb())
+	var kinds: int = _flora.NAMES.size()
 	var groups: Dictionary[Vector2i, Array] = {}
 	for tree: Array in trees:
 		var cell: Vector2i = Vector2i((((tree[0] as Vector2) - Vector2(STRIP.position)) / CELL).floor())
@@ -946,7 +1105,9 @@ func _far_things(trees: Array[Array]) -> void:
 	for cell: Vector2i in groups:
 		var middle: Vector2 = Vector2(STRIP.position) + (Vector2(cell) + Vector2.ONE * 0.5) * CELL
 		var at: Vector3 = Vector3(middle.x, _high(middle), middle.y)
-		var near: Array[Array] = [[], [], []]
+		var near: Array[Array] = []
+		for kind: int in kinds:
+			near.append([])
 		var many: MultiMesh = MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
@@ -958,12 +1119,15 @@ func _far_things(trees: Array[Array]) -> void:
 			var kind: int = tree[1]
 			var size: float = tree[2]
 			var foot: Vector3 = Vector3(p.x, _high(p) - 0.15, p.y)
-			near[kind].append(Transform3D(Basis(Vector3.UP, tree[3]).scaled(Vector3(size, size * 1.08, size)), foot))
-			many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(boxes[kind].size.x * size / 0.96, boxes[kind].size.y * size * 1.08, 1.0)), foot + Vector3.UP * boxes[kind].position.y * size - at))
+			var box: AABB = _tree_mesh(kind).get_aabb()
+			var stands: Basis = _tree_basis(tree)
+			near[kind].append(Transform3D(stands, foot))
+			var tall: float = size * float(tree[4])
+			many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(box.size.x * size / 0.96, box.size.y * tall / 0.98, 1.0)), foot + Vector3.UP * (box.position.y - box.size.y * 0.01) * tall - at))
 			many.set_instance_custom_data(i, Color(kind, 0, 0, 0))
-		for kind: int in 3:
+		for kind: int in kinds:
 			if not near[kind].is_empty():
-				var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], load(OUT + "day_conifer_" + ["a", "b", "c"][kind] + ".res"), near[kind], middle, "Pines_%d_%d_%d" % [cell.x, cell.y, kind])
+				var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], _tree_mesh(kind), near[kind], middle, "Pines_%d_%d_%d" % [cell.x, cell.y, kind])
 				node.visibility_range_end = TREE_SIGHT
 		var far: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		far.name = "Trees_%d_%d" % [cell.x, cell.y]

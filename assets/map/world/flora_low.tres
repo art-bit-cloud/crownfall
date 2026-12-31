@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/world_leaf.gdshader" id="1_fr7qp"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/flora.png" id="2_ovpks"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_v1lv1"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_a4njk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_fr7qp")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_v1lv1")
+shader_parameter/mask_map = ExtResource("4_a4njk")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_ovpks")
+shader_parameter/cut = 0.42
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/wind = 0.0
+shader_parameter/flutter = 0.05
+shader_parameter/vary = 1.0

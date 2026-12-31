@@ -49,6 +49,15 @@ vec3 field_grass(vec2 p) {
 	return mix(green, vec3(0.245, 0.182, 0.064), field_dry(p) * 0.75);
 }
 
+// The same ground where it is dry and poor, or damp and in the shade. 0.5: as the field.
+vec3 field_lush(vec3 grass, float lush, vec2 p) {
+	float spots = (field_noise(p * 0.35 + 90.0) - 0.5) * 0.30;
+	vec3 green = mix(vec3(0.046, 0.066, 0.020), vec3(0.082, 0.104, 0.030), field_noise(p * 0.17 + 33.0));
+	vec3 poor = mix(vec3(0.205, 0.168, 0.088), vec3(0.132, 0.104, 0.056), smoothstep(0.45, 0.70, field_noise(p * 0.06 + 51.0)));
+	grass = mix(grass, green, smoothstep(0.52, 0.86, lush + spots) * 0.88);
+	return mix(grass, poor, smoothstep(0.42, 0.12, lush + spots) * 0.75);
+}
+
 // The one wind of the field: long waves that run over the grass, the flowers and the crowns of the trees at the same time.
 const vec2 FIELD_WAY = vec2(0.9439, 0.3304);
 

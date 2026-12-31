@@ -59,7 +59,10 @@ func _ready() -> void:
 	for bed: Bed in _beds:
 		for many: MultiMesh in [bed.many, bed.light]:
 			if many != null:
-				(many.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"steepest", BARE)
+				var blades: ShaderMaterial = many.mesh.surface_get_material(0)
+				blades.set_shader_parameter(&"steepest", BARE)
+				blades.set_shader_parameter(&"wild", 1.0)
+				blades.set_shader_parameter(&"life_map", load(WORLD + "life.res"))
 	_sun_open = ($Sun as DirectionalLight3D).light_color
 	_sun_power = ($Sun as DirectionalLight3D).light_energy
 

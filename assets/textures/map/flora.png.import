@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://duw2jivix02cg"
+path.s3tc="res://.godot/imported/flora.png-7c7a33fd820649ef342087e7e0df9834.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -9,6 +11,8 @@ metadata={
 
 [deps]
 
+source_file="res://assets/textures/map/flora.png"
+dest_files=["res://.godot/imported/flora.png-7c7a33fd820649ef342087e7e0df9834.s3tc.ctex"]
 
 [params]
 

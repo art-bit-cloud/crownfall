@@ -33,6 +33,12 @@ const FREE: Dictionary[String, Array] = {
 	"gorge": [Vector3(100, 5, 712), Vector3(200, 8, 706)],
 	"crag": [Vector3(-52, 3, 640), Vector3(-34, 8, 654)],
 	"face": [Vector3(146, 3, 722), Vector3(172, 7, 748)],
+	"ferns": [Vector3(-14, 1.7, 738), Vector3(-1, 0.4, 729)],
+	"reeds": [Vector3(-60, 1.6, 733), Vector3(-76, 0.5, 727)],
+	"log": [Vector3(57, 2.0, 611), Vector3(51, 0.2, 604)],
+	"juniper": [Vector3(-160, 2.4, 868), Vector3(-151, 0.3, 860)],
+	"deep": [Vector3(104, 1.7, 815), Vector3(92, 1.5, 796)],
+	"roots": [Vector3(-97, 1.6, 779), Vector3(-106, 0.4, 771)],
 }
 const ROAD: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834)]
 const SIZE: Vector2i = Vector2i(1920, 1080)

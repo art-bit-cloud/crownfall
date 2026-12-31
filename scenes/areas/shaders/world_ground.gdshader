@@ -13,7 +13,7 @@ uniform sampler2D rock_a : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D rock_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_b : filter_linear_mipmap_anisotropic, repeat_enable;
-// r: damp, g: under the trees, b: gravel of the stream
+// r: damp, g: under the trees, b: gravel of the stream, a: how green
 uniform sampler2D life_map : filter_linear, repeat_disable;
 uniform vec4 life_rect = vec4(-256.0, 512.0, 512.0, 512.0);
 
@@ -36,14 +36,14 @@ void fragment() {
 	vec2 p = place.xz;
 	float away = length(VERTEX);
 	vec4 mask = texture(mask_map, field_uv(p));
-	vec3 life = texture(life_map, (p - life_rect.xy) / life_rect.zw).rgb;
+	vec4 life = mix(vec4(0.0, 0.0, 0.0, 0.5), texture(life_map, (p - life_rect.xy) / life_rect.zw), smoothstep(514.0, 530.0, p.y));
 
 	vec4 soil = texture(soil_a, p * 0.42);
 	vec4 soil_more = texture(soil_b, p * 0.42);
 	vec4 road = mix(texture(road_a, p * 0.34), texture(road_a, p * 0.093 + 0.4), 0.35);
 	vec4 road_more = texture(road_b, p * 0.34);
 
-	vec3 grass = field_grass(p);
+	vec3 grass = field_lush(field_grass(p), life.a, p);
 	vec3 under = mix(soil.rgb * 0.55, grass, 0.45);
 	float tuft = field_noise(p * 1.7) * 0.5 + field_noise(p * 0.55) * 0.5;
 	vec3 covered = grass * mix(0.82, 1.22, tuft);
@@ -58,6 +58,9 @@ void fragment() {
 	float moss = smoothstep(0.50, 0.72, field_noise(p * 0.21 + 60.0) * 0.6 + field_noise(p * 0.9) * 0.4);
 	floor_color = mix(floor_color, vec3(0.040, 0.058, 0.018) * (0.6 + wood.a), moss * 0.7);
 	color = mix(color, floor_color, shade);
+	// cushions of moss, in the wood and where the water stays
+	float cushion = smoothstep(0.60, 0.72, field_noise(p * 1.1 + 13.0) * 0.55 + field_noise(p * 0.27 + 80.0) * 0.45) * smoothstep(0.55, 0.85, life.a);
+	color = mix(color, mix(vec3(0.038, 0.060, 0.014), vec3(0.090, 0.112, 0.028), field_noise(p * 6.0)), cushion * 0.85);
 	more = mix(more, texture(wood_b, p * 0.30), shade);
 
 	// gravel, and what the water wets
