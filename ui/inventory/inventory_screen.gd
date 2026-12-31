@@ -11,6 +11,9 @@ const GAIN: Color = Color(0.6, 0.92, 0.75)
 const BAG_COLUMNS: int = 5
 const BAG_FROM: Vector2 = Vector2(1346, 230)
 const BAG_STEP: Vector2 = Vector2(105, 91)
+## The slots that are seen on the body, and the text of the skin of each one.
+const SKIN_SLOTS: Dictionary[ItemData.Slot, StringName] = {ItemData.Slot.WEAPON: &"SKIN_OF_WEAPON", ItemData.Slot.ARMOR: &"SKIN_OF_ARMOR"}
+const LOCK: Texture2D = preload("res://assets/ui/icons/lock.png")
 
 var effects: Effects
 
@@ -26,6 +29,13 @@ var _equipped: Control
 var _looks: Control
 var _bag: Control
 var _details: Control
+## The bag, or in its place the skins of a slot.
+var _bag_page: Control
+var _skin_page: Control
+var _skins: Control
+var _skin_count: Label
+## The slot whose skins are open. Without one, -1.
+var _choosing: int = -1
 var _best_button: Button
 var _close_button: Button
 
@@ -41,13 +51,18 @@ func _ready() -> void:
 	_build_top()
 	_title(_left, &"EQUIPPED", Vector2(74, 166), 540.0)
 	_title(_left, &"LOOK_TITLE", Vector2(74, 618), 540.0)
-	_title(_right, &"BAG", Vector2(1347, 166), 1750.0)
+	_bag_page = _group(_right)
+	_skin_page = _group(_right)
+	_title(_bag_page, &"BAG", Vector2(1347, 166), 1750.0)
+	_title(_skin_page, &"SKIN_TITLE", Vector2(1347, 166), 1570.0)
 	_equipped = _group(_left)
 	_looks = _group(_left)
-	_bag = _group(_right)
+	_bag = _group(_bag_page)
+	_skins = _group(_skin_page)
 	_details = _group(_right)
-	_bag_count = _text(_right, "", Rect2(1700, 170, 154, 36), 26, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_bag_empty = _wrapped(_right, &"BAG_EMPTY", Rect2(1406, 345, 390, 130), 26, SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+	_skin_count = _text(_skin_page, "", Rect2(1580, 170, 274, 36), 24, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_bag_count = _text(_bag_page, "", Rect2(1700, 170, 154, 36), 26, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_bag_empty = _wrapped(_bag_page, &"BAG_EMPTY", Rect2(1406, 345, 390, 130), 26, SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 	_best_button = _wide_button(&"EQUIP_BEST", "button_best", Rect2(1344, 990, 304, 64), _on_best_pressed)
 	_best_button.add_theme_color_override(&"font_color", Color(1.0, 0.87, 0.62))
 	_close_button = _wide_button(&"CLOSE", "button", Rect2(1681, 990, 176, 64), go_back)
@@ -64,7 +79,19 @@ func _process(_delta: float) -> void:
 func opened() -> void:
 	effects.play(&"inventory_open")
 	_stage.face_front()
+	_choosing = -1
 	_refresh()
+
+
+## From the skins back to the bag, and from the bag to the game.
+func go_back() -> void:
+	if _choosing < 0:
+		super()
+		return
+	var from: String = ItemData.SLOT_KEYS[_choosing]
+	_choosing = -1
+	_refresh()
+	(_looks.get_node("Skin" + from) as Button).grab_focus()
 
 
 func first_focus() -> Control:
@@ -100,17 +127,21 @@ func _refresh() -> void:
 			_tell_when_seen(tile, _tell.bind(item))
 		_bag.add_child(tile)
 	_refresh_looks()
+	_refresh_skins()
 	_best_button.disabled = bag.is_empty()
 	_best_button.modulate.a = 0.45 if bag.is_empty() else 1.0
-	_tell(bag[0] if not bag.is_empty() else Session.inventory.equipped[ItemData.Slot.WEAPON])
+	if _choosing >= 0:
+		_tell_skin(_choosing as ItemData.Slot, Session.worn_skin(_choosing as ItemData.Slot))
+	else:
+		_tell(bag[0] if not bag.is_empty() else Session.inventory.equipped[ItemData.Slot.WEAPON])
 	_link()
 
 
 ## The arrows walk by rows: down and up keep to the same side of the page, and only left and right cross to the other one.
 func _link() -> void:
 	var left: Array[Array] = _rows([_equipped, _looks])
-	var right: Array[Array] = _rows([_bag])
-	right.append([_close_button] if _best_button.disabled else [_best_button, _close_button])
+	var right: Array[Array] = _rows([_skins if _choosing >= 0 else _bag])
+	right.append([_close_button] if _best_button.disabled or _choosing >= 0 else [_best_button, _close_button])
 	for side: Array[Array] in [left, right] as Array[Array]:
 		var other: Array[Array] = right if side == left else left
 		for row: int in side.size():
@@ -181,33 +212,25 @@ func _add_equipped(slot: int) -> void:
 		_rarity_line(row, item, Rect2(119, 79, 200, 28))
 		_text(row, tr(&"POWER") % item.power, Rect2(309, 78, 148, 30), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 		_tell_when_seen(row, _tell.bind(item))
+	if SKIN_SLOTS.has(slot):
+		var skin: GearSkin = Session.worn_skin(slot as ItemData.Slot)
+		if skin != null:
+			# The skin lies over the piece, also here.
+			var over: ItemTile = _skin_tile(skin, 46.0)
+			over.position = Vector2(66, 62)
+			over.focus_mode = Control.FOCUS_NONE
+			over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(over)
+		if not GearSkin.of(Session.hero, slot as ItemData.Slot).is_empty():
+			row.pressed.connect(_choose_skin.bind(slot))
 	_equipped.add_child(row)
 
 
-## The look of the weapon and the slot of the wings.
+## The skins over the pieces and the slot of the wings.
 func _refresh_looks() -> void:
 	_clear(_looks)
-	var look: GearData = Session.weapon_look()
-	var plain: StringName = &"LOOK_PLAIN_ITEM" if Session.hero.shows_weapon else &"LOOK_PLAIN_FISTS"
-	var weapon: Button = Button.new()
-	weapon.name = "Weapon"
-	weapon.position = Vector2(74, 670)
-	weapon.size = Vector2(470, 94)
-	_paint_row(weapon)
-	var picture: ItemTile = ItemTile.new()
-	picture.size = Vector2(76, 76)
-	picture.position = Vector2(9, 9)
-	picture.focus_mode = Control.FOCUS_NONE
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.picture = look.icon if look != null else ItemArt.of(Session.inventory.equipped[ItemData.Slot.WEAPON])
-	weapon.add_child(picture)
-	_text(weapon, &"LOOK_WEAPON", Rect2(101, 14, 350, 28), 21, SOFT)
-	_text(weapon, look.name_key if look != null else plain, Rect2(101, 43, 350, 38), 27, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-	if Session.hero.looks.size() + int(Session.hero.has_plain_look) > 1:
-		weapon.pressed.connect(_change.bind(Session.change_look, "Weapon"))
-	if look != null:
-		_tell_when_seen(weapon, _tell_look.bind(look))
-	_looks.add_child(weapon)
+	for slot: ItemData.Slot in SKIN_SLOTS:
+		_add_skin_row(slot, 664.0 + 55.0 * SKIN_SLOTS.keys().find(slot))
 	_text(_looks, &"SLOT_WINGS", Rect2(74, 780, 200, 32), 23, SOFT)
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
@@ -230,6 +253,104 @@ func _refresh_looks() -> void:
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0
 	_switch(&"GEAR_EFFECTS", Vector2(317, 926), 227.0, Session.shows_gear_effects, Session.show_gear_effects, "Effects")
+
+
+func _add_skin_row(slot: ItemData.Slot, top: float) -> void:
+	var skin: GearSkin = Session.worn_skin(slot)
+	var row: Button = Button.new()
+	row.name = "Skin" + ItemData.SLOT_KEYS[slot]
+	row.position = Vector2(74, top)
+	row.size = Vector2(470, 51)
+	_paint_row(row)
+	# The letters are measured with the theme, and only the tree knows it.
+	_looks.add_child(row)
+	_text(row, SKIN_SLOTS[slot], Rect2(12, 9, 170, 32), 21, SOFT)
+	var has_choice: bool = not GearSkin.of(Session.hero, slot).is_empty()
+	_text(row, skin.name_key() if skin != null else &"SKIN_NONE" if has_choice else &"SKIN_NO_CHOICE", Rect2(188, 7, 226 if has_choice else 266, 36), 25,
+			Color.WHITE if skin != null else SOFT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	if has_choice:
+		row.add_child(_picture("arrow", Rect2(428, 16, 28, 18)))
+		row.pressed.connect(_choose_skin.bind(slot))
+		_tell_when_seen(row, _tell_skin.bind(slot, skin))
+	else:
+		row.focus_mode = Control.FOCUS_NONE
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _skin_tile(skin: GearSkin, side: float) -> ItemTile:
+	var tile: ItemTile = ItemTile.new()
+	tile.size = Vector2.ONE * side
+	tile.picture = skin.icon() if skin != null else load(ART + "none.png") as Texture2D
+	return tile
+
+
+## Opens the skins of a slot in the place of the bag.
+func _choose_skin(slot: int) -> void:
+	_choosing = slot
+	effects.play(&"ui_move")
+	_refresh()
+	_focus_worn()
+
+
+func _focus_worn() -> void:
+	var worn: GearSkin = Session.worn_skin(_choosing as ItemData.Slot)
+	(_skins.get_node(String(worn.id) if worn != null else "NoSkin") as Button).grab_focus()
+
+
+func _refresh_skins() -> void:
+	_clear(_skins)
+	_bag_page.visible = _choosing < 0
+	_skin_page.visible = _choosing >= 0
+	_best_button.visible = _choosing < 0
+	_close_button.text = &"CLOSE" if _choosing < 0 else &"HINT_BACK"
+	if _choosing < 0:
+		return
+	var slot: ItemData.Slot = _choosing as ItemData.Slot
+	var known: Array[GearSkin] = GearSkin.of(Session.hero, slot)
+	var worn: GearSkin = Session.worn_skin(slot)
+	_skin_count.text = tr(&"SKIN_COUNT") % [tr(ItemData.SLOT_NAMES[slot]), known.filter(Session.has_skin).size(), known.size()]
+	var choices: Array[GearSkin] = [null]
+	choices.append_array(known)
+	# Big pictures while they fit in two rows.
+	var columns: int = 3 if choices.size() <= 6 else BAG_COLUMNS
+	var step: Vector2 = Vector2(174, 176) if columns == 3 else BAG_STEP
+	for i: int in choices.size():
+		var skin: GearSkin = choices[i]
+		var tile: ItemTile = _skin_tile(skin, 162.0 if columns == 3 else 88.0)
+		tile.name = String(skin.id) if skin != null else "NoSkin"
+		tile.position = BAG_FROM + Vector2(i % columns, floori(float(i) / columns)) * step
+		tile.is_on = skin == worn
+		if skin != null and not Session.has_skin(skin):
+			tile.dims = true
+			var lock: TextureRect = TextureRect.new()
+			lock.texture = LOCK
+			lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lock.modulate = Color(1.7, 1.55, 1.3)
+			lock.size = Vector2.ONE * tile.size.x * 0.3
+			lock.position = (tile.size - lock.size) * 0.5
+			tile.add_child(lock)
+		tile.pressed.connect(_on_skin_pressed.bind(skin))
+		_tell_when_seen(tile, _try_skin.bind(slot, skin))
+		_skins.add_child(tile)
+
+
+func _on_skin_pressed(skin: GearSkin) -> void:
+	if skin != null and not Session.has_skin(skin):
+		effects.play(&"ui_back")
+		return
+	Session.wear_skin(_choosing as ItemData.Slot, skin)
+	effects.play(&"equip")
+	_refresh()
+	_focus_worn()
+
+
+## He shows it at once, even one that is still locked. Nothing changes until it is chosen.
+func _try_skin(slot: ItemData.Slot, skin: GearSkin) -> void:
+	var sheet: HeroSheet = Session.sheet()
+	sheet.put_on(slot, skin)
+	_stage.show_hero(sheet)
+	_tell_skin(slot, skin)
 
 
 func _switch(key: StringName, place: Vector2, wide: float, is_on: bool, change: Callable, cell_name: String) -> Button:
@@ -279,6 +400,23 @@ func _tell(item: ItemInstance) -> void:
 		_text(_details, str(item.power), Rect2(1545, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 		_text(_details, tr(&"POWER_GAIN") % Session.inventory.gain(item), Rect2(1650, 798, 180, 46), 30, GAIN, HORIZONTAL_ALIGNMENT_RIGHT)
 	_story(item.story_key())
+
+
+## What the skin is, and how to get it when it is locked.
+func _tell_skin(slot: ItemData.Slot, skin: GearSkin) -> void:
+	_clear(_details)
+	_details.add_child(_picture("details", Rect2(1343, 612, 514, 362)))
+	var tile: ItemTile = _skin_tile(skin, 85.0)
+	tile.position = Vector2(1366, 633)
+	tile.focus_mode = Control.FOCUS_NONE
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_details.add_child(tile)
+	var is_locked: bool = skin != null and not Session.has_skin(skin)
+	var state: StringName = &"SKIN_LOCKED" if is_locked else &"SKIN_WORN" if Session.worn_skin(slot) == skin else &"SKIN_HAVE"
+	_text(_details, skin.name_key() if skin != null else &"SKIN_NONE", Rect2(1468, 636, 366, 42), 31, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_text(_details, "%s  ·  %s" % [tr(SKIN_SLOTS[slot]), tr(state)], Rect2(1468, 684, 366, 32), 22, GOLD if is_locked else SOFT)
+	_wrapped(_details, skin.hint() if is_locked else &"SKIN_KEEPS", Rect2(1374, 758, 456, 84), 24, GOLD if is_locked else SOFT, HORIZONTAL_ALIGNMENT_LEFT)
+	_story(skin.about_key() if skin != null else &"SKIN_NONE_ABOUT")
 
 
 func _tell_look(gear: GearData) -> void:

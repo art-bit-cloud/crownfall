@@ -31,6 +31,14 @@ uniform float skin = 0.0;
 uniform vec3 shade = vec3(1.0);
 // A little light of its own, for dark metal in dark places.
 uniform float lift = 0.0;
+// A dye over the colors of the model: cloth and leather take one, metal the other. The skin never does.
+uniform float dye_share : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 cloth_dye : source_color = vec3(1.0);
+uniform vec3 metal_dye : source_color = vec3(1.0);
+// 1 keeps the gold of the trims out of the dye.
+uniform float keeps_gold : hint_range(0.0, 1.0) = 0.0;
+// 1 takes the dull grey parts as cloth, for who has coat and plates of the same grey.
+uniform float dull_cloth : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D glow_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float glow = 0.0;
 
@@ -60,6 +68,8 @@ void armour(vec2 uv, out vec3 albedo, out float metal, out float rough, out vec3
 	// A clear blue is dyed cloth, not steel.
 	is_steel *= 1.0 - own_cloth * smoothstep(0.38, 0.58, (paint.b - paint.r) / max(high, 0.001));
 	is_steel *= steel_share * mix(1.0, clamp(smoothstep(0.12, 0.40, orm.y) + edge * 0.6, 0.0, 1.0), asks_metal);
+
+	is_steel *= 1.0 - dull_cloth * smoothstep(0.66, 0.80, orm.x);
 
 	// White hair and pale skin burn out under the moon: the clear tones come down, the dark ones stay.
 	vec3 calm = paint / (1.0 + own_cloth * light * 1.6);
@@ -103,6 +113,8 @@ void armour(vec2 uv, out vec3 albedo, out float metal, out float rough, out vec3
 	rough = mix(rough, 0.88, is_cloth);
 
 	float metals = clamp(is_steel + is_gold, 0.0, 1.0);
+	vec3 dye = mix(cloth_dye, metal_dye, metals);
+	color = mix(color, dye / max(dot(dye, WEIGHTS), 0.12) * dot(color, WEIGHTS) * mix(0.78, 1.0, metals), dye_share * (1.0 - is_skin) * (1.0 - keeps_gold * is_gold));
 	vec3 fine = mix(texture(thread_map, uv * thread_scale).rgb, texture(scratch_map, uv * scratch_scale).rgb, metals);
 	vec3 big = texture(normal_map, uv).rgb;
 	bend = vec3(big.xy + (fine.xy - 0.5) * mix(0.95, 0.80, metals) * (1.0 - is_skin * 0.45), big.z);

@@ -42,6 +42,11 @@ static func draw(root: Node) -> void:
 				piece.set_surface_override_material(surface, _twin(piece.mesh.surface_get_material(surface)))
 
 
+## The paint that a character wears in place of this one. Null for what keeps its own.
+static func twin_of(source: Material) -> Material:
+	return _twin(source)
+
+
 static func _twin(source: Material) -> Material:
 	var paint: BaseMaterial3D = source as BaseMaterial3D
 	if paint == null or paint.next_pass != null or LIGHTS.has(paint.resource_name) or paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:

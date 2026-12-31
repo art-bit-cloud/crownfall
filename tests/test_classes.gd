@@ -51,15 +51,15 @@ func test_wings_and_looks_come_back_from_a_save() -> void:
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
 		Session.wear_wings(pair)
 		Session.hide_wings(true)
-		Session.change_look()
+		Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"ruin"))
 		var before: Dictionary = Session.to_data()
 		Session.reset()
 		check(Session.wings == null, "a new game starts with no wings")
 		Session.from_data(before)
 		check(Session.wings == pair and Session.hides_wings and Session.shown_wings() == null, "%s came back hidden" % pair.id)
-		check(Session.to_data()["looks"] == before["looks"], "the look came back")
+		check(Session.to_data()["skins"] == before["skins"] and Session.worn_skin(ItemData.Slot.WEAPON) == GearSkin.find(&"ruin"), "the skin came back")
 	Session.from_data({"class": "warrior", "wings": "does_not_exist", "looks": {"warrior": "nothing"}})
-	check(Session.wings == null and Session.looks.is_empty(), "unknown gear is left out")
+	check(Session.wings == null and Session.worn_skins.is_empty(), "unknown gear is left out")
 	Session.reset()
 
 
@@ -95,7 +95,7 @@ func test_wings_follow_the_trunk_and_give_room_to_the_sword() -> void:
 	var visual: CharacterVisual = player.visual
 	var skeleton: Skeleton3D = visual.skeleton()
 	var spine: int = skeleton.find_bone("spine")
-	visual.hold_gear(Session.weapon_look(_class(&"warrior")), &"warrior")
+	visual.hold_gear(Session.GEAR.find(&"ruin"), &"warrior")
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
 		visual.wear_wings(pair, &"warrior", false)
 		for sex: StringName in BodyLook.SEXES:

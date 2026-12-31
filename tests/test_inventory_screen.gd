@@ -257,7 +257,64 @@ func test_the_arrow_down_never_goes_to_the_side() -> void:
 				steps += 1
 				check(_focus().global_position.y > before.global_position.y, "down is down")
 			check(absf(_focus().global_position.x - first) < 5.0, "it keeps to the column, at %s" % _focus().name)
-		check(steps == (5 if items == 0 else 2), "it goes through every row, %d" % steps)
+		check(steps == (6 if items == 0 else 2), "it goes through every row, %d" % steps)
 		main.screens.back()
 		await wait_ticks(5)
+	await _close(main)
+
+
+## From the piece to its skins, one that is locked, one that is his, and back to the bag, only by the buttons that he sees.
+func test_a_skin_is_put_over_the_armor() -> void:
+	var main: Main = await _open_main()
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = _item(ItemData.Slot.ARMOR, 900)
+	Session.collect(_item(ItemData.Slot.ARMOR, 1, Rarity.EPIC))
+	var screen: InventoryScreen = await _open_bag(main, 7)
+	var life: int = Session.get_max_health()
+	(screen._equipped.get_node(^"ARMOR") as Button).grab_focus()
+	await _press_pad(JOY_BUTTON_A)
+	check(screen._choosing == ItemData.Slot.ARMOR and screen._skin_page.visible and not screen._bag_page.visible, "the skins take the place of the bag")
+	check(_focus() == screen._skins.get_node(^"NoSkin"), "the focus is on what he wears")
+	(screen._skins.get_node(^"warrior_dragon") as Button).grab_focus()
+	await wait_ticks(2)
+	check(screen._stage._visual._set_path.ends_with("set_lava_male.glb"), "he tries even the locked one")
+	await _press_pad(JOY_BUTTON_A)
+	check(Session.worn_skin(ItemData.Slot.ARMOR) == null, "but cannot wear it")
+	(screen._skins.get_node(^"warrior_steel") as Button).grab_focus()
+	await _press_pad(JOY_BUTTON_A)
+	check(Session.worn_skin(ItemData.Slot.ARMOR) == GearSkin.find(&"warrior_steel"), "he wears the one that he found")
+	check(_focus() == screen._skins.get_node(^"warrior_steel") and Session.get_max_health() == life, "the focus stays, and so does the life")
+	(screen._skins.get_node(^"warrior_dragon") as Button).grab_focus()
+	await _press_pad(JOY_BUTTON_B)
+	check(screen.visible and screen._bag_page.visible, "one step back is the bag")
+	check(_focus() != null and _focus().name == "SkinARMOR", "and the focus returns to the row")
+	check(screen._stage._visual._set_path.ends_with("set_steel_male.glb"), "what was only tried is gone")
+	check(main.player.visual._set_path.ends_with("set_steel_male.glb"), "and the hero of the game wears it too")
+	await _press_pad(JOY_BUTTON_B)
+	check(not screen.visible, "the next one leaves")
+	await _close(main)
+	Settings.using_controller = false
+
+
+## Every name inside its place, in every class.
+func test_the_skins_fit_the_screen() -> void:
+	var main: Main = await _open_main()
+	for hero: HeroClass in Session.CLASSES:
+		main.screens.close_all()
+		Session.choose(hero)
+		var screen: InventoryScreen = await _open_bag(main, 3)
+		for slot: ItemData.Slot in InventoryScreen.SKIN_SLOTS:
+			var row: Button = screen._looks.get_node("Skin" + ItemData.SLOT_KEYS[slot])
+			for node: Node in row.find_children("*", "Label", true, false):
+				check((node as Label).position.x + (node as Label).size.x <= row.size.x, "%s: the row of the skin, %s" % [hero.id, (node as Label).text])
+			for skin: GearSkin in GearSkin.of(hero, slot):
+				screen._choosing = slot
+				screen._refresh()
+				screen._try_skin(slot, skin)
+				for node: Node in screen._details.get_children() + screen._skin_page.get_children():
+					if node is Label:
+						var label: Label = node
+						check(label.get_minimum_size().x <= label.size.x + 1.0 and label.position.x + label.size.x <= 1858.0, "%s: %s" % [skin.id, label.text])
+						check(label.get_line_count() * label.get_line_height() <= 90, "%s: tall %s" % [skin.id, label.text])
+				for tile: Node in screen._skins.get_children():
+					check((tile as Control).position.y + (tile as Control).size.y <= 612.0, "%s is over the details" % tile.name)
 	await _close(main)

@@ -275,8 +275,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 
 ## The same saved match, with another face.
 func _ask_other_body() -> void:
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_body))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_body))
 
 
 func _change_body(look: BodyLook) -> void:
@@ -448,8 +447,7 @@ func _open_mirror() -> void:
 	_menu_view = _make_view(place, square.spot_view(&"mirror"))
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_look_here))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_look_here))
 
 
 func _change_look_here(look: BodyLook) -> void:
