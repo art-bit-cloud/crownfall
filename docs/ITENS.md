@@ -98,7 +98,7 @@ A base é a `niveis` (tem os caminhos de build), com o `main` já com as `skins`
 
 ## O que está feito (31/12/2026)
 
-Etapas 1 a 4 prontas na branch `itens`, à espera de o dono ver os efeitos e jogar. Regras em `scenes/player/gear/gear_powers.gd`, texto em `scripts/gear/gear_text.gd`, testes em `tests/test_powers.gd`. Filmar de novo: `tools/film.sh -- powers_film`; cartões do inventário: `tools/film.sh -- item_text_look`.
+Etapas 1 a 4 prontas na branch `itens`. Efeitos aprovados pelo dono em 31/12/2026, pelo vídeo; falta ele jogar. Regras em `scenes/player/gear/gear_powers.gd`, texto em `scripts/gear/gear_text.gd`, testes em `tests/test_powers.gd`. Filmar de novo: `tools/film.sh -- powers_film`; cartões do inventário: `tools/film.sh -- item_text_look`.
 
 Escolhas feitas no caminho:
 
