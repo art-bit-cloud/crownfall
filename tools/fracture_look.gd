@@ -1,6 +1,6 @@
 extends Node
 ## Pictures and costs of the Fracture of the Crown, always from the same places, at 1920x1080 in a picture of its own.
-## Usage: tools/film.sh -- fracture_look <tag> <photos|cost|open|panel> --mundo --film --tempo=limpo [shot=name ...]
+## Usage: tools/film.sh -- fracture_look <tag> <photos|cost|event|open|panel> --mundo --film --tempo=limpo [shot=name ...]
 
 const SIZE: Vector2i = Vector2i(1920, 1080)
 ## Where the hero stands, where he looks, the angle of the camera (under 0 the camera of the game; over it an eye of the tool, low behind the hero), the stage, the weather, night, and the quality.
@@ -32,6 +32,7 @@ const SHOTS: Dictionary[String, Array] = {
 	"fortaleza_estagio5": [Vector2(-88, 470), Vector2(-104, 537), 7.0, 5, 0, false, 2],
 	"fortaleza_estagio7": [Vector2(-88, 470), Vector2(-104, 537), 7.0, 7, 0, false, 2],
 	"floresta_estagio7": [Vector2(-26, 768), Vector2(-34, 800), 9.0, 7, 0, false, 2],
+	"tempestade_desligada": [Vector2(4, 497), Vector2(3, 540), 7.0, 0, 3, false, -1],
 	"vale_mouse": [Vector2(4, 497), Vector2(3, 540), -15.0, 1, 0, false, 2],
 	"vale_jogo": [Vector2(4, 497), Vector2(3, 540), -9.0, 1, 0, false, 2],
 	"vale_ceu": [Vector2(4, 497), Vector2(-6, 540), 8.0, 1, 0, false, 2],
@@ -88,6 +89,8 @@ func _ready() -> void:
 					await _shoot(shot)
 		"cost":
 			await _cost()
+		"event":
+			await _event_cost()
 		"open":
 			await _stand("vale_ceu")
 			for next: int in [int(words[3].trim_prefix("to="))] if words[3].begins_with("to=") else [1, 4, 7]:
@@ -156,6 +159,7 @@ func _stand(shot: String) -> void:
 	_world.weather.be(plan[4])
 	_world.weather._next_bolt = 1000.0
 	_world._deep = -1.0
+	_world.fracture.is_on = plan[6] >= 0
 	_world.fracture.level = plan[6]
 	_world.fracture.hold(plan[3])
 	_panel.be_night(plan[5])
@@ -167,6 +171,23 @@ func _stand(shot: String) -> void:
 func _shoot(title: String) -> void:
 	await RenderingServer.frame_post_draw
 	_room.get_texture().get_image().save_jpg("res://build/captures/fratura_%s_%s.jpg" % [_tag, title], 0.94)
+
+
+## How long each picture takes while the sky breaks, against the same place at rest.
+func _event_cost() -> void:
+	await _stand("jogo_estagio6")
+	for title: String in ["parado", "ruptura 7", "parado", "ruptura 3"]:
+		if title != "parado":
+			_world.fracture.hold(int(title.right(1)), true)
+		var list: PackedFloat32Array = PackedFloat32Array()
+		var last: int = Time.get_ticks_usec()
+		while list.size() < 660:
+			await get_tree().process_frame
+			var now: int = Time.get_ticks_usec()
+			list.append((now - last) / 1000.0)
+			last = now
+		list.sort()
+		print("COST event %-10s ms: middle %.2f, 99%% %.2f, worst %.2f" % [title, list[330], list[653], list[-1]])
 
 
 ## Off and on by turns in the same place, so that what else the computer does weighs the same on both.

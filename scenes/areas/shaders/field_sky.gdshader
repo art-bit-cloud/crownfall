@@ -54,34 +54,34 @@ float cracked(vec2 at, float shut, out float plate) {
 		float coming = next.r * next.r * 5.6 - 0.6 - fracture_wide + shut * 5.2;
 		if (coming <= away) {
 			away = coming;
-			plate = next.g * (1.0 - shut);
+			plate = next.g;
 		}
 	}
 	return away;
 }
 
-// Where a closed piece stands: each one its own way, and it never stops moving.
-vec2 moved(float plate) {
+// Where a closed piece stands, and how it takes the light: each one its own way, and it never stops moving.
+vec3 moved(float plate) {
 	float way = plate * 57.0;
-	return vec2(cos(way), sin(way) * 0.7) * (0.75 + 0.25 * sin(fracture_beat.z * 1.7 + plate * 31.0)) * smoothstep(0.12, 0.22, plate);
+	return vec3(vec2(cos(way), sin(way) * 0.7) * (0.75 + 0.25 * sin(fracture_beat.z * 1.7 + plate * 31.0)), fract(plate * 7.3) - 0.5) * smoothstep(0.12, 0.22, plate);
 }
 
-// What is behind the sky: the dark, thin threads of old gold in three depths, and one light far down. from: degrees to the side and over the heart.
+// What is behind the sky: the dark, thin threads of old gold in two depths, and one light far down. from: degrees to the side and over the heart.
 vec3 abyss(vec2 from, float deep, float near_heart) {
 	float drift = fracture_beat.z;
 	vec2 bent = vec2(sky_noise(from * 0.31 + drift * 0.05), sky_noise(from * 0.29 + 31.0 - drift * 0.04)) * 5.0;
 	float threads = 0.0;
 	float size = 0.34;
 	float strong = 1.0;
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 2; i++) {
 		// thin where the noise passes its middle
 		float one = 1.0 - abs(sky_noise(from * vec2(size, size * 1.7) + bent * size + float(i) * 19.0 + drift * 0.12 * strong) * 2.0 - 1.0);
-		threads += pow(one, 9.0 + float(i) * 5.0) * strong;
-		size *= 2.1;
-		strong *= 0.62;
+		threads += pow(one, 8.0) * strong;
+		size *= 1.9;
+		strong *= 0.5;
 	}
 	vec3 color = mix(vec3(0.012, 0.008, 0.016), vec3(0.085, 0.036, 0.016), bent.x * 0.2);
-	color += fracture_gold * threads * (0.30 + 1.1 * exp(-near_heart / 6.0));
+	color += fracture_gold * threads * (0.26 + 0.75 * exp(-near_heart / 5.0));
 	vec2 place = from * 7.0;
 	color += fracture_core * step(0.975, sky_hash(floor(place) + 40.0)) * smoothstep(0.30, 0.05, length(fract(place) - 0.5)) * 0.9;
 	color += mix(fracture_gold, fracture_core, 0.6) * (2.4 * exp(-near_heart / 0.8) + 0.30 * exp(-near_heart / 3.5));
@@ -116,6 +116,7 @@ void sky() {
 	float side = 0.0;
 	float shut = 0.0;
 	float wave = 0.0;
+	vec3 loose = vec3(0.0);
 	float from_heart = 0.0;
 	bool is_broken_sky = is_cracked;
 	if (is_cracked) {
@@ -128,7 +129,10 @@ void sky() {
 		is_cracked = away < 4.0;
 		soft = clamp(fwidth(away), 0.012, 0.12);
 		if (fracture_split > 0.0 && away > -0.35) {
-			at += moved(plate) * vec2(1.0 / 360.0, 1.0 / 90.0) * fracture_split;
+			// while the sky breaks, a piece goes from its old place to the new one as the wave passes
+			vec2 here = vec2(around - turn, 1.0 - up);
+			loose = fracture_opens ? mix(moved(textureLod(fracture_next, here, 0.0).g), moved(textureLod(fracture, here, 0.0).g), shut) : moved(plate);
+			at += loose.xy * vec2(1.0 / 360.0, 1.0 / 90.0) * fracture_split;
 			at.y = clamp(at.y, 0.001, 0.985);
 		}
 	}
@@ -149,8 +153,7 @@ void sky() {
 	color *= 1.0 + 1.6 * smoothstep(0.70, 1.0, bright);
 	if (is_broken_sky) {
 		// each piece takes the light its own way, and the sky around the cracks is ill
-		float lit = fracture_split > 0.0 && away > -0.35 ? (fract(plate * 7.3) - 0.5) * smoothstep(0.12, 0.22, plate) : 0.0;
-		color *= 1.0 + lit * min(fracture_split * 0.45, 0.72);
+		color *= 1.0 + loose.z * min(fracture_split * 0.45, 0.72);
 		color = mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.80, 0.72, 0.84), fracture_gloom * 0.62) * (1.0 - fracture_gloom * 0.42);
 	}
 	vec3 gold = vec3(0.0);
@@ -179,8 +182,8 @@ void sky() {
 			float deep = sky_noise(all_round * 410.0 + fracture_beat.z * 0.6) * 0.6 + sky_noise(all_round * 980.0 - fracture_beat.z) * 0.4;
 			inside *= mix(1.0, 0.45 + 0.95 * deep, smoothstep(0.05, 0.25, -away));
 		}
-		// from the fourth stage on the widest cracks have no bottom
-		float hole = smoothstep(0.45, 0.75, fracture_split) * smoothstep(0.07, 0.17, -away);
+		// from the fourth stage on there is a hole with no bottom. Green tells it from a crack that is only wide
+		float hole = smoothstep(0.45, 0.75, fracture_split) * smoothstep(0.07, 0.17, -away) * smoothstep(0.012, 0.03, plate);
 		if (hole > 0.0) {
 			seen = mix(seen, 1.0, hole);
 			vec2 from = vec2(dot(EYEDIR, normalize(vec3(-fracture_heart.z, 0.0, fracture_heart.x))), EYEDIR.y - fracture_heart.y) * 57.3;

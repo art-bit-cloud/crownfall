@@ -18,7 +18,7 @@ const WAVE: Vector2 = Vector2(2.0, 8.0)
 const WHOLE: float = 11.0
 ## From the heart to the other side of the sky, and the width of the wave itself.
 const ALL_AROUND: float = 198.0
-const SHARDS: Array[int] = [70, 160, 300, 460]
+const SHARDS: Array[int] = [110, 240, 420, 640]
 const STEPS: float = 14.0
 ## Files of its own go to assets/audio/fracture with these names, and are played as they are. Until then, sounds of the game stand for them: file, pitch, volume.
 const SOUNDS: String = "res://assets/audio/fracture/%s.wav"
@@ -53,6 +53,8 @@ var _told_dim: float = -1.0
 var _told_step: float = -1.0
 var _rest: float = 30.0
 var _falling: float = -1.0
+## The picture of the next stage, asked for and not taken yet.
+var _asked_mask: String = ""
 var _played: Dictionary[StringName, bool] = {}
 var _sky: ShaderMaterial
 var _shards: MultiMeshInstance3D
@@ -99,6 +101,7 @@ func begin(sky: ShaderMaterial, world: Field) -> void:
 
 
 func _exit_tree() -> void:
+	_forget()
 	RenderingServer.global_shader_parameter_set(BEAT, Vector3(1.0, 0.0, 0.0))
 	_hush(0.0)
 
@@ -190,13 +193,18 @@ func _wait_for_hero(delta: float) -> void:
 	var hero: Player = (get_parent() as Field)._hero as Player
 	if hero == null or not hero.has_controls:
 		return
+	# read while he walks, so that the picture does not stop when the sky breaks
+	if _asked_mask.is_empty():
+		_asked_mask = MASKS % stage
+		ResourceLoader.load_threaded_request(_asked_mask)
 	_wait -= delta
-	if _wait <= 0.0:
+	if _wait <= 0.0 and ResourceLoader.load_threaded_get_status(_asked_mask) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		_break()
 
 
 func _show(which: int) -> void:
 	drawn = which
+	_forget()
 	_event = -1.0
 	_dim = 0.0
 	_hush(0.0)
@@ -206,12 +214,21 @@ func _show(which: int) -> void:
 	paint()
 
 
+## What was asked for has to be taken, or it stays in the memory for ever.
+func _forget() -> void:
+	if not _asked_mask.is_empty():
+		ResourceLoader.load_threaded_get(_asked_mask)
+		_asked_mask = ""
+
+
 func _break() -> void:
 	_event = 0.0
 	_wait = look.wait_seconds
 	_told_step = -1.0
 	_played.clear()
-	_sky.set_shader_parameter(&"fracture_next", load(MASKS % (drawn + 1)))
+	var next: Texture2D = load(MASKS % (drawn + 1))
+	_forget()
+	_sky.set_shader_parameter(&"fracture_next", next)
 	_sky.set_shader_parameter(&"fracture_opens", true)
 	# from here on it was seen, also for who closes the game in the middle of it
 	if _held < 0 and Session.campaign.see(mark(stage)):

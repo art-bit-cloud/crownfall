@@ -30,6 +30,16 @@ func _close(main: Main) -> void:
 	Session.reset()
 
 
+## The wait before the event, and the picture that is read meanwhile.
+func _wait_out(fracture: CrownFracture) -> void:
+	fracture._process(20.0)
+	for i: int in 120:
+		if fracture.is_breaking():
+			return
+		OS.delay_msec(5)
+		await wait_ticks(1)
+
+
 func test_only_kings_count() -> void:
 	var campaign: Campaign = Campaign.new()
 	check(CrownFracture.stage_of(campaign) == 0, "nobody fell")
@@ -68,7 +78,7 @@ func test_a_king_falls_and_it_breaks_once() -> void:
 	fracture._process(20.0)
 	check(not fracture.is_breaking(), "never while a scene has the hero")
 	main.player.has_controls = true
-	fracture._process(20.0)
+	await _wait_out(fracture)
 	check(fracture.is_breaking() and fracture.drawn == 0, "then the sky begins to break")
 	check(Session.campaign.has_seen(&"fracture_1"), "and it is already noted, for who closes the game now")
 	var eye: Transform3D = main.camera.global_transform
@@ -99,7 +109,7 @@ func test_a_king_that_fell_inside_breaks_it_outside() -> void:
 	var main: Main = await _open(3, [&"fracture_1"])
 	var fracture: CrownFracture = (main.field as OpenWorld).fracture
 	check(fracture.drawn == 2, "the sky of before the last king")
-	fracture._process(20.0)
+	await _wait_out(fracture)
 	check(fracture.is_breaking(), "one event, for the last one")
 	fracture._process(20.0)
 	fracture._process(20.0)
