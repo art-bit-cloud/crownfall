@@ -9,7 +9,10 @@ static var _paint: StandardMaterial3D
 
 
 static func at(effects: Effects, where: Vector3, count: int, speed: float) -> void:
-	effects.shadow_puff(where, count / 2)
+	# smoke on the lens would hide the whole fight
+	var eye: Camera3D = effects.get_viewport().get_camera_3d()
+	if eye == null or eye.global_position.distance_to(where) > 3.5:
+		effects.shadow_puff(where, count / 2)
 	if _scrap == null:
 		_paint = StandardMaterial3D.new()
 		_paint.vertex_color_use_as_albedo = true

@@ -46,6 +46,8 @@ CLIPS = {
 }
 # In these the body really goes, so the clip stays and the physics walks.
 WALKS = {"slash", "stab", "leap", "spin"}
+# Cut from the end of a clip that had walked away: brought back to the middle.
+STILL = {"broken"}
 
 
 def fetch(path):
@@ -223,7 +225,7 @@ for name, (source, loops, beats) in CLIPS.items():
     action = bpy.data.actions.new(name + "_king")
     action.use_fake_user = True
     wear(rig, action)
-    last, walked, feet = {}, [], []
+    last, walked, feet, begin = {}, [], [], None
     for t in range(ticks[-1] + 1):
         f = float(np.interp(t, ticks, frames))
         scene.frame_set(int(f), subframe=f - int(f))
@@ -241,6 +243,9 @@ for name, (source, loops, beats) in CLIPS.items():
                 if name in WALKS:
                     side = gone.x if name == "spin" else 0.0
                     loc = loc - into @ Vector((side, gone.y, 0))
+                elif name in STILL:
+                    begin = begin or (gone.x, gone.y)
+                    loc = loc - into @ Vector((begin[0], begin[1], 0))
                 b.location = loc * SCALE * world.to_scale().x
                 b.keyframe_insert("location", frame=t)
         feet.append([(world @ src.pose.bones[M_ + s + "ToeBase"].head) for s in ("Left", "Right")])

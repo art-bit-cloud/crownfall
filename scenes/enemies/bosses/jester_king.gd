@@ -39,6 +39,9 @@ var ring_size: float = 0.0
 ## He bows before he fights.
 var greets: bool = false
 
+## How the hat and the tails hang now, by bone. The false ones ask.
+var hanging: Dictionary[int, Quaternion] = {}
+
 var _hello: int = 0
 var _is_gone: bool = false
 var _back: Vector3 = Vector3.ZERO
@@ -52,14 +55,18 @@ var _fuse: int = -1
 func _ready() -> void:
 	super()
 	_lift(0.12)
-	_hang()
 	if is_copy():
+		var echo: JesterEcho = JesterEcho.new()
+		echo.mother = mother
+		visual.skeleton().add_child(echo)
 		is_second = true
 		is_awake = true
 		(visual.skeleton().get_parent() as Node3D).scale.x *= -1.0
-	elif greets:
-		_hello = HELLO
-		is_awake = true
+	else:
+		_hang()
+		if greets:
+			_hello = HELLO
+			is_awake = true
 
 
 func _body_name() -> StringName:
@@ -94,6 +101,12 @@ func _hang() -> void:
 		springs.set_stiffness(i, chains[i][2])
 		springs.set_drag(i, 0.35)
 		springs.set_gravity(i, chains[i][3])
+		for bone: int in range(1 if i < 2 else 0, int(chains[i][1]) + 1):
+			hanging[skeleton.find_bone("%s_%d" % [chains[i][0], bone])] = Quaternion.IDENTITY
+	springs.modification_processed.connect(func() -> void:
+		if not copies.is_empty():
+			for bone: int in hanging:
+				hanging[bone] = skeleton.get_bone_pose_rotation(bone))
 
 
 func cry(sound: StringName, where: Vector3, db: float = 0.0, pitch: float = 1.0) -> AudioStreamPlayer3D:
@@ -194,7 +207,7 @@ func _moment(t: int, first: int) -> void:
 					effects.play_at(data.sound_swing, global_position, 1.15 + 0.08 * i)
 				if tick == beats[i]:
 					_struck.clear()
-					effects.slash(global_position + Vector3.UP * 1.4, get_facing(), _attack.radius, _attack.arc_deg, i % 2 == 0, i == beats.size() - 1, RED, 0.7)
+					effects.slash(global_position + Vector3.UP * (0.5 if kind() == &"spin" else 0.25), get_facing(), _attack.radius, _attack.arc_deg, i % 2 == 0, i == beats.size() - 1, RED, 0.7)
 		&"leap":
 			if t == LEAP_AIM:
 				_to = _inside(effects.ground(player.global_position + Vector3.UP * 0.4) - _toward() * 0.7)
@@ -362,8 +375,13 @@ func fool() -> void:
 		return
 	if state in [State.ROAR, State.DEAD]:
 		return
-	stun(FOOLED)
+	_kneel(FOOLED)
 	was_fooled.emit()
+
+
+func _kneel(ticks: int) -> void:
+	stun(ticks, false)
+	effects.dizzy(self, 1.95, _hurt_ticks / 60.0)
 
 
 func _on_hit_taken(hit: Hit) -> void:
@@ -374,7 +392,7 @@ func _on_hit_taken(hit: Hit) -> void:
 	if hit.damage < health.health and not copies.is_empty() and state not in [State.ROAR, State.DEAD]:
 		# The real one was found.
 		break_copies()
-		stun(FOUND)
+		_kneel(FOUND)
 		was_fooled.emit()
 
 
@@ -403,7 +421,9 @@ func _fill_the_ring() -> void:
 	_until_copies = COPIES_EVERY
 	var count: int = COPIES + 1
 	var middle: Vector3 = effects.ground(player.global_position + Vector3.UP * 0.4)
-	var turn: float = randf() * TAU
+	# never one of them between the eye and the hero
+	var eye: Vector3 = get_viewport().get_camera_3d().global_position - middle
+	var turn: float = atan2(-eye.x, -eye.z) + PI / count + randf_range(-0.25, 0.25)
 	var mine: int = randi() % count
 	var order: Array = range(count)
 	order.shuffle()

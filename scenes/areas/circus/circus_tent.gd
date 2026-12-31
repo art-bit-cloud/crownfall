@@ -36,6 +36,9 @@ const PAUSE: float = 1.8
 const CLAP_REST: float = 5.0
 ## The ring of the fight: the king stays in it, and dolls stand in the two ways out.
 const RING: float = 13.0
+const FIGHT_LIGHT: float = 5.5
+## Red, but with light enough to read the blows.
+const FURY: Color = Color(1.0, 0.42, 0.27)
 const GATES: Array[Vector3] = [Vector3(0.0, 0.0, 16.4), Vector3(0.0, 0.0, -14.4)]
 
 ## The show is over and he wants to play.
@@ -343,11 +346,13 @@ func _shine(here: Vector3) -> void:
 	(_paints[&"glow"] as StandardMaterial3D).emission_energy_multiplier = 0.0 if dark else 6.0
 	var on: bool = show_time >= 0.05 and not (show_time >= LOST and show_time < KING) and not dark
 	var aim: Vector3 = here + Vector3.UP
-	if has_fight() and not _foe.is_gone():
+	# Among the false ones the lamp does not tell who he is.
+	if has_fight() and not _foe.is_gone() and _foe.copies.is_empty():
 		aim = _foe.global_position - global_position + Vector3.UP * 1.2
 	if _king.visible:
 		aim = _king.position + Vector3.UP * 1.4
-	_spot.light_energy = 13.0 if on else 0.0
+	# in the fight his mask has to be read
+	_spot.light_energy = 0.0 if not on else FIGHT_LIGHT if has_fight() else 13.0
 	_spot.look_at(global_position + aim)
 
 
@@ -391,7 +396,7 @@ func cheer() -> void:
 
 
 func _on_changed_part() -> void:
-	_color(ANGER)
+	_color(FURY)
 	_organ.pitch_scale = 1.22
 
 
@@ -405,7 +410,7 @@ func _on_king_died(_who: Enemy) -> void:
 
 func _color(light: Color) -> void:
 	var bulb: StandardMaterial3D = _paints[&"glow"]
-	bulb.emission = BLOOD if light == ANGER else HOUSE
+	bulb.emission = HOUSE if light == HOUSE else BLOOD
 	bulb.albedo_color = light
 	for lamp: OmniLight3D in _house:
 		lamp.light_color = light

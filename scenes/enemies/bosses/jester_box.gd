@@ -8,7 +8,12 @@ signal opened(caught_king: bool)
 enum Part { FALL, WAIT, SHAKE, OPEN }
 
 const MODEL: PackedScene = preload("res://assets/models/circus/box.glb")
-const SIZE: float = 1.15
+## The same box in crate, lid and puppet (art/circus_box.py), in the colours of the whole one.
+const PARTS: PackedScene = preload("res://assets/models/circus/box_parts.glb")
+const SIZE: float = 1.75
+## From the middle of the floor of the crate to the origin of the model.
+const CORNER: Vector3 = Vector3(0.07, 0.5, -0.14)
+const SHUT: float = 2.09
 const FALL_TICKS: int = 34
 const FALL_FROM: float = 13.0
 const NEAR: float = 2.7
@@ -17,12 +22,16 @@ const SHAKE_TICKS: int = 40
 const OPEN_TICKS: int = 60
 const REACH: float = 3.1
 
+static var _paint: Material
+
 var part: Part = Part.FALL
 
 var _king: JesterKing
 var _damage: int = 0
 var _ticks: int = 0
 var _body: Node3D
+var _lid: Node3D
+var _puppet: Node3D
 var _tune: AudioStreamPlayer3D
 var _light: OmniLight3D = OmniLight3D.new()
 
@@ -35,19 +44,22 @@ func setup(king: JesterKing, damage: int, falls: bool) -> void:
 
 
 func _ready() -> void:
-	_body = MODEL.instantiate()
+	_body = Node3D.new()
 	add_child(_body)
-	var box: AABB = AABB()
-	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = node as MeshInstance3D
-		var own: AABB = mesh.transform * mesh.get_aabb()
-		box = own if box.size == Vector3.ZERO else box.merge(own)
-	var size: float = SIZE / box.size.x
-	var holder: Node3D = Node3D.new()
-	add_child(holder)
-	_body.reparent(holder, false)
-	_body.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), -Vector3(box.get_center().x, box.position.y, box.get_center().z) * size)
-	_body = holder
+	var parts: Node3D = PARTS.instantiate()
+	_body.add_child(parts)
+	parts.scale = Vector3.ONE * SIZE
+	parts.position = CORNER * SIZE
+	_lid = parts.get_node(^"Lid")
+	_puppet = parts.get_node(^"Puppet")
+	if _paint == null:
+		var whole: Node = MODEL.instantiate()
+		_paint = (whole.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0)
+		whole.free()
+	for part_name: NodePath in [^"Crate", ^"Lid", ^"Puppet"]:
+		(parts.get_node(part_name) as MeshInstance3D).material_override = _paint
+	_lid.rotation.x = SHUT
+	_puppet.hide()
 	_body.position.y = FALL_FROM if part == Part.FALL else 0.0
 	_light.light_color = Color(1.0, 0.30, 0.14)
 	_light.light_energy = 0.0
@@ -92,13 +104,17 @@ func _physics_process(_delta: float) -> void:
 		Part.SHAKE:
 			var fear: float = float(_ticks) / SHAKE_TICKS
 			_body.rotation = Vector3(sin(_ticks * 1.9), 0.0, cos(_ticks * 2.3)) * 0.11 * fear
-			_body.scale = Vector3(1.0 + 0.10 * fear, 1.0 - 0.28 * fear, 1.0 + 0.10 * fear)
+			_body.scale = Vector3(1.0 + 0.05 * fear, 1.0 - 0.12 * fear, 1.0 + 0.05 * fear)
+			_lid.rotation.x = SHUT - absf(sin(_ticks * 0.9)) * 0.35 * fear
 			_light.light_energy = 1.0 + 5.0 * fear
 			if _ticks >= SHAKE_TICKS:
 				_open()
 		Part.OPEN:
 			var past: float = _ticks / 60.0
-			_body.scale = Vector3(1.0, 1.0 + 0.95 * exp(-past * 4.0) * cos(past * 22.0), 1.0)
+			_body.scale = Vector3.ONE
+			_lid.rotation.x = -0.35 * exp(-past * 5.0) * cos(past * 18.0) + (SHUT * (1.0 - past / 0.06) if past < 0.06 else 0.0)
+			var leap: float = minf(past / 0.07, 1.0) * (1.25 + 1.3 * exp(-past * 3.2) * cos(past * 24.0))
+			_puppet.scale = Vector3(1.25, maxf(leap, 0.1), 1.25)
 			_light.light_energy = move_toward(_light.light_energy, 0.0, 0.25)
 			if _ticks >= OPEN_TICKS:
 				_king.effects.shadow_puff(global_position + Vector3.UP * 0.5, 14)
@@ -109,7 +125,8 @@ func _open() -> void:
 	part = Part.OPEN
 	_ticks = 0
 	_body.rotation = Vector3.ZERO
-	_light.light_energy = 9.0
+	_puppet.show()
+	_light.light_energy = 5.0
 	_king.cry(&"spring", global_position + Vector3.UP, 5.0)
 	JesterPuff.at(_king.effects, global_position + Vector3.UP * 1.2, 60, 7.0)
 	_king.effects.quake(global_position, REACH * 0.7, &"king_slam", Color(0.62, 0.22, 0.16))

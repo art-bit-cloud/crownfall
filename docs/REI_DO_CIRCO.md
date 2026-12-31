@@ -128,3 +128,15 @@ A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito
 - Código em `scenes/areas/circus/circus_tent.gd` (tempos nas constantes do começo); o que é comum com a rua está em `circus_place.gd`. Formas: `arena` e `trapeze` em `art/circus.py`. Fotos: `tools/film.sh -- circus_tent_look teste --film`.
 - O trono do Meshy entrou aqui. Nenhum crédito gasto nesta etapa.
 - Falta: a luta com o Rei (precisa de adagas, esqueleto e movimentos, só com o ok do dono) e testar em PC fraco.
+
+## A luta com o Rei (31/12), à espera do dono
+
+- Autorizada pelo dono ("Luta, com o Meshy"). Gastos 54 créditos: adaga (24), esqueleto (6) e 8 movimentos (24). Saldo: 524. Outro gasto, só com novo ok.
+- **Jogar:** `tools/jogar_circo.ps1 -Luta`. F2 leva à segunda parte, F3 deixa quase morto, F4 recomeça, F7 troca a classe, Esc sai. Pelo caminho normal, ela começa sozinha depois que o Rei some rindo no fim do número. Fotos: `docs/estudos/circo/luta.jpg`; refazer com `tools/film.sh -- jester_look <nome> [slash|leap|spin|vanish|box|gates|copies] --film`.
+- **Primeira parte:** três cortes seguidos; salto que crava as adagas no chão (hora de bater nele); giro no ar; **sumiço** (faz reverência, vira fumaça, a risada denuncia de onde volta: atrás do herói); **caixa-surpresa** (fica fechada, toca música, treme e abre quando alguém chega perto). **A caixa acerta o Rei também:** quem o atrai para ela o deixa de joelhos.
+- **Segunda parte, na metade da vida:** luz vermelha, órgão mais rápido, mais duas caixas caem do teto, e o Rei vira quatro. **A pista: nos falsos a roupa é espelhada** (no verdadeiro, a perna escura é a esquerda dele). Bater num falso o faz inchar e estourar; bater no verdadeiro desfaz os outros e o deixa de joelhos.
+- Bonecos da plateia fecham a porta e o palco durante a luta, e batem palmas quando o herói apanha. Quem cai recomeça em 3 segundos.
+- **Código:** `scenes/enemies/bosses/jester_king.gd` (o Rei), `jester_box.gd` (caixa), `jester_puff.gd` (fumaça), `jester_echo.gd` (chapéu das cópias), `jester_clips.gd` (gerado); golpes em `data/attacks/jester_*.tres`; vida em `data/enemies/jester_king.tres` (32 mil). Luzes e portas: fim de `circus_tent.gd`. Teste: `tests/test_jester.gd`.
+- **Modelos:** `art/circus_king.py` monta corpo, adagas e movimentos; `art/circus_box.py` separa a caixa em três partes.
+- Corrigido junto: os sons soltos dentro da Grande Lona (risada, palmas, lâmpadas) tocavam longe demais e não se ouviam.
+- **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; prêmio; inimigos da rua; ligar o circo ao mundo aberto e pôr o Rei em `scenes/areas/rehearsal.gd` (para não travar em PC novo); medir em PC fraco. A bateria completa de testes não foi rodada, só `jester`, `circus` e `bosses`.
