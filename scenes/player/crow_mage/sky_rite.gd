@@ -30,10 +30,10 @@ func look_up(for_ticks: int) -> void:
 	player.gaze_until = Engine.get_physics_frames() + for_ticks
 
 
-## Whoever he aims at, if it is near enough.
+## Whoever he aims at, if it is near enough. The height of who flies does not count, as in the aim of the hero.
 func aimed(reach: float) -> Enemy:
 	var target: Enemy = player._target if is_instance_valid(player._target) else null
-	return target if target != null and target.is_alive() and target.global_position.distance_to(player.global_position) <= reach + 2.0 else null
+	return target if target != null and target.is_alive() and player.far_to(target) <= reach + 2.0 else null
 
 
 ## The living ones around, the nearest first.
