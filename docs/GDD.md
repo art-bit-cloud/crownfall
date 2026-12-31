@@ -1014,7 +1014,7 @@ Cinco lugares por saída, sorteados entre 14 clareiras. Nada aparece no mapa: um
 - Cair ou sair no meio da perseguição devolve o ouro roubado. O que já foi descoberto continua descoberto naquela saída.
 - Código em `scenes/areas/world/secrets/`, inimigos em `scenes/enemies/fallen/` e `scenes/enemies/scavenger/`, testes em `tests/test_secrets.gd`, fotos com `tools/secrets_look.sh`. Nenhum modelo novo.
 
-### Fortaleza do vale (31/12/2026, pedido do dono; branch `fortaleza`, à espera de aprovação)
+### Fortaleza do vale (31/12/2026, pedido e aprovação do dono)
 
 Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece na lista de missões ("Liberte a fortaleza"), mas é opcional. `-- --mundo --fortaleza` (ou `tools/jogar_fortaleza.ps1`) começa perto dele, sempre tomado, sem gravar.
 
@@ -1024,5 +1024,5 @@ Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece 
 - **Descanso:** chegar à fogueira cura tudo, devolve a poção e salva. Quem cai depois disso, na mesma saída, levanta no forte, em vez de voltar ao Sky Lobby.
 - **Viagem:** na fogueira, a tecla de interagir abre a lista: Entrada do vale, Fogueira da mata (se já descansou nela nesta saída) e Sky Lobby. No portal do Sky Lobby, com o forte livre, dá para escolher a Fortaleza. Com inimigo a menos de 26 m não se viaja.
 - **Como foi feito:** pedras por `tools/build_fort.gd`, com o pedreiro do castelo (`castle_mason.gd`), versão leve para longe e caminhos dos inimigos refeitos só naquele pedaço (`assets/map/world/fort/`). Os arquivos do mapa aprovado não mudaram: o chão de terra do pátio é pintado ao abrir. Nenhum modelo novo, nenhum crédito.
-- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. A fogueira (`scenes/props/bonfire.gd`) veio da branch `niveis`; há uma fogueira daquela branch no mesmo lugar, que sai quando as duas se juntarem. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
+- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) veio da branch `niveis`; há uma fogueira daquela branch no mesmo lugar, que sai quando as duas se juntarem. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
 - **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).
