@@ -38,4 +38,4 @@ Medido com a missão inteira jogada por um robô, 4 núcleos, sem nada guardado 
 | A roda | 1,6 s (1,5 s) | 0,11 s |
 | Abrir o inventário | 0,49 s | 0,48 s |
 
-A primeira abertura passou de 37 para 59 s, com o aviso na tela. Medido antes de trazer o dragão e os animais. Falta: o primeiro abrir do inventário e um PC fraco de verdade.
+A primeira abertura passou de 37 para 59 s, com o aviso na tela. Medido de novo com o dragão e os animais: nenhuma parada na chegada, 0,58 s nas outras quatro partes juntas, 0,17 s no inventário, 58 s para abrir. Zip: `build/Crownfall_Magos_teste2.zip`, só no PC do dono. Falta um PC fraco de verdade.
