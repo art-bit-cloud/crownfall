@@ -215,6 +215,19 @@ Pedido do dono em 31/12. Tudo dentro do `Weather` que já existia (`scenes/areas
 - **Peso:** no nível Alto, limpo, névoa, chuva e tempestade ficam entre 7,7 e 8,7 ms, igual a antes. Baixo, 3,4 ms. Caminhada: meio 8,3, 99% até 10,4, pior 18.
 - **Com a Fratura da Coroa:** a serra distante se abre num vale largo na direção do coração da rachadura (`OPENS_TO_THE_CROWN`, em `world_mountain.gdshaderinc`), para ela não ficar atrás dos picos. Com rachadura no céu, as nuvens de tempo ruim ficam mais finas (`cracked`). Se o coração mudar de lugar (`fracture_heart`), mude também ali.
 
+### Mundo vivo e reativo
+Pedido do dono em 31/12, branch `mundo-vivo`. Quase tudo em `scenes/areas/world/world_life.gd` (`WorldLife`, filho do mundo). É só imagem e som: nenhuma regra de luta o conhece. Fotos em `docs/visual_mundo/vida/folha.jpg`. Para rever: `tools/world_baseline.sh vivo life` (fotos) e `EXTRA="--fixed-fps 30" tools/world_baseline.sh vivo lifefilm` (quadros de vídeo).
+- **Vento:** um só, no `Weather`: `field_wind` (força, respira o tempo todo) e `field_run` (metros que a rajada andou, somados, para a mudança não dar salto). Névoa calma, limpo com brisa, chuva mais forte, tempestade forte. Grama, árvores, arbustos, panos, folhas, chuva e fumaça leem os mesmos valores. Fora do mundo os dois são 0, e a tela inicial fica como era.
+- **Trilha:** `field_trod_a/b` guardam os 8 últimos lugares do herói e `field_trod_c` os 4 inimigos mais próximos. A placa dobra grama, arbusto e samambaia, só perto do herói; a planta volta em uns 4 segundos.
+- **Pegadas:** até 60, só em barro ou estrada molhada; somem em 55 s, antes na chuva. Dentro delas junta água.
+- **Respingos:** gotas, anéis e som próprio (`tools/make_splash_sounds.js`) em poça e no riacho. `puddle_at` repete a conta de `world_ground.gdshader`: se mudar uma, mude a outra.
+- **Corvos:** seis lugares da estrada, 3 a 6 em cada; existem só entre 30 e 80 m do herói, fogem a 7,5 m (11,5 correndo) e voltam depois de 100 s.
+- **Panos:** seis estandartes rasgados na beira da estrada, sem colisão; as bandeiras do forte usam o mesmo vento.
+- **Fumaça distante:** três colunas claras atrás da serra. A fumaça escura e perto continua sendo sinal de segredo.
+- **Folhas e poeira:** mais folhas com vento; a poeira some na chuva e não existe no Baixo.
+- **Animais pequenos:** não há modelo de coelho, rato ou raposa no projeto. Continuam só veados, javalis e lobos.
+- **Peso (Alto):** ligado e desligado, alternando: a placa muda no máximo 0,07 ms. Caminhada: meio 8,63 antes e 8,67 agora, 99% até 10,9.
+
 ### Desempenho
 RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
 

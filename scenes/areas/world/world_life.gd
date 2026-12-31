@@ -40,7 +40,7 @@ const CROWS_AWAY: float = 100.0
 const BANNERS: Array[Vector2] = [Vector2(5.0, 530.0), Vector2(-13.0, 572.0), Vector2(-35.5, 620.0), Vector2(3.5, 666.0), Vector2(19.0, 698.0), Vector2(-31.0, 794.0)]
 const BANNER_SEEN: float = 85.0
 ## Fires that nobody will ever reach, behind the walls of the valley: place, size and tone.
-const SMOKES: Array[Vector3] = [Vector3(-330.0, 760.0, 1.0), Vector3(345.0, 905.0, 1.25), Vector3(-120.0, 1130.0, 1.5)]
+const SMOKES: Array[Vector3] = [Vector3(-330.0, 900.0, 1.4), Vector3(300.0, 1010.0, 1.5), Vector3(-75.0, 1120.0, 1.7)]
 const SMOKE_SIZE: Vector2 = Vector2(70.0, 120.0)
 
 var _world: OpenWorld
@@ -181,7 +181,7 @@ func _look_around() -> void:
 	_motes.speed_scale = clampf(0.9 + weather.wind, 0.4, 1.6)
 	var fog: Color = _world.air().fog_light_color
 	for paint: ShaderMaterial in _smokes:
-		paint.set_shader_parameter(&"strength", 0.42 * (1.0 - smoothstep(0.25, 0.85, weather.now.x)))
+		paint.set_shader_parameter(&"strength", 0.68 * (1.0 - smoothstep(0.25, 0.85, weather.now.x)))
 		paint.set_shader_parameter(&"pale", fog.lerp(Color(0.42, 0.40, 0.39), 0.5))
 		paint.set_shader_parameter(&"dark", fog.lerp(Color(0.16, 0.15, 0.15), 0.6))
 

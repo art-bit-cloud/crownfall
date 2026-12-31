@@ -18,4 +18,4 @@ window/size/initial_position=Vector2i(1250, 640)
 window/vsync/vsync_mode=0
 CFG
 APPDATA="$(cygpath -w "$TEMP/crownfall_visual")"; export APPDATA; mkdir -p "$APPDATA"
-godot --path . -s res://tools/play.gd -- world_baseline "$@" --mundo --film --tempo=limpo
+godot ${EXTRA:-} --path . -s res://tools/play.gd -- world_baseline "$@" --mundo --film --tempo=limpo

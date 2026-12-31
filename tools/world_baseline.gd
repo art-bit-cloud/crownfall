@@ -14,6 +14,8 @@ extends Node
 ##   levels   the same with each quality of graphics, in three places
 ##   parts    what each thing costs: the same picture with one of them turned off at a time
 ##   life     what answers to the hero: his path in the grass, a bush, prints, a puddle, the stream, crows, banners, smoke (only=...)
+##   lifefilm frames of a walk in the tall grass, of crows that leave and of a rag in the storm (EXTRA="--fixed-fps 30"), and pictures of the smoke
+##   lifecost the same places with what is alive on and off, turn by turn, so that other programs weigh on both
 ##   walk     45 seconds along the road: how even the pictures come
 ##   memory   which folders hold the textures that are loaded, and the biggest ones
 
@@ -113,6 +115,10 @@ func _ready() -> void:
 				for k: int in 70:
 					await get_tree().process_frame
 				await _shoot("foes%d" % i)
+		"lifefilm":
+			await _life_film()
+		"lifecost":
+			await _life_cost()
 		"life":
 			await _lives(words)
 		"pieces":
@@ -629,3 +635,133 @@ func _find(from: Vector2, asked: Callable) -> Vector2:
 			if at.y > 545.0 and asked.call(at):
 				return at
 	return from
+
+
+func _life_cost() -> void:
+	var life: WorldLife = _world.life
+	for view: String in ["camp", "ford", "ruin"]:
+		await _stand(view)
+		for kind: Weather.Kind in [Weather.Kind.CLEAR, Weather.Kind.STORM]:
+			_world.weather.be(kind)
+			_world.weather._next_bolt = 1000.0
+			var whole: Array[PackedFloat32Array] = [[], []]
+			var card: Array[PackedFloat32Array] = [[], []]
+			for turn: int in 10:
+				var on: int = turn % 2
+				life.visible = on == 1
+				life.process_mode = Node.PROCESS_MODE_INHERIT if on == 1 else Node.PROCESS_MODE_DISABLED
+				if on == 0:
+					life._press(true)
+				else:
+					for i: int in WorldLife.PATH:
+						life._path[i] = Vector3(_main.player.global_position.x + i * 0.6, _main.player.global_position.z, life._clock + 100.0)
+				for i: int in 12:
+					await get_tree().process_frame
+				var last: int = Time.get_ticks_usec()
+				for i: int in 60:
+					await get_tree().process_frame
+					var now: int = Time.get_ticks_usec()
+					whole[on].append((now - last) / 1000.0)
+					last = now
+					card[on].append(RenderingServer.viewport_get_measured_render_time_gpu(_room.get_viewport_rid()))
+			for on: int in 2:
+				whole[on].sort()
+				card[on].sort()
+			print("VIVO %s %s: quadro %.2f -> %.2f ms, placa %.2f -> %.2f ms" % [view, Weather.NAMES[kind], whole[0][150], whole[1][150], card[0][150], card[1][150]])
+
+
+func _life_film() -> void:
+	DirAccess.make_dir_recursive_absolute("res://build/captures/vida")
+	var crow: Vector2 = WorldLife.CROWS[1]
+	var rag: Vector2 = WorldLife.BANNERS[1]
+	var soft: Vector2 = Vector2(-15, 566)
+	# kind of weather, from, to, where the eye is from the hero, seconds that it stays after
+	var takes: Array[Array] = [
+		[Weather.Kind.CLEAR, Vector2(17, 594), Vector2(17, 609), Vector3(-1.2, 3.2, -4.6), 2.5],
+		[Weather.Kind.CLEAR, crow + Vector2(6, -22), crow + Vector2(1, -4), Vector3(1.0, 2.1, -4.2), 2.0],
+		[Weather.Kind.RAIN, soft - Vector2(0, 3), soft + Vector2(0, 9), Vector3(1.8, 1.7, -3.2), 1.0],
+		[Weather.Kind.STORM, rag + Vector2(3, -4), rag + Vector2(3, -2), Vector3(1.4, 1.6, -4.2), 3.0]]
+	var frame: int = 0
+	var steps: AnimationPlayer = _main.player.visual._animation
+	for take: Array in takes:
+		_world.weather.be(take[0])
+		_world.weather._next_bolt = 1000.0
+		_world.prepare(take[1])
+		_world._deep = -1.0
+		var at: Vector2 = take[1]
+		var ahead: Vector2 = (take[2] - take[1]).normalized()
+		_main._put_hero(_world.ground_point(at.x, at.y) + Vector3.UP * 0.05, Vector3(ahead.x, 0.0, ahead.y), false)
+		_main.player.visual.show()
+		_free.fov = 58.0
+		_free.make_current()
+		var left: float = take[4]
+		var gone: float = 0.0
+		for i: int in 40:
+			_still_foes()
+			await get_tree().process_frame
+		print("VIDA DO HEROI ", _main.player.health)
+		_main.player.process_mode = Node.PROCESS_MODE_DISABLED
+		steps.process_mode = Node.PROCESS_MODE_ALWAYS
+		steps.play(&"run" if steps.has_animation(&"run") else steps.current_animation)
+		while left > 0.0:
+			_still_foes()
+			await get_tree().process_frame
+			if at.is_equal_approx(take[2]):
+				left -= 1.0 / 30.0
+				if steps.current_animation != &"idle" and steps.has_animation(&"idle"):
+					steps.play(&"idle", 0.2)
+			else:
+				at = at.move_toward(take[2], 4.6 / 30.0)
+				gone += 4.6 / 30.0
+				if gone > 1.45:
+					gone = 0.0
+					_main.player.visual.stepped.emit(true)
+			var here: Vector3 = _world.ground_point(at.x, at.y)
+			_main.player.global_position = here + Vector3.UP * 0.02
+			_main.player.reset_physics_interpolation()
+			_main.player.velocity = Vector3(ahead.x, 0.0, ahead.y) * 4.6
+			_free.look_at_from_position(here + (take[3] as Vector3), here + Vector3(ahead.x, 1.0, ahead.y))
+			await RenderingServer.frame_post_draw
+			var image: Image = _room.get_texture().get_image()
+			image.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+			image.save_jpg("res://build/captures/vida/%04d.jpg" % frame, 0.9)
+			frame += 1
+		_main.player.process_mode = Node.PROCESS_MODE_INHERIT
+	_main.player.visual.hide()
+	print("ANIMACOES ", steps.get_animation_list())
+	_world.weather.be(Weather.Kind.CLEAR)
+	for i: int in WorldLife.SMOKES.size():
+		var smoke: Vector3 = WorldLife.SMOKES[i]
+		var from: Vector2 = [Vector2(-15, 566), Vector2(-24, 632), Vector2(-26, 588)][i]
+		_world.prepare(from)
+		_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, Vector3.BACK, false)
+		_main.player.visual.hide()
+		var foot: Vector3 = _world.ground_point(from.x, from.y) + Vector3.UP * 2.4
+		_free.look_at_from_position(foot, Vector3(_world.global_position.x + smoke.x, foot.y + 45.0, _world.global_position.z + smoke.y))
+		_free.make_current()
+		for f: int in 50:
+			await get_tree().process_frame
+		print("FUMACA %d pe %.1f, olho %.1f, longe %.0f, forca %s" % [i, _world.height(smoke.x, smoke.y), _world.height(from.x, from.y), from.distance_to(Vector2(smoke.x, smoke.y)), life_strength(i)])
+		await _shoot("vida_fumaca_%d" % i)
+	var stand: Vector2 = WorldLife.CROWS[3]
+	_world.prepare(stand)
+	_main._put_hero(_world.ground_point(stand.x, stand.y - 40.0) + Vector3.UP * 0.05, Vector3.BACK, false)
+	_main.player.global_position = _world.ground_point(stand.x, stand.y - 36.0)
+	for f: int in 40:
+		await get_tree().process_frame
+	_free.fov = 30.0
+	_free.look_at_from_position(_world.ground_point(stand.x + 3.0, stand.y - 7.0) + Vector3.UP * 1.3, _world.ground_point(stand.x, stand.y) + Vector3.UP * 0.2)
+	for f: int in 20:
+		await get_tree().process_frame
+	await _shoot("vida_corvos_chao")
+	print("QUADROS ", frame)
+
+
+func life_strength(index: int) -> Variant:
+	return _world.life._smokes[index].get_shader_parameter(&"strength")
+
+
+func _still_foes() -> void:
+	for foe: Node in get_tree().get_nodes_in_group(&"enemies"):
+		foe.process_mode = Node.PROCESS_MODE_DISABLED
+		(foe as Node3D).hide()
