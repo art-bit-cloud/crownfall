@@ -293,7 +293,7 @@ func _raise_guards(index: int) -> void:
 	for i: int in scenes.size():
 		var spot: Vector2 = HERB_PLACES[index] + Vector2(3.2, 0.0).rotated(TAU * i / scenes.size() + 0.4)
 		places.append(_arena.to_local(_world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05)
-	_arena.raise_pack(guards[index], scenes, places)
+	_arena.raise_pack(guards[index], scenes, places, Session.quest.enemy_health(), Session.quest.enemy_harm())
 
 
 func _send_guards_away(index: int) -> void:
@@ -404,7 +404,8 @@ func _bring_mages() -> void:
 		return
 	var spot: Vector2 = CIRCLE_PLACE + Vector2(CIRCLE_ROOM, 0.0).rotated(TAU * mages.size() / 3.0 + 0.5)
 	var where: Vector3 = _world.ground_point(spot.x, spot.y)
-	var body: SmokeMage = _arena.spawn_enemy(_arena.to_local(where) + Vector3.UP * 0.05, Arena.MAGE, 1.0, 1.0, false) as SmokeMage
+	var body: SmokeMage = _arena.spawn_enemy(_arena.to_local(where) + Vector3.UP * 0.05, Arena.MAGE,
+			Session.quest.enemy_health(), Session.quest.enemy_harm(), false) as SmokeMage
 	if body == null:
 		return
 	body._change_state(Enemy.State.CHASE)
@@ -449,12 +450,13 @@ func _run_waves(at: Vector2) -> void:
 func _bring_foe() -> void:
 	var angle: float = TAU * _to_come.size() / WAVES[wave].size() + wave * 0.9
 	var spot: Vector2 = CIRCLE_PLACE + Vector2(WAVE_FROM, 0.0).rotated(angle)
-	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05, _to_come[0])
+	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05, _to_come[0],
+			Session.quest.enemy_health(), Session.quest.enemy_harm())
 	if body == null:
 		return
 	_to_come.pop_front()
 	body.side = 2
-	body.rival_harm = HARM_TO_MAGES
+	body.rival_harm = HARM_TO_MAGES * Session.quest.enemy_health()
 	body.hurtbox.hit_taken.connect(func(hit: Hit) -> void:
 		if hit.source == null:
 			_grudges[body] = _ticks + GRUDGE_TICKS)

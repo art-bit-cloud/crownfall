@@ -27,6 +27,7 @@ const WORN: Dictionary[String, Dictionary] = {
 	"necromancer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.8, &"asks_metal": 1.0, &"shade": Vector3(0.40, 0.35, 0.38)},
 	"algoz_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 0.85, &"blackened": 0.95, &"shade": Vector3(0.36, 0.34, 0.39)},
 	"bellringer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.66, 0.60, 0.50)},
+	"crow_mage_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.62, 0.60, 0.62)},
 	"king_Color": {&"own_cloth": 1.0, &"gilded": 0.4, &"shade": Vector3(0.75, 0.72, 0.70)},
 	"overseer_Color": {&"own_cloth": 1.0, &"gilded": 0.3, &"shade": Vector3(0.80, 0.76, 0.70)},
 	"guardian_": {&"own_cloth": 1.0, &"gilded": 0.35, &"shade": Vector3(0.72, 0.70, 0.68)},

@@ -49,6 +49,8 @@ func test_the_plan_goes_there_and_back() -> void:
 	check(not FortPlan.is_inside(FortPlan.spot(Vector2(0.0, 14.0))), "the road is not")
 	for place: Vector2 in Array(Secrets.PLACES) + Array(MageErrands.HERB_PLACES):
 		check(place.distance_to(FortPlan.AT) > 40.0, "nothing else lives there")
+	for pack: Array in Expedition.PACKS:
+		check((pack[0] as Vector2).distance_to(FortPlan.AT) > SecretSite.LEAVES + 23.0, "no pack wakes in a fight for the fort")
 
 
 ## No wall and no thing of the yard is there.
@@ -102,7 +104,7 @@ func test_three_watches_a_captain_and_then_it_is_free() -> void:
 	var main: Main = await _open()
 	var fort: Fort = main.expedition.fort
 	main.player.hurtbox.guard = func(_hit: Hit) -> bool: return true
-	check(main.expedition.missions().any(func(mission: Dictionary) -> bool: return mission["title"] == &"MISSION_FORT"), "it is asked for")
+	check(main.expedition.missions().any(func(mission: Dictionary) -> bool: return mission.get("title", &"") == &"MISSION_FORT"), "it is asked for")
 	check(fort.state == Fort.State.HELD and main.arena.alive_enemies() == 0, "quiet from far")
 	_stand(main, Vector2(0.0, 22.0))
 	for i: int in Fort.WATCHES.size():
@@ -114,7 +116,7 @@ func test_three_watches_a_captain_and_then_it_is_free() -> void:
 		await wait_ticks(2)
 	check(await _until(30, func() -> bool: return fort.state == Fort.State.FREE), "and it is free")
 	check(Session.forts == ([Fort.ID] as Array[StringName]), "for good")
-	check(not main.expedition.missions().any(func(mission: Dictionary) -> bool: return mission["title"] == &"MISSION_FORT"), "nobody asks any more")
+	check(not main.expedition.missions().any(func(mission: Dictionary) -> bool: return mission.get("title", &"") == &"MISSION_FORT"), "nobody asks any more")
 	check(main.arena.get_node(^"Pickups").get_children().any(func(one: Node) -> bool: return (one as Pickup).kind == Pickup.Kind.ITEM and (one as Pickup).item.rarity >= Rarity.EPIC), "with its prize")
 	await _close(main)
 
@@ -175,3 +177,15 @@ func test_the_match_keeps_it() -> void:
 	Session.from_data(data)
 	check(Session.forts.size() == 1, "what makes no sense is left out")
 	Session.reset()
+
+
+func test_who_holds_it_grows_with_the_contracts() -> void:
+	var lives: Array[int] = []
+	for step: int in [0, 3]:
+		var main: Main = await _open()
+		Session.quest.step = step
+		_stand(main, Vector2(0.0, 22.0))
+		check(await _until(120, func() -> bool: return main.expedition.fort.foes.size() == 4), "the first watch")
+		lives.append(main.expedition.fort.foes[0].health.max_health)
+		await _close(main)
+	check(lives.size() == 2 and lives[1] > lives[0], "stronger after three contracts: %s" % [lives])

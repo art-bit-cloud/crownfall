@@ -1,6 +1,8 @@
 shader_type spatial;
 // Land drowned in wax: smooth skins that ran down over each other, a road of old stone, and rivers that have not set yet.
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// The place of the terrace in the world.
+uniform vec2 middle = vec2(0.0);
 varying vec3 where;
 varying vec3 facing;
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -9,7 +11,7 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void vertex() {
-	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(middle.x, 0.0, middle.y);
 	facing = NORMAL;
 }
 void fragment() {

@@ -61,6 +61,8 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+## Between a potion and a spare one of the merchant.
+const SPARE_GAP: int = 90
 ## What the hero carries to drink: life, all the abilities ready again, and harder blows for some seconds.
 enum Flask { LIFE, SURGE, MIGHT }
 const FLASK_COOLDOWNS: Array[int] = [POTION_COOLDOWN, 5400, 2700]
@@ -147,6 +149,8 @@ var _ambush: float = 1.0
 var _ambush_blow: AttackData
 ## The ability that has its second part open, and the cooldown that waits for it.
 var second_rite: Node
+## Until this tick of the engine the camera looks a little up, for what comes from the sky.
+var gaze_until: int = -1
 ## What the camera still has to walk after the hero appeared in another place.
 var camera_slip: Vector3 = Vector3.ZERO
 var _second_of: int = -1
@@ -159,6 +163,7 @@ var locked: Enemy
 var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
+var _drank_at: int = -SPARE_GAP
 ## What is left for each flask to come back, in the order of Flask.
 var flask_ticks: Array[int] = [0, 0, 0]
 ## The one that the button drinks. The arrow down goes to the next one.
@@ -1281,6 +1286,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			amount *= hero.back_mult
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
+		if struck != null:
+			amount *= struck.frailty()
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
@@ -1625,13 +1632,21 @@ func has_just_drunk(ticks: int) -> bool:
 
 
 func _drink() -> void:
-	if flask_ticks[chosen_flask] > 0 or is_dead() or not _would_help(chosen_flask):
+	# one of the merchant is only opened after the gulp of the one before, so that two taps do not waste it
+	var opens_spare: bool = chosen_flask == Flask.LIFE and potion_ticks > 0 and Session.spare_potions > 0 \
+			and Engine.get_physics_frames() - _drank_at >= SPARE_GAP
+	if (flask_ticks[chosen_flask] > 0 and not opens_spare) or is_dead() or not _would_help(chosen_flask):
 		effects.play(&"ui_denied")
 		return
-	flask_ticks[chosen_flask] = FLASK_COOLDOWNS[chosen_flask]
 	_drunk = chosen_flask
+	if opens_spare:
+		Session.spare_potions -= 1
+		Session.save_now()
+	else:
+		flask_ticks[chosen_flask] = FLASK_COOLDOWNS[chosen_flask]
 	match chosen_flask:
 		Flask.LIFE:
+			_drank_at = Engine.get_physics_frames()
 			heal(POTION_HEAL)
 		Flask.SURGE:
 			skill_ticks.fill(0)

@@ -70,6 +70,14 @@ turn_deg = Vector3(0, 0, 0)
 size = 1.050
 rest_room = Vector2(0.08, 0.24)
 
+[sub_resource type="Resource" id="fit_7"]
+script = ExtResource("3")
+hero = &"crow_mage"
+offset = Vector3(0, 1.4, 0.2)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+rest_room = Vector2(0.08, 0.24)
+
 [resource]
 script = ExtResource("1")
 id = &"wings_crystal"
@@ -79,5 +87,5 @@ kind = 1
 icon = ExtResource("4")
 scene_path = "res://scenes/gear/wings_crystal.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0")])
-fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6"), SubResource("fit_7")])
 mist = 3
