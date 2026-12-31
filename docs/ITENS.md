@@ -1,6 +1,6 @@
 # Itens: lista do Guerreiro
 
-Proposta de 30/12/2026, **à espera do ok do dono. Nada disto está no jogo.** A direção já foi aprovada por ele: sets de 3 peças, amuletos que combinam com os caminhos de build, uma peça de set por vitória contra chefe, Poder como número principal e Guerreiro primeiro, sem gastar créditos do Tripo. Os nomes, efeitos e números abaixo ainda não foram aprovados nem testados jogando.
+Proposta de 30/12/2026, **aprovada pelo dono em 31/12/2026.** Ainda não testada jogando. A direção já foi aprovada por ele: sets de 3 peças, amuletos que combinam com os caminhos de build, uma peça de set por vitória contra chefe, Poder como número principal e Guerreiro primeiro, sem gastar créditos do Tripo.
 
 São 23 itens: 6 armas, 9 peças de armadura e 8 amuletos.
 
@@ -9,7 +9,7 @@ São 23 itens: 6 armas, 9 peças de armadura e 8 amuletos.
 - **Raridades:** Comum (verde), Incomum (azul), Raro (dourado), Épico (vermelho). Poder: 1,00 / 1,12 / 1,25 / 1,40.
 - **Arma** dá Ataque. **Armadura** dá Vida: elmo 25%, peitoral 50%, manoplas 25%; as três juntas valem o que a armadura única vale hoje. **Amuleto** não tem Poder, só o efeito.
 - Cada item mostra o Poder e, se tiver, **uma frase** de efeito.
-- O peitoral define o visual do corpo. A skin continua podendo ficar por cima, sem mudar números.
+- **Cada peça aparece no herói** (decisão do dono em 31/12/2026): elmo na cabeça; peitoral no tronco, ombros, cintura e pernas; manoplas nos antebraços e mãos. Sets podem ser misturados. A skin de armadura continua podendo ficar por cima das três, sem mudar números.
 
 ## Armas
 
@@ -34,7 +34,7 @@ Cada set tem elmo, peitoral e manoplas. As peças variam de raridade, e isso só
 | **Aço e Ouro** (resistência) | Incomum a Épico | +10% de Vida máxima | **Golpe Atordoante:** no preparo, você recebe metade do dano e não é interrompido. Cada golpe recebido (até 3) soma 1,0x à pancada |
 | **Dragão** (destruição) | Raro e Épico | Habilidades causam 10% a mais | **Queda da Coroa:** abre 5 fendas de brasa em volta. Um segundo depois elas explodem: 1,5x, no máximo uma vez por inimigo |
 
-**Visual:** as três armaduras do Guerreiro já existem no jogo. A gema segue a raridade do peitoral.
+**Visual:** as três armaduras do Guerreiro já existem no jogo. Os modelos já vêm divididos nas partes. O brilho de cada parte segue a raridade da peça.
 
 ## Amuletos
 
