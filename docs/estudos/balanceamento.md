@@ -1,6 +1,6 @@
 # Plano de balanceamento: dano, vida, itens e nível
 
-Proposta de 31/12/2026, **à espera do ok do dono**. Nada foi mudado no jogo. São contas, não medidas de jogo: supõem 45% do tempo batendo no líder ou chefe, 10% de crítico e build equilibrada, sem perks, Brecha nem poções. Refazer: `node tools/balance_sum.js`. Base: `main` (595fca95) com as regras já aprovadas da `fogueira` (f53ac992).
+**Aprovado pelo dono em 31/12/2026, com a Resistência por set.** Os números finos fecham depois que ele jogar. São contas, não medidas de jogo: supõem 45% do tempo batendo no líder ou chefe, 10% de crítico e build equilibrada, sem perks, Brecha nem poções. Refazer: `node tools/balance_sum.js`. Base: `main` (595fca95) com as regras já aprovadas da `fogueira` (f53ac992).
 
 ## A ideia
 
@@ -57,7 +57,7 @@ Porcentagem fixa por peça. Não cresce com o nível, então nunca quebra a cont
 | **Dragão** | 2% | 6% | Quem vive de habilidade: +10% nelas |
 | **Aço e Ouro** | 4% Incomum, 5% Raro, 6% Épico | 12 a 18% | Quem aguenta e responde: mantém +10% de Vida |
 
-A ficha do GDD cortou "Defesa" em favor da Vida. Isto reabre essa decisão, por isso precisa do ok do dono. Sem Resistência, o resto do plano continua valendo.
+A ficha do GDD cortou "Defesa" em favor da Vida. O dono reabriu essa decisão em 31/12/2026 e aprovou a Resistência.
 
 ## Itens
 
