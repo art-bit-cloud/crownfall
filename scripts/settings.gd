@@ -82,6 +82,11 @@ func amount(full: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	notice_device(event)
+
+
+## The screens keep the events of the sticks to themselves, and tell them here.
+func notice_device(event: InputEvent) -> void:
 	var controller: bool = using_controller
 	var sony: bool = is_playstation
 	if event is InputEventJoypadButton:
