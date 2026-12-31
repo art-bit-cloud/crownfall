@@ -36,6 +36,7 @@ var _rest_speed: float = 1.0
 var _outline: ShaderMaterial
 var _weapon: Node3D
 var _frozen: bool = false
+var _is_paused: bool = false
 var _weapon_rarity: int = 0
 var _is_sheathed: bool = false
 var _cape: CapeCloth
@@ -172,7 +173,7 @@ func _physics_process(_delta: float) -> void:
 	var frozen: bool = HitStop.is_active()
 	if frozen != _frozen and _animation != null and not _is_limp:
 		_frozen = frozen
-		_animation.active = not frozen
+		_animation.active = not frozen and not _is_paused
 	if _contact_ticks > 0 and not frozen:
 		_contact_ticks -= 1
 		if _contact_ticks == 0:
@@ -462,6 +463,13 @@ func _count_steps() -> void:
 
 func current_clip() -> String:
 	return _animation.current_animation if _animation != null else ""
+
+
+## The body stays as it is, like a doll, until it is told to go on.
+func pause(on: bool) -> void:
+	if _animation != null and not _is_limp and on != _is_paused:
+		_is_paused = on
+		_animation.active = not on and not _frozen
 
 
 ## How far the clip of now has gone, from 0 to 1.
