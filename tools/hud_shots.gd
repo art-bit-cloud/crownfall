@@ -141,8 +141,8 @@ func _cross() -> void:
 	await _ticks(30)
 	await _shot("cruz_5_chefe")
 	_main.screens.open(_main.pause_menu)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i: int in 60:
+		await get_tree().process_frame
 	await _shot("cruz_6_pausa")
 	get_tree().quit()
 

@@ -115,10 +115,11 @@ func _on_edge(box: Rect2, turn: float) -> Vector2:
 
 func _draw_key() -> void:
 	var text: String = Settings.key_or_button(action)
-	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8.0, size.x - 4.0)
-	var room: Rect2 = Rect2(2.0, size.y - 19.0, wide, 17.0)
-	draw_rect(room, Color(0.0, 0.0, 0.0, 0.72))
-	_write(text, room, 13, HORIZONTAL_ALIGNMENT_CENTER)
+	var letters: int = 18 if size.x > 80.0 else 16
+	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x + 10.0, size.x - 4.0)
+	var room: Rect2 = Rect2(2.0, size.y - letters - 8.0, wide, letters + 5.0)
+	draw_rect(room, Color(0.0, 0.0, 0.0, 0.78))
+	_write(text, room, letters, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _font() -> Font:
