@@ -110,7 +110,7 @@ func test_the_whole_way_and_back() -> void:
 	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
 	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves")
-	check(main.expedition.map.goals.size() == 2 and main.expedition.list.get_child_count() == 2, "the missions are on the small map")
+	check(main.expedition.map.goals.size() == 3 and main.expedition.list.get_child_count() == 3, "the missions are on the small map")
 
 	# the way back, by the gate
 	check(not main.expedition.is_at_gate, "the gate is some steps behind")
@@ -136,7 +136,7 @@ func test_the_whole_way_and_back() -> void:
 		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
 			(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
 		return main.expedition.beaten[0]), "the pack of the road falls")
-	check(main.expedition.map.goals.size() == 1 and Session.wave == wave + 1, "its mission is done and the next ones are stronger")
+	check(main.expedition.map.goals.size() == 2 and Session.wave == wave + 1, "its mission is done and the next ones are stronger")
 	var gold: int = Session.gold
 	main.player.health.damage(100000000)
 	check(await _until(_in_square.bind(main)), "a fall leads back to the square")

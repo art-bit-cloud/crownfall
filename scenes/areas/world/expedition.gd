@@ -197,10 +197,11 @@ func missions() -> Array[Dictionary]:
 	]
 	if beaten[1]:
 		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
-	if fort.state != Fort.State.FREE:
-		all.append({"title": &"MISSION_FORT", "at": FortPlan.AT, "is_done": false})
 	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
 		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
+	# this one can wait for another day
+	if fort.state != Fort.State.FREE:
+		all.append({"title": &"MISSION_FORT", "at": FortPlan.AT, "is_done": false})
 	all.append_array(errands.missions())
 	return all
 
