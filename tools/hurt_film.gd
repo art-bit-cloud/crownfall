@@ -1,5 +1,5 @@
 extends Node
-## The Guerreiro takes a heavy blow from ahead and from behind, two light ones, and falls. First as it was, then as it is, at half the speed.
+## The Guerreiro takes a heavy blow from ahead and from behind, two light ones, and falls. First as it was, then as it is.
 ## Usage: tools/film.sh --write-movie build/hurt.avi -- hurt_film --film      Each pass takes the same number of ticks.
 
 ## [from ahead 1 or from behind -1, heavy, falls, ticks]
@@ -47,5 +47,5 @@ func _ticks(count: int) -> void:
 		var hero: Player = _arena.player
 		hero.view_yaw = 0.0
 		var at: Vector3 = hero.get_global_transform_interpolated().origin
-		_eye.look_at_from_position(at + Vector3(3.7, 1.5, -1.9), at + Vector3(0.0, 0.85, 0.1))
+		_eye.look_at_from_position(at + Vector3(4.3, 1.7, -2.2), at + Vector3(0.0, 0.75, 0.35 if hero.is_dead() else 0.1))
 		await get_tree().physics_frame

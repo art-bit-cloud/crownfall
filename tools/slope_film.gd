@@ -22,6 +22,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	while _main.field == null or _main._curtain.visible:
 		await get_tree().process_frame
+	# the folder of the films may keep the class of another one
+	Session.choose(Session.CLASSES[0])
+	await get_tree().process_frame
 	_main.expedition.beaten.fill(true)
 	_main.hud.hide()
 	_eye = Camera3D.new()
@@ -31,7 +34,7 @@ func _ready() -> void:
 	var world: OpenWorld = _main.field
 	var spot: Array = _slope(world)
 	var way: Vector3 = spot[1]
-	print("SLOPE at %s, %.0f degrees" % [spot[0], spot[2]])
+	print("SLOPE at %s, %.0f degrees, %s" % [spot[0], spot[2], _main.player.hero.id])
 	world.prepare(Vector2(spot[0].x, spot[0].z))
 	_eye.make_current()
 	for on: bool in [false, true]:

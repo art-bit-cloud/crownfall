@@ -65,7 +65,7 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
     place = lambda n, f: whole.to_matrix() @ take.place(n, there[f])
     turned = lambda q: whole @ q
     hips0 = place("hips", 0)
-    out, places, chests = [], [], []
+    out, places, chests, heights = [], [], [], []
     for f in range(length + 1):
         share = motion.ease(0, 3, f) * (1.0 if falls else 1 - motion.ease(leave, length, f))
         n = now[f]
@@ -105,6 +105,11 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
             lowest = min(e.z for e in library.edges(feet[s][0], feet[s][1], mover.high))
             if lowest < 0.0:
                 feet[s][0].z -= lowest
+        # the movement has moments in the air, but he has no strength to jump: one foot stays on the floor, and lying down the two do
+        under = {s: min(e.z for e in library.edges(feet[s][0], feet[s][1], mover.high)) for s in "rl"}
+        lies = motion.ease(28, 42, f) if falls else 0.0
+        for s in "rl":
+            feet[s][0].z -= min(under.values()) + (under[s] - min(under.values())) * lies
         chest, hips, head = chest.to_matrix(), hips.to_matrix(), head.to_matrix()
         world = {"root": motion.IDENTITY, "hips": hips, "spine": chest, "head": head}
         for s in "rl":
@@ -142,6 +147,8 @@ def course(mover, take, spin, beats, much, leave, guard, grip, legs, fold=None):
             thighs = [math.degrees(math.atan2(-(hips.transposed() @ world["leg_" + s])[1][2], (hips.transposed() @ world["leg_" + s])[2][2])) for s in "rl"]
             cloth["tabard"] = cloth["tabard"].to_quaternion().slerp(motion.rot(min(thighs) * 0.9 - 6).to_quaternion(), motion.ease(22, 38, f)).to_matrix()
         out.append((world, base - mover.at["hips"], held_grip, cloth))
+        heights.append(min(min(e.z for e in library.edges(feet[s][0], feet[s][1], mover.high)) for s in "rl"))
+    print("HURT   lower boot between %.3f and %.3f m from the floor" % (min(heights), max(heights)))
     return out
 
 
