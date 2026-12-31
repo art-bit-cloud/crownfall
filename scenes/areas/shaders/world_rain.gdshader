@@ -22,7 +22,9 @@ void vertex() {
 	at.xz = low.xz + mod(flat_at - low.xz, BOX.xz);
 	vec3 way = normalize(vec3(FIELD_WAY.x * slant, -1.0, FIELD_WAY.y * slant));
 	float away = distance(at, eye);
-	shown = step(fract(id * 0.7548), 0.25 + rain * 0.75) * step(0.001, rain);
+	// it comes in sheets that the wind carries
+	float sheet = mix(1.0, 0.45 + 0.75 * field_noise(at.xz * 0.09 - FIELD_WAY * TIME * (1.0 + field_wind * 1.6)), 0.35 + field_wind * 0.65);
+	shown = step(fract(id * 0.7548), (0.10 + rain * 0.90) * sheet) * step(0.001, rain);
 	shown *= step(field_height(at.xz - field_at.xz) + field_at.y, at.y);
 	shown *= smoothstep(1.2, 3.0, away) * (1.0 - smoothstep(8.5, 12.5, away));
 	vec3 side = normalize(cross(way, at - eye));

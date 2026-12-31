@@ -1002,6 +1002,14 @@ field_rain={
 "type": "float",
 "value": 0.0
 }
+field_pool={
+"type": "float",
+"value": 0.0
+}
+field_sail={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 field_shade={
 "type": "float",
 "value": 0.0

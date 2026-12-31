@@ -146,9 +146,11 @@ static func _make_tones() -> ImageTexture3D:
 func _lighten() -> void:
 	var level: int = Settings.graphics_quality
 	($Sun as DirectionalLight3D).directional_shadow_max_distance = ([70.0, 115.0, 170.0, 170.0] as Array[float])[level]
-	_air.volumetric_fog_enabled = level > 0
+	_air.volumetric_fog_enabled = level > 0 and Settings.mist > 0.0
 	_air.ssil_enabled = level > 1
 	_air.ssr_enabled = level > 2
+	# the air is painted again with the new choice
+	weather._told.x = -1.0
 
 
 ## Everything around a place at once, for who arrives there behind the curtain.
@@ -349,6 +351,7 @@ func _haze() -> void:
 		var sky: ShaderMaterial = _air.sky.sky_material
 		sky.set_shader_parameter(&"to_sun", sun.global_basis.z)
 		sky.set_shader_parameter(&"glow", halo)
+	_ranges.set_shader_parameter(&"bank", weather.bank * Settings.mist)
 	_ranges.set_shader_parameter(&"thick", 0.00033 + closed * 0.35)
 	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.9))
 

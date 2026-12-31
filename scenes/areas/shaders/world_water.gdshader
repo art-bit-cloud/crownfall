@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled;
 #include "field.gdshaderinc"
 
+global uniform float field_rain;
+
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest;
 uniform vec3 deep_color : source_color = vec3(0.045, 0.075, 0.070);
 uniform float speed = 0.9;
@@ -25,6 +27,10 @@ void fragment() {
 	float reach = 0.12;
 	vec2 slope = vec2(waves(q + vec2(reach, 0.0)) - here, waves(q + vec2(0.0, reach)) - here) / reach;
 	float calm = 1.0 - smoothstep(15.0, 70.0, length(VERTEX)) * 0.7;
+	slope *= 1.0 + field_wind * 0.9;
+	if (field_rain > 0.02 && length(VERTEX) < 22.0) {
+		slope += field_rings(place.xz, field_rain) * 1.5 * smoothstep(22.0, 10.0, length(VERTEX));
+	}
 	NORMAL = normalize(mat3(VIEW_MATRIX) * normalize(vec3(-slope.x * 0.16 * calm, 1.0, -slope.y * 0.16 * calm)));
 
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_map, SCREEN_UV).r, 1.0);

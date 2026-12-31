@@ -8,6 +8,8 @@ uniform vec3 haze = vec3(0.30, 0.36, 0.42);
 uniform float thick = 0.0009;
 uniform float least = 0.2;
 // The side of the sun is warm and bright, as the mist of the valley is.
+// The mist that lies between the ranges, thick at their feet.
+uniform float bank = 0.0;
 uniform vec3 to_sun = vec3(0.0, 1.0, 0.0);
 uniform vec3 glow = vec3(0.0);
 
@@ -22,6 +24,8 @@ void fragment() {
 	SPECULAR = 0.1;
 	// thicker in the low places
 	float low = mix(1.35, 0.85, smoothstep(0.0, 420.0, place.y));
+	float drift = field_noise(vec2(place.x + place.z, 0.0) * 0.0035 + TIME * 0.006) * 0.6 + field_noise(vec2(place.x - place.z, place.y * 2.0) * 0.011 - TIME * 0.009) * 0.4;
+	float lying = bank * smoothstep(mix(60.0, 230.0, drift), 0.0, place.y) * smoothstep(0.15, 0.55, drift + bank * 0.25);
 	float sunny = max(dot(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), to_sun), 0.0);
-	FOG = vec4(haze + glow * (pow(sunny, 3.0) * 0.45 + pow(sunny, 14.0) * 0.45), 1.0 - (1.0 - least) * exp(-thick * away * low));
+	FOG = vec4(haze + glow * (pow(sunny, 3.0) * 0.45 + pow(sunny, 14.0) * 0.45), 1.0 - (1.0 - least) * exp(-thick * away * low) * (1.0 - lying * 0.80));
 }

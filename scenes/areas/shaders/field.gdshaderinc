@@ -7,6 +7,8 @@ global uniform float field_wind;
 global uniform float field_wet;
 // How much light the shadow of a cloud keeps, over what it has in the field. The open world has woods, and two shadows together were black.
 global uniform float field_shade;
+// How far the wind of the weather pushed the clouds, in metres, over their own slow way.
+global uniform vec2 field_sail;
 
 uniform vec3 field_at = vec3(0.0);
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -68,14 +70,37 @@ float field_gust(vec2 p) {
 	return smoothstep(0.25, 0.85, wave);
 }
 
+// The clouds over a place, from 0 (thick) to 1 (open sky). What is seen above (world_clouds) and its shadow ask the same.
+float field_cloud(vec2 p) {
+	vec2 at = (p + field_sail) * 0.0052 + TIME * vec2(0.012, 0.005);
+	return field_noise(at) * 0.58 + field_noise(at * 2.3 + 7.0) * 0.28 + field_noise(at * 5.1 + 19.0) * 0.14;
+}
+
 // Clouds that pass: whole stretches of the field in the shade, and others in the sun.
 float field_clouds(vec2 p) {
-	vec2 at = p * 0.0052 + TIME * vec2(0.012, 0.005);
-	float cover = field_noise(at) * 0.58 + field_noise(at * 2.3 + 7.0) * 0.28 + field_noise(at * 5.1 + 19.0) * 0.14;
+	float cover = field_cloud(p);
 	// the hero of the title stands in the sun
 	float open = smoothstep(16.0, 46.0, length(p));
-	// a closed sky has no clouds that pass
-	return mix(mix(1.0, mix(0.30 + field_shade, 1.0, smoothstep(0.40, 0.56, cover)), open), 0.80, field_cover);
+	// before the rain there are more of them; a closed sky has no clouds that pass
+	return mix(mix(1.0, mix(0.30 + field_shade, 1.0, smoothstep(0.40, 0.56, cover - field_cover * 0.16)), open), 0.80, smoothstep(0.35, 1.0, field_cover));
+}
+
+// The rings of the drops on still water: how the face of it leans. rain: how many of them.
+vec2 field_rings(vec2 p, float rain) {
+	vec2 lean = vec2(0.0);
+	for (int i = 0; i < 2; i++) {
+		vec2 q = p * (i == 0 ? 3.2 : 4.7) + float(i) * 13.7;
+		vec2 cell = floor(q);
+		float born = field_hash(cell + 0.5);
+		float beat = TIME * 1.15 + born * 7.0;
+		float age = fract(beat);
+		vec2 off = fract(q) - 0.5 - (vec2(field_hash(cell + 3.1 + floor(beat)), field_hash(cell + 8.7 + floor(beat))) - 0.5) * 0.35;
+		float far = length(off);
+		float ring = sin((far - age * 0.5) * 48.0) * smoothstep(0.11, 0.0, abs(far - age * 0.5)) * (1.0 - age) * smoothstep(0.5, 0.36, far);
+		// a light rain leaves places where nothing falls
+		lean += off / max(far, 0.02) * ring * step(field_hash(cell + 21.3 + floor(beat)), 0.25 + rain * 0.85);
+	}
+	return lean;
 }
 
 // The tone of one plant among others: paler or darker, and nearer to blue or to yellow. Near and far shapes of a tree ask the same.

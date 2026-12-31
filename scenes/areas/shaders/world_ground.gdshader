@@ -2,7 +2,7 @@ shader_type spatial;
 // Ground of the open world. The same as the field where they meet; deeper in, the floor of the wood, bare rock on the steep sides,
 // sand and small stones along the stream, and a road of beaten earth, mud, sunken paving and wheel tracks.
 // What stands higher wins where two of them meet, and each image is laid in shifted patches so that it is not seen to repeat.
-// field_wet soaks it: the mud darkens first, then the water stays in the low places. field_rain only breaks the face of that water.
+// field_wet soaks it: the mud darkens first; field_pool: then the water stays in the low places. field_rain only breaks the face of that water.
 #include "field.gdshaderinc"
 
 uniform sampler2D soil_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -26,6 +26,8 @@ uniform sampler2D way_map : filter_linear, repeat_disable;
 uniform vec4 life_rect = vec4(-256.0, 512.0, 512.0, 512.0);
 
 global uniform float field_rain;
+// The water that stays: it comes after the ground is wet, and goes long after the ground is dry.
+global uniform float field_pool;
 
 varying vec3 place;
 varying vec3 up;
@@ -92,6 +94,8 @@ void fragment() {
 	float pick = (field_noise(p * 0.19 + 41.0) * 0.7 + mid * 0.3) * 8.0;
 	vec4 shift = shifts(pick);
 	float share;
+	// the first drops leave stains, under the trees it takes longer, and it dries in the same uneven way
+	float soaked = clamp(field_wet * 1.75 - (fine * 0.35 + mid * 0.25 + life.g * 0.15), 0.0, 1.0);
 
 	vec4 soil = texture(soil_a, p * 0.42);
 	vec4 more = texture(soil_b, p * 0.42);
@@ -192,7 +196,7 @@ void fragment() {
 		}
 
 		// mud: in the low places, in the tracks, and over most of the road when it rains
-		soft = clamp(max(bare_mud, muddy * 0.8 + rut * 0.55 + field_wet * 0.35 * worn - gritty * 0.45 + (broad - 0.5) * 0.5), 0.0, 1.0);
+		soft = clamp(max(bare_mud, muddy * 0.8 + rut * 0.55 + max(soaked * 0.5, field_pool) * 0.35 * worn - gritty * 0.45 + (broad - 0.5) * 0.5), 0.0, 1.0);
 		soft = over(soft, 1.0 - high * 0.7) * (1.0 - stony * 0.9);
 		ground = mix(ground, mud.rgb * vec3(0.55, 0.59, 0.65) * mix(0.85, 1.15, small), soft);
 		ground_more = mix(ground_more, mud_more, soft);
@@ -233,30 +237,29 @@ void fragment() {
 	// the water rises from the deepest place: a dry day leaves it only at the bottom of the real hollows
 	float dip = smoothstep(0.52, 0.78, mid * 0.55 + field_noise(p * 0.31 + 9.0) * 0.45);
 	float basin = max(way.b, worn * (dip * 0.62 + rut * 0.34 + muddy * 0.12)) * smoothstep(0.965, 0.992, up.y) * (1.0 - bare) * (1.0 - stony);
-	float level = basin + (0.5 - micro) * 0.30 - mix(0.90, 0.47, field_wet);
+	float level = basin + (0.5 - micro) * 0.30 - mix(0.90, 0.47, field_pool);
 	float puddle = smoothstep(0.0, 0.045, level) * inside;
 	float brim = smoothstep(-0.26, 0.0, level) * inside;
 
 	float shore = life.r * (0.55 + 0.25 * tuft) * mix(1.0, 0.75, stony);
-	float damp = max(max(shore, field_wet * 0.62), max(brim * 0.75, soft * worn * 0.30));
+	float damp = max(max(shore, soaked * 0.62), max(brim * 0.75, soft * worn * 0.30));
 	// under the grass it only gets darker: a shine there would look like frost
 	// a wet slab shines less than wet mud
-	float sheen = (1.0 - slabs * 0.7) * max(max(shore * 0.55, field_wet * mix(0.04, 0.42, worn)), brim * 0.4 * worn);
+	float sheen = (1.0 - slabs * 0.7) * max(max(shore * 0.55, soaked * mix(0.04, 0.42, worn)), brim * 0.4 * worn);
 	color *= mix(1.0, 0.42, damp);
 	color = mix(color, color * vec3(0.42, 0.40, 0.36), puddle);
 
 	vec2 turned = (more.xy * 2.0 - 1.0) * 0.5 * mix(1.3, 0.4, smoothstep(12.0, 80.0, away)) + slope;
 	turned *= 1.0 - puddle;
-	if (puddle > 0.3 && field_rain > 0.02 && away < 16.0) {
-		// rings of the drops
-		vec2 cell = floor(p * 3.2);
-		vec2 off = fract(p * 3.2) - 0.5;
-		float born = field_hash(cell + 0.5);
-		float age = fract(TIME * 1.15 + born * 7.0);
-		off -= (vec2(field_hash(cell + 3.1), field_hash(cell + 8.7)) - 0.5) * 0.35;
-		float far = length(off);
-		float ring = sin((far - age * 0.5) * 48.0) * smoothstep(0.11, 0.0, abs(far - age * 0.5)) * (1.0 - age) * smoothstep(0.5, 0.36, far);
-		turned += off / max(far, 0.02) * vec2(1.0, -1.0) * ring * 0.16 * field_rain * smoothstep(16.0, 9.0, away);
+	if (puddle > 0.3 && away < 26.0) {
+		vec2 lean = vec2(0.0);
+		if (field_rain > 0.02) {
+			lean = field_rings(p, field_rain) * mix(0.10, 0.18, field_rain) * smoothstep(18.0, 9.0, away);
+		}
+		// the wind wrinkles it
+		vec2 run = p * 5.0 - FIELD_WAY * TIME * 2.2;
+		lean += (vec2(field_noise(run), field_noise(run + 31.0)) - 0.5) * 0.10 * field_wind * smoothstep(26.0, 12.0, away);
+		turned += lean * vec2(1.0, -1.0);
 	}
 
 	ALBEDO = color * field_clouds(p);
@@ -265,7 +268,7 @@ void fragment() {
 	NORMAL_MAP = vec3(clamp(turned, vec2(-0.8), vec2(0.8)) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
 	ROUGHNESS = mix(max(mix(more.z, more.z * 0.50, sheen), 0.46), 0.13, puddle);
-	SPECULAR = mix(mix(0.22, 0.40, sheen) * (1.0 - field_wet * 0.7 * (1.0 - worn)), 0.45, puddle);
+	SPECULAR = mix(mix(0.22, 0.40, sheen) * (1.0 - soaked * 0.7 * (1.0 - worn)), 0.45, puddle);
 	AO = mix(1.0, more.w, 0.8 * (1.0 - puddle));
 	AO_LIGHT_AFFECT = 0.3;
 }

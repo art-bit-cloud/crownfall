@@ -19,6 +19,8 @@ var reduced_motion: bool = false
 var effects_quality: int = 2
 ## 0 low, 1 medium, 2 high, 3 ultra: mist, shadows of the fires and indirect light (Atmosphere).
 var graphics_quality: int = 2
+## Share of the mist of the open world. Zero is the lightest for the card.
+var mist: float = 1.0
 var effects_power: float = 1.0
 ## The test hall turns them off to show only the movement.
 var shows_effects: bool = true
@@ -43,6 +45,7 @@ func _ready() -> void:
 	if saved.load(file) == OK:
 		effects_quality = clampi(int(saved.get_value("video", "effects", effects_quality)), 0, 3)
 		graphics_quality = clampi(int(saved.get_value("video", "graphics", graphics_quality)), 0, 3)
+		mist = clampf(float(saved.get_value("video", "mist", mist)), 0.0, 1.0)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
 		zoom = clampf(float(saved.get_value("video", "zoom", zoom)), ZOOM_NEAR, ZOOM_FAR)
 		volume = int(saved.get_value("audio", "volume", volume))
@@ -53,6 +56,7 @@ func save() -> void:
 	var saved: ConfigFile = ConfigFile.new()
 	saved.set_value("video", "effects", effects_quality)
 	saved.set_value("video", "graphics", graphics_quality)
+	saved.set_value("video", "mist", mist)
 	saved.set_value("video", "shake", shake)
 	saved.set_value("video", "zoom", zoom)
 	saved.set_value("audio", "volume", volume)
