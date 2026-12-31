@@ -55,5 +55,5 @@ void fragment() {
 	// the normals are those of the crown and not of the card: both of its sides look out
 	NORMAL = normalize(mix(NORMAL, abs(NORMAL.z) * vec3(0.0, 0.0, 1.0) + vec3(NORMAL.xy, 0.0), 0.7));
 	ROUGHNESS = mix(0.75, 0.62, field_wet);
-	SPECULAR = 0.2;
+	SPECULAR = mix(0.2, 0.07, field_wet);
 }

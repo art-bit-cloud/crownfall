@@ -4,7 +4,9 @@ extends Node
 ## Usage: tools/world_baseline.sh <tag> <mode> [level=2] [view=wood ...]
 ##   photos   one picture of each place, in clear weather
 ##   foes     the bands of enemies among the plants, from where the hero would meet them
-##   pieces   the trunk, the stump, the broken trunk and the boulder of art/meshy/world, from near, two of each
+##   pieces   the trunk, the stump, the broken trunk and the boulder of art/meshy/world, and the small things of the ground, from near, two of each
+##   wet      the same pictures after a long rain (view=...)
+##   light    the same places with each way of lighting that this renderer has: picture and cost (view=...)
 ##   weather  the four weathers in three places: picture and cost
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
@@ -41,6 +43,10 @@ const FREE: Dictionary[String, Array] = {
 	"log": [Vector3(57, 2.0, 611), Vector3(51, 0.2, 604)],
 	"juniper": [Vector3(-160, 2.4, 868), Vector3(-151, 0.3, 860)],
 	"deep": [Vector3(104, 1.7, 815), Vector3(92, 1.5, 796)],
+	"road": [Vector3(-26, 1.7, 606), Vector3(-30.5, 0.0, 612)],
+	"bend": [Vector3(-14, 2.2, 648), Vector3(0, 0.0, 670)],
+	"track": [Vector3(5, 1.6, 746), Vector3(-6, 0.0, 758)],
+	"bank": [Vector3(20, 1.7, 706), Vector3(28, 0.0, 716)],
 	"roots": [Vector3(-97, 1.6, 779), Vector3(-106, 0.4, 771)],
 }
 const ROAD: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834)]
@@ -82,6 +88,10 @@ func _ready() -> void:
 	match words[2]:
 		"photos":
 			await _photos(words)
+		"wet":
+			_world.weather.be(Weather.Kind.RAIN)
+			_world.weather._next_bolt = 1000.0
+			await _photos(words)
 		"foes":
 			for i: int in 5:
 				var at: Vector2 = Expedition.PACKS[i * 2][0]
@@ -96,6 +106,8 @@ func _ready() -> void:
 				await _shoot("foes%d" % i)
 		"pieces":
 			await _pieces()
+		"light":
+			await _lights(words)
 		"weather":
 			await _weathers()
 		"cost":
@@ -211,6 +223,42 @@ func _photos(words: PackedStringArray) -> void:
 		for i: int in 60:
 			await get_tree().process_frame
 		await _shoot(view)
+
+
+## Each one over the light of the game as it is, and back to it at the end of each place.
+const WAYS: Dictionary[String, Dictionary] = {
+	"hoje": {},
+	"ssil": {"ssil_enabled": true, "ssil_radius": 6.0, "ssil_intensity": 1.0},
+	"sdfgi": {"sdfgi_enabled": true, "sdfgi_use_occlusion": true, "sdfgi_energy": 1.0, "sdfgi_min_cell_size": 0.4, "sdfgi_cascades": 4, "ambient_light_energy": 0.35},
+	"ssr": {"ssr_enabled": true, "ssr_max_steps": 32},
+	"agx": {"tonemap_mode": Environment.TONE_MAPPER_AGX, "tonemap_exposure": 1.35},
+	"aces": {"tonemap_mode": Environment.TONE_MAPPER_ACES, "tonemap_exposure": 0.95},
+	"sombra": {"ambient_light_energy": 0.42, "ssao_radius": 1.6, "ssao_intensity": 2.6, "ssao_light_affect": 0.12},
+	"antes": {"tonemap_mode": Environment.TONE_MAPPER_FILMIC, "tonemap_exposure": 1.05, "adjustment_contrast": 1.06, "adjustment_saturation": 0.96, "adjustment_color_correction": null, "ambient_light_source": Environment.AMBIENT_SOURCE_SKY, "ambient_light_energy": 0.62, "ssao_radius": 0.9, "ssao_intensity": 1.6, "ssao_light_affect": 0.0, "ssao_detail": 0.5, "ssil_enabled": false, "volumetric_fog_density": 0.0042, "glow_intensity": 0.35, "sun:light_energy": 2.7, "sun:light_color": Color(1.0, 0.78, 0.55), "field_shade": 0.0},
+}
+
+
+func _lights(words: PackedStringArray) -> void:
+	var air: Environment = _world._air
+	for view: String in _views(words):
+		await _stand(view)
+		var asked: Array = Array(words).filter(func(word: String) -> bool: return word.begins_with("way=")).map(func(word: String) -> String: return word.trim_prefix("way="))
+		for way: String in (asked if not asked.is_empty() else WAYS.keys()):
+			var before: Dictionary = {}
+			for word: String in WAYS[way]:
+				if word.begins_with("field_"):
+					RenderingServer.global_shader_parameter_set(word, WAYS[way][word])
+					continue
+				var on: Object = _world.get_node(^"Sun") if word.begins_with("sun:") else air
+				before[word] = on.get(word.trim_prefix("sun:"))
+				on.set(word.trim_prefix("sun:"), WAYS[way][word])
+			for i: int in (90 if way == "sdfgi" else 12):
+				await get_tree().process_frame
+			await _weigh(view, way, 40)
+			await _shoot("%s_%s" % [view, way])
+			RenderingServer.global_shader_parameter_set(&"field_shade", Weather.CLOUD_SHADE)
+			for word: String in before:
+				(_world.get_node(^"Sun") if word.begins_with("sun:") else air).set(word.trim_prefix("sun:"), before[word])
 
 
 func _weathers() -> void:
@@ -395,20 +443,20 @@ func _walk() -> void:
 
 
 func _pieces() -> void:
-	for kind: Array in [["log", 5.5, 0.4], ["stump", 3.6, 0.5], ["snag", 9.0, 3.0], ["rock", 7.0, 1.0]]:
+	for kind: Array in [["prop_log", 5.5, 0.4], ["prop_stump", 3.6, 0.5], ["prop_snag", 9.0, 3.0], ["prop_rock", 7.0, 1.0], ["litter_pebbles", 2.4, 0.0], ["litter_stones", 2.6, 0.1], ["litter_leaves", 2.4, 0.0], ["litter_twigs", 2.4, 0.0]]:
 		_world.prepare(Vector2(0, 720))
 		var found: Array[Vector3] = []
 		for node: Node in _world.find_children("*", "GeometryInstance3D", true, false):
 			var single: MeshInstance3D = node as MeshInstance3D
 			var many: MultiMeshInstance3D = node as MultiMeshInstance3D
-			if single and single.mesh and single.mesh.resource_path.ends_with("prop_%s.res" % kind[0]) and single.scale.x > 1.0:
+			if single and single.mesh and single.mesh.resource_path.ends_with(kind[0] + ".res") and single.scale.x > 1.0:
 				found.append(_world.to_local(single.global_position))
-			elif many and many.multimesh.mesh.resource_path.ends_with("prop_%s.res" % kind[0]):
+			elif many and many.multimesh.mesh.resource_path.ends_with(kind[0] + ".res"):
 				for i: int in many.multimesh.instance_count:
 					found.append(_world.to_local(many.global_transform * many.multimesh.get_instance_transform(i).origin))
 		found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(Vector3(0, 0, 700)) < b.distance_to(Vector3(0, 0, 700)))
 		for k: int in mini(2, found.size()):
-			var to: Vector3 = found[(k * 2 + (7 if kind[0] == "rock" else 0)) % found.size()]
+			var to: Vector3 = found[(k * 2 + (7 if kind[0] == "prop_rock" else 0)) % found.size()]
 			# from the side of the road, where a hero would come from
 			var way: Vector2 = (Vector2(0, 700) - Vector2(to.x, to.z)).normalized()
 			var at: Vector2 = Vector2(to.x, to.z) + way * float(kind[1])

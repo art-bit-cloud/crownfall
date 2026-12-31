@@ -1,37 +1,47 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://scenes/areas/shaders/world_ground.gdshader" id="1_pu3rg"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_a.png" id="2_3wdu0"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_b.png" id="3_di0bd"]
-[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="4_jrxbn"]
-[ext_resource type="Texture2D" path="res://assets/map/world/life.res" id="5_dyksu"]
-[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="6_mc0ma"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_a.png" id="7_qu357"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="8_ifucw"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_a.png" id="9_o11tv"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_b.png" id="10_1s8tx"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_a.png" id="11_xivn6"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_b.png" id="12_cwov4"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="13_cbmxl"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="14_vlsj1"]
+[ext_resource type="Shader" path="res://scenes/areas/shaders/world_ground.gdshader" id="1_mc0ma"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grit_a.png" id="2_qu357"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grit_b.png" id="3_ifucw"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="4_o11tv"]
+[ext_resource type="Texture2D" path="res://assets/map/world/life.res" id="5_1s8tx"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="6_xivn6"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_a.png" id="7_cwov4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_b.png" id="8_cbmxl"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_a.png" id="9_vlsj1"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/grey_stone_path_b.png" id="10_26v04"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_a.png" id="11_m1w3i"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/brown_mud_02_b.png" id="12_8ly8d"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_a.png" id="13_nf3re"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_b.png" id="14_3j2xf"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_a.png" id="15_bbgcp"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/forest_leaves_03_b.png" id="16_heok7"]
+[ext_resource type="Texture2D" path="res://assets/map/world/way.res" id="17_o6yu1"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_a.png" id="18_qtvry"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/mud_forest_b.png" id="19_uu2cu"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_pu3rg")
+shader = ExtResource("1_mc0ma")
 shader_parameter/field_at = Vector3(0, 0, 0)
-shader_parameter/height_map = ExtResource("4_jrxbn")
-shader_parameter/mask_map = ExtResource("6_mc0ma")
+shader_parameter/height_map = ExtResource("4_o11tv")
+shader_parameter/mask_map = ExtResource("6_xivn6")
 shader_parameter/map_middle = Vector2(0, 256)
 shader_parameter/map_size = Vector2(1024, 1536)
-shader_parameter/soil_a = ExtResource("11_xivn6")
-shader_parameter/soil_b = ExtResource("12_cwov4")
-shader_parameter/road_a = ExtResource("7_qu357")
-shader_parameter/road_b = ExtResource("8_ifucw")
-shader_parameter/wood_a = ExtResource("13_cbmxl")
-shader_parameter/wood_b = ExtResource("14_vlsj1")
-shader_parameter/rock_a = ExtResource("9_o11tv")
-shader_parameter/rock_b = ExtResource("10_1s8tx")
-shader_parameter/gravel_a = ExtResource("2_3wdu0")
-shader_parameter/gravel_b = ExtResource("3_di0bd")
-shader_parameter/life_map = ExtResource("5_dyksu")
+shader_parameter/soil_a = ExtResource("15_bbgcp")
+shader_parameter/soil_b = ExtResource("16_heok7")
+shader_parameter/road_a = ExtResource("11_m1w3i")
+shader_parameter/road_b = ExtResource("12_8ly8d")
+shader_parameter/wood_a = ExtResource("18_qtvry")
+shader_parameter/wood_b = ExtResource("19_uu2cu")
+shader_parameter/rock_a = ExtResource("13_nf3re")
+shader_parameter/rock_b = ExtResource("14_3j2xf")
+shader_parameter/paving_a = ExtResource("9_vlsj1")
+shader_parameter/paving_b = ExtResource("10_26v04")
+shader_parameter/mud_a = ExtResource("7_cwov4")
+shader_parameter/mud_b = ExtResource("8_cbmxl")
+shader_parameter/grit_a = ExtResource("2_qu357")
+shader_parameter/grit_b = ExtResource("3_ifucw")
+shader_parameter/life_map = ExtResource("5_1s8tx")
+shader_parameter/way_map = ExtResource("17_o6yu1")
 shader_parameter/life_rect = Vector4(-256, 512, 512, 512)

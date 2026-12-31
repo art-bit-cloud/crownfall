@@ -20,6 +20,8 @@ const SKY_STEP: float = 0.02
 const DROPS: Array[int] = [1400, 3000, 6000, 8000]
 const SPLASHES: Array[int] = [0, 300, 800, 1100]
 const SHADERS: String = "res://scenes/areas/shaders/"
+## In the woods the shadow of a cloud falls over the shadow of the trees: it keeps more light than in the field.
+const CLOUD_SHADE: float = 0.20
 const SOUNDS: String = "res://assets/audio/weather/"
 const BOLT_AWAY: Vector2 = Vector2(210.0, 330.0)
 const SOUND_SPEED: float = 160.0
@@ -57,6 +59,7 @@ var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 ## sky: the material of the sky of this world alone, never the one that the title uses.
 func begin(world: Field, sky: ShaderMaterial) -> void:
 	name = "Weather"
+	RenderingServer.global_shader_parameter_set(&"field_shade", CLOUD_SHADE)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_sky = sky
 	_chance.randomize()
@@ -101,7 +104,7 @@ func turn_to(next: Kind) -> void:
 
 func _exit_tree() -> void:
 	# the field of the title uses the same materials
-	for word: StringName in [&"field_cover", &"field_wind", &"field_wet"]:
+	for word: StringName in [&"field_cover", &"field_wind", &"field_wet", &"field_rain", &"field_shade"]:
 		RenderingServer.global_shader_parameter_set(word, 0.0)
 
 
@@ -133,6 +136,7 @@ func _tell() -> bool:
 	if now != _told:
 		RenderingServer.global_shader_parameter_set(&"field_cover", now.x)
 		RenderingServer.global_shader_parameter_set(&"field_wind", now.w)
+		RenderingServer.global_shader_parameter_set(&"field_rain", now.z)
 		(_rain.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"rain", now.z)
 		(_splash.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"rain", now.z)
 		_thin_out()
@@ -160,7 +164,8 @@ func tint(air: Environment, sun: DirectionalLight3D) -> void:
 	air.fog_sky_affect = lerpf(air.fog_sky_affect, 0.92, mist * 0.75)
 	air.volumetric_fog_density += mist * 0.010
 	air.background_energy_multiplier = lerpf(air.background_energy_multiplier, 0.92, cover) + flash * 0.9
-	air.ambient_light_energy = lerpf(air.ambient_light_energy, 1.25, cover) + flash * 0.7
+	air.ambient_light_energy = lerpf(air.ambient_light_energy, 3.0, cover) + flash * 0.9
+	air.ambient_light_color = OpenWorld.SHADE.lerp(Color(0.44, 0.47, 0.49), cover)
 	air.adjustment_saturation = lerpf(air.adjustment_saturation, 0.80, cover)
 	sun.light_energy = sun.light_energy * lerpf(1.0, 0.20, cover) + flash * 1.3
 	# with no sun in the sky there are no hard shadows

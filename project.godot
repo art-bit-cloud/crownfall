@@ -998,6 +998,14 @@ field_wind={
 "type": "float",
 "value": 0.0
 }
+field_rain={
+"type": "float",
+"value": 0.0
+}
+field_shade={
+"type": "float",
+"value": 0.0
+}
 field_wet={
 "type": "float",
 "value": 0.0

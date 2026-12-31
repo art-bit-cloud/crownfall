@@ -5,6 +5,8 @@ global uniform vec3 hero_place;
 global uniform float field_cover;
 global uniform float field_wind;
 global uniform float field_wet;
+// How much light the shadow of a cloud keeps, over what it has in the field. The open world has woods, and two shadows together were black.
+global uniform float field_shade;
 
 uniform vec3 field_at = vec3(0.0);
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -73,7 +75,7 @@ float field_clouds(vec2 p) {
 	// the hero of the title stands in the sun
 	float open = smoothstep(16.0, 46.0, length(p));
 	// a closed sky has no clouds that pass
-	return mix(mix(1.0, mix(0.30, 1.0, smoothstep(0.40, 0.56, cover)), open), 0.80, field_cover);
+	return mix(mix(1.0, mix(0.30 + field_shade, 1.0, smoothstep(0.40, 0.56, cover)), open), 0.80, field_cover);
 }
 
 // The tone of one plant among others: paler or darker, and nearer to blue or to yellow. Near and far shapes of a tree ask the same.

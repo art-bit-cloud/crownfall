@@ -43,6 +43,7 @@ var _solid: PackedVector3Array = []
 var _walls: PackedVector2Array = []
 var _pieces: Dictionary[Vector2i, Node3D] = {}
 var _bodies: Dictionary[Vector2i, StaticBody3D] = {}
+var _hollows: PackedFloat32Array = []
 
 
 func _run() -> void:
@@ -63,8 +64,10 @@ func _run() -> void:
 	root.add_child(_world)
 	_save_height()
 	_save_road()
+	_find_hollows()
 	if not OS.get_cmdline_user_args().has("quick"):
 		_paint_masks()
+	_paint_way()
 	_start_pieces()
 	_ruin()
 	_boulders()
@@ -72,6 +75,7 @@ func _run() -> void:
 	_outcrops(trees)
 	_undergrowth(trees)
 	_fallen(trees)
+	_litter()
 	await _photograph()
 	_far_things(trees)
 	_water()
@@ -387,6 +391,7 @@ func _paint_masks() -> void:
 	var life: Image = Image.create(512, 512, false, Image.FORMAT_RGBA8)
 	var tall: FastNoiseLite = _noise(51, 0.03, 3)
 	var bloom: FastNoiseLite = _noise(77, 0.055, 2)
+	var bite: FastNoiseLite = _noise(83, 0.13, 3)
 	for z: int in 512:
 		for x: int in 512:
 			var p: Vector2 = Vector2(STRIP.position) + Vector2(x + 0.5, z + 0.5)
@@ -396,11 +401,14 @@ func _paint_masks() -> void:
 			var begin: float = smoothstep(500.0, 540.0, p.y)
 			var ruin: float = 1.0 - smoothstep(6.0, 15.0, p.distance_to(RUIN) + _bumps.get_noise_2dv(p * 2.0) * 5.0)
 			var camp: float = 1.0 - smoothstep(1.6, 4.0, p.distance_to(CAMP))
-			var worn: float = maxf(maxf((1.0 - smoothstep(0.8, 2.6, road)) * lerpf(0.3, 0.95, begin), ruin * 0.62), camp * 0.95)
+			# no hand drew the edge of the road: the grass comes in, and the feet go out
+			var edge: float = maxf(road + bite.get_noise_2dv(p) * 1.5 * begin, 0.0)
+			var worn: float = maxf(maxf((1.0 - smoothstep(0.8, 2.6, edge)) * lerpf(0.3, 0.95, begin), ruin * 0.62), camp * 0.95)
 			var gravel: float = 1.0 - smoothstep(3.6, 7.0, water)
-			var high: float = (0.62 + tall.get_noise_2dv(p) * 0.75) * (1.0 - 0.72 * (1.0 - smoothstep(1.6, 4.6, road)))
+			var high: float = (0.62 + tall.get_noise_2dv(p) * 0.75) * (1.0 - 0.72 * (1.0 - smoothstep(1.6, 4.6, edge)))
 			high += (_climate.lush(p) - 0.5) * 0.45 * begin
 			high *= lerpf(1.0, 0.42, wood) * (1.0 - ruin * 0.55) * (1.0 - gravel) * (1.0 - _climate.rocky(p) * 0.45)
+			high *= 1.0 - 0.85 * smoothstep(0.25, 0.7, _hollow_at(p))
 			# where there is a fight the grass stays under the knee
 			high = lerpf(minf(high, 0.42), high, lerpf(1.0, _climate.open_at(p), begin))
 			if gravel > 0.5:
@@ -411,6 +419,165 @@ func _paint_masks() -> void:
 	ResourceSaver.save(ImageTexture.create_from_image(mask), PLACE + "mask.res", ResourceSaver.FLAG_COMPRESS)
 	life.generate_mipmaps()
 	ResourceSaver.save(ImageTexture.create_from_image(life), PLACE + "life.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## Where water would stay after the rain: every closed hollow of the ground is filled to its brim, and then only its deepest part counts.
+## 0 dry, 1 at the bottom. In squares of 2 m, as the heights.
+func _find_hollows() -> void:
+	var land: PackedFloat32Array = []
+	for z: int in SIDE:
+		for x: int in SIDE:
+			land.append(_heights[_at_strip(x, z)])
+	var full: PackedFloat32Array = []
+	full.resize(land.size())
+	full.fill(INF)
+	for i: int in SIDE:
+		for k: int in [i, i + (SIDE - 1) * SIDE, i * SIDE, i * SIDE + SIDE - 1]:
+			full[k] = land[k]
+	var has_changed: bool = true
+	var rounds: int = 0
+	while has_changed and rounds < 60:
+		has_changed = false
+		rounds += 1
+		for step: int in [1, -1]:
+			for n: int in SIDE * SIDE:
+				var i: int = n if step == 1 else SIDE * SIDE - 1 - n
+				var x: int = i % SIDE
+				var z: int = i / SIDE
+				if x == 0 or z == 0 or x == SIDE - 1 or z == SIDE - 1 or full[i] <= land[i]:
+					continue
+				var least: float = minf(minf(minf(full[i - 1], full[i + 1]), minf(full[i - SIDE], full[i + SIDE])), minf(minf(full[i - SIDE - 1], full[i - SIDE + 1]), minf(full[i + SIDE - 1], full[i + SIDE + 1])))
+				var next: float = maxf(land[i], least)
+				if next < full[i] - 0.0005:
+					full[i] = next
+					has_changed = true
+	_hollows.resize(land.size())
+	var seen: PackedByteArray = []
+	seen.resize(land.size())
+	var many: int = 0
+	for from: int in land.size():
+		if seen[from] == 1 or full[from] - land[from] < 0.04:
+			continue
+		var pool: PackedInt32Array = [from]
+		seen[from] = 1
+		var low: float = INF
+		var k: int = 0
+		while k < pool.size():
+			var i: int = pool[k]
+			k += 1
+			low = minf(low, land[i])
+			for other: int in [i - 1, i + 1, i - SIDE, i + SIDE]:
+				if seen[other] == 0 and full[other] - land[other] >= 0.04:
+					seen[other] = 1
+					pool.append(other)
+		many += 1
+		var brim: float = minf(full[from], low + 0.30)
+		for i: int in pool:
+			_hollows[i] = clampf((brim - land[i]) / maxf(brim - low, 0.12), 0.0, 1.0)
+	print("WORLD_HOLLOWS %d in %d rounds" % [many, rounds])
+
+
+func _hollow_at(p: Vector2) -> float:
+	var at: Vector2 = ((p - Vector2(STRIP.position)) / STEP).clamp(Vector2.ZERO, Vector2.ONE * (SIDE - 1.001))
+	var i: int = int(at.y) * SIDE + int(at.x)
+	return lerpf(lerpf(_hollows[i], _hollows[i + 1], fposmod(at.x, 1.0)), lerpf(_hollows[i + SIDE], _hollows[i + SIDE + 1], fposmod(at.x, 1.0)), fposmod(at.y, 1.0))
+
+
+## What the ground needs to draw the road from near: how far its middle is and on which side, where the water stays, and mud or sand. Two samples to the metre.
+func _paint_way() -> void:
+	const WIDTH: int = 1024
+	var values: PackedFloat32Array = []
+	values.resize(WIDTH * WIDTH * 4)
+	for z: int in WIDTH:
+		for x: int in WIDTH:
+			var i: int = (z * WIDTH + x) * 4
+			values[i] = 8.0
+			values[i + 1] = 8.0
+	for k: int in _road_at.size() - 1:
+		var a: Vector2 = _road_at[k] - Vector2(STRIP.position)
+		var line: Vector2 = _road_at[k + 1] - _road_at[k]
+		var middle: Vector2i = Vector2i(a * 2.0)
+		for z: int in range(maxi(middle.y - 17, 0), mini(middle.y + 18, WIDTH)):
+			for x: int in range(maxi(middle.x - 17, 0), mini(middle.x + 18, WIDTH)):
+				var p: Vector2 = Vector2(x + 0.5, z + 0.5) * 0.5 - a
+				var off: Vector2 = p - line * clampf(p.dot(line) / line.length_squared(), 0.0, 1.0)
+				var i: int = (z * WIDTH + x) * 4
+				var far: float = off.length()
+				if far < values[i]:
+					values[i] = far
+					values[i + 1] = far * (1.0 if line.cross(p) >= 0.0 else -1.0)
+	# the rest changes slowly: one place in four, and the image is made smooth between them
+	var slow: Image = Image.create(256, 256, false, Image.FORMAT_RGF)
+	for z: int in 256:
+		for x: int in 256:
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x + 0.5, z + 0.5) * 2.0
+			var damp: float = _climate.damp(p)
+			var water: float = _climate.water(p)
+			var muddy: float = smoothstep(0.35, 0.9, damp + _bumps.get_noise_2dv(p * 1.3) * 0.5) + smoothstep(0.35, 0.9, _climate.hollow(p)) * 0.4
+			var sandy: float = (1.0 - smoothstep(6.0, 15.0, water)) * 0.8 + smoothstep(0.25, 0.8, _climate.rocky(p)) * 0.5
+			slow.set_pixel(x, z, Color(_hollow_at(p), clampf(muddy - sandy, -1.0, 1.0), 0.0))
+	slow.resize(WIDTH, WIDTH, Image.INTERPOLATE_BILINEAR)
+	for z: int in WIDTH:
+		for x: int in WIDTH:
+			var i: int = (z * WIDTH + x) * 4
+			var one: Color = slow.get_pixel(x, z)
+			values[i + 2] = one.r
+			values[i + 3] = one.g
+	var way: Image = Image.create_from_data(WIDTH, WIDTH, false, Image.FORMAT_RGBAF, values.to_byte_array())
+	way.convert(Image.FORMAT_RGBAH)
+	ResourceSaver.save(ImageTexture.create_from_image(way), PLACE + "way.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## What lies on the ground: name, how far it is seen, how many times it is tried.
+const LITTER: Array[Array] = [["pebbles", 26.0, 26000], ["stones", 44.0, 9000], ["leaves", 24.0, 30000], ["twigs", 24.0, 9000]]
+
+
+## Small stones, dry leaves and twigs. They have a chance of their own, so that nothing else changes its place, and nobody stumbles on them.
+func _litter() -> void:
+	var kit: GDScript = load("res://tools/world_litter.gd")
+	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
+	chance.seed = 4107
+	var paint: ShaderMaterial = _shader("litter", "world_litter", {}, {})
+	var meshes: Array[Mesh] = []
+	for kind: Array in LITTER:
+		meshes.append(_saved(kit.mesh(kind[0], paint), "litter_" + str(kind[0])))
+	var spots: Dictionary = {}
+	var many: PackedInt32Array = [0, 0, 0, 0]
+	for which: int in LITTER.size():
+		for i: int in int(LITTER[which][2]):
+			var p: Vector2 = Vector2(chance.randf_range(-215, 215), chance.randf_range(530, 1000))
+			# half of them are looked for along the road: there no grass hides them
+			if i % 2 == 0:
+				var k: int = chance.randi_range(20, _road_at.size() - 2)
+				p = _road_at[k] + Vector2.from_angle(chance.randf() * TAU) * absf(chance.randfn(1.9, 1.1))
+			var road: float = _near(_road_at, p, 4).x
+			var water: float = _near(_stream_at, p, 4).x
+			if p.y < 530.0 or water < 4.2 or _slope(p).y < 0.80:
+				continue
+			var group: float = _climate.clump(p, 20.0 + which)
+			var edge: float = smoothstep(0.7, 1.7, road) * (1.0 - smoothstep(2.4, 4.4, road))
+			var beaten: float = 1.0 - smoothstep(2.0, 3.0, road)
+			var wants: float = 0.0
+			match which:
+				0:
+					wants = smoothstep(-0.18, 0.20, group) * maxf(maxf(edge * 0.5, 1.0 - smoothstep(6.0, 9.5, water)), _climate.rocky(p) * 0.6)
+				1:
+					wants = smoothstep(-0.10, 0.25, group) * maxf(maxf(edge * 0.5, (1.0 - smoothstep(6.0, 10.0, water)) * 0.7), _climate.rocky(p) * 0.6 + 0.03)
+				2:
+					wants = smoothstep(-0.10, 0.22, group) * maxf(_climate.wood(p) * 0.3, beaten * smoothstep(0.05, 0.4, _climate.wood(p)) * lerpf(0.45, 1.0, edge))
+				3:
+					wants = smoothstep(-0.05, 0.25, group) * maxf(maxf(_climate.wood(p) * 0.3, _climate.dying(p) * 0.4), beaten * smoothstep(0.05, 0.4, _climate.wood(p)) * lerpf(0.10, 0.5, edge))
+			if chance.randf() > wants:
+				continue
+			many[which] += 1
+			var size: float = chance.randf_range(0.7, 1.35)
+			_low_spot(spots, which, p, Transform3D((Basis(Quaternion(Vector3.UP, _slope(p, 1.0))) * Basis(Vector3.UP, chance.randf() * TAU)).scaled_local(Vector3.ONE * size), Vector3(p.x, _high(p), p.y)))
+	print("WORLD_LITTER ", many)
+	for key: Array in spots:
+		var middle: Vector2 = Vector2(STRIP.position) + (Vector2(key[0]) + Vector2.ONE * 0.5) * 32.0
+		var node: MultiMeshInstance3D = _many(_pieces[_key(middle)], meshes[key[1]], spots[key], middle, "Under_%d_%d_l%d" % [key[0].x, key[0].y, key[1]])
+		node.visibility_range_end = float(LITTER[key[1]][1]) + 20.0
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## How thick the wood is.
@@ -450,8 +617,9 @@ func _world_ground() -> ShaderMaterial:
 		"road_a": TEXTURES + "brown_mud_02_a.png", "road_b": TEXTURES + "brown_mud_02_b.png",
 		"wood_a": TEXTURES + "mud_forest_a.png", "wood_b": TEXTURES + "mud_forest_b.png",
 		"rock_a": TEXTURES + "cliff_a.png", "rock_b": TEXTURES + "cliff_b.png",
-		"gravel_a": TEXTURES + "grey_stone_path_a.png", "gravel_b": TEXTURES + "grey_stone_path_b.png",
-		"life_map": PLACE + "life.res"})
+		"paving_a": TEXTURES + "grey_stone_path_a.png", "paving_b": TEXTURES + "grey_stone_path_b.png",
+		"mud_a": TEXTURES + "mud_a.png", "mud_b": TEXTURES + "mud_b.png", "grit_a": TEXTURES + "grit_a.png", "grit_b": TEXTURES + "grit_b.png",
+		"life_map": PLACE + "life.res", "way_map": PLACE + "way.res"})
 
 
 func _saved(mesh: Mesh, title: String) -> Mesh:
