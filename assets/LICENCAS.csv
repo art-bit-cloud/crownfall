@@ -90,3 +90,4 @@ assets/ui/crownfall_b/**,"Pacotes Crownfall_HUD_B e Crownfall_Retratos enviados 
 assets/props/smithy.glb,"Forja e bigorna do ferreiro do lobby, feitas por código em art/smithy.py",Projeto,Própria,2026-12-30
 assets/icons/skins/*.png,Fotos dos modelos do próprio jogo com tools/skin_icons.gd,Projeto,Própria,2026-12-30
 docs/estudos/esbocos/*.jpg,"Esboços das classes gerados no site do Tripo Studio (Nano Banana 3) a partir de texto nosso",Tripo,"Do usuário pelo plano do Tripo; no plano grátis não há uso comercial: confirmar o plano antes de vender",2026-12-31
+art/tripo/ninja_v2.glb; art/tripo/fighter_v2.glb; art/tripo/reaper_v3.glb; art/tripo/necromancer_v2.glb; art/tripo/algoz_v3.glb; art/tripo/bellringer_v2.glb,"Visuais novos das classes, gerados no Tripo a partir dos esboços de docs/estudos/esbocos",Tripo,"Do usuário pelo plano do Tripo; no plano grátis não há uso comercial: confirmar o plano antes de vender",2026-12-31
