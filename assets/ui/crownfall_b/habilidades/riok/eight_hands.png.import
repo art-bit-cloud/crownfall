@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0e54t537qssd"
-path="res://.godot/imported/riok_lend.png-40f34319708f18f702b594bdb84b2d93.ctex"
+uid="uid://bsnsu0jwuep5o"
+path="res://.godot/imported/eight_hands.png-fd8eaf271de52b910ed9f5067130250b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/riok_lend.png"
-dest_files=["res://.godot/imported/riok_lend.png-40f34319708f18f702b594bdb84b2d93.ctex"]
+source_file="res://assets/ui/crownfall_b/habilidades/riok/eight_hands.png"
+dest_files=["res://.godot/imported/eight_hands.png-fd8eaf271de52b910ed9f5067130250b.ctex"]
 
 [params]
 

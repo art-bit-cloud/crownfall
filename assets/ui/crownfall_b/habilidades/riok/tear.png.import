@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3m61cwuxeom8"
-path="res://.godot/imported/riok_eight.png-fd4ceca0d75270f65f686f3e02170f70.ctex"
+uid="uid://ben6av43etapw"
+path="res://.godot/imported/tear.png-6bc8689fd52b5f938b03ccaac756563d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/riok_eight.png"
-dest_files=["res://.godot/imported/riok_eight.png-fd4ceca0d75270f65f686f3e02170f70.ctex"]
+source_file="res://assets/ui/crownfall_b/habilidades/riok/tear.png"
+dest_files=["res://.godot/imported/tear.png-6bc8689fd52b5f938b03ccaac756563d.ctex"]
 
 [params]
 

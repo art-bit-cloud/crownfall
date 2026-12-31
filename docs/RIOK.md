@@ -1,6 +1,6 @@
 # Riok
 
-Situação em 31/12/2026: **visual aprovado pelo dono do jeito que está (não mexer no tamanho nem no aro). Classe jogável, suporte agressivo.** Golpes, esquiva e as quatro habilidades com movimentos próprios, prontos na sala de teste e à espera do ok dele. Ainda não está na escolha de classe do jogo.
+Situação em 31/12/2026: **visual, movimentos e as quatro habilidades aprovados pelo dono (não mexer no tamanho nem no aro). Classe jogável, suporte agressivo, já na escolha de classe, só na branch `riok`; não juntar ao `main` sem pedido.**
 
 - **Pedido do dono:** personagem exatamente igual à imagem de referência dele. Ele declarou em 31/12/2026 que tem autorização para usar a arte. A referência não está no repositório; guardar a autorização por escrito antes de publicar.
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
@@ -69,4 +69,5 @@ Cada braço extra já é peça separada no modelo, o que permite soltá-lo do co
 - Sons: `tools/make_riok_sounds.py`, com o motor de som do claude-motion (MIT), que fica fora deste projeto: `python tools/make_riok_sounds.py <pasta do claude-motion>`.
 - Ícones e retrato: `tools/film.sh -- riok_pictures`.
 - Jogar: `tools/jogar_riok.ps1`. Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Testes: `tests/test_riok.gd`.
-- **Falta, depois do ok do dono:** entrar em `Session.CLASSES` (pede as aparências de armadura), material do corpo, conferir o peso no desempenho e o equilíbrio jogando, bateria completa e juntar ao `main`.
+- Na escolha de classe (`Session.CLASSES`, a última). Aparências: Penitente (como ele é), Abismo (azul) e Brasa Santa (vermelha), que tingem só a saia e os braços escuros. Veste o chapéu, as asas e os punhos do prêmio dos magos. Ver tudo: `tools/film.sh -- riok_wear`.
+- **Falta:** ver em jogo longo o equilíbrio e o peso no desempenho, a bateria completa (só com o ok do dono) e juntar ao `main`, quando ele pedir.

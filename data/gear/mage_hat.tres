@@ -58,6 +58,12 @@ hero = &"crow_mage"
 offset = Vector3(0, 1.84, 0.02)
 size = 1.12
 
+[sub_resource type="Resource" id="fit_8"]
+script = ExtResource("3")
+hero = &"riok"
+offset = Vector3(0, 1.72, 0.02)
+size = 1.12
+
 [resource]
 script = ExtResource("1")
 id = &"mage_hat"
@@ -67,5 +73,5 @@ kind = 2
 icon = ExtResource("4")
 scene_path = "res://scenes/gear/mage_hat.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0")])
-fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6"), SubResource("fit_7")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6"), SubResource("fit_7"), SubResource("fit_8")])
 gift = &"mages_hat"

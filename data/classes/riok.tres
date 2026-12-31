@@ -10,10 +10,10 @@
 [ext_resource type="Resource" path="res://data/attacks/riok_tear.tres" id="a5"]
 [ext_resource type="Resource" path="res://data/attacks/riok_tithe.tres" id="a6"]
 [ext_resource type="Resource" path="res://data/attacks/riok_eight.tres" id="a7"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_lend.png" id="i0"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_tear.png" id="i1"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_tithe.png" id="i2"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_eight.png" id="i3"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/habilidades/riok/lent_hand.png" id="i0"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/habilidades/riok/tear.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/habilidades/riok/tithe.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/habilidades/riok/eight_hands.png" id="i3"]
 
 [resource]
 script = ExtResource("1")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4wxgjf0mi2tu"
-path="res://.godot/imported/riok_tear.png-7ae90118dd927cd5619556459ed9698c.ctex"
+uid="uid://vygkixoyorea"
+path="res://.godot/imported/lent_hand.png-165fbde434034a0be0bc464650763f46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/riok_tear.png"
-dest_files=["res://.godot/imported/riok_tear.png-7ae90118dd927cd5619556459ed9698c.ctex"]
+source_file="res://assets/ui/crownfall_b/habilidades/riok/lent_hand.png"
+dest_files=["res://.godot/imported/lent_hand.png-165fbde434034a0be0bc464650763f46.ctex"]
 
 [params]
 

@@ -3,13 +3,13 @@ extends Node
 ## Usage: tools/film.sh -- riok_pictures     Then import the project again.
 
 const SIZE: int = 1024
-const OUT: String = "res://assets/ui/icons/riok_%s.png"
+const OUT: String = "res://assets/ui/crownfall_b/habilidades/riok/%s.png"
 
 var _view: SubViewport
 
 
 func _ready() -> void:
-	for word: String in ["lend", "tear", "tithe", "eight", "portrait"]:
+	for word: String in ["lent_hand", "tear", "tithe", "eight_hands", "portrait"]:
 		_open()
 		call(&"_" + word)
 		for i: int in 30:
@@ -87,7 +87,7 @@ func _arm(which: String, shoulder: Vector3, wrist: Vector3, size: float, fingers
 
 
 ## One hand that offers itself.
-func _lend() -> void:
+func _lent_hand() -> void:
 	_light(Vector3(0.05, 0.35, -0.6), 2.6, 0.55)
 	_arm("high_r", Vector3(-0.75, -1.75, 0), Vector3(0.0, -0.15, 0.1), 2.9, Vector3(0.12, 1.0, 0.1), Vector3.BACK, Vector3(-1, 0, 0))
 
@@ -105,7 +105,7 @@ func _tithe() -> void:
 	_arm("high_l", Vector3(0.55, 2.2, -0.3), Vector3(0.0, 0.62, 0.0), 2.9, Vector3(0.0, -1.0, 0.1), Vector3.BACK, Vector3(1, 0, 0))
 
 
-func _eight() -> void:
+func _eight_hands() -> void:
 	_light(Vector3.ZERO, 1.7, 0.30, RiokRite.HALO * 1.2)
 	for i: int in 8:
 		var out: Vector3 = Vector3.UP.rotated(Vector3.BACK, TAU * (i + 0.5) / 8.0)

@@ -14,13 +14,22 @@ var _lent: Array[MeshInstance3D] = []
 
 ## Leaves the body of the hero. In the game and not on his back while this rite lasts, or until give_back().
 func lend(which: String) -> RiokArm:
-	var arm: RiokArm = RiokArm.make(which)
-	add_child(arm)
+	var arm: RiokArm = make_arm(which)
 	var worn: MeshInstance3D = _on_body(which)
 	if worn != null:
 		worn.hide()
 		_lent.append(worn)
 	arm.go(from_body(which))
+	return arm
+
+
+## One more arm, in the color of the armor that he wears.
+func make_arm(which: String) -> RiokArm:
+	var arm: RiokArm = RiokArm.make(which)
+	add_child(arm)
+	var worn: MeshInstance3D = _on_body(which)
+	if worn != null:
+		arm.dye(worn.get_active_material(0) as ShaderMaterial)
 	return arm
 
 

@@ -76,8 +76,7 @@ func _appear() -> void:
 		var far: float = attack.radius * (0.52 if i % 2 == 0 else 0.80)
 		_outs.append(out)
 		_floors.append(effects.ground(_middle + out * far + Vector3.UP, 12.0))
-		var arm: RiokArm = RiokArm.make(HANDS[i])
-		add_child(arm)
+		var arm: RiokArm = make_arm(HANDS[i])
 		_arms.append(arm)
 
 
@@ -124,8 +123,7 @@ func _on_held(hero: Player) -> void:
 	_held.append(hero)
 	hero.status.hurry(BuffData.Kind.WARD, SAFE)
 	hero.heal(HELP)
-	var arm: RiokArm = RiokArm.make("high_l")
-	add_child(arm)
+	var arm: RiokArm = make_arm("high_l")
 	_catches.append([arm, hero, ticks])
 	effects.play_at(&"riok_catch", hero.global_position + Vector3.UP)
 	effects.lamp(hero.global_position + Vector3.UP * 1.4, HALO, 4.0, 6.0, 0.5)

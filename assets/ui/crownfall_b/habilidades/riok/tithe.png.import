@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqvmg6d61uri7"
-path="res://.godot/imported/riok_tithe.png-198d0ee91979bd42849fe5d2a4ac9c2e.ctex"
+uid="uid://bn8vtp32i0wjb"
+path="res://.godot/imported/tithe.png-c66c0f5896bd5ed059057e49862e98de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/riok_tithe.png"
-dest_files=["res://.godot/imported/riok_tithe.png-198d0ee91979bd42849fe5d2a4ac9c2e.ctex"]
+source_file="res://assets/ui/crownfall_b/habilidades/riok/tithe.png"
+dest_files=["res://.godot/imported/tithe.png-c66c0f5896bd5ed059057e49862e98de.ctex"]
 
 [params]
 

@@ -28,6 +28,7 @@ const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/algoz.tres"),
 	preload("res://data/classes/bellringer.tres"),
 	preload("res://data/classes/crow_mage.tres"),
+	preload("res://data/classes/riok.tres"),
 ]
 const GEAR: GearCatalog = preload("res://data/gear/catalog.tres")
 

@@ -59,6 +59,17 @@ static func make(which: String) -> RiokArm:
 	return arm
 
 
+## The color of the armor that he wears. Without one, the arm stays as it is.
+func dye(worn: ShaderMaterial) -> void:
+	if worn == null or worn.get_shader_parameter(&"cloth_dye") == null:
+		return
+	for node: Node in _rig.get_children():
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		if mesh != null:
+			mesh.material_override = mesh.material_override.duplicate()
+			(mesh.material_override as ShaderMaterial).set_shader_parameter(&"cloth_dye", worn.get_shader_parameter(&"cloth_dye"))
+
+
 static func _paint(which: String, plain: BaseMaterial3D) -> ShaderMaterial:
 	if not _paints.has(which):
 		var made: ShaderMaterial = SkyRite.paint(TORN, RiokRite.HALO, RiokRite.EMBER)

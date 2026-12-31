@@ -24,7 +24,7 @@ func _ready() -> void:
 	# The line of keys stays below the list.
 	box.offset_bottom = -92
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	# Eight classes and what each one is have to fit above the keys.
+	# Nine classes and what each one is have to fit above the keys.
 	box.add_theme_constant_override(&"separation", 2)
 	add_child(box)
 	box.add_child(make_label(&"CLASS_TITLE", &"TitleLabel"))

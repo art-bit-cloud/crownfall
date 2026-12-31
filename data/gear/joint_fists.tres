@@ -26,6 +26,10 @@ size = 1.000
 script = ExtResource("3")
 hero = &"algoz"
 
+[sub_resource type="Resource" id="fit_2"]
+script = ExtResource("3")
+hero = &"riok"
+
 [resource]
 script = ExtResource("1")
 id = &"joint_fists"
@@ -35,6 +39,6 @@ kind = 0
 icon = ExtResource("4")
 scene_path = "res://scenes/gear/joint_fists.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0"), SubResource("mount_1")])
-fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2")])
 mist = 5
 gift = &"mages_joint"
