@@ -32,6 +32,35 @@ func test_weak_ones_stop_paying() -> void:
 	check(Formulas.level_edge(5, 5) == 1.0 and Formulas.level_edge(5, 9) < 1.0 and Formulas.level_edge(9, 5) > 1.0, "the level counts in the fight")
 
 
+## Of the same level, with gear of his level, an enemy is as hard at the end as in the beginning.
+func test_the_same_level_is_the_same_fight() -> void:
+	for level: int in range(1, Formulas.MAX_LEVEL + 1):
+		var rarity: int = 0 if level < 6 else (1 if level < 14 else (2 if level < 24 else 3))
+		var power: int = Formulas.item_power(level, rarity, 1.0)
+		var points: int = level - 1
+		var attack: float = Formulas.attack(level, power, level / 2, 0.0, Build.DAMAGE * points)
+		var life: int = Formulas.max_health(level, power, level / 2, 0.0, (Build.LIFE_HEALTH + Build.STATUS_HEALTH) * points)
+		var blows: float = 460.0 * Formulas.wild_health(level) / (attack * 1.32)
+		var falls: float = life / (88.0 * Formulas.wild_harm(level))
+		check(blows > 3.2 and blows < 4.2 and falls > 5.4 and falls < 6.8, "level %d: %.1f blows, falls after %.1f" % [level, blows, falls])
+
+
+func test_who_is_no_wild_one_may_have_a_level_too() -> void:
+	Session.reset()
+	Session.level = 10
+	var arena: Arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	arena.spawns_waves = false
+	tree.root.add_child(arena)
+	await wait_ticks(5)
+	var plain: Enemy = arena.spawn_enemy(Vector3(-4.0, 0.05, -6.0))
+	var above: Enemy = arena.spawn_enemy(Vector3(4.0, 0.05, -6.0), Arena.THIEF, 1.0, 1.0, true, 14)
+	check_near(above.damage_mult / plain.damage_mult, 1.16, 0.001, "four levels above strike harder")
+	check(above.fight_level == 14 and above.level == 0 and plain.fight_level == 0, "and it still pays as who is not wild")
+	arena.queue_free()
+	await wait_ticks(2)
+	Session.reset()
+
+
 func test_the_parts_of_the_world() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	for pack: Array in Expedition.PACKS:

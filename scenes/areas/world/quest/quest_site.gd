@@ -111,7 +111,7 @@ func call_foes(scenes: Array, health: float = 1.0, power: float = 1.0) -> void:
 		var turn: float = TAU * i / scenes.size() + 0.4 + foes.size()
 		var where: Vector3 = _floor(Vector3(FOE_ROOM, 0.0, 0.0).rotated(Vector3.UP, turn))
 		var foe: Enemy = _arena.spawn_enemy(_arena.to_local(where) + Vector3.UP * 0.05, scenes[i],
-				health * Session.quest.enemy_health(), power * Session.quest.enemy_harm())
+				health * Session.quest.enemy_health(), power * Session.quest.enemy_harm(), true, Session.quest.enemy_level())
 		if foe != null:
 			foe.seat = turn
 			foes.append(foe)

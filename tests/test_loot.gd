@@ -21,7 +21,7 @@ func test_tables_match_the_gdd() -> void:
 	check(Formulas.item_power(10, Rarity.EPIC, 1.0) == 190 and Formulas.item_power(20, Rarity.COMMON, 1.0) == 176, "an epic lasts some ten levels")
 	check(Formulas.item_power(30, Rarity.EPIC, 1.0) == 302, "epic at level 30")
 	check_near(Formulas.danger_health(5), 3.99, 0.01, "danger 5 health")
-	check(Formulas.forge_cost(3) == 219, "fourth forge")
+	check(Formulas.forge_cost(3) == 180, "fourth forge")
 	var whole: int = 0
 	for slot: ItemData.Slot in ItemData.PIECES:
 		whole += ItemInstance.make(CATALOG.piece(ItemData.ArmorSet.EAGLE, slot), Rarity.COMMON, 1).power
@@ -195,7 +195,7 @@ func test_session_levels_and_collects() -> void:
 	check(Session.gold == 5 and Session.inventory.bag.is_empty(), "weak item becomes gold")
 	Session.collect(_item(1, 130))
 	Session.equip_best()
-	check(Session.get_max_health() == 400 + (20 + Build.LIFE_HEALTH) * (Formulas.MAX_LEVEL - 1) + 25 + 130 + 25, "the three pieces become health")
+	check(Session.get_max_health() == 300 + (20 + Build.LIFE_HEALTH) * (Formulas.MAX_LEVEL - 1) + 2 * (25 + 130 + 25), "the three pieces become health")
 	Session.reset()
 
 

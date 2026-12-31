@@ -293,7 +293,7 @@ func stands(hit: Hit) -> bool:
 func hurt(enemy: Enemy, share: float, from: Vector3, push: float = 3.0) -> void:
 	var way: Vector3 = Vector3(enemy.global_position.x - from.x, 0.0, enemy.global_position.z - from.z)
 	way = way.normalized() if way.length() > 0.05 else _hero.get_facing()
-	var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
+	var edge: float = Formulas.level_edge(Session.level, enemy.fight_level) if enemy.fight_level > 0 else 1.0
 	enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * share * _hero.status.power() * edge), way, push))
 
 

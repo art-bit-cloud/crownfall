@@ -86,7 +86,7 @@ func _show_item(slot: int, high: float, is_full: bool) -> void:
 
 
 static func _power(item: ItemInstance, forge: int) -> int:
-	return roundi(item.power * (1.0 + 0.03 * forge))
+	return roundi(item.power * (1.0 + Formulas.FORGE_GROWTH * forge))
 
 
 func _show_stat(title: StringName, now: int, then: int, from: float) -> void:

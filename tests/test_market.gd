@@ -7,12 +7,29 @@ func test_the_forge_takes_gold_and_stops_at_the_level() -> void:
 	check(not Session.reinforce() and Session.forge == 0, "nothing without gold")
 	Session.add_gold(150)
 	var attack: float = Session.get_attack()
-	check(Session.reinforce() and Session.gold == 50 and Session.forge == 1, "the first one costs 100")
-	check(absf(Session.get_attack() / attack - 1.03) < 0.001, "3% stronger at level 1")
+	check(Session.reinforce() and Session.gold == 70 and Session.forge == 1, "the first one costs 80")
+	check(absf(Session.get_attack() / attack - 1.02) < 0.001, "2% stronger at level 1")
 	Session.add_gold(1000)
-	check(not Session.reinforce() and Session.gold == 1050, "one for each level, and no gold is lost")
+	check(not Session.reinforce() and Session.gold == 1070, "one for each level, and no gold is lost")
 	Session.level = 2
-	check(Session.reinforce() and Session.gold == 920, "the second one costs 130")
+	check(Session.reinforce() and Session.gold == 960, "the second one costs 110")
+	Session.reset()
+
+
+func test_an_old_match_gets_back_what_the_forge_asked_too_much() -> void:
+	Session.reset()
+	Session.level = 10
+	Session.forge = 10
+	Session.gold = 7
+	var now: Dictionary = Session.to_data()
+	var old: Dictionary = now.duplicate(true)
+	old.erase("forge_price")
+	Session.from_data(old)
+	check(Session.forge == 10 and Session.gold == 7 + 4258 - 2660, "the difference comes back, got %d" % Session.gold)
+	Session.from_data(Session.to_data())
+	check(Session.gold == 7 + 4258 - 2660, "and only once")
+	Session.from_data(now)
+	check(Session.gold == 7, "a match of now gets nothing")
 	Session.reset()
 
 

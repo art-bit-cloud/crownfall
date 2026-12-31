@@ -87,7 +87,7 @@ func _bring_next() -> void:
 	var next: Array = _to_come[0]
 	var spot: Vector2 = next[1]
 	var body: Enemy = arena.spawn_enemy(arena.to_local(world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05, next[0],
-			next[2] * Session.quest.enemy_health(), next[3] * Session.quest.enemy_harm())
+			next[2] * Session.quest.enemy_health(), next[3] * Session.quest.enemy_harm(), true, Session.quest.enemy_level())
 	if body == null:
 		return
 	_to_come.pop_front()

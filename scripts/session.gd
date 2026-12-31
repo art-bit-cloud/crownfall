@@ -19,6 +19,8 @@ const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
 ## For each full bar of experience after the last level.
 const BONUS_GOLD: int = 400
+## The prices of the forge that a save knows. An older one gets back what the new ones would not have asked.
+const FORGE_PRICE: int = 2
 const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/warrior.tres"),
 	preload("res://data/classes/fighter.tres"),
@@ -229,7 +231,7 @@ func load_save() -> bool:
 func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
-		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
+		"level": level, "xp": xp, "gold": gold, "forge": forge, "forge_price": FORGE_PRICE, "spare_potions": spare_potions,
 		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap, "stats": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
@@ -254,6 +256,8 @@ func from_data(data: Dictionary) -> void:
 	xp = maxi(int(data.get("xp", 0)), 0)
 	gold = maxi(int(data.get("gold", 0)), 0)
 	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
+	if int(data.get("forge_price", 1)) < FORGE_PRICE:
+		gold += Formulas.forge_change(forge)
 	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
 	tonics.clear()
 	if data.get("tonics") is Array:
@@ -590,7 +594,7 @@ func can_reinforce() -> bool:
 	return forge < Formulas.forge_limit(level) and gold >= Formulas.forge_cost(forge)
 
 
-## All the equipment gets 3% stronger, also what comes later.
+## All the equipment gets stronger, also what comes later.
 func reinforce() -> bool:
 	if not can_reinforce() or not _pay(Formulas.forge_cost(forge)):
 		return false

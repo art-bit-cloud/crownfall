@@ -119,7 +119,7 @@ func _raise(index: int) -> void:
 			var seat: Vector3 = _world.to_local(meal.seat(i))
 			at = Vector2(seat.x, seat.z)
 		var animal: Animal = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, scenes[i],
-				Session.quest.enemy_health(), Session.quest.enemy_harm()) as Animal
+				Session.quest.enemy_health(), Session.quest.enemy_harm(), true, Session.quest.enemy_level()) as Animal
 		if animal != null:
 			animal.seat = TAU * i / scenes.size()
 			if meal != null:

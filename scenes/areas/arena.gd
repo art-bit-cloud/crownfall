@@ -233,13 +233,16 @@ func _way_of(number: int) -> int:
 	return _ways[number % WAVES_PER_DANGER]
 
 
-## health and harm: a share of what it has in the hunts.
-func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0, is_announced: bool = true) -> Enemy:
+## health and harm: a share of what it has in the hunts. level: zero for who has none.
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0, is_announced: bool = true, level: int = 0) -> Enemy:
 	if alive_enemies() >= most:
 		return null
 	var enemy: Enemy = scene.instantiate()
 	# The boss only follows the Danger, not the stretch of the map.
 	var is_boss: bool = scene == KING
+	enemy.fight_level = level
+	if level > 0:
+		harm *= Formulas.level_edge(level, Session.level)
 	enemy.setup(player, director, effects,
 			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
 			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
@@ -257,6 +260,7 @@ func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> En
 		return null
 	var enemy: Enemy = scene.instantiate()
 	enemy.level = level
+	enemy.fight_level = level
 	enemy.rank = rank
 	enemy.setup(player, director, effects, Formulas.wild_health(level) * MobRank.HEALTH[rank],
 			Formulas.wild_harm(level) * MobRank.HARM[rank] * Formulas.level_edge(level, Session.level))
@@ -268,9 +272,9 @@ func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> En
 
 
 ## A pack outside of the hunt: the first one rises now and the others right after. Each one goes into the list when it rises.
-func raise_pack(into: Array, scenes: Array, places: PackedVector3Array, health: float = 1.0, harm: float = 1.0) -> void:
+func raise_pack(into: Array, scenes: Array, places: PackedVector3Array, health: float = 1.0, harm: float = 1.0, level: int = 0) -> void:
 	for i: int in scenes.size():
-		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_enemy.bind(places[i], scenes[i], health, harm)])
+		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_enemy.bind(places[i], scenes[i], health, harm, true, level)])
 	_raise_next()
 
 

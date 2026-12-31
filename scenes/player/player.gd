@@ -1424,8 +1424,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
 		if is_in_the_back:
 			amount *= hero.back_mult
-		if struck != null and struck.level > 0:
-			amount *= Formulas.level_edge(Session.level, struck.level)
+		if struck != null and struck.fight_level > 0:
+			amount *= Formulas.level_edge(Session.level, struck.fight_level)
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
 		var closes: bool = _team.closing(breach, attack) > 1.0
@@ -1514,7 +1514,7 @@ func _throw_at(dead: Enemy, push: Vector3) -> void:
 		to.y = 0.0
 		if to.length() > 0.3 and to.normalized().dot(way) < 0.35:
 			continue
-		var edge: float = Formulas.level_edge(Session.level, enemy.level) if enemy.level > 0 else 1.0
+		var edge: float = Formulas.level_edge(Session.level, enemy.fight_level) if enemy.fight_level > 0 else 1.0
 		enemy.hurtbox.take(Hit.new(roundi(Session.get_attack() * Build.THROW_DAMAGE * edge), way, 5.0))
 
 

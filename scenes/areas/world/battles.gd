@@ -273,7 +273,7 @@ func _bring_next() -> void:
 	var row: float = friends.find(one) - (friends.size() - 1) * 0.5
 	var at: Vector2 = place + Vector2(APART * 0.5 * (1.0 if one.side == 1 else -1.0), row * 2.6)
 	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, one.scene,
-			Session.quest.enemy_health(), Session.quest.enemy_harm(), false)
+			Session.quest.enemy_health(), Session.quest.enemy_harm(), false, Session.quest.enemy_level())
 	if body == null:
 		return
 	_to_come.pop_front()

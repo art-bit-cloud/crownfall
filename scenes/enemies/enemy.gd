@@ -64,6 +64,8 @@ var health_mult: float = 1.0
 var damage_mult: float = 1.0
 ## Only the wild ones of the open world have a level and a rarity. Zero: the story decides how strong it is.
 var level: int = 0
+## How strong it is beside the hero, see Formulas.level_edge. Who is not a wild one may have it too. Zero: the levels do not count.
+var fight_level: int = 0
 var rank: int = MobRank.COMMON
 ## Side of the player where this enemy waits, in radians. The pack shares the circle.
 var seat: float = randf() * TAU

@@ -234,7 +234,7 @@ func _send_for_bodies() -> bool:
 	var back: Vector3 = _bodies_at - _player.get_facing() * COMES_FROM
 	var spot: Vector3 = _world.to_local(back)
 	visitor = _arena.spawn_enemy(_arena.to_local(_world.ground_point(spot.x, spot.z)) + Vector3.UP * 0.05, Arena.SCAVENGER,
-			Session.quest.enemy_health(), Session.quest.enemy_harm()) as Scavenger
+			Session.quest.enemy_health(), Session.quest.enemy_harm(), true, Session.quest.enemy_level()) as Scavenger
 	if visitor == null:
 		return false
 	_rests = COMES_WAIT

@@ -5,6 +5,11 @@ extends RefCounted
 const RARITY_MULT: Array[float] = [1.0, 1.12, 1.25, 1.4]
 const MAX_LEVEL: int = 30
 const POWER_GROWTH: float = 0.04
+## What each reinforcement of the forge gives to the Power of all that he wears.
+const FORGE_GROWTH: float = 0.02
+## The health of a hero without armor, and how much each point of Power of the armor gives.
+const BORN_HEALTH: float = 300.0
+const ARMOR_HEALTH: float = 2.0
 
 
 static func item_level(hero_level: int, danger: int) -> int:
@@ -20,20 +25,21 @@ static func item_power(level: int, rarity: int, quality: float, share: float = 1
 ## A level alone gives little: most of it is what was chosen beside the fire.
 ## trained: what the attributes give, see Build.
 static func attack(level: int, weapon: int, forge: int, bonus: float = 0.0, trained: int = 0) -> float:
-	return (2.0 * (level - 1) + trained + weapon * (1.0 + 0.03 * forge)) * (1.0 + bonus)
+	return (2.0 * (level - 1) + trained + weapon * (1.0 + FORGE_GROWTH * forge)) * (1.0 + bonus)
 
 
 static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0, trained: int = 0) -> int:
-	return roundi((400.0 + 20.0 * (level - 1) + trained + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+	return roundi((BORN_HEALTH + 20.0 * (level - 1) + trained + ARMOR_HEALTH * armor * (1.0 + FORGE_GROWTH * forge)) * (1.0 + bonus))
 
 
-## What an enemy of this level of the open world has beside one of the first level.
+## What an enemy of this level of the open world has beside one of the first level. It goes with a hero whose gear is of his level:
+## the same number of blows from the first level to the last (docs/estudos/balanceamento.md, sums in tools/balance_sum.js).
 static func wild_health(level: int) -> float:
-	return (1.0 + 0.05 * (level - 1)) * pow(1.02, level - 1)
+	return (1.0 + 0.115 * (level - 1)) * pow(1.012, level - 1)
 
 
 static func wild_harm(level: int) -> float:
-	return (1.0 + 0.07 * (level - 1)) * pow(1.01, level - 1)
+	return (1.0 + 0.095 * (level - 1)) * pow(1.005, level - 1)
 
 
 static func danger_health(danger: int) -> float:
@@ -51,7 +57,7 @@ static func xp_to_next(level: int) -> int:
 
 ## Between two of different levels, what multiplies the damage of the first one on the second.
 static func level_edge(from: int, to: int) -> float:
-	return clampf(1.0 + 0.07 * (from - to), 0.3, 1.8)
+	return clampf(1.0 + 0.04 * (from - to), 0.4, 1.6)
 
 
 ## A wild enemy much below the hero gives almost nothing, so that he has to go on to the next part of the world.
@@ -65,8 +71,18 @@ static func wild_gold(base: int, rank: int, level: int) -> int:
 	return maxi(roundi(base * MobRank.GOLD[rank] * (1.0 + 0.1 * (level - 1))), 1)
 
 
+## The price of the next reinforcement, for who already has these.
 static func forge_cost(forge: int) -> int:
-	return floori(100.0 * pow(1.3, forge))
+	var next: int = forge + 1
+	return roundi((60.0 + 22.0 * next + 2.2 * next * next) / 10.0) * 10
+
+
+## What he paid beyond the price of now for the reinforcements of before the new prices: 100, and 30% more each time.
+static func forge_change(forge: int) -> int:
+	var change: int = 0
+	for i: int in forge:
+		change += floori(100.0 * pow(1.3, i)) - forge_cost(i)
+	return change
 
 
 ## Coins alone never make a hero strong: one reinforcement for each level.

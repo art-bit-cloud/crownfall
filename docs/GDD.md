@@ -299,10 +299,10 @@ Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `Worl
 | Raro | dourado | 2% | 2,8 | 1,3 | 6,0 | 5 |
 | Épico | vermelho | 0,5% | 5,0 | 1,5 | 15,0 | 12 |
 
-- **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
+- **Diferença de nível:** cada nível a mais dá 4% a mais de dano em quem está abaixo (de 0,4 a 1,6). Vale também em chefe, contrato, segredo e batalha do mundo aberto (`Enemy.fight_level`). Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
 - **Os bandos voltam** 5 minutos depois de cair, e só com o herói longe. A força não sobe a cada bando vencido: só os contratos do Bispo somam níveis ao nível da área.
 - **Cair:** o herói levanta na última fogueira em que chegou, qualquer uma delas. Sem ter chegado a nenhuma, volta ao Sky Lobby.
-- **A rever:** o preço da forja (100, mais 30% por vez, até o nível do herói) foi pensado para 10 níveis; com 30, os últimos reforços custam ouro demais. A regra aprovada não foi mudada: falta o dono decidir.
+- **Balanceamento (aprovado pelo dono em 31/12/2026):** contra inimigo do mesmo nível, o número de golpes para matar e para cair fica igual do nível 1 ao 30, para quem anda com equipamento do nível. Vida do inimigo: `(1 + 0,115n) x 1,012^n`; dano: `(1 + 0,095n) x 1,005^n`, com `n` = nível menos 1. Vida do herói: 300 + 20n + pontos + 2x o Poder da armadura. Plano e contas em `docs/estudos/balanceamento.md`.
 - **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
 - **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
 
@@ -409,7 +409,7 @@ Inimigo comum solta ouro, experiência e orbe, nunca item.
 
 ### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o nível 10 são 4.262 de ouro no total.
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +2% no Poder da arma e da armadura e continua valendo ao trocar de item. Custa `60 + 22f + 2,2f²`, arredondado: 80, 110, 150, 180, 230... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). São 2.660 de ouro até o nível 10, 12.150 até o 20 e 32.860 até o 30. Save antigo recebe a diferença de volta.
 - **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
 
 ### Missões do quadro (aprovado pelo dono em 30/12/2026)

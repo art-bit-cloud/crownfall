@@ -103,7 +103,7 @@ func test_what_is_out_of_place_is_left_out() -> void:
 	var worn: Array[ItemInstance] = Session.inventory.equipped
 	check(worn[0].data.id == &"sword_balanced" and worn[1] == null and worn[3] == null and worn[4] == null, "a wrong place stays empty, and there is always a weapon")
 	check(worn[2] != null and worn[5] == null, "the same amulet is never worn twice")
-	check(Session.sheet().helm_look() == -1 and Session.get_max_health() == 400, "and he can be drawn")
+	check(Session.sheet().helm_look() == -1 and Session.get_max_health() == 300, "and he can be drawn")
 	Session.reset()
 
 
