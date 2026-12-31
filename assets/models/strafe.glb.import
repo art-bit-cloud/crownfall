@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://kfhvcbt73ov3"
+path="res://.godot/imported/strafe.glb-91f81bf7559cbbed605d7149b52f9469.scn"
 
 [deps]
 
 source_file="res://assets/models/strafe.glb"
+dest_files=["res://.godot/imported/strafe.glb-91f81bf7559cbbed605d7149b52f9469.scn"]
 
 [params]
 

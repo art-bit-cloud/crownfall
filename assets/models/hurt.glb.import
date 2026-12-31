@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://gqtpfxg2lkeg"
+path="res://.godot/imported/hurt.glb-5ac4475b1c5856b8802c5122db71ceb7.scn"
 
 [deps]
 
 source_file="res://assets/models/hurt.glb"
+dest_files=["res://.godot/imported/hurt.glb-5ac4475b1c5856b8802c5122db71ceb7.scn"]
 
 [params]
 
