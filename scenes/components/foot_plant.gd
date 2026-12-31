@@ -1,0 +1,138 @@
+class_name FootPlant
+extends SkeletonModifier3D
+## The clips are made on a flat floor. Here each foot looks for the ground that is really under it: the hips go down to the lower foot,
+## the knee of the higher one folds, and the sole lies on the slope. It works over whatever clip is playing and changes no rule:
+## the body of the physics stays where it was.
+
+const SIDES: Array[String] = ["l", "r"]
+## Only the world is a floor, never an enemy.
+const WORLD: int = 1
+## How far from the height of the body a foot looks for the ground, and how far it goes after it (metres).
+const LOOK: float = 0.7
+const FARTHEST: float = 0.34
+## Steeper than this is a wall: the foot stays as the clip has it.
+const FLATTEST: float = 0.62
+## How fast the foot, the hips and the whole effect follow (per second).
+const FOLLOW: float = 20.0
+const HIPS_FOLLOW: float = 13.0
+const FADE: float = 9.0
+## A foot this high in the clip is in the air, and its sole forgets the slope.
+const LIFTED: float = 0.22
+## A leg is never pulled fully straight.
+const REACH: float = 0.995
+
+## Set in each tick by who owns the body: false in the air, in a roll and on the floor.
+var is_planted: bool = true
+
+var _share: float = 0.0
+var _hips: int = -1
+var _bones: Array[Vector3i] = []
+var _rest: PackedFloat32Array = [0.0, 0.0]
+## Where the clip has each foot, in the space of the skeleton.
+var _feet: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
+var _wanted: PackedFloat32Array = [0.0, 0.0]
+var _normals: PackedVector3Array = [Vector3.UP, Vector3.UP]
+var _gaps: PackedFloat32Array = [0.0, 0.0]
+var _slopes: PackedVector3Array = [Vector3.UP, Vector3.UP]
+var _drop: float = 0.0
+var _query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+
+
+## The legs of our own skeleton. Without them nothing happens.
+static func fits(skeleton: Skeleton3D) -> bool:
+	for side: String in SIDES:
+		for part: String in ["leg_", "shin_", "foot_"]:
+			if skeleton.find_bone(part + side) < 0:
+				return false
+	return skeleton.find_bone(&"hips") >= 0
+
+
+## How far the ground is from where the clip expects it, for each foot. For the tests and the tools.
+func gaps() -> PackedFloat32Array:
+	return _gaps
+
+
+## Right after the body is put in another place, so that the legs do not travel there.
+func let_go() -> void:
+	_share = 0.0
+	_drop = 0.0
+	_gaps.fill(0.0)
+	_wanted.fill(0.0)
+	_slopes.fill(Vector3.UP)
+	_normals.fill(Vector3.UP)
+
+
+func _physics_process(_delta: float) -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+	if skeleton == null or not is_planted or _bones.is_empty() or not skeleton.is_inside_tree():
+		return
+	var space: PhysicsDirectSpaceState3D = skeleton.get_world_3d().direct_space_state
+	var base: float = skeleton.global_position.y
+	_query.collision_mask = WORLD
+	for i: int in 2:
+		var foot: Vector3 = skeleton.global_transform * _feet[i]
+		_query.from = Vector3(foot.x, base + LOOK, foot.z)
+		_query.to = Vector3(foot.x, base - LOOK, foot.z)
+		var found: Dictionary = space.intersect_ray(_query)
+		if found.is_empty() or (found.normal as Vector3).y < FLATTEST:
+			_wanted[i] = 0.0
+			_normals[i] = Vector3.UP
+			continue
+		_wanted[i] = clampf((found.position as Vector3).y - base, -FARTHEST, FARTHEST)
+		_normals[i] = found.normal
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+	if _bones.is_empty():
+		if not fits(skeleton):
+			return
+		_hips = skeleton.find_bone(&"hips")
+		for i: int in 2:
+			_bones.append(Vector3i(skeleton.find_bone("leg_" + SIDES[i]), skeleton.find_bone("shin_" + SIDES[i]), skeleton.find_bone("foot_" + SIDES[i])))
+			_rest[i] = skeleton.get_bone_global_rest(_bones[i].z).origin.y
+	for i: int in 2:
+		_feet[i] = skeleton.get_bone_global_pose(_bones[i].z).origin
+	# A blow stops the time of the picture too: what was found stays.
+	if delta > 0.0 and not HitStop.is_active():
+		_share = move_toward(_share, 1.0 if is_planted else 0.0, FADE * delta)
+		for i: int in 2:
+			_gaps[i] = lerpf(_gaps[i], _wanted[i], 1.0 - exp(-FOLLOW * delta))
+			_slopes[i] = _slopes[i].lerp(_normals[i], 1.0 - exp(-FOLLOW * delta)).normalized()
+		_drop = lerpf(_drop, minf(_gaps[0], _gaps[1]), 1.0 - exp(-HIPS_FOLLOW * delta))
+	if _share <= 0.0 or (absf(_gaps[0]) + absf(_gaps[1]) + absf(_drop) < 0.002 and _slopes[0].y + _slopes[1].y > 1.9999):
+		return
+	var into: Basis = skeleton.global_basis.inverse()
+	var up: Vector3 = into * Vector3.UP
+	var soles: Array[Basis] = [skeleton.get_bone_global_pose(_bones[0].z).basis, skeleton.get_bone_global_pose(_bones[1].z).basis]
+	var place: Transform3D = skeleton.get_bone_global_pose(_hips)
+	place.origin += up * _drop * _share
+	skeleton.set_bone_global_pose(_hips, place)
+	for i: int in 2:
+		_reach(skeleton, _bones[i], _feet[i] + up * _gaps[i] * _share)
+		var low: float = 1.0 - smoothstep(0.03, LIFTED, _feet[i].y - _rest[i])
+		var tilt: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(up.normalized(), (into * _slopes[i]).normalized()), low * _share)
+		var foot: Transform3D = skeleton.get_bone_global_pose(_bones[i].z)
+		foot.basis = Basis(tilt) * soles[i]
+		skeleton.set_bone_global_pose(_bones[i].z, foot)
+
+
+## The knee folds in the plane that the clip gave it, then the whole leg turns until the foot is there.
+func _reach(skeleton: Skeleton3D, leg: Vector3i, goal: Vector3) -> void:
+	var thigh: Transform3D = skeleton.get_bone_global_pose(leg.x)
+	var shin: Transform3D = skeleton.get_bone_global_pose(leg.y)
+	var above: Vector3 = shin.origin - thigh.origin
+	var below: Vector3 = skeleton.get_bone_global_pose(leg.z).origin - shin.origin
+	var a: float = above.length()
+	var b: float = below.length()
+	var far: float = clampf((goal - thigh.origin).length(), absf(a - b) + 0.01, (a + b) * REACH)
+	var axis: Vector3 = above.cross(below)
+	# A straight leg does not say where the knee points: ahead.
+	axis = axis.normalized() if axis.length() > 0.004 else -skeleton.get_bone_global_pose(_hips).basis.x.normalized()
+	var is_folded: float = above.signed_angle_to(below, axis)
+	var folds: float = PI - acos(clampf((a * a + b * b - far * far) / (2.0 * a * b), -1.0, 1.0))
+	shin.basis = Basis(axis, folds - is_folded) * shin.basis
+	skeleton.set_bone_global_pose(leg.y, shin)
+	var now: Vector3 = skeleton.get_bone_global_pose(leg.z).origin - thigh.origin
+	thigh.basis = Basis(Quaternion(now.normalized(), (goal - thigh.origin).normalized())) * thigh.basis
+	skeleton.set_bone_global_pose(leg.x, thigh)

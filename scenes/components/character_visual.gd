@@ -6,10 +6,13 @@ extends Node3D
 ## A whole set stands on the skeleton of the hero (art/make_models.py, armor_set) and covers the pieces with the same names.
 const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
 ## Share of the loop where the left foot lands. The right one lands half a loop later.
-const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
+const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38,
+		&"run_fr": 0.6, &"run_r": 0.6, &"run_br": 0.6, &"run_b": 0.6, &"run_bl": 0.6, &"run_l": 0.6, &"run_fl": 0.6,
+		&"walk_fr": 0.38, &"walk_r": 0.38, &"walk_br": 0.38, &"walk_b": 0.38, &"walk_bl": 0.38, &"walk_l": 0.38, &"walk_fl": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
 const START_STEP: float = 0.62
-const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard", &"graze", &"fly", &"glide", &"swoop", &"hover", &"down"]
+const LOOPS: Array[StringName] = [&"hold", &"caught", &"idle", &"shoulder", &"run", &"walk", &"relax", &"run_relax", &"walk_relax", &"guard", &"graze", &"fly", &"glide", &"swoop", &"hover", &"down",
+		&"run_fr", &"run_r", &"run_br", &"run_b", &"run_bl", &"run_l", &"run_fl", &"walk_fr", &"walk_r", &"walk_br", &"walk_b", &"walk_bl", &"walk_l", &"walk_fl"]
 ## The common skeletons have several ways of standing and moving: the clip has the number of the way in the end (art/pack.py).
 const WAYS: Array[String] = ["idle_", "walk_", "left_", "right_"]
 ## Inside the right fist: the weapon can turn there without bending the wrist.
@@ -24,7 +27,13 @@ const AFTER_BLOW: float = 0.42
 ## And from one clip to the other version of it, in the middle.
 const SWAPPED: float = 0.14
 
+## Ticks in which the speed of a blow goes from the one before the contact to the one after it, for who carries_blows.
+const CARRIED: int = 8
+
 signal stepped(is_running: bool)
+
+## The weapon goes through the blow and slows down, instead of changing speed in one tick. The blow takes the same time.
+var carries_blows: bool = false
 
 var _animation: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -33,6 +42,8 @@ var _flash: StandardMaterial3D = StandardMaterial3D.new()
 var _flash_ticks: int = 0
 var _contact_ticks: int = 0
 var _rest_speed: float = 1.0
+var _blow_speed: float = 1.0
+var _carried_ticks: int = 0
 var _outline: ShaderMaterial
 var _weapon: Node3D
 var _frozen: bool = false
@@ -67,6 +78,7 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _feet: FootPlant
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -116,6 +128,7 @@ func embody(scene: PackedScene) -> void:
 	_skeleton = null
 	_reaction = null
 	_rest = null
+	_feet = null
 	_bridge = null
 	_lead = null
 	_animation = null
@@ -176,7 +189,12 @@ func _physics_process(_delta: float) -> void:
 	if _contact_ticks > 0 and not frozen:
 		_contact_ticks -= 1
 		if _contact_ticks == 0:
-			_animation.speed_scale = _rest_speed
+			_carried_ticks = CARRIED if carries_blows else 0
+			if _carried_ticks == 0:
+				_animation.speed_scale = _rest_speed
+	elif _carried_ticks > 0 and not frozen:
+		_carried_ticks -= 1
+		_animation.speed_scale = lerpf(_rest_speed, _blow_speed, smoothstep(0.0, 1.0, float(_carried_ticks) / CARRIED))
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -351,6 +369,9 @@ func go_limp() -> void:
 		_bridge.let_go()
 	if _lead != null:
 		_lead.let_go()
+	if _feet != null:
+		_feet.is_planted = false
+		_feet.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -390,7 +411,8 @@ func flinch(where: Vector3, direction: Vector3, strength: float) -> void:
 
 
 ## Clips made for every body with our bones. The height of the hips follows the size of this one.
-func learn(library: PackedScene) -> void:
+## places: the bones that may also change their place, not only their turn.
+func learn(library: PackedScene, places: Array[String] = ["hips"]) -> void:
 	var own: AnimationLibrary = _animation.get_animation_library(&"") if _animation != null else null
 	if own == null or _skeleton == null:
 		return
@@ -406,7 +428,7 @@ func learn(library: PackedScene) -> void:
 		for track: int in range(copy.get_track_count() - 1, -1, -1):
 			var bone: String = copy.track_get_path(track).get_concatenated_subnames()
 			var type: Animation.TrackType = copy.track_get_type(track)
-			if _skeleton.find_bone(bone) < 0 or type == Animation.TYPE_SCALE_3D or (type == Animation.TYPE_POSITION_3D and bone != "hips"):
+			if _skeleton.find_bone(bone) < 0 or type == Animation.TYPE_SCALE_3D or (type == Animation.TYPE_POSITION_3D and not bone in places):
 				copy.remove_track(track)
 				continue
 			copy.track_set_path(track, NodePath(path + ":" + bone))
@@ -492,6 +514,25 @@ func bridge_poses(on: bool) -> void:
 		_lead = null
 
 
+## The feet follow the ground from now on. After the bridge and the turn, and before the cape and the flinch.
+func plant_feet(on: bool) -> void:
+	if on == (_feet != null) or _skeleton == null or not FootPlant.fits(_skeleton):
+		return
+	if on:
+		_feet = FootPlant.new()
+		_skeleton.add_child(_feet)
+		_skeleton.move_child(_feet, 2 if _bridge != null else 0)
+	else:
+		_feet.queue_free()
+		_feet = null
+
+
+## Told in each tick: who is in the air or rolls has no foot on the ground.
+func stands_on_ground(on: bool) -> void:
+	if _feet != null:
+		_feet.is_planted = on
+
+
 ## Right after a clip begins: the way to it goes over the feet, as who gets up from a crouch.
 func rise(seconds: float) -> void:
 	if _bridge != null:
@@ -526,6 +567,7 @@ func stop_drinking() -> void:
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
 func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
 	_contact_ticks = 0
+	_carried_ticks = 0
 	if not has_clip(clip):
 		return
 	if _rest != null:
@@ -550,12 +592,18 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 	# The clip runs to the pose of the blow, then goes back with what is left.
 	_animation.speed_scale = length * contact / contact_ticks
 	_contact_ticks = contact_ticks
-	_rest_speed = length * (1.0 - contact) / (ticks - contact_ticks)
+	_blow_speed = _animation.speed_scale
+	var left: int = ticks - contact_ticks
+	_rest_speed = length * (1.0 - contact) / left
+	if carries_blows and left > CARRIED:
+		# what the first ticks take from the way, the others give back, so that the end comes at the same time
+		_rest_speed = maxf((length * (1.0 - contact) - _blow_speed * CARRIED * 0.5) / (left - CARRIED * 0.5), _rest_speed * 0.6)
 
 
 ## A piece of a clip at once, with nothing between it and the pose of before. from and to in frames of 1/60 s.
 func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
 	_contact_ticks = 0
+	_carried_ticks = 0
 	if not has_clip(clip):
 		return
 	_animation.stop(true)
@@ -571,6 +619,7 @@ func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> v
 		if share < 0.0:
 			share = _animation.current_animation_position / _animation.current_animation_length if _animation.is_playing() else 0.0
 		_contact_ticks = 0
+		_carried_ticks = 0
 		_animation.play(clip, blend)
 		_animation.seek(fposmod(share, 1.0) * _animation.current_animation_length)
 	_animation.speed_scale = pace
@@ -582,6 +631,7 @@ func swap(clip: StringName, ticks_left: int) -> void:
 		return
 	var at: float = _animation.current_animation_position
 	_contact_ticks = 0
+	_carried_ticks = 0
 	if _bridge != null:
 		_bridge.cross(SWAPPED)
 	_animation.play(clip, 0.0 if _bridge != null else 0.05)
@@ -879,9 +929,11 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var at: float = _animation.current_animation_position if clip != "" else 0.0
 	var pace: float = _animation.speed_scale
 	var was_bridged: bool = _bridge != null
+	var was_planted: bool = _feet != null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
+	plant_feet(was_planted)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)

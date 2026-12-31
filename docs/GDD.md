@@ -1094,3 +1094,15 @@ Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece 
 - **Como foi feito:** pedras por `tools/build_fort.gd`, com o pedreiro do castelo (`castle_mason.gd`), versão leve para longe e caminhos dos inimigos refeitos só naquele pedaço (`assets/map/world/fort/`). Os arquivos do mapa aprovado não mudaram: o chão de terra do pátio é pintado ao abrir. Nenhum modelo novo, nenhum crédito.
 - **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) é a mesma das fogueiras do mundo. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
 - **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).
+
+## Corpo do Guerreiro na luta (31/12/2026, pedido do dono; aprovado pelo dono no mesmo dia)
+
+Só o Guerreiro por enquanto; levar às outras classes depende de pedido do dono. Andar, correr e guarda são os mesmos de antes: `hero.glb` não mudou. Os movimentos novos ficam em arquivos à parte, que o jogo ensina ao corpo.
+
+- **Pés no terreno** (`scenes/components/foot_plant.gd`, ligado por `plants_feet` na ficha da classe): cada pé procura o chão, o quadril desce até o pé mais baixo e a sola acompanha a ladeira. Solta no ar, na esquiva e na queda.
+- **Passo de lado e para trás:** com a mira travada e a arma na mão, ele não tira os olhos do inimigo. Velocidade: 6 m/s para a frente, 5,1 de lado e 4,2 para trás. Sem mira travada nada muda. Sete direções, correndo e andando (`art/meshy/strafe.py`, `assets/models/strafe.glb`).
+- **Apanhar:** golpe forte de frente dobra o corpo e recua; golpe forte pelas costas arqueia e joga para a frente. Os dois duram os mesmos 36 ticks de antes. Golpe leve não o para, mas o corpo sente.
+- **Morte:** atingido de frente, cai de costas; atingido por trás, cai como antes (`art/meshy/hurt.py`, `assets/models/hurt.glb`).
+- **Golpe:** a espada atravessa o acerto e perde velocidade aos poucos, em 8 ticks, em vez de mudar de uma vez (`carries_blows`). Dano, alcance e duração são os mesmos.
+- **Origem:** sete movimentos da biblioteca do Meshy, 21 créditos de um teto de 60. O 528 não serviu.
+- **Ver:** `tools/slope_film.gd` (ladeira) e `tools/lock_film.gd` (mira travada), com `tools/film.sh`; `tools/before_after.py` põe o antes e o depois lado a lado.

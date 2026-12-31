@@ -84,6 +84,8 @@ Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no S
 
 Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
 
+Corpo do Guerreiro na luta (fim do `docs/GDD.md`): pés que pisam na ladeira, passo de lado e para trás com a mira travada, apanhar de frente e de costas, queda para trás e golpe que perde velocidade aos poucos. Só ele tem; ligado na ficha da classe (`plants_feet`, `strafe_path`, `hurt_path`, `carries_blows`). Os movimentos vêm do Meshy, por `art/meshy/`.
+
 ## O que está em andamento
 
 Cada item fica numa branch e **só entra no `main` depois que quem decide pelo jogo vir e aprovar**.
