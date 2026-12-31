@@ -15,6 +15,11 @@ const VIEWS: Dictionary[String, Array] = {
 	"out": [Vector3(3.0, 2.2, -4.0), Vector3(0.0, 4.0, 30.0), 62.0, Vector3(0.5, 0.05, 6.0)],
 	"faces": [Vector3(-3.4, 1.35, -30.8), Vector3(-3.6, 1.15, -36.0), 48.0, Vector3(-2.6, 0.05, -27.0)],
 	"mid": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(4.0, 0.05, -68.0)],
+	"king": [Vector3.ZERO, Vector3.FORWARD, 0.0, Vector3(-0.6, 0.05, 13.0)],
+	"kingnear": [Vector3(1.8, 1.8, -5.5), Vector3(0.4, 1.7, -11.0), 40.0, Vector3(-0.6, 0.05, 13.0)],
+	"backs": [Vector3(4.4, 1.7, -25.5), Vector3(-1.5, 1.2, -36.0), 40.0, Vector3(3.6, 0.05, -28.0)],
+	"ring": [Vector3.ZERO, Vector3(-0.8, 0.0, -0.5), 0.0, Vector3(3.6, 0.05, -44.0), 330],
+	"red": [Vector3.ZERO, Vector3.BACK, 0.0, Vector3(3.6, 0.05, -44.0)],
 	"above": [Vector3(60.0, 90.0, 60.0), Vector3(2.0, 0.0, -80.0), 62.0, Vector3(-0.6, 0.05, 15.0)],
 }
 
@@ -51,12 +56,12 @@ func _ready() -> void:
 			eye.look_at_from_position(from, VIEWS[view][1])
 			eye.make_current()
 		lab.land.hero = lab.player if lens == 0.0 else null
-		if view == "faces":
+		if view in ["faces", "backs"]:
 			lab.land.hero = lab.player
 			for doll: Node3D in lab.land._dolls:
-				lab.land._face_hero(doll)
+				lab.land._look_at_hero(doll)
 			lab.land.hero = null
-		for i: int in 70:
+		for i: int in (VIEWS[view][4] if VIEWS[view].size() > 4 else 70):
 			await get_tree().process_frame
 		print("%s: graphics card %.1f ms" % [view, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])
 		get_viewport().get_texture().get_image().save_jpg("res://build/captures/circus_%s_%s.jpg" % [words[1], view], 0.92)

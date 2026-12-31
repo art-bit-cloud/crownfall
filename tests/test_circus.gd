@@ -92,10 +92,59 @@ func test_a_doll_only_turns_when_nobody_looks() -> void:
 	var doll: Node3D = _lab.land._dolls[0]
 	doll.global_position = ahead
 	doll.rotation.y = 1.0
+	var before: float = _head_turn(doll)
 	await wait_ticks(5)
-	check_near(doll.rotation.y, 1.0, 0.001, "it stays still in front of the lens")
+	check_near(_head_turn(doll), before, 0.001, "it stays still in front of the lens")
 	doll.global_position = eye.global_position + eye.global_basis.z * 10.0 + eye.global_basis.x * 4.0
 	await wait_ticks(5)
 	var way: Vector3 = _lab.player.global_position - doll.global_position
-	check(doll.global_basis.z.dot(Vector3(way.x, 0.0, way.z).normalized()) > 0.99, "behind the lens it looks at the hero")
+	check_near(angle_difference(doll.rotation.y + _head_turn(doll), atan2(way.x, way.z)), 0.0, 0.05, "behind the lens its head looks at the hero")
+	check_near(doll.rotation.y, 1.0, 0.001, "and its body does not move")
+	await _close()
+
+
+func _head_turn(doll: Node3D) -> float:
+	var turn: Variant = (doll.get_meta(&"head") as MeshInstance3D).get_instance_shader_parameter(&"head_turn")
+	return 0.0 if turn == null else turn
+
+
+func test_the_king_is_gone_when_somebody_comes_near() -> void:
+	await _open()
+	var land: CircusKingdom = _lab.land
+	check(land._king.visible and land._king_spot == 0, "he waits behind the gate")
+	_lab.player.respawn(Vector3(0.0, 0.05, 2.0))
+	await wait_ticks(4)
+	check(not land._king.visible, "he is gone")
+	await wait_ticks(int(CircusKingdom.KING_REST * 60.0) + 10)
+	check(land._king.visible and land._king_spot == 1, "and is at the next place")
+	await _close()
+
+
+func test_the_lamps_behind_the_hero_die() -> void:
+	await _open()
+	_lab.player.respawn(Vector3(CircusKingdom.lane_x(-24.0), 0.05, -24.0))
+	await wait_ticks(4)
+	var lamps: Array[Dictionary] = _lab.land._way_lamps
+	check(lamps.size() == CircusKingdom.POSTS.size(), "every post has its lamp")
+	check(not lamps[0].burns and (lamps[0].light as OmniLight3D).light_energy == 0.0, "the first is dead")
+	check(lamps[3].burns, "the ones ahead burn")
+	await _close()
+
+
+func test_the_guests_surround_him_in_the_blackout_and_f4_starts_again() -> void:
+	await _open()
+	var land: CircusKingdom = _lab.land
+	var ambient: float = land.world.ambient_light_energy
+	_lab.player.respawn(Vector3(3.6, 0.05, -44.0))
+	await wait_ticks(150)
+	check(land.world.ambient_light_energy < ambient * 0.1, "it is dark")
+	await wait_ticks(150)
+	check_near(land.world.ambient_light_energy, ambient, 0.001, "the light comes back")
+	check(land._circle.size() == 7, "seven guests")
+	for guest: Node3D in land._circle:
+		check(guest.global_position.distance_to(_lab.player.global_position) < 5.0, "a guest is near")
+	_lab._make_land()
+	await wait_ticks(4)
+	check(_lab.land._dark_time < 0.0 or _lab.land._dark_time < 0.2, "a new circus has not gone dark yet")
+	check(_lab.land._circle[0].global_position.distance_to(_lab.player.global_position) > 6.0, "and its guests are on their benches")
 	await _close()

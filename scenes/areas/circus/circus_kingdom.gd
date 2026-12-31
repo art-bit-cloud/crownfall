@@ -8,6 +8,7 @@ const CANVAS: Shader = preload("res://scenes/areas/circus/circus_canvas.gdshader
 const GROUND: Shader = preload("res://scenes/areas/circus/circus_ground.gdshader")
 const SKY: Shader = preload("res://scenes/areas/circus/circus_sky.gdshader")
 const WOOD: Shader = preload("res://scenes/areas/shaders/stone.gdshader")
+const DOLL: Shader = preload("res://scenes/areas/circus/circus_doll.gdshader")
 const EYES: Shader = preload("res://scenes/areas/circus/circus_eyes.gdshader")
 const GRASS: Shader = preload("res://scenes/areas/shaders/grass.gdshader")
 const TREES: Array[Mesh] = [preload("res://assets/map/meshes/dead_tree_a.res"), preload("res://assets/map/meshes/dead_tree_b.res"), preload("res://assets/map/meshes/dead_tree_c.res"), preload("res://assets/map/meshes/dead_tree_d.res")]
@@ -20,7 +21,7 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"garland": preload("res://assets/models/circus/garland.glb"), &"carousel": preload("res://assets/models/circus/carousel.glb"),
 	&"wagon": preload("res://assets/models/circus/wagon.glb"), &"horse": preload("res://assets/models/circus/horse.glb"),
 	&"box": preload("res://assets/models/circus/box.glb"), &"cannon": preload("res://assets/models/circus/cannon.glb"),
-	&"dummy": preload("res://assets/models/circus/dummy.glb"),
+	&"dummy": preload("res://assets/models/circus/dummy.glb"), &"king": preload("res://assets/models/circus/king.glb"),
 }
 ## Where the hero comes in, looking at the gate.
 const START: Vector3 = Vector3(-0.6, 0.05, 19.0)
@@ -52,10 +53,21 @@ const POSTS: Array[Vector2] = [
 ## Two benches of dummies that watch whoever comes in, by the way: metres from it, z, and how many sit.
 const CROWD: Array[Vector3] = [Vector3(-7.6, -35.0, 3), Vector3(-8.6, -37.2, 4)]
 const POST_OFF: float = 5.0
+## Where the king stands and looks, one place after the other, and how near one gets before he is gone.
+const KING_SPOTS: Array[Vector3] = [Vector3(0.4, -11.0, 16.0), Vector3(7.6, -42.0, 15.0), Vector3(9.5, -84.0, 19.0), Vector3(12.4, -132.0, 15.0)]
+const KING_REST: float = 3.0
+## The blackout at the carousel: when it starts to be dark, when the lamps come back, red.
+const HUSH: float = 1.1
+const BLACKOUT: float = 3.6
+const BLACKOUT_REACH: float = 13.0
+const BLOOD: Color = Color(1.0, 0.13, 0.05)
 const WARM: Color = Color(1.0, 0.62, 0.28)
 
 ## Who the dolls look at. Without a hero nothing here moves.
 var hero: Node3D
+## Lent by the place, so that a blackout is a blackout.
+var world: Environment
+var suns: Array[DirectionalLight3D] = []
 var dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _paints: Dictionary[StringName, Material] = {}
@@ -68,6 +80,18 @@ var _wheel_speed: float = 0.0
 var _follower: Node3D
 var _music: AudioStreamPlayer3D
 var _time: float = 0.0
+var _king: Node3D
+var _king_spot: int = 0
+var _king_rest: float = 0.0
+var _blink: float = 0.0
+var _visits: int = 0
+## Seconds since the blackout began; below zero, it has not.
+var _dark_time: float = -1.0
+var _is_red: bool = false
+var _circle: Array[Node3D] = []
+## The lamps along the way: the light, the pieces that shine with it, and whether it still burns.
+var _way_lamps: Array[Dictionary] = []
+var _bright: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
@@ -377,7 +401,7 @@ func _fill_town() -> void:
 	_stand_prop(&"cannon", cannon, 2.6, 2.3)
 	_block(Vector3(2.0, 2.2, 3.0), cannon + Vector3.UP * 1.1, 2.6)
 	for row: Vector3 in CROWD:
-		_seat(Vector3(lane_x(row.y) + row.x, 0.0, row.y), 0.35, int(row.z))
+		_seat(Vector3(lane_x(row.y) + row.x, 0.0, row.y), PI + 0.15, int(row.z))
 	# a lamp on the ground lights their smiles from below
 	var foot: Vector3 = Vector3(lane_x(-32.4) - 6.0, 0.7, -32.4)
 	_stand(&"lamp", foot, 0.3)
@@ -386,7 +410,7 @@ func _fill_town() -> void:
 	_drum(21.5, 14.0, TENT)
 
 
-## A bench and the dummies on it. They look at +Z, where the hero comes from.
+## A bench and the dolls on it. Their bodies look at the show; their heads, at the hero.
 func _seat(where: Vector3, turn: float, many: int) -> void:
 	var plank: BoxMesh = BoxMesh.new()
 	plank.size = Vector3(many * 0.95 + 0.5, 0.09, 0.42)
@@ -406,7 +430,9 @@ func _seat(where: Vector3, turn: float, many: int) -> void:
 		add_child(foot)
 	for i: int in many:
 		var place: Vector3 = where + stand * Vector3((i - (many - 1) * 0.5) * 0.95, 0.0, 0.20)
-		_dolls.append(_doll(place, turn + dice.randf_range(-0.25, 0.25), dice.randf_range(0.66, 0.74)))
+		var guest: Node3D = _doll(place, turn + dice.randf_range(-0.12, 0.12), dice.randf_range(0.66, 0.74))
+		_dolls.append(guest)
+		_circle.append(guest)
 	_block(Vector3(plank.size.x, 1.4, 0.8), where + Vector3.UP * 0.7, turn)
 
 
@@ -418,21 +444,23 @@ func _hang_lamps() -> void:
 	for i: int in POSTS.size():
 		var where: Vector3 = _post_place(POSTS[i])
 		# the arm looks at the way
-		_stand(&"post", where, 0.0 if POSTS[i].y < 0.0 else PI)
+		var pieces: Array[Node3D] = [_stand(&"post", where, 0.0 if POSTS[i].y < 0.0 else PI)]
 		_drum(0.16, 5.0, where, 1)
-		_lamp(where + Vector3(-POSTS[i].y * 0.88, 4.4, 0.0), 2.4, 9.0)
+		var light: OmniLight3D = _lamp(where + Vector3(-POSTS[i].y * 0.88, 4.4, 0.0), 2.4, 9.0)
 		if i + 1 < POSTS.size() and POSTS[i + 1].x - POSTS[i].x < 20.0:
-			_hang_garland(where + Vector3.UP * 5.1, _post_place(POSTS[i + 1]) + Vector3.UP * 5.1)
+			pieces.append(_hang_garland(where + Vector3.UP * 5.1, _post_place(POSTS[i + 1]) + Vector3.UP * 5.1))
+		_way_lamps.append({&"light": light, &"pieces": pieces, &"burns": true})
 	for spot: Vector4 in STALLS:
 		if absf(spot.x) < 20.0:
 			var out: Vector3 = Vector3(0.9, 1.9, 2.5).rotated(Vector3.UP, signf(lane_x(spot.y) - spot.x) * 0.95 + spot.w) * spot.z
 			_lamp(Vector3(spot.x, 0.0, spot.y) + out, 2.0, 6.0)
 
 
-func _hang_garland(from: Vector3, to: Vector3) -> void:
+func _hang_garland(from: Vector3, to: Vector3) -> Node3D:
 	var piece: Node3D = _stand(&"garland", from)
 	var way: Vector3 = to - from
 	piece.transform = Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)) * Basis.from_scale(Vector3(way.length() / 8.0, 1.0, 1.0)), from)
+	return piece
 
 
 func _lamp(where: Vector3, energy: float, reach: float) -> OmniLight3D:
@@ -488,10 +516,15 @@ func _doll(where: Vector3, turn: float, size: float = 0.70) -> Node3D:
 		var part: MeshInstance3D = node as MeshInstance3D
 		if not _paints.has(&"doll"):
 			# years in the mud
-			var paint: BaseMaterial3D = part.mesh.surface_get_material(0).duplicate()
-			paint.albedo_color = Color(0.90, 0.80, 0.68)
-			_paints[&"doll"] = paint
+			var skin: BaseMaterial3D = part.mesh.surface_get_material(0)
+			var box: AABB = part.get_aabb()
+			_paints[&"doll"] = _paint(DOLL, {
+				&"skin": skin.albedo_texture, &"bumps": skin.normal_texture,
+				&"neck": box.position + box.size * Vector3(0.5, 0.735, 0.36),
+			})
 		part.set_surface_override_material(0, _paints[&"doll"])
+		part.set_instance_shader_parameter(&"head_tilt", dice.randf_range(-0.32, 0.32))
+		holder.set_meta(&"head", part)
 	return holder
 
 
@@ -519,20 +552,139 @@ func _wake_the_dolls() -> void:
 			puppet.add_child(thread)
 		_hung.append(puppet)
 	_follower = _doll(Vector3(lane_x(-13.0) - 4.2, 0.0, -13.0), 0.6)
-	var crate: BoxMesh = BoxMesh.new()
-	crate.size = Vector3(0.55, 0.42, 0.45)
-	var seat: MeshInstance3D = MeshInstance3D.new()
-	seat.mesh = crate
-	seat.material_override = _paints[&"wood"]
-	seat.position = Vector3(0.0, 0.21, -0.22)
-	_follower.add_child(seat)
+	_give_seat(_follower)
 	_dolls.append(_follower)
+	_king = _stand_king()
+	_go_to_spot(0)
 	for spot: Vector4 in STALLS:
 		if dice.randf() < 0.7:
 			var out: Vector3 = Vector3(dice.randf_range(-0.4, 0.4), 1.55, 0.9).rotated(Vector3.UP, signf(lane_x(spot.y) - spot.x) * 0.95 + spot.w) * spot.z
 			_eyes(Vector3(spot.x, 0.0, spot.y) + out, 0.62, 9.0)
 	# the largest pair waits inside the great tent
 	_eyes(TENT + Vector3(-1.7, 4.2, 19.0), 5.2, 34.0)
+
+
+func _give_seat(holder: Node3D) -> void:
+	var crate: BoxMesh = BoxMesh.new()
+	crate.size = Vector3(0.55, 0.42, 0.45)
+	var seat: MeshInstance3D = MeshInstance3D.new()
+	seat.mesh = crate
+	seat.material_override = _paints[&"wood"]
+	seat.position = Vector3(0.0, 0.21, -0.22)
+	holder.add_child(seat)
+
+
+## The king himself, always far, always looking.
+func _stand_king() -> Node3D:
+	var holder: Node3D = Node3D.new()
+	add_child(holder)
+	var body: Node3D = _stand_prop(&"king", Vector3.ZERO, 0.0, 1.0)
+	var tall: float = 0.0
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		tall = maxf(tall, part.get_aabb().size.y * body.scale.y)
+		var paint: BaseMaterial3D = part.mesh.surface_get_material(0).duplicate()
+		paint.albedo_color = Color(0.62, 0.60, 0.62)
+		part.set_surface_override_material(0, paint)
+	body.reparent(holder, false)
+	holder.scale = Vector3.ONE * 2.7 / tall
+	return holder
+
+
+func _go_to_spot(spot: int) -> void:
+	_king_spot = spot
+	_king.position = Vector3(KING_SPOTS[spot].x, 0.0, KING_SPOTS[spot].y)
+	_king.show()
+
+
+## Whoever comes near only hears him laugh: the lamps fail for an instant and he is not there.
+func _haunt(delta: float, eye: Camera3D) -> void:
+	var way: Vector3 = hero.global_position - _king.global_position
+	if _king.visible:
+		_king.rotation.y = atan2(way.x, way.z)
+		if way.length() < KING_SPOTS[_king_spot].z:
+			_king.hide()
+			_blink = 0.35
+			_king_rest = KING_REST
+			_cry(&"giggle", _king.global_position + Vector3.UP * 2.0, 4.0)
+		return
+	_king_rest -= delta
+	if _king_rest > 0.0 or _king_spot + 1 >= KING_SPOTS.size():
+		return
+	var next: Vector3 = Vector3(KING_SPOTS[_king_spot + 1].x, 0.0, KING_SPOTS[_king_spot + 1].y)
+	if hero.global_position.distance_to(next) > 30.0 or is_unseen(eye, next):
+		_go_to_spot(_king_spot + 1)
+
+
+## A lamp of the way dies as soon as the hero has left it behind.
+func _kill_lamps() -> void:
+	for lamp: Dictionary in _way_lamps:
+		var light: OmniLight3D = lamp.light
+		if lamp.burns and hero.global_position.z < light.position.z - 9.0:
+			lamp.burns = false
+			light.set_meta(&"dead", true)
+			for piece: Node3D in lamp.pieces:
+				for node: Node in piece.find_children("*", "MeshInstance3D", true, false):
+					var part: MeshInstance3D = node as MeshInstance3D
+					for i: int in part.mesh.get_surface_count():
+						if part.get_surface_override_material(i) == _paints[&"glow"]:
+							part.set_surface_override_material(i, _paints[&"iron"])
+			_cry(&"pop", light.global_position, 0.0)
+
+
+## How dark it is, from 0 to 1. In the dark the guests leave their benches.
+func _darkness(delta: float) -> float:
+	_blink = maxf(_blink - delta, 0.0)
+	var dark: float = 1.0 if _blink > 0.0 else 0.0
+	if _dark_time >= 0.0:
+		_dark_time += delta
+		if _dark_time > HUSH and _dark_time < BLACKOUT:
+			dark = 1.0
+			if not _is_red:
+				_is_red = true
+				_turn_red()
+				_surround()
+		elif _dark_time >= BLACKOUT and _dark_time < BLACKOUT + 0.5:
+			# they come back in two starts
+			dark = 1.0 if fmod(_dark_time - BLACKOUT, 0.25) > 0.10 else 0.0
+	var glow: StandardMaterial3D = _paints[&"glow"]
+	glow.emission_energy_multiplier = 7.0 * (1.0 - dark)
+	glow.albedo_color = (Color(1.0, 0.25, 0.12) if _is_red else Color(1.0, 0.72, 0.36)) * (1.0 - dark)
+	if world != null:
+		if _bright.is_empty():
+			_bright = {&"ambient": world.ambient_light_energy, &"sky": world.background_energy_multiplier}
+			for sun: DirectionalLight3D in suns:
+				sun.set_meta(&"energy", sun.light_energy)
+		var left: float = 1.0 - 0.94 * (dark if _blink <= 0.0 else 0.0)
+		world.ambient_light_energy = _bright[&"ambient"] * left
+		world.background_energy_multiplier = _bright[&"sky"] * left
+		for sun: DirectionalLight3D in suns:
+			sun.light_energy = (sun.get_meta(&"energy") as float) * left
+	return dark
+
+
+func _turn_red() -> void:
+	(_paints[&"glow"] as StandardMaterial3D).emission = BLOOD
+	for lamp: OmniLight3D in _lamps:
+		lamp.light_color = BLOOD
+
+
+## The guests sit down again, now around the hero.
+func _surround() -> void:
+	if hero == null:
+		return
+	for i: int in _circle.size():
+		var turn: float = TAU * (i + 0.5) / _circle.size()
+		var guest: Node3D = _circle[i]
+		guest.global_position = hero.global_position + Vector3(sin(turn), 0.0, cos(turn)) * (3.6 + 0.5 * (i % 2))
+		guest.global_position.y = 0.0
+		_give_seat(guest)
+		_face_hero(guest)
+
+
+func _cry(sound: StringName, where: Vector3, loud: float) -> void:
+	var voice: AudioStreamPlayer3D = _sound("res://assets/audio/circus/%s.wav" % sound, where, loud, 12.0, 70.0)
+	voice.finished.connect(voice.queue_free)
 
 
 ## Two smiling eyes that shut when somebody comes nearer than this.
@@ -549,11 +701,13 @@ func _eyes(where: Vector3, wide: float, shy: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	var dark: float = _darkness(delta)
 	for i: int in _lamps.size():
 		# weak flames; now and then one almost dies
 		var beat: float = 0.86 + 0.14 * sin(_time * (7.0 + i % 5) + i * 3.1) * sin(_time * 3.7 + i)
 		var fail: float = smoothstep(0.965, 0.99, sin(_time * 0.31 + i * 1.73))
-		_lamps[i].light_energy = (_lamps[i].get_meta(&"energy") as float) * beat * (1.0 - 0.85 * fail)
+		var burns: float = 0.0 if _lamps[i].has_meta(&"dead") else 1.0
+		_lamps[i].light_energy = (_lamps[i].get_meta(&"energy") as float) * beat * (1.0 - 0.85 * fail) * burns * (1.0 - dark)
 	for i: int in _hung.size():
 		_hung[i].rotation = Vector3(0.05 * sin(_time * 0.8 + i), _hung[i].rotation.y, 0.07 * sin(_time * 0.63 + i * 2.0))
 	if hero == null:
@@ -565,14 +719,20 @@ func _process(delta: float) -> void:
 		var home: float = pupil.get_meta(&"home")
 		pupil.position.x = lerpf(pupil.position.x, home + clampf((hero.global_position.x - home) * 0.16, -1.0, 1.0), 1.0 - exp(-2.0 * delta))
 	# it turns by itself and stops when somebody comes to look
-	var near: bool = hero.global_position.distance_to(CAROUSEL) < 12.0
-	_wheel_speed = move_toward(_wheel_speed, 0.0 if near else 0.22, delta * 0.16)
+	var near: bool = hero.global_position.distance_to(CAROUSEL) < 12.0 or (_dark_time >= 0.0 and _dark_time < BLACKOUT + 2.0)
+	_wheel_speed = move_toward(_wheel_speed, 0.0 if near else 0.22, delta * (0.9 if _dark_time >= 0.0 and _dark_time < HUSH else 0.16))
 	_wheel.rotate_object_local(Vector3.UP, _wheel_speed * delta)
-	_music.pitch_scale = 0.62 + 0.38 * _wheel_speed / 0.22
+	_music.pitch_scale = (0.45 if _is_red else 0.62) + 0.38 * _wheel_speed / 0.22
+	_music.stream_paused = _dark_time >= HUSH * 0.6 and _dark_time < BLACKOUT + 1.5
 	for doll: Node3D in _dolls + _hung:
 		if is_unseen(eye, doll.global_position):
-			_face_hero(doll)
+			_look_at_hero(doll)
 	_follow(eye)
+	_kill_lamps()
+	_haunt(delta, eye)
+	if _dark_time < 0.0 and hero.global_position.distance_to(CAROUSEL) < BLACKOUT_REACH:
+		_dark_time = 0.0
+		_cry(&"hush", CAROUSEL + Vector3.UP * 2.0, 2.0)
 
 
 ## The dolls only move when nobody looks.
@@ -583,21 +743,31 @@ static func is_unseen(eye: Camera3D, where: Vector3) -> bool:
 func _face_hero(doll: Node3D) -> void:
 	var way: Vector3 = hero.global_position - doll.global_position
 	doll.rotation.y = atan2(way.x, way.z)
+	_look_at_hero(doll)
 
 
-## One of them sits down behind the hero again, whenever he goes on.
+## Only the head, however far back it has to go.
+func _look_at_hero(doll: Node3D) -> void:
+	var way: Vector3 = hero.global_position - doll.global_position
+	(doll.get_meta(&"head") as MeshInstance3D).set_instance_shader_parameter(&"head_turn", wrapf(atan2(way.x, way.z) - doll.global_rotation.y, -PI, PI))
+
+
+## One of them sits down behind the hero again, whenever he goes on, and each time nearer.
 func _follow(eye: Camera3D) -> void:
 	var here: Vector3 = hero.global_position
 	if here.z > -30.0 or here.distance_to(_follower.global_position) < 19.0 or not is_unseen(eye, _follower.global_position):
 		return
-	var place: Vector3 = Vector3(lane_x(here.z + 13.0) - 2.4, 0.0, here.z + 13.0)
+	var back: float = maxf(12.0 - 2.2 * _visits, 5.5)
+	var place: Vector3 = Vector3(lane_x(here.z + back) - 1.6, 0.0, here.z + back)
 	if is_unseen(eye, place):
 		_follower.global_position = place
 		_face_hero(_follower)
+		_visits += 1
 
 
 func _add_sounds() -> void:
 	_music = _sound("res://assets/audio/circus/music_box.wav", CAROUSEL + Vector3.UP * 3.0, -7.0, 14.0, 95.0)
+	_sound("res://assets/audio/circus/whispers.wav", Vector3(lane_x(-36.0) - 8.0, 1.2, -36.0), -5.0, 5.0, 26.0)
 	_sound("res://assets/audio/circus/creak.wav", CAROUSEL + Vector3.UP * 2.0, -8.0, 6.0, 40.0)
 	_sound("res://assets/audio/circus/canvas.wav", Vector3(0.0, 9.0, 0.0), -6.0, 10.0, 48.0)
 	var wind: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -623,7 +793,7 @@ func _sound(path: String, where: Vector3, loud: float, size: float, reach: float
 
 ## Mist that lies on the ground, thicker at the feet of the canvas.
 func _lay_mist() -> void:
-	for bed: Array in [[Vector3(-14.0, 0.8, 3.5), Vector3(18.0, 2.6, 12.0), 0.13], [Vector3(15.0, 0.8, 3.0), Vector3(18.0, 2.6, 12.0), 0.14], [Vector3(2.0, 0.8, -52.0), Vector3(90.0, 3.0, 90.0), 0.09], [Vector3(6.0, 1.0, -130.0), Vector3(110.0, 4.0, 110.0), 0.05], [Vector3(0.0, 0.8, 34.0), Vector3(130.0, 4.0, 44.0), 0.11]]:
+	for bed: Array in [[Vector3(-14.0, 0.8, 3.5), Vector3(18.0, 2.4, 12.0), 0.13], [Vector3(15.0, 0.8, 3.0), Vector3(18.0, 2.6, 12.0), 0.14], [Vector3(2.0, 0.8, -52.0), Vector3(90.0, 3.0, 90.0), 0.09], [Vector3(6.0, 1.0, -130.0), Vector3(110.0, 4.0, 110.0), 0.05], [Vector3(0.0, 0.8, 34.0), Vector3(130.0, 4.0, 44.0), 0.11]]:
 		var paint: FogMaterial = FogMaterial.new()
 		paint.density = bed[2]
 		paint.albedo = Color(0.66, 0.78, 0.80)

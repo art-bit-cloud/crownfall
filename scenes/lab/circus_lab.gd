@@ -9,7 +9,7 @@ const VIEW: float = -7.0
 
 var director: EncounterDirector = EncounterDirector.new()
 var hud: Hud = HUD.instantiate()
-var land: CircusKingdom = CircusKingdom.new()
+var land: CircusKingdom
 
 @onready var player: Player = $Player
 @onready var effects: Effects = $Effects
@@ -27,9 +27,7 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	add_child(director)
 	director.camera = _eye
-	add_child(land)
-	($Environment as WorldEnvironment).environment = CircusKingdom.air()
-	CircusKingdom.light($Key as DirectionalLight3D, $Rim as DirectionalLight3D)
+	_make_land()
 	player.effects = effects
 	player.camera = _eye
 	_eye.far = 700.0
@@ -41,11 +39,26 @@ func _ready() -> void:
 	gui.add_child(hud)
 	hud.setup(player)
 	player.become(Session.hero)
-	land.hero = player
 	_sharpen()
 	get_viewport().size_changed.connect(_sharpen)
 	restart()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## What scares only scares once: a new walk is a new circus.
+func _make_land() -> void:
+	if land != null:
+		land.free()
+	var air: Environment = CircusKingdom.air()
+	($Environment as WorldEnvironment).environment = air
+	CircusKingdom.light($Key as DirectionalLight3D, $Rim as DirectionalLight3D)
+	land = CircusKingdom.new()
+	land.world = air
+	land.suns = [$Key as DirectionalLight3D, $Rim as DirectionalLight3D]
+	land.hero = player
+	add_child(land)
+	if is_node_ready():
+		_sharpen()
 
 
 ## Thin ropes, grass and stripes: the picture is made larger than a small window and then brought down.
@@ -85,6 +98,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			player.become(Session.hero)
 			restart()
 		KEY_F4:
+			_make_land()
 			restart()
 		KEY_ESCAPE:
 			get_tree().quit()
