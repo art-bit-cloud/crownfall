@@ -2,6 +2,7 @@ extends Node
 ## A battle of the open world, seen from the side and then with the hero in it. With "measure" it only times the pictures, before and during.
 ## Usage: godot --path . --windowed --position 6000,200 --resolution 1280x720 --fixed-fps 60 [--write-movie build/films/battles.avi] -s res://tools/play.gd -- battles_film --mundo [kind=0] [every=ticks of a picture]
 ## To measure: without --fixed-fps, with --disable-vsync --max-fps 0 --resolution 1920x1080, and "measure" at the end.
+## "herds" puts three wolves at a carcass, three stags and two boars around the battle too: the most that stand at once.
 
 const PLACE: Vector2 = Vector2(-2.0, 562.0)
 const WATCHED: int = 900
@@ -165,6 +166,10 @@ func _measure() -> void:
 	_put(PLACE + Vector2(0.0, -14.0))
 	await get_tree().create_timer(6.0).timeout
 	await _time("empty")
+	if OS.get_cmdline_user_args().has("herds"):
+		_call_herds()
+		await get_tree().create_timer(1.0).timeout
+		await _time("herds")
 	_battles.start(PLACE, Battles.SIDES[_kind])
 	await _time("battle")
 	_battles.finish()
@@ -172,6 +177,22 @@ func _measure() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_battles.start(PLACE, Battles.SIDES[_kind])
 	await _time("again")
+
+
+## In sight of the hero, beyond the battle.
+func _call_herds() -> void:
+	var kinds: Array[PackedScene] = [Herds.WOLF, Herds.WOLF, Herds.WOLF, Herds.STAG, Herds.STAG, Herds.STAG, Herds.BOAR, Herds.BOAR]
+	var meal: Carcass = Carcass.new()
+	add_child(meal)
+	meal.lay(_world, PLACE + Vector2(-16.0, 16.0), 0.0)
+	for i: int in kinds.size():
+		var at: Vector2 = PLACE + Vector2(-8.0 + 4.0 * (i - 3), 20.0)
+		if i < 3:
+			var seat: Vector3 = _world.to_local(meal.seat(i))
+			at = Vector2(seat.x, seat.z)
+		var one: Animal = _main.arena.spawn_enemy(_main.arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, kinds[i]) as Animal
+		if one != null and i < 3:
+			one.dine(meal, i)
 
 
 func _time(title: String) -> void:

@@ -25,11 +25,15 @@ const UNSEEN: float = 42.0
 const ROOM: float = 3.2
 ## All the herds together: the packs need their own places among the ones that may stand at once.
 const MOST: int = 8
+## No herd stands this near to a battle: the noise drove it away.
+const NOISY: float = 34.0
 
 var herds: Array[Array] = []
 var waits: Array[float] = []
 ## What the wolves of each place eat, null at the others.
 var carcasses: Array[Carcass] = []
+## Null where nobody fights.
+var battles: Battles
 
 var _world: OpenWorld
 var _player: Player
@@ -80,13 +84,17 @@ func _watch(index: int, distance: float, delta: float) -> void:
 		waits[index] = maxf(waits[index] - delta, 0.0)
 		var is_near: bool = distance < COMES and (waits[index] == 0.0)
 		var size: int = PLACES[index][1].size()
-		if is_near and distance > UNSEEN and alive() + size <= MOST and _arena.alive_enemies() + size <= Arena.MAX_ACTIVE:
+		if is_near and distance > UNSEEN and not _hears_battle(index) and alive() + size <= MOST and _arena.alive_enemies() + size <= Arena.MAX_ACTIVE:
 			_raise(index)
 	elif not herds[index].any(_lives):
 		herds[index] = []
 		waits[index] = RETURNS
-	elif distance > GOES and herds[index].filter(_lives).all(func(one: Animal) -> bool: return one.global_position.distance_to(_player.global_position) > UNSEEN):
+	elif (distance > GOES or _hears_battle(index)) and herds[index].filter(_lives).all(func(one: Animal) -> bool: return one.global_position.distance_to(_player.global_position) > UNSEEN):
 		_send_away(index)
+
+
+func _hears_battle(index: int) -> bool:
+	return battles != null and battles.state != Battles.State.NONE and battles.place.distance_to(PLACES[index][0]) < NOISY
 
 
 static func _lives(one: Variant) -> bool:

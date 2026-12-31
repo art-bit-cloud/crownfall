@@ -95,6 +95,28 @@ func test_a_herd_pays_and_comes_back() -> void:
 	await _close(main)
 
 
+func test_a_battle_drives_the_herd_away() -> void:
+	var main: Main = await _open()
+	var herds: Herds = main.expedition.herds
+	var battles: Battles = main.expedition.battles
+	battles.set_physics_process(false)
+	var at: Vector2 = Herds.PLACES[3][0]
+	main.player.respawn(main.field.ground_point(at.x, at.y - 50.0))
+	main.field.prepare(at)
+	await wait_ticks(3)
+	battles.start(Battles.PLACES[4], Battles.SIDES[2])
+	herds.set_physics_process(true)
+	await wait_ticks(5)
+	check(herds.herds[3].is_empty(), "no herd in the middle of a battle")
+	battles.finish()
+	await wait_ticks(5)
+	check(herds.herds[3].size() == 3, "it comes when the battle is over")
+	battles.start(Battles.PLACES[4], Battles.SIDES[2])
+	await wait_ticks(5)
+	check(herds.herds[3].is_empty(), "and goes when another starts, far from the hero")
+	await _close(main)
+
+
 func test_wolves_eat_a_carcass_and_go_back_to_it() -> void:
 	var main: Main = await _open()
 	var herds: Herds = main.expedition.herds

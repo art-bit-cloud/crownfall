@@ -92,6 +92,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	arena.most = MOST_ACTIVE
 	add_child(battles)
 	battles.begin(world, player, arena, map)
+	herds.battles = battles
 
 
 func _exit_tree() -> void:
