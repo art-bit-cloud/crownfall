@@ -127,8 +127,9 @@ func prompt(action: StringName) -> String:
 			var is_left: bool = (event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT
 			return ("L2" if is_left else "R2") if is_playstation else ("LT" if is_left else "RT")
 		if not using_controller and event is InputEventKey:
+			# the actions that come with the engine have only the key, and not its place
 			var code: Key = (event as InputEventKey).physical_keycode
-			return _key_name(code)
+			return _key_name(code if code != KEY_NONE else (event as InputEventKey).keycode)
 		if not using_controller and event is InputEventMouseButton:
 			return tr(&"MOUSE_LEFT" if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else &"MOUSE_RIGHT")
 	return "?"
@@ -140,7 +141,7 @@ func key_or_button(action: StringName) -> String:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				var code: Key = (event as InputEventKey).physical_keycode
-				return _key_name(code)
+				return _key_name(code if code != KEY_NONE else (event as InputEventKey).keycode)
 	return prompt(action)
 
 

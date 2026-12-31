@@ -433,7 +433,7 @@ func test_the_arrow_chooses_the_ability_and_one_button_uses_it() -> void:
 	await wait_ticks(4)
 	_stick(JOY_AXIS_TRIGGER_LEFT, 0.0)
 	check(player.state == Player.State.ATTACK and player.skill_ticks[2] > 0 and player.skill_ticks[0] == 0, "the button uses the chosen one")
-	check(main.hud._skill_bar.part < 0.5, "the blue bar waits for it")
+	check(icons[2]._ready_part < 0.5 and main.hud._skill_bar.is_blank, "its drawing waits for it, and the bar of the mana is black for who has none")
 	await _tap_pad(JOY_BUTTON_DPAD_UP, Player.FIRST_AGAIN_TICKS + 4)
 	check(player.chosen_skill == 0, "holding goes back to the first")
 	for i: int in 4:

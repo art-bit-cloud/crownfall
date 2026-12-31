@@ -150,6 +150,11 @@ func test_life_takes_less_and_answers() -> void:
 	await _close(arena)
 
 
+func test_the_screen_says_its_keys() -> void:
+	for action: StringName in [&"ui_left", &"ui_right", &"ui_cancel"]:
+		check(not Settings.prompt(action).is_empty() and Settings.prompt(action) != "?", "the key of %s has a name" % action)
+
+
 func test_strength_throws_who_dies() -> void:
 	Session.reset()
 	var arena: Arena = await _arena()
