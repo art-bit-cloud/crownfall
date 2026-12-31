@@ -49,7 +49,8 @@ func _floor_at_joint(main: Main, at: Vector2) -> float:
 	return INF if sides.count(INF) > 2 else sides.min()
 
 
-## The map of the ways is made in another thread, some seconds after the pieces come.
+## The map of the ways is made in another thread, some seconds after the pieces come. It is one for the whole program:
+## until then it may still answer with the ground of the world that was closed before.
 func _ways_are_ready(main: Main, places: Array[Vector2]) -> bool:
 	var map: RID = main.get_world_3d().navigation_map
 	var from: int = Time.get_ticks_msec()
@@ -57,7 +58,8 @@ func _ways_are_ready(main: Main, places: Array[Vector2]) -> bool:
 		await tree.physics_frame
 		if places.all(func(at: Vector2) -> bool:
 				var ground: Vector3 = main.field.ground_point(at.x, at.y)
-				return NavigationServer3D.map_get_closest_point(map, ground).distance_to(ground) < 2.0):
+				return NavigationServer3D.map_get_closest_point(map, ground).distance_to(ground) < 2.0 \
+						and NavigationServer3D.map_get_closest_point_owner(map, ground) in NavigationServer3D.map_get_regions(map)):
 			return true
 	return false
 
