@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the inventory with the skins, and of every class with each of its armors.
-## Usage: tools/film.sh -- skin_look [screen | classes]     Pictures: build/captures/skin_*.png
+## Usage: tools/film.sh -- skin_look [screen | classes | game --film]     Pictures: build/captures/skin_*.png
 
 var _screen: InventoryScreen
 
@@ -10,6 +10,9 @@ func _ready() -> void:
 	get_tree().create_timer(110.0).timeout.connect(get_tree().quit)
 	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	Session.reset()
+	if part == "game":
+		await _play()
+		return
 	var stack: ScreenStack = ScreenStack.new()
 	stack.theme = load("res://ui/theme.tres")
 	_screen = (load("res://ui/inventory/inventory_screen.tscn") as PackedScene).instantiate()
@@ -45,6 +48,35 @@ func _ready() -> void:
 			for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR):
 				(_screen._skins.get_node(String(skin.id)) as Button).grab_focus()
 				await _shot("class_%s" % skin.id)
+	get_tree().quit()
+
+
+## The hero of the game, with the pieces and then with the skins over them.
+func _play() -> void:
+	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	# The small room opens fast.
+	var kingdom: Node = main.get_node("World/Arena")
+	var room: Arena = (load("res://scenes/areas/arena.tscn") as PackedScene).instantiate()
+	kingdom.get_parent().remove_child(kingdom)
+	kingdom.free()
+	room.name = "Arena"
+	main.get_node("World").add_child(room)
+	room.spawns_waves = false
+	main.starts_in_menu = false
+	add_child(main)
+	await get_tree().create_timer(1.0).timeout
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor_legendary"), Rarity.LEGENDARY, 1))
+	await _shot("game_learned")
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_broad"), Rarity.RARE, 300))
+	Session.equip_best()
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.COMMON, 100)
+	Session.stats_changed.emit()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("game_piece")
+	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"warrior_dragon"))
+	Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"ruin"))
+	await get_tree().create_timer(0.5).timeout
+	await _shot("game_skin")
 	get_tree().quit()
 
 

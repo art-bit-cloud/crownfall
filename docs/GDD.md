@@ -345,6 +345,12 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
 - Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
 - **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
+- **Skins (pedido do dono em 30/12/2026; falta ele aprovar):** a peça equipada muda o herói, e uma skin pode ficar por cima dela. A skin só muda o visual: Poder, Vida e Ataque continuam os da peça.
+  - Abre no inventário, clicando na arma ou na armadura, ou em "Aparência". As skins ocupam o lugar da mochila. Passar por uma mostra no herói na hora, até bloqueada; clicar veste. "Sem skin" volta a mostrar a peça.
+  - Ganha-se a skin ao achar a peça uma vez, mesmo que ela vire ouro. Livres desde o início: a primeira armadura de cada classe, a Ruína dos Reis e as mãos livres do Lutador. Prêmio de missão entra por `Session.learn_skin`.
+  - Armadura: três visuais por classe (Comum e Rara, Épica, Lendária). No Guerreiro mudam as placas; nas outras, a cor de pano, couro e metal, sem tocar na pele. O brilho da gema segue a raridade da peça.
+  - Arma: o Guerreiro mostra a espada equipada (a Ruína dos Reis deixou de cobrir todas e virou skin). As outras classes ainda têm um modelo de arma só.
+  - Cada classe guarda a sua escolha no save. Lista e cores em `scripts/gear/gear_skin.gd`; figuras: `tools/skin_icons.gd`; fotos: `tools/film.sh -- skin_look`.
 
 ### Ouro: um único uso
 
