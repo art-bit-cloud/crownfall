@@ -92,7 +92,7 @@ func _ready() -> void:
 			_clear()
 			for i: int in TIMES:
 				await _film(plan, PLANS[plan], i)
-		if only.is_empty():
+		if only.is_empty() or "mira" in only:
 			await _turns_to_lock()
 		_bones.skeleton_updated.disconnect(_note)
 	get_tree().quit()

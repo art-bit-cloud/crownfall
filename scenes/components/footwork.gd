@@ -29,6 +29,9 @@ const DEEPEST: float = 0.12
 var mode: Mode = Mode.FREE
 ## Metres that the body will still go until it stands. Set in each tick.
 var to_go: Vector3 = Vector3.ZERO
+## What a standing body still has to turn, and how fast it does. It lasts one tick.
+var to_turn: float = 0.0
+var turn_speed: float = 0.0
 
 var _hips: int = -1
 var _legs: Array[Vector3i] = []
@@ -124,6 +127,7 @@ func _process_modification_with_delta(delta: float) -> void:
 				for i: int in 2:
 					_forget(i, delta)
 		_begins = false
+		to_turn = 0.0
 	if _off[0].length_squared() + _off[1].length_squared() > 0.000004 or absf(_twist[0]) + absf(_twist[1]) > 0.004 or _sunk > 0.002:
 		_pose(skeleton, clip, soles, delta if runs else 0.0)
 	if runs:
@@ -185,8 +189,12 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 	var ground: float = skeleton.global_position.y
 	var goals: PackedVector3Array = []
 	var gaps: PackedFloat32Array = []
+	var turns: PackedFloat32Array = []
 	for i: int in 2:
-		var goal: Vector3 = clip[i] + to_go
+		# where the clip will be when this step ends
+		var lasts: float = (1.0 - _gone[i]) * _long[i] if _gone[i] < 1.0 else STEP.x + STEP.y * 0.3
+		turns.append(clampf(to_turn, -turn_speed * lasts, turn_speed * lasts))
+		var goal: Vector3 = skeleton.global_position + (clip[i] - skeleton.global_position).rotated(Vector3.UP, turns[i]) + to_go
 		goal.y = ground + _rest[i] + clampf(clip[i].y - ground - _rest[i], 0.0, 0.03)
 		goals.append(goal)
 		gaps.append(Vector2(goal.x - _at[i].x, goal.z - _at[i].z).length())
@@ -198,7 +206,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 				_begin_step(i, gaps[i], 0.0, false)
 	var first: int = 0 if gaps[0] >= gaps[1] else 1
 	for i: int in [first, 1 - first]:
-		var is_off: bool = gaps[i] > NEAR or absf(_turned(i, yaws[i])) > NEAR_TWIST
+		var is_off: bool = gaps[i] > NEAR or absf(_turned(i, yaws[i] + turns[i])) > NEAR_TWIST
 		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= 1.0 or gaps[i] > TOO_FAR):
 			_begin_step(i, gaps[i], _turned(i, yaws[i]), true)
 	for i: int in 2:
@@ -210,7 +218,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 			var smooth: float = t * t * (3.0 - 2.0 * t)
 			now = _from[i].lerp(goals[i], smooth) + _from_speed[i] * _long[i] * t * (1.0 - t) * (1.0 - t)
 			now.y = maxf(now.y, ground + _rest[i]) + _lift[i] * sin(PI * t)
-			twist = _from_twist[i] * (1.0 - smooth)
+			twist = lerpf(_from_twist[i], turns[i], smooth)
 		else:
 			now.y = lerpf(now.y, goals[i].y, 1.0 - exp(-20.0 * delta))
 		_off[i] = now - clip[i]

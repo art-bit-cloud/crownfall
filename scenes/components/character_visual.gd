@@ -673,6 +673,22 @@ func drink_pose() -> DrinkPose:
 	return _drink
 
 
+## Who stands looks there with the head, in radians from ahead. The feet stay.
+func look_aside(turn: float) -> void:
+	if _lead != null:
+		_lead.look = turn
+
+
+## The body turns while it stands: the feet step around. left: what it still has to turn, and how fast, in radians and seconds.
+func step_around(left: float, speed: float) -> void:
+	if _footwork == null:
+		return
+	_footwork.to_turn = left
+	_footwork.turn_speed = speed
+	if _footwork.mode == Footwork.Mode.FREE and STANDING.has(_animation.current_animation):
+		_footwork.stop()
+
+
 func stop_drinking() -> void:
 	if _drink != null:
 		_drink.stop()

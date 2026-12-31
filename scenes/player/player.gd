@@ -124,6 +124,9 @@ const HEAVY_START: float = 26.0
 const HEAVY_BRAKE: float = 38.0
 ## Who turns_on_foot: the share of the speed that he already has to the asked way while the body still turns to it.
 const BACK_STEP: float = 0.35
+## Farther to the side than this, in radians, he does not begin to look, and stops looking.
+const LOOKS_FROM: float = 1.75
+const LOOKS_TO: float = 2.0
 ## With the eyes on a locked enemy he goes to the sides and back a little slower than ahead: this share of the speed
 ## to the side and straight back. The feet of the clips go at STRAFE_RUN and STRAFE_WALK (ahead, side, back), in metres per second.
 const STRAFE_SHARE: Vector2 = Vector2(0.85, 0.70)
@@ -243,6 +246,8 @@ var _is_shouldered: bool = true
 var _guard_ticks: int = 0
 var _hoist_ticks: int = 0
 var _stop_ticks: int = 0
+## The head is turned to something.
+var _is_looking: bool = false
 ## Tick in which the blow did everything it came to do.
 var _done_at: int = 0
 ## Metres per second that the run gives to the blow.
@@ -348,7 +353,7 @@ func _physics_process(delta: float) -> void:
 				_move(direction, status.pace(), delta)
 				_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
-				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
+				_turn_standing(ViewMath.facing_yaw(_way_to(locked)), delta)
 		State.ATTACK:
 			_attack_tick(direction, delta)
 		State.DODGE:
@@ -1690,6 +1695,8 @@ func _lean(delta: float) -> void:
 	if state != State.MOVE or _turn_left_tick != Engine.get_physics_frames():
 		_turn_left = 0.0
 	visual.lead_turn(_turn_left)
+	if hero.turns_on_foot:
+		visual.look_aside(_look_from_here())
 
 
 func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -> void:
@@ -1704,6 +1711,29 @@ func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -
 		var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(direction))
 		visual.rotation.y += signf(left) * minf(minf(turn_speed, absf(left) * LIGHT_TURN + 1.0) * delta, absf(left))
 		_note_turn(left)
+
+
+## With the eyes on a locked enemy: the head and the chest go first, and the feet step around.
+func _turn_standing(yaw: float, delta: float) -> void:
+	var left: float = angle_difference(visual.rotation.y, yaw)
+	var step: float = clampf(left, -turn_speed * 0.4 * delta, turn_speed * 0.4 * delta)
+	visual.rotation.y += step
+	if hero.turns_on_foot and absf(left) > 0.02:
+		_note_turn(left - step)
+		visual.step_around(left - step, turn_speed * 0.4)
+
+
+## Who stands without a lock looks at the enemy that is near, or else to where the camera looks. What is behind him he does not see.
+func _look_from_here() -> float:
+	if state != State.MOVE or not has_controls or has_lock() or Vector2(velocity.x, velocity.z).length() > 0.3:
+		_is_looking = false
+		return 0.0
+	var yaw: float = view_yaw
+	if is_instance_valid(_target) and _target.is_alive():
+		yaw = ViewMath.facing_yaw(_way_to(_target))
+	var turn: float = angle_difference(visual.rotation.y, yaw)
+	_is_looking = absf(turn) < (LOOKS_TO if _is_looking else LOOKS_FROM)
+	return turn if _is_looking else 0.0
 
 
 func _note_turn(left: float) -> void:
