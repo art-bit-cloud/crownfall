@@ -1,15 +1,16 @@
 extends Node
 ## The Mago dos Corvos in the game: the common blows and the four abilities, through the camera of the game, with its sound.
 ## tools/film.sh [--write-movie build/crow.avi] -- crow_film [part=2] [stills]
-## Parts: 0 the look and the walk, 1 the common blows, 2 Q on many, 3 Q on one, 4 E, 5 F, 6 R.      stills: a picture each 6 ticks in build/captures.
+## Parts: 7 the hat, the prize and the wings, 0 the look and the walk, 1 the common blows, 2 Q on many, 3 Q on one, 4 E, 5 F, 6 R.      stills: a picture each 6 ticks in build/captures.
 
 const START: Vector3 = Vector3(-30.5, 2.6, 2.5)
-const YAW: float = -90.0
 
 var _main: Node
 var _hero: Player
 var _label: Label = Label.new()
 var _pack: Array[Enemy] = []
+var _yaw: float = -90.0
+var _pitch: float = -35.0
 var _stills: bool = false
 var _shot: int = 0
 var _part: int = 0
@@ -47,8 +48,8 @@ func _run() -> void:
 	for word: String in words:
 		if word.begins_with("part="):
 			only = int(word.trim_prefix("part="))
-	for part: int in 7:
-		if only < 0 or only == part:
+	for part: int in 8:
+		if (only < 0 and part < 7) or only == part:
 			_part = part
 			_shot = 0
 			await _play(part)
@@ -64,9 +65,30 @@ func _home() -> void:
 
 func _play(part: int) -> void:
 	match part:
+		7:
+			# Only when asked: the hat, the staff of the prize and each pair of wings.
+			Session.win_gift(MageErrand.HAT)
+			Session.win_gift(MageErrand.JOINT)
+			Session.change_hat()
+			Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"crow_mage_joint"))
+			_main.get("camera_rig").set("distance", 2.6)
+			_pitch = -12.0
+			for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
+				Session.wear_wings(pair)
+				for turn: float in [90.0, -60.0]:
+					_yaw = turn
+					await _go(40)
 		0:
 			_say("Mago dos Corvos")
-			await _go(70)
+			var rig: Node = _main.get("camera_rig")
+			var far: float = rig.get("distance")
+			rig.set("distance", 2.6)
+			_pitch = -12.0
+			for turn: float in [90.0, 35.0, -90.0]:
+				_yaw = turn
+				await _go(60)
+			rig.set("distance", far)
+			_pitch = -35.0
 			Input.action_press(&"move_forward")
 			await _go(90)
 			Input.action_release(&"move_forward")
@@ -74,9 +96,7 @@ func _play(part: int) -> void:
 		1:
 			_say("Golpe comum")
 			await _enemies(3, 7.0)
-			for blow: int in 3:
-				await _tap(&"attack")
-				await _go(28)
+			for tap: int in 14:
 				await _tap(&"attack")
 				await _go(10)
 			await _go(60)
@@ -91,7 +111,7 @@ func _play(part: int) -> void:
 		4:
 			_say("E  Eclipse: metade da velocidade, 25% a mais de dano")
 			await _enemies(4, 6.5, true)
-			await _cast(&"skill_2", 250)
+			await _cast(&"skill_2", 200)
 		5:
 			_say("F  Estrela Arrancada")
 			await _enemies(4, 6.5)
@@ -112,6 +132,8 @@ func _enemies(amount: int, away: float, they_come: bool = false) -> void:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	_pack.clear()
+	for rite: Node in get_tree().root.find_children("*", "SkyRite", true, false):
+		rite.queue_free()
 	_home()
 	var arena: Arena = _main.get_node("World/Arena")
 	var ahead: Vector3 = _hero.get_facing()
@@ -124,9 +146,12 @@ func _enemies(amount: int, away: float, they_come: bool = false) -> void:
 		arena.get_node("Enemies").add_child(enemy)
 		enemy.health.setup(60000)
 		enemy.call(&"_change_state", Enemy.State.CHASE)
-		enemy.set_physics_process(they_come)
 		_pack.append(enemy)
-	await _go(24)
+	for tick: int in 40:
+		await _go(1)
+		for enemy: Enemy in _pack:
+			if enemy.is_on_floor():
+				enemy.set_physics_process(they_come)
 
 
 func _cast(key: StringName, ticks: int) -> void:
@@ -150,7 +175,8 @@ func _go(ticks: int) -> void:
 	for i: int in ticks:
 		get_tree().paused = false
 		_hero.health.health = _hero.health.max_health
-		(_main.get("camera_rig") as Node).set("_yaw", deg_to_rad(YAW))
+		(_main.get("camera_rig") as Node).set("_yaw", deg_to_rad(_yaw))
+		(_main.get("camera_rig") as Node).set("_pitch", deg_to_rad(_pitch))
 		await get_tree().physics_frame
 		if _stills and i % 6 == 0:
 			await RenderingServer.frame_post_draw

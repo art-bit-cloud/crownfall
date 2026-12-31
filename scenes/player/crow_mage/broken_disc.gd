@@ -75,6 +75,11 @@ func _send(shard: FlyingDisc) -> void:
 		shard.goal = left[0] if not left.is_empty() else null
 	var turn: float = clampf((shard.age - OPEN_TICKS) * 0.035, 0.0, 1.0)
 	var goes: bool = shard.fly(turn)
+	if not goes and shard.age < LIMIT:
+		# The ground or a wall does not stop a piece: it jumps and goes on.
+		var speed: float = shard.velocity.length()
+		shard.velocity = (Vector3(-shard.velocity.x, absf(shard.velocity.y) + speed, -shard.velocity.z)).normalized() * speed
+		return
 	if shard.age > OPEN_TICKS and shard.has_goal() and shard.at.distance_to(shard.goal.heart()) < 0.55 + shard.goal.hurtbox.body_radius:
 		strike_one(shard.goal, SHARD, shard.at - shard.velocity * 0.05, _landed)
 		_landed += 1

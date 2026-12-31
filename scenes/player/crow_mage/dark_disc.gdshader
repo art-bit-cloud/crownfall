@@ -4,7 +4,7 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 hot = vec3(1.0, 0.16, 0.10);
-uniform vec3 deep = vec3(0.42, 0.10, 1.0);
+uniform vec3 deep = vec3(0.26, 0.05, 0.50);
 uniform float spin = 13.0;
 uniform float there = 1.0;
 uniform float power = 1.0;
@@ -24,7 +24,7 @@ void fragment() {
 	float eye = (1.0 - smoothstep(0.02, 0.10, far)) * 1.4;
 	float smoke = smoothstep(0.45, 0.85, torn) * solid * 0.45;
 	float halo = exp(-max(far - edge, 0.0) * 8.0) * (1.0 - solid) * (1.0 - smoothstep(0.75, 1.0, far));
-	vec3 light = hot * (rim * 3.4 + ring * 2.2 + eye) + deep * (smoke + halo * (0.5 + torn));
+	vec3 light = hot * (rim * 1.7 + ring * 1.1 + eye * 0.8) + deep * (smoke + halo * (0.5 + torn) * 0.8);
 	ALBEDO = light * there * power;
 	ALPHA = clamp(solid * 0.97 + halo * 0.40, 0.0, 1.0) * there;
 }

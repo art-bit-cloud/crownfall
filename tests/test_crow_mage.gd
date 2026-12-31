@@ -35,6 +35,8 @@ func _enemy(away: Vector3) -> Enemy:
 	enemy.health.setup(1000000)
 	enemy.call(&"_change_state", Enemy.State.CHASE)
 	enemy.set_physics_process(false)
+	# A parried blow is the game at work, but not what is tried here.
+	enemy.hurtbox.guard = Callable()
 	return enemy
 
 
@@ -146,6 +148,6 @@ func test_the_planets_fall_on_all_of_them() -> void:
 	await wait_ticks(125)
 	for i: int in pack.size():
 		check(pack[i].health.health < pack[i].health.max_health, "the number %d" % i)
-	await wait_ticks(70)
+	await wait_ticks(130)
 	check(_rites() == 0, "and nothing stays")
 	await _close()

@@ -4,7 +4,7 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 hot = vec3(1.0, 0.20, 0.10);
-uniform vec3 deep = vec3(0.42, 0.10, 1.0);
+uniform vec3 deep = vec3(0.26, 0.05, 0.50);
 /// How black the middle is, and its size.
 uniform float dark = 1.0;
 uniform float inner = 0.42;
@@ -26,6 +26,6 @@ void fragment() {
 	float fire = exp(-out_of * mix(9.0, 2.6, clamp(rays, 0.0, 1.0))) * fade * smoothstep(inner - 0.05, inner, far + (1.0 - dark));
 	float solid = (1.0 - smoothstep(inner - 0.02, inner + 0.01, far)) * dark;
 	float line = 1.0 - smoothstep(0.0, 0.045, abs(far - inner));
-	ALBEDO = (mix(deep, hot, clamp(fire * 1.5, 0.0, 1.0)) * fire * 1.7 + hot * line * dark * 1.8) * there * power;
+	ALBEDO = (mix(deep, hot, clamp(fire * 1.5, 0.0, 1.0)) * fire * 1.25 + hot * line * dark * 1.1) * there * power;
 	ALPHA = clamp(solid + fire * 0.18, 0.0, 1.0) * there;
 }

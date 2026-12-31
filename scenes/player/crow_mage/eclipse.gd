@@ -22,7 +22,8 @@ var _paint: ShaderMaterial
 var _sun: MeshInstance3D
 var _lamp: OmniLight3D
 var _motes: CPUParticles3D
-var _marks: Dictionary[Enemy, MeshInstance3D] = {}
+## Instance of the enemy -> its mark. By the number, because he may be gone in the middle.
+var _marks: Dictionary[int, MeshInstance3D] = {}
 
 
 func _open(spot: Vector3) -> void:
@@ -111,16 +112,16 @@ func _hold() -> void:
 		if enemy.is_over(_middle):
 			continue
 		enemy.curse(CURSE_TICKS, PACE, HARM)
-		if not _marks.has(enemy):
-			_marks[enemy] = corona(enemy.global_position, 0.62, 1.0)
+		if not _marks.has(enemy.get_instance_id()):
+			_marks[enemy.get_instance_id()] = corona(enemy.global_position, 0.62, 1.0)
 
 
 ## A small black sun over the head of who carries the shadow.
 func _follow_marks() -> void:
-	for enemy: Variant in _marks.keys():
-		var mark: MeshInstance3D = _marks[enemy]
-		if not is_instance_valid(enemy) or not (enemy as Enemy).is_alive() or not (enemy as Enemy).is_cursed():
-			mark.queue_free()
-			_marks.erase(enemy)
+	for id: int in _marks.keys():
+		var enemy: Enemy = instance_from_id(id) as Enemy
+		if enemy == null or not enemy.is_alive() or not enemy.is_cursed():
+			_marks[id].queue_free()
+			_marks.erase(id)
 			continue
-		mark.global_position = (enemy as Enemy).global_position + Vector3.UP * ((enemy as Enemy).data.height + 0.55)
+		_marks[id].global_position = enemy.global_position + Vector3.UP * (enemy.data.height + 0.55)

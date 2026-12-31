@@ -300,7 +300,7 @@ staff_world = TURN @ staff.matrix_world
 staff.modifiers.clear()
 staff.vertex_groups.clear()
 staff.parent = None
-staff.data.transform(Matrix.Rotation(math.pi / 2, 4, "X").inverted() @ frame.inverted() @ staff_world)
+staff.data.transform(Matrix.Rotation(math.pi / 2, 4, "X") @ frame.inverted() @ staff_world)
 staff.matrix_world = Matrix()
 staff.name = staff.data.name = "Right"
 top = max(v.co.y for v in staff.data.vertices)
@@ -333,7 +333,7 @@ if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 1:
             shot = bpy.data.objects.new("shot", bpy.data.meshes.new_from_object(body.evaluated_get(graph), depsgraph=graph))
             shot.matrix_world = place
             rod = bpy.data.objects.new("rod", staff.data)
-            rod.matrix_world = place @ P["grip_r"].matrix @ Matrix.Rotation(math.pi / 2, 4, "X")
+            rod.matrix_world = place @ P["grip_r"].matrix @ Matrix.Rotation(-math.pi / 2, 4, "X")
             for ob in (shot, rod):
                 scene.collection.objects.link(ob)
     body.hide_render = staff.hide_render = True

@@ -5,8 +5,8 @@ extends SkyRite
 const STAR: Shader = preload("res://scenes/player/crow_mage/star.gdshader")
 const GOLD: Color = Color(1.0, 0.52, 0.20)
 ## Where it waits: far ahead and high, so that the camera sees it come.
-const AWAY: float = 15.0
-const HIGH: float = 13.0
+const AWAY: float = 13.0
+const HIGH: float = 8.6
 const SIZE: float = 1.05
 ## Until this tick it only shakes, tied.
 const TIED: int = 13
@@ -47,7 +47,7 @@ func _open(_spot: Vector3) -> void:
 	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	light.disable_fog = true
-	light.albedo_color = Color(2.6, 0.85, 0.45) * Settings.effects_power
+	light.albedo_color = Color(1.5, 0.42, 0.20) * Settings.effects_power
 	var rod: CylinderMesh = CylinderMesh.new()
 	rod.top_radius = 0.012
 	rod.bottom_radius = 0.030
@@ -55,6 +55,7 @@ func _open(_spot: Vector3) -> void:
 	rod.radial_segments = 6
 	rod.rings = 1
 	_thread = shape(rod, light, _home, 1.0)
+	look_up(_hit + 14)
 	effects.play_at(&"star_pull", player.global_position)
 
 

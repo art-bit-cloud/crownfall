@@ -57,6 +57,7 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
 	&"algoz_joint": [&"algoz", &"joint_fists", &""],
 	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
+	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.
 const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]

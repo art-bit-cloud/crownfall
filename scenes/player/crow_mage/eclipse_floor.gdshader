@@ -4,7 +4,7 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 hot = vec3(1.0, 0.16, 0.10);
-uniform vec3 deep = vec3(0.42, 0.10, 1.0);
+uniform vec3 deep = vec3(0.26, 0.05, 0.50);
 /// From 0 to 1: how far it has opened.
 uniform float open_part = 1.0;
 uniform float light = 1.0;
@@ -28,6 +28,6 @@ void fragment() {
 	float bite = 1.0 - smoothstep(0.050, 0.056 + soft, length(moon - vec2(0.11 * phase, 0.0)));
 	float moons = max(disc - bite * 0.92, 0.0);
 	float line = max(disc - (1.0 - smoothstep(0.042, 0.048 + soft, length(moon))), 0.0);
-	ALBEDO = (hot * (edge * 2.4 + second + moons * 1.7 + line) + deep * arms * 0.55) * light * power;
-	ALPHA = clamp(inside * (0.62 + arms * 0.2) + edge * 0.5, 0.0, 0.88) * light;
+	ALBEDO = (hot * (edge * 1.15 + second * 0.7 + moons * 0.9 + line * 0.6) + deep * arms * 0.42) * light * power;
+	ALPHA = clamp(inside * (0.70 + arms * 0.15) + edge * 0.5, 0.0, 0.88) * light;
 }

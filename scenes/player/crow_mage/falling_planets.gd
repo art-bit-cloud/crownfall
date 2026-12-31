@@ -11,14 +11,14 @@ const WORLDS: Array[Array] = [
 	[0.42, 2.3, Color(0.16, 0.13, 0.13), Color(0.62, 0.54, 0.48), Color.BLACK, Color(0.55, 0.40, 0.36), 0.0],
 	[0.52, 3.0, Color(0.05, 0.02, 0.02), Color(0.24, 0.10, 0.07), Color(1.0, 0.22, 0.04), Color(1.0, 0.25, 0.08), 0.0],
 	[0.58, 3.7, Color(0.16, 0.30, 0.44), Color(0.72, 0.86, 0.92), Color.BLACK, Color(0.30, 0.62, 1.0), 0.25],
-	[0.50, 4.4, Color(0.10, 0.03, 0.20), Color(0.44, 0.18, 0.62), Color(0.42, 0.10, 1.0), Color(0.55, 0.20, 1.0), 0.0],
+	[0.50, 4.4, Color(0.10, 0.03, 0.20), Color(0.44, 0.18, 0.62), Color(0.42, 0.10, 0.9), Color(0.45, 0.18, 0.75), 0.0],
 	[0.72, 5.1, Color(0.34, 0.16, 0.09), Color(0.86, 0.62, 0.40), Color.BLACK, Color(1.0, 0.55, 0.28), 1.0],
 	[0.62, 5.8, Color(0.05, 0.13, 0.11), Color(0.22, 0.46, 0.34), Color.BLACK, Color(0.26, 0.85, 0.60), 0.4],
 	[1.35, 0.0, Color(0.20, 0.05, 0.08), Color(0.74, 0.34, 0.20), Color.BLACK, Color(1.0, 0.24, 0.14), 1.0],
 ]
-const HIGH: float = 6.4
+const HIGH: float = 4.9
 ## How far ahead of him the black sun is, and how far from him a planet looks for somebody.
-const AHEAD: float = 5.5
+const AHEAD: float = 6.5
 const SEEK: float = 14.0
 const BORN_EACH: int = 5
 const BORN: int = 22
@@ -68,6 +68,7 @@ func _open(_spot: Vector3) -> void:
 	for i: int in WORLDS.size():
 		_make(i)
 	_end = _worlds[-1].leaves + _worlds[-1].flight + AFTER
+	look_up(_worlds[-1].leaves + 8)
 	effects.play_at(&"planets_rise", _middle)
 
 
@@ -115,7 +116,7 @@ func _tilt(i: int) -> Basis:
 
 func _place(world: World, i: int) -> Vector3:
 	if world.far <= 0.0:
-		return _middle + Vector3.UP * 2.7 + way * 2.0
+		return _middle + Vector3.UP * 1.9 + way * 3.0
 	var turn: float = i * 2.4 + ticks * (0.075 - i * 0.007)
 	return _middle + _tilt(i) * (Vector3(cos(turn), 0.0, sin(turn)) * world.far)
 

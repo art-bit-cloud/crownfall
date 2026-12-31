@@ -4,7 +4,7 @@ extends Rite
 
 const WHO: StringName = &"crow_mage"
 const HOT: Color = Color(1.0, 0.16, 0.10)
-const DEEP: Color = Color(0.42, 0.10, 1.0)
+const DEEP: Color = Color(0.30, 0.06, 0.58)
 const DISC: Shader = preload("res://scenes/player/crow_mage/dark_disc.gdshader")
 const CORONA: Shader = preload("res://scenes/player/crow_mage/corona.gdshader")
 const SHOCK: Shader = preload("res://scenes/player/crow_mage/shock.gdshader")
@@ -23,6 +23,11 @@ func is_broken() -> bool:
 func stone() -> Vector3:
 	var point: Node3D = player.visual.tip()
 	return point.global_position if point != null and point.is_inside_tree() else player.global_position + Vector3.UP * 1.6
+
+
+## The camera looks a little up for that time, to see what comes from there.
+func look_up(for_ticks: int) -> void:
+	player.gaze_until = Engine.get_physics_frames() + for_ticks
 
 
 ## Whoever he aims at, if it is near enough.
@@ -144,12 +149,16 @@ func tail(size: float, amount: int, seconds: float = 0.42, color: Color = HOT) -
 	var fire: CPUParticles3D = Vfx.flames(Settings.amount(amount), seconds, size, 0.4)
 	fire.local_coords = false
 	fire.gravity = Vector3.ZERO
-	fire.color_ramp = Vfx._fade(Color(color.r * 2.0, color.g * 2.0, color.b * 2.0, 0.8), Color(DEEP.r * 0.5, DEEP.g * 0.5, DEEP.b * 0.5, 0.0))
+	fire.color_ramp = Vfx._fade(Color(color.r * 0.9, color.g * 0.45, color.b * 0.3, 0.5), Color(DEEP.r * 0.5, DEEP.g * 0.5, DEEP.b * 0.5, 0.0))
 	var thin: Curve = Curve.new()
 	thin.add_point(Vector2(0.0, 1.0))
 	thin.add_point(Vector2(1.0, 0.15))
 	fire.scale_amount_curve = thin
 	add_child(fire)
+	# Black over the red: it is the dark that burns.
+	var smoke: CPUParticles3D = Vfx.shadow_smoke(Settings.amount(maxi(amount / 2, 4)), seconds * 1.5, size * 1.1)
+	smoke.local_coords = false
+	fire.add_child(smoke)
 	return fire
 
 
@@ -158,5 +167,6 @@ func let_go(fire: CPUParticles3D) -> void:
 	if not is_instance_valid(fire):
 		return
 	fire.emitting = false
+	(fire.get_child(0) as CPUParticles3D).emitting = false
 	fire.reparent(effects)
-	get_tree().create_timer(fire.lifetime + 0.2).timeout.connect(fire.queue_free)
+	get_tree().create_timer(fire.lifetime * 1.5 + 0.2).timeout.connect(fire.queue_free)
