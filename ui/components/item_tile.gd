@@ -17,6 +17,8 @@ var fills: bool = false
 var is_better: bool = false
 var is_on: bool = false
 var has_frame: bool = true
+## Known, but not his yet.
+var dims: bool = false
 ## Nothing here: only the place.
 var is_empty: bool = false
 
@@ -59,7 +61,7 @@ func _draw() -> void:
 	if picture != null:
 		var room: Rect2 = all.grow(-3.0 if fills else -size.x * 0.1)
 		var share: Vector2 = picture.get_size() / maxf(picture.get_width(), picture.get_height())
-		draw_texture_rect(picture, Rect2(room.get_center() - room.size * share * 0.5, room.size * share), false)
+		draw_texture_rect(picture, Rect2(room.get_center() - room.size * share * 0.5, room.size * share), false, Color(0.34, 0.36, 0.42) if dims else Color.WHITE)
 	if has_frame:
 		draw_texture_rect(FRAME, all, false, tint)
 	if rarity > 0:

@@ -16,7 +16,6 @@
 [ext_resource type="Resource" path="res://data/attacks/ninja_night.tres" id="s1"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_moon.tres" id="s2"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_smoke.tres" id="s3"]
-[ext_resource type="Resource" path="res://data/gear/joint_twins.tres" id="joint"]
 
 [resource]
 script = ExtResource("1")
@@ -32,7 +31,7 @@ skill_pace = 0.0
 more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_NIGHT", &"SKILL_MOON", &"SKILL_SMOKE"])
-looks = Array[ExtResource("3")]([ExtResource("9"), ExtResource("joint")])
+looks = Array[ExtResource("3")]([ExtResource("9")])
 shows_weapon = false
 darts = true
 back_mult = 1.3

@@ -6,6 +6,7 @@ const ARMOUR: Shader = preload("res://scenes/components/armour.gdshader")
 const ARMOUR_END: Shader = preload("res://scenes/components/armour_end.gdshader")
 const CARRION: Shader = preload("res://scenes/components/carrion.gdshader")
 const CARRION_END: Shader = preload("res://scenes/components/carrion_end.gdshader")
+const PLAIN_DYE: Shader = preload("res://scenes/components/plain_dye.gdshader")
 const SCRATCHES: Texture2D = preload("res://assets/models/hero_metal_normal.png")
 const THREADS: Texture2D = preload("res://assets/models/hero_cloth_normal.png")
 
@@ -35,6 +36,9 @@ const DEAD: Dictionary[String, Dictionary] = {
 }
 
 
+static var _dyed: Dictionary[Array, ShaderMaterial] = {}
+
+
 ## Null for who keeps the plain material.
 static func of(paint: BaseMaterial3D) -> ShaderMaterial:
 	if paint.albedo_texture == null or paint.normal_texture == null or paint.roughness_texture == null:
@@ -56,6 +60,20 @@ static func of(paint: BaseMaterial3D) -> ShaderMaterial:
 	return made
 
 
+
+static func _plain(paint: BaseMaterial3D) -> ShaderMaterial:
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = PLAIN_DYE
+	made.next_pass = paint.next_pass
+	made.set_shader_parameter(&"albedo_map", paint.albedo_texture)
+	made.set_shader_parameter(&"normal_map", paint.normal_texture)
+	made.set_shader_parameter(&"orm_map", paint.roughness_texture)
+	if paint.emission_enabled:
+		made.set_shader_parameter(&"glow_map", paint.emission_texture)
+		made.set_shader_parameter(&"glow", paint.emission_energy_multiplier)
+	return made
+
+
 static func _look(file: String, looks: Dictionary[String, Dictionary], shader: Shader) -> ShaderMaterial:
 	for start: String in looks:
 		if file.begins_with(start):
@@ -69,6 +87,24 @@ static func _look(file: String, looks: Dictionary[String, Dictionary], shader: S
 
 static func is_ours(paint: Material) -> bool:
 	return paint is ShaderMaterial and (paint as ShaderMaterial).shader in [ARMOUR, CARRION]
+
+
+## The same paint with cloth and metal in other colors. How light and how dark each part is stays.
+## The finish has other values of the shader, for who asks more than a color.
+static func dyed(paint: Material, cloth: Color, metal: Color, finish: Dictionary = {}) -> Material:
+	# A part of one flat color, as the lining of a coat, stays: without an image the dye would turn it white.
+	if paint is BaseMaterial3D and (paint as BaseMaterial3D).albedo_texture == null:
+		return paint
+	var key: Array = [paint, cloth, metal, finish]
+	if not _dyed.has(key):
+		var made: ShaderMaterial = paint.duplicate() as ShaderMaterial if is_ours(paint) else _plain(paint as BaseMaterial3D)
+		made.set_shader_parameter(&"cloth_dye", cloth)
+		made.set_shader_parameter(&"metal_dye", metal)
+		made.set_shader_parameter(&"dye_share", 0.72)
+		for value: StringName in finish:
+			made.set_shader_parameter(value, finish[value])
+		_dyed[key] = made
+	return _dyed[key]
 
 
 ## The same paint going away. Null for who is not painted here.

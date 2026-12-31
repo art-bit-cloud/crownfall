@@ -21,9 +21,8 @@ func _run() -> void:
 	for hero: HeroClass in Session.CLASSES:
 		if words.size() > 1 and not words.has(String(hero.id)):
 			continue
-		for look: GearData in hero.looks:
-			if look.gift != &"":
-				Session.looks[hero.id] = look.id
+		Session.choose(hero)
+		Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(StringName("%s_joint" % hero.id)))
 		await _show(hero, tag)
 	get_tree().quit()
 

@@ -118,6 +118,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.gold_changed.connect(_show_gold)
 	Session.item_found.connect(_on_item_found)
 	Session.item_recycled.connect(_on_item_recycled)
+	Session.skin_learned.connect(_on_skin_learned)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
 	_show_skill()
@@ -363,6 +364,10 @@ func _drop_stale_card() -> void:
 
 func _on_item_recycled(gold: int) -> void:
 	_show_notice(tr(&"RECYCLED") % gold, Color(1.0, 0.85, 0.4))
+
+
+func _on_skin_learned(skin: GearSkin) -> void:
+	_show_notice(tr(&"SKIN_LEARNED") % tr(skin.name_key()), Color(0.86, 0.8, 1.0))
 
 
 func _show_notice(text: String, color: Color) -> void:

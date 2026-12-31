@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="HeroClass" format=3]
 
-[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="gear"]
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/attacks/algoz_cross.tres" id="a0"]
@@ -15,7 +14,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/gates.png" id="i1"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/return.png" id="i2"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/sentence.png" id="i3"]
-[ext_resource type="Resource" path="res://data/gear/joint_fists.tres" id="joint"]
 
 [resource]
 script = ExtResource("1")
@@ -31,8 +29,6 @@ skill_pace = 0.0
 more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_GATES", &"SKILL_RETURN", &"SKILL_SENTENCE"])
-looks = Array[ExtResource("gear")]([ExtResource("joint")])
-has_plain_look = true
 is_heavy = true
 has_driven_blows = true
 shows_weapon = false

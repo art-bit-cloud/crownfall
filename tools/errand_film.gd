@@ -169,8 +169,7 @@ func _bag() -> void:
 	Session.win_gift(MageErrand.JOINT)
 	if Session.hat == null:
 		Session.change_hat()
-	while Session.weapon_look() == null or Session.weapon_look().gift == &"":
-		Session.change_look()
+	Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(StringName("%s_joint" % Session.hero.id)))
 	await _go(Vector2(-22.0, 634.0), Vector2(-22.0, 660.0))
 	await _wait(90)
 	await _shoot("walk")

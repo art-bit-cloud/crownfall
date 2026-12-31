@@ -19,10 +19,8 @@ extends Resource
 @export var more_skills: Array[AttackData]
 @export var more_icons: Array[Texture2D]
 @export var more_keys: Array[StringName]
-## Equipment made for the class. The first one is what it starts with.
+## Equipment made for the class. The first one is in the hands of who does not show the item itself.
 @export var looks: Array[GearData]
-## It may also go without them.
-@export var has_plain_look: bool = false
 ## Without them, the equipped item is seen in the hand and on the back.
 @export var shows_weapon: bool = true
 ## Made of pieces: man or woman, hair and helm can be chosen.

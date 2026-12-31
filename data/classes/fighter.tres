@@ -16,7 +16,6 @@
 [ext_resource type="Resource" path="res://data/attacks/fighter_stone.tres" id="s1"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_rush.tres" id="s2"]
 [ext_resource type="Resource" path="res://data/attacks/fighter_cry.tres" id="s3"]
-[ext_resource type="Resource" path="res://data/gear/joint_fists.tres" id="joint"]
 
 [resource]
 script = ExtResource("1")
@@ -32,8 +31,7 @@ skill_pace = 0.0
 more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_STONE", &"SKILL_RUSH", &"SKILL_WAR_CRY"])
-looks = Array[ExtResource("3")]([ExtResource("9"), ExtResource("joint")])
-has_plain_look = true
+looks = Array[ExtResource("3")]([ExtResource("9")])
 shows_weapon = false
 weapon_word = "GAUNTLET"
 drop_path = "res://assets/models/gauntlet.glb"

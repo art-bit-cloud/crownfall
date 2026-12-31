@@ -66,6 +66,9 @@ var _bridge: PoseBridge
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
+## The class of the body, and what it wears over the colors of the model.
+var _hero_id: StringName = &""
+var _dyes: Array = []
 var _is_limp: bool = false
 
 
@@ -101,6 +104,7 @@ func embody(scene: PackedScene) -> void:
 	_covered = []
 	_hat = null
 	_hat_holder = null
+	_dyes = []
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -814,27 +818,43 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	if sheet.weapon_look != null:
 		hold_gear(sheet.weapon_look, hero.id, sheet.weapon.rarity, sheet.shows_gear_effects, hero.trail_color)
 	else:
-		hold(sheet.weapon.data.scene if hero.shows_weapon else null, sheet.weapon.rarity)
+		hold(sheet.weapon_scene(), sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
 	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
-	wear(sheet.armor_rarity())
+	_hero_id = hero.id
+	wear(sheet.armor_rarity(), sheet.armor_look())
 
 
-## The armor changes the body: some rarities have a set of their own. Without armor, -1.
-func wear(rarity: int) -> void:
-	dress(_look.set_path(rarity) if has_pieces() else "")
+## The armor changes the body: some rarities have a set or a dye of their own. Without armor, -1.
+## With a skin over it, the body has the look of another rarity, and the light of the gems is still the one of the armor.
+func wear(rarity: int, look: int = rarity) -> void:
+	dress(_look.set_path(look) if has_pieces() else "")
 	if _rest != null:
-		_rest.fit(_look, rarity)
+		_rest.fit(_look, look)
 	var files: Array[String] = []
 	if has_pieces() and (_hat != null or not _look.shows_helm):
-		files.assign([_look.head_path(), _look.hair_path(rarity, _hat != null), _look.mask_path()])
+		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
+	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look))
 	# The plates of another set leave another room behind the back.
 	_wings_room = Vector2.INF
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
 	if _weapon != null and _gear_asked.is_empty():
 		RarityGlow.paint(_weapon, _weapon_rarity)
+
+
+## Cloth and metal in other colors. Without dyes, the colors of the model come back.
+func _dye(dyes: Array) -> void:
+	if dyes == _dyes:
+		return
+	_dyes = dyes
+	for mesh: MeshInstance3D in _meshes:
+		for surface: int in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
+			var plain: Material = Ink.twin_of(mesh.mesh.surface_get_material(surface))
+			# Lights keep their color.
+			if plain != null:
+				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1], dyes[2] if dyes.size() > 2 else {}))
 
 
 func has_pieces() -> bool:

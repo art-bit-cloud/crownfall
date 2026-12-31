@@ -61,10 +61,17 @@ func test_the_facts_go_in_order_and_are_kept() -> void:
 	check(MageErrand.from_data(null).part == MageErrand.Part.NONE and MageErrand.from_data({"part": 99, "herbs": "x"}).part == MageErrand.Part.DONE, "bad data does no harm")
 
 
+func _joint(hero: HeroClass) -> GearSkin:
+	return GearSkin.find(StringName("%s_joint" % hero.id))
+
+
 func test_the_prizes_are_only_of_who_won_them() -> void:
 	Session.reset()
 	for hero: HeroClass in Session.CLASSES:
-		check(Session.open_looks(hero).all(func(look: GearData) -> bool: return look.gift == &""), "%s has no prize yet" % hero.id)
+		check(Session.skins_of(ItemData.Slot.WEAPON, hero).all(func(skin: GearSkin) -> bool: return skin.gift() == &""), "%s has not heard of the prize" % hero.id)
+		Session.choose(hero)
+		Session.wear_skin(ItemData.Slot.WEAPON, _joint(hero))
+		check(Session.worn_skin(ItemData.Slot.WEAPON) == null, "%s cannot wear it yet" % hero.id)
 	Session.change_hat()
 	check(Session.hat == null, "no hat to wear")
 	check(Session.weapon_look(Session.find_class("algoz")) == null, "bare hands stay bare")
@@ -74,17 +81,11 @@ func test_the_prizes_are_only_of_who_won_them() -> void:
 	Session.change_hat()
 	for hero: HeroClass in Session.CLASSES:
 		Session.choose(hero)
-		var fits: int = 0
-		for i: int in 4:
-			Session.change_look()
-			var look: GearData = Session.weapon_look()
-			if look != null and look.gift == MageErrand.JOINT:
-				fits += 1
-				check(look.fits.any(func(fit: GearFit) -> bool: return fit.hero == hero.id), "%s has it made for him" % hero.id)
-		check(fits > 0, "%s can choose it" % hero.id)
+		check(Session.skins_of(ItemData.Slot.WEAPON).has(_joint(hero)), "%s can choose it" % hero.id)
+		Session.wear_skin(ItemData.Slot.WEAPON, _joint(hero))
+		var look: GearData = Session.weapon_look()
+		check(look != null and look.gift == MageErrand.JOINT and look.fits.any(func(fit: GearFit) -> bool: return fit.hero == hero.id), "%s has it made for him" % hero.id)
 		check(Session.hat.fits.any(func(fit: GearFit) -> bool: return fit.hero == hero.id), "and the hat fits %s" % hero.id)
-	while Session.weapon_look() == null or Session.weapon_look().gift == &"":
-		Session.change_look()
 	var data: Dictionary = JSON.parse_string(JSON.stringify(Session.to_data()))
 	var worn: StringName = Session.weapon_look().id
 	Session.reset()
@@ -94,7 +95,7 @@ func test_the_prizes_are_only_of_who_won_them() -> void:
 	data["gifts"] = []
 	Session.reset()
 	Session.from_data(data)
-	check(Session.hat == null and Session.weapon_look() != null and Session.weapon_look().gift == &"", "without the prize nothing of it is worn")
+	check(Session.hat == null and Session.worn_skin(ItemData.Slot.WEAPON) == null and Session.weapon_look() != null and Session.weapon_look().gift == &"", "without the prize nothing of it is worn")
 	Session.reset()
 
 
