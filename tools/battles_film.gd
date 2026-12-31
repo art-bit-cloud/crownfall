@@ -16,6 +16,8 @@ var _kind: int = 0
 ## Seen from the side for this long. With "watch=" the hero does not come in.
 var _watched: int = WATCHED
 var _only_watches: bool = false
+## With "near" the camera goes with the first of them.
+var _is_near: bool = false
 var _tick: int = 0
 var _rolls: bool = false
 
@@ -29,6 +31,8 @@ func _ready() -> void:
 			_every = int(word.trim_prefix("every="))
 		elif word.begins_with("kind="):
 			_kind = int(word.trim_prefix("kind="))
+		elif word == "near":
+			_is_near = true
 		elif word.begins_with("watch="):
 			_watched = int(word.trim_prefix("watch="))
 			_only_watches = true
@@ -56,8 +60,22 @@ func _physics_process(_delta: float) -> void:
 	if not _rolls:
 		return
 	_tick += 1
+	if _is_near:
+		_go_with()
 	if _every > 0 and _tick % _every == 0:
 		get_viewport().get_texture().get_image().save_jpg("res://build/captures/battles/%d_%04d.jpg" % [_kind, _tick], 0.9)
+
+
+## From the front and the side, not far.
+func _go_with() -> void:
+	if _battles.bodies.is_empty() or not Battles._lives(_battles.bodies[0]):
+		return
+	var one: Enemy = _battles.bodies[0]
+	var look: Vector3 = one.global_position + Vector3.UP * 1.5
+	var place: Vector3 = one.global_position + Vector3(5.0, 0.0, -8.0)
+	place.y = maxf(_world.ground_point(place.x, place.z).y + 1.5, one.global_position.y - 1.5)
+	_eye.global_position = _eye.global_position.lerp(place, 0.06)
+	_eye.look_at(look)
 
 
 func _wait(ticks: int) -> void:

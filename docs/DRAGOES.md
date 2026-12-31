@@ -4,15 +4,17 @@
 
 **Um dragão só, para os dois pedidos.** As ideias abaixo são propostas do Claude, não decisões do dono. Nomes provisórios.
 
-## O que está pronto (30/12/2026): Dragão das Cinzas com corpo provisório, zero crédito
-- **Corpo e movimentos:** `art/dragon.py` cria esqueleto, corpo simples e 18 movimentos. Com `sheet`, desenha as poses em `build/dragon`. Corpo novo: trocar só `build_body` e ajustar as juntas do começo do arquivo.
+## O que está pronto (30/12/2026): Dragão das Cinzas com corpo do Tripo
+- **Corpo:** um único pedido ao Tripo (`art/tripo/ash_dragon_v1.glb`, tarefa 01a2c97e, modelo v3.1, com textura). Veio em pé e com a cauda torta; `art/dragon.py` põe na pose de voo, aumenta as asas em 45% e prende ao nosso esqueleto. A segunda tentativa autorizada não foi usada.
+- **Movimentos:** 18, escritos em `art/dragon.py` (`sheet` desenha as poses em `build/dragon`). Recuo antes de saltar, morder, soprar e bater as asas; pescoço, cauda e pontas das asas atrasam em cadeia (`LATE`).
+- **Corpo vivo no jogo:** `scenes/enemies/dragon/dragon_body.gd`. Cauda, pescoço e asas balançam depois de curva, freada e pancada. As patas ficam presas onde pisam, na altura do terreno, e o quadril baixa para elas alcançarem. Cada passo tem som, poeira e tremor leve; o pouso tem tremor e som no toque.
 - **Luta:** `scenes/enemies/dragon/dragon.gd` (ronda, rasante, pouso, chão, decolagem, queda) e `dragon_fire.gd` (jato, chão que queima, uma luz). O fogo segue uma linha escolhida no começo do rasante: quem sai dela não se queima. O aviso é o peito aceso.
 - **Queda:** 10% da vida perdida no ar, ou um golpe pesado, derruba. A pedra do Ciclope acerta em voo.
 - **Nas batalhas:** contra 3 magos (força 3,1) e contra 1 Ciclope (1,85), no fim de `SIDES`, em `battles.gd`.
 - **Equilíbrio, lutas simuladas:** contra magos, com 2,8 os magos ganham 4 de 6 e com 3,4 o dragão ganha 4 de 6. Contra o Ciclope, que agora antecipa o voo e o derruba de 4 a 5 vezes por luta: com 1,6 o Ciclope ganha 8 de 8, com 2,0 o dragão ganha 5 de 8, com 2,5 ganha 8 de 8. Os valores escolhidos ficam entre esses e não foram simulados.
-- **Ver:** `tools/play.gd -- battles_film --mundo kind=6` (magos) ou `kind=7` (Ciclope); `watch=900` filma só a luta. Arena de teste: letra `a`. Testes: `test_dragon`.
+- **Ver:** `tools/play.gd -- battles_film --mundo kind=6` (magos) ou `kind=7` (Ciclope); `watch=900` filma só a luta; `near` leva a câmera junto do dragão. Arena de teste: letra `a`. Testes: `test_dragon`.
 
-**Falta:** o modelo final; a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); medir o desempenho; todos os testes juntos.
+**Falta:** a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); medir o desempenho.
 
 ## As ideias
 

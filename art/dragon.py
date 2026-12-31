@@ -157,14 +157,36 @@ def soft(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def kindle(body):
+def where_is(body, chosen, size):
+    """The part of the paint that covers these corners of the body."""
+    mask = np.zeros((size, size), np.float32)
+    uv = body.data.uv_layers.active.data
+    body.data.calc_loop_triangles()
+    for tri in body.data.loop_triangles:
+        if not all(chosen[v] for v in tri.vertices):
+            continue
+        a, b, c = (np.array(uv[i].uv) * size for i in tri.loops)
+        low = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1, 0)
+        high = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2, size)
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(area) < 1e-9 or (high <= low).any():
+            continue
+        x, y = np.meshgrid(np.arange(low[0], high[0]) + .5, np.arange(low[1], high[1]) + .5)
+        s = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area
+        t = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area
+        spare = .06
+        mask[low[1]:high[1], low[0]:high[0]][(s > -spare) & (t > -spare) & (s + t < 1 + spare)] = 1
+    return mask
+
+
+def kindle(body, chosen):
     """The cracks of the chest and the eyes shine by themselves. Not the horns (more yellow) nor the skin of the wings (more red)."""
     tree = body.material_slots[0].material.node_tree
     p = generated.read(next(n for n in tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image)
     p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
     r, g, b = p[:, :, 0], p[:, :, 1], p[:, :, 2]
     most = np.maximum(r, .01)
-    hot = soft(.28, .6, r) * soft(.55, .75, (r - b) / most) * soft(.24, .34, g / most) * (1 - soft(.62, .74, g / most))
+    hot = soft(.2, .45, r) * soft(.55, .75, (r - b) / most) * soft(.24, .34, g / most) * (1 - soft(.62, .74, g / most)) * where_is(body, chosen, r.shape[0])
     light = np.stack([r * hot, g * hot * .8, b * hot * .4, np.ones_like(r)], 2)
     image = bpy.data.images.new("Dragon_emission", p.shape[1], p.shape[0])
     image.pixels.foreach_set(light.astype(np.float32).ravel())
@@ -179,7 +201,7 @@ def kindle(body):
 
 def build_body(laid):
     """The body of Tripo with fewer faces, tied to the bones where it came, and bent to our pose of rest."""
-    body = generated.load("ash_dragon_v1", 90, TALL, FACES, 2048, 1.25, weld=True)
+    body = generated.load("ash_dragon_v1", 90, TALL, FACES, 2048, .85, weld=True)
     body.name = body.data.name = "Dragon"
     for image in {n.image for slot in body.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.endswith("rm")}:
         # it came polished as if it was wet
@@ -189,7 +211,6 @@ def build_body(laid):
         image.pixels.foreach_set(p.ravel())
         image.update()
         image.pack()
-    kindle(body)
     body.vertex_groups.new(name="rigid_mark")
     rig = build_rig(bones(laid, True))
     places, weights, names = skin(body, rig)
@@ -201,6 +222,9 @@ def build_body(laid):
     lower = soft(1.4, 1.62, y) * (1 - soft(3.62, 3.68, z + .0 * y)) * (np.abs(x) < .3)
     weights[:, column["jaw"]] = both * lower
     weights[:, column["head"]] = both * (1 - lower)
+    middle = weights[:, [column[n] for n in ("spine", "chest", "neck", "neck2", "neck3", "head", "jaw")]].sum(1) > .6
+    # the skin of the wings touches the flank
+    kindle(body, middle & (np.abs(places[:, 0]) < .36))
     bent = np.zeros_like(places)
     for name in names:
         own = name[:-2] if name[-2:] in ("_r", "_l") else name
