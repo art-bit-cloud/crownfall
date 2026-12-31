@@ -1,0 +1,364 @@
+extends Node
+## The same places, the same cameras and the same measures of the open world, to compare each step of the visual work with the one before.
+## Everything is drawn at 1920x1080 in a picture of its own, so the window may stay small. Nothing of the game is changed.
+## Usage: tools/world_baseline.sh <tag> <mode> [level=2] [view=wood ...]
+##   photos   one picture of each place, in clear weather
+##   weather  the four weathers in three places: picture and cost
+##   cost     milliseconds of the card and of the processor, draws and triangles of each place
+##   levels   the same with each quality of graphics, in three places
+##   parts    what each thing costs: the same picture with one of them turned off at a time
+##   walk     45 seconds along the road: how even the pictures come
+##   memory   which folders hold the textures that are loaded, and the biggest ones
+
+## Where the hero stands and where he looks. The camera is the one of the game.
+const HERO: Dictionary[String, Array] = {
+	"start": [Vector2(4, 497), Vector2(3, 540)],
+	"entry": [Vector2(-3, 545), Vector2(-24, 590)],
+	"camp": [Vector2(-30, 626), Vector2(-20, 645)],
+	"ford": [Vector2(9, 700), Vector2(12, 730)],
+	"wood": [Vector2(-26, 768), Vector2(-22, 800)],
+	"ruin": [Vector2(20, 838), Vector2(40, 862)],
+}
+## Where a free eye is (height over the ground) and what it looks at.
+const FREE: Dictionary[String, Array] = {
+	"stream": [Vector3(34, 1.6, 722), Vector3(80, 0, 722)],
+	"cliff": [Vector3(-70, 6, 640), Vector3(-150, 14, 660)],
+	"slope": [Vector3(-96, 3, 612), Vector3(-160, 16, 640)],
+	"above": [Vector3(-10, 70, 520), Vector3(10, 0, 720)],
+	"far": [Vector3(30, 26, 930), Vector3(0, 0, 640)],
+}
+const ROAD: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834)]
+const SIZE: Vector2i = Vector2i(1920, 1080)
+const SPEED: float = 7.5
+const LEVELS: Array[String] = ["baixo", "medio", "alto", "ultra"]
+
+var _main: Main
+var _world: OpenWorld
+var _room: SubViewport = SubViewport.new()
+var _lens: Camera3D = Camera3D.new()
+var _free: Camera3D = Camera3D.new()
+var _tag: String
+
+
+func _ready() -> void:
+	get_window().unfocusable = true
+	Settings.set_process_input(false)
+	get_tree().create_timer(170.0).timeout.connect(func() -> void:
+		print("BASELINE too long")
+		get_tree().quit(1))
+	DirAccess.make_dir_recursive_absolute("res://build/captures")
+	var words: PackedStringArray = OS.get_cmdline_user_args()
+	_tag = words[1]
+	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(_main)
+	await get_tree().process_frame
+	_world = _main.field
+	# the game shows its effects behind the curtain first: they would be in the pictures and in the measures
+	while _main._curtain.visible:
+		await get_tree().process_frame
+	_main.expedition.beaten.fill(true)
+	_main.is_playing = false
+	_main._update_mouse()
+	_world.weather.is_held = true
+	_make_room()
+	await _set_level(_number(words, "level=", 2))
+	print("BASELINE %s %s, %s, driver %s, Godot %s" % [_tag, words[2], RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), Engine.get_version_info()["string"]])
+	match words[2]:
+		"photos":
+			await _photos(words)
+		"weather":
+			await _weathers()
+		"cost":
+			for view: String in _views(words):
+				await _stand(view)
+				await _weigh(view, "tudo", 60)
+			_memory()
+		"levels":
+			for level: int in 4:
+				await _set_level(level)
+				for view: String in ["start", "ford", "wood"]:
+					await _stand(view)
+					await _weigh(view, LEVELS[level], 50)
+				_memory()
+		"parts":
+			for view: String in ["start", "wood"]:
+				await _parts(view)
+		"walk":
+			await _walk()
+		"memory":
+			await _stand("camp")
+			_memory()
+			_who_holds()
+	print("BASELINE done")
+	get_tree().quit()
+
+
+## The picture of 1920x1080 that is measured and saved. The window itself draws no 3D, so the card is not asked twice.
+func _make_room() -> void:
+	_room.size = SIZE
+	_room.world_3d = get_viewport().find_world_3d()
+	_room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_room)
+	_room.add_child(_lens)
+	_lens.make_current()
+	_free.far = Main.FIELD_SIGHT
+	_free.fov = 62.0
+	add_child(_free)
+	RenderingServer.viewport_set_measure_render_time(_room.get_viewport_rid(), true)
+
+
+func _process(_delta: float) -> void:
+	var eye: Camera3D = get_tree().root.get_camera_3d()
+	if eye == null or not _room.is_inside_tree():
+		return
+	_lens.global_transform = eye.get_global_transform_interpolated()
+	_lens.reset_physics_interpolation()
+	_lens.fov = eye.fov
+	_lens.near = eye.near
+	_lens.far = eye.far
+	_lens.cull_mask = eye.cull_mask
+	_lens.attributes = eye.attributes
+
+
+func _set_level(level: int) -> void:
+	Settings.graphics_quality = level
+	Settings.graphics_changed.emit()
+	_main.arena.set_away(true)
+	var view: Viewport = get_tree().root
+	view.disable_3d = false
+	_world.wake(_main.player)
+	_room.msaa_3d = view.msaa_3d
+	_room.screen_space_aa = view.screen_space_aa
+	_room.use_debanding = view.use_debanding
+	_room.positional_shadow_atlas_size = view.positional_shadow_atlas_size
+	view.disable_3d = true
+	for i: int in 10:
+		await get_tree().process_frame
+
+
+func _views(words: PackedStringArray) -> Array:
+	var asked: Array = Array(words).filter(func(word: String) -> bool: return word.begins_with("view=")).map(func(word: String) -> String: return word.trim_prefix("view="))
+	return asked if not asked.is_empty() else HERO.keys() + FREE.keys()
+
+
+static func _number(words: PackedStringArray, start: String, other: int) -> int:
+	for word: String in words:
+		if word.begins_with(start):
+			return int(word.trim_prefix(start))
+	return other
+
+
+func _stand(view: String) -> void:
+	if HERO.has(view):
+		var from: Vector2 = HERO[view][0]
+		var to: Vector2 = HERO[view][1]
+		_world.prepare(from)
+		_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, Vector3(to.x - from.x, 0.0, to.y - from.y).normalized(), false)
+		_main.player.visual.show()
+		_main.camera.make_current()
+	else:
+		var from: Vector3 = FREE[view][0]
+		var to: Vector3 = FREE[view][1]
+		_world.prepare(Vector2(from.x, from.z))
+		_main._put_hero(_world.ground_point(from.x, from.z) + Vector3.UP * 0.05, Vector3(to.x - from.x, 0.0, to.z - from.z).normalized(), false)
+		_main.player.visual.hide()
+		_free.look_at_from_position(_world.ground_point(from.x, from.z) + Vector3.UP * from.y, _world.ground_point(to.x, to.z) + Vector3.UP * to.y)
+		_free.make_current()
+	_world.weather.be(_world.weather.kind)
+	_world._deep = -1.0
+	for i: int in 60:
+		await get_tree().process_frame
+
+
+func _shoot(title: String) -> void:
+	await RenderingServer.frame_post_draw
+	_room.get_texture().get_image().save_jpg("res://build/captures/mundo_%s_%s.jpg" % [_tag, title], 0.93)
+
+
+func _photos(words: PackedStringArray) -> void:
+	for view: String in _views(words):
+		await _stand(view)
+		for i: int in 60:
+			await get_tree().process_frame
+		await _shoot(view)
+
+
+func _weathers() -> void:
+	for view: String in ["camp", "ford", "ruin"]:
+		for kind: int in Weather.NAMES.size():
+			_world.weather.be(kind)
+			_world.weather._next_bolt = 1000.0
+			await _stand(view)
+			await _weigh(view, Weather.NAMES[kind], 50)
+			await _shoot("%s_%s" % [view, Weather.NAMES[kind]])
+
+
+## The middle of the times of the card, of the processor that draws, and of the whole picture.
+func _weigh(view: String, title: String, pictures: int) -> float:
+	var rid: RID = _room.get_viewport_rid()
+	var card: PackedFloat32Array = []
+	var draw: PackedFloat32Array = []
+	var whole: PackedFloat32Array = []
+	for i: int in 8:
+		await get_tree().process_frame
+	var last: int = Time.get_ticks_usec()
+	for i: int in pictures:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		whole.append((now - last) / 1000.0)
+		last = now
+		card.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		draw.append(RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu())
+	for times: PackedFloat32Array in [card, draw, whole]:
+		times.sort()
+	print("PESO %-6s %-22s placa %6.2f ms  desenho %5.2f ms  quadro %6.2f ms  %5.2f M tri  %5d desenhos" % [view, title, card[card.size() / 2], draw[draw.size() / 2], whole[whole.size() / 2],
+			_room.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000000.0 + _room.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000000.0,
+			_room.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME) + _room.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+	return card[card.size() / 2]
+
+
+func _memory() -> void:
+	print("MEMORIA video %d MB, texturas %d MB, malhas %d MB, nos %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+
+## The size of each texture that is loaded now, from its measures and its format.
+func _who_holds() -> void:
+	var folders: Dictionary[String, float] = {}
+	var each: Array[Array] = []
+	var todo: Array[String] = ["res://"]
+	while not todo.is_empty():
+		var folder: String = todo.pop_back()
+		for name: String in DirAccess.get_directories_at(folder):
+			if not name.begins_with(".") and name != "build":
+				todo.append(folder.path_join(name))
+		for name: String in DirAccess.get_files_at(folder):
+			var path: String = folder.path_join(name).trim_suffix(".import")
+			if not (name.ends_with(".import") or name.ends_with(".res") or name.ends_with(".tres")) or not ResourceLoader.has_cached(path):
+				continue
+			var held: Texture2D = ResourceLoader.load(path) as Texture2D
+			if held == null:
+				continue
+			var format: Image.Format = RenderingServer.texture_get_format(held.get_rid())
+			var size: float = held.get_width() * held.get_height() * _bytes(format) * (1.333 if held.has_mipmaps() else 1.0) / 1048576.0
+			folders[folder] = folders.get(folder, 0.0) + size
+			each.append([size, path, held.get_width(), held.get_height(), format])
+	var names: Array = folders.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return folders[a] > folders[b])
+	var plain: float = 0.0
+	for one: Array in each:
+		if one[4] < Image.FORMAT_DXT1:
+			plain += one[0]
+	var whole: float = 0.0
+	for name: String in names:
+		whole += folders[name]
+	print("TEXTURAS %d carregadas, %d MB, sendo %d MB sem compressao" % [each.size(), whole, plain])
+	for name: String in names.slice(0, 40):
+		print("PASTA %7.1f MB  %s" % [folders[name], name])
+	each.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for one: Array in each.slice(0, 25):
+		print("TEXTURA %6.1f MB  %s  %dx%d formato %d" % one)
+
+
+func _bytes(format: Image.Format) -> float:
+	match format:
+		Image.FORMAT_DXT1, Image.FORMAT_RGTC_R, Image.FORMAT_ETC2_RGB8:
+			return 0.5
+		Image.FORMAT_DXT3, Image.FORMAT_DXT5, Image.FORMAT_RGTC_RG, Image.FORMAT_BPTC_RGBA, Image.FORMAT_BPTC_RGBF, Image.FORMAT_BPTC_RGBFU, Image.FORMAT_DXT5_RA_AS_RG, Image.FORMAT_L8, Image.FORMAT_R8:
+			return 1.0
+		Image.FORMAT_LA8, Image.FORMAT_RG8, Image.FORMAT_RH:
+			return 2.0
+		Image.FORMAT_RGBAH, Image.FORMAT_RGF:
+			return 8.0
+		Image.FORMAT_RGBAF:
+			return 16.0
+	return 4.0
+
+
+func _parts(view: String) -> void:
+	await _stand(view)
+	var whole: float = await _weigh(view, "tudo", 60)
+	var kinds: Dictionary[String, Array] = {}
+	for node: Node in _world.find_children("*", "GeometryInstance3D", true, false):
+		if (node as Node3D).visible:
+			var kind: String = _kind(node)
+			if not kinds.has(kind):
+				kinds[kind] = []
+			kinds[kind].append(node)
+	for kind: String in kinds:
+		for node: Node3D in kinds[kind]:
+			node.layers = 0
+		_cost(view, kind, whole, await _weigh(view, "sem " + kind, 24))
+		for node: Node3D in kinds[kind]:
+			node.layers = 1
+	var air: Environment = _world.air()
+	var sun: DirectionalLight3D = _world.get_node(^"Sun")
+	for what: StringName in [&"ssao_enabled", &"volumetric_fog_enabled", &"fog_enabled", &"glow_enabled"]:
+		air.set(what, false)
+		_cost(view, what, whole, await _weigh(view, "sem " + what, 24))
+		air.set(what, true)
+	sun.shadow_enabled = false
+	_cost(view, "sombra do sol", whole, await _weigh(view, "sem sombra", 24))
+	sun.shadow_enabled = true
+	var smooth: Viewport.MSAA = _room.msaa_3d
+	_room.msaa_3d = Viewport.MSAA_DISABLED
+	_cost(view, "MSAA", whole, await _weigh(view, "sem MSAA", 24))
+	_room.msaa_3d = smooth
+	# what the usual tools for a more real light would add, only to know their price before any choice
+	for what: StringName in [&"ssil_enabled", &"ssr_enabled", &"sdfgi_enabled"]:
+		air.set(what, true)
+		for i: int in 30:
+			await get_tree().process_frame
+		_cost(view, "ligar " + what, await _weigh(view, "com " + what, 24), whole)
+		air.set(what, false)
+
+
+func _cost(view: String, title: String, whole: float, without: float) -> void:
+	print("CUSTO %-6s %-28s %6.2f ms" % [view, title, whole - without])
+
+
+func _kind(node: Node) -> String:
+	var path: String = String(_world.get_path_to(node))
+	for word: String in ["Grass", "Pines_", "Under_", "Rock_", "Ruin", "Castle", "Weather", "Mist"]:
+		if word in path:
+			return word
+	return path.get_slice("/", 0).rstrip("0123456789_") + ("/Trees" if "Trees_" in path else "") + ("/Ground" if "Ground" in path and path.begins_with("Piece") else "")
+
+
+## The hero is carried along the road at the speed of his run: the pieces of the land come in as they do in the game.
+func _walk() -> void:
+	_world.prepare(ROAD[0])
+	_main.camera.make_current()
+	_main._put_hero(_world.ground_point(ROAD[0].x, ROAD[0].y), Vector3(ROAD[1].x - ROAD[0].x, 0.0, ROAD[1].y - ROAD[0].y).normalized(), false)
+	for i: int in 60:
+		await get_tree().process_frame
+	var times: PackedFloat32Array = []
+	var card: PackedFloat32Array = []
+	var slow: Array[String] = []
+	var at: Vector2 = ROAD[0]
+	var leg: int = 1
+	var last: int = Time.get_ticks_usec()
+	var before: int = _world.pieces.size()
+	while leg < ROAD.size():
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		var took: float = (now - last) / 1000.0
+		last = now
+		times.append(took)
+		card.append(RenderingServer.viewport_get_measured_render_time_gpu(_room.get_viewport_rid()))
+		if took > 25.0:
+			slow.append("%.0f ms em (%.0f, %.0f), %d pedacos antes, %d depois" % [took, at.x, at.y, before, _world.pieces.size()])
+		before = _world.pieces.size()
+		at = at.move_toward(ROAD[leg], SPEED * minf(took / 1000.0, 0.1))
+		if at.is_equal_approx(ROAD[leg]):
+			leg += 1
+			if leg == ROAD.size():
+				break
+		_main.player.global_position = _world.ground_point(at.x, at.y) + Vector3.UP * 0.05
+		_main.player.reset_physics_interpolation()
+		_main.camera_rig.look_to_open(Vector3(ROAD[leg].x - at.x, 0.0, ROAD[leg].y - at.y).normalized(), Main.FIELD_PITCH)
+	times.sort()
+	card.sort()
+	print("ANDAR %d quadros: meio %.2f ms, 95%% ate %.2f, 99%% ate %.2f, pior %.2f; placa meio %.2f, 95%% ate %.2f" % [times.size(), times[times.size() / 2], times[int(times.size() * 0.95)], times[int(times.size() * 0.99)], times[-1], card[card.size() / 2], card[int(card.size() * 0.95)]])
+	for line: String in slow:
+		print("LENTO ", line)

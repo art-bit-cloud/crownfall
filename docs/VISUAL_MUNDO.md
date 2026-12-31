@@ -1,0 +1,150 @@
+# Reforma visual do mundo aberto: diagnóstico e plano
+
+Branch `feature/world-visual-overhaul`. Pedido do dono em 31/12/2026: fantasia medieval sombria e realista, com a direção de arte de Elden Ring, Dark Souls e The Witcher 3 como inspiração, sem perder a identidade do Crownfall. Por etapas, uma aprovada antes da outra.
+
+**Situação: diagnóstico pronto. Nada do visual foi mudado ainda.** Fotos do "antes" em `docs/visual_mundo/antes/`.
+
+## 1. Resumo para decidir
+
+O relevo, os caminhos e o sistema do mundo são bons. O que derruba a imagem são cinco coisas:
+
+1. **Pinheiros pretos.** A cor das agulhas é mais escura que carvão, então nenhuma luz as salva. O modelo tem poucas pranchas largas, e o tronco aparece aos pedaços.
+2. **Névoa marrom chapada.** Ela pinta tudo de uma cor só, apaga a distância e briga com o céu azul.
+3. **Tudo amarelo.** De 72% a 93% de cada foto na altura do herói é amarelo ou marrom. Nada se destaca, nem o herói nem o caminho.
+4. **Plantas e riacho com cara de desenho.** Samambaias lisas e verde vivo, leito que parece calçamento, espuma em manchas brancas.
+5. **Mata vazia de história.** Faltam árvore morta, toco, tronco caído, raiz e pedra grande.
+
+Com névoa, chuva ou tempestade, o mundo já chega bem mais perto da referência do que com tempo limpo. A Etapa 1 parte daí.
+
+Desempenho: sobra folga na RTX 5070 (114 a 138 quadros por segundo nos seis lugares de jogo, nível Alto, 1080p). Em placa mais fraca, a folga é pequena. **O capim sozinho gasta de 62% a 76% do tempo da placa**; é dele que sai o orçamento para o resto.
+
+## 2. Arquitetura atual
+
+### Terreno
+- `scenes/areas/world/world.gd` (`OpenWorld`, que estende `field.gd`). Faixa de 512 x 512 m ao sul do campo da abertura, em 16 pedaços de 128 m (`assets/map/world/piece_x_z.scn`). Entram a 150 m e saem a 215 m, carregados em segundo plano e montados aos poucos (8 partes ou 1,5 ms por quadro).
+- Longe: `far.scn` sempre presente, com relevo de 8 m, morros e pinheiros em imagem.
+- Gerado por `tools/build_world.gd` (estende `build_field.gd`), com semente fixa 41: ruído em camadas, degraus de rocha, erosão com 52 mil gotas e riacho. Relevo de −2,9 a 40,9 m, malha de 2 m.
+- Mapas de dados: `height.res` (altura), `mask.res` (chão gasto, beira da estrada, altura do capim, flores), `life.res` (úmido, sob árvores, cascalho).
+
+### Vegetação
+- **Capim:** cinco tipos em volta da câmera, até 190 m, criados ao abrir (`KINDS` em `field.gd`). Sem sombra. O nível de gráfico corta a quantidade (35%, 60%, 90%, 100%).
+- **Árvores:** 2.730, de só 3 modelos (1.220 a 1.772 triângulos), feitos por `art/map/nature.py`. Viram imagem a 105 m, de uma vez, sem transição.
+- **Plantas baixas:** 7.017, de 4 modelos. **Pedras:** 224, com um material só.
+
+### Shaders e materiais
+- Em `scenes/areas/shaders/`: `field.gdshaderinc` (cores do capim, vento, sombra de nuvem), `field_grass`, `field_leaf` (pinheiro e samambaia), `field_thing` (pedra e casca), `field_castle` (ruína e forte), `field_mist`, `field_sky`, `world_ground` (5 texturas mais rocha), `world_far_tree`, `world_water`, `world_rain`, `world_splash`, `world_bolt`.
+- **São compartilhados com o campo da tela inicial e do tutorial** (materiais em `assets/map/field/*.tres`). Mudar direto muda os dois lugares.
+
+### WorldEnvironment e iluminação
+- `assets/map/field/field_air.tres`: céu em imagem, ambiente 0,85, tonemap Filmic com exposição 1,05, SSAO, brilho, névoa por distância e altura, névoa volumétrica até 90 m, saturação 1,1.
+- Um sol: energia 3,7, cor quente, sombra até 170 m em 4 faixas.
+- `_breathe()` em `world.gd` troca aos poucos o ar do campo pelo da mata (z de 545 a 690) e depois chama o clima.
+- Não há hora do dia, luz rebatida, reflexo na água, sondas, decalques nem névoa localizada. `project.godot` não tem seção de renderização: tudo no padrão.
+
+### Clima
+- Já está no `main` (bf3f24cb), então a branch nasceu com ele. `scenes/areas/world/weather.gd`: limpo, névoa, chuva e tempestade, com passagem de 28 s, chão que molha em 22 s e seca em 70 s, chuva em volta da câmera, respingos, raio e trovão. Fala com os shaders pelos valores globais `field_cover`, `field_wind` e `field_wet`.
+- **Não reagem à chuva:** água do riacho, ruína, forte e pinheiros de longe.
+
+### Otimizações que já existem
+- Pedaços por distância, preparo das imagens atrás da cortina (`rehearsal.gd`), capim só perto da câmera e com menos peças de longe, quantidade por nível, instâncias em grupo, versões de longe da ruína e do forte, sombra e antisserrilhado por nível.
+
+### Assets
+- **Já no projeto e sem uso no mundo aberto:** árvore morta (4 formas), 2 troncos caídos, 2 tocos, 2 paredões de rocha, um penhasco, pedras com musgo (9), mais samambaias, arbustos e galhos, lápides, estátua gótica, colosso partido, ponte, cerca, muro e entulho. Texturas de casca, madeira e pedra.
+- **Grátis e livres para vender (Poly Haven, CC0), nada baixado:** abeto e pinheiro de verdade, raízes, musgo, urtiga, pedras grandes, encosta, chão de mata, seixos de rio e rocha com musgo. Os abetos têm milhões de triângulos: servem de base para fotografar galhos no Blender, não para usar direto.
+
+### Limitações técnicas
+- Malha do relevo de 2 m e uma textura de rocha: a encosta fica lisa. Refinar mexeria em colisão e navegação. A saída é pôr paredões de rocha por cima.
+- As trocas por distância não têm transição, e por isso "pulam".
+- Ruína (10 mil triângulos) e muros do forte (100 mil) não têm versões intermediárias; os morros (128 mil) são sempre desenhados.
+- `field.tscn` guarda 573 peças de capim escondidas, sobra da gravação da cena. Não são desenhadas, mas ocupam lugar ao abrir. Limpar é seguro, com teste.
+- Uma faixa branca aparece no horizonte, vinda das folhas de `field_mist`, que ignoram a névoa.
+- O orçamento antigo do GDD (500 mil triângulos, 1.000 desenhos) já não vale: hoje são de 4 a 5,5 milhões, e o PC de referência nunca foi definido (seção 17, item 5).
+
+## 3. Desempenho de hoje
+
+RTX 5070, 1920x1080, nível Alto, sem inimigos, rodando no projeto (não no `.exe`), base be6e8e83. A tabela, as fotos dos lugares e a memória são dessa base; as outras medidas e as fotos do clima são da anterior (45a9d857), e a repetição da tabela deu diferença de até 3%. Repetir com `tools/world_baseline.sh <nome> <modo>`.
+
+| Lugar | Placa (ms) | Triângulos (milhões) | Desenhos |
+|---|---|---|---|
+| Entrada do vale | 8,55 | 5,30 | 386 |
+| Estrada na mata | 7,84 | 5,27 | 441 |
+| Fogueira | 7,52 | 5,04 | 473 |
+| Vau do riacho | 7,15 | 4,84 | 432 |
+| Mata fechada | 8,56 | 5,53 | 442 |
+| Casa da Vigília | 8,09 | 4,94 | 396 |
+| Leito do riacho | 6,39 | 4,02 | 398 |
+| Encosta | 6,64 | 4,57 | 369 |
+| Vale visto de cima | 2,31 | 0,96 | 218 |
+| Horizonte | 4,34 | 3,17 | 663 |
+
+
+Processador, na parte de desenho: 0,4 a 1,0 ms. Quem limita é a placa.
+
+**Por nível** (entrada, vau, mata, em ms): Baixo 3,0 / 3,1 / 3,6. Médio 6,1 / 5,7 / 6,6. Alto 8,4 / 7,2 / 8,7. Ultra 13,8 / 11,4 / 13,7.
+
+**Por clima:** os quatro custam o mesmo, com menos de 6% de diferença entre eles em cada lugar.
+
+**Andando 45 s pela estrada:** meio 7,8 ms; 99% dos quadros até 11,9 ms; pior 16,2 ms. Nenhuma travada na entrada dos pedaços.
+
+**O que pesa** (entrada / mata, em ms):
+
+| Parte | Entrada | Mata |
+|---|---|---|
+| Capim | 6,45 | 5,27 |
+| Sombra do sol | 1,56 | 2,23 |
+| Antisserrilhado 4x | 0,74 | 1,42 |
+| Sombra de contato (SSAO) | 0,94 | 0,76 |
+| Chão | 1,31 | 0,71 |
+| Pinheiros | 0,31 | 0,83 |
+| Brilho | 0,35 | 0,13 |
+| Névoa volumétrica | 0,31 | 0,23 |
+| Névoa | 0,24 | 0,12 |
+
+As partes se sobrepõem, então a soma passa do total. Preço de ligar o que hoje está desligado: luz rebatida de perto (SSIL) 0,03 / 0,20; reflexo de tela (SSR) 0,18 / 0,38; luz rebatida do cenário (SDFGI) 0,64 / 0,89.
+
+**Memória da placa: 3,7 GB, com 3,4 GB só de texturas.** Quase tudo é inimigo, chefe e objeto: 422 arquivos de textura de modelos, objetos e efeitos estão sem compressão de placa de vídeo (`compress/mode=0`), e 2,6 GB do que está na memória são deles. Causa provável: o projeto sempre é importado sem abrir o editor, que é quem faz essa troca sozinho. O vale inteiro usa perto de 250 MB, e o céu, sem compressão, é 75 MB disso. Comprimir deve levar o total de 3,7 para perto de 1,6 GB (estimativa pelo tamanho dos formatos). Mexe nos personagens, então fica fora desta reforma, como trabalho à parte.
+
+**Estimativa, não medida:** uma RTX 3060 é perto de 2 vezes mais lenta. No Alto, ela já fica perto do limite dos 60 quadros por segundo hoje.
+
+## 4. Clareza e cor (medidas nas fotos)
+
+- Agulhas do pinheiro refletem 1% a 2% da luz. Uma folhagem escura real reflete de 4% a 8% (referência geral).
+- Na fogueira, 18% da foto é quase preto; com um pinheiro perto da câmera, chegou a 45%.
+- Saturação média perto de 50%.
+
+## 5. O que não pode mudar
+
+- `height.res` igual até o último bit, colisões, navegação, posição e raio dos troncos, posição dos bandos, segredos, fogueiras e forte. `tests/test_world.gd` confere boa parte.
+- `mask.res` também serve aos sons dos passos e ao minimapa.
+- HUD, personagens, combate, missões e save: nenhum arquivo deles entra nesta branch.
+- O campo da tela inicial e do tutorial: o mundo ganha cópias próprias dos materiais.
+- `tests/test_weather.gd` trava o ar do tempo limpo aprovado antes. Na Etapa 1 ele muda junto, de propósito, depois do ok.
+- Gosto do dono: nada de filtro de desenho ou pintura na tela, sem contorno preto, chega de pilares e colunas.
+
+## 6. Plano por etapas
+
+Cada etapa termina com as mesmas fotos e medidas, lado a lado com o "antes", os testes do mundo e do clima, e o ok do dono. Teto da reforma inteira: **não ficar mais pesada do que hoje** em nenhum nível.
+
+| Etapa | O que muda | Placa | Precisa de |
+|---|---|---|---|
+| 1. Luz, céu, névoa e cor | Céu fechado com luz rompendo as nuvens, névoa fria que dá distância, ouro só onde o sol bate, agulhas com cor de verdade, os 4 tempos ajustados, fim da faixa branca | até +0,5 ms | Nada novo |
+| 2. Árvores e mata | Pinheiros novos com galhos, árvores mortas, tocos, troncos caídos, raízes, troca suave para a imagem de longe | até +1,0 ms | Baixar galhos grátis (peço o ok antes) |
+| 3. Chão e capim | Capim menos dourado e mais leve, chão de mata com agulha e musgo, samambaias refeitas, beira de estrada | −1,5 a −2,5 ms | Texturas grátis (peço o ok antes) |
+| 4. Rocha e riacho | Paredões sobre as encostas, seixos no leito, água com marola e reflexo, chuva molhando ruína, forte e água | até +0,7 ms | Quase tudo já no projeto |
+| 5. História no cenário | Lápides, colosso partido, ponte caída, restos de batalha, sem pilares e fora do caminho | até +0,3 ms | O que já existe |
+| 6. Acerto final | Níveis de gráfico, versões de longe, medida no `.exe` e em PC mais fraco | volta ao teto | Um PC mais fraco |
+
+Os custos por etapa são metas, não medidas.
+
+## 7. Riscos
+
+- **Materiais compartilhados com a abertura:** resolvido com cópias próprias na Etapa 1.
+- **Outras branches:** `teste-dupla` e `cutscene-abertura`, as duas de base antiga, mexem no campo e nos seus materiais; `vharog` toca em dois arquivos. As demais não tocam no mundo. Trazer o `main` no começo de cada etapa.
+- **Leitura do combate:** cena mais escura não pode esconder inimigo. Toda etapa leva uma foto com inimigos.
+- **Peças novas com colisão** perto de bando ou estrada podem prender inimigo. Até a Etapa 5, peça nova só fora da navegação ou sem corpo.
+- **PC novo:** todo shader novo entra em `rehearsal.gd`, para não travar na primeira vez.
+
+## 8. Perguntas para o dono
+
+1. A abertura e o tutorial também ganham o visual novo? Recomendo primeiro só o mundo aberto, e levar para lá depois de aprovado.
+2. Qual o PC mais fraco que o jogo tem de atender? Sem resposta, uso a RTX 3060 a 60 quadros por segundo em 1080p como meta.
