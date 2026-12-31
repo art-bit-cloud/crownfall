@@ -49,9 +49,9 @@ Você vai continuar o **Crownfall**, meu RPG de ação 3D em Godot 4.8. Outra co
 ### 2. Ouro e quests do Bispo: aprovado, falta testar e juntar
 - **Branch** `ouro-e-missoes`, pasta `rpg-acao-ouro`.
 - **Pronto:** forja, mercador, quadro de missões, quatro quests e a luta do Bispo de Cera. Aprovei com dois ajustes, já feitos: 5 minutos entre contratos, e inimigos que começam no nível 4 e sobem 2 por quest.
-- **Onde parou:** a junção do `main` na branch está salva e enviada (c401628, WIP), com batalhas, animais e magos seguindo o nível das quests. A última versão antes dela é 9477b14.
-- **Testes às 02h14, alguns de antes do commit:** passaram `animals`, `battles`, `bishop_quest`, `campaign`, `dragon`, `hall`, `hud`, `mage_errand`, `main_scene`, `project_files` e `save`. `market` tinha 1 falha. `world`, `square` e `overhead` estavam sendo repetidos: `world` e `square` tinham falhado antes, na contagem do bando no quadro e nas missões no mapa pequeno. A conversa ainda trabalhava nisso: veja os commits depois de c401628.
-- **Falta:** corrigir o que ainda falhar; conferir que nenhum grupo de animais ficou em cima dos bandos novos; pedir o meu ok para a bateria completa; juntar depois do dragão.
+- **Onde parou:** a junção do `main` na branch está salva e enviada (c401628 e 9f937bc, WIP), com batalhas, animais e magos seguindo o nível das quests. A última versão antes dela é 9477b14.
+- **Testes:** passaram `animals`, `battles`, `bishop_quest`, `campaign`, `dragon`, `hall`, `hud`, `mage_errand`, `main_scene`, `overhead`, `project_files`, `save` e `world`. `square` ainda falha numa conferência só (`tests/test_square.gd`, linha 115: missões no mapa pequeno), causa não investigada. `market` foi corrigido e falta repetir; repita também `animals`.
+- **Falta:** resolver a `square`; repetir os dois; abrir a luta do Bispo com janela pequena e fotografar (a preparação das imagens dela é nova e só rodou sem janela, onde é pulada); trazer o `main` novo; pedir o meu ok para a bateria completa; juntar depois do dragão. Os animais já esperam o bando cair para usar a clareira dele.
 - **Falta eu dizer:** se os 5 minutos e a força do Bispo estão bons. Para jogar: `tools/jogar_bispo.ps1` dessa pasta.
 
 ### 3. Itens do Guerreiro: efeitos aprovados pelo vídeo, falta eu jogar
