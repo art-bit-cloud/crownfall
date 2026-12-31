@@ -178,7 +178,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			player.become(Session.hero)
 			restart()
 		KEY_F4:
+			var was_inside: bool = is_inside()
 			_make_land()
-			restart()
+			if was_inside:
+				go_in()
+			else:
+				restart()
 		KEY_ESCAPE:
 			get_tree().quit()

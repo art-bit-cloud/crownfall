@@ -3,6 +3,10 @@ extends CircusPlace
 ## The inside of the great tent. The ring is empty, the throne too, and it is dark: the show only begins when somebody steps into the middle.
 ## It stands far from the town and is only awake while the hero is in it. The ring is at the origin, the door at +Z and the stage at -Z.
 
+## Bulbs of a house that is lit, and the same after the king was reached.
+const HOUSE: Color = Color(1.0, 0.76, 0.50)
+const ANGER: Color = Color(1.0, 0.24, 0.13)
+const HOUSE_LIGHT: float = 4.6
 const SAND: Shader = preload("res://scenes/areas/circus/circus_sand.gdshader")
 const START: Vector3 = Vector3(0.0, 0.05, 24.4)
 const DOOR: float = 26.2
@@ -28,11 +32,12 @@ const KING: float = 7.7
 const NEAR: float = 7.5
 const GONE: float = 1.3
 
-var suspects: MultiMesh
+var guests: MultiMesh
 var show_time: float = -1.0
 ## Since the king was reached on the stage; below zero, he was not.
 var last_time: float = -1.0
 
+var _crowd: MultiMeshInstance3D
 var _spot: SpotLight3D
 var _house: Array[OmniLight3D] = []
 var _strings: Array[Node3D] = []
@@ -53,7 +58,7 @@ static func air() -> Environment:
 	air.background_color = Color(0.004, 0.004, 0.006)
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.ambient_light_color = Color(0.46, 0.52, 0.72)
-	air.ambient_light_energy = 0.13
+	air.ambient_light_energy = 0.22
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	air.adjustment_saturation = 0.98
 	air.fog_enabled = false
@@ -80,6 +85,12 @@ func _ready() -> void:
 	_organ.stream_paused = true
 	_sound("res://assets/audio/circus/whispers.wav", Vector3(18.0, 3.0, 4.0), -7.0, 7.0, 40.0)
 	_sound("res://assets/audio/circus/canvas.wav", Vector3(0.0, 18.0, 0.0), -9.0, 14.0, 60.0)
+
+
+## The crowd goes before its paint, which the server would still ask for its values.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_crowd):
+		_crowd.free()
 
 
 func _lay_sand() -> void:
@@ -173,8 +184,9 @@ func _seat_the_guests() -> void:
 		var kept: Transform3D = places[i]
 		places[i] = places[other]
 		places[other] = kept
-	suspects = _scatter(part.mesh, places, _crowd_paint, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).multimesh
-	suspects.visible_instance_count = roundi(places.size() * CROWD_SHARE[Settings.graphics_quality])
+	_crowd = _scatter(part.mesh, places, _crowd_paint, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	guests = _crowd.multimesh
+	guests.visible_instance_count = roundi(places.size() * CROWD_SHARE[Settings.graphics_quality])
 	model.free()
 
 
@@ -187,20 +199,24 @@ func _light_up() -> void:
 		_strings.append(string)
 	for i: int in 6:
 		var turn: float = TAU * (i + 0.5) / 6.0
-		var lamp: OmniLight3D = _lamp(Vector3(cos(turn) * 13.5, 6.6, sin(turn) * 13.5), 3.6, 17.0)
+		var lamp: OmniLight3D = _lamp(Vector3(cos(turn) * 12.5, 7.2, sin(turn) * 12.5), HOUSE_LIGHT, 21.0)
+		lamp.light_color = HOUSE
 		lamp.light_energy = 0.0
 		_house.append(lamp)
 	# what is left alight on the stage, from below
 	for x: float in [-4.6, 0.0, 4.6]:
-		var foot: OmniLight3D = _lamp(Vector3(x, 1.5, -17.9), 2.4, 9.5)
-		foot.light_color = BLOOD
+		var foot: OmniLight3D = _lamp(Vector3(x, 1.5, -17.6), 1.3, 9.5)
+		foot.light_color = ANGER
+	# the evening that comes in by the door
+	var evening: OmniLight3D = _lamp(Vector3(0.0, 3.6, 25.2), 1.6, 15.0)
+	evening.light_color = Color(0.55, 0.70, 1.0)
 	_spot = SpotLight3D.new()
-	_spot.position = Vector3(0.0, 21.0, 9.0)
+	_spot.position = Vector3(0.0, 15.0, 8.0)
 	_spot.light_color = Color(1.0, 0.92, 0.76)
 	_spot.light_energy = 0.0
-	_spot.light_volumetric_fog_energy = 1.6
+	_spot.light_volumetric_fog_energy = 1.2
 	_spot.spot_range = 48.0
-	_spot.spot_angle = 7.5
+	_spot.spot_angle = 11.0
 	_spot.spot_angle_attenuation = 0.35
 	_spot.spot_attenuation = 0.4
 	_spot.shadow_enabled = true
@@ -284,7 +300,7 @@ func _play(here: Vector3) -> void:
 		(_paints[&"glow"] as StandardMaterial3D).emission = BLOOD
 		(_paints[&"glow"] as StandardMaterial3D).albedo_color = Color(1.0, 0.25, 0.12)
 		for lamp: OmniLight3D in _house:
-			lamp.light_color = BLOOD
+			lamp.light_color = ANGER
 		_king.position = BEHIND
 		_king.show()
 		_organ.stream_paused = false
@@ -301,11 +317,11 @@ func _shine(here: Vector3) -> void:
 	var dark: bool = last_time >= 0.0 and last_time < GONE
 	var house: float = 0.0 if dark else float(_burning) / _strings.size()
 	for i: int in _house.size():
-		_house[i].light_energy = 3.6 * house * (0.90 + 0.10 * sin(_time * (6.0 + i) + i * 2.0))
+		_house[i].light_energy = HOUSE_LIGHT * house * (0.90 + 0.10 * sin(_time * (6.0 + i) + i * 2.0))
 	(_paints[&"glow"] as StandardMaterial3D).emission_energy_multiplier = 0.0 if dark else 6.0
 	var on: bool = show_time >= 0.05 and not (show_time >= LOST and show_time < KING) and not dark
 	var aim: Vector3 = here + Vector3.UP
 	if _king.visible:
 		aim = _king.position + Vector3.UP * 1.4
-	_spot.light_energy = 26.0 if on else 0.0
+	_spot.light_energy = 13.0 if on else 0.0
 	_spot.look_at(global_position + aim)

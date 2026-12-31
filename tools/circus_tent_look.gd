@@ -4,13 +4,14 @@ extends Node
 ## Name, where the hero stands, where he looks, how many frames go by, and the eye of a free camera, if any: from, to.
 const SHOTS: Array[Array] = [
 	["door", Vector3(0.0, 0.05, 23.0), Vector3.FORWARD, 60],
-	["found", Vector3(0.0, 0.05, 5.5), Vector3.FORWARD, 45],
+	["found", Vector3(0.0, 0.05, 5.5), Vector3.FORWARD, 42],
 	["lit", Vector3(0.0, 0.05, 5.5), Vector3.FORWARD, 200],
 	["wide", Vector3(0.0, 0.05, 5.5), Vector3.FORWARD, 20, Vector3(6.5, 5.5, 23.0), Vector3(-1.0, 4.6, -6.0)],
-	["guests", Vector3(4.0, 0.05, 2.0), Vector3.RIGHT, 40, Vector3(8.6, 2.0, 1.0), Vector3(20.0, 3.0, -3.0)],
+	["guests", Vector3(4.0, 0.05, 2.0), Vector3.RIGHT, 40, Vector3(12.0, 2.3, 1.0), Vector3(20.0, 2.6, -2.0)],
 	["king", Vector3(0.0, 0.05, -3.0), Vector3.FORWARD, 170],
 	["stage", Vector3(0.0, 0.05, -3.0), Vector3.FORWARD, 20, Vector3(2.4, 2.0, -9.5), Vector3(0.0, 3.4, -21.0)],
 	["behind", Vector3(0.0, 0.05, -13.0), Vector3.BACK, 170],
+	["end", Vector3(0.0, 0.05, 4.0), Vector3.BACK, 40],
 ]
 
 
@@ -41,5 +42,5 @@ func _ready() -> void:
 			await get_tree().process_frame
 		print("%s: graphics card %.1f ms" % [shot[0], RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])
 		get_viewport().get_texture().get_image().save_jpg("res://build/captures/tent_%s_%s.jpg" % [OS.get_cmdline_user_args()[1], shot[0]], 0.92)
-	print("TENT_LOOK done; guests ", lab.tent.suspects.instance_count)
+	print("TENT_LOOK done; guests ", lab.tent.guests.instance_count)
 	get_tree().quit()

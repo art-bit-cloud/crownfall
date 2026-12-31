@@ -119,4 +119,12 @@ A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito
 - Peças do Meshy no lugar: carroça, cavalo, caixa, canhão e boneco da plateia. O trono (`art/meshy/circus/throne_v1.glb`) está guardado para a Grande Lona. Seis peças, 144 créditos (24 cada).
 - **Segunda versão, a pedido do dono (31/12: "gráfico horrível", "não tem lado", "nem tão assustador"):** a sala de teste agora tem a suavização e a nitidez que faltavam; o circo é fechado por lona em toda a volta (`ring_corners`), com barracas encostadas nela e mata morta do lado de fora; mais escuro e com mais névoa. Bonecos nas jaulas, em cordas e na plateia viram para o herói só quando ninguém olha (`is_unseen`), e um deles reaparece sentado atrás dele. Olhos sorrindo no escuro das barracas somem quando alguém chega perto; os lampiões da Boca seguem o herói; o carrossel gira sozinho e para quando se chega perto. Sons em `tools/make_circus_sounds.js` (caixinha de música nossa, vento, rangido, lona).
 - **Terceira versão ("puxa mais", 31/12):** o Rei fica parado ao longe em quatro pontos (`KING_SPOTS`) e some rindo quando se chega perto; a cabeça dos bonecos vira sozinha, até para trás (`circus_doll.gdshader`); os lampiões morrem atrás do herói; no carrossel há um apagão, e a luz volta vermelha com a plateia sentada em volta dele. Os sustos acontecem uma vez por passeio; F4 recomeça. Fotos: `rei_espiando.jpg` e `apagao.jpg`.
-- Ainda não tem: inimigos, ligação com o mundo aberto e a parte de dentro da Grande Lona. O herói anda até a porta da Grande Lona, que está fechada.
+- Ainda não tem: inimigos e ligação com o mundo aberto.
+
+## Dentro da Grande Lona (31/12), à espera do dono
+
+- O dono aprovou a risada do Rei e mandou começar. Entra-se andando pela porta da Grande Lona; a tela escurece e volta lá dentro. Sair é pela mesma porta. Abrir direto dentro: `tools/jogar_circo.ps1 -Lona`; F4 recomeça o número.
+- **O número, sem luta ainda:** tudo escuro, só o trono em vermelho. No centro do picadeiro o holofote acha o herói, as lâmpadas acendem em volta e mostram 306 bonecos olhando para ele, que batem palmas. O holofote apaga e volta no Rei, no palco, com um órgão desafinado. Quando o herói chega perto, tudo apaga; volta vermelho, com o Rei atrás dele, na porta. Se o herói vai até lá, o Rei some rindo.
+- Código em `scenes/areas/circus/circus_tent.gd` (tempos nas constantes do começo); o que é comum com a rua está em `circus_place.gd`. Formas: `arena` e `trapeze` em `art/circus.py`. Fotos: `tools/film.sh -- circus_tent_look teste --film`.
+- O trono do Meshy entrou aqui. Nenhum crédito gasto nesta etapa.
+- Falta: a luta com o Rei (precisa de adagas, esqueleto e movimentos, só com o ok do dono) e testar em PC fraco.

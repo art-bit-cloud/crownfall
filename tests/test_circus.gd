@@ -165,7 +165,7 @@ func test_the_great_tent_is_open_to_the_throne_and_shut_to_the_benches() -> void
 	for turn: float in [-60.0, -20.0, 20.0, 50.0, 130.0, 170.0, 210.0, 245.0]:
 		var out: Vector3 = Vector3(cos(deg_to_rad(turn)), 0.0, -sin(deg_to_rad(turn)))
 		check(_touched(far + out * 8.0, far + out * 24.0), "nobody climbs to the guests at %d" % int(turn))
-	check(_lab.tent.suspects.instance_count > 200, "the tent is full")
+	check(_lab.tent.guests.instance_count > 200, "the tent is full")
 	_lab.player.respawn(far + Vector3(0.0, 0.05, CircusTent.DOOR + 0.4))
 	await wait_ticks(80)
 	check(not _lab.is_inside() and _lab.land.visible, "and the same door leads out")
@@ -191,4 +191,26 @@ func test_the_show_of_the_king() -> void:
 	_lab.player.respawn(CircusLab.FAR + Vector3(0.0, 0.05, 14.0))
 	await wait_ticks(10)
 	check(not tent.king_stands(), "and gone again")
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F4
+	key.pressed = true
+	_lab._unhandled_key_input(key)
+	check(_lab.is_inside() and _lab.tent.show_time < 0.0, "F4 starts the show again")
+	await _close()
+
+
+func test_the_hero_walks_in_and_up_to_the_throne() -> void:
+	await _open()
+	_lab.player.respawn(CircusKingdom.OUTSIDE)
+	_lab.rig.look_to(Vector3.FORWARD, CircusLab.VIEW)
+	_lab.player.has_controls = true
+	Input.action_press(&"move_forward")
+	await wait_ticks(150)
+	check(_lab.is_inside(), "he walks through the door")
+	_lab.player.respawn(CircusLab.FAR + Vector3(0.0, 0.05, -12.5))
+	_lab.rig.look_to(Vector3.FORWARD, CircusLab.VIEW)
+	await wait_ticks(150)
+	Input.action_release(&"move_forward")
+	var here: Vector3 = _lab.player.global_position - CircusLab.FAR
+	check(here.y > 1.0 and here.z < -18.0, "he climbs the stage, and is at %s" % here)
 	await _close()
