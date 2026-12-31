@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_0gi4s"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_diff_1k.jpg" id="2_gjeou"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_opamh"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_7di8i"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_nor_gl_1k.jpg" id="5_kpjxt"]
+[ext_resource type="Texture2D" path="res://assets/models/map/namaqualand_cliff_01_namaqualand_cliff_01_arm_1k.jpg" id="6_2m5je"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0gi4s")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_opamh")
+shader_parameter/mask_map = ExtResource("4_7di8i")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_gjeou")
+shader_parameter/normal_map = ExtResource("5_kpjxt")
+shader_parameter/orm_map = ExtResource("6_2m5je")
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/saturation = 0.35
+shader_parameter/moss = 0.25
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0

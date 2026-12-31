@@ -17,6 +17,8 @@ const EDGE: float = 6.0
 const PARTS: int = 8
 ## And no more than this long: a busy computer takes fewer in each picture.
 const ENTER_USEC: int = 1500
+## No grass where the ground is steeper than this: there it is rock.
+const BARE: float = 0.70
 const START: Vector2 = Vector2(4.0, 497.0)
 ## Where the air of the wood begins, and where it is whole.
 const DEEP_FROM: float = 545.0
@@ -34,6 +36,8 @@ var _sun_open: Color
 var _sun_power: float
 var _deep: float = -1.0
 var weather: Weather = Weather.new()
+## The mountains at the end of the sight.
+var _ranges: ShaderMaterial = load(WORLD + "world_range.tres")
 
 
 static func is_wanted() -> bool:
@@ -52,6 +56,10 @@ func _ready() -> void:
 	add_child(_far)
 	# these hills leave the place of the stretch open
 	$FarHills.queue_free()
+	for bed: Bed in _beds:
+		for many: MultiMesh in [bed.many, bed.light]:
+			if many != null:
+				(many.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"steepest", BARE)
 	_sun_open = ($Sun as DirectionalLight3D).light_color
 	_sun_power = ($Sun as DirectionalLight3D).light_energy
 
@@ -245,6 +253,20 @@ func _breathe(at: Vector2, delta: float) -> void:
 	sun.light_energy = lerpf(_sun_power, 2.7, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.78, 0.55), _deep)
 	weather.tint(_air, sun)
+	_haze()
+
+
+## The far mountains take their haze from the air of the moment. The fog of the scene would hide them all alike; in mist and in rain they do go.
+func _haze() -> void:
+	var fog: Color = (_air.fog_light_color.srgb_to_linear() * _air.fog_light_energy).lerp(Color(0.27, 0.34, 0.43) * _air.background_energy_multiplier, 0.55 * (1.0 - weather.now.x))
+	var closed: float = maxf(_air.fog_density - 0.0052, 0.0)
+	_ranges.set_shader_parameter(&"haze", Vector3(fog.r, fog.g, fog.b))
+	var sun: DirectionalLight3D = $Sun
+	var warm: Color = sun.light_color.srgb_to_linear() * sun.light_energy * 0.34
+	_ranges.set_shader_parameter(&"to_sun", sun.global_basis.z)
+	_ranges.set_shader_parameter(&"glow", Vector3(warm.r, warm.g, warm.b))
+	_ranges.set_shader_parameter(&"thick", 0.00033 + closed * 0.35)
+	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.9))
 
 
 ## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.

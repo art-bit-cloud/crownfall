@@ -26,6 +26,13 @@ const FREE: Dictionary[String, Array] = {
 	"slope": [Vector3(-96, 3, 612), Vector3(-160, 16, 640)],
 	"above": [Vector3(-10, 70, 520), Vector3(10, 0, 720)],
 	"far": [Vector3(30, 26, 930), Vector3(0, 0, 640)],
+	"gate": [Vector3(8, 14, 470), Vector3(-6, 6, 640)],
+	"south": [Vector3(0, 34, 700), Vector3(-20, 22, 960)],
+	"west": [Vector3(60, 26, 660), Vector3(-170, 22, 700)],
+	"east": [Vector3(-60, 30, 800), Vector3(170, 24, 740)],
+	"gorge": [Vector3(100, 5, 712), Vector3(200, 8, 706)],
+	"crag": [Vector3(-52, 3, 640), Vector3(-34, 8, 654)],
+	"face": [Vector3(146, 3, 722), Vector3(172, 7, 748)],
 }
 const ROAD: Array[Vector2] = [Vector2(3, 516), Vector2(-3, 542), Vector2(-20, 578), Vector2(-31, 614), Vector2(-12, 652), Vector2(9, 686), Vector2(14, 714), Vector2(4, 748), Vector2(-24, 782), Vector2(-20, 812), Vector2(8, 834)]
 const SIZE: Vector2i = Vector2i(1920, 1080)

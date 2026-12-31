@@ -79,7 +79,9 @@ void fragment() {
 		vec4 rock = texture(rock_a, place.zy * vec2(0.16, -0.16)) * q.x + texture(rock_a, p * 0.16) * q.y + texture(rock_a, place.xy * vec2(0.16, -0.16)) * q.z;
 		vec4 rock_more = texture(rock_b, place.zy * vec2(0.16, -0.16)) * q.x + texture(rock_b, p * 0.16) * q.y + texture(rock_b, place.xy * vec2(0.16, -0.16)) * q.z;
 		// layers of the old stone, and moss where the rain stays
-		vec3 cliff = rock.rgb * mix(0.62, 1.05, field_noise(vec2(place.y * 0.55 + tuft * 0.8, 3.0))) * vec3(0.80, 0.84, 0.88);
+		// broad stains, so that the image is not seen to repeat
+		float stain = texture(rock_a, vec2(place.x + place.z, place.y * 1.6) * 0.021).a;
+		vec3 cliff = rock.rgb * mix(0.72, 1.30, stain) * mix(0.62, 1.05, field_noise(vec2(place.y * 0.55 + tuft * 0.8, 3.0))) * vec3(0.80, 0.84, 0.88);
 		cliff = mix(cliff, vec3(0.045, 0.060, 0.022), smoothstep(0.62, 0.86, up.y + (rock.a - 0.5) * 0.35) * 0.8);
 		float bare = over(steep, rock.a);
 		color = mix(color, cliff, bare);

@@ -12,6 +12,8 @@ uniform float tall = 1.0;
 uniform int kind = 0;
 // Far away a tuft is smaller than a dot: its foot takes the colour of the tips, or the field would shimmer.
 uniform float soft = 0.0;
+// None on ground steeper than this (the upward side of its slope). The open world says it for its faces of rock; the field of the title does not.
+uniform float steepest = -1.0;
 global uniform vec4 laid_place;
 
 varying vec3 tint;
@@ -36,6 +38,8 @@ void vertex() {
 	float shown = smoothstep(reach.x, reach.y, away + (chance - 0.5) * 3.0) * (1.0 - smoothstep(reach.z, reach.w, away + (chance - 0.5) * 3.0));
 	vec2 to_edge = map_size * 0.5 - 4.0 - abs(p - map_middle);
 	shown *= step(0.0, min(to_edge.x, to_edge.y));
+	vec3 lay = normalize(vec3(field_height(p - vec2(2.0, 0.0)) - field_height(p + vec2(2.0, 0.0)), 4.0, field_height(p - vec2(0.0, 2.0)) - field_height(p + vec2(0.0, 2.0))));
+	shown *= smoothstep(steepest, steepest + 0.12, lay.y);
 	float grown = mask.b;
 	if (kind == 0) {
 		shown *= smoothstep(0.62, 0.20, mask.r + (chance - 0.5) * 0.5);
@@ -87,7 +91,6 @@ void vertex() {
 	// a wave shows the pale side of the blades
 	tint *= 1.0 + gust * 0.30 * UV.y;
 	// the ground lights the grass, the blade only turns it a little
-	vec3 lay = normalize(vec3(field_height(p - vec2(2.0, 0.0)) - field_height(p + vec2(2.0, 0.0)), 4.0, field_height(p - vec2(0.0, 2.0)) - field_height(p + vec2(0.0, 2.0))));
 	NORMAL = normalize(mix(NORMAL, lay, 0.70));
 }
 

@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_wpj4a"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_01_rock_face_01_diff_1k.jpg" id="2_qmr6d"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_wb48k"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_n84lx"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_01_rock_face_01_nor_gl_1k.jpg" id="5_foa44"]
+[ext_resource type="Texture2D" path="res://assets/models/map/rock_face_01_rock_face_01_arm_1k.jpg" id="6_f2uoa"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_wpj4a")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_wb48k")
+shader_parameter/mask_map = ExtResource("4_n84lx")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_qmr6d")
+shader_parameter/normal_map = ExtResource("5_foa44")
+shader_parameter/orm_map = ExtResource("6_f2uoa")
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/saturation = 0.35
+shader_parameter/moss = 0.25
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0

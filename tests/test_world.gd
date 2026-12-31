@@ -273,3 +273,54 @@ func test_a_pack_rises_one_by_one_and_may_be_called_off() -> void:
 	await wait_ticks(3)
 	check(other.size() == 1, "who did not rise yet stays away")
 	await _close(main)
+
+
+## The relief is steep only where nobody has to be: around everything with a fixed place the ground is still easy.
+func test_the_relief_leaves_the_places_alone() -> void:
+	var relief: GDScript = load("res://tools/world_relief.gd")
+	var image: Image = (load(NEW + "height.res") as Texture2D).get_image()
+	var heights: PackedFloat32Array = image.get_data().to_float32_array()
+	var worst: float = 0.0
+	var where: Vector3 = Vector3.ZERO
+	for place: Vector3 in relief.places():
+		for z: int in range(-3, 4):
+			for x: int in range(-3, 4):
+				var at: Vector2i = Vector2i((Vector2(place.x, place.y) + Vector2(512, 512)) / 2.0) + Vector2i(x, z)
+				if at.y < 257 or at.y > 766:
+					continue
+				var steep: float = Vector2(image.get_pixel(at.x + 1, at.y).r - image.get_pixel(at.x - 1, at.y).r, image.get_pixel(at.x, at.y + 1).r - image.get_pixel(at.x, at.y - 1).r).length() / 4.0
+				if steep > worst:
+					worst = steep
+					where = place
+	check(worst < 0.78, "nobody stands on a cliff: %.2f at %s" % [worst, where])
+	# before the relief there were 345
+	var shut: int = relief.traps(heights, 512).size()
+	check(shut < 60, "the hero walks out of wherever he falls: %d places" % shut)
+
+
+## From the camp somebody reaches every other fire, over all the pieces.
+func test_every_fire_is_reached() -> void:
+	var main: Main = await _open()
+	main.expedition.set_physics_process(false)
+	var world: OpenWorld = main.field
+	world.set_process(false)
+	for z: int in 4:
+		for x: int in 4:
+			world.prepare(OpenWorld.rect_of(Vector2i(x, z)).get_center())
+	var fires: Array[Vector2] = WorldFires.FIRES
+	check(await _ways_are_ready(main, fires), "the map of the ways is made")
+	var map: RID = main.get_world_3d().navigation_map
+	var from: Vector3 = world.ground_point(fires[0].x, fires[0].y)
+	for fire: Vector2 in fires:
+		var to: Vector3 = world.ground_point(fire.x, fire.y)
+		# all the pieces and no limit: the search of the game only looks near
+		var asks: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
+		asks.map = map
+		asks.start_position = from
+		asks.target_position = to
+		asks.path_search_max_polygons = 0
+		var found: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(asks, found)
+		var path: PackedVector3Array = found.path
+		check(path.size() > 0 and path[-1].distance_to(to) < 3.0, "the fire at %s: %.1f m away" % [fire, path[-1].distance_to(to) if path.size() > 0 else INF])
+	await _close(main)

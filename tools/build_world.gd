@@ -3,7 +3,10 @@ extends "res://tools/build_field.gd"
 ## One height and one mask image hold the field and the stretch together; the ground, the trees and the paths of the enemies are cut in pieces
 ## of 128 m that the game loads around the hero. The same seed always gives the same world.
 ## Usage: godot --path . --windowed --position 6000,200 --resolution 320x180 -s res://tools/build_world.gd   (with a window: the far trees are photographed)
-## With "-- check" at the end nothing is saved: it only prints the mark of the heights.
+## With "-- check" at the end nothing is saved: it only prints the mark of the heights. With "-- relief" (it may be --headless) it also draws the
+## lay of the land, before and after the relief, in build/captures.
+## With "-- quick" the masks stay as they are: they do not depend on the heights.
+## Then tools/build_fort.gd, because the ways around the fort are made over this ground.
 
 const PLACE: String = "res://assets/map/world/"
 const LAND: Rect2i = Rect2i(-512, -512, 1024, 1536)
@@ -22,6 +25,10 @@ const GLADES: Array[Vector3] = [Vector3(-20, 790, 15), Vector3(40, 864, 24), Vec
 const WATER_WIDE: float = 4.6
 
 var _stream_at: PackedVector2Array = []
+## Loaded only when the build runs: it reads the places of the game, and those need the autoloads.
+var _relief: RefCounted
+## The heights without the relief: where each plant and each rock stands is still chosen by them, so that none changes its place.
+var _before: PackedFloat32Array = []
 var _level: PackedFloat32Array = []
 var _hills: FastNoiseLite = _noise(91, 0.0085, 4)
 var _cliff: FastNoiseLite = _noise(17, 0.021, 3)
@@ -42,18 +49,22 @@ func _run() -> void:
 	_stream_at = _curve(STREAM)
 	_measure()
 	print("WORLD_HEIGHTS ", _heights.to_byte_array().hex_encode().md5_text())
-	if OS.get_cmdline_user_args().has("check"):
+	if OS.get_cmdline_user_args().has("relief"):
+		_draw_relief()
+	if OS.get_cmdline_user_args().has("check") or OS.get_cmdline_user_args().has("relief"):
 		quit()
 		return
 	_world = Node3D.new()
 	root.add_child(_world)
 	_save_height()
 	_save_road()
-	_paint_masks()
+	if not OS.get_cmdline_user_args().has("quick"):
+		_paint_masks()
 	_start_pieces()
 	_ruin()
 	_boulders()
 	var trees: Array[Array] = _forest()
+	_outcrops(trees)
 	_undergrowth()
 	await _photograph()
 	_far_things(trees)
@@ -128,6 +139,96 @@ func _measure() -> void:
 		for x: int in WIDE:
 			var p: Vector2 = Vector2(LAND.position) + Vector2(x, z) * STEP
 			_heights[z * WIDE + x] = land[_at_strip((x - 128), z - 512)] if absf(p.x) <= 256.0 else _lay_of(p)
+	_before = _heights.duplicate()
+	_raise()
+
+
+## The relief over it all. What the rain takes from the new hills is taken here too, but never from what is kept.
+func _raise() -> void:
+	_relief = (load("res://tools/world_relief.gd") as GDScript).new()
+	_relief.keep(_before, _road_at, _stream_at)
+	var land: PackedFloat32Array = []
+	land.resize(SIDE * SIDE)
+	for z: int in range(1, SIDE):
+		for x: int in WIDE:
+			var p: Vector2 = Vector2(LAND.position) + Vector2(x, z + 512) * STEP
+			var i: int = (z + 512) * WIDE + x
+			var far: float = _relief.far_from_kept(p)
+			_heights[i] += _relief.rise(p, far) * (1.0 - smoothstep(256.0, 420.0, absf(p.x))) + _relief.mountains(p, far)
+			# no hollow goes under the water beside it
+			var water: Vector2 = _near(_stream_at, p, 4)
+			if water.x < 60.0:
+				_heights[i] = maxf(_heights[i], minf(_before[i], _level[int(water.y)] + 0.8))
+	for z: int in SIDE:
+		for x: int in SIDE:
+			land[_at_strip(x, z)] = _heights[(z + 512) * WIDE + 128 + x]
+	_rain(land)
+	for z: int in range(1, SIDE):
+		for x: int in SIDE:
+			var i: int = (z + 512) * WIDE + 128 + x
+			var far: float = _relief.kept[z * WIDE + 128 + x]
+			_heights[i] = lerpf(_heights[i], land[_at_strip(x, z)], smoothstep(0.0, 10.0, far) * smoothstep(514.0, 530.0, 512.0 + z * STEP))
+	_open_traps()
+
+
+## Wherever the hero could fall and not walk out, the ground goes back to what it was, a little more each time.
+func _open_traps() -> void:
+	var old: PackedInt32Array = _relief.traps(_before, 512)
+	print("RELIEF places without a way out before: ", old.size())
+	for turn: int in 14:
+		var shut: PackedInt32Array = _relief.traps(_heights, 512)
+		print("RELIEF places without a way out: ", shut.size())
+		var share: Dictionary[int, float] = {}
+		for i: int in shut:
+			if old.has(i):
+				continue
+			for z: int in range(-6, 7):
+				for x: int in range(-6, 7):
+					var at: Vector2i = Vector2i(i % SIDE + x, i / SIDE + z)
+					if at.x >= 0 and at.y > 0 and at.x < SIDE and at.y < SIDE:
+						share[at.y * SIDE + at.x] = maxf(share.get(at.y * SIDE + at.x, 0.0), 0.5 * (1.0 - smoothstep(1.0, 6.5, Vector2(x, z).length())))
+		if share.is_empty():
+			return
+		for i: int in share:
+			var k: int = (i / SIDE + 512) * WIDE + 128 + i % SIDE
+			_heights[k] = lerpf(_heights[k], _before[k], share[i])
+
+
+func _draw_relief() -> void:
+	DirAccess.make_dir_recursive_absolute("res://build/captures")
+	var now: PackedFloat32Array = _heights
+	for turn: int in 2:
+		_heights = [_before, now][turn]
+		var image: Image = Image.create(1024, 1024, false, Image.FORMAT_RGB8)
+		var steep: Array[int] = [0, 0, 0]
+		var low: float = INF
+		var top: float = -INF
+		for z: int in 1024:
+			for x: int in 1024:
+				var p: Vector2 = Vector2(-256.0, 512.0) + Vector2(x, z) * 0.5
+				var up: Vector3 = _slope(p, 1.0)
+				var light: float = clampf(up.dot(Vector3(-0.55, 0.62, -0.55)), 0.0, 1.0)
+				var color: Color = Color(0.42, 0.55, 0.30).lerp(Color(0.85, 0.80, 0.70), clampf(_high(p) / 60.0, 0.0, 1.0))
+				if up.y < 0.72:
+					color = Color(0.62, 0.55, 0.52)
+				if turn == 1 and _relief.far_from_kept(p) <= 0.0:
+					color = color.lerp(Color(0.95, 0.75, 0.25), 0.35)
+				if _near(_stream_at, p, 6).x < 4.0:
+					color = Color(0.3, 0.5, 0.8)
+				image.set_pixel(x, z, color * (0.25 + light))
+				steep[0 if up.y > 0.94 else (1 if up.y > 0.72 else 2)] += 1
+				low = minf(low, _high(p))
+				top = maxf(top, _high(p))
+		image.save_png("res://build/captures/relevo_%s.png" % ["antes", "depois"][turn])
+		print("RELIEF %s: %.1f to %.1f m; flat %.0f%%, slope %.0f%%, rock %.0f%%" % [["before", "after"][turn], low, top, steep[0] / 10485.76, steep[1] / 10485.76, steep[2] / 10485.76])
+	var moved: int = 0
+	for z: int in range(1, SIDE):
+		for x: int in range(128, 385):
+			moved += int(_relief.kept[z * WIDE + x] > 0.0)
+			if _relief.kept[z * WIDE + x] <= 0.0 and _before[(z + 512) * WIDE + x] != now[(z + 512) * WIDE + x]:
+				print("RELIEF moved what is kept at ", x, " ", z)
+				return
+	print("RELIEF free for it: %.0f%%" % (moved * 100.0 / (SIDE * SIDE)))
 
 
 ## Drops that run down, take earth from the steep places and leave it in the flat ones. Not at the rims, which meet other land.
@@ -340,7 +441,7 @@ func _world_ground() -> ShaderMaterial:
 		"soil_a": TEXTURES + "forest_leaves_03_a.png", "soil_b": TEXTURES + "forest_leaves_03_b.png",
 		"road_a": TEXTURES + "brown_mud_02_a.png", "road_b": TEXTURES + "brown_mud_02_b.png",
 		"wood_a": TEXTURES + "mud_forest_a.png", "wood_b": TEXTURES + "mud_forest_b.png",
-		"rock_a": TEXTURES + "rock_wall_08_a.png", "rock_b": TEXTURES + "rock_wall_08_b.png",
+		"rock_a": TEXTURES + "cliff_a.png", "rock_b": TEXTURES + "cliff_b.png",
 		"gravel_a": TEXTURES + "grey_stone_path_a.png", "gravel_b": TEXTURES + "grey_stone_path_b.png",
 		"life_map": PLACE + "life.res"})
 
@@ -504,8 +605,13 @@ func _broken_wall(work: CastleMason, at: Vector3, right: Vector3, tops: Array, f
 				_walls.append(Vector2(end.x, end.z))
 
 
+## Of the land without the relief: it only chooses where things stand.
 func _slope_at(p: Vector2) -> float:
-	return _slope(p).y
+	var now: PackedFloat32Array = _heights
+	_heights = _before
+	var up: float = _slope(p).y
+	_heights = now
+	return up
 
 
 ## Bigger rocks at the foot of the cliffs and along the water, small ones anywhere. Always in groups.
@@ -559,6 +665,8 @@ func _boulder(kind: String, p: Vector2, size: float) -> void:
 func _forest() -> Array[Array]:
 	var trees: Array[Array] = []
 	var taken: Dictionary[Vector2i, PackedVector2Array] = {}
+	var fallen: int = 0
+	var moved: int = 0
 	for i: int in 15000:
 		var p: Vector2 = Vector2(_chance.randf_range(-252, 252), _chance.randf_range(530, 1020))
 		if _chance.randf() > _wood_at(p) * 0.9 + 0.02 or _slope_at(p) < 0.80:
@@ -579,13 +687,127 @@ func _forest() -> Array[Array]:
 			taken[cell] = PackedVector2Array()
 		taken[cell].append(p)
 		var size: float = _chance.randf_range(0.85, 1.45)
-		trees.append([p, _chance.randi() % 3, size, _chance.randf() * TAU])
+		var tree: Array = [p, _chance.randi() % 3, size, _chance.randf() * TAU]
+		# on the new faces of rock none can stand: it goes to the nearest place where it can
+		if _slope(p).y < 0.60:
+			var foot: Vector2 = _foothold(p, trees)
+			if foot == Vector2.INF:
+				fallen += 1
+				continue
+			moved += 1
+			p = foot
+			tree[0] = foot
+		trees.append(tree)
 		var pole: CylinderShape3D = CylinderShape3D.new()
 		pole.radius = 0.28 * size
 		pole.height = 5.0
 		_add_shape(p, pole, Transform3D(Basis(), Vector3(p.x, _high(p) + 2.0, p.y)))
-	print("WORLD_TREES ", trees.size())
+	print("WORLD_TREES %d; %d moved off the bare rock, %d left out" % [trees.size(), moved, fallen])
 	return trees
+
+
+## What breaks out of the ground: faces of rock on the steep sides, stones piled on the tops, and what fell at their feet.
+## Only where nobody has to pass, and never on a tree.
+func _outcrops(trees: Array[Array]) -> void:
+	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
+	chance.seed = 97
+	var faces: Array[String] = ["rock_face_01", "rock_face_02", "namaqualand_cliff_01"]
+	var stones: Array[String] = ["rock_moss_set_01_e", "rock_moss_set_01_f", "rock_moss_set_01_a", "rock_moss_set_01_c"]
+	var stand: Dictionary[Vector2i, PackedVector2Array] = {}
+	for tree: Array in trees:
+		var cell: Vector2i = Vector2i(((tree[0] as Vector2) / 8.0).floor())
+		if not stand.has(cell):
+			stand[cell] = PackedVector2Array()
+		stand[cell].append(tree[0])
+	var put: Array[Vector3] = []
+	var many: PackedInt32Array = [0, 0]
+	for i: int in 9000:
+		var p: Vector2 = Vector2(chance.randf_range(-248, 248), chance.randf_range(535, 1016))
+		var up: Vector3 = _slope(p, 4.0)
+		var rock: float = _relief.rock_at(p)
+		var is_face: bool = up.y < 0.70
+		var top: float = _high(p) - (_high(p + Vector2(14, 0)) + _high(p - Vector2(14, 0)) + _high(p + Vector2(0, 14)) + _high(p - Vector2(0, 14))) * 0.25
+		if not is_face and (up.y < 0.86 or absf(top) < 1.1 or rock < 0.4):
+			continue
+		var size: float = chance.randf_range(7.0, 17.0) if is_face else chance.randf_range(2.6, 6.5)
+		var room: float = size * 0.5 + 2.0
+		if _relief.far_from_kept(p) < room or put.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(p) < (other.z + size) * (0.40 if is_face else 0.9)):
+			continue
+		if not _is_free_of(stand, p, size * 0.40):
+			continue
+		put.append(Vector3(p.x, p.y, size))
+		var yaw: float = atan2(up.x, up.z) + chance.randf_range(-0.35, 0.35)
+		if is_face:
+			many[0] += 1
+			_stone(faces[chance.randi() % 3], p, size, Basis(Vector3.UP, yaw), 0.30, chance.randf_range(0.9, 1.3))
+			continue
+		many[1] += 1
+		_stone(stones[chance.randi() % 4], p, size, Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, chance.randf() * TAU), 0.18, chance.randf_range(1.0, 1.6))
+		for k: int in chance.randi_range(1, 3):
+			var less: float = size * chance.randf_range(0.25, 0.55)
+			var q: Vector2 = p + Vector2.from_angle(chance.randf() * TAU) * (size + less) * 0.45
+			if _is_free_of(stand, q, less * 0.5) and _relief.far_from_kept(q) > less:
+				_stone(stones[chance.randi() % 4], q, less, Basis(Quaternion(Vector3.UP, _slope(q))) * Basis(Vector3.UP, chance.randf() * TAU), 0.18, 1.0)
+	put.sort_custom(func(one: Vector3, other: Vector3) -> bool: return one.z > other.z)
+	print("WORLD_OUTCROPS biggest at ", put.slice(0, 6))
+	print("WORLD_OUTCROPS %d faces, %d piles" % [many[0], many[1]])
+
+
+static func _is_free_of(stand: Dictionary[Vector2i, PackedVector2Array], p: Vector2, room: float) -> bool:
+	var cell: Vector2i = Vector2i((p / 8.0).floor())
+	for z: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			for tree: Vector2 in stand.get(cell + Vector2i(x, z), PackedVector2Array()):
+				if tree.distance_to(p) < room:
+					return false
+	return true
+
+
+## sink: how much of its height is under the ground.
+func _stone(kind: String, p: Vector2, size: float, turn: Basis, sink: float, tall: float) -> void:
+	var mesh: Mesh = _light_stone(kind)
+	var box: AABB = mesh.get_aabb()
+	var share: float = size / maxf(box.size.x, box.size.z)
+	var scale: Vector3 = Vector3(share, share * tall, share)
+	var at: Vector3 = Vector3(p.x, _high(p) - box.size.y * scale.y * sink, p.y)
+	var node: MeshInstance3D = _stand(_pieces[_key(p)], mesh, "Rock_%d" % _pieces[_key(p)].get_child_count())
+	node.transform = Transform3D(turn.scaled_local(scale), at)
+	node.visibility_range_end = 70.0 + size * 24.0
+	var points: PackedVector3Array = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	for i: int in points.size():
+		points[i] *= scale
+	var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	shape.points = points
+	_add_shape(p, shape, Transform3D(turn, at))
+	_solid.append(Vector3(p.x, p.y, size * 0.42))
+
+
+## The same stone with its simpler shapes for the distance, and by day.
+func _light_stone(kind: String) -> Mesh:
+	if _materials.has("stone_" + kind):
+		return _materials["stone_" + kind]
+	var from: Mesh = load(MESHES + kind + ".res")
+	var work: ImporterMesh = ImporterMesh.new()
+	work.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(0))
+	work.generate_lods(60.0, 25.0, [])
+	var mesh: ArrayMesh = work.get_mesh()
+	mesh.surface_set_material(0, load(OUT + "day_rock_moss_set_01_rock_moss_set_01.tres") if kind.begins_with("rock_moss_set_01") else _by_day(from.surface_get_material(0), {"tint": Vector3(1.0, 1.0, 1.0), "saturation": 0.35, "moss": 0.25}))
+	print("WORLD_STONE ", kind, ", ", work.get_surface_lod_count(0), " simpler shapes")
+	_materials["stone_" + kind] = _saved(mesh, "stone_" + kind)
+	return mesh
+
+
+## The nearest place around p where a tree stands: not steep, with room, and never where it could close a way.
+func _foothold(p: Vector2, trees: Array[Array]) -> Vector2:
+	for ring: int in range(1, 12):
+		for k: int in 6 + ring * 2:
+			var q: Vector2 = p + Vector2.from_angle(TAU * k / (6 + ring * 2) + ring) * ring * 2.0
+			if absf(q.x) > 252.0 or q.y < 530.0 or q.y > 1020.0 or _slope(q).y < 0.74 or _relief.far_from_kept(q) < 2.0:
+				continue
+			if trees.all(func(tree: Array) -> bool: return (tree[0] as Vector2).distance_squared_to(q) > 9.0) \
+					and Array(_solid).all(func(rock: Vector3) -> bool: return q.distance_to(Vector2(rock.x, rock.y)) > rock.z + 0.8):
+				return q
+	return Vector2.INF
 
 
 const CELL: int = 64
@@ -609,6 +831,8 @@ func _undergrowth() -> void:
 			spots[key] = []
 		var size: float = float(kinds[kind][1]) * _chance.randf_range(0.7, 1.3)
 		var lean: Basis = Basis(Quaternion(Vector3.UP, _slope(p)))
+		if _slope(p).y < 0.66:
+			continue
 		spots[key].append(Transform3D((lean * Basis(Vector3.UP, _chance.randf() * TAU)).scaled_local(Vector3.ONE * size), Vector3(p.x, _high(p) - 0.03, p.y)))
 	for key: Array in spots:
 		var data: Array = kinds[key[1]]
@@ -751,8 +975,8 @@ func _far_things(trees: Array[Array]) -> void:
 		folder.add_child(far)
 	for key: Vector2i in _pieces:
 		var area: Rect2i = Rect2i(STRIP.position + key * PIECE, Vector2i.ONE * PIECE)
-		_stand(folder, _saved(_cut_ground(area, 8, 5.0), "far_%d_%d" % [key.x, key.y]), "Ground_%d_%d" % [key.x, key.y])
-	_stand(folder, _saved(_hills_mesh(), "far_hills"), "Hills").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stand(folder, _saved(_cut_ground(area, 4, 5.0), "far_%d_%d" % [key.x, key.y]), "Ground_%d_%d" % [key.x, key.y])
+	_mountains(folder)
 
 
 func _tree_card() -> ArrayMesh:
@@ -766,25 +990,67 @@ func _tree_card() -> ArrayMesh:
 	return _saved(tool.commit(), "tree_card")
 
 
-## The hills of the field with a second opening, for the stretch, and with the walls of the valley on their near side.
-func _hills_mesh() -> ArrayMesh:
-	var side: int = FAR_HALF * 2 / FAR_STEP + 1
-	var high: Callable = func(p: Vector2) -> float:
-		if maxf(absf(p.x), absf(p.y)) < HALF or Rect2(STRIP).has_point(p):
-			return _high(p)
-		return _lay_of(p)
+## Everything beyond the ground that is walked, in squares that are cut smaller near the valley: always 32 x 32 steps each.
+## Each square has a rim that goes down, which hides the gap to a neighbour with other steps.
+func _mountains(folder: Node3D) -> void:
+	var stone: Dictionary = {"rock_a": TEXTURES + "cliff_a.png", "rock_b": TEXTURES + "cliff_b.png"}
+	var near: ShaderMaterial = _shader("world_mountain", "world_mountain", {}, stone)
+	var far: ShaderMaterial = _shader("world_range", "world_range", {}, stone)
+	var squares: Array[Rect2i] = []
+	var wait: Array[Rect2i] = []
+	for z: int in range(-FAR_HALF, FAR_HALF, 1024):
+		for x: int in range(-FAR_HALF, FAR_HALF, 1024):
+			wait.append(Rect2i(x, z + 512, 1024, 1024))
+	var field: Rect2i = Rect2i(-HALF, -HALF, HALF * 2, HALF * 2)
+	while not wait.is_empty():
+		var area: Rect2i = wait.pop_back()
+		if field.encloses(area) or STRIP.encloses(area):
+			continue
+		var middle: Vector2 = Vector2(area.get_center())
+		var away: float = middle.distance_to(middle.clamp(Vector2(STRIP.position), Vector2(STRIP.end)))
+		if area.size.x > 256 and (area.intersects(field) or area.intersects(STRIP) or away < area.size.x * 0.95):
+			var half: Vector2i = area.size / 2
+			for corner: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i.ONE]:
+				wait.append(Rect2i(area.position + corner * half, half))
+			continue
+		squares.append(area)
+	var count: int = 0
+	for area: Rect2i in squares:
+		var middle: Vector2 = Vector2(area.get_center())
+		var is_near: bool = middle.distance_to(middle.clamp(Vector2(STRIP.position), Vector2(STRIP.end))) < 420.0
+		var title: String = "Mountain_%d" % count
+		var node: MeshInstance3D = _stand(folder, _saved(_mountain(area, near if is_near else far), "mountain_%d" % count), title)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		count += 1
+	print("WORLD_MOUNTAINS %d squares of 2048 triangles" % count)
+
+
+func _beyond(p: Vector2) -> float:
+	if Rect2(LAND).has_point(p) or (p.y == LAND.end.y and absf(p.x) <= HALF):
+		return _high(p)
+	return _relief.beyond(p, _lay_of(p))
+
+
+func _mountain(area: Rect2i, paint: ShaderMaterial) -> ArrayMesh:
+	const MANY: int = 32
+	const ROW: int = MANY + 3
+	var step: float = float(area.size.x) / MANY
+	var high: PackedFloat32Array = []
+	for z: int in range(-1, MANY + 2):
+		for x: int in range(-1, MANY + 2):
+			high.append(_beyond(Vector2(area.position) + Vector2(x, z) * step))
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z: int in side:
-		for x: int in side:
-			var p: Vector2 = Vector2(x * FAR_STEP - FAR_HALF, z * FAR_STEP - FAR_HALF)
-			var reach: float = FAR_STEP * 0.5
-			tool.set_normal(Vector3(high.call(p - Vector2(reach, 0)) - high.call(p + Vector2(reach, 0)), reach * 2.0, high.call(p - Vector2(0, reach)) - high.call(p + Vector2(0, reach))).normalized())
-			tool.add_vertex(Vector3(p.x, high.call(p), p.y))
-	_weave(tool, side, func(x: int, z: int) -> bool:
-		var p: Vector2i = Vector2i(x, z) * FAR_STEP - Vector2i.ONE * FAR_HALF
-		return not Rect2i(-HALF, -HALF, HALF * 2, HALF * 2).has_point(p) and not STRIP.has_point(p))
-	tool.set_material(load(OUT + "field_ground.tres"))
+	for z: int in range(-1, MANY + 2):
+		for x: int in range(-1, MANY + 2):
+			# the outer ring is the rim, right under the edge
+			var at: Vector2i = Vector2i(x, z).clampi(0, MANY)
+			var i: int = (at.y + 1) * ROW + at.x + 1
+			var is_rim: bool = at != Vector2i(x, z)
+			tool.set_normal(Vector3(high[i - 1] - high[i + 1], step * 2.0, high[i - ROW] - high[i + ROW]).normalized())
+			tool.add_vertex(Vector3(area.position.x + at.x * step, high[i] - (step * 1.5 if is_rim else 0.0), area.position.y + at.y * step))
+	_weave(tool, ROW, func(_x: int, _z: int) -> bool: return true)
+	tool.set_material(paint)
 	return tool.commit()
 
 
