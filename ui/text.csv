@@ -684,7 +684,12 @@ QUEST_WAX_SAY,Fique no círculo e afaste os inimigos do peregrino
 QUEST_WAX_HELD,(afaste os inimigos)
 QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
 QUEST_GUARD_NAME,Guarda da Procissão
-QUEST_DONE,Contrato cumprido
+QUEST_DONE_LEVEL,"Contrato cumprido. Inimigos no nível %d"
+QUEST_REST,Próximo contrato do Bispo em %s
+QUEST_CAME,Novo contrato do Bispo no quadro
+QUEST_NEXT,O próximo contrato
+QUEST_NEXT_ABOUT,"O Bispo soube do que você fez e reforçou os bandos. O próximo contrato está a caminho."
+BOARD_LEVEL,Inimigos no nível %d
 PILGRIM_NAME,Peregrino
 MAP_BISHOP,Passagem do Bispo
 BISHOP_GATE,Enfrentar o Bispo de Cera

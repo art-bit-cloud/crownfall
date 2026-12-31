@@ -93,7 +93,8 @@ func _call_bishop() -> void:
 	var wave: int = _arena.wave
 	var danger: int = Arena.wave_danger(wave)
 	bishop = _arena.spawn_enemy(_arena.to_local(to_global(SEAT)), BISHOP,
-			HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave), HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave)) as WaxBishop
+			Session.quest.enemy_health() * HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave),
+			Session.quest.enemy_harm() * HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave)) as WaxBishop
 	bishop.visual.rotation.y = PI
 
 

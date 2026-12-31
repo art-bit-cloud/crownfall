@@ -106,6 +106,7 @@ func _ready() -> void:
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
+	Session.quest_came.connect(func() -> void: hud.say_place(&"QUEST_CAME"))
 	hud.setup(player, arena)
 	overhead.name = "Overhead"
 	add_child(overhead)
@@ -293,7 +294,6 @@ func _enter_world(has_home: bool) -> void:
 	hud.say_place(&"PLACE_WORLD")
 	expedition = Expedition.new()
 	$World.add_child(expedition)
-	expedition.pack_fell.connect(_on_pack_fell)
 	expedition.fell.connect(_go_home)
 	expedition.begin(world, player, arena, hud, has_home)
 
@@ -767,14 +767,6 @@ func _show_bishop_part() -> void:
 	hud.say_place(&"CROWN_SECOND")
 	await get_tree().create_timer(CrownParts.BIRTH_SECONDS).timeout
 	player.has_controls = true
-
-
-## Each pack that falls makes the next ones stronger, as in the hunt of the ring.
-func _on_pack_fell() -> void:
-	Session.wave += 1
-	arena.wave = Session.wave
-	Session.danger = Arena.wave_danger(Session.wave)
-	Session.save_now()
 
 
 func _leave_square() -> void:

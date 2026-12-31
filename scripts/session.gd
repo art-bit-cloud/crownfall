@@ -9,6 +9,8 @@ signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
 signal missions_changed
+## The next contract of the bishop is on the board.
+signal quest_came
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
 const SAVE_WAIT: float = 2.0
@@ -137,6 +139,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_write_next()
+	if is_saving and quest.pass_time(delta):
+		_note_change()
+		quest_came.emit()
 	_since_save += delta
 	if _unsaved >= 0.0:
 		_unsaved += delta

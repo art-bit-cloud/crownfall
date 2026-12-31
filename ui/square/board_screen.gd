@@ -21,6 +21,21 @@ const PICTURES: Dictionary[StringName, String] = {
 }
 
 
+## The count of the contract of the bishop, while the next one does not come.
+var _clock: Label
+
+
+func _process(_delta: float) -> void:
+	if _clock == null or not is_visible_in_tree():
+		return
+	if Session.quest.is_resting():
+		_clock.text = Session.quest.clock()
+		return
+	var held: int = maxi(rows.find(get_viewport().gui_get_focus_owner()), 0)
+	_write()
+	rows[mini(held, rows.size() - 1)].grab_focus()
+
+
 func _name() -> StringName:
 	return &"SQUARE_BOARD"
 
@@ -50,7 +65,13 @@ func _do(index: int) -> StringName:
 
 func _fill() -> void:
 	var quest: QuestLine = Session.quest
-	if not quest.is_over():
+	_clock = null
+	_text(_drawn, tr(&"BOARD_LEVEL") % quest.enemy_level(), Rect2(900, 70, 620, 44), 26, SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	if quest.is_resting():
+		var next: Dictionary = {"title": &"QUEST_NEXT", "about": &"QUEST_NEXT_ABOUT", "need": 1}
+		rows.append(_contract(next, load("res://assets/ui/quest/bishop.png"), quest.prize(Session.level), 0, QUEST_AT, QUEST_SIZE, 0, true))
+		_clock.text = quest.clock()
+	elif not quest.is_over():
 		var picture: Texture2D = load("res://assets/ui/quest/%s.png" % quest.id())
 		rows.append(_contract(quest.now(), picture, quest.prize(Session.level), quest.done, QUEST_AT, QUEST_SIZE, 0, true))
 	for i: int in Missions.OPEN:
@@ -94,7 +115,9 @@ func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done:
 	if is_done:
 		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, BLOOD, HORIZONTAL_ALIGNMENT_CENTER, true)
 	else:
-		_text(sheet, "%d / %d" % [done, mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+		var count: Label = _text(sheet, "%d / %d" % [done, mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+		if is_quest and Session.quest.is_resting():
+			_clock = count
 	sheet.add_child(_picture(COIN, Rect2(74, 514, 58, 58)))
 	_text(sheet, Hud.thousands(prize["gold"]), Rect2(138, 520, 90, 46), 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(sheet, tr(&"BOARD_XP") % prize["xp"], Rect2(222, 520, 144, 46), 30, INK, HORIZONTAL_ALIGNMENT_RIGHT, true)

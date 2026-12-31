@@ -4,7 +4,6 @@ extends Node3D
 ## A beaten pack comes back after some minutes, when the hero is far. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
 
-signal pack_fell
 ## He fell, and there is a square to go back to.
 signal fell
 
@@ -58,6 +57,8 @@ var is_at_passage: bool = false
 var passage: Passage
 ## By the pack whose place they took.
 var sites: Dictionary[int, QuestSite] = {}
+## A contract came while the hero was out: he has to read it on the board first.
+var has_come: bool = false
 var beaten: Array[bool] = []
 ## Who fell at least once in this way out. The chest of the ruin stays free after that.
 var cleared: Array[bool] = []
@@ -116,6 +117,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
 	Session.missions_changed.connect(_tell_missions)
+	Session.quest_came.connect(_on_quest_came)
 	_place_quest()
 	_tell_missions()
 
@@ -189,8 +191,17 @@ func missions() -> Array[Dictionary]:
 	return all
 
 
+func _on_quest_came() -> void:
+	has_come = true
+	_tell_missions()
+
+
 func _told_quest() -> Dictionary:
 	var quest: QuestLine = Session.quest
+	if quest.is_resting():
+		return {"text": tr(&"QUEST_REST") % quest.clock(), "at": Vector2.INF, "is_done": false, "is_quest": true}
+	if has_come:
+		return {"text": tr(&"QUEST_CAME"), "at": GATE if _has_home else Vector2.INF, "is_done": false, "is_quest": true}
 	var step: Dictionary = quest.now()
 	var text: String = tr(step["title"])
 	var at: Vector2 = Vector2.INF
@@ -283,7 +294,7 @@ func _on_quest_done(index: int, id: StringName) -> void:
 		for other: int in sites:
 			sites[other].queue_free()
 		sites.clear()
-		_hud.say_place(&"QUEST_DONE")
+		_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % Session.quest.enemy_level()))
 	_open_passage()
 	_tell_missions()
 
@@ -324,10 +335,7 @@ func _beat(index: int) -> void:
 	beaten[index] = true
 	_back_in[index] = RETURN_SECONDS
 	_arena.effects.play(&"wave_clear")
-	# who comes back does not make the world harder again
-	if not cleared[index]:
-		cleared[index] = true
-		pack_fell.emit()
+	cleared[index] = true
 	Session.note_mission(&"packs")
 	if is_led(index):
 		Session.note_mission(&"leader")
@@ -342,7 +350,8 @@ func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
+		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i],
+				Session.quest.enemy_health(), Session.quest.enemy_harm())
 		if enemy != null:
 			enemy.seat = TAU * i / scenes.size()
 			enemy.died.connect(func(_who: Enemy) -> void: Session.note_mission(&"slay"))

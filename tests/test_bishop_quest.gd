@@ -54,7 +54,17 @@ func test_the_line_goes_one_step_at_a_time() -> void:
 	check(line.done == 3 and line.is_done(), "three bells")
 	var again: QuestLine = QuestLine.from_data(line.to_data())
 	check(again.step == 0 and again.is_done(), "the save keeps it")
-	check(line.claim(1)["gold"] == 120 and line.id() == &"candles" and line.done == 0, "the prize brings the next")
+	check(line.enemy_level() == 6, "the enemies go up as soon as it is done")
+	check(line.claim(1)["gold"] == 120 and line.is_resting() and line.id() == &"" and not line.note(&"candles"), "the next one takes its time")
+	check(line.enemy_level() == 6 and line.enemy_health() > 1.1 and line.enemy_harm() > 1.1, "the prize does not raise them twice")
+	check(not line.pass_time(100.0), "not yet")
+	again = QuestLine.from_data(line.to_data())
+	check(is_equal_approx(again.rest, QuestLine.REST - 100.0) and again.step == 1, "the save keeps the wait")
+	check(line.pass_time(QuestLine.REST) and line.id() == &"candles" and line.done == 0 and not line.pass_time(1.0), "and then it comes, once")
+	line.step = 3
+	line.done = 1
+	line.claim(1)
+	check(line.id() == &"bishop" and not line.is_resting(), "the way to the bishop does not wait")
 	line.step = QuestLine.STEPS.size()
 	check(line.is_over() and QuestLine.from_data(line.to_data()).is_over() and line.now().is_empty(), "and it ends")
 	check(QuestLine.from_data("x").step == 0 and QuestLine.from_data({"step": "no", "done": 9}).done == 0, "nonsense begins again")
@@ -116,6 +126,27 @@ func test_the_pilgrim_is_freed_inside_the_ring() -> void:
 	await _beat_all(site)
 	check(Session.quest.is_done() and site.is_done, "free")
 	await wait_ticks(5)
+	await _close(main)
+
+
+func test_the_enemies_grow_with_the_contracts_and_not_with_the_packs() -> void:
+	var main: Main = await _open(0)
+	var arena: Arena = main.arena
+	var soft: Enemy = arena.spawn_enemy(Vector3.ZERO, Arena.THIEF)
+	var wave: int = Session.wave
+	main.expedition._beat(1)
+	check(Session.wave == wave, "a pack that falls does not make the next ones stronger")
+	Session.quest.step = 2
+	main.expedition._raise(0)
+	var strong: Array = main.expedition.packs[0].filter(func(one: Enemy) -> bool: return one.data == soft.data)
+	check(not strong.is_empty(), "there is one of the same kind")
+	if not strong.is_empty():
+		check(is_equal_approx(snappedf(float((strong[0] as Enemy).health.max_health) / soft.health.max_health, 0.01), snappedf(Session.quest.enemy_health(), 0.01)), "two contracts later he has more life")
+	Session.quest.rest = 60.0
+	check(main.expedition.missions()[0]["text"].contains("1:00"), "the list counts the time")
+	Session.quest.rest = 0.0
+	main.expedition._on_quest_came()
+	check(main.expedition.missions()[0]["text"] == tr(&"QUEST_CAME"), "and calls him to the board")
 	await _close(main)
 
 
