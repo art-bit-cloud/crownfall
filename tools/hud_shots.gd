@@ -130,8 +130,8 @@ func _cross() -> void:
 	var player: Player = _main.player
 	arena.spawns_waves = false
 	Session.add_gold(1474)
-	for found: Array in [[&"sword_broad", Rarity.RARE, 180], [&"sword_light", Rarity.EPIC, 240], [&"amulet", Rarity.RARE, 180], [&"amulet", Rarity.EPIC, 220]]:
-		var item: ItemInstance = ItemInstance.new(Session.CATALOG.find(found[0]), found[1], found[2], 1)
+	for found: Array in [[&"sword_broad", Rarity.RARE, 180], [&"sword_light", Rarity.EPIC, 240], [&"amulet_heart", Rarity.RARE, 180], [&"amulet_medal", Rarity.EPIC, 220]]:
+		var item: ItemInstance = ItemInstance.new(Session.CATALOG.find(found[0]), found[1], found[2])
 		Session.collect(item)
 		Session.equip(item)
 	await _ticks(260)
