@@ -47,3 +47,13 @@ Regra: a silhueta tem de ser reconhecida só pela sombra, e o corpo tem de conta
 1. **Coroa Derretida (recomendada):** as coroas dos vencidos foram fundidas em cima dele. Ouro escorrido cobre metade do rosto e do corpo negro; pontas de coroa saem dos ombros e das costas como espinhos. Martelo: um bolo de coroas fundidas. As lascas da habilidade viram parte dessa casca.
 2. **Ladrão do Trono:** gigante curvado que carrega nas costas, preso por correntes, o trono partido de um rei. Martelo: a cabeça de pedra da estátua desse rei.
 3. **Estátua sem Rosto:** a estátua de um rei que arrancou o próprio rosto e desceu do pedestal. Mármore negro rachado, ouro nas rachaduras, um braço maior que o outro. Martelo: um pedaço do pedestal.
+
+## Terceira leva de ideias (31/12/2026, a pedido do dono, sem decisão)
+
+4. **Gaiola:** o peito é uma gaiola de ferro aberta, com a alma de um rei presa dentro, em brasa. Cada golpe a alimenta; na suprema, ele abre a gaiola. Martelo: um cadeado gigante.
+5. **Viúva dos Sete Reis:** mulher muito alta e magra, luto negro, véu longo, sete alianças enormes girando atrás dela como auréola. Martelo: uma lápide presa numa haste. A cada Rei vencido, uma aliança se quebra.
+6. **Rei nas Costas:** um rei velho e minúsculo, deposto, amarrado às costas do guarda gigante e cego, que luta por ele. O rei aponta, o guarda bate.
+7. **Homem-Forja:** a barriga é uma fornalha acesa. Ele enfia o martelo nela para esquentar, e o ferro muda de cor conforme o calor.
+8. **Bobo da Corte:** o bobo que matou o próprio rei. Magro, torto, máscara sorridente de porcelana rachada, guizos feitos de coroas. Martelo enorme demais para o corpo, que o arrasta junto.
+
+Recomendadas: 5 e 8, por fugirem do gigante de armadura; 4 pela habilidade.
