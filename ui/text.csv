@@ -750,6 +750,20 @@ CHEST_TRAP,Emboscada!
 SECRET_FOUND,Segredo  %d de %d
 SCAVENGER_STOLE,Roubou %d de ouro!
 SCAVENGER_GONE,Fugiu com %d de ouro
+CLASS_CROW_MAGE,Mago dos Corvos
+CLASS_CROW_MAGE_ABOUT,"Magia negra e o próprio céu. Quebra discos nos inimigos, apaga o sol e arranca estrelas e planetas."
+GEAR_CROW_STAFF,Cajado da Brasa Coroada
+GEAR_CROW_STAFF_ABOUT,A coroa segura a última brasa de um sol morto.
+SKILL_DISC,Disco Partido
+SKILL_ECLIPSE,Eclipse
+SKILL_STAR,Estrela Arrancada
+SKILL_ORBIT,Órbita Final
+SKIN_CROW_MAGE_ASH,Cinza
+SKIN_CROW_MAGE_ASH_ABOUT,Penas e trapos de muitos invernos.
+SKIN_CROW_MAGE_STORM,Tempestade
+SKIN_CROW_MAGE_STORM_ABOUT,Azul do céu antes do raio.
+SKIN_CROW_MAGE_EMBER,Brasa
+SKIN_CROW_MAGE_EMBER_ABOUT,Vermelho do que ainda queima por baixo.
 FORT_HELD,Fortaleza Tomada
 FORT_FREE,Fortaleza Libertada
 FORT_WATCH,A guarnição desperta!
