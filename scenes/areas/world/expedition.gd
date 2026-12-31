@@ -32,6 +32,8 @@ const GATE_SIZE: float = 0.5
 const GATE_LIGHT: Color = Color(0.50, 0.36, 1.0)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
+## No battle this near to the fort while it is taken.
+const FORT_QUIET: float = 70.0
 
 ## Turned on by the owner of the game on 2026-12-30.
 static var has_animals: bool = true
@@ -46,6 +48,9 @@ var herds: Herds = Herds.new()
 var battles: Battles = Battles.new()
 var errands: MageErrands = MageErrands.new()
 var secrets: Secrets = Secrets.new()
+var fort: Fort = Fort.new()
+## The hero rested at the fort in this way out: there he rises again.
+var has_shelter: bool = false
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -90,7 +95,6 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	if has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
-	_tell_missions()
 	arena.most = MOST_ACTIVE
 	add_child(battles)
 	battles.begin(world, player, arena, map)
@@ -100,12 +104,20 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	errands.begin(world, player, arena, hud, battles)
 	add_child(secrets)
 	secrets.begin(world, player, arena, hud, battles)
+	fort.settle(world, player, arena, hud, FortPlan.AT)
+	fort.freed.connect(_on_fort_freed)
+	add_child(fort)
+	if fort.state == Fort.State.FREE:
+		map.add_mark(FortPlan.AT, &"MAP_FORT", MiniMap.Kind.FIRE)
+	else:
+		battles.quiet = Vector3(FortPlan.AT.x, FortPlan.AT.y, FORT_QUIET)
+	_tell_missions()
 
 
 func _exit_tree() -> void:
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate:
+	if is_at_gate or fort.near != &"":
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -116,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _player.is_dead():
 		_fall_left = FALL_SECONDS if _fall_left <= 0.0 else _fall_left - delta
-		if _fall_left <= 0.0 and _has_home:
+		if _fall_left <= 0.0 and _has_home and not has_shelter:
 			set_physics_process(false)
 			fell.emit()
 		elif _fall_left <= 0.0:
@@ -144,6 +156,36 @@ func _physics_process(delta: float) -> void:
 		is_at_gate = not is_at_gate
 		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
 	_watch_packs(at)
+	_watch_fort(at)
+
+
+func _watch_fort(at: Vector2) -> void:
+	var before: StringName = fort.near
+	fort.watch(at.distance_to(FortPlan.AT))
+	if fort.near != before:
+		_hud.show_near(fort.near, true)
+	if fort.is_resting:
+		has_shelter = true
+		_safe = FortPlan.spot(Fort.RISE_AT)
+
+
+## The hero came here behind the curtain.
+func arrive(at: Vector2) -> void:
+	_before = at
+
+
+func _on_fort_freed() -> void:
+	battles.quiet = Vector3.ZERO
+	map.add_mark(FortPlan.AT, &"MAP_FORT", MiniMap.Kind.FIRE)
+	_tell_missions()
+
+
+## The places of the valley where he may go from the fire of the fort: [name, place].
+func ways() -> Array[Array]:
+	var all: Array[Array] = [[&"TRAVEL_GATE", OpenWorld.START]]
+	if has_rested:
+		all.append([&"TRAVEL_CAMP", CAMP + Vector2(2.6, 1.6)])
+	return all
 
 
 ## What there is to do in this way out. For now only what the stretch already has: the owner has not decided the missions yet.
@@ -155,6 +197,8 @@ func missions() -> Array[Dictionary]:
 	]
 	if beaten[1]:
 		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
+	if fort.state != Fort.State.FREE:
+		all.append({"title": &"MISSION_FORT", "at": FortPlan.AT, "is_done": false})
 	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
 		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
 	all.append_array(errands.missions())
@@ -243,6 +287,7 @@ func _stand_up() -> void:
 	herds.gather()
 	errands.gather()
 	secrets.gather()
+	fort.gather()
 	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():

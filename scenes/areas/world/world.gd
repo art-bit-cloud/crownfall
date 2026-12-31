@@ -148,6 +148,7 @@ func _bring(at: Vector2) -> void:
 ## The piece itself enters empty. What the hero steps on goes first, alone, and the ground that is seen goes last, with the far one leaving.
 func _begin_piece(key: Vector2i, scene: PackedScene) -> void:
 	var piece: Node3D = scene.instantiate()
+	_open_fort(key, piece)
 	_tell(piece)
 	_parts = piece.get_children()
 	for part: Node in _parts:
@@ -188,10 +189,17 @@ func _exit_tree() -> void:
 
 func _place_piece(key: Vector2i, scene: PackedScene) -> void:
 	var piece: Node3D = scene.instantiate()
+	_open_fort(key, piece)
 	_tell(piece)
 	add_child(piece)
 	pieces[key] = piece
 	_far.get_node("Ground_%d_%d" % [key.x, key.y]).hide()
+
+
+## The enemies walk around the walls of the fort, and through its gate.
+func _open_fort(key: Vector2i, piece: Node3D) -> void:
+	if key == FortPlan.PIECE:
+		(piece.get_node(^"Paths") as NavigationRegion3D).navigation_mesh = load(FortPlan.FILES + "paths.res")
 
 
 ## The materials draw by the place in the field, so each one has to know where the field is.
