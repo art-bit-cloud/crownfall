@@ -7,6 +7,8 @@ const EDGE: Color = Color("8d7748")
 const BRIGHT: Color = Color("c9a566")
 ## The drawings are calmer than their files.
 const CALM: Color = Color(0.88, 0.86, 0.83)
+## While its button works now.
+const LIT: Color = Color(1.35, 1.3, 1.2)
 const GROUND_TOP: Color = Color(0.015, 0.016, 0.018, 0.62)
 const GROUND_END: Color = Color(0.03, 0.03, 0.028, 0.86)
 const FLASH_UP: float = 0.07
@@ -85,7 +87,7 @@ func _draw() -> void:
 	elif icon != null:
 		# Without the outer part of the drawing, which has a border of its own.
 		var whole: Vector2 = icon.get_size()
-		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else CALM)
+		draw_texture_rect_region(icon, _square(inside), Rect2(whole * 0.05, whole * 0.9), Color(0.42, 0.42, 0.46) if charging else (LIT if is_lit else CALM))
 	if charging:
 		_draw_shade(inside, 1.0 - _ready_part)
 		_write(str(_seconds), Rect2(0.0, -4.0, size.x, size.y), 30 if size.x > 80.0 else (24 if size.x > 55.0 else 19), HORIZONTAL_ALIGNMENT_CENTER)
@@ -138,6 +140,7 @@ func _draw_key() -> void:
 	draw_rect(room, Color(0.0, 0.0, 0.0, 0.78))
 	if is_lit:
 		draw_rect(room, BRIGHT, false, 2.0)
+		draw_rect(Rect2(Vector2.ZERO, size), BRIGHT * 1.2, false, 3.0)
 	_write(text, room, tall, HORIZONTAL_ALIGNMENT_CENTER)
 
 
