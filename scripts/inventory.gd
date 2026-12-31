@@ -32,6 +32,15 @@ func armor_power() -> int:
 	return ItemData.PIECES.reduce(func(sum: int, slot: int) -> int: return sum + equipped_power(slot), 0)
 
 
+func wears(id: StringName) -> bool:
+	return equipped.any(func(item: ItemInstance) -> bool: return item != null and item.data.id == id)
+
+
+## How many pieces of a set he wears.
+func pieces_of(armor_set: ItemData.ArmorSet) -> int:
+	return equipped.reduce(func(sum: int, item: ItemInstance) -> int: return sum + int(item != null and item.data.armor_set == armor_set), 0)
+
+
 ## Power gained by equipping the item. Zero or less means it is not better. An amulet has no Power.
 func gain(item: ItemInstance) -> int:
 	return item.power - equipped_power(item.data.slot)

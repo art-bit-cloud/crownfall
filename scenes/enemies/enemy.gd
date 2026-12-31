@@ -654,6 +654,7 @@ func _strike(attack: AttackData) -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for target: Hurtbox in HitQuery.find(space, global_position, get_facing(), attack.radius, attack.arc_deg, HitQuery.PLAYER_HURTBOX_MASK):
 		var hit: Hit = Hit.new(roundi(attack.damage * damage_mult), get_facing(), attack.knockback, attack.heavy)
+		hit.is_common = not (data.is_elite or data.is_colossal or self is King)
 		_attack_landed = target.take(hit) or _attack_landed
 
 

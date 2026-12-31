@@ -394,20 +394,33 @@ func _tell(item: ItemInstance) -> void:
 	_text(_details, item.name_key(), Rect2(1468, 636, 366, 42), 31, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(_details, "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[item.data.slot]), item.kind_text()], Rect2(1468, 684, 366, 32), 22, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var gain: int = Session.inventory.gain(item)
+	var told: Array[GearText] = GearText.of(item, Session.hero, Session.inventory)
+	# With something to tell, the numbers go up and get smaller.
+	var top: float = 762.0 if told.is_empty() else 724.0
+	var high: float = 34.0 if told.is_empty() else 25.0
+	var letters: int = 37 if told.is_empty() else 30
 	if item.data.slot == ItemData.Slot.AMULET:
 		if Session.inventory.equipped.has(item):
-			_text(_details, &"ITEM_NOW", Rect2(1374, 762, 440, 30), 21, SOFT)
+			_text(_details, &"ITEM_NOW", Rect2(1374, top, 440, 30), 21, SOFT)
 	elif Session.inventory.equipped.has(item):
-		_text(_details, &"ITEM_NOW", Rect2(1374, 762, 200, 30), 21, SOFT)
-		_text(_details, tr(&"POWER") % item.power, Rect2(1374, 796, 440, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(_details, &"ITEM_NOW", Rect2(1374, top, 200, 30), 21, SOFT)
+		_text(_details, tr(&"POWER") % item.power, Rect2(1374, top + high, 440, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	else:
-		_text(_details, &"ITEM_NOW", Rect2(1374, 762, 130, 30), 21, SOFT)
-		_text(_details, str(Session.inventory.equipped_power(item.data.slot)), Rect2(1374, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_details.add_child(_picture("arrow", Rect2(1490, 812, 34, 22)))
-		_text(_details, &"ITEM_NEW", Rect2(1547, 762, 130, 30), 21, SOFT)
-		_text(_details, str(item.power), Rect2(1545, 796, 110, 50), 37, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_text(_details, tr(&"POWER_GAIN" if gain > 0 else &"POWER_LOSS") % absi(gain), Rect2(1650, 798, 180, 46), 30, GAIN if gain > 0 else SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-	_story(item.story_key())
+		_text(_details, &"ITEM_NOW", Rect2(1374, top, 130, 30), 21, SOFT)
+		_text(_details, str(Session.inventory.equipped_power(item.data.slot)), Rect2(1374, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_details.add_child(_picture("arrow", Rect2(1490, top + high + 16.0, 34, 22)))
+		_text(_details, &"ITEM_NEW", Rect2(1547, top, 130, 30), 21, SOFT)
+		_text(_details, str(item.power), Rect2(1545, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(_details, tr(&"POWER_GAIN" if gain > 0 else &"POWER_LOSS") % absi(gain), Rect2(1650, top + high + 2.0, 180, 46), 30 if told.is_empty() else 26, GAIN if gain > 0 else SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var below: float = 756.0 if item.data.slot == ItemData.Slot.AMULET else 800.0
+	for line: GearText in told:
+		var label: Label = _wrapped(_details, line.text, Rect2(1375, below, 456, 0), 20 if told.size() < 2 else 19, GAIN if line.is_on else Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
+		label.name = "Power%d" % told.find(line)
+		label.size.y = label.get_minimum_size().y
+		below += label.size.y + 5.0
+	# Both bonuses of a set take the place of its story.
+	if told.size() < 2:
+		_story(item.story_key())
 
 
 ## What the skin is, and how to get it when it is locked.

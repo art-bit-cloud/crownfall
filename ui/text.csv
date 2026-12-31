@@ -747,3 +747,20 @@ ITEM_CHEST_DRAGON,Peitoral do Dragão
 ITEM_CHEST_DRAGON_STORY,A brasa entre as escamas acende a cada respiração.
 ITEM_GLOVES_DRAGON,Manoplas do Dragão
 ITEM_GLOVES_DRAGON_STORY,Quem as tira encontra cinza entre os dedos.
+POWER_SWORD_ROSE,"O 3º golpe crava um espinho no inimigo por 5 s. A próxima habilidade nele estoura o espinho: 0,6x do Ataque em volta"
+POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
+POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"
+POWER_AMULET_KNOT,A Brecha que você abre dura 7 s em vez de 5
+POWER_AMULET_MEDAL,Orbe de vida cura 22% em vez de 15%
+POWER_AMULET_TEAR,O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico
+POWER_AMULET_SEAL,Beber a poção também dá Escudo
+POWER_AMULET_HEART,"Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s"
+POWER_AMULET_VOW,"Com Escudo, você causa 15% a mais e golpe comum não o interrompe"
+POWER_AMULET_SUN,"Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s"
+POWER_AMULET_SILENCE,"Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida"
+POWER_EAGLE_2,"2 peças: o primeiro golpe até 1,5 s depois da esquiva causa 25% a mais"
+POWER_EAGLE_3,"3 peças, Empalar: o corpo arremessado abre Brecha em até 3 inimigos em que bater"
+POWER_STEEL_2,2 peças: +10% de vida máxima
+POWER_STEEL_3,"3 peças, Golpe Atordoante: no preparo, metade do dano e nada o interrompe. Cada golpe recebido, até 3, soma 1,0x à pancada"
+POWER_DRAGON_2,2 peças: habilidades causam 10% a mais
+POWER_DRAGON_3,"3 peças, Queda da Coroa: abre 5 fendas de brasa. Um segundo depois, elas explodem: 1,5x do Ataque"

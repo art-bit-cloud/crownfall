@@ -6,7 +6,6 @@ enum Kind { GOLD, ORB, ITEM }
 
 const MAGNET_RANGE: float = 4.0
 const COLLECT_RANGE: float = 0.7
-const ORB_HEAL: float = 0.15
 ## An item floats over the bodies on the ground, so that it can be seen.
 const HOVER: float = 0.95
 const REST: float = 0.35
@@ -98,7 +97,7 @@ func collect() -> void:
 			effects.gold_taken(player)
 		Kind.ORB:
 			effects.play(&"item_pickup")
-			player.heal(ORB_HEAL)
+			player.heal(player.gear.orb_heal())
 			effects.orb_taken(player)
 		Kind.ITEM:
 			effects.play(&"item_pickup")

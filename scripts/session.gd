@@ -399,7 +399,7 @@ func get_attack() -> float:
 
 
 func get_max_health() -> int:
-	return Formulas.max_health(level, inventory.armor_power(), forge, build.health())
+	return Formulas.max_health(level, inventory.armor_power(), forge, build.health() + (GearPowers.STEEL_HEALTH if inventory.pieces_of(ItemData.ArmorSet.STEEL) >= 2 else 0.0))
 
 
 ## One point of the levels in a path. False when there is none, or no room.

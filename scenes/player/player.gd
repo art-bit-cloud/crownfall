@@ -62,6 +62,8 @@ const POTION_HEAL: float = 0.5
 const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
+## The highest chance, whatever he wears.
+const CRIT_MOST: float = 0.5
 const OWN_GUARD: BuffData = preload("res://data/buffs/guard.tres")
 ## Drawing and sheathing the sword, and the tick when it changes place.
 const DRAW_TICKS: int = 22
@@ -160,6 +162,9 @@ var mire: float = 1.0
 
 ## Grows with each blow or ability that starts, so that the enemies see a new one.
 var blow_count: int = 0
+
+## What his items do in the fight.
+var gear: GearPowers = GearPowers.new(self)
 
 ## What the abilities do for the group.
 var _team: Teamwork
@@ -478,6 +483,7 @@ func respawn(where: Vector3) -> void:
 	_lock(null)
 	potion_ticks = 0
 	skill_ticks.fill(0)
+	gear.forget()
 	velocity = Vector3.ZERO
 	global_position = where
 	reset_physics_interpolation()
@@ -529,6 +535,7 @@ func _change_state(new_state: State) -> void:
 		State.DODGE:
 			_state_ticks = 1
 			_dodge_cooldown = DODGE_COOLDOWN
+			gear.dodged()
 			visual.play(&"dodge", DODGE_TICKS, HEAVY_DODGE_BRIDGE if hero.is_heavy else LIGHT_BRIDGE)
 			effects.play(&"dodge")
 			if hero.melts:
@@ -609,6 +616,7 @@ func _clip(clip: StringName) -> StringName:
 
 
 func _count_down() -> void:
+	gear.tick()
 	if _stance_ticks > 0:
 		_stance_ticks -= 1
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
@@ -787,6 +795,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_done_at = _startup + _active
 	_already_hit.clear()
 	_team.begin()
+	gear.began(attack)
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
 	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
@@ -855,6 +864,7 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 		_choose_spot()
 		_draw_trail()
 		_show_picture()
+		gear.came_out(_attack, _direction)
 		_send_souls()
 		if _attack.rite != "" and _attack.rite_from == 0:
 			_call_rite()
@@ -1035,6 +1045,7 @@ func _follow_tick() -> void:
 	if _pierced == null or _state_ticks != _startup + 1 + after:
 		return
 	var target: Hurtbox = _pierced
+	var thrown: Enemy = _held
 	_pierced = null
 	_held = null
 	_done_at = _state_ticks
@@ -1045,6 +1056,8 @@ func _follow_tick() -> void:
 	visual.draw_trails(true)
 	effects.play(&"swing_heavy")
 	_land(target, _attack.follow, _direction, 1.0, 0)
+	if thrown != null:
+		gear.threw(thrown)
 
 
 func _pierce(target: Hurtbox) -> void:
@@ -1222,9 +1235,10 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if attack.shots > 0:
 			_stopped_time = false
 	if target != null:
-		var critical: bool = randf() < CRIT_CHANCE + Session.build.crit()
-		var amount: float = Session.get_attack() * attack.damage * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		var struck: Enemy = target.owner as Enemy
+		var critical: bool = gear.is_certain(struck, attack) or randf() < minf(CRIT_CHANCE + Session.build.crit() + gear.crit(struck), CRIT_MOST)
+		var amount: float = Session.get_attack() * (attack.damage + gear.more_damage(attack)) * _blade_damage * share * (CRIT_MULT if critical else 1.0)
+		amount *= gear.power(attack)
 		if attack == _ambush_blow:
 			amount *= _ambush
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
@@ -1246,7 +1260,9 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
 		var killed: bool = struck != null and not struck.is_alive()
+		_team.open_ticks = gear.breach_ticks()
 		_team.landed(breach, attack, not killed)
+		gear.landed(struck, attack, critical, closes, order)
 		if killed:
 			_reap_build(critical)
 		if closes and Session.build.has_last(Build.Path.RUPTURE):
@@ -1276,6 +1292,22 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## A breach that an item opens. False when the enemy does not accept one now.
+func open_breach(enemy: Enemy) -> bool:
+	_team.open_ticks = gear.breach_ticks()
+	return _team.open(enemy.breach)
+
+
+## Who the blow of now looks for, or null.
+func aimed_at() -> Enemy:
+	return _target if is_instance_valid(_target) and _target.is_alive() else null
+
+
+## Before this blow comes out.
+func is_preparing(attack: AttackData) -> bool:
+	return state == State.ATTACK and _attack == attack and _state_ticks <= _startup
 
 
 ## What the build gives for a death.
@@ -1580,6 +1612,7 @@ func _drink() -> void:
 		return
 	potion_ticks = POTION_COOLDOWN
 	heal(POTION_HEAL)
+	gear.drank()
 	effects.play(&"potion")
 	var pose: DrinkPose = visual.drink_pose()
 	if state != State.MOVE or pose == null:
@@ -1621,13 +1654,16 @@ func _soften(hit: Hit) -> void:
 
 
 func _on_hit_taken(hit: Hit) -> void:
+	var stands: bool = hit.heavy and gear.stands(hit)
+	var is_answered: bool = gear.softens(hit)
 	_soften(hit)
-	_hurt_safe = HURT_SAFE_TICKS
+	_hurt_safe = GearPowers.SLAM_SAFE_TICKS if is_answered else HURT_SAFE_TICKS
 	hurtbox.invulnerable = true
-	visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
+	if not is_answered:
+		visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
 	effects.play(&"player_hurt", 6.0 if hit.burns else 0.0)
 	was_hit.emit(hit.heavy)
-	if hit.heavy:
+	if hit.heavy and not stands:
 		_change_state(State.KNOCKDOWN)
 		velocity = hit.direction * hit.knockback
 
