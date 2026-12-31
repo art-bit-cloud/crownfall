@@ -4,6 +4,16 @@
 
 **Um dragão só, para os dois pedidos.** As ideias abaixo são propostas do Claude, não decisões do dono. Nomes provisórios.
 
+## O que está pronto (30/12/2026): Dragão das Cinzas com corpo provisório, zero crédito
+- **Corpo e movimentos:** `art/dragon.py` cria esqueleto, corpo simples e 18 movimentos. Com `sheet`, desenha as poses em `build/dragon`. Corpo novo: trocar só `build_body` e ajustar as juntas do começo do arquivo.
+- **Luta:** `scenes/enemies/dragon/dragon.gd` (ronda, rasante, pouso, chão, decolagem, queda) e `dragon_fire.gd` (jato, chão que queima, uma luz). O fogo segue uma linha escolhida no começo do rasante: quem sai dela não se queima. O aviso é o peito aceso.
+- **Queda:** 10% da vida perdida no ar, ou um golpe pesado, derruba. A pedra do Ciclope acerta em voo.
+- **Nas batalhas:** contra 3 magos (força 3,1) e contra 1 Ciclope (1,6), no fim de `SIDES`, em `battles.gd`.
+- **Equilíbrio, lutas simuladas:** contra magos, com 2,8 os magos ganham 4 de 6 e com 3,4 o dragão ganha 4 de 6. Contra o Ciclope, com 1,5 o Ciclope ganha 6 de 6 e com 1,7 o dragão ganha 3 de 3. Os valores escolhidos ficam entre esses e não foram simulados.
+- **Ver:** `tools/play.gd -- battles_film --mundo kind=6` (magos) ou `kind=7` (Ciclope). Arena de teste: letra `a`. Testes: `test_dragon`.
+
+**Falta:** o modelo final; a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); medir o desempenho; todos os testes juntos.
+
 ## As ideias
 
 ### 1. Dragão das Cinzas (recomendado, para começar)

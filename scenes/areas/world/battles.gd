@@ -28,7 +28,7 @@ const THINK_TICKS: int = 6
 const THANKS: float = 0.5
 const REHEARSAL: float = 0.6
 ## What a blow does to another fighter, for each kind: the Minotaur is alone against many.
-const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45}
+const HARM: Dictionary[PackedScene, float] = {Arena.MINOTAUR: 0.42, Arena.ZOMBIE: 0.13, Arena.THIEF: 0.2, Arena.CYCLOPS: 0.5, Arena.MAGE: 0.45, Arena.DRAGON: 0.5}
 ## Who is on each side, and what evens the fight: the share of the blows of the first side.
 const SIDES: Array[Array] = [
 	[[Arena.MINOTAUR, Arena.MINOTAUR], [Arena.THIEF, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.ZOMBIE], 1.0],
@@ -37,6 +37,8 @@ const SIDES: Array[Array] = [
 	[[Arena.CYCLOPS], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 2.0],
 	[[Arena.MAGE, Arena.MAGE, Arena.MAGE], [Arena.MINOTAUR, Arena.MINOTAUR, Arena.ZOMBIE], 1.2],
 	[[Arena.CYCLOPS], [Arena.MINOTAUR, Arena.MINOTAUR], 0.68],
+	[[Arena.DRAGON], [Arena.MAGE, Arena.MAGE, Arena.MAGE], 3.1],
+	[[Arena.DRAGON], [Arena.CYCLOPS], 1.6],
 ]
 ## Nobody knows who wins: each time the first side is a little stronger or weaker.
 const LUCK: Vector2 = Vector2(0.78, 1.28)
@@ -246,6 +248,8 @@ func _bring_next() -> void:
 	body.health.health = maxi(roundi(body.health.max_health * one.life), 1)
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
 	body.hurtbox.hit_taken.connect(_on_hit.bind(body))
+	if body is Dragon:
+		(body as Dragon).middle = _world.ground_point(place.x, place.y)
 	bodies[index] = body
 
 

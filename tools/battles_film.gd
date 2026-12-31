@@ -67,8 +67,11 @@ func _film() -> void:
 	_put(PLACE + Vector2(0.0, -21.0))
 	await _wait(30)
 	_battles.start(PLACE, Battles.SIDES[_kind])
-	var from: Vector2 = PLACE + Vector2(5.0, -10.5)
-	_eye.look_at_from_position(_world.ground_point(from.x, from.y) + Vector3.UP * 2.3, _world.ground_point(PLACE.x, PLACE.y) + Vector3.UP * 0.9)
+	# who flies needs a wider view
+	var is_high: bool = Battles.SIDES[_kind][0].has(Arena.DRAGON)
+	var from: Vector2 = PLACE + (Vector2(6.0, -14.5) if is_high else Vector2(5.0, -10.5))
+	_eye.fov = 66.0 if is_high else 50.0
+	_eye.look_at_from_position(_world.ground_point(from.x, from.y) + Vector3.UP * (1.8 if is_high else 2.3), _world.ground_point(PLACE.x, PLACE.y) + Vector3.UP * (4.2 if is_high else 0.9))
 	_eye.make_current()
 	_main.hud.visible = false
 	await _wait(20)
