@@ -16,6 +16,7 @@ const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
 const ZOMBIE: PackedScene = preload("res://scenes/enemies/zombie.tscn")
 const MINOTAUR: PackedScene = preload("res://scenes/enemies/minotaur.tscn")
 const CYCLOPS: PackedScene = preload("res://scenes/enemies/cyclops/cyclops.tscn")
+const DRAGON: PackedScene = preload("res://scenes/enemies/dragon/dragon.tscn")
 const MAGE: PackedScene = preload("res://scenes/enemies/mage/smoke_mage.tscn")
 const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
 const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
@@ -34,7 +35,7 @@ const PACKS: Dictionary[int, Array] = {
 	5: ["zzzl", "tzzd", "tzml"],
 	6: ["tmll", "ttzd", "mzld"],
 	7: ["mmtl", "tzzml", "tmzdl"]}
-const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR, "c": CYCLOPS, "f": MAGE}
+const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR, "c": CYCLOPS, "f": MAGE, "a": DRAGON}
 ## One more enemy for each danger after the first.
 const MAX_EXTRAS: int = 3
 const MAX_ACTIVE: int = 12

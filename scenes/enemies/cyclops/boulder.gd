@@ -8,6 +8,9 @@ const SPEED: float = 0.36
 const ARC: float = 0.045
 const COMES_TICKS: int = 12
 
+## It breaks up there, on who flies, and leaves nothing on the ground.
+var is_high: bool = false
+
 var _enemy: Enemy
 var _effects: Effects
 var _attack: AttackData
@@ -97,8 +100,11 @@ func _fly() -> void:
 
 
 func _land() -> void:
-	_effects.scars.break_at(_to, _attack.radius * 0.7)
-	_effects.quake(_to, _attack.radius, &"brute_slam")
+	if is_high:
+		_effects.play_at(&"hit_wall", _to, 0.6)
+	else:
+		_effects.scars.break_at(_to, _attack.radius * 0.7)
+		_effects.quake(_to, _attack.radius, &"brute_slam")
 	_effects.dust(_to + Vector3.UP * 0.3, Vector3.UP, 16)
 	var mask: int = HitQuery.PLAYER_HURTBOX_MASK | (HitQuery.ENEMY_HURTBOX_MASK | HitQuery.FRIEND_HURTBOX_MASK if _side != 0 else 0)
 	for target: Hurtbox in HitQuery.find(get_world_3d().direct_space_state, _to, Vector3.FORWARD, _attack.radius, 360.0, mask):
