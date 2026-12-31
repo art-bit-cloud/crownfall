@@ -8,6 +8,8 @@ São 23 itens: 6 armas, 9 peças de armadura e 8 amuletos.
 
 - **Raridades:** Comum (verde), Incomum (azul), Raro (dourado), Épico (vermelho). Poder: 1,00 / 1,12 / 1,25 / 1,40.
 - **Arma** dá Ataque. **Armadura** dá Vida: elmo 25%, peitoral 50%, manoplas 25%; as três juntas valem o que a armadura única vale hoje. **Amuleto** não tem Poder, só o efeito.
+- **Resistência** (aprovada em 31/12/2026): porcentagem fixa que cada peça de set tira de todo golpe. Águia 0%; Dragão 2% por peça; Aço e Ouro 4% (Incomum), 5% (Raro) e 6% (Épico) por peça. Teto de 30%, já com o perk de Vida 30.
+- **Reviver:** o ferreiro traz um item vestido ao nível do herói por 40 de ouro por nível.
 - Cada item mostra o Poder e, se tiver, **uma frase** de efeito.
 - **Cada peça aparece no herói** (decisão do dono em 31/12/2026): elmo na cabeça; peitoral no tronco, ombros, cintura e pernas; manoplas nos antebraços e mãos. Sets podem ser misturados. A skin de armadura continua podendo ficar por cima das três, sem mudar números.
 
@@ -18,9 +20,9 @@ São 23 itens: 6 armas, 9 peças de armadura e 8 amuletos.
 | Ferro da Ronda | Comum | Equilibrada | - |
 | Agulha de Sal | Incomum | Leve | - |
 | Dente de Varda | Incomum | Larga | - |
-| Rosa do Cadafalso | Raro | Leve | O 3º golpe crava um espinho no inimigo por 5 s. A próxima habilidade que o acertar estoura o espinho: 0,6x do Ataque em 2,5 m |
-| Luto das Pontes | Raro | Larga | O 3º golpe racha o chão em linha reta por 6 m: 0,8x em quem estiver no caminho |
-| Juramento de Cinzamar | Épico | Equilibrada | Usar Q, E e F em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza que voa 6 m e causa 0,7x |
+| Rosa do Cadafalso | Raro | Leve | O 3º golpe crava um espinho no inimigo por 5 s. A próxima habilidade que o acertar estoura o espinho: 1,0x do Ataque em 2,5 m |
+| Luto das Pontes | Raro | Larga | O 3º golpe racha o chão em linha reta por 6 m: 0,4x em quem estiver no caminho |
+| Juramento de Cinzamar | Épico | Equilibrada | Usar Q, E e F em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza que voa 6 m e causa 1,2x |
 
 **Visual:** há quatro modelos de espada para estas seis (reta, leve, larga e lendária). As duas Raras usam a lâmina leve e a larga com material próprio. A Ruína dos Reis continua só como skin, como foi aprovado.
 
@@ -49,7 +51,7 @@ Dois espaços. O mesmo amuleto não pode ser usado duas vezes. Com que atributo 
 | Coração de Varda | Raro | Força | Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s |
 | Voto de Sal Negro | Raro | Vida | Com Escudo, você causa 15% a mais e golpe comum não o interrompe |
 | Sol debaixo da Terra | Épico | Magia | Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s |
-| O Silêncio dos Herdeiros | Épico | Vida | Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida, uma vez por golpe |
+| O Silêncio dos Herdeiros | Épico | Vida | Com menos da metade da vida, cada golpe do combo que acerta cura 0,7% da vida, uma vez por golpe |
 
 O teto de 50% de crítico continua. Os quatro caminhos de antes deram lugar aos quatro atributos da fogueira (GDD, seção 5); os efeitos dos amuletos não mudaram.
 
@@ -58,7 +60,7 @@ O teto de 50% de crítico continua. Os quatro caminhos de antes deram lugar aos 
 | Origem | O que dá | Comum | Incomum | Raro | Épico |
 |---|---|---:|---:|---:|---:|
 | Chefe | 1 peça de set, sempre; e 35% de chance de uma arma ou um amuleto | - | 60% | 32% | 8% |
-| Líder de bando | 25% de chance de uma arma ou um amuleto | 55% | 33% | 10% | 2% |
+| Líder de bando | 25% de chance de uma arma ou um amuleto, e 15% de uma peça de set. O item sai no nível do inimigo, até 2 acima do herói | 55% | 33% | 10% | 2% |
 | Baú | 1 arma ou amuleto, sempre | 40% | 42% | 15% | 3% |
 | Inimigo normal | Só XP e moedas | - | - | - | - |
 

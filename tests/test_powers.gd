@@ -96,7 +96,7 @@ func test_the_thorn_waits_for_an_ability() -> void:
 	await wait_ticks(20)
 	check(_lost(near) == 0, "it only waits")
 	_blow(_hero.hero.skills()[0], enemy)
-	check_near(_lost(near), Session.get_attack() * 0.6, 1.0, "the burst reaches who is near")
+	check_near(_lost(near), Session.get_attack() * GearPowers.THORN_DAMAGE, 1.0, "the burst reaches who is near")
 	check(_lost(far) == 0 and _hero.gear._thorns.is_empty(), "nobody far, and only once")
 	_blow(_hero.hero.combo[2], enemy)
 	await wait_ticks(RoseThorn.LASTS + 30)
@@ -114,7 +114,7 @@ func test_the_ground_splits_ahead() -> void:
 	check(_lost(ahead) == 0, "the second blow does not")
 	_hero.gear.came_out(_hero.hero.combo[2], Vector3.FORWARD)
 	await wait_ticks(20)
-	check_near(_lost(ahead), Session.get_attack() * 0.8, 1.0, "who is in the way, once")
+	check_near(_lost(ahead), Session.get_attack() * GearPowers.SPLIT_DAMAGE, 1.0, "who is in the way, once")
 	check(_lost(aside) == 0 and _lost(beyond) == 0, "nobody else")
 	await _close()
 
@@ -132,7 +132,7 @@ func test_the_oath_lights_with_three_abilities() -> void:
 	for i: int in 4:
 		_hero.gear.came_out(_hero.hero.combo[0], Vector3.FORWARD)
 		await wait_ticks(30)
-	check_near(_lost(enemy), Session.get_attack() * 0.7 * 3.0, 3.0, "three cuts and no more")
+	check_near(_lost(enemy), Session.get_attack() * GearPowers.ASH_DAMAGE * 3.0, 3.0, "three cuts and no more")
 	_hero.gear.began(skills[0])
 	await wait_ticks(GearPowers.OATH_TICKS + 5)
 	_hero.gear.began(skills[1])
@@ -168,6 +168,24 @@ func test_the_eagle() -> void:
 				opened[enemy] = true
 	check(_lost(held) > 0, "it was thrown")
 	check(opened.size() == 2, "the body opens a breach in who it touches")
+	await _close()
+
+
+## Each piece takes its part of the blow, together with the attributes and up to a limit.
+func test_the_sets_take_a_part_of_the_blow() -> void:
+	await _open([], ItemData.ArmorSet.EAGLE)
+	for case: Array in [[ItemData.ArmorSet.EAGLE, 0.0], [ItemData.ArmorSet.DRAGON, 0.06], [ItemData.ArmorSet.STEEL, 0.18]]:
+		_wear_set(case[0], 3)
+		check_near(Session.get_resist(), case[1], 0.0001, "set %d" % case[0])
+		_hero.health.setup(10000)
+		_hero.hurtbox.invulnerable = false
+		_hero.hurtbox.take(Hit.new(1000, Vector3.BACK, 0.0))
+		check_near(10000 - _hero.health.health, 1000.0 * (1.0 - case[1]), 1.0, "what it feels with set %d" % case[0])
+	var piece: ItemData = Session.CATALOG.piece(ItemData.ArmorSet.STEEL, ItemData.Slot.HELM)
+	check_near(ItemInstance.new(piece, Rarity.UNCOMMON, 10).resist() + ItemInstance.new(piece, Rarity.RARE, 10).resist(), 0.09, 0.0001, "by its rarity")
+	Session.build.points[Build.Stat.LIFE] = 30
+	check_near(Session.get_resist(), 0.28, 0.0001, "with the attributes")
+	check_near(Session.get_resist(false), 0.10, 0.0001, "who does not wear it has only the attributes")
 	await _close()
 
 

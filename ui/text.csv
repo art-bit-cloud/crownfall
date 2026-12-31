@@ -808,9 +808,9 @@ ITEM_CHEST_DRAGON,Peitoral do Dragão
 ITEM_CHEST_DRAGON_STORY,A brasa entre as escamas acende a cada respiração.
 ITEM_GLOVES_DRAGON,Manoplas do Dragão
 ITEM_GLOVES_DRAGON_STORY,Quem as tira encontra cinza entre os dedos.
-POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 0,6x do Ataque em volta"
-POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
-POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"
+POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 1,0x do Ataque em volta"
+POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,4x do Ataque em quem estiver no caminho"
+POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 1,2x do Ataque"
 POWER_AMULET_KNOT,A Brecha que você abre dura 7 s em vez de 5
 POWER_AMULET_MEDAL,Orbe de vida cura 22% em vez de 15%
 POWER_AMULET_TEAR,O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico
@@ -818,7 +818,7 @@ POWER_AMULET_SEAL,Beber a poção também dá Escudo
 POWER_AMULET_HEART,"Um crítico marca o inimigo por 4 s, e a próxima habilidade nele é crítica. Uma vez a cada 10 s"
 POWER_AMULET_VOW,"Com Escudo, você causa 15% a mais e golpe comum não o interrompe"
 POWER_AMULET_SUN,"Fechar uma Brecha abre outra no inimigo mais próximo, até 6 m. Uma vez a cada 8 s"
-POWER_AMULET_SILENCE,"Com menos da metade da vida, cada golpe do combo que acerta cura 1% da vida"
+POWER_AMULET_SILENCE,"Com menos da metade da vida, cada golpe do combo que acerta cura 0,7% da vida"
 POWER_EAGLE_2,"2 peças: o primeiro golpe até 1,5 s depois da esquiva causa 25% a mais"
 POWER_EAGLE_3,"3 peças, Empalar: o corpo arremessado abre Brecha em até 3 inimigos em que bater"
 POWER_STEEL_2,2 peças: +10% de vida máxima
@@ -847,6 +847,8 @@ FORGE_GEAR,Seu equipamento
 FORGE_LEVEL,Reforço
 FORGE_POWER,Poder
 FORGE_VERB,Reforçar
+FORGE_REVIVE,Reviver no seu nível: Poder %d
+STAT_RESIST,Resistência
 MARKET_NAME,Mercador
 MARKET_WARES,À venda
 MARKET_VERB,Comprar

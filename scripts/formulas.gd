@@ -10,10 +10,25 @@ const FORGE_GROWTH: float = 0.02
 ## The health of a hero without armor, and how much each point of Power of the armor gives.
 const BORN_HEALTH: float = 300.0
 const ARMOR_HEALTH: float = 2.0
+## The most that the sets and the attributes together take from a blow.
+const MOST_RESIST: float = 0.30
+## What the smith asks for each level of the hero to bring an old item to it.
+const REVIVE_PRICE: int = 40
+## How far beyond the hero an item may come from a strong enemy.
+const ITEM_ABOVE: int = 2
 
 
 static func item_level(hero_level: int, danger: int) -> int:
 	return hero_level + 2 * (danger - 1)
+
+
+## Of what an enemy with a level leaves.
+static func spoil_level(hero_level: int, enemy_level: int) -> int:
+	return clampi(enemy_level, 1, hero_level + ITEM_ABOVE)
+
+
+static func revive_cost(level: int) -> int:
+	return REVIVE_PRICE * level
 
 
 ## Grows by a share of the first level, and not on top of itself: with 30 levels the wild enemies would be left behind.

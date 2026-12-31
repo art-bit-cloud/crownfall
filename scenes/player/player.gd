@@ -1893,11 +1893,10 @@ func _heal_points(amount: int) -> void:
 	effects.heal_number(global_position + Vector3.UP * 2.2, amount)
 
 
-## The attributes soften the blow, once from fire to fire they do not let it kill, and keep part of what it takes for the answer.
+## The set and the attributes soften the blow, once from fire to fire they do not let it kill, and keep part of what it takes for the answer.
 func _soften(hit: Hit) -> void:
 	var build: Build = Session.build
-	if build.has(Build.Stat.LIFE, 30):
-		hit.damage = roundi(hit.damage * (1.0 - Build.SOFTER))
+	hit.damage = roundi(hit.damage * (1.0 - Session.get_resist(gear.works)))
 	var guard: StatusComponent.Slot = status.slot_of(BuffData.Kind.GUARD)
 	var held: int = guard.points if guard != null else 0
 	if hit.damage >= health.health + held and health.least == 0 and not _was_spared and build.has(Build.Stat.LIFE, 40):

@@ -14,6 +14,8 @@ const SLOT_NAMES: Array[StringName] = [&"SLOT_WEAPON", &"SLOT_ARMOR", &"SLOT_AMU
 const SHARE: Array[float] = [1.0, 0.5, 0.0, 0.25, 0.25]
 ## The slots of a set.
 const PIECES: Array[Slot] = [Slot.HELM, Slot.ARMOR, Slot.GLOVES]
+## The part of every blow that each piece of a set takes away, by its rarity. It never grows with the level.
+const SET_RESIST: Array[Array] = [[0.0, 0.0, 0.0, 0.0], [0.04, 0.04, 0.05, 0.06], [0.02, 0.02, 0.02, 0.02]]
 ## The look of each set on the body, by the rarity that BodyLook and GearSkin know it by.
 const SET_LOOKS: Array[int] = [Rarity.COMMON, Rarity.RARE, Rarity.EPIC]
 # Damage makes up for the speed, so Power never lies.

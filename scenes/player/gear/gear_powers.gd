@@ -19,12 +19,12 @@ const VOW: StringName = &"amulet_vow"
 const SUN: StringName = &"amulet_sun"
 const SILENCE: StringName = &"amulet_silence"
 
-const THORN_DAMAGE: float = 0.6
+const THORN_DAMAGE: float = 1.0
 const THORN_REACH: float = 2.5
-const SPLIT_DAMAGE: float = 0.8
+const SPLIT_DAMAGE: float = 0.4
 const OATH_TICKS: int = 720
 const OATH_BLOWS: int = 3
-const ASH_DAMAGE: float = 0.7
+const ASH_DAMAGE: float = 1.2
 const FRESH_TICKS: int = 90
 const FRESH_BONUS: float = 0.25
 const THROWN_TICKS: int = 50
@@ -45,7 +45,7 @@ const MARK_WAIT: int = 600
 const VOW_BONUS: float = 0.15
 const SUN_REACH: float = 6.0
 const SUN_WAIT: int = 480
-const SILENCE_HEAL: float = 0.01
+const SILENCE_HEAL: float = 0.007
 const SILENCE_PART: float = 0.5
 const STRUCK: StringName = &"was_struck"
 

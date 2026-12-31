@@ -37,6 +37,11 @@ func armor_power() -> int:
 	return ItemData.PIECES.reduce(func(sum: int, slot: int) -> int: return sum + equipped_power(slot), 0)
 
 
+## The part of a blow that the pieces he wears take away.
+func resist() -> float:
+	return equipped.reduce(func(sum: float, item: ItemInstance) -> float: return sum + (item.resist() if item != null else 0.0), 0.0)
+
+
 func wears(id: StringName) -> bool:
 	return equipped.any(func(item: ItemInstance) -> bool: return item != null and item.data.id == id)
 

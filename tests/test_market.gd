@@ -114,6 +114,32 @@ func test_everything_is_in_the_save() -> void:
 	Session.reset()
 
 
+func test_the_smith_revives_what_was_left_behind() -> void:
+	Session.reset()
+	Session.choose(Session.CLASSES[0])
+	var sword: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
+	check(not Session.can_revive(sword), "nothing to do in what is of his level")
+	Session.level = 10
+	var before: int = sword.power
+	check(Session.can_revive(sword) and not Session.revive(sword) and sword.power == before, "without coins, nothing")
+	Session.gold = 500
+	check(Session.revive(sword) and Session.gold == 100, "forty for each level")
+	check(sword.power == Formulas.item_power(10, sword.rarity, 1.0) and sword.power > before, "the Power of his level")
+	check(not Session.can_revive(sword) and not Session.revive(sword) and Session.gold == 100, "only once")
+	var strong: ItemInstance = ItemInstance.new(sword.data, sword.rarity, 5000)
+	check(not Session.can_revive(strong) and strong.revived_power(10) == 5000, "it never takes Power away")
+	var screen: ForgeScreen = ForgeScreen.new()
+	tree.root.add_child(screen)
+	screen.opened()
+	check(screen.rows.size() == 4, "the reinforcement and the three pieces of armor, got %d" % screen.rows.size())
+	Session.gold = 400
+	screen._do(2)
+	check(Session.gold == 0 and not Session.can_revive(Session.inventory.equipped[ItemData.Slot.HELM]) and Session.can_revive(Session.inventory.equipped[ItemData.Slot.ARMOR]), "each row is of its piece")
+	screen.queue_free()
+	await wait_ticks(1)
+	Session.reset()
+
+
 func test_the_screens_do_what_they_say() -> void:
 	Session.reset()
 	Session.add_gold(1000)
@@ -131,7 +157,7 @@ func test_the_screens_do_what_they_say() -> void:
 		await wait_ticks(2)
 		check(stack.get_viewport().gui_get_focus_owner() == screen.rows[0], "the first row has the focus")
 		# on the board, after the contract of the bishop and the first mission
-		screen.rows[2 if screen is BoardScreen else mini(1, screen.rows.size() - 1)].pressed.emit()
+		screen.rows[2 if screen is BoardScreen else int(screen is MarketScreen)].pressed.emit()
 		stack.back()
 	check(Session.forge == 1 and Session.tonics == ([&"might"] as Array[StringName]), "forge and merchant")
 	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 80 - 60 + 80, "board")

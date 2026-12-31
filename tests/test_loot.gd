@@ -125,18 +125,19 @@ func test_who_drops_what() -> void:
 	roller.rng.seed = 5
 	var inventory: Inventory = Inventory.new()
 	var fallen: Dictionary[DropTable, int] = {COMMON: 0, ELITE: 0, BOSS: 0, CHEST: 0}
-	var pieces: int = 0
+	var pieces: Dictionary[DropTable, int] = {COMMON: 0, ELITE: 0, BOSS: 0, CHEST: 0}
 	for table: DropTable in fallen:
 		for i: int in 2000:
 			for item: ItemInstance in roller.roll(table, 5, inventory):
 				if item.data.armor_set >= 0:
-					pieces += 1
+					pieces[table] += 1
 				else:
 					fallen[table] += 1
 	check(fallen[COMMON] == 0, "common enemies never drop items")
 	check_near(fallen[ELITE] / 2000.0, 0.25, 0.04, "a leader")
 	check_near(fallen[BOSS] / 2000.0, 0.35, 0.04, "the other item of a boss")
-	check(fallen[CHEST] == 2000 and pieces == 2000, "a chest always has one, and a boss always one piece")
+	check_near(pieces[ELITE] / 2000.0, 0.15, 0.03, "and a piece of a leader")
+	check(pieces[COMMON] == 0 and fallen[CHEST] == 2000 and pieces[CHEST] == 0 and pieces[BOSS] == 2000, "a chest always has one, and a boss always one piece")
 
 
 ## The rule for tables with a chance, which no enemy uses today.
@@ -166,6 +167,23 @@ func test_the_ninth_piece_is_epic() -> void:
 	roller.dry_pieces = 5
 	kept.from_data(roller.to_data())
 	check(kept.dry_pieces == 5, "the luck goes to the save")
+
+
+## The level of the enemy is the one of the item, and it is never far beyond the hero.
+func test_the_item_has_the_level_of_who_leaves_it() -> void:
+	Session.reset()
+	Session.level = 10
+	for case: Array in [[6, 6], [11, 11], [20, 12], [0, 10]]:
+		var item: ItemInstance = Session.roll_drops(CHEST, case[0])[0]
+		while item.data.slot != ItemData.Slot.WEAPON:
+			item = Session.roll_drops(CHEST, case[0])[0]
+		check_near(item.power, Formulas.item_power(case[1], item.rarity, 1.0), Formulas.item_power(case[1], item.rarity, 0.055), "enemy of level %d" % case[0])
+	var roller: LootRoller = LootRoller.new(CATALOG)
+	roller.dry_pieces = 5
+	for i: int in 200:
+		roller.roll(ELITE, 5, Inventory.new())
+	check(roller.dry_pieces == 5, "a leader does not touch what the bosses owe")
+	Session.reset()
 
 
 func test_rarity_weights() -> void:

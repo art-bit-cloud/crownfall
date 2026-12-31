@@ -109,8 +109,9 @@ func _refresh() -> void:
 	_stage.show_hero()
 	_hero_name.text = Session.hero.name_key
 	_tell_turn()
-	_stats.text = "%s  %d     ◆     %s  %s     ◆     %s  %s" % [tr(&"STAT_LEVEL"), Session.level,
-			tr(&"STAT_ATTACK"), Hud.thousands(roundi(Session.get_attack())), tr(&"STAT_LIFE"), Hud.thousands(Session.get_max_health())]
+	var told: PackedStringArray = ["%s  %d" % [tr(&"STAT_LEVEL"), Session.level], "%s  %s" % [tr(&"STAT_ATTACK"), Hud.thousands(roundi(Session.get_attack()))],
+			"%s  %s" % [tr(&"STAT_LIFE"), Hud.thousands(Session.get_max_health())], "%s  %d%%" % [tr(&"STAT_RESIST"), roundi(Session.get_resist() * 100.0)]]
+	_stats.text = "   ◆   ".join(told)
 	for group: Control in [_equipped, _bag]:
 		_clear(group)
 	for place: int in PLACES:
@@ -409,7 +410,10 @@ func _tell(item: ItemInstance) -> void:
 	tile.position = Vector2(1366, 633)
 	_details.add_child(tile)
 	_text(_details, item.name_key(), Rect2(1468, 636, 366, 42), 31, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_text(_details, "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[item.data.slot]), item.kind_text()], Rect2(1468, 684, 366, 32), 22, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var kind: String = "%s  ·  %s" % [tr(ItemData.SLOT_NAMES[item.data.slot]), item.kind_text()]
+	if item.resist() > 0.0:
+		kind += "  ·  %s %d%%" % [tr(&"STAT_RESIST"), roundi(item.resist() * 100.0)]
+	_text(_details, kind, Rect2(1468, 684, 366, 32), 22, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var gain: int = item.power - Session.inventory.equipped_power(item.data.slot)
 	var told: Array[GearText] = GearText.of(item, Session.hero, Session.inventory)
 	# With something to tell, the numbers go up and get smaller.

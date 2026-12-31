@@ -348,7 +348,7 @@ Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sem
 Arma e armadura mostram **um número: Poder**.
 
 - **Arma:** Poder vira Ataque.
-- **Armadura:** elmo (25%), peitoral (50%) e manoplas (25%); a soma vira Vida. Cada peça aparece sozinha no herói, e dá para misturar sets.
+- **Armadura:** elmo (25%), peitoral (50%) e manoplas (25%); a soma vira Vida. As peças de set também dão **Resistência**, uma parte fixa tirada de todo golpe: Águia 0%, Dragão 2% cada, Aço e Ouro 4, 5 ou 6% cada pela raridade; teto de 30% com o perk de Vida 30 (`Session.get_resist`). Cada peça aparece sozinha no herói, e dá para misturar sets.
 - **Amuleto:** dois espaços, sem Poder; nunca dois iguais.
 
 O jogador começa com a espada Ferro da Ronda de Poder 100 e o set da Águia Comum. O Poder cresce 4% do valor inicial por nível. A qualidade sorteada vai de 0,95 a 1,05.
@@ -381,11 +381,11 @@ Inimigo comum solta ouro, experiência e orbe, nunca item.
 | Origem | Item | Comum / Incomum / Raro / Épico | Ouro | Orbe (cura 15%) |
 |---|---|---|---:|---:|
 | Comum | - | - | 5 | 10% |
-| Líder de bando | 25% | 55 / 33 / 10 / 2 | 15 | 30% |
+| Líder de bando | 25%, e 15% de uma peça de set | 55 / 33 / 10 / 2 | 15 | 30% |
 | Baú | 1 | 40 / 42 / 15 / 3 | 40 | - |
 | Chefe | 1 peça de set, e 35% de arma ou amuleto | 0 / 60 / 32 / 8 | 150 | - |
 
-**Contra azar (salvo no arquivo):** o chefe dá primeiro as peças que faltam, então três vitórias fecham um set. Depois de 8 peças de chefe sem Épico, a nona é Épica. Medir com `tests/sim_loot.gd`.
+**Contra azar (salvo no arquivo):** o chefe dá primeiro as peças que faltam, então três vitórias fecham um set. Depois de 8 peças de chefe sem Épico, a nona é Épica. Peça de líder não entra nessa conta. Item de inimigo com nível sai no nível dele, no máximo 2 acima do herói (`Formulas.spoil_level`). Medir com `tests/sim_loot.gd`.
 
 **Save antigo:** arma e armadura viram os itens novos, com o Poder do nível delas; amuleto antigo vira ouro. O arquivo de antes fica guardado ao lado (`.v2.json`).
 
@@ -409,7 +409,7 @@ Inimigo comum solta ouro, experiência e orbe, nunca item.
 
 ### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +2% no Poder da arma e da armadura e continua valendo ao trocar de item. Custa `60 + 22f + 2,2f²`, arredondado: 80, 110, 150, 180, 230... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). São 2.660 de ouro até o nível 10, 12.150 até o 20 e 32.860 até o 30. Save antigo recebe a diferença de volta.
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +2% no Poder da arma e da armadura e continua valendo ao trocar de item. Custa `60 + 22f + 2,2f²`, arredondado: 80, 110, 150, 180, 230... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). São 2.660 de ouro até o nível 10, 12.150 até o 20 e 32.860 até o 30. Save antigo recebe a diferença de volta. **Reviver:** a peça vestida que ficou para trás volta ao Poder do nível do herói por 40 de ouro por nível.
 - **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
 
 ### Missões do quadro (aprovado pelo dono em 30/12/2026)

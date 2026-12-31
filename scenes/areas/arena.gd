@@ -427,12 +427,15 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 	effects.xp_wisps(where, player, enemy.data.xp)
 
 
-## Only experience and coins: no item falls in the common fights of the open world.
+## Experience and coins, and now and then an item of a leader. The common enemies have a table without items.
 func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
 	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
 	for i: int in piles:
 		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var items: Array[ItemInstance] = Session.roll_drops(table, enemy.level)
+	for i: int in items.size():
+		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 1.6), 0, items[i])
 	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
 	Session.add_xp(xp)
 	effects.xp_wisps(where, player, xp)

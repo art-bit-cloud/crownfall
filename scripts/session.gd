@@ -501,6 +501,14 @@ func get_max_health() -> int:
 	return Formulas.max_health(level, inventory.armor_power(), forge, bonus, build.health())
 
 
+## The part of every blow that he does not feel: the set and the attributes together, up to a limit.
+func get_resist(with_gear: bool = true) -> float:
+	var sum: float = inventory.resist() if with_gear else 0.0
+	if build.has(Build.Stat.LIFE, 30):
+		sum += Build.SOFTER
+	return minf(sum, Formulas.MOST_RESIST)
+
+
 ## He has the experience of the next level. It only comes beside a fire.
 func can_rise() -> bool:
 	return level < Formulas.MAX_LEVEL and xp >= Formulas.xp_to_next(level)
@@ -603,6 +611,20 @@ func reinforce() -> bool:
 	return true
 
 
+## Something that he wears is behind his level. An item of almost the same Power is not worth the hammer.
+func can_revive(item: ItemInstance) -> bool:
+	return item != null and item.data.slot != ItemData.Slot.AMULET and item.revived_power(level) >= item.power * 1.05
+
+
+## The smith brings an old item to the level of the hero.
+func revive(item: ItemInstance) -> bool:
+	if not can_revive(item) or not _pay(Formulas.revive_cost(level)):
+		return false
+	item.power = item.revived_power(level)
+	stats_changed.emit()
+	return true
+
+
 ## He already has all that he can carry of it.
 func is_stocked(ware: StringName) -> bool:
 	return spare_potions >= Market.MOST_POTIONS if ware == Market.POTION else ware in tonics
@@ -661,9 +683,9 @@ func claim_mission(id: StringName) -> Dictionary:
 	return prize
 
 
-## Everything that one enemy or one chest gives.
-func roll_drops(table: DropTable) -> Array[ItemInstance]:
-	return roller.roll(table, Formulas.item_level(level, danger), inventory)
+## Everything that one enemy or one chest gives. An enemy with a level gives items of its own.
+func roll_drops(table: DropTable, enemy_level: int = 0) -> Array[ItemInstance]:
+	return roller.roll(table, Formulas.spoil_level(level, enemy_level) if enemy_level > 0 else Formulas.item_level(level, danger), inventory)
 
 
 func count_boss_win() -> void:

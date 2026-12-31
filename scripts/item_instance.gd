@@ -54,5 +54,15 @@ func kind_text() -> String:
 	return kind if blade == &"" else "%s  |  %s" % [kind, TranslationServer.translate(blade)]
 
 
+## The part of a blow that it takes away.
+func resist() -> float:
+	return ItemData.SET_RESIST[data.armor_set][rarity] if data.armor_set >= 0 else 0.0
+
+
+## The Power that the smith gives back to it, at the level of the hero. Never less than what it has.
+func revived_power(level: int) -> int:
+	return maxi(Formulas.item_power(level, rarity, 1.0, ItemData.SHARE[data.slot]), power)
+
+
 func recycle_gold() -> int:
 	return Rarity.RECYCLE_GOLD[rarity]
