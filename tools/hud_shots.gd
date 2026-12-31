@@ -3,6 +3,7 @@ extends Node
 ## Usage: godot --path . --windowed --resolution 1920x1080 --fixed-fps 60 -s res://tools/play.gd -- hud_shots --film [only=classes]
 ## With "--group only=fight": a fight beside an ally, both really striking and being struck.
 ## With "only=cross": the controller, choosing an ability, a weapon and an amulet, and the boss.
+## With "only=flasks": each flask in the hand, seen from near.
 ## Pictures go to build/captures/hud_*.png. The numbers come from the game: nothing is written on the HUD by this file.
 
 const GUARD: BuffData = preload("res://data/buffs/guard.tres")
@@ -31,6 +32,9 @@ func _run() -> void:
 		return
 	if _wants("cross"):
 		await _cross()
+		return
+	if _wants("flasks"):
+		await _flasks()
 		return
 	arena.spawns_waves = false
 	Session.choose(Session.CLASSES[0])
@@ -96,6 +100,28 @@ func _run() -> void:
 	_main.hud.set_calm(true)
 	await _ticks(3)
 	await _shot("praca")
+	get_tree().quit()
+
+
+func _flasks() -> void:
+	var player: Player = _main.player
+	_main.arena.spawns_waves = false
+	await _ticks(120)
+	var eye: Camera3D = Camera3D.new()
+	eye.fov = 40.0
+	add_child(eye)
+	for flask: int in 3:
+		player.health.damage(floori(player.health.max_health * 0.3))
+		player.skill_ticks.fill(300)
+		player.chosen_flask = flask as Player.Flask
+		await _tap(JOY_BUTTON_X)
+		var front: Vector3 = player.get_facing().rotated(Vector3.UP, 0.5)
+		eye.global_position = player.global_position + front * 2.2 + Vector3.UP * 1.6
+		eye.look_at(player.global_position + Vector3.UP * 1.4)
+		eye.make_current()
+		await _ticks(14)
+		await _shot("mao_%d" % flask)
+		await _ticks(90)
 	get_tree().quit()
 
 
