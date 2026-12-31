@@ -207,7 +207,7 @@ func _watch_packs(at: Vector2) -> void:
 		if packs[i].is_empty():
 			if at.distance_to(home) < float(PACKS[i][1]):
 				_raise(i)
-		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+		elif not _arena.is_rising(packs[i]) and packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			beaten[i] = true
 			_arena.effects.play(&"wave_clear")
 			pack_fell.emit()
@@ -218,16 +218,16 @@ func _watch_packs(at: Vector2) -> void:
 
 func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
-			packs[index].append(enemy)
+		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
+	_arena.raise_pack(packs[index], scenes, places)
 
 
 ## The same as after a fall: who was left standing comes back whole when the hero does.
 func _send_away(index: int) -> void:
+	_arena.forget_pack(packs[index])
 	for enemy: Variant in packs[index]:
 		if is_instance_valid(enemy):
 			(enemy as Enemy).queue_free()

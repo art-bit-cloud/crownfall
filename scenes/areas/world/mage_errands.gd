@@ -266,7 +266,7 @@ func _watch_herbs(at: Vector2) -> void:
 			if guards[i].is_empty():
 				if far < WAKES:
 					_raise_guards(i)
-			elif guards[i].all(func(one: Variant) -> bool: return not _lives(one)):
+			elif not _arena.is_rising(guards[i]) and guards[i].all(func(one: Variant) -> bool: return not _lives(one)):
 				_beaten[i] = true
 				_arena.effects.play(&"wave_clear")
 			elif far > LEAVES:
@@ -289,14 +289,15 @@ func _take_herb(index: int) -> void:
 
 func _raise_guards(index: int) -> void:
 	var scenes: Array = GUARDS[index]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var spot: Vector2 = HERB_PLACES[index] + Vector2(3.2, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05, scenes[i])
-		if body != null:
-			guards[index].append(body)
+		places.append(_arena.to_local(_world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05)
+	_arena.raise_pack(guards[index], scenes, places)
 
 
 func _send_guards_away(index: int) -> void:
+	_arena.forget_pack(guards[index])
 	for body: Variant in guards[index]:
 		if is_instance_valid(body):
 			(body as Enemy).queue_free()
@@ -369,15 +370,21 @@ func _watch_circle(at: Vector2) -> bool:
 	return false
 
 
+static func make_joint(is_lit: bool) -> Node3D:
+	var joint: Node3D = (load(JOINT) as PackedScene).instantiate()
+	var body: MeshInstance3D = joint.get_node(^"Right")
+	var paint: StandardMaterial3D = body.get_surface_override_material(0).duplicate()
+	paint.emission_enabled = is_lit
+	body.set_surface_override_material(0, paint)
+	return joint
+
+
 func _make_circle() -> void:
 	circle = Circle.READY
 	_battles.is_off = true
-	_joint = (load(JOINT) as PackedScene).instantiate()
-	var body: MeshInstance3D = _joint.get_node(^"Right")
 	# without fire until the end
-	_paint = body.get_surface_override_material(0).duplicate()
-	_paint.emission_enabled = false
-	body.set_surface_override_material(0, _paint)
+	_joint = make_joint(false)
+	_paint = (_joint.get_node(^"Right") as MeshInstance3D).get_surface_override_material(0)
 	add_child(_joint)
 	# planted on the ground with the point to the sky
 	_joint.global_position = _world.ground_point(CIRCLE_PLACE.x, CIRCLE_PLACE.y)

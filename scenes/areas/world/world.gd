@@ -13,6 +13,10 @@ const PIECES: int = 4
 const COMES: float = 150.0
 const GOES: float = 215.0
 const EDGE: float = 6.0
+## A piece has hundreds of parts. So many of them enter in each picture: all at once, the picture stops.
+const PARTS: int = 8
+## And no more than this long: a busy computer takes fewer in each picture.
+const ENTER_USEC: int = 1500
 const START: Vector2 = Vector2(4.0, 497.0)
 ## Where the air of the wood begins, and where it is whole.
 const DEEP_FROM: float = 545.0
@@ -20,6 +24,9 @@ const DEEP_TO: float = 690.0
 
 var pieces: Dictionary[Vector2i, Node3D] = {}
 var _coming: Dictionary[Vector2i, bool] = {}
+## The parts still to enter of the piece that is entering now.
+var _entering: Vector2i
+var _parts: Array[Node] = []
 var _far: Node3D
 var _told: Dictionary[Material, bool] = {}
 var _open_air: Environment
@@ -66,6 +73,7 @@ func _lighten() -> void:
 
 ## Everything around a place at once, for who arrives there behind the curtain.
 func prepare(at: Vector2) -> void:
+	_enter_parts(_parts.size(), false)
 	for key: Vector2i in _wanted(at, COMES):
 		if not pieces.has(key):
 			_place_piece(key, load(_file(key)))
@@ -113,6 +121,9 @@ static func _wanted(at: Vector2, reach: float) -> Array[Vector2i]:
 
 ## The files are read in another thread. At most one piece takes its place in each picture.
 func _bring(at: Vector2) -> void:
+	if not _parts.is_empty():
+		_enter_parts(PARTS)
+		return
 	for key: Vector2i in _wanted(at, COMES):
 		if not pieces.has(key) and not _coming.has(key):
 			_coming[key] = true
@@ -124,7 +135,7 @@ func _bring(at: Vector2) -> void:
 		_coming.erase(key)
 		var scene: PackedScene = ResourceLoader.load_threaded_get(_file(key))
 		if scene != null and _away(key, at) < GOES and not pieces.has(key):
-			_place_piece(key, scene)
+			_begin_piece(key, scene)
 			return
 	for key: Vector2i in pieces.keys():
 		if _away(key, at) > GOES:
@@ -132,6 +143,47 @@ func _bring(at: Vector2) -> void:
 			pieces.erase(key)
 			_far.get_node("Ground_%d_%d" % [key.x, key.y]).show()
 			return
+
+
+## The piece itself enters empty. What the hero steps on goes first, alone, and the ground that is seen goes last, with the far one leaving.
+func _begin_piece(key: Vector2i, scene: PackedScene) -> void:
+	var piece: Node3D = scene.instantiate()
+	_tell(piece)
+	_parts = piece.get_children()
+	for part: Node in _parts:
+		part.owner = null
+		piece.remove_child(part)
+	# taken from the end
+	_parts.sort_custom(func(a: Node, b: Node) -> bool: return _order(a) < _order(b))
+	add_child(piece)
+	pieces[key] = piece
+	_entering = key
+
+
+static func _order(part: Node) -> int:
+	return [&"Ground", &"", &"Paths", &"Solid"].find(part.name) if part.name in [&"Ground", &"Paths", &"Solid"] else 1
+
+
+func _enter_parts(count: int, slowly: bool = true) -> void:
+	if _parts.is_empty():
+		return
+	var from: int = Time.get_ticks_usec()
+	for i: int in count:
+		if slowly and Time.get_ticks_usec() - from > ENTER_USEC:
+			return
+		var part: Node = _parts.pop_back()
+		pieces[_entering].add_child(part)
+		if _parts.is_empty():
+			_far.get_node("Ground_%d_%d" % [_entering.x, _entering.y]).hide()
+			return
+		if slowly and _order(part) > 1:
+			return
+
+
+func _exit_tree() -> void:
+	for part: Node in _parts:
+		part.free()
+	_parts.clear()
 
 
 func _place_piece(key: Vector2i, scene: PackedScene) -> void:
