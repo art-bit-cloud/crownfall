@@ -2,7 +2,7 @@
 
 Branch `feature/world-visual-overhaul`. Pedido do dono em 31/12/2026: fantasia medieval sombria e realista, com a direção de arte de Elden Ring, Dark Souls e The Witcher 3 como inspiração, sem perder a identidade do Crownfall. Por etapas, uma aprovada antes da outra.
 
-**Situação em 31/12: relevo e vegetação feitos na branch, à espera do ok do dono.** Ele mudou a ordem do plano: primeiro o relevo, depois a vegetação. Luz, névoa e céu não foram mexidos. O que foi feito está na seção 9; as seções 1 a 4 descrevem o mundo de antes. Fotos do "antes" em `docs/visual_mundo/antes/`.
+**Situação em 31/12: relevo e vegetação feitos na branch, à espera do ok do dono.** Ele mudou a ordem do plano: primeiro o relevo, depois a vegetação. De luz, só o encontro do sol com a montanha foi mexido. O que foi feito está na seção 9; as seções 1 a 4 descrevem o mundo de antes. Fotos do "antes" em `docs/visual_mundo/antes/`.
 
 ## 1. Resumo para decidir
 
@@ -172,6 +172,9 @@ Para gerar de novo: `tools/build_world.gd` em janela, depois `tools/play.gd -- b
 - Modelos e imagens de referência em `art/meshy/world/`. `tools/world_props.gd` tira as imagens e o relevo da casca; depois é preciso `--import` e gerar o mundo. Material: `world_prop.gdshader`. Para trocar uma peça, troque o `.glb` e repita.
 - Junto foi corrigido: pedras grandes que ficavam no ar na encosta, e pedras bege que destoavam do paredão.
 
+### Sol atrás da montanha
+Pedido do dono em 31/12. A névoa iluminada pelo sol cobria a montanha e não o céu, então o morro ficava mais claro que o fundo, com recorte duro. Agora há menos névoa dourada (`_breathe` em `world.gd`) e o céu ganhou um brilho baixo em volta do sol (`to_sun` e `glow` em `field_sky.gdshader`, zero fora do mundo aberto). Some com tempo fechado. Antes e depois: `docs/visual_mundo/sol/antes_depois.jpg`.
+
 ### Desempenho
 RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
 
@@ -184,7 +187,7 @@ RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do
 | Mata fechada | 8,56 | 7,46 | 5,5 | 442 e 659 |
 | Casa da Vigília | 8,09 | 8,08 | 5,9 | 396 e 626 |
 | Leito do riacho | 6,39 | 6,46 | 5,3 | 398 e 810 |
-| Vale visto de cima | 2,31 | 2,84 | 1,2 | 218 e 288 |
+Andando 45 s pela estrada: 8,3 ms no meio com as peças do Meshy e o sol novo (vegetação sozinha 8,0; jogo antigo 7,8), 99% até 15,2 (12,5; 11,9), pior quadro 25 (17,9; 16,2), em cinco medidas com pior de 24 a 28. Placa igual; o aumento é no processador, e a causa ainda não foi achada. Memória da placa: 3,7 GB, igual.
 | Horizonte | 4,34 | 4,49 | 3,7 | 663 e 919 |
 
 Andando 45 s pela estrada: 8,0 ms no meio (antes 7,8), 99% até 12,5 (antes 11,9), pior quadro 17,9 (antes 16,2), sem travada. Memória da placa: 3,7 GB, igual.
