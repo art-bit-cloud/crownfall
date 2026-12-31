@@ -74,7 +74,7 @@ func test_the_board_pays_once_and_brings_another() -> void:
 	Session.note_mission(&"leader")
 	check(board.is_done(&"leader") and board.done[&"leader"] == 1, "it counts up to what is asked")
 	check(Session.claim_mission(&"leader")["gold"] == 80 and Session.gold == 80, "it pays")
-	check(board.open.size() == 3 and not &"leader" in board.open and board.open[1] == &"ruin", "another one comes")
+	check(board.open.size() == 3 and not &"leader" in board.open and board.open[1] == &"battle", "another one comes")
 	check(Session.claim_mission(&"leader").is_empty() and Session.gold == 80, "only once")
 	Session.reset()
 

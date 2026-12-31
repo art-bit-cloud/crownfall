@@ -112,7 +112,9 @@ func test_the_whole_way_and_back() -> void:
 	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
 	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves")
-	check(main.expedition.map.goals.size() == 2 and main.expedition.list.get_child_count() == 3, "the missions of the board are on the small map")
+	var told: Array[Dictionary] = main.expedition.missions()
+	check(told.size() == Missions.OPEN + 1 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == told.size(), "the contract and the missions of the board are on the small map: %s" % [told])
+	check(main.expedition.map.goals.size() == 2, "and the two nearest places: %s" % [main.expedition.map.goals])
 
 	# the way back, by the gate
 	check(not main.expedition.is_at_gate, "the gate is some steps behind")
