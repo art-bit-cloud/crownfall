@@ -24,7 +24,9 @@ static func find(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var near: Array[RID] = around(map, from, to)
 	if near.is_empty():
 		return []
-	_searches += 1
+	# the small maps of the hunts have one piece only: there a search costs next to nothing
+	if NavigationServer3D.map_get_regions(map).size() > 1:
+		_searches += 1
 	var asks: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
 	asks.map = map
 	asks.start_position = from

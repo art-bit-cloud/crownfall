@@ -8,7 +8,7 @@ const BREACH_IN: float = 0.09
 const BREACH_OUT: float = 0.14
 const SPEECH_SECONDS: float = 3.6
 const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
-const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME"}
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME", "MAGE": &"MAGE_NAME"}
 
 var _player: Player
 var _arena: Arena
@@ -77,8 +77,8 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_lesson.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_lesson.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lesson.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_lesson.offset_top = -184
-	_lesson.offset_bottom = -184
+	_lesson.offset_top = -180
+	_lesson.offset_bottom = -180
 	_lesson.add_theme_stylebox_override(&"panel", plate)
 	_lesson.hide()
 	add_child(_lesson)
@@ -118,6 +118,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	Session.gold_changed.connect(_show_gold)
 	Session.item_found.connect(_on_item_found)
 	Session.item_recycled.connect(_on_item_recycled)
+	Session.skin_learned.connect(_on_skin_learned)
 	Session.stats_changed.connect(_drop_stale_card)
 	Session.stats_changed.connect(_show_skill)
 	_show_skill()
@@ -182,6 +183,10 @@ func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 
 func say_place(place: StringName) -> void:
 	_say(tr(place), 2.4)
+
+
+func say_text(text: String, seconds: float = 2.4) -> void:
+	_say(text, seconds)
 
 
 ## What is in front of the hero: with the key when it works, or "soon". Empty takes it off.
@@ -360,6 +365,10 @@ func _drop_stale_card() -> void:
 
 func _on_item_recycled(gold: int) -> void:
 	_show_notice(tr(&"RECYCLED") % gold, Color(1.0, 0.85, 0.4))
+
+
+func _on_skin_learned(skin: GearSkin) -> void:
+	_show_notice(tr(&"SKIN_LEARNED") % tr(skin.name_key()), Color(0.86, 0.8, 1.0))
 
 
 func _show_notice(text: String, color: Color) -> void:

@@ -68,7 +68,7 @@ func test_a_spare_potion_is_used_while_the_own_recharges() -> void:
 func test_the_board_pays_once_and_brings_another() -> void:
 	Session.reset()
 	var board: Missions = Session.missions
-	check(board.open == ([&"packs", &"leader", &"slay"] as Array[StringName]), "three to begin, without the battles")
+	check(board.open == ([&"packs", &"leader", &"slay"] as Array[StringName]), "three to begin")
 	check(Session.claim_mission(&"leader").is_empty() and Session.gold == 0, "nothing before it is done")
 	Session.note_mission(&"leader")
 	Session.note_mission(&"leader")

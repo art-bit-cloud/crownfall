@@ -56,6 +56,8 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 - Aponte `APPDATA` para uma pasta temporária antes de testar ou filmar, para não mexer no progresso de quem joga.
 - Só passou se terminar com `0 failed` e sem `SCRIPT ERROR`.
 - Gerar: `tools/build.ps1` testa e cria `build/Crownfall.exe`. Precisa dos modelos de exportação do Godot 4.8 (`tools/install_export_templates.ps1`).
+- **Gere o `.exe` sempre com janela, nunca com `--headless`** (o `build.ps1` já faz isso): sem janela, os shaders não vão prontos e o jogo trava por segundos em PC que nunca o abriu.
+- Travadas: abra o `.exe` com `-- --medir`. Cada quadro lento vai para `travadas.txt`, na pasta de progresso do jogo. Inimigo, golpe ou efeito novo entra em `scenes/areas/rehearsal.gd`, para a placa preparar a imagem atrás da cortina. Para medir como PC novo, use um `.exe` com outro nome: a placa guarda o que preparou pelo nome do programa.
 - Salas de teste do `.exe`, depois de ` -- `: `--lab` (classes), `--chefes` (Bispo F5, Duelista F6, classe F7, segunda fase F2, recomeçar F4), `--group` (buffs em grupo), `--bench` (desempenho).
 
 ## Controles
@@ -64,7 +66,9 @@ WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprem
 
 ## O que já está no `main`
 
-Tela inicial, O Céu Cativo (lobby; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), caçada em anel com oito lugares e o Rei Migalha, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+Tela inicial e o começo da Caça aos Reis: Midland, campo aberto com tutorial, Capataz das Correntes no portão, salões do castelo, sala do trono e primeiro Rei, cena da Coroa e dos corvos. Sky Lobby (antes O Céu Cativo; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), com ferreiro e mercador. O portal leva ao mundo aberto: minimapa, dois bandos, baú, animais e batalhas espontâneas com magos, Ciclope e o Dragão das Cinzas (`-- --mundo --dragao` ou `tools/jogar_dragao.ps1`). A caçada em anel com o Rei Migalha ficou guardada e abre com `-- --anel`. Skins, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
+
+Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
 
 ## O que está em andamento
 
@@ -72,15 +76,11 @@ Cada item fica numa branch e **só entra no `main` depois que quem decide pelo j
 
 | Branch | O que tem | O que falta |
 |---|---|---|
-| `campo-aberto` | Caminho até o castelo e cutscene da chegada, com o Capataz novo no portão | Ver o vídeo e aprovar |
-| `capataz-correntes` | Capataz das Correntes com movimentos e luta novos | Aprovar. Não usar o commit c800315, que tem o modelo incompleto |
 | `teste-dupla` | Dois jogadores no mesmo PC, uma tela só, um no controle e outro no teclado | Jogar. É só teste: não juntar ao `main` sem pedido |
 | `vharog` | Chefe Vharog, Senhor do Pântano, em arena própria; pântano aprovado | Trazer o `main` (base antiga); escolher lugar, prêmio, vida e dano |
-| `mundo-aberto` | Protótipo de mundo aberto: faixa de 512 m e minimapa, já na versão leve. Abre com `-- --mundo` | Já está na `caca-aos-reis`. Medir num PC fraco |
-| `animais` | Animais para caçar no mundo aberto, a partir de `mundo-aberto` | Em andamento |
 | `cutscene-abertura` | Primeira versão da abertura do jogo | Pausada. Falta opinião e voz. Base antiga |
 
-Ordem sugerida, depois de cada aprovação: `campo-aberto`, `capataz-correntes` (a primeira já traz o Capataz novo, então confira o que sobra), `vharog`, `cutscene-abertura`. Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.
+Uma por vez: traga o `main` para a branch, resolva, rode todos os testes e só então junte. Crie antes uma tag `antes-de-...`.
 
 Ao juntar: `project.godot` das branches pode trocar a pasta de save ou a cena inicial, e as antigas têm teclas antigas. Mantenha o do `main` nesses pontos.
 

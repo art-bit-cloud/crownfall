@@ -80,11 +80,18 @@ var _sight: float
 @onready var music: Music = $Music
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
+## On the curtain, while a place gets ready.
+var _waiting: Label = GameScreen.make_label(&"PREPARING", &"HudLabel")
 
 
 func _ready() -> void:
 	$GUI.add_child(_bars)
 	$GUI.move_child(_bars, hud.get_index() + 1)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_waiting.hide()
+	_curtain.add_child(_waiting)
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -111,7 +118,7 @@ func _ready() -> void:
 	overhead.name = "Overhead"
 	add_child(overhead)
 	overhead.changed.connect(_update_mouse)
-	overhead.arrived.connect(_on_walked_to)
+	overhead.arrived.connect(_on_spot_reached)
 	camera_rig.rise_wanted.connect(_look_from_above)
 	camera_rig.fall_wanted.connect(_look_from_behind)
 	music.follow(arena)
@@ -120,6 +127,10 @@ func _ready() -> void:
 		var bench: Bench = Bench.new()
 		bench.arena = arena
 		add_child(bench)
+	if HitchLog.is_wanted():
+		var log: HitchLog = HitchLog.new()
+		log.main = self
+		add_child(log)
 	if GroupTrial.is_wanted():
 		var trial: GroupTrial = GroupTrial.new()
 		trial.arena = arena
@@ -189,6 +200,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
+	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.errands.use()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
@@ -232,7 +245,7 @@ func _look_from_behind(at_once: bool = false) -> void:
 
 
 ## The hero walked to the place that was clicked: the same as the key in front of it.
-func _on_walked_to(id: StringName) -> void:
+func _on_spot_reached(id: StringName) -> void:
 	_near = id
 	_use_spot()
 
@@ -252,6 +265,7 @@ func _enter_menu() -> void:
 	(_menu_view.get_child(0) as Camera3D).make_current()
 	screens.has_root = true
 	screens.open(main_menu)
+	_unveil_title()
 
 
 func _enter_field(scene: String = FIELD) -> void:
@@ -276,6 +290,10 @@ func start_world() -> void:
 	_enter_world(false)
 	is_playing = true
 	hud.show()
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	await _rehearse()
+	await _open_curtain()
 
 
 ## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
@@ -358,8 +376,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 
 ## The same saved match, with another face.
 func _ask_other_body() -> void:
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_body))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_body))
 
 
 func _change_body(look: BodyLook) -> void:
@@ -430,6 +447,7 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	Session.is_saving = true
 	Session.save_now()
 	_update_mouse()
+	await _rehearse()
 	if in_field and not Session.campaign.has_seen(&"intro"):
 		await journey.show_land(camera_rig, _bars)
 	if is_in_square:
@@ -462,6 +480,7 @@ func _on_arrived() -> void:
 	Session.campaign.go_to(&"hall")
 	_enter_hall()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -493,6 +512,7 @@ func _on_hall_passed() -> void:
 	Session.campaign.go_to(&"throne")
 	_enter_throne()
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -547,6 +567,7 @@ func _on_passed() -> void:
 	_leave_throne()
 	_enter_square()
 	Session.save_now()
+	await _rehearse()
 	await _show_crown()
 	await _open_curtain()
 	_is_moving = false
@@ -663,6 +684,7 @@ func _go_hunting() -> void:
 	_leave_square()
 	_enter_world(true)
 	Session.save_now()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -684,6 +706,7 @@ func _go_home() -> void:
 	else:
 		_leave_field()
 	_enter_square()
+	await _rehearse()
 	await _show_bishop_part()
 	_is_moving = false
 
@@ -702,6 +725,7 @@ func _go_to_bishop() -> void:
 	await _fade(1.0)
 	_leave_field()
 	enter_bishop()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
 
@@ -793,7 +817,7 @@ func _go_to_ring() -> void:
 	_put_hero(player.global_position, arena.first_view(), true)
 	hud.set_calm(false)
 	player.has_controls = false
-	await Rehearsal.play(arena)
+	await Rehearsal.play(arena, &"ring", Rehearsal.HUNT)
 	player.has_controls = true
 	await _open_curtain()
 	_is_moving = false
@@ -807,8 +831,64 @@ func _on_hunt_ended(_won: bool) -> void:
 	Session.save_now()
 	await _fade(1.0)
 	_enter_square()
+	await _rehearse()
 	await _open_curtain()
 	_is_moving = false
+
+
+## Behind the curtain: the graphics card gets ready for this place, for who is in it and for what they do.
+func _rehearse() -> void:
+	var had_controls: bool = player.has_controls
+	player.has_controls = false
+	_waiting.show()
+	# no lesson counts and nobody wakes up with what the hero shows here
+	var stories: Array = [expedition, journey, hall_walk, throne].filter(func(story: Node) -> bool: return story != null)
+	# his floor is part of his story, so only he stands still
+	if bishop_fight != null:
+		stories.append(bishop_fight.bishop)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_in_square:
+		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
+	elif bishop_fight != null:
+		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
+	elif expedition != null:
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]]], 2), field)
+	elif journey != null:
+		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
+	elif hall != null:
+		await Rehearsal.play(arena, &"hall", _troop(HallWalk.PACKS, 2), hall)
+	elif throne != null:
+		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene], court)
+	for story: Node in stories:
+		story.process_mode = Node.PROCESS_MODE_INHERIT
+	_waiting.hide()
+	player.has_controls = had_controls
+
+
+## The title is the first thing that a new computer has to prepare.
+func _unveil_title() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_curtain.modulate.a = 1.0
+	_curtain.show()
+	_waiting.show()
+	# nobody presses what he does not see
+	get_viewport().gui_disable_input = true
+	await Rehearsal.unveil(field, get_tree())
+	get_viewport().gui_disable_input = false
+	_waiting.hide()
+	await _open_curtain()
+
+
+## Each kind once.
+static func _troop(packs: Array, place: int) -> Array[PackedScene]:
+	var kinds: Array[PackedScene] = []
+	for pack: Array in packs:
+		for scene: PackedScene in pack[place]:
+			if scene not in kinds:
+				kinds.append(scene)
+	return kinds
 
 
 func _put_hero(where: Vector3, ahead: Vector3, armed: bool) -> void:
@@ -893,8 +973,7 @@ func _open_mirror() -> void:
 	_menu_view = _make_view(place, square.spot_view(&"mirror"))
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_look_here))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_look_here))
 
 
 func _change_look_here(look: BodyLook) -> void:

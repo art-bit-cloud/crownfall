@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_punch"
+startup_ticks = 32
+active_ticks = 6
+recovery_ticks = 40
+damage = 100.0
+radius = 3.0
+arc_deg = 80.0
+knockback = 6.0
+max_range = 3.1
+path = PackedFloat32Array(0, 0, 0.001, 0.002, 0.004, 0.006, 0.01, 0.013, 0.019, 0.027, 0.036, 0.047, 0.06, 0.074, 0.09, 0.109, 0.128, 0.151, 0.175, 0.2, 0.227, 0.256, 0.286, 0.318, 0.353, 0.391, 0.43, 0.473, 0.519, 0.571, 0.627, 0.686, 0.745, 0.806, 0.864, 0.917, 0.966, 1.01, 1.048, 1.082, 1.108, 1.13, 1.15, 1.166, 1.178, 1.185, 1.189, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19, 1.19)

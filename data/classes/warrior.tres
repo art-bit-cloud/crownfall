@@ -31,7 +31,6 @@ more_skills = Array[ExtResource("2")]([ExtResource("s2"), ExtResource("s3"), Ext
 more_icons = Array[Texture2D]([ExtResource("i2"), ExtResource("i3"), ExtResource("i4")])
 more_keys = Array[StringName]([&"SKILL_STUN", &"SKILL_IMPALE", &"SKILL_CROWN"])
 looks = Array[ExtResource("3")]([ExtResource("8")])
-has_plain_look = true
 shows_weapon = true
 has_body_choice = true
 is_heavy = true

@@ -47,6 +47,11 @@ const GATE_REACH: float = Passage.REACH
 ## Which packs give their places to each quest of the bishop.
 const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 2, 3], &"candles": [8], &"wax": [0], &"guard": [9]}
 const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
+## A pack, a battle and the herds may stand at the same time.
+const MOST_ACTIVE: int = 19
+
+## Turned on by the owner of the game on 2026-12-30.
+static var has_animals: bool = true
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
@@ -63,6 +68,9 @@ var beaten: Array[bool] = []
 ## Who fell at least once in this way out. The chest of the ruin stays free after that.
 var cleared: Array[bool] = []
 var packs: Array[Array] = []
+var herds: Herds = Herds.new()
+var battles: Battles = Battles.new()
+var errands: MageErrands = MageErrands.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -106,6 +114,9 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	add_child(_fire)
 	_fire.global_position = world.ground_point(CAMP.x, CAMP.y)
 	(_fire.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+	add_child(herds)
+	if has_animals:
+		herds.begin(world, player, arena)
 	hud.add_child(map)
 	map.follow(player, world)
 	map.add_mark(CAMP, &"MAP_FIRE", MiniMap.Kind.FIRE)
@@ -120,9 +131,20 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	Session.quest_came.connect(_on_quest_came)
 	_place_quest()
 	_tell_missions()
+	arena.most = MOST_ACTIVE
+	arena.enemy_fell.connect(_on_enemy_fell)
+	add_child(battles)
+	battles.begin(world, player, arena, map)
+	battles.won_with_hero.connect(Session.note_mission.bind(&"battle"))
+	herds.battles = battles
+	add_child(errands)
+	errands.changed.connect(_tell_missions)
+	errands.begin(world, player, arena, hud, battles)
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_arena):
+		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
 	if is_at_gate or is_at_passage:
@@ -188,6 +210,8 @@ func missions() -> Array[Dictionary]:
 		all.append({"text": text, "at": Vector2.INF if is_done else _place_of(id), "is_done": is_done})
 	if _has_home and (Session.missions.any_done() or Session.quest.is_done()):
 		all.append({"text": tr(&"MISSION_HOME"), "at": GATE, "is_done": false})
+	for one: Dictionary in errands.missions():
+		all.append({"text": tr(one["title"]), "at": one["at"], "is_done": one["is_done"]})
 	return all
 
 
@@ -227,6 +251,8 @@ func _place_of(id: StringName) -> Vector2:
 			return _nearest(range(PACKS.size()).filter(is_led))
 		&"ruin":
 			return _nearest([RUIN_PACK])
+		&"battle":
+			return battles.place if battles.state in [Battles.State.FAR, Battles.State.AWAKE] else Vector2.INF
 		&"deep":
 			return _nearest([DEEP_PACK])
 		&"chest":
@@ -312,6 +338,10 @@ func _open_passage() -> void:
 
 
 func _watch_packs(at: Vector2, delta: float) -> void:
+	herds.taken.clear()
+	for i: int in PACKS.size():
+		if not beaten[i]:
+			herds.taken.append(PACKS[i][0])
 	for i: int in PACKS.size():
 		if sites.has(i):
 			continue
@@ -323,12 +353,18 @@ func _watch_packs(at: Vector2, delta: float) -> void:
 				packs[i] = []
 			continue
 		if packs[i].is_empty():
-			if at.distance_to(home) < float(PACKS[i][1]):
+			if not _arena.is_rising(packs[i]) and at.distance_to(home) < float(PACKS[i][1]):
 				_raise(i)
-		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
+		elif not _arena.is_rising(packs[i]) and packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
 			_beat(i)
 		elif at.distance_to(home) > PACK_LEAVES:
 			_send_away(i)
+
+
+## Of the fighters of a battle, only the ones that he brought down himself count for him. The animals are not enemies.
+func _on_enemy_fell(enemy: Enemy, share: float) -> void:
+	if share >= Arena.ORB_SHARE and not enemy is Animal:
+		Session.note_mission(&"slay")
 
 
 func _beat(index: int) -> void:
@@ -348,18 +384,16 @@ func _beat(index: int) -> void:
 
 func _raise(index: int) -> void:
 	var scenes: Array = PACKS[index][2]
+	var places: PackedVector3Array = []
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
-		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i],
-				Session.quest.enemy_health(), Session.quest.enemy_harm())
-		if enemy != null:
-			enemy.seat = TAU * i / scenes.size()
-			enemy.died.connect(func(_who: Enemy) -> void: Session.note_mission(&"slay"))
-			packs[index].append(enemy)
+		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
+	_arena.raise_pack(packs[index], scenes, places, Session.quest.enemy_health(), Session.quest.enemy_harm())
 
 
 ## The same as after a fall: who was left standing comes back whole when the hero does.
 func _send_away(index: int) -> void:
+	_arena.forget_pack(packs[index])
 	for enemy: Variant in packs[index]:
 		if is_instance_valid(enemy):
 			(enemy as Enemy).queue_free()
@@ -367,6 +401,9 @@ func _send_away(index: int) -> void:
 
 
 func _stand_up() -> void:
+	herds.gather()
+	errands.gather()
+	battles.gather()
 	_arena.clear_enemies()
 	for index: int in sites:
 		sites[index].rest()

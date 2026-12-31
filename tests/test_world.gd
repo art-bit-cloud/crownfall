@@ -230,3 +230,22 @@ func test_the_small_map_shows_what_was_seen() -> void:
 	check(middle.distance_to(Vector2.ONE * MiniMap.SIDE * 0.5) < 4.0, "the hero is in the middle")
 	check(map.to_map(OpenWorld.START + Vector2(0, -20)).y < middle.y, "the north is up")
 	await _close(main)
+
+
+## All of a pack in the same picture stopped it.
+func test_a_pack_rises_one_by_one_and_may_be_called_off() -> void:
+	var main: Main = await _open()
+	var world: OpenWorld = main.field
+	var at: Vector3 = main.arena.to_local(world.ground_point(4.0, 520.0))
+	var pack: Array = []
+	var scenes: Array[PackedScene] = [Arena.THIEF, Arena.THIEF, Arena.THIEF]
+	main.arena.raise_pack(pack, scenes, [at, at + Vector3.RIGHT * 2.0, at + Vector3.LEFT * 2.0])
+	check(pack.size() == 1 and main.arena.is_rising(pack), "only the first one at once")
+	await wait_ticks(3)
+	check(pack.size() == 3 and not main.arena.is_rising(pack), "then all of them")
+	var other: Array = []
+	main.arena.raise_pack(other, scenes, [at, at, at])
+	main.arena.forget_pack(other)
+	await wait_ticks(3)
+	check(other.size() == 1, "who did not rise yet stays away")
+	await _close(main)

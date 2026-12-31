@@ -3,8 +3,8 @@ extends Resource
 ## An equipment that is seen on the body. It changes the look and never the numbers.
 ## A new one is a scene, one of these files and a line in data/gear/catalog.tres.
 
-enum Kind { WEAPON, WINGS }
-enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC }
+enum Kind { WEAPON, WINGS, HAT }
+enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 
 @export var id: StringName
 @export var name_key: StringName
@@ -20,6 +20,8 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC }
 @export var mist: Mist
 ## A staff throws magic: it leaves no light of a cut behind.
 @export var casts: bool
+## What opens it (Session.gifts). Empty: it is always open.
+@export var gift: StringName
 
 
 func fit_for(hero: StringName) -> Transform3D:

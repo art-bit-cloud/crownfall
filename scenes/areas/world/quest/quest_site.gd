@@ -114,7 +114,6 @@ func call_foes(scenes: Array, health: float = 1.0, power: float = 1.0) -> void:
 				health * Session.quest.enemy_health(), power * Session.quest.enemy_harm())
 		if foe != null:
 			foe.seat = turn
-			foe.died.connect(func(_who: Enemy) -> void: Session.note_mission(&"slay"))
 			foes.append(foe)
 
 

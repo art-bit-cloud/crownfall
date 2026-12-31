@@ -10,3 +10,6 @@ __pycache__/
 art/map/out/
 modelos_chatgpt/*
 !modelos_chatgpt/.gdignore
+
+# Janela pequena dos testes: tools/small.sh cria e apaga
+/override.cfg

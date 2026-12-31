@@ -5,6 +5,8 @@ extends RefCounted
 const WORLD_MASK: int = 1
 const PLAYER_HURTBOX_MASK: int = 8
 const ENEMY_HURTBOX_MASK: int = 16
+## Who is on the side of the hero in the battles: his blows look only for the enemies, so they never find these.
+const FRIEND_HURTBOX_MASK: int = 128
 const CHEST_HEIGHT: float = 1.0
 
 

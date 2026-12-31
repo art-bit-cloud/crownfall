@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/dragon_pass.tres" id="40"]
+[ext_resource type="Resource" path="res://data/attacks/dragon_bite.tres" id="41"]
+[ext_resource type="Resource" path="res://data/attacks/dragon_gale.tres" id="42"]
+[ext_resource type="Resource" path="res://data/attacks/dragon_breath.tres" id="43"]
+[ext_resource type="Resource" path="res://data/impact/dragon.tres" id="77"]
+
+[resource]
+script = ExtResource("1")
+max_health = 3000
+speed = 0.86
+clip_walk_speed = 0.86
+height = 3.4
+mass = 4.0
+preferred_range = 4.0
+xp = 90
+attacks = Array[ExtResource("2")]([ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43")])
+varies = true
+is_colossal = true
+is_limp = false
+drops = ExtResource("3")
+impact = ExtResource("77")
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"
+sound_swing = &"brute_swing"
+stagger = 2

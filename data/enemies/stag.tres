@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/animal_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/stag.tres" id="3"]
+[ext_resource type="Resource" path="res://data/impact/animal.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/stag_gore.tres" id="40"]
+
+[resource]
+script = ExtResource("1")
+max_health = 360
+speed = 1.2
+run_speed = 5.4
+preferred_range = 6.0
+xp = 8
+height = 2.0
+mass = 1.3
+nature = 1
+notice = 13.0
+forget = 34.0
+roam_radius = 11.0
+turn = 4.0
+clip_walk_speed = 1.1
+clip_run_speed = 4.8
+is_limp = false
+attacks = Array[ExtResource("2")]([ExtResource("40")])
+drops = ExtResource("3")
+impact = ExtResource("4")
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"
+meal = 0
+tears = PackedFloat32Array(0.149, 0.249, 0.348, 0.447, 0.546, 0.645)
+chews = PackedFloat32Array(0.172, 0.192, 0.271, 0.291, 0.371, 0.390, 0.470, 0.490, 0.569, 0.589, 0.668, 0.688)
+muzzle = 0.31
+sound_tear = &"graze_tear"
+sound_chew = &"graze_chew"
+sound_murmur = &""
+meal_pitch = 1.0

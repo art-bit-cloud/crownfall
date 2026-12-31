@@ -184,7 +184,7 @@ func _on_scene_ended() -> void:
 
 func _fight() -> void:
 	part = Part.FIGHT
-	king.fight()
+	king.begin_fight()
 	_music.play(&"music_boss")
 	_arena.boss_came.emit(king)
 
