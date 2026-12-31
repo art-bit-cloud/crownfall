@@ -19,7 +19,7 @@ func test_every_skin_has_its_name_its_picture_and_its_model() -> void:
 	for hero: HeroClass in Session.CLASSES:
 		var armors: Array[GearSkin] = GearSkin.of(hero, ItemData.Slot.ARMOR)
 		check(armors.filter(func(skin: GearSkin) -> bool: return skin.body_path == "").size() == 3, "%s has three armors" % hero.id)
-		check(armors.size() == (3 if hero.has_body_choice else 4), "%s has another body, and the warrior has sets" % hero.id)
+		check(armors.size() == (3 if hero.has_body_choice or hero.id == &"crow_mage" else 4), "%s has another body, the warrior has sets and the mage of the crows has only one body" % hero.id)
 		for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR) + GearSkin.of(hero, ItemData.Slot.WEAPON):
 			check(tr(skin.name_key()) != String(skin.name_key()) and tr(skin.about_key()) != String(skin.about_key()), "%s has no text" % skin.id)
 			check(skin.icon() != null, "%s has no picture" % skin.id)

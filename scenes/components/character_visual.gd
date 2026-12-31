@@ -145,6 +145,8 @@ func _know_model() -> void:
 		_skeleton.add_child(_cape)
 	if _skeleton != null and _skeleton.find_bone("hair_1") >= 0:
 		_skeleton.add_child(HairChain.new())
+	if _skeleton != null and _skeleton.find_bone("cloth0_0") >= 0:
+		_skeleton.add_child(HangingCloth.new())
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
 		(node as MeshInstance3D).layers = 2
