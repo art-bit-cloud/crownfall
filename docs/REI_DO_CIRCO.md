@@ -98,3 +98,16 @@ Pedido do dono, com peças do Meshy. Fim de tarde virando noite, névoa baixa, l
 - **Como fazer (proposta):** entrada, barracas, muros de lona e Grande Lona no Blender, sem crédito. São grandes demais para o Meshy: uma imagem de 2048 num portal de vários metros fica borrada de perto. Chão com lama e poças, lâmpadas, névoa e céu no Godot.
 - **No Meshy, só 6 peças de perto:** carroça-jaula, cavalo de carrossel, caixa-surpresa, canhão, trono, boneco da plateia. 24 cada, **144 no total** (antes eram 8 e 192).
 - **Primeiro passo:** a vista da entrada no jogo, com a mesma câmera da arte, para comparar lado a lado antes de gastar.
+
+## O reino grande (decidido pelo dono em 31/12/2026)
+
+O reino inteiro é um circo grande, e `lugar_2.jpg` é a entrada dele. Plano, do portão ao trono (os lugares 3 e 5 são proposta do Claude):
+
+1. **A Boca:** o portal costurado e o caminho de lama.
+2. **Rua das Barracas:** vila torta de barracas e carroças; primeira luta.
+3. **Bairro das Jaulas:** ruela de carroças-jaula, algumas abertas; emboscada.
+4. **Carrossel Quebrado:** praça redonda, no centro do reino; todos os caminhos passam por ela.
+5. **Bastidores:** corredores entre lonas, com cordas e cenários falsos; atalho e segredo.
+6. **Grande Lona:** picadeiro e trono; luta com o Rei. A coroa no mastro aparece de todo o reino e serve de guia.
+
+A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito depois dela.
