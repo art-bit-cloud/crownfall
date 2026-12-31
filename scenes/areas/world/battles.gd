@@ -86,7 +86,7 @@ func begin(world: OpenWorld, player: Player, arena: Arena, map: MiniMap) -> void
 	_noise.attenuation_filter_cutoff_hz = 2400.0
 	add_child(_noise)
 	_rehearse()
-	if OS.get_cmdline_user_args().has("--batalha"):
+	if OS.get_cmdline_user_args().has("--batalha") or OS.get_cmdline_user_args().has("--dragao"):
 		_wait = 1.0
 
 
@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 				if next == Vector2.INF:
 					_wait = 10.0
 				else:
-					start(next, SIDES.pick_random())
+					start(next, pick_sides(OS.get_cmdline_user_args().has("--dragao")))
 		State.FAR:
 			_left -= delta
 			_second += delta
@@ -139,6 +139,11 @@ func _physics_process(delta: float) -> void:
 			_fight()
 			if distance > GOES or not bodies.any(_lives):
 				finish()
+
+
+## With "-- --mundo --dragao" the dragon is in all of them.
+static func pick_sides(only_dragon: bool) -> Array:
+	return SIDES.filter(func(sides: Array) -> bool: return not only_dragon or sides[0].has(Arena.DRAGON)).pick_random()
 
 
 ## A place that is not too near and not too far, and never the last one again.

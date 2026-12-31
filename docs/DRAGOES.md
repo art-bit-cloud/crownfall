@@ -32,6 +32,7 @@ Caça aos Reis, batalhas, animais ligados e dragão juntos. Importação limpa; 
 - Antes, em `docs/BATALHAS.md`, Ciclope contra 3 magos dava 7,8 ms, e sem ninguém 7,2 ms. A mesma luta subiu 0,4 ms, e o mapa vazio 0,8 ms: a diferença já existe sem dragão nem animais. Causa não procurada.
 - Tudo junto custa até 0,4 ms a mais que o mapa vazio. São cerca de 120 quadros por segundo.
 - Os 37,2 ms são um tranco só, na primeira luta do primeiro teste. Não medido em PC fraco.
+- Jogar em janela pequena: `tools/jogar_dragao.ps1` (abre com `-- --mundo --dragao`: toda batalha tem o dragão, a primeira logo; siga o X vermelho).
 - Medir de novo: `battles_film --mundo kind=6 herds measure` (dragão e magos) ou `kind=7` (Ciclope), com as opções escritas no começo de `tools/battles_film.gd`.
 
 **Falta:** a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); o dono jogar.

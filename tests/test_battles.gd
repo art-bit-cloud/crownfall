@@ -52,6 +52,12 @@ func test_the_far_battle_is_only_numbers() -> void:
 		check(minf(sum.strength(1), sum.strength(2)) <= BattleSum.WEAKEST, "and it did go on")
 
 
+func test_the_trial_of_the_dragon_always_has_it() -> void:
+	for i: int in 40:
+		check(Battles.pick_sides(true)[0].has(Arena.DRAGON), "the dragon is there")
+	check(Battles.pick_sides(false).size() == 3, "and without the trial any of them")
+
+
 func test_places_are_far_and_change() -> void:
 	var main: Main = await _open()
 	var battles: Battles = main.expedition.battles
