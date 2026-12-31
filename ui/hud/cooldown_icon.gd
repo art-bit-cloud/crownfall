@@ -28,6 +28,14 @@ var shows_key: bool = true:
 	set(value):
 		shows_key = value
 		queue_redraw()
+## Its button works now: gold edge and gold button.
+var is_lit: bool = false:
+	set(value):
+		if is_lit != value:
+			is_lit = value
+			queue_redraw()
+## Of the letters of the button. Zero goes by the size of the place.
+var letters: int = 0
 ## The strongest ability: only its edge is lighter while it is ready.
 @export var is_supreme: bool = false
 
@@ -81,7 +89,7 @@ func _draw() -> void:
 	if charging:
 		_draw_shade(inside, 1.0 - _ready_part)
 		_write(str(_seconds), Rect2(0.0, -4.0, size.x, size.y), 30 if size.x > 80.0 else (24 if size.x > 55.0 else 19), HORIZONTAL_ALIGNMENT_CENTER)
-	HudConsole.draw_frame(self, box, BRIGHT if is_supreme and not charging else EDGE)
+	HudConsole.draw_frame(self, box, BRIGHT if is_lit or (is_supreme and not charging) else EDGE)
 	if _flash < FLASH_UP + FLASH_DOWN:
 		var light: float = _flash / FLASH_UP if _flash < FLASH_UP else 1.0 - (_flash - FLASH_UP) / FLASH_DOWN
 		draw_rect(inside, Color(1.0, 0.95, 0.85, light * 0.22))
@@ -124,19 +132,21 @@ func _draw_key() -> void:
 	if count > 0:
 		_write("+%d" % count, Rect2(0.0, 2.0, size.x - 5.0, 18.0), 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	var text: String = Settings.key_or_button(action)
-	var letters: int = 18 if size.x > 80.0 else 16
-	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x + 10.0, size.x - 4.0)
-	var room: Rect2 = Rect2(2.0, size.y - letters - 8.0, wide, letters + 5.0)
+	var tall: int = letters if letters > 0 else (18 if size.x > 80.0 else 16)
+	var wide: float = minf(_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x + 10.0, size.x - 4.0)
+	var room: Rect2 = Rect2(2.0, size.y - tall - 8.0, wide, tall + 5.0)
 	draw_rect(room, Color(0.0, 0.0, 0.0, 0.78))
-	_write(text, room, letters, HORIZONTAL_ALIGNMENT_CENTER)
+	if is_lit:
+		draw_rect(room, BRIGHT, false, 2.0)
+	_write(text, room, tall, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _font() -> Font:
 	return get_theme_font(&"font", &"HudLabel")
 
 
-func _write(text: String, room: Rect2, letters: int, align: HorizontalAlignment) -> void:
+func _write(text: String, room: Rect2, tall: int, align: HorizontalAlignment) -> void:
 	var font: Font = _font()
-	var at: Vector2 = Vector2(room.position.x, room.get_center().y + (font.get_ascent(letters) - font.get_descent(letters)) * 0.5)
-	draw_string_outline(font, at, text, align, room.size.x, letters, 4, Color(0.0, 0.0, 0.0, 0.8))
-	draw_string(font, at, text, align, room.size.x, letters, IVORY)
+	var at: Vector2 = Vector2(room.position.x, room.get_center().y + (font.get_ascent(tall) - font.get_descent(tall)) * 0.5)
+	draw_string_outline(font, at, text, align, room.size.x, tall, 4, Color(0.0, 0.0, 0.0, 0.8))
+	draw_string(font, at, text, align, room.size.x, tall, IVORY)

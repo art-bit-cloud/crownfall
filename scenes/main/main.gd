@@ -184,6 +184,10 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_playing:
 		return
+	# With the left trigger held these buttons are abilities.
+	if event is InputEventJoypadButton and screens.top() == null and player.input.is_casting() \
+			and (event.is_action(&"interact") or event.is_action(&"equip")):
+		return
 	if event.is_action_pressed(&"inventory") and (screens.top() == null or screens.top() == inventory_screen):
 		if screens.top() == null:
 			screens.open(inventory_screen)

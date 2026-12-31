@@ -8,10 +8,11 @@ const BREACH_IN: float = 0.09
 const BREACH_OUT: float = 0.14
 const SPEECH_SECONDS: float = 3.6
 const LEARNED: Color = Color(0.55, 1.0, 0.6, 0.75)
-## Places of the cross, from its corner. The controller has the chosen ability above and the next ones small beside it.
+## Places of the cross, from its corner. The controller has the abilities above it, each one where its button is: X, Y, B and A.
 const SIDE: Vector2 = Vector2(92.0, 112.0)
 const SMALL: Vector2 = Vector2(42.0, 50.0)
 const ROW: Vector2 = Vector2(68.0, 80.0)
+const FRONT: Array[Vector2] = [Vector2(38.0, 8.0), Vector2(116.0, -54.0), Vector2(194.0, 8.0), Vector2(116.0, 72.0)]
 const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME", "MAGE": &"MAGE_NAME"}
 
 var _player: Player
@@ -23,10 +24,12 @@ var _king: Enemy
 var _speech_time: float = 0.0
 var _name_time: float = 0.0
 var _item_time: float = 0.0
-## The one above in the cross, or -1 while the keyboard shows all of them alike.
+## The last one used.
 var _top_skill: int = -1
 var _top_flask: int = -1
 var _held: Array[ItemInstance] = []
+## In the middle of the four abilities: the button to hold.
+var _hold: Label = Label.new()
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
 var _xp_sum: int = 0
@@ -105,6 +108,15 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_boss_breach.position = Vector2(362.0, 20.0)
 	_boss_breach.size = Vector2(28.0, 28.0)
 	_boss_bar.add_child(_boss_breach)
+	_hold.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_hold.theme_type_variation = &"HudLabel"
+	_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hold.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hold.add_theme_font_size_override(&"font_size", 22)
+	_cross.add_child(_hold)
+	_hold.position = Vector2(110.0, 30.0)
+	_hold.size = Vector2(80.0, 36.0)
 	_xp_bar.gift_color = XP_LIGHT
 	_xp_gain.theme_type_variation = &"HudHeading"
 	_xp_gain.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -178,10 +190,12 @@ func _process(delta: float) -> void:
 		if _top_skill >= 0:
 			_name_time = NAME_SECONDS
 		_top_skill = chosen
-		_lay_cross()
+	var casting: bool = Settings.using_controller and _player.input.is_casting()
+	_hold.modulate = CooldownIcon.BRIGHT * 1.25 if casting else Color(1.0, 1.0, 1.0, 0.3 if _is_calm else 0.75)
 	var skills: Array[AttackData] = _player.hero.skills()
 	for i: int in skills.size():
 		_skills[i].set_cooldown(_player.skill_ticks[i], skills[i].cooldown_ticks)
+		_skills[i].is_lit = casting and _player.skill_ticks[i] == 0
 		if _player.skill_ticks[i] > skills[i].cooldown_ticks - 10:
 			_name_time = NAME_SECONDS
 	if _player.flask_ticks[_top_flask] > Player.FLASK_COOLDOWNS[_top_flask] - 10:
@@ -319,19 +333,16 @@ func _show_held() -> void:
 	_amulet.shows_key = not Session.inventory.belt_of(ItemData.Slot.AMULET).is_empty()
 
 
-## The controller: a cross, with the chosen ability above. The keyboard has a key for each ability, so all four are alike in a row.
+## The controller: the four abilities as the buttons of the front, above the cross. The keyboard: all four in a row.
 func _lay_cross() -> void:
 	var pad: bool = Settings.using_controller
-	var count: int = Session.hero.skills().size()
+	_hold.visible = pad
+	_hold.text = Settings.prompt(&"use_skill")
 	for i: int in _skills.size():
-		var turn: int = posmod(i - maxi(_top_skill, 0), count)
-		var place: Rect2 = Rect2(i * (ROW.x + 9.0), 64.0, ROW.x, ROW.y)
-		if pad:
-			place = Rect2(104.0, 36.0, SIDE.x, SIDE.y) if turn == 0 else Rect2(212.0 + (turn - 1) * (SMALL.x + 7.0), 36.0, SMALL.x, SMALL.y)
-		_skills[i].action = &"use_skill" if pad else Player.SKILLS[i]
-		_skills[i].shows_key = turn == 0 or not pad
-		_skills[i].position = place.position
-		_skills[i].size = place.size
+		_skills[i].action = HeroInput.PAD_SKILLS[Player.SKILLS[i]] if pad else Player.SKILLS[i]
+		_skills[i].letters = 22 if pad else 0
+		_skills[i].position = FRONT[i] if pad else Vector2(i * (ROW.x + 9.0), 64.0)
+		_skills[i].size = ROW
 		_skills[i].queue_redraw()
 	for i: int in _flasks.size():
 		var turn: int = posmod(i - maxi(_top_flask, 0), _flasks.size())
@@ -342,7 +353,7 @@ func _lay_cross() -> void:
 		_flasks[i].size = SIDE if turn == 0 else SMALL
 	_amulet.position = Vector2(0.0, 98.0 if pad else 160.0)
 	_weapon.position = Vector2(208.0, 98.0 if pad else 160.0)
-	_action_name.position.y = 0.0 if pad else 28.0
+	_action_name.position.y = -94.0 if pad else 28.0
 
 
 func equip_card() -> void:
