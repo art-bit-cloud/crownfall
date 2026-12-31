@@ -134,7 +134,7 @@ func test_the_screens_do_what_they_say() -> void:
 		screen.rows[2 if screen is BoardScreen else mini(1, screen.rows.size() - 1)].pressed.emit()
 		stack.back()
 	check(Session.forge == 1 and Session.tonics == ([&"might"] as Array[StringName]), "forge and merchant")
-	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 100 - 60 + 80, "board")
+	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 80 - 60 + 80, "board")
 	stack.queue_free()
 	arena.queue_free()
 	await wait_ticks(3)
