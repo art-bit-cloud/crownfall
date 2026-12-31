@@ -34,6 +34,7 @@ var _told: Dictionary[Material, bool] = {}
 var _open_air: Environment
 var _sun_open: Color
 var _sun_power: float
+var _halo: Vector3 = Vector3.INF
 var _deep: float = -1.0
 var weather: Weather = Weather.new()
 ## The mountains at the end of the sight.
@@ -246,9 +247,12 @@ func _breathe(at: Vector2, delta: float) -> void:
 	_deep = now
 	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
 	_air.fog_light_color = _open_air.fog_light_color.lerp(Color(0.30, 0.37, 0.40), _deep)
-	_air.fog_sun_scatter = lerpf(_open_air.fog_sun_scatter, 0.22, _deep)
+	_air.fog_sun_scatter = lerpf(_open_air.fog_sun_scatter, 0.06, _deep)
 	_air.fog_sky_affect = lerpf(0.0, 0.55, _deep)
-	_air.volumetric_fog_density = lerpf(_open_air.volumetric_fog_density, 0.012, _deep)
+	_air.volumetric_fog_density = lerpf(_open_air.volumetric_fog_density, 0.0042, _deep)
+	# the light in the mist spreads around the sun, over the sky too: a mountain before it does not shine more than what is behind
+	_air.volumetric_fog_anisotropy = lerpf(_open_air.volumetric_fog_anisotropy, 0.62, _deep)
+	_air.volumetric_fog_sky_affect = lerpf(_open_air.volumetric_fog_sky_affect, 0.3, _deep)
 	_air.ambient_light_energy = lerpf(_open_air.ambient_light_energy, 0.62, _deep)
 	_air.background_energy_multiplier = lerpf(1.0, 0.62, _deep)
 	_air.adjustment_saturation = lerpf(_open_air.adjustment_saturation, 0.96, _deep)
@@ -268,6 +272,13 @@ func _haze() -> void:
 	var warm: Color = sun.light_color.srgb_to_linear() * sun.light_energy * 0.34
 	_ranges.set_shader_parameter(&"to_sun", sun.global_basis.z)
 	_ranges.set_shader_parameter(&"glow", Vector3(warm.r, warm.g, warm.b))
+	# each change paints the light of the sky again: only when it is seen
+	var halo: Vector3 = Vector3(warm.r, warm.g, warm.b) * lerpf(0.35, 3.0, _deep) * (1.0 - weather.now.x)
+	if _halo.distance_to(halo) > 0.04 or (halo == Vector3.ZERO and _halo != halo):
+		_halo = halo
+		var sky: ShaderMaterial = _air.sky.sky_material
+		sky.set_shader_parameter(&"to_sun", sun.global_basis.z)
+		sky.set_shader_parameter(&"glow", halo)
 	_ranges.set_shader_parameter(&"thick", 0.00033 + closed * 0.35)
 	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.9))
 

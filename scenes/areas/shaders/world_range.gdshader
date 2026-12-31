@@ -23,5 +23,5 @@ void fragment() {
 	// thicker in the low places
 	float low = mix(1.35, 0.85, smoothstep(0.0, 420.0, place.y));
 	float sunny = max(dot(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), to_sun), 0.0);
-	FOG = vec4(haze + glow * (pow(sunny, 3.0) * 0.25 + pow(sunny, 14.0) * 0.75), 1.0 - (1.0 - least) * exp(-thick * away * low));
+	FOG = vec4(haze + glow * (pow(sunny, 3.0) * 0.45 + pow(sunny, 14.0) * 0.45), 1.0 - (1.0 - least) * exp(-thick * away * low));
 }

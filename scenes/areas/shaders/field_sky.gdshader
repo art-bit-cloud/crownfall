@@ -8,6 +8,9 @@ uniform vec3 haze : source_color = vec3(0.60, 0.70, 0.82);
 
 // How much of it the clouds of bad weather close.
 uniform float cover = 0.0;
+// The light of the sun in the air around it, so that the sky behind a mountain is not darker than the mist before it. Nothing outside the open world.
+uniform vec3 to_sun = vec3(0.0, 1.0, 0.0);
+uniform vec3 glow = vec3(0.0);
 
 float sky_hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1137));
@@ -41,6 +44,13 @@ void sky() {
 	color = mix(low, color, smoothstep(-0.005, 0.085, up));
 	if (AT_CUBEMAP_PASS && up < 0.0) {
 		color = mix(low, vec3(0.09, 0.10, 0.05), smoothstep(0.0, -0.12, up));
+	}
+	if (!AT_CUBEMAP_PASS) {
+		float sunny = max(dot(EYEDIR, to_sun), 0.0);
+		// a wide band low over the land, where there is most air, and a small round light at the sun itself: high up the sky stays blue
+		float side = max(dot(normalize(EYEDIR.xz + 0.0001), normalize(to_sun.xz + 0.0001)), 0.0);
+		float band = (pow(side, 3.0) * 0.42 + pow(side, 12.0) * 0.42) * smoothstep(0.42, 0.06, up);
+		color += glow * (band + pow(sunny, 20.0) * 0.28 + pow(sunny, 160.0) * 0.5);
 	}
 	COLOR = color * power;
 }
