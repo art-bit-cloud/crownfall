@@ -934,6 +934,8 @@ func _finish_pieces() -> void:
 				if shape.shape is HeightMapShape3D or not grown.has_point(Vector2(shape.position.x, shape.position.z)):
 					continue
 				var outline: PackedVector2Array = []
+				# from under the ground to over its top: the faces of rock are taller than a man
+				var top: float = 5.0
 				if shape.shape is CylinderShape3D:
 					for k: int in 6:
 						outline.append(Vector2.from_angle(k * TAU / 6.0) * (shape.shape as CylinderShape3D).radius + Vector2(shape.position.x, shape.position.z))
@@ -942,11 +944,12 @@ func _finish_pieces() -> void:
 					for point: Vector3 in shape.shape.get_debug_mesh().get_faces():
 						var spot: Vector3 = shape.transform * point
 						flat.append(Vector2(spot.x, spot.z))
+						top = maxf(top, spot.y - shape.position.y + 1.0)
 					outline = Geometry2D.convex_hull(flat)
 				var ring: PackedVector3Array = []
 				for point: Vector2 in outline:
 					ring.append(Vector3(point.x, 0.0, point.y))
-				source.add_projected_obstruction(ring, shape.position.y - 4.0, 9.0, false)
+				source.add_projected_obstruction(ring, shape.position.y - 4.0, 4.0 + top, false)
 		var paths: NavigationMesh = NavigationMesh.new()
 		paths.cell_size = 0.25
 		paths.cell_height = 0.25
