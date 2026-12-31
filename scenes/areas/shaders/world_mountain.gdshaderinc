@@ -11,6 +11,13 @@ varying vec3 up;
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - field_at;
+#ifdef OPENS_TO_THE_CROWN
+	// a wide pass between the far ranges, seen from the valley, where the heart of the Fracture of the Crown stands low in the sky (fracture_heart in field_sky)
+	float aside = degrees(acos(clamp(dot(normalize(place.xz - vec2(0.0, 560.0)), normalize(vec2(-0.2535, 0.9462))), -1.0, 1.0)));
+	float sinks = mix(0.40, 1.0, smoothstep(16.0, 48.0, aside));
+	VERTEX.y -= max(place.y, 0.0) * (1.0 - sinks) / length(MODEL_MATRIX[1].xyz);
+	place.y = min(place.y, place.y * sinks);
+#endif
 	up = NORMAL;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, -1.0);

@@ -990,6 +990,10 @@ common/physics_interpolation=true
 
 [shader_globals]
 
+fracture_beat={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
 field_cover={
 "type": "float",
 "value": 0.0

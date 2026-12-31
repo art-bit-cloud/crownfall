@@ -50,6 +50,7 @@ var _deep: float = -1.0
 var weather: Weather = Weather.new()
 ## The mountains at the end of the sight.
 var _ranges: ShaderMaterial = load(WORLD + "world_range.tres")
+var fracture: CrownFracture = CrownFracture.new()
 
 
 static func is_wanted() -> bool:
@@ -88,6 +89,8 @@ func settle() -> void:
 	_grade()
 	add_child(weather)
 	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
+	add_child(fracture)
+	fracture.begin(_air.sky.sky_material as ShaderMaterial, self)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
@@ -314,7 +317,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
 	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
 	var is_changing: bool = weather.go_on(delta)
-	if is_equal_approx(now, _deep) and not is_changing:
+	if is_equal_approx(now, _deep) and not is_changing and not fracture.moves_light():
 		return
 	_deep = now
 	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
@@ -332,6 +335,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	sun.light_energy = lerpf(SUN_OPEN, SUN_DEEP, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.85, 0.68), _deep)
 	weather.tint(_air, sun)
+	fracture.tint(_air, sun)
 	_haze()
 
 
@@ -340,7 +344,7 @@ func _haze() -> void:
 	var fog: Color = (_air.fog_light_color.srgb_to_linear() * _air.fog_light_energy).lerp(Color(0.27, 0.34, 0.43) * _air.background_energy_multiplier, 0.55 * (1.0 - weather.now.x))
 	var closed: float = maxf(_air.fog_density - 0.0052, 0.0)
 	_ranges.set_shader_parameter(&"haze", Vector3(fog.r, fog.g, fog.b))
-	weather.veil(Vector3(fog.r, fog.g, fog.b))
+	weather.veil(Vector3(fog.r, fog.g, fog.b), fracture.is_on and maxi(fracture.stage, fracture.drawn) > 0)
 	var sun: DirectionalLight3D = $Sun
 	var warm: Color = sun.light_color.srgb_to_linear() * sun.light_energy * 0.27
 	_ranges.set_shader_parameter(&"to_sun", sun.global_basis.z)
@@ -351,7 +355,7 @@ func _haze() -> void:
 		_halo = halo
 		var sky: ShaderMaterial = _air.sky.sky_material
 		sky.set_shader_parameter(&"to_sun", sun.global_basis.z)
-		sky.set_shader_parameter(&"glow", halo)
+		sky.set_shader_parameter(&"sun_glow", halo)
 	_ranges.set_shader_parameter(&"bank", weather.bank * Settings.mist)
 	_ranges.set_shader_parameter(&"thick", 0.00033 + closed * 0.35)
 	_ranges.set_shader_parameter(&"least", clampf(lerpf(0.30, 0.52, _deep) + closed * 30.0, 0.0, 0.80))

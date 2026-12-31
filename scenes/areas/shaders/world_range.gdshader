@@ -1,6 +1,7 @@
 shader_type spatial;
 // The ranges at the end of the sight. The haze between them comes from the air of the moment (OpenWorld tells it), but grows slowly with the
 // distance, so that each range is a little paler than the one before it, until the mist or the storm hides them all.
+#define OPENS_TO_THE_CROWN
 #include "world_mountain.gdshaderinc"
 
 uniform vec3 haze = vec3(0.30, 0.36, 0.42);

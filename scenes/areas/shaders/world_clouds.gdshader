@@ -6,6 +6,8 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, 
 
 uniform float cover = 0.0;
 uniform float mist = 0.0;
+// 1 when the sky behind has the Fracture of the Crown: the clouds of bad weather let its stain through, as field_sky already does.
+uniform float cracked = 0.0;
 uniform float power = 1.0;
 // The air low in the sky, the same that hides the mountains: in bad weather their tops go into it.
 uniform vec3 haze = vec3(0.3);
@@ -59,7 +61,7 @@ void fragment() {
 	vec3 foul = mix(vec3(0.070, 0.080, 0.095), vec3(0.34, 0.37, 0.40), smoothstep(0.30, 0.70, here + (lit - 0.5) * 0.20));
 	vec3 color = mix(fair, foul, smoothstep(0.15, 0.75, cover)) * power;
 	color += vec3(0.62, 0.70, 0.86) * flash * (0.25 + 0.6 * lit);
-	float alpha = body * mix(0.62, 0.86, cover);
+	float alpha = body * mix(0.62, mix(0.86, 0.42, cracked), cover);
 
 	if (far_flash > 0.001) {
 		float side = dot(dir, vec3(far_at.z, 0.0, -far_at.x));
@@ -76,7 +78,7 @@ void fragment() {
 	alpha = clamp(alpha * mix(air, 1.0, clamp(far_flash * 0.6, 0.0, 1.0)), 0.0, 1.0);
 	// on the side of the sun the mist is bright, and stands higher
 	float bright_side = pow(sunny, 5.0) * mist;
-	float veil = max(cover * 0.75, mist) * smoothstep(0.16 + 0.34 * mist + 0.55 * bright_side + (here - 0.5) * 0.35, 0.03, dir.y) * (1.0 - clamp(far_flash * 0.5, 0.0, 0.5));
+	float veil = max(cover * 0.75, mist) * (1.0 - cracked * 0.35) * smoothstep(0.16 + 0.34 * mist + 0.55 * bright_side + (here - 0.5) * 0.35, 0.03, dir.y) * (1.0 - clamp(far_flash * 0.5, 0.0, 0.5));
 	float whole = veil + alpha * (1.0 - veil);
 	ALBEDO = mix(color * alpha * (1.0 - veil), (haze + sun_light * bright_side * 0.75) * veil, 0.5) * 2.0 / max(whole, 0.001);
 	ALPHA = whole;

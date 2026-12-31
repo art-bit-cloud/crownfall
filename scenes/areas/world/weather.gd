@@ -272,8 +272,10 @@ func _paint_mist(air: Environment, sun: DirectionalLight3D) -> void:
 	_clouds.set_shader_parameter(&"sun_light", Vector3(warm.r, warm.g, warm.b))
 
 
-func veil(haze: Vector3) -> void:
+## The air low in the sky, and whether the Fracture of the Crown is behind the clouds.
+func veil(haze: Vector3, is_cracked: bool) -> void:
 	_clouds.set_shader_parameter(&"haze", haze)
+	_clouds.set_shader_parameter(&"cracked", 1.0 if is_cracked else 0.0)
 
 
 ## Light inside the clouds far away, behind the mountains, with a thin bolt and a low thunder that comes late. The valley stays as it is.

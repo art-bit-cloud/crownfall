@@ -213,7 +213,7 @@ Pedido do dono em 31/12. Tudo dentro do `Weather` que já existia (`scenes/areas
 - **Passagens, 36 s:** o céu fecha antes da primeira gota, e a chuva para antes de o céu abrir.
 - **Mais leve:** Baixo não tem névoa em volume nem respingos e usa nuvem simples; Médio tem névoa baixa sem os raios entre nuvens. No menu de pausa, "Névoa" em 100%, 50% ou 0%.
 - **Peso:** no nível Alto, limpo, névoa, chuva e tempestade ficam entre 7,7 e 8,7 ms, igual a antes. Baixo, 3,4 ms. Caminhada: meio 8,3, 99% até 10,4, pior 18.
-- **Ao juntar com `feature/crown-fracture`:** as rachaduras são do céu (`field_sky.gdshader`), e as nuvens passam na frente delas. Conferir juntas.
+- **Com a Fratura da Coroa:** a serra distante se abre num vale largo na direção do coração da rachadura (`OPENS_TO_THE_CROWN`, em `world_mountain.gdshaderinc`), para ela não ficar atrás dos picos. Com rachadura no céu, as nuvens de tempo ruim ficam mais finas (`cracked`). Se o coração mudar de lugar (`fracture_heart`), mude também ali.
 
 ### Desempenho
 RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
