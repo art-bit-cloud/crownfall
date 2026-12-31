@@ -6,7 +6,7 @@ Atualizado em 30/12/2026, 22h25.
 
 ## Agora
 
-- **Troca de conta em 31/12, 02h10:** o prompt com todos os trabalhos da madrugada está em `docs/PROMPT_PROXIMO_CLAUDE.md`. `dragao-no-ar` e `ouro-e-missoes` estavam no meio da junção; a da `ouro-e-missoes` ainda sem commit, só na pasta `rpg-acao-ouro`.
+- **Troca de conta em 31/12, 02h10:** o prompt com todos os trabalhos da madrugada está em `docs/PROMPT_PROXIMO_CLAUDE.md`. `dragao-no-ar` (59539c7) e `ouro-e-missoes` (c401628, WIP) já receberam o `main` e estão no GitHub; falta testar e juntar cada uma.
 - **Retomado pelo dono em 30/12, depois da pausa:** `ouro-e-missoes`, depois `missao-dos-magos`, `dragao-na-caca` e `skins`, agora cada uma na sua conversa. As outras seguem pausadas.
 - **Tudo pausado pelo dono em 30/12, 22h25, para trocar de conta.** Conferido: nenhum Godot rodando, nada sem commit (fora `art/refs/` da `ferreiros`, que fica só no computador) e todos os commits e modelos no GitHub. Só retomar quando ele mandar. Para retomar, leia a linha do pedido na tabela abaixo; cada uma diz o que falta:
   - `dragao-na-caca`: **junto ao `main` em 31/12 (d21e5a3), por ordem do dono.** Leva junto `caca-aos-reis`, `campo-aberto`, Capataz novo, `mundo-aberto`, `batalhas` e `animais` (ligados). Os 45 arquivos de teste passaram. Volta: tag `antes-de-caca-e-dragao`. **Quem tem branch aberta traz o `main`:** `FirstKing.fight` agora é `begin_fight`; testes que querem o lobby direto põem `main.begins_in_field = false`. Falta: `.exe` novo; medir em PC fraco; a `sem-travadas`, que entra com a `missao-dos-magos`.

@@ -1,6 +1,6 @@
 # Prompt para o próximo Claude
 
-Escrito em 31/12/2026, 02h10. Copie tudo abaixo da linha e cole na conversa nova.
+Escrito em 31/12/2026, 02h10; dragão e ouro atualizados às 02h15. Copie tudo abaixo da linha e cole na conversa nova.
 
 ---
 
@@ -12,7 +12,7 @@ Você vai continuar o **Crownfall**, meu RPG de ação 3D em Godot 4.8. Outra co
 ## Antes de qualquer coisa
 
 1. Leia o `CLAUDE.md` e o `PASSAGEM.md` do `main`. Se algo divergir deste texto, vale o mais recente entre o `PASSAGEM.md` e o Git.
-2. Rode `git fetch`, `git worktree list`, `git log origin/main -15 --oneline` e `git status` nas pastas `rpg-acao-dragao` e `rpg-acao-ouro`. **As duas estavam no meio de uma junção quando isto foi escrito** (trabalhos 1 e 2).
+2. Rode `git fetch`, `git worktree list`, `git log origin/main -15 --oneline` e `git status` nas pastas `rpg-acao-dragao` e `rpg-acao-ouro`. **As duas já receberam o `main`, estão no GitHub e ainda não entraram nele** (trabalhos 1 e 2).
 3. Veja se há Godot aberto. Pode ser teste de outra conversa ou eu jogando: não feche nada que você não abriu.
 4. Me diga em poucas linhas o que entendeu e o que mudou desde este texto, e pergunte qual trabalho retomar. **Não comece nada sozinho.**
 
@@ -39,20 +39,19 @@ Você vai continuar o **Crownfall**, meu RPG de ação 3D em Godot 4.8. Outra co
 
 ## Os trabalhos, um por um
 
-### 1. Dragão no ar: aprovado, junção no meio
+### 1. Dragão no ar: aprovado, falta testar e juntar
 - **Branch** `dragao-no-ar`, pasta `rpg-acao-dragao`.
 - **Pronto:** a câmera acompanha o dragão voando, e as habilidades de longe acertam ele no ar. Aprovei e mandei juntar ao `main`.
-- **Onde parou:** já trouxe o `main` sem conflito (59539c7). A bateria completa, que autorizei para esta junção, estava rodando em três partes. Eu não tenho o resultado dela aqui.
-- **Falta:** se `origin/main` ainda não contém a branch, rodar de novo a bateria (48 arquivos), corrigir o que falhar, criar a tag e juntar.
+- **Onde parou:** já trouxe o `main` sem conflito (59539c7). A bateria completa, que autorizei para esta junção, foi interrompida no começo: 4 arquivos passaram, nenhum falhou e 43 não rodaram.
+- **Falta:** trazer o `main` de novo, rodar a bateria completa, corrigir o que falhar, criar a tag `antes-de-dragao-no-ar` e juntar.
 - **Depois, sem pressa:** sons próprios e equilíbrio da luta. Guerreiro e Algoz não têm golpe de longe, de propósito. Ficha: `docs/DRAGOES.md`.
 
-### 2. Ouro e quests do Bispo: aprovado, junção no meio
+### 2. Ouro e quests do Bispo: aprovado, falta testar e juntar
 - **Branch** `ouro-e-missoes`, pasta `rpg-acao-ouro`.
-- **Pronto e enviado (9477b14):** forja, mercador, quadro de missões, quatro quests e a luta do Bispo de Cera. Aprovei com dois ajustes, já feitos: 5 minutos entre contratos, e inimigos que começam no nível 4 e sobem 2 por quest.
-- **Onde parou:** trazendo o `main` para a branch. Os conflitos foram editados na pasta, mas às 02h08 **a junção não tinha commit nem envio: só existia neste computador**. Eram conflitos em `expedition.gd`, `main.gd`, `session.gd`, `hud.gd`, `text.csv` e `assets/LICENCAS.*`.
-- **Cuidado:** se a pasta ainda estiver no meio da junção, não use `git merge --abort` nem descarte nada: continue dali. Se já houver commit, siga dele. Se for outro computador e ela não tiver sido enviada, refaça a partir de 9477b14.
-- **Testes dessa junção às 02h08:** passaram `animals`, `bishop_quest`, `mage_errand` e `main_scene`. Falharam três: em `test_world`, "the board counts the pack and who was in it"; em `test_square` e `test_square_heaven`, "the missions of the board are on the small map". `battles` e `overhead` não tinham terminado.
-- **Falta:** corrigir essas falhas; tirar cinco grupos de animais que ficaram em cima dos bandos novos; fazer as batalhas e a missão dos magos seguirem o nível das quests; pedir o meu ok para a bateria completa; juntar depois do dragão.
+- **Pronto:** forja, mercador, quadro de missões, quatro quests e a luta do Bispo de Cera. Aprovei com dois ajustes, já feitos: 5 minutos entre contratos, e inimigos que começam no nível 4 e sobem 2 por quest.
+- **Onde parou:** a junção do `main` na branch está salva e enviada (c401628, WIP), com batalhas, animais e magos seguindo o nível das quests. A última versão antes dela é 9477b14.
+- **Testes às 02h14, alguns de antes do commit:** passaram `animals`, `battles`, `bishop_quest`, `campaign`, `dragon`, `hall`, `hud`, `mage_errand`, `main_scene`, `project_files` e `save`. `market` tinha 1 falha. `world`, `square` e `overhead` estavam sendo repetidos: `world` e `square` tinham falhado antes, na contagem do bando no quadro e nas missões no mapa pequeno. A conversa ainda trabalhava nisso: veja os commits depois de c401628.
+- **Falta:** corrigir o que ainda falhar; conferir que nenhum grupo de animais ficou em cima dos bandos novos; pedir o meu ok para a bateria completa; juntar depois do dragão.
 - **Falta eu dizer:** se os 5 minutos e a força do Bispo estão bons. Para jogar: `tools/jogar_bispo.ps1` dessa pasta.
 
 ### 3. Itens do Guerreiro: efeitos aprovados pelo vídeo, falta eu jogar
@@ -92,8 +91,8 @@ Conversa antiga, retomada só de passagem. Nada foi construído: era "só para a
 
 ## Ordem sugerida
 
-1. Terminar a junção do dragão.
-2. Terminar a junção do ouro e das quests do Bispo.
+1. Testar e juntar o dragão.
+2. Testar e juntar o ouro e das quests do Bispo.
 3. Trazer o `main` para a `itens` e me dar um atalho para jogar com save separado.
 4. Preparar as outras cinco classes, se eu aprovar a Ninja.
 5. Gerar o `.exe` novo.
