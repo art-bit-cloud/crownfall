@@ -7,7 +7,8 @@ const RISE_TICKS: int = 7
 const STAY_TICKS: int = 34
 const SINK_TICKS: int = 26
 
-var _boss: WaxBishop
+## A WaxBishop or a WaxSource.
+var _boss: Node3D
 var _wait: int = 50
 var _damage: int = 0
 var _radius: float = 1.5
@@ -17,7 +18,7 @@ var _mark: Node3D
 var _hand: Node3D
 
 
-func setup(boss: WaxBishop, wait: int, radius: float, damage: int, leaves_pool: bool = true) -> void:
+func setup(boss: Node3D, wait: int, radius: float, damage: int, leaves_pool: bool = true) -> void:
 	_boss = boss
 	_wait = wait
 	_radius = radius

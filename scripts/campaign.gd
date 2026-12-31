@@ -7,6 +7,8 @@ extends RefCounted
 const CHAPTERS: Array[StringName] = [&"road", &"hall", &"throne", &"dungeon", &"hunt"]
 const KINGS: int = 7
 const FIRST_KING: StringName = &"king_1"
+## The Bispo de Cera.
+const BISHOP: StringName = &"king_2"
 
 var chapter: StringName = &"road"
 ## Who fell, and whose part of the crown is lit. The king falls at his throne; the part is lit when the hero comes to the crown.

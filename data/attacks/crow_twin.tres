@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_2"
+startup_ticks = 14
+active_ticks = 4
+recovery_ticks = 18
+chain_from = 7
+damage = 0.8
+radius = 0.7
+reaches_sky = true
+arc_deg = 24.0
+knockback = 2.5
+hit_stop = 2
+trail = 6
+aim_range = 11.0
+reach = 14.0
+launch = 2.6
+lift = 1.4
+poise = 11.0
+strike_height = 0.6
+rite = "res://scenes/player/crow_mage/twin_bolt.gd"

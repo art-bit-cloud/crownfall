@@ -28,6 +28,9 @@ const ARMORS: Dictionary[StringName, Array] = {
 	&"bellringer_chapel": [&"bellringer", Rarity.COMMON],
 	&"bellringer_vigil": [&"bellringer", Rarity.EPIC],
 	&"bellringer_dawn": [&"bellringer", Rarity.LEGENDARY],
+	&"crow_mage_ash": [&"crow_mage", Rarity.COMMON],
+	&"crow_mage_storm": [&"crow_mage", Rarity.EPIC],
+	&"crow_mage_ember": [&"crow_mage", Rarity.LEGENDARY],
 }
 ## Armors that are another body, with the bones and the clips of the class (art/class_skins.py): the class and the file. No loot teaches them.
 const BODIES: Dictionary[StringName, Array] = {
@@ -55,6 +58,7 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
 	&"algoz_joint": [&"algoz", &"joint_fists", &""],
 	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
+	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.
 const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
@@ -72,6 +76,8 @@ const DYES: Dictionary[StringName, Array] = {
 	&"algoz_scaffold": [Color(0.54, 0.24, 0.20), Color(0.62, 0.36, 0.28)],
 	&"bellringer_vigil": [Color(0.36, 0.46, 0.68), Color(0.74, 0.80, 0.92)],
 	&"bellringer_dawn": [Color(0.62, 0.24, 0.18), Color(0.98, 0.72, 0.32)],
+	&"crow_mage_storm": [Color(0.40, 0.44, 0.66), Color(0.72, 0.80, 0.95)],
+	&"crow_mage_ember": [Color(0.66, 0.17, 0.13), Color(0.95, 0.62, 0.28)],
 }
 
 static var _all: Dictionary[StringName, GearSkin] = {}

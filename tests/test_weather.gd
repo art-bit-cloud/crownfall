@@ -1,0 +1,77 @@
+extends TestCase
+## The weather of the open world: the first way out has the approved light, bad weather changes the air, and clear weather gives back exactly what there was.
+
+
+func _open() -> Main:
+	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	main.starts_in_menu = false
+	tree.root.add_child(main)
+	await wait_ticks(2)
+	main.start_world()
+	await wait_ticks(10)
+	return main
+
+
+func _close(main: Main) -> void:
+	Weather._left = Weather.Kind.CLEAR
+	Session.is_saving = false
+	tree.paused = false
+	main.queue_free()
+	await wait_ticks(5)
+	Session.reset()
+
+
+func _air_of(world: OpenWorld) -> Array:
+	var air: Environment = world.air()
+	var sun: DirectionalLight3D = world.get_node(^"Sun")
+	return [air.fog_density, air.fog_light_color, air.fog_light_energy, air.fog_sun_scatter, air.fog_sky_affect, air.volumetric_fog_density,
+			air.background_energy_multiplier, air.ambient_light_energy, air.adjustment_saturation, sun.light_energy, sun.light_color]
+
+
+func test_clear_is_the_approved_air_and_comes_back() -> void:
+	var main: Main = await _open()
+	var world: OpenWorld = main.field
+	var weather: Weather = world.weather
+	check(weather.kind == Weather.Kind.CLEAR and weather.now == Vector4.ZERO and weather.wet == 0.0, "the first way out is clear")
+	var before: Array = _air_of(world)
+	check(is_equal_approx(before[2], world._open_air.fog_light_energy) and is_equal_approx(before[0], world._open_air.fog_density), "with the air of before")
+	check(is_equal_approx(before[9], world._sun_power) and before[10] == world._sun_open, "and its sun")
+	weather.be(Weather.Kind.STORM)
+	weather._told = Vector4(-1.0, 0.0, 0.0, 0.0)
+	await wait_ticks(3)
+	var storm: Array = _air_of(world)
+	check(storm[0] > before[0] * 2.0 and storm[9] < before[9] * 0.3, "the storm closes the air and the sun")
+	check(weather._rain_sound.playing and weather._wind_sound.playing, "it is heard")
+	check(weather._rain.multimesh.visible_instance_count > 100, "it rains")
+	weather.be(Weather.Kind.CLEAR)
+	weather._told = Vector4(-1.0, 0.0, 0.0, 0.0)
+	await wait_ticks(3)
+	var after: Array = _air_of(world)
+	for i: int in before.size():
+		check(after[i] == before[i] or (before[i] is float and is_equal_approx(after[i], before[i])), "clear again, part %d" % i)
+	check(not weather._rain_sound.playing and weather._rain.multimesh.visible_instance_count == 1, "and no rain")
+	await _close(main)
+
+
+func test_one_weather_flows_into_the_next() -> void:
+	var main: Main = await _open()
+	var weather: Weather = (main.field as OpenWorld).weather
+	main.field.set_process(false)
+	var most: float = 0.0
+	var seen: Dictionary[int, bool] = {}
+	var last: Vector4 = weather.now
+	# The weather is drawn by chance: about half of the times, twenty minutes have no storm. So it waits for the four, up to four hours.
+	for i: int in 60 * 480:
+		weather.go_on(0.5)
+		seen[weather.kind] = true
+		most = maxf(most, (weather.now - last).abs()[(weather.now - last).abs().max_axis_index()])
+		last = weather.now
+		if i >= 60 * 40 and seen.size() == 4:
+			break
+	check(seen.size() == 4, "all four come: %d" % seen.size())
+	check(most < 0.05, "with no jump: %.3f" % most)
+	check((main.field as OpenWorld)._open_air.sky.sky_material.get_shader_parameter(&"cover") != weather._sky.get_shader_parameter(&"cover") or weather.now.x == 0.0, "the sky of the title is another one")
+	weather.strike()
+	await wait_ticks(6)
+	check(weather.flash > 0.0, "a bolt lights the valley")
+	await _close(main)

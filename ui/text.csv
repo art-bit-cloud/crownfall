@@ -6,7 +6,7 @@ Botão esquerdo (segure): atacar
 {interact}: interagir  |  {equip}: equipar o item achado
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
-{inventory}: inventário
+{inventory}: inventário  |  {map}: mapa do mundo aberto
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
 Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
@@ -14,7 +14,7 @@ Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 Seta {next_flask}: trocar de frasco  |  {potion}: beber
 {interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
 {stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
-{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera"
+{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera  |  {pad_shift} + seta {map}: mapa do mundo aberto"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -649,11 +649,14 @@ MAP_FIRE,Fogueira
 MAP_BATTLE,Batalha
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
+MAP_REST,Descanso
+MAP_SPOT,Lugar
+MAP_BACK,Volta ao lobby
+MAP_CHEST,Baú
+MAP_FOE,Inimigo
+MAP_MISSION,Missão
+MAP_UNSEEN,O escuro é o que você ainda não visitou.
 WORLD_GATE,Voltar ao Sky Lobby
-MISSION_ROAD,Derrote o bando da estrada
-MISSION_RUIN,Derrote o bando da Casa da Vigília
-MISSION_CHEST,Abra o baú
-MISSION_HOME,Volte ao Sky Lobby
 MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
@@ -709,6 +712,80 @@ MIDLAND_LINE,O reino dos sete Reis
 CROWN_FIRST,A primeira parte da coroa acendeu
 HUNT_TITLE,A Caça aos Reis
 HUNT_LINE,Um Rei caiu. Restam seis.
+MISSION_PACKS,Vença bandos
+MISSION_LEADER,Derrote um líder de bando
+MISSION_BATTLE,Ajude numa batalha
+MISSION_SLAY,Derrote inimigos
+MISSION_RUIN,Vença o bando da Casa da Vigília
+MISSION_CHEST,Abra o baú da Casa da Vigília
+MISSION_DEEP,Vença o bando do fundo da mata
+MISSION_HOME,Receba o prêmio no quadro
+BOARD_TAKE,Receber
+FORGE_DO,Reforçar equipamento
+FORGE_FULL,Suba de nível para reforçar mais
+WARE_POTION,Poção de reserva
+WARE_MIGHT,Tônico de força
+WARE_VIGOR,Tônico de vigor
+WARE_WISDOM,Tônico de sabedoria
+WARE_ACTIVE,Ativo
+WARE_FULL,Cheio
+FORGE_ABOUT,O reforço continua valendo quando você troca de item.
+FORGE_GEAR,Seu equipamento
+FORGE_LEVEL,Reforço
+FORGE_POWER,Poder
+FORGE_VERB,Reforçar
+MARKET_NAME,Mercador
+MARKET_WARES,À venda
+MARKET_VERB,Comprar
+WARE_HAVE,Você carrega %d de %d
+WARE_LASTS,Dura até você voltar ao Sky Lobby
+WARE_POTION_SHORT,Cura metade da vida
+WARE_MIGHT_SHORT,+12% de ataque
+WARE_VIGOR_SHORT,+15% de vida
+WARE_WISDOM_SHORT,+20% de XP
+WARE_POTION_ABOUT,"Um frasco a mais no cinto. Beba com a mesma tecla, enquanto a sua poção ainda recarrega."
+WARE_MIGHT_ABOUT,"Arde na garganta e aquece os braços. Seus golpes ficam mais fortes durante toda a saída."
+WARE_VIGOR_ABOUT,"Amargo como raiz velha. Você aguenta mais golpes durante toda a saída."
+WARE_WISDOM_ABOUT,"Frio e muito claro. Você aprende mais com cada inimigo derrotado durante a saída."
+MISSION_PACKS_ABOUT,"Há bandos espalhados por toda a mata. Acabe com três deles."
+MISSION_LEADER_ABOUT,"Alguns bandos obedecem a um líder. Encontre um e derrube-o."
+MISSION_BATTLE_ABOUT,"Há luta entre as criaturas da mata. Escolha um lado e ajude a vencer."
+MISSION_SLAY_ABOUT,"Quinze inimigos a menos nas estradas, sejam quais forem."
+MISSION_RUIN_ABOUT,"A Casa da Vigília foi tomada. Expulse quem está lá dentro."
+MISSION_CHEST_ABOUT,"Quem fugiu da Casa da Vigília deixou um baú para trás. Abra-o."
+MISSION_DEEP_ABOUT,"Longe da estrada, no fundo da mata, um bando guarda a clareira. Vá até lá."
+BOARD_TASK,Contrato
+BOARD_XP,%d XP
+BOARD_DONE,Cumprido
+QUEST_TASK,Contrato do Bispo
+QUEST_BELLS,Sinos na mata
+QUEST_CANDLES,As velas acesas
+QUEST_WAX,Presos na cera
+QUEST_GUARD,O guarda da procissão
+QUEST_BISHOP,O Bispo de Cera
+QUEST_BELLS_ABOUT,"Há sinos fincados na mata, e o bando vem quando eles tocam. Cale três. Ouviu o sino? Saia do lugar."
+QUEST_CANDLES_ABOUT,"Um guardião não morre enquanto houver velas acesas por ele. Apague as velas primeiro."
+QUEST_WAX_ABOUT,"Um peregrino foi preso na cera. Fique dentro do círculo e não deixe ninguém chegar perto dele."
+QUEST_GUARD_ABOUT,"O sino, a cera e as velas obedecem a um só guarda. Derrube-o: o caminho do Bispo fica atrás dele."
+QUEST_BISHOP_ABOUT,"A passagem está aberta, no fundo da mata. Ele sabe que você vem."
+QUEST_BELLS_SAY,O sino chama o bando
+QUEST_CANDLES_SAY,As velas curam o inimigo: apague
+QUEST_CANDLES_LEFT,(velas: %d)
+QUEST_WAX_SAY,Fique no círculo e afaste os inimigos do peregrino
+QUEST_WAX_HELD,(afaste os inimigos)
+QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
+QUEST_GUARD_NAME,Guarda da Procissão
+QUEST_DONE_LEVEL,"Contrato cumprido. Inimigos no nível %d"
+QUEST_REST,Próximo contrato do Bispo em %s
+QUEST_CAME,Novo contrato do Bispo no quadro
+QUEST_NEXT,O próximo contrato
+QUEST_NEXT_ABOUT,"O Bispo soube do que você fez e reforçou os bandos. O próximo contrato está a caminho."
+BOARD_LEVEL,Inimigos no nível %d
+PILGRIM_NAME,Peregrino
+MAP_BISHOP,Passagem do Bispo
+BISHOP_GATE,Enfrentar o Bispo de Cera
+PLACE_BISHOP,Vale de Cera
+CROWN_SECOND,A segunda parte da coroa acendeu
 MAGE_NAME,Mago da Fumaça
 SAY_MAGE_THANKS_1,Boa briga. Fica com um pouco do que a fumaça sabe.
 SAY_MAGE_THANKS_2,Devemos uma a você. Aceite antes que esfrie.
@@ -750,6 +827,20 @@ CHEST_TRAP,Emboscada!
 SECRET_FOUND,Segredo  %d de %d
 SCAVENGER_STOLE,Roubou %d de ouro!
 SCAVENGER_GONE,Fugiu com %d de ouro
+CLASS_CROW_MAGE,Mago dos Corvos
+CLASS_CROW_MAGE_ABOUT,"Magia negra e o próprio céu. Quebra discos nos inimigos, apaga o sol e arranca estrelas e planetas."
+GEAR_CROW_STAFF,Cajado da Brasa Coroada
+GEAR_CROW_STAFF_ABOUT,A coroa segura a última brasa de um sol morto.
+SKILL_DISC,Disco Partido
+SKILL_ECLIPSE,Eclipse
+SKILL_STAR,Estrela Arrancada
+SKILL_ORBIT,Órbita Final
+SKIN_CROW_MAGE_ASH,Cinza
+SKIN_CROW_MAGE_ASH_ABOUT,Penas e trapos de muitos invernos.
+SKIN_CROW_MAGE_STORM,Tempestade
+SKIN_CROW_MAGE_STORM_ABOUT,Azul do céu antes do raio.
+SKIN_CROW_MAGE_EMBER,Brasa
+SKIN_CROW_MAGE_EMBER_ABOUT,Vermelho do que ainda queima por baixo.
 FORT_HELD,Fortaleza Tomada
 FORT_FREE,Fortaleza Libertada
 FORT_WATCH,A guarnição desperta!

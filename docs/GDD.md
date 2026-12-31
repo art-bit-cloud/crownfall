@@ -67,6 +67,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
 | Necromante | Orbe 15/4/23 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
+| Mago dos Corvos | Disco 15/4/23 (1,3), dois discos que se cruzam 14/4/18 (0,8 cada), sol negro sob o alvo 18/5/20 (2,0); ataca de longe, da pedra do cajado | Disco Partido, Eclipse, Estrela Arrancada e Órbita Final; ver abaixo | Jogável, aprovado pelo usuário em 31/12/2026 |
 
 **Algoz (pedido do usuário em 27/12/2026):** classe de luta sem arma, de armadura escura e casaco longo. O vídeo enviado serviu de referência de pose, tempo e peso; golpes, habilidades, dano, morte e esquiva foram animados à mão em `art/heroes.py`, sem captura de movimento. Parado, relaxado, andar e correr vêm da biblioteca do Tripo (`art/library.py`; receita para as outras classes em `docs/BIBLIOTECA_TRIPO.md`). O corpo é o modelo que o usuário trouxe (`art/tripo/algoz_v2.glb`). O casaco tem ossos próprios e se abre quando a perna sobe (`split` em `art/monsters.py`). Teclas: 1 Passo Ausente; 2 Portões Abertos, um punho para cada lado, 2,0 em 3,6 m, recarga de 8 s; 3 Ida e Volta, joga o inimigo leve para cima e o espera do outro lado (1,2 + 2,8), recarga de 10 s, e contra os pesados bate pela frente e por trás; 4 Sentença, some e cai do alto, 7,0 em 5,6 m, recarga de 45 s, e termina de braços cruzados. Enquanto some, ninguém o acerta; parede ou buraco do outro lado o faz sair do lado de cá. A esquiva (`melts`) é uma sombra: ele afunda no chão, corre como fumaça preta e se levanta no ponto final, com a mesma distância, recarga e proteção das outras classes; volta a ser visto antes de poder ser atingido. Os efeitos são fumaça preta com borda de cinza (`fx_shadow.gdshader`), desenhados antes dos avisos do chão, que ficam sempre por cima. Para trocar o modelo, basta pôr o GLB novo em `art/tripo/`, apontar `source` e acertar `BODIES["algoz"]` em `art/heroes.py` e rodar `art/make_models.py -- algoz`: esqueleto e golpes são refeitos. Filme: `tools/skill_film.gd -- "Algoz" class=5 combo dodge`.
 
@@ -84,6 +85,15 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Cortina da Noite (suprema):** nuvem parada de 5,5 m por 8 s. Quem entra nela ganha Força e Pressa (combate em grupo), e de novo quando acabam; os inimigos perdem todos de vista, o chefe só por 1,5 s a cada 4 s.
 
 **Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
+
+**Mago dos Corvos (pedido e aprovação do dono em 31/12/2026):** a oitava classe (`crow_mage`), de magia negra e do céu. Corpo e cajado feitos no Meshy a partir da referência dele e montados em `art/crow_mage.py` e `art/crow_mage_class.py`; penas e trapos têm movimento próprio (`HangingCloth`). Dano e recargas são o primeiro chute, para acertar jogando.
+
+- **Q, Disco Partido:** 1,7 no primeiro atingido; quebra em seis pedaços de 0,45, um para cada inimigo a até 9 m, ou todos no mesmo se ele estiver sozinho. Recarga de 6 s.
+- **E, Eclipse:** círculo de 4,4 m por 7 s. Quem está dentro anda pela metade e recebe 25% a mais de dano (`Enemy.curse`); não acumula. Recarga de 14 s.
+- **F, Estrela Arrancada:** 4,4 em 4 m, no momento em que o cajado bate no chão. Recarga de 15 s.
+- **R, Órbita Final (suprema):** seis planetas de 1,5 em 2,7 m e o último, com anéis, de 5,0 em 5,4 m. A câmera olha um pouco para cima enquanto eles se formam. Recarga de 45 s.
+- **Aparências:** Cinza, Tempestade e Brasa. Não tem um segundo corpo, como as outras classes.
+- **Código:** `scenes/player/crow_mage/` (cada habilidade é um `Rite`), `data/attacks/crow_*.tres`, sons por `tools/make_crow_sounds.js`, ícones por `art/crow_icons.py`, testes em `tests/test_crow_mage.gd`. Ver com `tools/film.sh -- crow_film`. História das ideias e dos créditos em `docs/QUEBRA_COROAS.md`.
 
 **Lutador, suporte agressivo:** ele ajuda o grupo batendo. O chão que ele quebra fica no mapa por até dois minutos (`GroundScars`; no máximo 8 buracos, e um golpe bem maior engole o buraco pequeno).
 
@@ -367,9 +377,26 @@ Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item se
   - Cada classe guarda a sua escolha no save. Lista e cores em `scripts/gear/gear_skin.gd`; figuras: `tools/skin_icons.gd`; fotos: `tools/film.sh -- skin_look`.
   - **Armaduras novas das classes (aprovadas pelo dono em 31/12/2026):** Urso de Ferro (Lutador), Sombra sem Nome (Ninja), Rei sem Rosto (Ceifador), Rei Enterrado (Necromante), Juiz Negro (Algoz) e Auréola Quebrada (Sineira). Cada uma troca o corpo inteiro (`GearSkin.BODIES`), com os ossos e os movimentos da classe; os visuais de antes continuam. Vêm liberadas desde o começo. O Guerreiro não ganhou. **A Ninja nova é o visual padrão da classe (decisão do dono em 31/12/2026)**, também nas cores Lua Azul e Lua de Sangue; a antiga ficou como a aparência "Noite". Detalhes em `docs/ESBOCOS.md`.
 
-### Ouro: um único uso
+### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-Na fogueira, um botão: **"Reforçar equipamento"**. Dá +3% no Poder efetivo dos três espaços, continua valendo ao trocar de item e não tem limite. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285...
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o nível 10 são 4.262 de ouro no total.
+- **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
+
+### Missões do quadro (aprovado pelo dono em 30/12/2026)
+
+- Três por vez (`scripts/missions.gd`), guardadas no save. Cumpre-se no mundo aberto, e o prêmio em ouro e XP se recebe no quadro; outra entra no lugar. Cada nível do herói paga 20% a mais.
+- Vencer 3 bandos (60 de ouro, 40 XP), derrotar um líder (80, 60), derrotar 15 inimigos (60, 50), bando da Casa da Vigília (50, 40), baú (40, 30), bando do fundo da mata (100, 80). "Ajude numa batalha" (70, 50) está escrita e desligada: as batalhas ainda estão na branch `batalhas`.
+
+### Telas da forja, do mercador e do quadro (30/12/2026, à espera do dono)
+
+- `ui/square/`, com as letras, linhas e quadros do inventário. A câmera vai até o ferreiro ou o mercador, que continua vivo, e a página fica à esquerda. O quadro são três contratos de pergaminho; o cumprido leva o selo de cera da Coroa.
+- Fotos: `tools/market_look.gd` com `--shops`. Tônicos coloridos: `tools/market_art.gd`.
+
+### Bandos do mundo aberto (aprovado pelo dono em 30/12/2026)
+
+- Dez bandos (`Expedition.PACKS`), três com líder (fundo da mata, encosta oeste e sul): Capataz, Guardião da Ruína e Capataz das Correntes. Um bando vencido volta depois de 5 minutos, só com o herói a mais de 90 m. Quem volta não deixa o mundo mais difícil de novo. O bando dos três ladrões fica em (27, 529), perto da entrada: o lugar antigo dele é o da Fortaleza.
+- Os lugares saíram de `tools/pack_places.gd`: planos, secos, sem troncos a menos de 10 m, com caminho até a estrada e longe das clareiras das batalhas. O fundo do vale, depois de z = 945, não tem caminho para os inimigos.
+- XP, moedas e força por área ficam com a branch `niveis`.
 
 ### Morte
 
@@ -621,8 +648,9 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 
 - O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
 - **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
-- **Força dos inimigos:** cada bando vencido soma 1 em `Session.wave`, com os mesmos números dos bandos da caçada.
-- **Missões:** marca dourada no minimapa, seta na borda quando está longe, e lista com a distância embaixo dele (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
+- **Força dos inimigos no mundo aberto (pedido do dono em 31/12/2026):** começam no nível 4 e sobem 2 níveis a cada quest do Bispo cumprida (6, 8, 10 e 12; depois do Bispo, 14). Vale para os bandos, as quests, o Bispo, a Fortaleza e os segredos. Vida e dano seguem `Formulas.wild_health` e `wild_harm`, as mesmas contas da branch `niveis`, contadas a partir do nível 4 (nível 12: 58% a mais). Vencer bandos não fortalece mais os próximos. Números em `scripts/quest_line.gd`.
+- **Tempo entre as quests do Bispo (pedido do dono em 31/12/2026):** 5 minutos de jogo depois de receber o prêmio (`QuestLine.REST`), com a contagem no quadro e na lista de missões, guardada no save. Contrato que chega com o herói no mundo aberto precisa ser lido no quadro. Do guarda para o Bispo não há espera, porque a passagem já está aberta.
+- **Missões:** losango dourado com "!" no minimapa, que espera na borda quando está longe. Embaixo dele, até três missões abertas, com o andamento e a distância; a do Bispo vem primeiro, em âmbar (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
 - `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
 
 Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEALTH` e `HARM` em `scenes/areas/throne_fight.gd`, sobre a ficha do Rei da caçada.
@@ -1004,12 +1032,14 @@ O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar par
 - **Terreno:** feito uma vez, com semente fixa, por `tools/build_world.gd`: camadas de ruído, degraus de pedra, erosão por 52 mil gotas e o leito do riacho. Todo mundo joga o mesmo mapa.
 - **Pedaços:** 16 de 128 m, em `assets/map/world/`. Só os próximos ficam carregados, cada um com seu mapa de caminhos para os inimigos. Longe, entram um relevo simples e pinheiros em imagem.
 - **Caminho dos inimigos:** `scripts/ways.gd` olha só os pedaços em volta e faz no máximo duas buscas por tick.
-- **Minimapa:** `ui/map/mini_map.gd`, 150 m de lado, norte para cima. Mostra o que já foi visitado: contornos lilás, estrada em pontos, riacho, fogueira, ruína e o herói.
+- **Minimapa:** `ui/map/mini_map.gd`, no alto à direita, 372 x 250. O terreno em relevo, visto por trás do herói, a 135 m, e girando com a câmera: pinheiros, pedras, ruína, estrada clara, riacho e, em dourado, o caminho até a missão principal. O "N" corre pela borda. O que ainda não foi visitado fica escuro. Ícones: fogueira, lugar, portal, baú e inimigo (vermelho).
+- **Mapa grande:** tecla M (direcional para baixo no controle), `ui/map/map_screen.gd`. O vale inteiro com o norte para cima, nomes e legenda. O jogo para enquanto está aberto. Lugar novo entra nos dois mapas com `MiniMap.add_mark`.
 - **Capim mais leve (30/12/2026):** quadrado onde nada nasce não é desenhado, e cada planta tem uma versão com menos pontas para longe (`fine_until` em `field.gd`, só no mundo aberto). O visual aprovado foi comparado em fotos do mesmo lugar.
 - **Gráfico Baixo e Médio:** a sombra do sol vai menos longe (70 e 115 m, contra 170), e o Baixo não tem os raios de luz na névoa. Alto e Ultra não mudaram.
 - **Medido** no projeto (não no `.exe`), RTX 5070, 1920x1080, qualidade 2, sem inimigos, média de quatro lugares, com outros programas usando a placa: de 9,2 para 5,5 milhões de triângulos e de 12,7 para 10,0 ms de placa por quadro. No gráfico Baixo, de 5,4 para 3,2 ms.
 - **Travessias:** o herói automático cruza a faixa da estrada até dentro da ruína, ida e volta, por dez linhas diferentes, duas vezes cada: 20 de 20, sem cair nem prender. A porta da ruína fica do lado oposto ao da estrada.
 - **Falta:** jogar e medir num PC fraco e no `.exe`.
+- **Clima (30/12/2026, pedido do dono; branch `clima`):** `scenes/areas/world/weather.gd`. Limpo (o visual aprovado), névoa, chuva e tempestade com raio e trovão, um virando o outro em 28 s. Só visual e som: não muda a luta. A primeira ida é sempre no tempo limpo. Durações e valores de cada tempo ficam em `LASTS` e `LOOKS`. Ver um só: `-- --mundo --tempo=limpo`, `nevoa`, `chuva` ou `tempestade`. Fotos e medida: `tools/weather_look.gd`. Sons feitos por `tools/make_weather_sounds.js`. Medido em 960x540, qualidade 2: a chuva não custou mais que o tempo limpo.
 - **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.
 
 ### Segredos do mundo aberto (31/12/2026, pedido do dono; branch `segredos`, à espera de aprovação)
@@ -1041,9 +1071,9 @@ Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece 
 - **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) veio da branch `niveis`; há uma fogueira daquela branch no mesmo lugar, que sai quando as duas se juntarem. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
 - **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).
 
-## Corpo do Guerreiro na luta (31/12/2026, pedido do dono; branch `animacoes-heroi`, à espera de aprovação)
+## Corpo do Guerreiro na luta (31/12/2026, pedido do dono; aprovado pelo dono no mesmo dia)
 
-Só o Guerreiro, até o dono aprovar. Andar, correr e guarda são os mesmos de antes: `hero.glb` não mudou. Os movimentos novos ficam em arquivos à parte, que o jogo ensina ao corpo.
+Só o Guerreiro por enquanto; levar às outras classes depende de pedido do dono. Andar, correr e guarda são os mesmos de antes: `hero.glb` não mudou. Os movimentos novos ficam em arquivos à parte, que o jogo ensina ao corpo.
 
 - **Pés no terreno** (`scenes/components/foot_plant.gd`, ligado por `plants_feet` na ficha da classe): cada pé procura o chão, o quadril desce até o pé mais baixo e a sola acompanha a ladeira. Solta no ar, na esquiva e na queda.
 - **Passo de lado e para trás:** com a mira travada e a arma na mão, ele não tira os olhos do inimigo. Velocidade: 6 m/s para a frente, 5,1 de lado e 4,2 para trás. Sem mira travada nada muda. Sete direções, correndo e andando (`art/meshy/strafe.py`, `assets/models/strafe.glb`).
