@@ -337,6 +337,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	visual.stands_on_ground(is_on_floor() and state in [State.MOVE, State.ATTACK, State.KNOCKDOWN] and not _is_gone)
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
@@ -389,6 +390,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(true)
+	visual.plant_feet(hero.plants_feet)
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)

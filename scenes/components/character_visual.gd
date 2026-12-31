@@ -65,6 +65,7 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _feet: FootPlant
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -114,6 +115,7 @@ func embody(scene: PackedScene) -> void:
 	_skeleton = null
 	_reaction = null
 	_rest = null
+	_feet = null
 	_bridge = null
 	_lead = null
 	_animation = null
@@ -347,6 +349,9 @@ func go_limp() -> void:
 		_bridge.let_go()
 	if _lead != null:
 		_lead.let_go()
+	if _feet != null:
+		_feet.is_planted = false
+		_feet.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -486,6 +491,25 @@ func bridge_poses(on: bool) -> void:
 		_bridge = null
 		_lead.queue_free()
 		_lead = null
+
+
+## The feet follow the ground from now on. After the bridge and the turn, and before the cape and the flinch.
+func plant_feet(on: bool) -> void:
+	if on == (_feet != null) or _skeleton == null or not FootPlant.fits(_skeleton):
+		return
+	if on:
+		_feet = FootPlant.new()
+		_skeleton.add_child(_feet)
+		_skeleton.move_child(_feet, 2 if _bridge != null else 0)
+	else:
+		_feet.queue_free()
+		_feet = null
+
+
+## Told in each tick: who is in the air or rolls has no foot on the ground.
+func stands_on_ground(on: bool) -> void:
+	if _feet != null:
+		_feet.is_planted = on
 
 
 ## Right after a clip begins: the way to it goes over the feet, as who gets up from a crouch.
@@ -875,9 +899,11 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var at: float = _animation.current_animation_position if clip != "" else 0.0
 	var pace: float = _animation.speed_scale
 	var was_bridged: bool = _bridge != null
+	var was_planted: bool = _feet != null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
+	plant_feet(was_planted)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)
