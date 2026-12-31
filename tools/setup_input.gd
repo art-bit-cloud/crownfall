@@ -21,9 +21,12 @@ func _init() -> void:
 	_add(&"skill_2", [_key(KEY_E)])
 	_add(&"skill_3", [_key(KEY_F)])
 	_add(&"skill_4", [_key(KEY_R)])
-	# The controller chooses with the arrows and uses with one button. The keyboard has a key for each ability.
+	# On the controller each ability is a button of the front with the left trigger held. The keyboard has a key for each one.
 	_add(&"use_skill", [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
-	_add(&"next_skill", [_pad(JOY_BUTTON_DPAD_UP)])
+	_add(&"pad_skill_1", [_pad(JOY_BUTTON_X)])
+	_add(&"pad_skill_2", [_pad(JOY_BUTTON_Y)])
+	_add(&"pad_skill_3", [_pad(JOY_BUTTON_B)])
+	_add(&"pad_skill_4", [_pad(JOY_BUTTON_A)])
 	_add(&"next_weapon", [_key(KEY_RIGHT), _pad(JOY_BUTTON_DPAD_RIGHT)])
 	_add(&"next_amulet", [_key(KEY_LEFT), _pad(JOY_BUTTON_DPAD_LEFT)])
 	_add(&"next_flask", [_key(KEY_DOWN), _pad(JOY_BUTTON_DPAD_DOWN)])
