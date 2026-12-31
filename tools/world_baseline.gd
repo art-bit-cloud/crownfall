@@ -33,6 +33,7 @@ const FREE: Dictionary[String, Array] = {
 	"west": [Vector3(60, 26, 660), Vector3(-170, 22, 700)],
 	"east": [Vector3(-60, 30, 800), Vector3(170, 24, 740)],
 	"gorge": [Vector3(100, 5, 712), Vector3(200, 8, 706)],
+	"rockriver": [Vector3(-13.5, 1.7, 710.5), Vector3(-18.3, 0.7, 708.5)],
 	"crag": [Vector3(-52, 3, 640), Vector3(-34, 8, 654)],
 	"face": [Vector3(146, 3, 722), Vector3(172, 7, 748)],
 	"ferns": [Vector3(-14, 1.7, 738), Vector3(-1, 0.4, 729)],

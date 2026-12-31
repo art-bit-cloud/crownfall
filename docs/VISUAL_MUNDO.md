@@ -167,8 +167,13 @@ Os custos por etapa são metas, não medidas.
 
 Para gerar de novo: `tools/build_world.gd` em janela, depois `tools/play.gd -- build_fort --mundo`.
 
+### Peças do Meshy
+- Aprovadas pelo dono em 31/12, 116 créditos: tronco caído (91 no mundo), toco com raízes (87), tronco partido (40) e pedra com musgo (329, nas pedras de mais de 1,5 m). Fotos em `docs/visual_mundo/vegetacao/pecas_meshy.jpg`.
+- Modelos e imagens de referência em `art/meshy/world/`. `tools/world_props.gd` tira as imagens e o relevo da casca; depois é preciso `--import` e gerar o mundo. Material: `world_prop.gdshader`. Para trocar uma peça, troque o `.glb` e repita.
+- Junto foi corrigido: pedras grandes que ficavam no ar na encosta, e pedras bege que destoavam do paredão.
+
 ### Desempenho
-RTX 5070, 1920x1080, nível Alto, rodando no projeto. "Antes" é a tabela da seção 3.
+RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
 
 | Lugar | Placa antes | Placa agora | Triângulos agora (milhões) | Desenhos antes e agora |
 |---|---|---|---|---|
