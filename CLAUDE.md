@@ -68,6 +68,8 @@ WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprem
 
 Tela inicial e o começo da Caça aos Reis: Midland, campo aberto com tutorial, Capataz das Correntes no portão, salões do castelo, sala do trono e primeiro Rei, cena da Coroa e dos corvos. Sky Lobby (antes O Céu Cativo; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), com ferreiro e mercador. O portal leva ao mundo aberto: minimapa, dois bandos, baú, animais e batalhas espontâneas com magos, Ciclope e o Dragão das Cinzas (`-- --mundo --dragao` ou `tools/jogar_dragao.ps1`). A caçada em anel com o Rei Migalha ficou guardada e abre com `-- --anel`. Skins, loot, inventário, nível, save. Sete classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira (curandeira). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. Bispo de Cera e Duelista, com os mapas abertos já aprovados, existem só na arena de teste (`--chefes`): falta escolher o lugar deles na caçada e o prêmio.
 
+Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
+
 ## O que está em andamento
 
 Cada item fica numa branch e **só entra no `main` depois que quem decide pelo jogo vir e aprovar**.
