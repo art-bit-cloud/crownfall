@@ -9,6 +9,7 @@ extends Node
 ##   light    the same places with each way of lighting that this renderer has: picture and cost (view=...)
 ##   weather  the four weathers in three places: picture and cost
 ##   air      the sky and the mist of each moment of the weather: clear, mist, before the rain, rain and storm with a far bolt, after the rain (view=... now=...)
+##   menu     the HUD and the pause over the rain
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
 ##   parts    what each thing costs: the same picture with one of them turned off at a time
@@ -47,6 +48,7 @@ const FREE: Dictionary[String, Array] = {
 	"road": [Vector3(-26, 1.7, 606), Vector3(-30.5, 0.0, 612)],
 	"bend": [Vector3(-14, 2.2, 648), Vector3(0, 0.0, 670)],
 	"track": [Vector3(5, 1.6, 746), Vector3(-6, 0.0, 758)],
+	"fort": [Vector3(-80, 3.0, 556), Vector3(-104, 5.0, 537)],
 	"bank": [Vector3(20, 1.7, 706), Vector3(28, 0.0, 716)],
 	"roots": [Vector3(-97, 1.6, 779), Vector3(-106, 0.4, 771)],
 }
@@ -118,6 +120,19 @@ func _ready() -> void:
 			await _weathers()
 		"air":
 			await _airs(words)
+		"menu":
+			process_mode = Node.PROCESS_MODE_ALWAYS
+			await _stand("camp")
+			_world.weather.be(Weather.Kind.RAIN)
+			_world.weather._next_bolt = 1000.0
+			get_tree().root.disable_3d = false
+			await get_tree().create_timer(1.0).timeout
+			for name_of: String in ["hud", "pausa"]:
+				if name_of == "pausa":
+					_main.screens.open(_main.pause_menu)
+					await get_tree().create_timer(0.8, true).timeout
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_jpg("res://build/captures/mundo_%s_%s.jpg" % [_tag, name_of], 0.93)
 		"cost":
 			for view: String in _views(words):
 				await _stand(view)

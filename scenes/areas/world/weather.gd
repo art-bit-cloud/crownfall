@@ -131,6 +131,8 @@ func be(next: Kind) -> void:
 	pool = wet
 	_pour()
 	_tell()
+	# the next picture paints the air too
+	_told.x = -1.0
 
 
 func turn_to(next: Kind) -> void:
@@ -254,7 +256,7 @@ func _paint_mist(air: Environment, sun: DirectionalLight3D) -> void:
 	# the wet ground breathes when the rain ends
 	var breath: float = clampf(wet * (1.0 - now.z * 1.6), 0.0, 1.0)
 	bank = clampf(0.22 + now.y * 0.75 + breath * 0.45, 0.0, 1.0)
-	var low: float = (0.035 + now.y * 0.085 + breath * 0.075) * (1.0 - now.w * 0.5) * Settings.mist
+	var low: float = (0.055 + now.y * 0.12 + breath * 0.15) * (1.0 - now.w * 0.5) * Settings.mist
 	_low.set_shader_parameter(&"low", low)
 	_low.set_shader_parameter(&"shafts", 0.0075 * (1.0 - smoothstep(0.2, 0.8, now.x)) * Settings.mist if HAS_SHAFTS[Settings.graphics_quality] else 0.0)
 	_low.set_shader_parameter(&"to_sun", sun.global_basis.z)

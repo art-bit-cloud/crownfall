@@ -201,6 +201,20 @@ Pedido do dono em 31/12. Fotos em `docs/visual_mundo/luz/`. Comparação: `tools
 - O chão da mata era quase preto e sumia na sombra: ficou mais claro.
 - Vale só no mundo aberto, nos quatro climas. Título, lobby e lutas de chefe não mudam. O HUD é desenhado depois e não recebe nada disso.
 
+### Clima
+Pedido do dono em 31/12. Tudo dentro do `Weather` que já existia (`scenes/areas/world/weather.gd`); não há segundo sistema. Fotos em `docs/visual_mundo/clima/`. Para rever: `tools/world_baseline.sh <nome> air view=stream` ou jogar com `-- --mundo --tempo=tempestade`.
+- **Névoa baixa:** `world_low_mist.gdshader`, em volume, só em baixadas, na água e sob árvores. Afina perto do herói, para a luta. De longe, folhas de névoa (`world_mist_sheet.gdshader`).
+- **Montanhas:** a névoa se junta no pé das serras e os picos entram nela com o tempo fechado (`bank`, em `world_range.gdshader`).
+- **Nuvens:** `world_clouds.gdshader`, uma folha atrás de tudo, sem pintar o céu de novo. A mesma conta (`field_cloud`) faz a sombra no chão, então as duas andam juntas; o vento as empurra.
+- **Raios de luz:** onde o sol passa por um buraco das nuvens (Alto e Ultra), além dos que atravessam as copas.
+- **Relâmpago distante:** `glimmer()`, atrás da serra, com trovão grave e atrasado. O raio de perto continua só na tempestade.
+- **Chuva:** a força sobe e desce, cai em cortinas levadas pelo vento; um respingo em cada três joga gotas para cima; anéis na água parada e no riacho.
+- **Molhado e seco:** o chão molha em manchas; as poças (`field_pool`) enchem depois e duram uns 3 minutos, com o chão já seco (70 s). Depois da chuva sobe um vapor. Forte, ruína, bandeiras e pinheiros de longe agora também molham. Personagens não mudam.
+- **Passagens, 36 s:** o céu fecha antes da primeira gota, e a chuva para antes de o céu abrir.
+- **Mais leve:** Baixo não tem névoa em volume nem respingos e usa nuvem simples; Médio tem névoa baixa sem os raios entre nuvens. No menu de pausa, "Névoa" em 100%, 50% ou 0%.
+- **Peso:** no nível Alto, limpo, névoa, chuva e tempestade ficam entre 7,7 e 8,7 ms, igual a antes. Baixo, 3,4 ms. Caminhada: meio 8,3, 99% até 10,4, pior 18.
+- **Ao juntar com `feature/crown-fracture`:** as rachaduras são do céu (`field_sky.gdshader`), e as nuvens passam na frente delas. Conferir juntas.
+
 ### Desempenho
 RTX 5070, 1920x1080, nível Alto, rodando no projeto, medido antes das peças do Meshy (com elas a diferença foi de até 0,3 ms). "Antes" é a tabela da seção 3.
 

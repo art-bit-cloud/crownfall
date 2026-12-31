@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+global uniform float field_wet;
 // Cloth in the wind. UV.x goes away from the pole (or down from the bar, when it hangs), UV.y across it.
 // taken 1: the black rag of who holds the fort. 0: the red cloth with a golden edge and a crown.
 
@@ -54,7 +55,7 @@ void fragment() {
 		claws = max(claws, step(abs(x), 0.035 * (1.0 - abs(p.y) * 1.9)) * step(abs(p.y), 0.42));
 	}
 	vec3 theirs = mix(vec3(0.020, 0.018, 0.020) * (0.6 + weave), vec3(0.42, 0.37, 0.28), claws * 0.8);
-	ALBEDO = mix(ours, theirs, step(0.5, taken));
+	ALBEDO = mix(ours, theirs, step(0.5, taken)) * mix(1.0, 0.62, field_wet);
 	METALLIC = (1.0 - taken) * max(edge, sign_of) * 0.5;
 	ROUGHNESS = mix(0.85, 0.45, METALLIC);
 	BACKLIGHT = ALBEDO * 0.35;

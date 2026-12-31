@@ -33,7 +33,7 @@ void fragment() {
 	if (image.a < 0.35) {
 		discard;
 	}
-	ALBEDO = image.rgb / max(image.a, 0.35) * tone * 0.82 * field_clouds(where.xz);
+	ALBEDO = image.rgb / max(image.a, 0.35) * tone * 0.82 * field_clouds(where.xz) * mix(1.0, 0.72, field_wet);
 	BACKLIGHT = ALBEDO * 0.5;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.15;

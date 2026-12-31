@@ -74,8 +74,10 @@ void fragment() {
 	// the air hides what is low in the sky
 	float air = smoothstep(0.015, mix(0.13, 0.42, mist), dir.y);
 	alpha = clamp(alpha * mix(air, 1.0, clamp(far_flash * 0.6, 0.0, 1.0)), 0.0, 1.0);
-	float veil = max(cover * 0.75, mist) * smoothstep(0.16 + 0.34 * mist + (here - 0.5) * 0.35, 0.03, dir.y) * (1.0 - clamp(far_flash * 0.5, 0.0, 0.5));
+	// on the side of the sun the mist is bright, and stands higher
+	float bright_side = pow(sunny, 5.0) * mist;
+	float veil = max(cover * 0.75, mist) * smoothstep(0.16 + 0.34 * mist + 0.55 * bright_side + (here - 0.5) * 0.35, 0.03, dir.y) * (1.0 - clamp(far_flash * 0.5, 0.0, 0.5));
 	float whole = veil + alpha * (1.0 - veil);
-	ALBEDO = mix(color * alpha * (1.0 - veil), haze * veil, 0.5) * 2.0 / max(whole, 0.001);
+	ALBEDO = mix(color * alpha * (1.0 - veil), (haze + sun_light * bright_side * 0.75) * veil, 0.5) * 2.0 / max(whole, 0.001);
 	ALPHA = whole;
 }
