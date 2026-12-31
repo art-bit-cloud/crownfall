@@ -142,6 +142,22 @@ script = ExtResource("2")
 action = &"potion"
 icon = ExtResource("21")
 
+[node name="Surge" type="Control" parent="Cross"]
+unique_name_in_owner = true
+offset_right = 42.0
+offset_bottom = 50.0
+mouse_filter = 2
+script = ExtResource("2")
+action = &"potion"
+
+[node name="Might" type="Control" parent="Cross"]
+unique_name_in_owner = true
+offset_right = 42.0
+offset_bottom = 50.0
+mouse_filter = 2
+script = ExtResource("2")
+action = &"potion"
+
 [node name="Weapon" type="Control" parent="Cross"]
 unique_name_in_owner = true
 offset_right = 92.0

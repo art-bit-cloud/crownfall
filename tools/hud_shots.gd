@@ -134,6 +134,12 @@ func _cross() -> void:
 	await _tap(JOY_BUTTON_X)
 	await _ticks(20)
 	await _shot("cruz_4_usa")
+	for flask: int in [1, 2]:
+		await _ticks(50)
+		await _tap(JOY_BUTTON_DPAD_DOWN)
+		await _tap(JOY_BUTTON_X)
+		await _ticks(24)
+		await _shot("frasco_%d" % flask)
 	await _ticks(60)
 	await _tap(JOY_BUTTON_B)
 	await _ticks(20)

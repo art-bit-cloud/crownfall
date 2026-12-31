@@ -121,7 +121,8 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Trocar de arma | Seta para a direita | Direcional para a direita |
 | Trocar de amuleto | Seta para a esquerda | Direcional para a esquerda |
 | Esquivar | Espaço | B (○) |
-| Poção | 1 | X (□) |
+| Beber o frasco escolhido | 1 | X (□) |
+| Escolher o frasco | Seta para baixo | Direcional para baixo (segurar volta à vida) |
 | Zoom | Roda do mouse | Segurar LB (L1) e direcional para os lados |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
@@ -134,6 +135,14 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 **Controle no estilo Elden Ring (pedido do dono em 31/12/2026, falta ele aprovar):** substitui as habilidades nos quatro botões da frente. A seta para cima escolhe a habilidade e um botão usa. As dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
 
 **Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; o quarto faz o mais fraco virar ouro. A armadura continua virando ouro. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
+
+**Frascos (aprovados pelo dono em 31/12/2026; números escolhidos pelo Claude, falta ele jogar):** cada um tem a sua espera, contada mesmo quando outro está escolhido.
+
+| Frasco | O que faz | Espera |
+|---|---|---|
+| Vida | Recupera metade da vida (como antes) | 20 s |
+| Recarga | Deixa as quatro habilidades prontas na hora; não gasta se todas já estiverem prontas | 90 s |
+| Força | Golpes 25% mais fortes por 12 s, só em quem bebe | 45 s |
 
 **Nomes dos botões:** a tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 

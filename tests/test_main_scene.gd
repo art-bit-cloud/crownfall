@@ -2,7 +2,7 @@ extends TestCase
 
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
-	&"attack", &"dodge", &"potion", &"interact", &"equip", &"next_weapon", &"next_amulet",
+	&"attack", &"dodge", &"potion", &"interact", &"equip", &"next_weapon", &"next_amulet", &"next_flask",
 	&"choose_upgrade", &"inventory", &"pause", &"lock",
 ]
 
@@ -443,6 +443,36 @@ func test_the_arrow_chooses_the_ability_and_one_button_uses_it() -> void:
 	await wait_ticks(2)
 	_key(KEY_E, false)
 	check(icons[0].size == Hud.ROW and icons[3].size == Hud.ROW and icons[3].action == &"skill_4", "the keyboard has all four alike")
+	await _close(main)
+
+
+func test_the_arrow_down_chooses_the_flask() -> void:
+	var main: Main = await _open_main()
+	var player: Player = main.player
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	check(player.chosen_flask == Player.Flask.SURGE and main.hud._flasks[1].size == Hud.SIDE and main.hud._flasks[0].size == Hud.SMALL, "the recharge is the big one")
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.flask_ticks.max() == 0, "with everything ready it is not wasted")
+	player.skill_ticks.fill(600)
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.skill_ticks.max() == 0 and player.flask_ticks[Player.Flask.SURGE] > 0, "every ability is ready")
+	check(player.potion_ticks == 0, "the life still waits for its turn")
+	player.skill_ticks.fill(600)
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.skill_ticks.max() > 500, "not twice in a row")
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	var before: float = player.status.power()
+	await _tap_pad(JOY_BUTTON_X)
+	check_near(player.status.power() / before, 1.25, 0.001, "the blows are harder")
+	await wait_ticks(Player.FLASK_BUFF.ticks + 5)
+	check_near(player.status.power(), before, 0.001, "for some seconds")
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN, Player.FIRST_AGAIN_TICKS + 4)
+	check(player.chosen_flask == Player.Flask.LIFE, "after the last comes the life")
+	player.health.damage(floori(player.health.max_health * 0.6))
+	var hurt: int = player.health.health
+	await _tap_pad(JOY_BUTTON_X)
+	check(player.health.health > hurt and player.potion_ticks > 0, "and it heals")
 	await _close(main)
 
 

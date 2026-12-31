@@ -25,6 +25,7 @@ var _name_time: float = 0.0
 var _item_time: float = 0.0
 ## The one above in the cross, or -1 while the keyboard shows all of them alike.
 var _top_skill: int = -1
+var _top_flask: int = -1
 var _held: Array[ItemInstance] = []
 ## What came in the last moment, added up beside the bar.
 var _xp_gain: Label = Label.new()
@@ -51,7 +52,8 @@ var _buffs: BuffRow = BuffRow.new()
 @onready var _weapon: CooldownIcon = %Weapon
 @onready var _amulet: CooldownIcon = %Amulet
 @onready var _item_name: Label = %ItemName
-@onready var _potion: CooldownIcon = %Potion
+## Life, recharge and might, in the order of Player.Flask.
+@onready var _flasks: Array[CooldownIcon] = [%Potion, %Surge, %Might]
 @onready var _skills: Array[CooldownIcon] = [%Spin, %Skill2, %Skill3, %Skill4]
 @onready var _xp_bar: HudBar = %XpBar
 @onready var _gold: Label = %Gold
@@ -150,7 +152,14 @@ func _listen(arena: Arena) -> void:
 func _process(delta: float) -> void:
 	if _player == null:
 		return
-	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
+	for i: int in _flasks.size():
+		_flasks[i].set_cooldown(_player.flask_ticks[i], Player.FLASK_COOLDOWNS[i])
+	if _player.chosen_flask != _top_flask:
+		if _top_flask >= 0:
+			_item_time = NAME_SECONDS
+			_item_name.text = tr(Player.FLASK_NAMES[_player.chosen_flask])
+		_top_flask = _player.chosen_flask
+		_lay_cross()
 	# What was just chosen or used says its name.
 	var chosen: int = _player.chosen_skill
 	if chosen != _top_skill:
@@ -163,9 +172,9 @@ func _process(delta: float) -> void:
 		_skills[i].set_cooldown(_player.skill_ticks[i], skills[i].cooldown_ticks)
 		if _player.skill_ticks[i] > skills[i].cooldown_ticks - 10:
 			_name_time = NAME_SECONDS
-	if _player.potion_ticks > Player.POTION_COOLDOWN - 10:
+	if _player.flask_ticks[_top_flask] > Player.FLASK_COOLDOWNS[_top_flask] - 10:
 		_item_time = NAME_SECONDS
-		_item_name.text = tr(&"POTION_NAME")
+		_item_name.text = tr(Player.FLASK_NAMES[_top_flask])
 	_name_time -= delta
 	_item_time -= delta
 	_item_name.modulate.a = clampf(_item_time * 3.0, 0.0, 1.0)
@@ -190,7 +199,7 @@ func _process(delta: float) -> void:
 ## In the square there is nothing to fight: the abilities rest and the objective goes away. In the open field only the objective does.
 func set_calm(calm: bool, has_objective: bool = not calm) -> void:
 	_is_calm = calm
-	for part: Control in [_potion, _weapon, _amulet]:
+	for part: Control in [_weapon, _amulet] + _flasks:
 		part.modulate.a = 0.3 if calm else 1.0
 	_objective.visible = has_objective
 	_action_name.visible = not calm
@@ -311,7 +320,13 @@ func _lay_cross() -> void:
 		_skills[i].position = place.position
 		_skills[i].size = place.size
 		_skills[i].queue_redraw()
-	_potion.position = Vector2(104.0, 160.0)
+	for i: int in _flasks.size():
+		var turn: int = posmod(i - maxi(_top_flask, 0), _flasks.size())
+		var small: Vector2 = Vector2((212.0 if pad else 318.0) + (turn - 1) * (SMALL.x + 7.0), 222.0)
+		_flasks[i].icon = HudArt.flask(i)
+		_flasks[i].shows_key = turn == 0
+		_flasks[i].position = Vector2(104.0, 160.0) if turn == 0 else small
+		_flasks[i].size = SIDE if turn == 0 else SMALL
 	_amulet.position = Vector2(0.0, 98.0 if pad else 160.0)
 	_weapon.position = Vector2(208.0, 98.0 if pad else 160.0)
 	_action_name.position.y = 0.0 if pad else 28.0

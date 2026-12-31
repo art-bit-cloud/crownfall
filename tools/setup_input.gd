@@ -26,6 +26,7 @@ func _init() -> void:
 	_add(&"next_skill", [_pad(JOY_BUTTON_DPAD_UP)])
 	_add(&"next_weapon", [_key(KEY_RIGHT), _pad(JOY_BUTTON_DPAD_RIGHT)])
 	_add(&"next_amulet", [_key(KEY_LEFT), _pad(JOY_BUTTON_DPAD_LEFT)])
+	_add(&"next_flask", [_key(KEY_DOWN), _pad(JOY_BUTTON_DPAD_DOWN)])
 	# Held, the arrows to the sides are the zoom.
 	_add(&"pad_shift", [_pad(JOY_BUTTON_LEFT_SHOULDER)])
 	_add(&"dodge", [_key(KEY_SPACE), _pad(JOY_BUTTON_B)])

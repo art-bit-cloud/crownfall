@@ -2,7 +2,7 @@ keys,pt_BR
 GAME_NAME,Crownfall
 HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: andar)  |  Mouse: girar a câmera
 Botão esquerdo (segure): atacar
-{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção
+{spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção  |  Seta {next_flask}: trocar de frasco
 {interact}: interagir  |  {equip}: equipar o item achado
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
@@ -10,7 +10,8 @@ Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
 Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
-Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto  |  {potion}: poção
+Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
+Seta {next_flask}: trocar de frasco  |  {potion}: beber
 {interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
 {stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
 {pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera"
@@ -70,6 +71,8 @@ OBJECTIVE,Onda %d  ·  %d restantes
 LEVEL_SHORT,Nv. %d
 BREACH_OPEN,Brecha aberta
 POTION_NAME,Poção de vida
+FLASK_SURGE,Frasco de recarga
+FLASK_MIGHT,Frasco de força
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
 GOLD,Ouro: %d

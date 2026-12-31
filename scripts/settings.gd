@@ -157,7 +157,7 @@ func with_prompts(text: String) -> String:
 	return text.format(names)
 
 
-const KEY_SIGNS: Dictionary[int, String] = {KEY_ESCAPE: "Esc", KEY_LEFT: "◀", KEY_RIGHT: "▶"}
+const KEY_SIGNS: Dictionary[int, String] = {KEY_ESCAPE: "Esc", KEY_LEFT: "◀", KEY_RIGHT: "▶", KEY_DOWN: "▼"}
 
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
