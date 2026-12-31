@@ -1,6 +1,6 @@
 # Riok
 
-Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e parado, à espera do ok dele.** Sem esqueleto nem movimento, e ainda não entrou no Godot. **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.**
+Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e parado, à espera do ok dele.** Sem esqueleto nem movimento, já visto parado dentro do jogo. **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.**
 
 - **Pedido do dono:** personagem exatamente igual à imagem de referência dele. Ele declarou em 31/12/2026 que tem autorização para usar a arte. A referência não está no repositório; guardar a autorização por escrito antes de publicar.
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
@@ -40,4 +40,10 @@ O Lutador já é "suporte agressivo" (quebra o chão, dá Força) e a Sineira cu
 
 Números só depois do ok. Cada braço extra já é peça separada no modelo, o que permite soltá-lo do corpo.
 
-**Pendente:** ver o Riok parado dentro do jogo. A pasta `rpg-acao-riok` está reduzida (só `docs/estudos/esbocos` e o que foi posto à mão); para rodar o jogo, `git sparse-checkout disable`, copiar um `.godot` pronto e importar.
+## Parado dentro do jogo (feito em 31/12/2026, sem crédito; à espera do dono)
+
+- Modelo no jogo: `assets/models/riok.glb`, cópia de `art/meshy/riok_v1.glb`. É só uma figura: sem ossos, movimentos nem classe, e nenhuma cena do jogo o usa.
+- Andar em volta dele no Sky Lobby: `tools/jogar_riok.ps1`. Fotos: `tools/film.sh -- riok_look`. Resultado: `docs/estudos/esbocos/riok_jogo_*.jpg`.
+- A ponta dos chifres fica na altura do elmo do Guerreiro (1,90 m), então o rosto fica mais baixo que o dele. Aumentar é só escala.
+- O aro aparece amarelo liso, sem cara de ouro: falta um material melhor. O corpo ainda usa o material simples do modelo; falta a linha dele em `character_paint.gd`.
+- A pasta `rpg-acao-riok` está completa, importada e com o `main` de 31/12.
