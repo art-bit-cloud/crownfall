@@ -1,15 +1,15 @@
 # Esboços de personagens
 
-Situação em 31/12/2026: **seis esboços gerados, à espera da aprovação do dono.** Nenhum modelo 3D feito. O dono trocou a lista de 13 por **um esboço por classe**, com teto de 100 créditos. O gasto foi **zero**: a conta tem cota grátis de imagens (6 de 100 usadas) e o saldo ficou em 820.
+Situação em 31/12/2026: **seis esboços aprovados pelo dono, que mandou fazer os modelos 3D dos seis (até 420 créditos).** O dono trocou a lista de 13 por **um esboço por classe**, com teto de 100 créditos. O gasto foi **zero**: a conta tem cota grátis de imagens (6 de 100 usadas) e o saldo ficou em 820.
 
 | Classe | Nome provisório | Imagem | Situação |
 |---|---|---|---|
-| Ninja (refeita) | Sombra sem Nome | `docs/estudos/esbocos/ninja.jpg` | espera o dono |
-| Lutador | Urso de Ferro | `docs/estudos/esbocos/lutador.jpg` | espera o dono |
-| Ceifador | Rei sem Rosto | `docs/estudos/esbocos/ceifador.jpg` | espera o dono |
-| Necromante | Rei Enterrado | `docs/estudos/esbocos/necromante.jpg` | espera o dono |
-| Algoz | Juiz Negro | `docs/estudos/esbocos/algoz.jpg` | espera o dono |
-| Sineira | Auréola Quebrada | `docs/estudos/esbocos/sineira.jpg` | espera o dono |
+| Ninja (refeita) | Sombra sem Nome | `docs/estudos/esbocos/ninja.jpg` | aprovado em 31/12 |
+| Lutador | Urso de Ferro | `docs/estudos/esbocos/lutador.jpg` | aprovado em 31/12 |
+| Ceifador | Rei sem Rosto | `docs/estudos/esbocos/ceifador.jpg` | aprovado em 31/12 |
+| Necromante | Rei Enterrado | `docs/estudos/esbocos/necromante.jpg` | aprovado em 31/12 |
+| Algoz | Juiz Negro | `docs/estudos/esbocos/algoz.jpg` | aprovado em 31/12 |
+| Sineira | Auréola Quebrada | `docs/estudos/esbocos/sineira.jpg` | aprovado em 31/12 |
 
 O Ceifador e o Necromante atuais continuam no jogo; estes são opção a mais. O Guerreiro ficou de fora (premissa: já tem três sets).
 
