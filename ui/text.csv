@@ -744,3 +744,19 @@ CHEST_TRAP,Emboscada!
 SECRET_FOUND,Segredo  %d de %d
 SCAVENGER_STOLE,Roubou %d de ouro!
 SCAVENGER_GONE,Fugiu com %d de ouro
+FORT_HELD,Fortaleza Tomada
+FORT_FREE,Fortaleza Libertada
+FORT_WATCH,A guarnição desperta!
+FORT_CAPTAIN_COMES,O capitão chegou
+FORT_CAPTAIN,Capitão da Fortaleza
+FORT_TRAVEL,Viajar
+FORT_REST,Você descansou
+MAP_FORT,Fortaleza
+MISSION_FORT,Liberte a fortaleza
+TRAVEL_TITLE,Viajar para
+TRAVEL_GATE,Entrada do vale
+TRAVEL_CAMP,Fogueira da mata
+TRAVEL_FORT,Fortaleza
+TRAVEL_HOME,Sky Lobby
+TRAVEL_STAY,Ficar aqui
+TRAVEL_BUSY,Há inimigos por perto

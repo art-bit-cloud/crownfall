@@ -74,6 +74,13 @@ static func draw(is_trial: bool = false) -> Array[Array]:
 		places.resize(DRAWN.size())
 	else:
 		places.shuffle()
+		# the Scavenger never waits where the hero comes into the valley
+		var thief: int = DRAWN.find(Kind.SCAVENGER)
+		if (places[thief] as Vector2).distance_to(OpenWorld.START) < ScavengerSite.COMES + 10.0:
+			var far: int = DRAWN.size()
+			var near: Vector2 = places[thief]
+			places[thief] = places[far]
+			places[far] = near
 	var drawn: Array[Array] = []
 	for i: int in DRAWN.size():
 		var kind: Kind = DRAWN[i]
