@@ -75,3 +75,5 @@ O dono lembrou que o jogo ainda não tem um mago jogável (só o Necromante e a 
 O dono mandou uma imagem de referência (não está no repositório, é arte de outra pessoa) e pediu para se inspirar nela. **O que ele gosta:** capuz fundo com o rosto no escuro, manto pesado de penas pretas nos ombros, muitas camadas de pano rasgado até o chão, cintos cheios de frascos, ossos e talismãs, cajado alto com pedra vermelha acesa soltando faíscas, cor escura com um só ponto de luz. Pegar a sensação, não copiar.
 
 **Nossa versão, Mago dos Corvos (nome provisório):** penas dos corvos que anunciam a queda dos Reis; no cajado, uma coroa quebrada segura a brasa vermelha; no cinto, anéis e selos de reis mortos e crânios de corvo.
+
+**Esboço gerado em 31/12/2026** (Nano Banana 3, 4 créditos), à espera do dono: `docs/estudos/esbocos/mago_dos_corvos_fundo.png` (para ver) e `mago_dos_corvos.png` (recorte original do Meshy). Para o 3D falta, só com o ok dele: imagem do corpo de frente, braços abertos, mãos vazias e capa menos esvoaçante; e imagem do cajado sozinho. Capa, penas e trapos precisam de movimento próprio.
