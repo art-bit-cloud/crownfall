@@ -71,10 +71,10 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	_chest.rotation.y = PI + 0.2
 	(_chest.get_node(^"Mesh") as MeshInstance3D).set_surface_override_material(0, load("res://assets/map/field/day_prop_chest.tres"))
 	for place: Vector2 in WorldFires.FIRES:
-		var brazier: Node3D = (load("res://scenes/props/brazier.tscn") as PackedScene).instantiate()
-		add_child(brazier)
-		brazier.global_position = world.ground_point(place.x, place.y)
-		(brazier.get_node(^"Fire") as OmniLight3D).distance_fade_begin = 80.0
+		var bonfire: Bonfire = Bonfire.new()
+		add_child(bonfire)
+		bonfire.lay(world, place)
+	world.tread(WorldFires.FIRES, 1.9, 3.6)
 	hud.add_child(map)
 	map.follow(player, world)
 	for place: Vector2 in WorldFires.FIRES:
