@@ -1082,7 +1082,8 @@ func _show_picture() -> void:
 		AttackData.Place.TARGET:
 			where = _spot + Vector3.UP * 1.1
 		AttackData.Place.TARGET_FLOOR:
-			where = effects.ground(_spot if _attack.at_target else global_position + _direction * 1.9)
+			# What rises from the ground is shown there, also under who flies.
+			where = effects.ground(_spot, 40.0 if _attack.rite != "" else 4.0) if _attack.at_target else effects.ground(global_position + _direction * 1.9)
 	effects.card(hero.id, _attack.fx_cast, where, _attack.fx_size, yaw if where.y - global_position.y < 0.5 else 0.0)
 	if _attack.hit_stop > 2:
 		effects.glow(hero.id, where + Vector3.UP * 0.8, 1.0, 0.25)
