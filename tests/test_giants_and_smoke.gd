@@ -118,8 +118,8 @@ func test_the_cloud_blinds_only_the_other_side() -> void:
 	var foe: Enemy = _arena.spawn_enemy(Vector3(-1.0, 0.05, -5.0), Arena.THIEF)
 	friend.side = 1
 	foe.side = 2
-	friend.fight(foe, _arena.director)
-	foe.fight(friend, _arena.director)
+	friend.turn_to(foe, _arena.director)
+	foe.turn_to(friend, _arena.director)
 	await wait_ticks(Enemy.SPAWN_TICKS + 2)
 	SmokeCloud.leave(_arena.effects, Vector3(0.0, 0.0, -5.0), 3.0, 120, 1)
 	await wait_ticks(4)

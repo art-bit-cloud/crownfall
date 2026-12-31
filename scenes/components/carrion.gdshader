@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "carrion.gdshaderinc"
+#include "rim.gdshaderinc"
 
 void fragment() {
 	vec3 bend;
@@ -12,8 +13,8 @@ void fragment() {
 	vec3 shine;
 	carrion(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open, shine);
 	NORMAL_MAP = bend;
-	NORMAL_MAP_DEPTH = 1.4;
+	NORMAL_MAP_DEPTH = 1.6;
 	AO = open;
-	AO_LIGHT_AFFECT = 0.45;
-	EMISSION = shine;
+	AO_LIGHT_AFFECT = 0.6;
+	EMISSION = shine + rim(NORMAL, TANGENT, BINORMAL, VIEW, bend, -VERTEX.z, ALBEDO, METALLIC, ROUGHNESS, open);
 }

@@ -897,7 +897,11 @@ damp={
 "type": "float",
 "value": 0.4
 }
+rim_light={
+"type": "vec3",
+"value": Vector3(5.5, 6.4, 8.0)
+}
 ink_width={
 "type": "float",
-"value": 1.8
+"value": 0.0
 }

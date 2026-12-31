@@ -103,6 +103,62 @@ func _refresh() -> void:
 	_best_button.disabled = bag.is_empty()
 	_best_button.modulate.a = 0.45 if bag.is_empty() else 1.0
 	_tell(bag[0] if not bag.is_empty() else Session.inventory.equipped[ItemData.Slot.WEAPON])
+	_link()
+
+
+## The arrows walk by rows: down and up keep to the same side of the page, and only left and right cross to the other one.
+func _link() -> void:
+	var left: Array[Array] = _rows([_equipped, _looks])
+	var right: Array[Array] = _rows([_bag])
+	right.append([_close_button] if _best_button.disabled else [_best_button, _close_button])
+	for side: Array[Array] in [left, right] as Array[Array]:
+		var other: Array[Array] = right if side == left else left
+		for row: int in side.size():
+			for at: int in side[row].size():
+				var button: Button = side[row][at]
+				_lead(button, SIDE_TOP, _beside(side[row - 1], button) if row > 0 else button)
+				_lead(button, SIDE_BOTTOM, _beside(side[row + 1], button) if row < side.size() - 1 else button)
+				var before: Button = side[row][at - 1] if at > 0 else button
+				var after: Button = side[row][at + 1] if at < side[row].size() - 1 else button
+				if side == right and before == button:
+					before = _level(other, button).back()
+				if side == left and after == button:
+					after = _level(other, button).front()
+				_lead(button, SIDE_LEFT, before)
+				_lead(button, SIDE_RIGHT, after)
+
+
+## What takes the focus in these groups, from the top to the bottom and from the left to the right.
+## One that is off for now keeps its place, or the arrow would go to the side.
+func _rows(groups: Array[Control]) -> Array[Array]:
+	var rows: Array[Array] = []
+	for group: Control in groups:
+		for child: Node in group.get_children():
+			var button: Button = child as Button
+			if button == null or button.focus_mode == Control.FOCUS_NONE:
+				continue
+			if rows.is_empty() or not is_equal_approx((rows.back()[0] as Button).position.y, button.position.y):
+				rows.append([])
+			rows.back().append(button)
+	return rows
+
+
+func _lead(button: Button, side: Side, to: Button) -> void:
+	button.set_focus_neighbor(side, button.get_path_to(to))
+
+
+## The one of the row that begins nearest below or above the beginning of this one.
+func _beside(row: Array, button: Button) -> Button:
+	return row.reduce(func(best: Button, one: Button) -> Button:
+		return one if absf(one.position.x - button.position.x) < absf(best.position.x - button.position.x) else best)
+
+
+## The row of the other side at the same height.
+func _level(rows: Array[Array], button: Button) -> Array:
+	var middle: float = button.position.y + button.size.y * 0.5
+	return rows.reduce(func(best: Array, row: Array) -> Array:
+		var far: Callable = func(one: Button) -> float: return absf(one.position.y + one.size.y * 0.5 - middle)
+		return row if far.call(row[0]) < far.call(best[0]) else best)
 
 
 func _add_equipped(slot: int) -> void:
@@ -136,7 +192,10 @@ func _refresh_looks() -> void:
 	var weapon: Button = Button.new()
 	weapon.name = "Weapon"
 	weapon.position = Vector2(74, 670)
-	weapon.size = Vector2(470, 94)
+	var hats: Array = Session.GEAR.of_kind(GearData.Kind.HAT).filter(Session.is_open)
+	# the hat takes the end of the row only when there is one to wear
+	var wide: float = 470.0 if hats.is_empty() else 366.0
+	weapon.size = Vector2(wide, 94)
 	_paint_row(weapon)
 	var picture: ItemTile = ItemTile.new()
 	picture.size = Vector2(76, 76)
@@ -145,13 +204,15 @@ func _refresh_looks() -> void:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.picture = look.icon if look != null else ItemArt.of(Session.inventory.equipped[ItemData.Slot.WEAPON])
 	weapon.add_child(picture)
-	_text(weapon, &"LOOK_WEAPON", Rect2(101, 14, 350, 28), 21, SOFT)
-	_text(weapon, look.name_key if look != null else plain, Rect2(101, 43, 350, 38), 27, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-	if Session.hero.looks.size() + int(Session.hero.has_plain_look) > 1:
+	_text(weapon, &"LOOK_WEAPON", Rect2(101, 14, wide - 120.0, 28), 21, SOFT)
+	_text(weapon, look.name_key if look != null else plain, Rect2(101, 43, wide - 120.0, 38), 27, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if Session.open_looks().size() + int(Session.hero.has_plain_look) > 1:
 		weapon.pressed.connect(_change.bind(Session.change_look, "Weapon"))
 	if look != null:
 		_tell_when_seen(weapon, _tell_look.bind(look))
 	_looks.add_child(weapon)
+	if not hats.is_empty():
+		_add_hat(hats[0] if Session.hat == null else Session.hat)
 	_text(_looks, &"SLOT_WINGS", Rect2(74, 780, 200, 32), 23, SOFT)
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
@@ -174,6 +235,18 @@ func _refresh_looks() -> void:
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0
 	_switch(&"GEAR_EFFECTS", Vector2(317, 926), 227.0, Session.shows_gear_effects, Session.show_gear_effects, "Effects")
+
+
+func _add_hat(hat: GearData) -> void:
+	var tile: ItemTile = ItemTile.new()
+	tile.name = "Hat"
+	tile.size = Vector2(94, 94)
+	tile.position = Vector2(450, 670)
+	tile.picture = hat.icon
+	tile.is_on = Session.hat != null
+	tile.pressed.connect(_change.bind(Session.change_hat, "Hat"))
+	_tell_when_seen(tile, _tell_look.bind(hat))
+	_looks.add_child(tile)
 
 
 func _switch(key: StringName, place: Vector2, wide: float, is_on: bool, change: Callable, cell_name: String) -> Button:
@@ -241,7 +314,7 @@ func _tell_look(gear: GearData) -> void:
 
 
 func _story(key: StringName) -> void:
-	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_wrapped(_details, key, Rect2(1375, 872, 456, 84), 23, Color(0.86, 0.82, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _on_item_pressed(item: ItemInstance) -> void:

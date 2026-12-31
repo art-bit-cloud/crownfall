@@ -52,6 +52,12 @@ var _writing: int = -1
 ## Look of the weapon of each class. Without a choice, the first one of the class.
 var looks: Dictionary[StringName, StringName] = {}
 var wings: GearData
+## Null: his own head.
+var hat: GearData
+## What was won and stays open: GearData.gift.
+var gifts: Array[StringName] = []
+## What the mages of the smoke asked of him.
+var errand: MageErrand = MageErrand.new()
 ## Man or woman, hair and helm of the warrior.
 var body_look: BodyLook = BodyLook.new()
 var hides_wings: bool = false
@@ -82,6 +88,9 @@ func reset() -> void:
 	looks = {}
 	body_look = BodyLook.new()
 	wings = null
+	hat = null
+	gifts = []
+	errand = MageErrand.new()
 	hides_wings = false
 	shows_gear_effects = true
 	inventory = Inventory.new()
@@ -192,6 +201,7 @@ func to_data() -> Dictionary:
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
 		"looks": looks.duplicate(), "wings": String(wings.id) if wings != null else "",
+		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
 		"body": body_look.to_data(),
 		"campaign": campaign.to_data(),
@@ -232,13 +242,21 @@ func from_data(data: Dictionary) -> void:
 
 ## A look or a pair of wings that does not exist is left out.
 func _load_gear(data: Dictionary) -> void:
+	errand = MageErrand.from_data(data.get("mages"))
+	gifts.clear()
+	if data.get("gifts") is Array:
+		for gift: Variant in data["gifts"]:
+			if not gifts.has(StringName(str(gift))):
+				gifts.append(StringName(str(gift)))
+	var worn: GearData = GEAR.find(StringName(str(data.get("hat", ""))))
+	hat = worn if worn != null and worn.kind == GearData.Kind.HAT and is_open(worn) else null
 	looks.clear()
 	if data.get("looks") is Dictionary:
 		for id: Variant in data["looks"]:
 			for known: HeroClass in CLASSES:
 				if String(known.id) == str(id):
 					var look: StringName = StringName(str(data["looks"][id]))
-					if (look == PLAIN and known.has_plain_look) or known.looks.has(GEAR.find(look)):
+					if (look == PLAIN and known.has_plain_look) or open_looks(known).has(GEAR.find(look)):
 						looks[known.id] = look
 	var found: GearData = GEAR.find(StringName(str(data.get("wings", ""))))
 	wings = found if found != null and found.kind == GearData.Kind.WINGS else null
@@ -258,6 +276,7 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
 	now.weapon_look = weapon_look(p_hero)
 	now.wings = shown_wings()
+	now.hat = hat
 	now.shows_gear_effects = shows_gear_effects
 	return now
 
@@ -265,16 +284,50 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 ## The equipment that the class shows in the hands. Null: the item itself, or nothing.
 func weapon_look(p_hero: HeroClass = hero) -> GearData:
 	var id: StringName = looks.get(p_hero.id, &"")
-	if id == PLAIN or p_hero.looks.is_empty():
+	var open: Array[GearData] = open_looks(p_hero)
+	if id == PLAIN or open.is_empty():
 		return null
 	var found: GearData = GEAR.find(id)
-	return found if found != null else p_hero.looks[0]
+	if found != null and open.has(found):
+		return found
+	# who starts with bare hands does not dress what he won by himself
+	return open[0] if open[0].gift == &"" else null
+
+
+func is_open(gear: GearData) -> bool:
+	return gear.gift == &"" or gifts.has(gear.gift)
+
+
+## The looks of the weapon that he may choose: the ones of the class and the ones that he won.
+func open_looks(p_hero: HeroClass = hero) -> Array[GearData]:
+	return p_hero.looks.filter(is_open)
+
+
+## Something won for good. False when he already had it.
+func win_gift(gift: StringName) -> bool:
+	if gifts.has(gift):
+		return false
+	gifts.append(gift)
+	stats_changed.emit()
+	return true
+
+
+func wear_hat(p_hat: GearData) -> void:
+	hat = p_hat
+	stats_changed.emit()
+
+
+## Off and on again, through all the hats that he won.
+func change_hat() -> void:
+	var choices: Array[GearData] = [null]
+	choices.append_array(GEAR.of_kind(GearData.Kind.HAT).filter(is_open))
+	wear_hat(choices[(choices.find(hat) + 1) % choices.size()])
 
 
 ## Goes to the next look of the class.
 func change_look() -> void:
 	var ids: Array[StringName] = []
-	for look: GearData in hero.looks:
+	for look: GearData in open_looks():
 		ids.append(look.id)
 	if hero.has_plain_look:
 		ids.append(PLAIN)

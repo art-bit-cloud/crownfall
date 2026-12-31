@@ -302,9 +302,9 @@ func _choose_for(body: Enemy) -> void:
 				best = other
 	if best != null:
 		body.stays = false
-		body.fight(best, _turns[body.side - 1])
+		body.turn_to(best, _turns[body.side - 1])
 		return
-	body.fight(null, _arena.director)
+	body.turn_to(null, _arena.director)
 	body.stays = body.is_friend() or not is_angry and body.global_position.distance_to(_player.global_position) > NOTICES
 
 

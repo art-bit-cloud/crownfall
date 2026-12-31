@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/hook.png" id="i1"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/souls.png" id="i2"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/possession.png" id="i3"]
+[ext_resource type="Resource" path="res://data/gear/joint_scythe.tres" id="joint"]
 
 [resource]
 script = ExtResource("1")
@@ -30,7 +31,7 @@ skill_pace = 0.0
 more_skills = Array[ExtResource("2")]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_HOOK", &"SKILL_SOULS", &"SKILL_POSSESSION"])
-looks = Array[ExtResource("3")]([ExtResource("8")])
+looks = Array[ExtResource("3")]([ExtResource("8"), ExtResource("joint")])
 shows_weapon = false
 weapon_word = "SCYTHE"
 drop_path = "res://scenes/gear/scythe.tscn"

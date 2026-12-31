@@ -50,6 +50,8 @@ var _step_half: int = 0
 var _held: Array[Held] = []
 var _gear_asked: Array = []
 var _covered: Array[StringName] = []
+var _hat: GearData
+var _hat_holder: BoneAttachment3D
 var _wings: Wings
 var _wings_asked: Array = []
 var _wings_fit: GearFit
@@ -61,6 +63,7 @@ var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
 var _bridge: PoseBridge
+var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
 var _is_limp: bool = false
@@ -96,6 +99,8 @@ func embody(scene: PackedScene) -> void:
 	_drop_trails()
 	_gear_asked = []
 	_covered = []
+	_hat = null
+	_hat_holder = null
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -103,6 +108,7 @@ func embody(scene: PackedScene) -> void:
 	_reaction = null
 	_rest = null
 	_bridge = null
+	_lead = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -326,6 +332,8 @@ func go_limp() -> void:
 		_rest.let_go()
 	if _bridge != null:
 		_bridge.let_go()
+	if _lead != null:
+		_lead.let_go()
 	if _animation != null:
 		_animation.stop(true)
 		_animation.active = false
@@ -452,9 +460,26 @@ func bridge_poses(on: bool) -> void:
 		_skeleton.add_child(_bridge)
 		# before the cape, the arms at rest and the flinch, that work over the final pose
 		_skeleton.move_child(_bridge, 0)
+		_lead = TurnLead.new()
+		_skeleton.add_child(_lead)
+		_skeleton.move_child(_lead, 1)
 	else:
 		_bridge.queue_free()
 		_bridge = null
+		_lead.queue_free()
+		_lead = null
+
+
+## Right after a clip begins: the way to it goes over the feet, as who gets up from a crouch.
+func rise(seconds: float) -> void:
+	if _bridge != null:
+		_bridge.cross(seconds, true)
+
+
+## The head and the chest go ahead of the hips to where the body still has to turn, in radians.
+func lead_turn(left: float) -> void:
+	if _lead != null:
+		_lead.left = left
 
 
 ## The arm that brings the potion to the mouth, over the clips. Null in who has no arms of ours.
@@ -644,7 +669,11 @@ func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool 
 		scene.free()
 	_covered = gear.hides
 	_show_covered(false)
-	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
+	if effects and gear.mist == GearData.Mist.SMOKE:
+		# each one of the pair burns
+		for held: Held in _held:
+			held.node.get_node(^"Tip").add_child(GearMist.make(gear.mist))
+	elif effects and gear.mist != GearData.Mist.NONE and tip() != null:
 		tip().add_child(GearMist.make(gear.mist))
 	if not gear.casts:
 		_make_trails(tint)
@@ -678,6 +707,21 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## A hat over the head of the body, or none. Who is made of pieces takes the helm off for it, at the next wear().
+func wear_hat(gear: GearData, hero: StringName) -> void:
+	if gear == _hat:
+		return
+	_hat = gear
+	if _hat_holder != null:
+		_hat_holder.queue_free()
+		_hat_holder = null
+	if gear == null or _skeleton == null:
+		return
+	var hat: Node3D = gear.make()
+	_hat_holder = attach(gear.mounts[0].bone, hat) as BoneAttachment3D
+	hat.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(gear.mounts[0].bone)).affine_inverse() * gear.fit_for(hero)
 
 
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
@@ -772,6 +816,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	else:
 		hold(sheet.weapon.data.scene if hero.shows_weapon else null, sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
+	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
 	wear(sheet.armor_rarity())
 
@@ -782,8 +827,8 @@ func wear(rarity: int) -> void:
 	if _rest != null:
 		_rest.fit(_look, rarity)
 	var files: Array[String] = []
-	if has_pieces() and not _look.shows_helm:
-		files.assign([_look.head_path(), _look.hair_path(rarity), _look.mask_path()])
+	if has_pieces() and (_hat != null or not _look.shows_helm):
+		files.assign([_look.head_path(), _look.hair_path(rarity, _hat != null), _look.mask_path()])
 	bare_head(files)
 	# The plates of another set leave another room behind the back.
 	_wings_room = Vector2.INF

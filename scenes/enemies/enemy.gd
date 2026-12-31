@@ -164,7 +164,7 @@ func _has_nobody() -> bool:
 
 
 ## Another one to fight, or the player with null, and who gives the turns of that fight.
-func fight(who: Enemy, turns: EncounterDirector) -> void:
+func turn_to(who: Enemy, turns: EncounterDirector) -> void:
 	if who == rival and turns == director:
 		return
 	_give_slot_back()
@@ -205,8 +205,10 @@ func _ready() -> void:
 		# The colossal ones are known by the size; the outline would hide their armor.
 		if not data.is_colossal:
 			visual.outline(Color(1.0, 0.78, 0.25))
-		var bar: EnemyBar = EnemyBar.new()
-		bar.position.y = data.height + 0.35
+	# The bosses have theirs on the screen.
+	if not (self is King or self is GrandBoss):
+		var bar: EnemyBar = EnemyBar.new(data.is_elite)
+		bar.position.y = data.height + (0.35 if data.is_elite else 0.25)
 		add_child(bar)
 		bar.follow(health)
 

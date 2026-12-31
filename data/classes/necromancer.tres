@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/great_spine.png" id="i3"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/buried_king.png" id="i4"]
 [ext_resource type="Texture2D" path="res://assets/icons/gear/staff.png" id="icon"]
+[ext_resource type="Resource" path="res://data/gear/joint_staff.tres" id="joint"]
 
 [resource]
 script = ExtResource("1")
@@ -31,7 +32,7 @@ more_skills = Array[ExtResource("2")]([ExtResource("s2"), ExtResource("s3"), Ext
 more_icons = Array[Texture2D]([ExtResource("i2"), ExtResource("i3"), ExtResource("i4")])
 more_keys = Array[StringName]([&"SKILL_CORTEGE", &"SKILL_SPINE", &"SKILL_KING"])
 step = "res://scenes/player/necro/soul_step.gd"
-looks = Array[ExtResource("3")]([ExtResource("4")])
+looks = Array[ExtResource("3")]([ExtResource("4"), ExtResource("joint")])
 shows_weapon = false
 weapon_word = "STAFF"
 drop_path = "res://scenes/gear/staff.tscn"
