@@ -34,8 +34,12 @@ Gerados no Tripo em 31/12/2026, pelo conector (H3.5, textura e materiais padrão
 
 Fotos dos quatro lados: `docs/estudos/esbocos/<classe>_3d.png`, feitas com `art/turnaround.py`.
 
-**Falta:** diminuir os triângulos; separar em cabeça, peitoral e manoplas, com cabelo, pano e capa como malha à parte; ajustar ao nosso esqueleto; passar os movimentos; material em `character_paint.gd`.
+**Ninja preparada (31/12), falta o dono ver:** `art/skins/ninja_v2.glb`, feita por `art/class_skins.py` sem créditos. Tem 51.991 triângulos, os ossos da Ninja atual e os 22 movimentos dela, com a mesma duração. Rabo de cavalo e cachecol saíram do vento e caem nas costas; o cabelo tem ossos `hair_0` a `hair_2`; o cachecol acompanha o tronco, sem osso próprio; o vermelho desbotado foi refeito. Fotos: `docs/estudos/esbocos/ninja_preparada.png` e `ninja_movimentos.png`. Vista só no Blender, sem as lâminas: falta ver no Godot.
 
-**Para corrigir no material:** o cachecol da Ninja está desbotado nas costas; o brilho roxo do Ceifador quase sumiu; o metal tem manchas claras.
+Refazer: `blender -b --factory-startup --python art/class_skins.py -- ninja` (cerca de 1 minuto). O gerador regrava `art/textures`: descarte essa mudança. Para ver só o corpo, sem movimentos, defina `FIT=<pasta>`.
+
+**Falta:** o mesmo para as outras cinco; material em `character_paint.gd`; pôr no jogo. A separação em elmo, peitoral e manoplas ficou de fora: hoje só o Guerreiro usa peças, e uma malha chamada `Helm` faria o jogo tratar a classe como ele. Combinar com a `itens` antes.
+
+**Para corrigir no material:** o brilho roxo do Ceifador quase sumiu; o metal tem manchas claras.
 
 **Conferir o plano antes de vender o jogo.** A conta mostra opções só para assinantes, e a tabela oficial diz que no plano grátis os modelos são públicos e sem uso comercial: https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits
