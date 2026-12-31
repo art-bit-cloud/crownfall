@@ -72,6 +72,8 @@ Segredos do mundo aberto (ver com `tools/jogar_segredos.ps1`): cinco por saída,
 
 Fortaleza do vale (ver com `tools/jogar_fortaleza.ps1`): um forte tomado que o herói liberta em três lutas, a última contra o Capitão; livre, vira lugar de descanso e de viagem, também pelo portal do Sky Lobby.
 
+Itens do Guerreiro (`docs/ITENS.md`): elmo, peitoral e manoplas separados, que aparecem no herói, dois amuletos, quatro raridades e efeitos próprios. Trinta níveis, barra de XP e oito fogueiras no mundo aberto: descansar nelas abre os pontos, e quem cai levanta na última. O progresso antigo é convertido, com cópia em `hero.v2.json`.
+
 Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais no inventário; a da Ninja é o visual padrão dela e a antiga virou opção (`docs/ESBOCOS.md`; ver com `tools/film.sh -- new_bodies <classe>`).
 
 Minimapa em relevo que gira com a câmera, com a rota dourada até a missão, e mapa grande. Clima do mundo aberto: limpo, névoa, chuva e tempestade, só visual e som (ver com `-- --mundo --tempo=chuva`).
