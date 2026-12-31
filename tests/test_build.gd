@@ -141,6 +141,10 @@ func test_the_fires_of_the_world() -> void:
 		await wait_ticks(30)
 		check(main.expedition.fire == i and main.player.is_on_floor(), "stands beside fire %d" % i)
 		check(absf(main.player.global_position.y - world.ground_point(place.x + 3.0, place.y).y) < 0.6, "and does not fall there, %d" % i)
+		# where he stands up again after a fall
+		main.player.respawn(world.ground_point(main.expedition._safe.x, main.expedition._safe.y) + Vector3.UP * 0.1)
+		await wait_ticks(30)
+		check(main.expedition.fire == i and main.player.is_on_floor(), "stands up again beside fire %d" % i)
 	main.player.health.damage(100)
 	main.player.potion_ticks = 500
 	var press: InputEventAction = InputEventAction.new()
