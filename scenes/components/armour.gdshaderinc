@@ -31,6 +31,10 @@ uniform float skin = 0.0;
 uniform vec3 shade = vec3(1.0);
 // A little light of its own, for dark metal in dark places.
 uniform float lift = 0.0;
+// A dye over the colors of the model: cloth and leather take one, metal the other. The skin never does.
+uniform float dye_share : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 cloth_dye : source_color = vec3(1.0);
+uniform vec3 metal_dye : source_color = vec3(1.0);
 uniform sampler2D glow_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float glow = 0.0;
 
@@ -103,6 +107,8 @@ void armour(vec2 uv, out vec3 albedo, out float metal, out float rough, out vec3
 	rough = mix(rough, 0.88, is_cloth);
 
 	float metals = clamp(is_steel + is_gold, 0.0, 1.0);
+	vec3 dye = mix(cloth_dye, metal_dye, metals);
+	color = mix(color, dye / max(dot(dye, WEIGHTS), 0.12) * dot(color, WEIGHTS) * mix(0.78, 1.0, metals), dye_share * (1.0 - is_skin));
 	vec3 fine = mix(texture(thread_map, uv * thread_scale).rgb, texture(scratch_map, uv * scratch_scale).rgb, metals);
 	vec3 big = texture(normal_map, uv).rgb;
 	bend = vec3(big.xy + (fine.xy - 0.5) * mix(0.95, 0.80, metals) * (1.0 - is_skin * 0.45), big.z);
