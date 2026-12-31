@@ -41,6 +41,12 @@ extends Resource
 @export var has_driven_blows: bool = false
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
+## The weapon goes through a blow and slows down after it, instead of changing speed at once.
+@export var carries_blows: bool = false
+## Clips of who walks to the sides and back with the eyes on the locked enemy: run_ and walk_ with fr, r, br, b, bl, l and fl.
+@export_file("*.glb") var strafe_path: String
+## Clips of who feels from where the blow came: hurt_front, hurt_back and death_back. Without them, hurt and death serve for everything.
+@export_file("*.glb") var hurt_path: String
 ## Damage done to the back of an enemy.
 @export var back_mult: float = 1.0
 ## Middle part of the text keys of the weapons: ITEM_<word>_RARE_1.

@@ -57,6 +57,9 @@ const HAUNT_BACK: int = 14
 const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
+## How much the body gives way to a blow that does not stop it, and the height of who is struck.
+const LIGHT_FLINCH: float = 0.7
+const HEIGHT: float = 1.9
 ## Share of the brakes that is left while falling back.
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
@@ -112,6 +115,16 @@ const LIGHT_TURN: float = 16.0
 ## Metres per second gained and lost in a second.
 const HEAVY_START: float = 26.0
 const HEAVY_BRAKE: float = 38.0
+## With the eyes on a locked enemy he goes to the sides and back a little slower than ahead: this share of the speed
+## to the side and straight back. The feet of the clips go at STRAFE_RUN and STRAFE_WALK (ahead, side, back), in metres per second.
+const STRAFE_SHARE: Vector2 = Vector2(0.85, 0.70)
+const STRAFE_RUN: Vector3 = Vector3(5.4, 5.1, 4.2)
+const STRAFE_WALK: Vector3 = Vector3(2.1, 1.9, 1.6)
+const STRAFE_WAYS: Array[StringName] = [&"", &"_fr", &"_r", &"_br", &"_b", &"_bl", &"_l", &"_fl"]
+## Degrees past the middle between two ways before the clip changes, so that it does not flicker.
+const STRAFE_HOLD: float = 9.0
+## Seconds from one way to another.
+const STRAFE_BLEND: float = 0.18
 ## Seconds to turn to a blow, and the bridge between two poses.
 const HEAVY_AIM: float = 0.07
 const HEAVY_BRIDGE: float = 0.13
@@ -254,6 +267,10 @@ var _toss_reach: float = 0.0
 var _is_gone: bool = false
 var _gone_to: Vector3
 var _gone_from: Vector3 = Vector3.ZERO
+## The last blow came from behind him.
+var _was_struck_behind: bool = false
+## Position in STRAFE_WAYS of the clip of now.
+var _strafe_way: int = 0
 ## Stays true when the target falls, so that the lock passes on.
 var _is_locking: bool = false
 var _hidden_ticks: int = 0
@@ -302,8 +319,12 @@ func _physics_process(delta: float) -> void:
 			if input.holds(&"walk"):
 				direction = direction.limit_length(WALK_FACTOR)
 			direction *= mire
-			_move(direction, status.pace(), delta)
-			_play_steps(_steps_of(direction))
+			if _strafes(direction):
+				_strafe(direction, status.pace(), delta)
+			else:
+				_strafe_way = 0
+				_move(direction, status.pace(), delta)
+				_play_steps(_steps_of(direction))
 			if direction.is_zero_approx() and has_lock():
 				visual.rotation.y = rotate_toward(visual.rotation.y, ViewMath.facing_yaw(_way_to(locked)), turn_speed * 0.4 * delta)
 		State.ATTACK:
@@ -391,10 +412,12 @@ func become(p_hero: HeroClass) -> void:
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(true)
 	visual.plant_feet(hero.plants_feet)
+	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
 	_dress()
+	_know_moves()
 
 
 ## Shows another body and armor without changing what the hero has.
@@ -573,12 +596,15 @@ func _change_state(new_state: State) -> void:
 			_state_ticks = 1
 			_arm_now()
 		State.KNOCKDOWN:
-			visual.play(&"hurt", KNOCKDOWN_TICKS, 0.03)
+			visual.play(_hurt_clip(), KNOCKDOWN_TICKS, 0.04)
 		State.CAUGHT:
 			visual.learn(CAUGHT)
 			visual.play(&"caught", 0, 0.1)
 		State.DEAD:
-			visual.play(&"death", 45, 0.05)
+			if hero.hurt_path != "" and not _was_struck_behind and visual.has_clip(&"death_back"):
+				visual.play(&"death_back", 52, 0.06)
+			else:
+				visual.play(&"death", 45, 0.05)
 			effects.play(&"player_death")
 			effects.card(hero.id, &"death", global_position + Vector3.UP, 2.5)
 
@@ -1597,6 +1623,76 @@ func _move_heavy(direction: Vector3, factor: float, delta: float) -> void:
 	velocity = Vector3(ground.x, velocity.y, ground.z)
 
 
+func _hurt_clip() -> StringName:
+	_know_moves()
+	if hero.hurt_path == "":
+		return &"hurt"
+	return &"hurt_back" if _was_struck_behind else &"hurt_front"
+
+
+## Taught before the fight. Another body of the same class, from a skin, learns it again.
+func _know_moves() -> void:
+	if hero.hurt_path != "" and not visual.has_clip(&"hurt_front"):
+		visual.learn(load(hero.hurt_path) as PackedScene, ["hips", "grip_r"])
+	if hero.strafe_path != "" and not visual.has_clip(&"run_r"):
+		visual.learn(load(hero.strafe_path) as PackedScene, ["hips", "grip_r"])
+
+
+func _strafes(direction: Vector3) -> bool:
+	return hero.strafe_path != "" and is_armed and has_lock() and not direction.is_zero_approx()
+
+
+## The eyes and the chest stay on the enemy and the feet go where they are told.
+func _strafe(direction: Vector3, factor: float, delta: float) -> void:
+	_know_moves()
+	var push: float = direction.length()
+	var ahead: Vector3 = _way_to(locked)
+	var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(ahead))
+	var wanted: float = signf(left) * minf(HEAVY_TURN.y, sqrt(2.0 * HEAVY_TWIST * absf(left)))
+	_twist = move_toward(_twist, wanted, HEAVY_TWIST * delta)
+	var step: float = _twist * delta
+	if absf(step) >= absf(left) and signf(step) == signf(left):
+		step = left
+		_twist = 0.0
+	visual.rotation.y += step
+	_note_turn(left - step)
+	var go: Vector3 = direction / push
+	var goal: Vector3 = go * push * speed * factor * _strafe_share(go.dot(ahead))
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var is_braking: bool = goal.length_squared() < ground.length_squared() or goal.dot(ground) < 0.0
+	ground = ground.move_toward(goal, (HEAVY_BRAKE if is_braking else HEAVY_START) * delta)
+	velocity = Vector3(ground.x, velocity.y, ground.z)
+	_step_aside(push)
+
+
+## Of the speed ahead. cosine: 1 to the enemy, -1 away from it.
+func _strafe_share(cosine: float) -> float:
+	return lerpf(STRAFE_SHARE.x, 1.0 if cosine > 0.0 else STRAFE_SHARE.y, absf(cosine))
+
+
+## The clip of the way that the body really goes, seen from where it looks.
+func _step_aside(push: float) -> void:
+	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var pace: float = ground.length()
+	var facing: Vector3 = get_facing()
+	if pace > 0.4:
+		# from ahead to the right
+		var turned: float = rad_to_deg(atan2(-facing.cross(ground).y, facing.dot(ground)))
+		if absf(wrapf(turned - _strafe_way * 45.0, -180.0, 180.0)) > 22.5 + STRAFE_HOLD:
+			_strafe_way = posmod(roundi(turned / 45.0), 8)
+	var is_walking: bool = push <= WALK_LIMIT
+	var clip: StringName = StringName((&"walk" if is_walking else &"run") + STRAFE_WAYS[_strafe_way])
+	var paces: Vector3 = STRAFE_WALK if is_walking else STRAFE_RUN
+	var cosine: float = cos(_strafe_way * PI / 4.0)
+	var native: float = lerpf(paces.y, paces.x if cosine > 0.0 else paces.z, absf(cosine))
+	if _strafe_way == 0:
+		native = WALK_CLIP_SPEED if is_walking else RUN_CLIP_SPEED
+	visual.play(clip, 0, STRAFE_BLEND, maxf(pace, native * 0.45) / native)
+	_was_running = not is_walking
+	_stop_ticks = 0
+	_is_shouldered = false
+
+
 ## The rules aim at once; the body gets there in the first ticks of the blow.
 func _turn_to_blow(delta: float) -> void:
 	if _aim_left <= 0.0:
@@ -1672,9 +1768,13 @@ func _on_hit_taken(hit: Hit) -> void:
 	visual.flash(Color(1.0, 0.25, 0.1, 0.7), 8)
 	effects.play(&"player_hurt", 6.0 if hit.burns else 0.0)
 	was_hit.emit(hit.heavy)
+	_was_struck_behind = get_facing().dot(hit.direction) > 0.25
 	if hit.heavy:
 		_change_state(State.KNOCKDOWN)
 		velocity = hit.direction * hit.knockback
+	elif hero.hurt_path != "":
+		# a light blow does not stop him, but the body feels it
+		visual.flinch(hit.point(global_position, HEIGHT), hit.direction, LIGHT_FLINCH)
 
 
 func _on_died() -> void:

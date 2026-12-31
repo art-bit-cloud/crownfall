@@ -67,3 +67,86 @@ func test_the_flat_floor_changes_nothing() -> void:
 func test_only_who_was_approved_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
 		check(hero.plants_feet == (hero.id == &"warrior"), "%s" % hero.id)
+
+
+## A target that stands still, ahead.
+func _target() -> Enemy:
+	var enemy: Enemy = Arena.THIEF.instantiate()
+	enemy.data = enemy.data.duplicate()
+	enemy.data.temper = null
+	enemy.setup(_arena.player, _arena.director, _arena.effects, 1.0, 0.0)
+	enemy.position = Vector3(0.0, 0.05, -6.0)
+	_arena.get_node("Enemies").add_child(enemy)
+	enemy.health.setup(100000)
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	return enemy
+
+
+func test_the_eyes_stay_on_the_locked_enemy() -> void:
+	await _open()
+	var hero: Player = _arena.player
+	var enemy: Enemy = _target()
+	hero.set_armed(true)
+	hero._lock(enemy)
+	for way: Array in [["move_right", "run_r", 5.1], ["move_left", "run_l", 5.1], ["move_back", "run_b", 4.2], ["move_forward", "run", 6.0]]:
+		hero.respawn(Vector3(0.0, 0.05, 0.0))
+		hero.set_armed(true)
+		hero._lock(enemy)
+		hero.view_yaw = 0.0
+		Input.action_press(way[0])
+		await wait_ticks(26)
+		var to: Vector3 = (enemy.global_position - hero.global_position).normalized()
+		check(hero.get_facing().dot(to) > 0.94, "%s: he looks at the enemy (%.2f)" % [way[0], hero.get_facing().dot(to)])
+		check(hero.visual.current_clip() == way[1], "%s: the steps are %s" % [way[0], hero.visual.current_clip()])
+		var pace: float = Vector2(hero.velocity.x, hero.velocity.z).length()
+		check(absf(pace - way[2]) < 0.45, "%s: %.1f m/s" % [way[0], pace])
+		Input.action_release(way[0])
+		await wait_ticks(4)
+	await _close()
+
+
+func test_without_a_target_he_runs_as_always() -> void:
+	await _open()
+	var hero: Player = _arena.player
+	hero.set_armed(true)
+	hero.view_yaw = 0.0
+	Input.action_press(&"move_right")
+	await wait_ticks(40)
+	check(hero.visual.current_clip() == "run" and hero.get_facing().x > 0.95, "he turns to where he goes")
+	Input.action_release(&"move_right")
+	await _close()
+
+
+func test_the_body_feels_from_where_the_blow_came() -> void:
+	await _open()
+	var hero: Player = _arena.player
+	for way: Array in [[1.0, "hurt_front"], [-1.0, "hurt_back"]]:
+		hero.respawn(Vector3(0.0, 0.05, 0.0))
+		hero.hurtbox.invulnerable = false
+		hero._on_hit_taken(Hit.new(1, -hero.get_facing() * way[0], 5.0, true))
+		await wait_ticks(4)
+		check(hero.visual.current_clip() == way[1], "heavy blow: %s" % hero.visual.current_clip())
+		await wait_ticks(Player.KNOCKDOWN_TICKS + 12)
+		check(hero.state == Player.State.MOVE, "he gets back to the fight")
+	hero.respawn(Vector3(0.0, 0.05, 0.0))
+	hero._on_hit_taken(Hit.new(1, -hero.get_facing(), 2.0))
+	await wait_ticks(3)
+	check(hero.state == Player.State.MOVE, "a light blow does not stop him")
+	hero._on_hit_taken(Hit.new(1, -hero.get_facing(), 2.0))
+	hero._on_died()
+	await wait_ticks(4)
+	check(hero.visual.current_clip() == "death_back", "struck from ahead he falls on the back: %s" % hero.visual.current_clip())
+	await _close()
+
+
+func test_a_blow_takes_the_same_time() -> void:
+	await _open()
+	var visual: CharacterVisual = _arena.player.visual
+	var shares: Array[float] = []
+	for on: bool in [false, true]:
+		visual.carries_blows = on
+		visual.play(&"attack_1", 27, 0.0, 1.0, 0.419, 10)
+		await wait_ticks(25)
+		shares.append(visual.clip_share())
+	check(absf(shares[0] - shares[1]) < 0.05, "after 25 of 27 ticks: %.2f and %.2f" % [shares[0], shares[1]])
+	await _close()
