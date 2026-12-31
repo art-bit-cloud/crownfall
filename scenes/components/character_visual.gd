@@ -50,6 +50,8 @@ var _step_half: int = 0
 var _held: Array[Held] = []
 var _gear_asked: Array = []
 var _covered: Array[StringName] = []
+var _hat: GearData
+var _hat_holder: BoneAttachment3D
 var _wings: Wings
 var _wings_asked: Array = []
 var _wings_fit: GearFit
@@ -100,6 +102,8 @@ func embody(scene: PackedScene) -> void:
 	_drop_trails()
 	_gear_asked = []
 	_covered = []
+	_hat = null
+	_hat_holder = null
 	_dyes = []
 	_wings = null
 	_wings_asked = []
@@ -680,7 +684,11 @@ func hold_gear(gear: GearData, hero: StringName, rarity: int = 0, effects: bool 
 		scene.free()
 	_covered = gear.hides
 	_show_covered(false)
-	if effects and gear.mist != GearData.Mist.NONE and tip() != null:
+	if effects and gear.mist == GearData.Mist.SMOKE:
+		# each one of the pair burns
+		for held: Held in _held:
+			held.node.get_node(^"Tip").add_child(GearMist.make(gear.mist))
+	elif effects and gear.mist != GearData.Mist.NONE and tip() != null:
 		tip().add_child(GearMist.make(gear.mist))
 	if not gear.casts:
 		_make_trails(tint)
@@ -714,6 +722,47 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## A hat over the head of the body, or over the helm, which it covers at the next wear(). Null: none.
+func wear_hat(gear: GearData, hero: StringName) -> void:
+	if gear == _hat:
+		return
+	_hat = gear
+	if _hat_holder != null:
+		_hat_holder.queue_free()
+		_hat_holder = null
+	if gear == null or _skeleton == null:
+		return
+	var hat: Node3D = gear.make()
+	_hat_holder = attach(gear.mounts[0].bone, hat) as BoneAttachment3D
+	hat.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(gear.mounts[0].bone)).affine_inverse() * gear.fit_for(hero)
+
+
+## The hat rises for the helm that is under it, and what would come out through the hat is not drawn.
+func _seat_hat() -> void:
+	if _skeleton == null:
+		return
+	var place: Transform3D = Transform3D.IDENTITY
+	var hat: MeshInstance3D = null
+	if _hat != null and _hat_holder != null:
+		place = _hat.fit_for(_hero_id)
+		if has_pieces() and _look.shows_helm:
+			var room: Vector2 = _hat.place_for(_hero_id).rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+			place.origin += Vector3(0.0, room.x, room.y)
+		var root: Node3D = _hat_holder.get_child(0) as Node3D
+		root.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(_hat.mounts[0].bone)).affine_inverse() * place
+		hat = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		place *= hat.transform
+	for part: MeshInstance3D in _meshes:
+		if part.has_meta(&"whole"):
+			part.mesh = part.get_meta(&"whole")
+			part.remove_meta(&"whole")
+		if hat != null and part.skin != null and part.visible:
+			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, place)
+			if cut != part.mesh:
+				part.set_meta(&"whole", part.mesh)
+				part.mesh = cut
 
 
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
@@ -808,6 +857,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	else:
 		hold(sheet.weapon_scene(), sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
+	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
 	_hero_id = hero.id
 	wear(sheet.armor_rarity(), sheet.armor_look())
@@ -821,8 +871,9 @@ func wear(rarity: int, look: int = rarity) -> void:
 		_rest.fit(_look, look)
 	var files: Array[String] = []
 	if has_pieces() and not _look.shows_helm:
-		files.assign([_look.head_path(), _look.hair_path(look), _look.mask_path()])
+		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
+	_seat_hat()
 	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look))
 	# The plates of another set leave another room behind the back.
 	_wings_room = Vector2.INF

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/gear/joint_staff.glb" id="1"]
+[ext_resource type="Material" path="res://scenes/gear/joint.tres" id="2"]
+
+[node name="Joint" instance=ExtResource("1")]
+
+[node name="Right" parent="."]
+surface_material_override/0 = ExtResource("2")
+
+[node name="Tip" type="Marker3D" parent="Right"]
+position = Vector3(0, 0, -0.99)

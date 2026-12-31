@@ -10,6 +10,8 @@ const SEXES: Array[StringName] = [MALE, FEMALE]
 const HAIRS: Array[StringName] = [&"braid", &"ponytail", &"short", &"loose", &"mohawk"]
 ## They fall over the collar, and have a shorter file for the set whose collar is too high.
 const LONG_HAIRS: Array[StringName] = [&"braid", &"loose"]
+## They would come out through a hat.
+const HIGH_HAIRS: Array[StringName] = [&"mohawk"]
 const HIGH_COLLARS: Array[int] = [Rarity.LEGENDARY]
 ## The first one is none. A mask is never seen with the helm. Its name in the text file: MASK_ and the id in capitals.
 const MASKS: Array[StringName] = [&"none", &"bone", &"iron", &"scarf"]
@@ -60,7 +62,9 @@ func head_path() -> String:
 	return MODELS + "body_%s.glb" % sex
 
 
-func hair_path(rarity: int = -1) -> String:
+func hair_path(rarity: int = -1, under_hat: bool = false) -> String:
+	if under_hat and HIGH_HAIRS.has(hair):
+		return MODELS + "hair_%s_%s.glb" % [&"short", sex]
 	var tail: String = "_short" if LONG_HAIRS.has(hair) and HIGH_COLLARS.has(rarity) else ""
 	return MODELS + "hair_%s_%s%s.glb" % [hair, sex, tail]
 

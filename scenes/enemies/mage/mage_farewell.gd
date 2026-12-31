@@ -3,6 +3,9 @@ extends Node3D
 ## The end of a battle that the mages won: they turn to the hero who helped them and thank him, each one sends him a coal of
 ## what he knows, and then they come together and leave in the same smoke. With no gift there are no thanks, only the smoke.
 
+## One of them does not leave with the others: he has something to ask.
+signal stays(mage: SmokeMage)
+
 enum Step { THANK, WAIT, MEET, TOGETHER, GONE }
 
 const MEET_LIMIT: int = 330
@@ -15,12 +18,14 @@ const FLIES: float = 0.85
 const APART: float = 1.5
 ## Farther than this nobody hears them.
 const HEARS: float = 45.0
+const ASKS_FROM: float = 18.0
 
 var mages: Array[SmokeMage] = []
 var player: Player
 var effects: Effects
 ## Experience for the hero, from all of them. 0 for who only watched.
 var gift: int = 0
+var asks: bool = false
 
 var _step: Step = Step.THANK
 var _ticks: int = 0
@@ -35,6 +40,10 @@ func _ready() -> void:
 func _gather() -> void:
 	_next(Step.MEET)
 	mages.assign(mages.filter(_is_here))
+	_leave_one()
+	if mages.is_empty():
+		_next(Step.GONE)
+		return
 	var middle: Vector3 = Vector3.ZERO
 	for mage: SmokeMage in mages:
 		middle += mage.global_position / mages.size()
@@ -44,6 +53,18 @@ func _gather() -> void:
 	mages.sort_custom(func(a: SmokeMage, b: SmokeMage) -> bool: return a.global_position.dot(aside) < b.global_position.dot(aside))
 	for i: int in mages.size():
 		mages[i].meet(effects.ground(middle + aside * (i - (mages.size() - 1) * 0.5) * APART))
+
+
+func _leave_one() -> void:
+	var nearest: SmokeMage = null
+	for mage: SmokeMage in mages:
+		if nearest == null or mage.global_position.distance_to(player.global_position) < nearest.global_position.distance_to(player.global_position):
+			nearest = mage
+	if not asks or nearest == null or player.is_dead() or nearest.global_position.distance_to(player.global_position) > ASKS_FROM:
+		return
+	mages.erase(nearest)
+	nearest.meet(nearest.global_position)
+	stays.emit(nearest)
 
 
 static func _is_here(one: Variant) -> bool:
