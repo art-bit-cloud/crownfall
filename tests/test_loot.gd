@@ -205,7 +205,8 @@ func test_every_item_has_its_own_name_and_story() -> void:
 			var text: String = TranslationServer.translate(key)
 			check(text != String(key), "%s is written" % key)
 			seen[text] = true
-		check(ItemArt.of(item) != null, "%s has a picture" % data.id)
+		var picture: WeakRef = weakref(ItemArt.of(item))
+		check(picture.get_ref() != null, "%s has a picture, and somebody keeps it" % data.id)
 	check(seen.size() == 46, "23 names and 23 stories, got %d" % seen.size())
 	for pair: Array in [[&"sword_rose", "Rosa do Cadafalso"], [&"sword_mourning", "Luto das Pontes"], [&"sword_legendary", "Juramento de Cinzamar"], [&"amulet_heart", "Coração de Varda"], [&"amulet_silence", "O Silêncio dos Herdeiros"], [&"amulet_seal", "Selo do Despenseiro"]]:
 		check(tr(ItemInstance.new(CATALOG.find(pair[0]), 0, 1).name_key()) == pair[1], "%s is %s" % pair)

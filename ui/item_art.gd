@@ -13,6 +13,9 @@ const KINDS: Array[Texture2D] = [
 const SWORDS: String = "res://assets/icons/skins/%s.png"
 const PIECES: String = "res://assets/icons/pieces/%s.png"
 
+## Whoever only draws a picture does not keep it, and a picture that nobody keeps turns into a white square.
+static var _kept: Dictionary[String, Texture2D] = {}
+
 
 static func of(item: ItemInstance) -> Texture2D:
 	if OWN.has(item.name_key()):
@@ -22,10 +25,16 @@ static func of(item: ItemInstance) -> Texture2D:
 	if item.data.slot == ItemData.Slot.WEAPON:
 		for skin: GearSkin in GearSkin.of(Session.CLASSES[0], ItemData.Slot.WEAPON):
 			if skin.item_id != &"" and skin.item_scene() == item.data.scene:
-				return load(SWORDS % skin.id) as Texture2D
+				return _keep(SWORDS % skin.id)
 	if item.data.armor_set >= 0 and ResourceLoader.exists(PIECES % item.data.id):
-		return load(PIECES % item.data.id) as Texture2D
+		return _keep(PIECES % item.data.id)
 	return KINDS[item.data.slot]
+
+
+static func _keep(path: String) -> Texture2D:
+	if not _kept.has(path):
+		_kept[path] = load(path) as Texture2D
+	return _kept[path]
 
 
 ## The drawings made for this screen already come with their dark ground.
