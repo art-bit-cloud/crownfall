@@ -1,7 +1,7 @@
 """Puts the Mago dos Corvos together: the body and the six clips from Meshy in one skeleton, with the staff held in the right hand.
 The library moves with empty hands, so the fingers close here, the wrist turns until the staff points where it should, and in the
 idle and in the walk the arm that carries the staff is placed by hand.
-Usage: blender -b --factory-startup --python art/crow_mage.py -- [picture.png]     Result: assets/models/crow_mage.glb"""
+Usage: blender -b --factory-startup --python art/crow_mage.py -- [picture.png]     Result: art/meshy/crow_mage_rigged.glb, which art/crow_mage_class.py turns into the class"""
 import math
 import os
 import sys
@@ -11,7 +11,8 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE, OUT = os.path.join(HERE, "meshy"), os.path.join(HERE, "..", "assets", "models", "crow_mage.glb")
+SOURCE = os.path.join(HERE, "meshy")
+OUT = os.path.join(SOURCE, "crow_mage_rigged.glb")
 CLIPS = ("idle", "walk", "run", "raise", "slam", "burst")
 FACES, STAFF, GRIP = 60000, 2.08, 0.53
 R = "mixamorig:Right"
