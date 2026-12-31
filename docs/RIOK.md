@@ -1,6 +1,6 @@
 # Riok
 
-Situação em 31/12/2026: **esboço aprovado pelo dono; modelo 3D montado e parado, à espera do ok dele.** Sem esqueleto nem movimento, já visto parado dentro do jogo. **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.**
+Situação em 31/12/2026: **visual aprovado pelo dono do jeito que está (não mexer no tamanho nem no aro); corpo e oito braços animados, à espera do ok dele.** **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.** Habilidades ainda sem decisão.
 
 - **Pedido do dono:** personagem exatamente igual à imagem de referência dele. Ele declarou em 31/12/2026 que tem autorização para usar a arte. A referência não está no repositório; guardar a autorização por escrito antes de publicar.
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
