@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/amulet.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"amulet_sun"
+slot = 2
+blade = 0
+lowest = 3
+highest = 3
+armor_set = -1
+look = 3
+scene = ExtResource("2")

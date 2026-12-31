@@ -5,8 +5,11 @@
 
 [resource]
 script = ExtResource("1")
-id = &"armor_legendary"
-slot = 1
+id = &"helm_steel"
+slot = 3
 blade = 0
-legendary = true
+lowest = 1
+highest = 3
+armor_set = 1
+look = 1
 scene = ExtResource("2")

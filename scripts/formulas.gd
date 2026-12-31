@@ -4,22 +4,25 @@ extends RefCounted
 
 const RARITY_MULT: Array[float] = [1.0, 1.12, 1.25, 1.4]
 const MAX_LEVEL: int = 30
+const POWER_GROWTH: float = 0.04
 
 
 static func item_level(hero_level: int, danger: int) -> int:
 	return hero_level + 2 * (danger - 1)
 
 
-static func item_power(level: int, rarity: int, quality: float) -> int:
-	return roundi(100.0 * pow(1.10, level - 1) * RARITY_MULT[rarity] * quality)
+## Grows by a share of the first level, and not on top of itself: with 30 levels the wild enemies would be left behind.
+## share: the part of a whole item that this piece is.
+static func item_power(level: int, rarity: int, quality: float, share: float = 1.0) -> int:
+	return roundi(100.0 * (1.0 + POWER_GROWTH * (level - 1)) * RARITY_MULT[rarity] * quality * share)
 
 
-static func attack(level: int, weapon: int, amulet: int, forge: int, bonus: float = 0.0) -> float:
-	return (5.0 * (level - 1) + (weapon + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus)
+static func attack(level: int, weapon: int, forge: int, bonus: float = 0.0) -> float:
+	return (5.0 * (level - 1) + weapon * (1.0 + 0.03 * forge)) * (1.0 + bonus)
 
 
-static func max_health(level: int, armor: int, amulet: int, forge: int, bonus: float = 0.0) -> int:
-	return roundi((400.0 + 40.0 * (level - 1) + (armor + 0.5 * amulet) * (1.0 + 0.03 * forge)) * (1.0 + bonus))
+static func max_health(level: int, armor: int, forge: int, bonus: float = 0.0) -> int:
+	return roundi((400.0 + 40.0 * (level - 1) + armor * (1.0 + 0.03 * forge)) * (1.0 + bonus))
 
 
 static func danger_health(danger: int) -> float:

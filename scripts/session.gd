@@ -90,12 +90,20 @@ func reset() -> void:
 	shows_gear_effects = true
 	build = Build.new()
 	inventory = Inventory.new()
-	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.new(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 100)
+	inventory.equipped[ItemData.Slot.WEAPON] = ItemInstance.make(CATALOG.find(&"sword_balanced"), Rarity.COMMON, 1)
 	_learn_from(inventory.equipped[ItemData.Slot.WEAPON], false)
+	_fill_armor(1)
 	roller = LootRoller.new(CATALOG)
 	stats_changed.emit()
 	xp_changed.emit()
 	gold_changed.emit()
+
+
+## The first set, in the places of the armor that are empty.
+func _fill_armor(p_level: int) -> void:
+	for slot: ItemData.Slot in ItemData.PIECES:
+		if inventory.equipped[slot] == null:
+			inventory.equipped[slot] = ItemInstance.make(CATALOG.piece(ItemData.ArmorSet.EAGLE, slot), Rarity.COMMON, p_level)
 
 
 ## Another body and other blows for the same level and the same items.
@@ -217,24 +225,52 @@ func from_data(data: Dictionary) -> void:
 	wave = maxi(int(data.get("wave", 1)), 1)
 	chest_lap = int(data.get("chest_lap", -1))
 	campaign = Campaign.from_data(data.get("campaign"))
-	var equipped: Variant = data.get("equipped")
-	if equipped is Array:
-		for saved: Variant in equipped:
-			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
-			if item != null:
-				inventory.equipped[item.data.slot] = item
-	var bag: Variant = data.get("bag")
-	if bag is Array:
-		for saved: Variant in bag:
-			var item: ItemInstance = ItemInstance.from_data(saved, CATALOG)
-			if item != null and inventory.gain(item) > 0 and inventory.bag.size() < Inventory.BAG_SIZE:
-				inventory.bag.append(item)
+	_load_items(data.get("equipped"), data.get("bag"))
 	_load_gear(data)
 	if data.get("luck") is Dictionary:
 		roller.from_data(data["luck"])
 	stats_changed.emit()
 	xp_changed.emit()
 	gold_changed.emit()
+
+
+## What is of a save older than the sets is converted, and its amulets turn into gold.
+func _load_items(equipped: Variant, bag: Variant) -> void:
+	if equipped is Array:
+		var list: Array = equipped
+		if list.any(OldItems.is_old) or list.size() < Inventory.PLACES:
+			_load_old(list)
+		else:
+			for place: int in Inventory.PLACES:
+				var item: ItemInstance = ItemInstance.from_data(list[place], CATALOG)
+				if item != null and (not Inventory.places(item.data.slot).has(place) or (item.data.slot == ItemData.Slot.AMULET and place == Inventory.SECOND_AMULET and inventory.equipped[ItemData.Slot.AMULET] != null and inventory.equipped[ItemData.Slot.AMULET].data == item.data)):
+					item = null
+				if item != null or place != ItemData.Slot.WEAPON:
+					inventory.equipped[place] = item
+	if bag is Array:
+		for saved: Variant in bag:
+			if OldItems.is_old(saved):
+				gold += OldItems.gold_of(saved)
+			var item: ItemInstance = OldItems.convert(saved, CATALOG) if OldItems.is_old(saved) else ItemInstance.from_data(saved, CATALOG)
+			if item != null:
+				gold += inventory.add(item)
+
+
+func _load_old(list: Array) -> void:
+	var armor_level: int = 1
+	for slot: ItemData.Slot in ItemData.PIECES:
+		inventory.equipped[slot] = null
+	for saved: Variant in list:
+		var was_old: bool = OldItems.is_old(saved)
+		if was_old:
+			gold += OldItems.gold_of(saved)
+		var item: ItemInstance = OldItems.convert(saved, CATALOG) if was_old else ItemInstance.from_data(saved, CATALOG)
+		if item == null:
+			continue
+		inventory.equipped[item.data.slot] = item
+		if was_old and item.data.slot == ItemData.Slot.ARMOR:
+			armor_level = OldItems.level_of(saved)
+	_fill_armor(armor_level)
 
 
 ## A skin or a pair of wings that does not exist is left out, and so is a skin that was not found.
@@ -274,6 +310,8 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 	now.body_look = body_look.copy()
 	now.weapon = inventory.equipped[ItemData.Slot.WEAPON]
 	now.armor = inventory.equipped[ItemData.Slot.ARMOR]
+	now.helm = inventory.equipped[ItemData.Slot.HELM]
+	now.gloves = inventory.equipped[ItemData.Slot.GLOVES]
 	for slot: ItemData.Slot in [ItemData.Slot.WEAPON, ItemData.Slot.ARMOR] as Array[ItemData.Slot]:
 		now.put_on(slot, worn_skin(slot, p_hero))
 	now.wings = shown_wings()
@@ -357,13 +395,11 @@ func show_gear_effects(shown: bool) -> void:
 
 
 func get_attack() -> float:
-	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge)
+	return Formulas.attack(level, inventory.equipped_power(ItemData.Slot.WEAPON), forge)
 
 
 func get_max_health() -> int:
-	return Formulas.max_health(level, inventory.equipped_power(ItemData.Slot.ARMOR),
-			inventory.equipped_power(ItemData.Slot.AMULET), forge, build.health())
+	return Formulas.max_health(level, inventory.armor_power(), forge, build.health())
 
 
 ## One point of the levels in a path. False when there is none, or no room.
@@ -407,31 +443,19 @@ func add_gold(amount: int) -> void:
 	gold_changed.emit()
 
 
-func roll_kill(table: DropTable) -> ItemInstance:
-	return roller.roll_kill(table, Formulas.item_level(level, danger), inventory)
-
-
-## Everything that one enemy drops.
+## Everything that one enemy or one chest gives.
 func roll_drops(table: DropTable) -> Array[ItemInstance]:
-	if table.sure_items > 0:
-		return roller.roll_sure(table, Formulas.item_level(level, danger), inventory)
-	var item: ItemInstance = roll_kill(table)
-	var items: Array[ItemInstance] = []
-	if item != null:
-		items.append(item)
-	return items
+	return roller.roll(table, Formulas.item_level(level, danger), inventory)
 
 
 func count_boss_win() -> void:
-	if boss_wins == 0:
-		roller.count_first_boss()
 	boss_wins += 1
 
 
 func collect(item: ItemInstance) -> void:
 	var gain: int = inventory.gain(item)
 	var recycled: int = inventory.add(item)
-	if gain > 0:
+	if inventory.bag.has(item):
 		item_found.emit(item, gain)
 	if recycled > 0:
 		add_gold(recycled)

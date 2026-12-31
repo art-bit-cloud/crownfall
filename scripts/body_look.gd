@@ -10,12 +10,12 @@ const SEXES: Array[StringName] = [MALE, FEMALE]
 const HAIRS: Array[StringName] = [&"braid", &"ponytail", &"short", &"loose", &"mohawk"]
 ## They fall over the collar, and have a shorter file for the set whose collar is too high.
 const LONG_HAIRS: Array[StringName] = [&"braid", &"loose"]
-const HIGH_COLLARS: Array[int] = [Rarity.LEGENDARY]
+const HIGH_COLLARS: Array[int] = [Rarity.EPIC]
 ## The first one is none. A mask is never seen with the helm. Its name in the text file: MASK_ and the id in capitals.
 const MASKS: Array[StringName] = [&"none", &"bone", &"iron", &"scarf"]
 const MODELS: String = "res://assets/models/"
 ## Sets by the rarity of the armor. Below them the armor is the one of the eagle.
-const SETS: Dictionary[int, String] = {Rarity.EPIC: "set_steel", Rarity.LEGENDARY: "set_lava"}
+const SETS: Dictionary[int, String] = {Rarity.RARE: "set_steel", Rarity.EPIC: "set_lava"}
 
 var sex: StringName = MALE
 var hair: StringName = HAIRS[0]

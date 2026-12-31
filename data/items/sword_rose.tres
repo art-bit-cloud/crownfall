@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/sword_light.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sword_rose"
+slot = 0
+blade = 1
+lowest = 2
+highest = 2
+armor_set = -1
+look = 5
+scene = ExtResource("2")

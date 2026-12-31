@@ -8,6 +8,8 @@ const BRONZE: Color = Color("6b5a3e")
 const DARK: Color = Color(0.0, 0.0, 0.0, 0.85)
 const CUT: float = 14.0
 const TILE: float = 52.0
+## The weapon, the chest and the first amulet. The rest is in the inventory.
+const SHOWN: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.ARMOR, ItemData.Slot.AMULET]
 
 ## Middle and reach of the portrait, inside this control.
 @export var portrait_middle: Vector2 = Vector2(50.0, 62.0)
@@ -31,7 +33,7 @@ func show_gear() -> void:
 	for tile: ItemTile in _tiles:
 		tile.queue_free()
 	_tiles.clear()
-	for slot: int in Session.inventory.equipped.size():
+	for slot: int in SHOWN:
 		var tile: ItemTile = ItemTile.for_item(Session.inventory.equipped[slot], TILE)
 		tile.focus_mode = Control.FOCUS_NONE
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE

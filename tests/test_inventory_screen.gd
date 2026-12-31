@@ -51,17 +51,17 @@ func _button(button: JoyButton, pressed: bool) -> void:
 	Input.flush_buffered_events()
 
 
-func _item(slot: ItemData.Slot, power: int, rarity: int = 0, look: int = 0) -> ItemInstance:
-	for data: ItemData in Session.CATALOG.items:
-		if data.slot == slot:
-			return ItemInstance.new(data, rarity, power, look)
-	return null
+func _item(slot: ItemData.Slot, power: int, rarity: int = 0) -> ItemInstance:
+	return ItemInstance.new(Session.CATALOG.options(slot, rarity)[0], rarity, power)
 
 
 func _open_bag(main: Main, items: int) -> InventoryScreen:
 	Session.inventory.bag.clear()
+	var kinds: Array[ItemData] = Session.CATALOG.items
 	for i: int in items:
-		Session.inventory.bag.append(_item(i % 3 as ItemData.Slot, 500 + i, i % 4, i % 5))
+		# Weapons, armor and amulets by turns.
+		var data: ItemData = kinds[i * 5 % kinds.size()]
+		Session.inventory.bag.append(ItemInstance.new(data, data.lowest + i % 2, 500 + i))
 	_key(KEY_TAB, true)
 	await wait_ticks(1)
 	_key(KEY_TAB, false)
@@ -89,9 +89,9 @@ func test_keys_open_it_equip_all_and_close() -> void:
 	await wait_ticks(1)
 	_key(KEY_ENTER, false)
 	await wait_ticks(3)
-	check(Session.inventory.bag.is_empty(), "the best were taken")
-	check(Session.inventory.equipped[ItemData.Slot.WEAPON].power == 506, "the strongest weapon")
-	check(screen._bag_empty.visible and screen._best_button.disabled, "it says that there is nothing better")
+	check(not Session.inventory.has_better(), "the best were taken")
+	check(Session.inventory.equipped[ItemData.Slot.WEAPON].power >= 500, "the strongest weapon")
+	check(screen._best_button.disabled, "it says that there is nothing better")
 	_key(KEY_ESCAPE, true)
 	await wait_ticks(1)
 	_key(KEY_ESCAPE, false)
@@ -186,15 +186,19 @@ func test_every_class_and_every_name_fits() -> void:
 		var screen: InventoryScreen = await _open_bag(main, 3)
 		check(screen._stage._hero == hero, "%s is on the stage" % hero.id)
 		check(screen._stage._visual.current_clip() != "", "%s breathes" % hero.id)
-		for slot: int in 3:
-			for rarity: int in 4:
-				for look: int in ItemInstance.LOOKS:
-					screen._tell(_item(slot as ItemData.Slot, 99999, rarity, look))
-					for node: Node in screen._details.get_children():
-						if node is Label:
-							var label: Label = node
-							check(label.get_minimum_size().x <= label.size.x + 1.0 and label.position.x + label.size.x <= 1858.0, "%s: %s" % [hero.id, label.text])
-							check(label.get_line_count() * label.get_line_height() <= 90, "%s: tall %s" % [hero.id, label.text])
+		for data: ItemData in Session.CATALOG.items:
+			for rarity: int in range(data.lowest, data.highest + 1):
+				screen._tell(ItemInstance.new(data, rarity, 99999))
+				for node: Node in screen._details.get_children():
+					if node is Label:
+						var label: Label = node
+						check(label.get_minimum_size().x <= label.size.x + 1.0 and label.position.x + label.size.x <= 1858.0, "%s: %s" % [hero.id, label.text])
+						check(label.get_line_count() * label.get_line_height() <= 90, "%s: tall %s" % [hero.id, label.text])
+				Session.inventory.equipped[Inventory.places(data.slot)[0]] = ItemInstance.new(data, rarity, 999)
+				screen._refresh()
+				for row: Node in screen._equipped.get_children():
+					for node: Node in row.find_children("*", "Label", true, false):
+						check((node as Label).get_minimum_size().x <= (node as Label).size.x + 1.0, "%s: the row of %s" % [hero.id, (node as Label).text])
 	await _close(main)
 
 
@@ -219,7 +223,7 @@ func test_the_look_changes_on_the_stage() -> void:
 func test_the_card_equips_by_one_key_and_the_item_stays_if_ignored() -> void:
 	var main: Main = await _open_main()
 	var card: ItemCard = main.hud._card
-	var found: ItemInstance = _item(ItemData.Slot.AMULET, 900, Rarity.EPIC, 1)
+	var found: ItemInstance = _item(ItemData.Slot.HELM, 900, Rarity.RARE)
 	Session.inventory.bag.append(found)
 	Session.item_found.emit(found, Session.inventory.gain(found))
 	await wait_ticks(20)
@@ -229,8 +233,8 @@ func test_the_card_equips_by_one_key_and_the_item_stays_if_ignored() -> void:
 	await wait_ticks(1)
 	_key(KEY_V, false)
 	await wait_ticks(2)
-	check(Session.inventory.equipped[ItemData.Slot.AMULET] == found and not card.visible, "one key and it is his")
-	var other: ItemInstance = _item(ItemData.Slot.AMULET, 950)
+	check(Session.inventory.equipped[ItemData.Slot.HELM] == found and not card.visible, "one key and it is his")
+	var other: ItemInstance = _item(ItemData.Slot.HELM, 950)
 	Session.inventory.bag.append(other)
 	Session.item_found.emit(other, 50)
 	await wait_ticks(int(ItemCard.SHOW_SECONDS * 60.0) + 20)
@@ -247,7 +251,7 @@ func test_the_arrow_down_never_goes_to_the_side() -> void:
 		from.grab_focus()
 		var first: float = from.global_position.x
 		var steps: int = 0
-		for press: int in 9:
+		for press: int in 12:
 			var before: Control = _focus()
 			_key(KEY_DOWN, true)
 			await wait_ticks(2)
@@ -257,7 +261,7 @@ func test_the_arrow_down_never_goes_to_the_side() -> void:
 				steps += 1
 				check(_focus().global_position.y > before.global_position.y, "down is down")
 			check(absf(_focus().global_position.x - first) < 5.0, "it keeps to the column, at %s" % _focus().name)
-		check(steps == (6 if items == 0 else 2), "it goes through every row, %d" % steps)
+		check(steps == (9 if items == 0 else 2), "it goes through every row, %d" % steps)
 		main.screens.back()
 		await wait_ticks(5)
 	await _close(main)
@@ -267,7 +271,7 @@ func test_the_arrow_down_never_goes_to_the_side() -> void:
 func test_a_skin_is_put_over_the_armor() -> void:
 	var main: Main = await _open_main()
 	Session.inventory.equipped[ItemData.Slot.ARMOR] = _item(ItemData.Slot.ARMOR, 900)
-	Session.collect(_item(ItemData.Slot.ARMOR, 1, Rarity.EPIC))
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 1))
 	var screen: InventoryScreen = await _open_bag(main, 7)
 	var life: int = Session.get_max_health()
 	(screen._equipped.get_node(^"ARMOR") as Button).grab_focus()

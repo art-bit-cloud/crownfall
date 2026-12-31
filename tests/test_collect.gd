@@ -47,7 +47,7 @@ func test_a_big_pack_has_a_limit_of_lights() -> void:
 func test_each_kind_pays_once_and_its_light_ends() -> void:
 	await _open()
 	for rarity: int in 4:
-		_arena.drop(Pickup.Kind.ITEM, Vector3(2.0, 0.0, -2.0), 0, ItemInstance.new(Session.CATALOG.find(&"armor"), rarity, 100 + rarity * 50))
+		_arena.drop(Pickup.Kind.ITEM, Vector3(2.0, 0.0, -2.0), 0, ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), rarity, 100 + rarity * 50))
 	_arena.drop(Pickup.Kind.GOLD, Vector3(1.0, 0.0, 0.0), 7)
 	_arena.drop(Pickup.Kind.ORB, Vector3(-1.0, 0.0, 0.0))
 	await wait_ticks(330)

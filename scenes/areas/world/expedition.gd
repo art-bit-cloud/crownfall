@@ -26,6 +26,7 @@ const CAMP_REACH: float = 6.0
 const CHEST_REACH: float = 2.6
 const CHEST_COINS: int = 10
 const CHEST_GOLD: int = 6
+const CHEST_DROPS: DropTable = preload("res://data/loot/chest.tres")
 const FALL_SECONDS: float = 2.6
 ## Behind the hero when he arrives.
 const GATE: Vector2 = Vector2(4.0, 489.5)
@@ -265,7 +266,8 @@ func _open_chest() -> void:
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
 		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
-	_arena.drop(Pickup.Kind.ITEM, where, 0, Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
+	for item: ItemInstance in Session.roll_drops(CHEST_DROPS):
+		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 
 
 func _on_stepped(is_running: bool) -> void:

@@ -1,20 +1,13 @@
 class_name LootRoller
 extends RefCounted
-## Rolls drops with the guarantees against bad luck (GDD section 6).
+## Rolls what bosses, leaders of packs and chests give (docs/ITENS.md).
 
-const MAX_DRY_KILLS: int = 8
-const MAX_DRY_ITEMS: int = 5
-const LEGENDARY_POINTS: int = 700
-const FIRST_GIFT_KILL: int = 3
-const FIRST_GIFT_POWER: int = 115
+## After so many pieces of a boss without an epic, the next one is.
+const MAX_DRY_PIECES: int = 8
 
 var catalog: ItemCatalog
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var kills: int = 0
-var dry_kills: int = 0
-var dry_items: int = 0
-var legendary_points: int = 0
-var owes_epic: bool = false
+var dry_pieces: int = 0
 
 
 func _init(p_catalog: ItemCatalog) -> void:
@@ -23,64 +16,74 @@ func _init(p_catalog: ItemCatalog) -> void:
 
 ## The luck owed to the player also goes to the save: closing the game does not reset it.
 func to_data() -> Dictionary:
-	return {"kills": kills, "dry_kills": dry_kills, "dry_items": dry_items, "points": legendary_points, "owes_epic": owes_epic}
+	return {"dry_pieces": dry_pieces}
 
 
 func from_data(saved: Dictionary) -> void:
-	kills = maxi(int(saved.get("kills", 0)), 0)
-	dry_kills = clampi(int(saved.get("dry_kills", 0)), 0, MAX_DRY_KILLS)
-	dry_items = clampi(int(saved.get("dry_items", 0)), 0, MAX_DRY_ITEMS)
-	legendary_points = clampi(int(saved.get("points", 0)), 0, LEGENDARY_POINTS)
-	owes_epic = bool(saved.get("owes_epic", false))
+	dry_pieces = clampi(int(saved.get("dry_pieces", 0)), 0, MAX_DRY_PIECES)
 
 
-## Returns the item dropped by a common enemy, or null. With no chance in the table there is no guarantee either: only bosses drop items.
-func roll_kill(table: DropTable, level: int, inventory: Inventory) -> ItemInstance:
-	kills += 1
-	legendary_points += table.legendary_points
-	if table.item_chance <= 0.0:
-		return null
-	dry_kills += 1
-	if kills == FIRST_GIFT_KILL:
-		dry_kills = 0
-		return ItemInstance.new(catalog.find(&"sword_balanced"), Rarity.RARE, FIRST_GIFT_POWER)
-	if dry_kills < MAX_DRY_KILLS and rng.randf() >= table.item_chance:
-		return null
-	dry_kills = 0
-	return roll_item(level, inventory)
-
-
-## The first victory over the boss always gives an epic.
-func count_first_boss() -> void:
-	owes_epic = true
-
-
-## Elite and boss: a fixed number of items.
-func roll_sure(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInstance]:
-	legendary_points += table.legendary_points
-	dry_kills = 0
+func roll(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInstance]:
 	var items: Array[ItemInstance] = []
-	for i: int in table.sure_items:
-		items.append(roll_item(level, inventory, table.lowest_rarity))
+	for i: int in table.set_pieces:
+		items.append(_roll_piece(table, level, inventory, items))
+	if table.item_chance > 0.0 and rng.randf() < table.item_chance:
+		items.append(_roll_other(table, level, inventory))
 	return items
 
 
-func roll_item(level: int, inventory: Inventory, lowest_rarity: int = Rarity.COMMON) -> ItemInstance:
-	var slot: int = inventory.weakest_slot() if rng.randf() < 0.5 else rng.randi_range(0, 2)
-	var rarity: int = maxi(rng.rand_weighted(PackedFloat32Array(Rarity.WEIGHTS)), lowest_rarity)
-	var quality: float = rng.randf_range(0.95, 1.05)
-	if owes_epic:
-		owes_epic = false
-		rarity = maxi(rarity, Rarity.EPIC)
-	if legendary_points >= LEGENDARY_POINTS:
-		legendary_points = 0
-		rarity = Rarity.LEGENDARY
-	if dry_items >= MAX_DRY_ITEMS:
-		slot = inventory.weakest_slot()
-		while rarity < Rarity.RARE and Formulas.item_power(level, rarity, quality) <= inventory.equipped_power(slot):
-			rarity += 1
-	var options: Array[ItemData] = catalog.options(slot, rarity == Rarity.LEGENDARY)
-	var item: ItemInstance = ItemInstance.new(options[rng.randi() % options.size()], rarity,
-			Formulas.item_power(level, rarity, quality), rng.randi() % ItemInstance.LOOKS)
-	dry_items = 0 if inventory.gain(item) > 0 else dry_items + 1
-	return item
+func _roll_rarity(table: DropTable) -> int:
+	return rng.rand_weighted(table.weights)
+
+
+func _quality() -> float:
+	return rng.randf_range(0.95, 1.05)
+
+
+## First the pieces that he does not have, and then the one with the lowest rarity.
+func _roll_piece(table: DropTable, level: int, inventory: Inventory, given: Array[ItemInstance]) -> ItemInstance:
+	var armor_set: int = table.armor_set if table.armor_set >= 0 else _nearest_set(inventory)
+	var best: Array[ItemData] = []
+	var lowest: int = 99
+	for slot: ItemData.Slot in ItemData.PIECES:
+		var data: ItemData = catalog.piece(armor_set, slot)
+		var mine: ItemInstance = inventory.owned(data.id)
+		var rank: int = mine.rarity if mine != null else -1
+		if given.any(func(item: ItemInstance) -> bool: return item.data == data):
+			rank += 10
+		if rank < lowest:
+			lowest = rank
+			best.clear()
+		if rank == lowest:
+			best.append(data)
+	var rarity: int = Rarity.EPIC if dry_pieces >= MAX_DRY_PIECES else _roll_rarity(table)
+	dry_pieces = 0 if rarity == Rarity.EPIC else dry_pieces + 1
+	return ItemInstance.make(best[rng.randi() % best.size()], rarity, level, _quality())
+
+
+## The set that lacks fewer pieces, and does lack some. With all of them closed, any one.
+func _nearest_set(inventory: Inventory) -> int:
+	var best: Array[int] = []
+	var most: int = -1
+	for armor_set: int in ItemData.ArmorSet.size():
+		var has: int = 0
+		for slot: ItemData.Slot in ItemData.PIECES:
+			has += int(inventory.owned(catalog.piece(armor_set, slot).id) != null)
+		if has == ItemData.PIECES.size() or has < most:
+			continue
+		if has > most:
+			most = has
+			best.clear()
+		best.append(armor_set)
+	return best[rng.randi() % best.size()] if not best.is_empty() else rng.randi() % ItemData.ArmorSet.size()
+
+
+## A weapon or an amulet, and first one that he does not have.
+func _roll_other(table: DropTable, level: int, inventory: Inventory) -> ItemInstance:
+	var slot: ItemData.Slot = ItemData.Slot.WEAPON if rng.randf() < 0.5 else ItemData.Slot.AMULET
+	var rarity: int = _roll_rarity(table)
+	var options: Array[ItemData] = catalog.options(slot, rarity)
+	var missing: Array[ItemData] = options.filter(func(data: ItemData) -> bool: return inventory.owned(data.id) == null)
+	if not missing.is_empty():
+		options = missing
+	return ItemInstance.make(options[rng.randi() % options.size()], rarity, level, _quality())

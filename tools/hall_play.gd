@@ -24,8 +24,8 @@ func _ready() -> void:
 	Session.campaign.go_to(&"hall")
 	# what the road gives, as in throne_play
 	Session.level = 3
-	Session.equip(Journey._find_of(ItemData.Slot.WEAPON, &"sword_balanced", Rarity.RARE, 4))
-	Session.equip(Journey._find_of(ItemData.Slot.ARMOR, &"armor", Rarity.EPIC, 6))
+	Session.equip(Journey.find_of(&"sword_light", Rarity.UNCOMMON, 4))
+	Session.equip(Journey.find_of(&"chest_steel", Rarity.RARE, 6))
 	Session.is_saving = true
 	Session.save_now()
 	Session.finish_saving()

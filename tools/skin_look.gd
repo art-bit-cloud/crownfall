@@ -26,9 +26,9 @@ func _ready() -> void:
 	add_child(_screen.effects)
 	stack.add_child(_screen)
 	add_child(stack)
-	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.RARE, 140, 1)
-	Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.EPIC, 90))
-	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_light"), Rarity.RARE, 90))
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), Rarity.UNCOMMON, 140)
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 90))
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_light"), Rarity.UNCOMMON, 90))
 	stack.open(_screen)
 	if part != "classes":
 		await _shot("bag")
@@ -75,11 +75,11 @@ func _play() -> void:
 	if _class != "":
 		await _play_class(main)
 		return
-	Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor_legendary"), Rarity.LEGENDARY, 1))
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"chest_dragon"), Rarity.EPIC, 1))
 	await _shot("game_learned")
-	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_broad"), Rarity.RARE, 300))
+	Session.collect(ItemInstance.new(Session.CATALOG.find(&"sword_broad"), Rarity.UNCOMMON, 300))
 	Session.equip_best()
-	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.COMMON, 100)
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), Rarity.COMMON, 100)
 	Session.stats_changed.emit()
 	await get_tree().create_timer(0.5).timeout
 	await _shot("game_piece")
@@ -95,8 +95,8 @@ func _play_class(main: Main) -> void:
 	var hero: HeroClass = Session.find_class(_class)
 	Session.choose(hero)
 	main.player.become(hero)
-	for rarity: int in [Rarity.EPIC, Rarity.LEGENDARY]:
-		Session.collect(ItemInstance.new(Session.CATALOG.find(&"armor"), rarity, 1))
+	for id: StringName in [&"chest_steel", &"chest_dragon"]:
+		Session.collect(ItemInstance.new(Session.CATALOG.find(id), Rarity.EPIC, 1))
 	# The cards of what was learned go away first.
 	await get_tree().create_timer(8.0).timeout
 	var front: Camera3D = Camera3D.new()

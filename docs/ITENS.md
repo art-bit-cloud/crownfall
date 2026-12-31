@@ -34,7 +34,7 @@ Cada set tem elmo, peitoral e manoplas. As peças variam de raridade, e isso só
 | **Aço e Ouro** (resistência) | Incomum a Épico | +10% de Vida máxima | **Golpe Atordoante:** no preparo, você recebe metade do dano e não é interrompido. Cada golpe recebido (até 3) soma 1,0x à pancada |
 | **Dragão** (destruição) | Raro e Épico | Habilidades causam 10% a mais | **Queda da Coroa:** abre 5 fendas de brasa em volta. Um segundo depois elas explodem: 1,5x, no máximo uma vez por inimigo |
 
-**Visual:** as três armaduras do Guerreiro já existem no jogo. Os modelos já vêm divididos nas partes. O brilho de cada parte segue a raridade da peça.
+**Visual:** as três armaduras do Guerreiro já existem no jogo. Os modelos já vêm divididos nas partes. A raridade aparece no inventário e no item no chão, e não no corpo: estes três modelos não têm gema.
 
 ## Amuletos
 

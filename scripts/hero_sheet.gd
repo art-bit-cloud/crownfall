@@ -8,7 +8,10 @@ var level: int = 1
 var max_health: int = 1
 var body_look: BodyLook = BodyLook.new()
 var weapon: ItemInstance
+## The chest.
 var armor: ItemInstance
+var helm: ItemInstance
+var gloves: ItemInstance
 ## Null: an item, or nothing (weapon_scene).
 var weapon_look: GearData
 ## What is over each piece. Null: the piece itself is seen.
@@ -35,9 +38,23 @@ func put_on(slot: ItemData.Slot, skin: GearSkin) -> void:
 		weapon_look = null if hero.shows_weapon or hero.looks.is_empty() else hero.looks[0]
 
 
-## The rarity whose look is on the body: the one of the skin, or of the armor.
+## The set that each piece shows on the body, as BodyLook knows it: the one of the skin, which covers the three, or of the piece. Without it, -1.
 func armor_look() -> int:
-	return armor_skin.rarity if armor_skin != null else armor_rarity()
+	return _look_of(armor)
+
+
+func helm_look() -> int:
+	return _look_of(helm)
+
+
+func gloves_look() -> int:
+	return _look_of(gloves)
+
+
+func _look_of(piece: ItemInstance) -> int:
+	if armor_skin != null:
+		return armor_skin.rarity
+	return piece.data.body_look() if piece != null else -1
 
 
 ## The item in the hand, when there is no weapon_look. Null: nothing.
@@ -51,6 +68,7 @@ func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id), "level": level, "max_health": max_health, "body": body_look.to_data(),
 		"weapon": weapon.to_data() if weapon != null else null, "armor": armor.to_data() if armor != null else null,
+		"helm": helm.to_data() if helm != null else null, "gloves": gloves.to_data() if gloves != null else null,
 		"weapon_look": String(weapon_look.id) if weapon_look != null else "", "wings": String(wings.id) if wings != null else "",
 		"weapon_skin": String(weapon_skin.id) if weapon_skin != null else "", "armor_skin": String(armor_skin.id) if armor_skin != null else "",
 		"gear_effects": shows_gear_effects,
@@ -66,6 +84,8 @@ static func from_data(data: Dictionary) -> HeroSheet:
 	sheet.body_look = BodyLook.from_data(data.get("body"))
 	sheet.weapon = ItemInstance.from_data(data.get("weapon"), Session.CATALOG)
 	sheet.armor = ItemInstance.from_data(data.get("armor"), Session.CATALOG)
+	sheet.helm = ItemInstance.from_data(data.get("helm"), Session.CATALOG)
+	sheet.gloves = ItemInstance.from_data(data.get("gloves"), Session.CATALOG)
 	sheet.weapon_look = Session.GEAR.find(StringName(str(data.get("weapon_look", ""))))
 	sheet.weapon_skin = _skin(data, "weapon_skin", sheet.hero, ItemData.Slot.WEAPON)
 	sheet.armor_skin = _skin(data, "armor_skin", sheet.hero, ItemData.Slot.ARMOR)

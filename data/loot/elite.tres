@@ -4,8 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-item_chance = 1.0
+item_chance = 0.25
+weights = PackedFloat32Array(55, 33, 10, 2)
 orb_chance = 0.3
-legendary_points = 4
 gold = 15
-sure_items = 1

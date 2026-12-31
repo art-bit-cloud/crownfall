@@ -99,7 +99,7 @@ func test_wings_follow_the_trunk_and_give_room_to_the_sword() -> void:
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
 		visual.wear_wings(pair, &"warrior", false)
 		for sex: StringName in BodyLook.SEXES:
-			for rarity: int in [-1, Rarity.EPIC, Rarity.LEGENDARY]:
+			for rarity: int in [-1, Rarity.RARE, Rarity.EPIC]:
 				var look: BodyLook = BodyLook.make(sex, &"short", false)
 				visual.take_look(look)
 				visual.wear(rarity)

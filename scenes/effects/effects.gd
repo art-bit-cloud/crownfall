@@ -542,11 +542,11 @@ func item_taken(who: Node3D, rarity: int) -> void:
 	_absorb(who, color, 2 + rarity, 0.45 + 0.08 * rarity)
 	_vfx.flare(chest, 1.1 + 0.35 * rarity, 0.2 + 0.03 * rarity, color, 1.6)
 	coin_burst(chest, Rarity.COLORS[rarity], 8 + 6 * rarity)
-	if rarity >= Rarity.RARE:
+	if rarity >= Rarity.UNCOMMON:
 		_vfx.ring(ground(who.global_position), 1.0 + 0.4 * rarity, color, 0.45, 1.2)
-	if rarity >= Rarity.EPIC:
+	if rarity >= Rarity.RARE:
 		lamp(chest, color, 1.6, 4.0, 0.5)
-	if rarity == Rarity.LEGENDARY:
+	if rarity == Rarity.EPIC:
 		_vfx.circle(ground(who.global_position), 1.7, color, 1.3)
 
 

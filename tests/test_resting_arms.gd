@@ -12,7 +12,7 @@ func _look_at_fists(visual: CharacterVisual) -> void:
 
 func test_the_arms_come_down_only_at_rest_and_without_a_jump() -> void:
 	for sex: StringName in BodyLook.SEXES:
-		for rarity: int in [-1, Rarity.EPIC, Rarity.LEGENDARY]:
+		for rarity: int in [-1, Rarity.RARE, Rarity.EPIC]:
 			var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 			tree.root.add_child(player)
 			player.set_physics_process(false)
@@ -46,7 +46,7 @@ func test_the_elbows_open_in_the_guard_and_the_fists_stay_on_the_sword() -> void
 	player.set_physics_process(false)
 	var visual: CharacterVisual = player.visual
 	visual.take_look(BodyLook.make(&"male", &"short", false))
-	visual.wear(Rarity.LEGENDARY)
+	visual.wear(Rarity.EPIC)
 	var elbow: Array[Vector3] = []
 	visual._rest.modification_processed.connect(func() -> void:
 		_look_at_fists(visual)
