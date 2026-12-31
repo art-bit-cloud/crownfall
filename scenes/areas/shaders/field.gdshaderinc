@@ -1,6 +1,10 @@
 // What the ground, the grass and the trees of the open field share: where it is, how high, its colours and the shadows of the clouds.
 // Places are in metres from the start of the road. The images are made by tools/build_field.gd.
 global uniform vec3 hero_place;
+// The weather of the open world (Weather). At 0, the field as it was approved.
+global uniform float field_cover;
+global uniform float field_wind;
+global uniform float field_wet;
 
 uniform vec3 field_at = vec3(0.0);
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -59,5 +63,6 @@ float field_clouds(vec2 p) {
 	float cover = field_noise(at) * 0.58 + field_noise(at * 2.3 + 7.0) * 0.28 + field_noise(at * 5.1 + 19.0) * 0.14;
 	// the hero of the title stands in the sun
 	float open = smoothstep(16.0, 46.0, length(p));
-	return mix(1.0, mix(0.30, 1.0, smoothstep(0.40, 0.56, cover)), open);
+	// a closed sky has no clouds that pass
+	return mix(mix(1.0, mix(0.30, 1.0, smoothstep(0.40, 0.56, cover)), open), 0.80, field_cover);
 }

@@ -27,13 +27,14 @@ func _init() -> void:
 	_add(&"next_weapon", [_key(KEY_RIGHT), _pad(JOY_BUTTON_DPAD_RIGHT)])
 	_add(&"next_amulet", [_key(KEY_LEFT), _pad(JOY_BUTTON_DPAD_LEFT)])
 	_add(&"next_flask", [_key(KEY_DOWN), _pad(JOY_BUTTON_DPAD_DOWN)])
-	# Held, the arrows to the sides are the zoom.
+	# Held, the arrows to the sides are the zoom and the arrow down is the map.
 	_add(&"pad_shift", [_pad(JOY_BUTTON_LEFT_SHOULDER)])
 	_add(&"dodge", [_key(KEY_SPACE), _pad(JOY_BUTTON_B)])
 	_add(&"potion", [_key(KEY_1), _pad(JOY_BUTTON_X)])
 	_add(&"interact", [_key(KEY_G), _pad(JOY_BUTTON_Y)])
 	_add(&"equip", [_key(KEY_V), _pad(JOY_BUTTON_A)])
 	_add(&"choose_upgrade", [_key(KEY_T), _pad(JOY_BUTTON_DPAD_DOWN)])
+	_add(&"map", [_key(KEY_M), _pad(JOY_BUTTON_DPAD_DOWN)])
 	_add(&"inventory", [_key(KEY_TAB), _pad(JOY_BUTTON_BACK)])
 	_add(&"pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	_add(&"lock", [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _pad(JOY_BUTTON_RIGHT_STICK)])

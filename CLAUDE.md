@@ -62,7 +62,7 @@ Só um Claude mexe em cada branch por vez. Não ponha no projeto senhas, chaves,
 
 ## Controles
 
-WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, Esc pausa. As setas trocam arma (direita), amuleto (esquerda) e frasco (baixo). No controle, como no Elden Ring: seta para cima escolhe a habilidade e LT usa, as outras setas fazem o mesmo que no teclado, RB ataca, B esquiva, X bebe, Y interage, A equipa, LB com as setas dos lados é o zoom. A tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
+WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprema), Espaço esquiva, 1 poção, G interage, V equipa, C trava a mira, Tab inventário, M mapa grande, Esc pausa. As setas trocam arma (direita), amuleto (esquerda) e frasco (baixo). No controle, como no Elden Ring: seta para cima escolhe a habilidade e LT usa, as outras setas fazem o mesmo que no teclado, RB ataca, B esquiva, X bebe, Y interage, A equipa, LB com as setas dos lados é o zoom, e LB com a seta para baixo abre o mapa grande. A tela mostra os nomes do Xbox ou do PlayStation. Texto novo que cita tecla usa `Settings.prompt` ou `Settings.with_prompts`, nunca letra fixa.
 
 ## O que já está no `main`
 
@@ -73,6 +73,8 @@ Segredos do mundo aberto (ver com `tools/jogar_segredos.ps1`): cinco por saída,
 Fortaleza do vale (ver com `tools/jogar_fortaleza.ps1`): um forte tomado que o herói liberta em três lutas, a última contra o Capitão; livre, vira lugar de descanso e de viagem, também pelo portal do Sky Lobby.
 
 Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais no inventário; a da Ninja é o visual padrão dela e a antiga virou opção (`docs/ESBOCOS.md`; ver com `tools/film.sh -- new_bodies <classe>`).
+
+Minimapa em relevo que gira com a câmera, com a rota dourada até a missão, e mapa grande. Clima do mundo aberto: limpo, névoa, chuva e tempestade, só visual e som (ver com `-- --mundo --tempo=chuva`).
 
 Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; dez bandos que voltam depois de 5 minutos; quatro contratos que levam à luta contra o Bispo de Cera. A cada contrato os inimigos sobem 2 níveis.
 

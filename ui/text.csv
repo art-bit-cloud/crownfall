@@ -6,7 +6,7 @@ Botão esquerdo (segure): atacar
 {interact}: interagir  |  {equip}: equipar o item achado
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
-{inventory}: inventário
+{inventory}: inventário  |  {map}: mapa do mundo aberto
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
 Seta {next_skill}: escolher a habilidade (segure: volta à primeira)  |  {use_skill}: usar
@@ -14,7 +14,7 @@ Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 Seta {next_flask}: trocar de frasco  |  {potion}: beber
 {interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
 {stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
-{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera"
+{pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera  |  {pad_shift} + seta {map}: mapa do mundo aberto"
 PAUSED,Pausado
 CONTINUE,Continuar
 QUIT_SHORT,Sair
@@ -687,6 +687,13 @@ MAP_FIRE,Fogueira
 MAP_BATTLE,Batalha
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
+MAP_REST,Descanso
+MAP_SPOT,Lugar
+MAP_BACK,Volta ao lobby
+MAP_CHEST,Baú
+MAP_FOE,Inimigo
+MAP_MISSION,Missão
+MAP_UNSEEN,O escuro é o que você ainda não visitou.
 WORLD_GATE,Voltar ao Sky Lobby
 MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
