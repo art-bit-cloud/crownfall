@@ -719,3 +719,16 @@ SAY_MAGE_LOST,"Tossiram na roda. Volta depois que a gente recomeça."
 SAY_MAGE_DONE,"Ficou pronto. Olha o tamanho disso."
 SAY_MAGE_PRIZE,"O chapéu é seu, e esse aqui também. Veste no inventário. Agora você é da roda."
 PREPARING,Preparando o jogo... A primeira vez neste computador demora mais.
+TOMB_TOUCH,Tocar a arma do túmulo
+FALLEN_HERO,Herói Caído
+BELL_RING,Tocar o sino amaldiçoado
+BELL_AGAIN,Tocar de novo
+BELL_TAKE,Pegar o prêmio e parar
+BELL_WAVE,Badalada %d de %d
+BELL_PRIZE,O baú guarda %d de ouro
+BELL_LOST,O prêmio se perdeu
+CHEST_OPEN,Abrir o baú
+CHEST_TRAP,Emboscada!
+SECRET_FOUND,Segredo  %d de %d
+SCAVENGER_STOLE,Roubou %d de ouro!
+SCAVENGER_GONE,Fugiu com %d de ouro

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/common.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/devourer_bite.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/devourer_claw.tres" id="5"]
+
+[ext_resource type="Resource" path="res://data/impact/devourer.tres" id="77"]
+
+[resource]
+script = ExtResource("1")
+max_health = 420
+speed = 4.6
+preferred_range = 3.4
+xp = 20
+height = 2.05
+attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
+drops = ExtResource("3")
+mass = 1.3
+impact = ExtResource("77")

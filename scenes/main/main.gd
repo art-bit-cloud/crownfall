@@ -185,6 +185,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
 		expedition.errands.use()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.secrets.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.secrets.use()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
 
@@ -745,7 +748,7 @@ func _rehearse() -> void:
 	if is_in_square:
 		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:

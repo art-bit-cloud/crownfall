@@ -45,6 +45,7 @@ var packs: Array[Array] = [[], []]
 var herds: Herds = Herds.new()
 var battles: Battles = Battles.new()
 var errands: MageErrands = MageErrands.new()
+var secrets: Secrets = Secrets.new()
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -97,6 +98,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	add_child(errands)
 	errands.changed.connect(_tell_missions)
 	errands.begin(world, player, arena, hud, battles)
+	add_child(secrets)
+	secrets.begin(world, player, arena, hud, battles)
 
 
 func _exit_tree() -> void:
@@ -212,6 +215,7 @@ func _watch_packs(at: Vector2) -> void:
 			beaten[i] = true
 			_arena.effects.play(&"wave_clear")
 			pack_fell.emit()
+			secrets.smell(world.ground_point(home.x, home.y))
 			_tell_missions()
 		elif at.distance_to(home) > PACK_LEAVES:
 			_send_away(i)
@@ -238,6 +242,7 @@ func _send_away(index: int) -> void:
 func _stand_up() -> void:
 	herds.gather()
 	errands.gather()
+	secrets.gather()
 	battles.gather()
 	_arena.clear_enemies()
 	for i: int in packs.size():
