@@ -108,4 +108,4 @@ assets/audio/crow/*,"Sons do Mago dos Corvos, feitos por tools/make_crow_sounds.
 assets/ui/icons/disc.png; assets/ui/icons/eclipse.png; assets/ui/icons/star.png; assets/ui/icons/orbit.png,"Ícones das habilidades do Mago dos Corvos, desenhados por art/crow_icons.py",Crownfall,Do projeto,2026-12-31
 assets/ui/crownfall_b/retratos/crow_mage.png; assets/ui/crownfall_b/habilidades/crow_mage/*,"Retrato (recorte do esboço aprovado, feito no Meshy) e desenhos das habilidades do Mago dos Corvos, feitos por tools/crow_pictures.gd com os efeitos do jogo",Meshy + Crownfall,"Do usuário pelo plano Pro do Meshy, com uso comercial",2026-12-31
 docs/estudos/circo/entrada_no_jogo.jpg,"Comparação da arte com o jogo",Projeto e Tripo,"Só estudo, não vai no jogo",2026-12-31
-assets/audio/circus/*,"Sons do circo, feitos por tools/make_circus_sounds.js",Crownfall,Do projeto,2026-12-31
+assets/audio/circus/*,"Sons do circo, feitos por tools/make_circus_sounds.js e tools/make_jester_sounds.js",Crownfall,Do projeto,2026-12-31

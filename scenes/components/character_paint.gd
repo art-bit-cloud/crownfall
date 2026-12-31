@@ -33,6 +33,7 @@ const WORN: Dictionary[String, Dictionary] = {
 	"guardian_": {&"own_cloth": 1.0, &"gilded": 0.35, &"shade": Vector3(0.72, 0.70, 0.68)},
 	"bishop_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.80, 0.72, 0.60)},
 	"duelist_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.8, &"shade": Vector3(0.78, 0.82, 1.25)},
+	"jester_king_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0},
 }
 const DEAD: Dictionary[String, Dictionary] = {
 	"skeleton_Color": {},

@@ -31,6 +31,15 @@ const LOST: float = 7.0
 const KING: float = 7.7
 const NEAR: float = 7.5
 const GONE: float = 1.3
+## From the last laugh of the show to the fight, and between two claps.
+const PAUSE: float = 1.8
+const CLAP_REST: float = 5.0
+## The ring of the fight: the king stays in it, and dolls stand in the two ways out.
+const RING: float = 13.0
+const GATES: Array[Vector3] = [Vector3(0.0, 0.0, 16.4), Vector3(0.0, 0.0, -14.4)]
+
+## The show is over and he wants to play.
+signal called
 
 var guests: MultiMesh
 var show_time: float = -1.0
@@ -50,6 +59,10 @@ var _crowd_paint: ShaderMaterial
 var _watched: Vector3 = THRONE
 var _time: float = 0.0
 var _is_over: bool = false
+var _over_time: float = 0.0
+var _foe: JesterKing
+var _gates: Node3D
+var _clap_rest: float = 0.0
 
 
 static func air() -> Environment:
@@ -258,6 +271,14 @@ func _process(delta: float) -> void:
 	_crowd_paint.set_shader_parameter(&"watched", _watched)
 	for swing: int in 2:
 		_look_at_hero(_swings[swing].get_child(-1))
+	if is_instance_valid(_gates):
+		for doll: Node3D in _gates.get_children():
+			_look_at_hero(doll)
+	_clap_rest -= delta
+	if _is_over and not has_fight():
+		_over_time += delta
+		if _cue(&"called", _over_time >= PAUSE):
+			called.emit()
 	if _king.visible:
 		var way: Vector3 = here - _king.position
 		_king.rotation.y = atan2(way.x, way.z)
@@ -309,6 +330,7 @@ func _play(here: Vector3) -> void:
 	if last_time >= GONE and _king.visible and here.distance_to(BEHIND) < NEAR + 2.0:
 		_king.hide()
 		_is_over = true
+		_organ.stream_paused = true
 		_cry(&"giggle", _spot.global_position, 2.0)
 	_shine(here)
 
@@ -321,7 +343,105 @@ func _shine(here: Vector3) -> void:
 	(_paints[&"glow"] as StandardMaterial3D).emission_energy_multiplier = 0.0 if dark else 6.0
 	var on: bool = show_time >= 0.05 and not (show_time >= LOST and show_time < KING) and not dark
 	var aim: Vector3 = here + Vector3.UP
+	if has_fight() and not _foe.is_gone():
+		aim = _foe.global_position - global_position + Vector3.UP * 1.2
 	if _king.visible:
 		aim = _king.position + Vector3.UP * 1.4
 	_spot.light_energy = 13.0 if on else 0.0
 	_spot.look_at(global_position + aim)
+
+
+# --- the fight ----------------------------------------------------------------
+
+func has_fight() -> bool:
+	return is_instance_valid(_foe) and _foe.is_alive()
+
+
+## The show was seen already: every lamp is lit and the king is not on the stage.
+func skip_show() -> void:
+	show_time = KING + 2.0
+	last_time = GONE + 1.0
+	for cue: StringName in [&"found", &"clap", &"lost", &"king", &"reached", &"behind", &"called"]:
+		_cues[cue] = true
+	_king.hide()
+	_is_over = true
+	while _burning < _strings.size():
+		_burn(_strings[_burning], true)
+		_burning += 1
+
+
+## The one who was only looked at comes down to the ring. The lab made him.
+func begin_fight(foe: JesterKing) -> void:
+	skip_show()
+	_foe = foe
+	foe.ring = global_position
+	foe.ring_size = RING
+	foe.changed_part.connect(_on_changed_part)
+	foe.died.connect(_on_king_died)
+	_color(HOUSE)
+	_organ.stream_paused = false
+	_organ.pitch_scale = 1.0
+	_shut()
+
+
+func cheer() -> void:
+	if has_fight() and _clap_rest <= 0.0:
+		_clap_rest = CLAP_REST
+		_cry(&"applause", global_position + Vector3.UP * 4.0, 1.0)
+
+
+func _on_changed_part() -> void:
+	_color(ANGER)
+	_organ.pitch_scale = 1.22
+
+
+func _on_king_died(_who: Enemy) -> void:
+	_organ.stream_paused = true
+	_color(HOUSE)
+	_clap_rest = 0.0
+	_open_ways()
+	_cry(&"applause", global_position + Vector3.UP * 4.0, 3.0)
+
+
+func _color(light: Color) -> void:
+	var bulb: StandardMaterial3D = _paints[&"glow"]
+	bulb.emission = BLOOD if light == ANGER else HOUSE
+	bulb.albedo_color = light
+	for lamp: OmniLight3D in _house:
+		lamp.light_color = light
+
+
+## Guests come down to close the ways. They only look.
+func _shut() -> void:
+	_open_ways()
+	_gates = Node3D.new()
+	add_child(_gates)
+	for gate: Vector3 in GATES:
+		var side: float = signf(gate.z)
+		var count: int = 7 if side > 0.0 else 9
+		for i: int in count:
+			var x: float = (i - (count - 1) * 0.5) * 1.5
+			var doll: Node3D = _doll(Vector3(x, 0.0, gate.z + side * dice.randf_range(0.7, 1.2)), PI if side > 0.0 else 0.0)
+			_give_seat(doll)
+			doll.reparent(_gates)
+	for gate: Vector3 in GATES:
+		var wall: StaticBody3D = StaticBody3D.new()
+		wall.collision_layer = 1
+		wall.collision_mask = 0
+		wall.position = gate + Vector3.UP * 4.5
+		var touch: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(20.0, 9.0, 0.5)
+		touch.shape = box
+		wall.add_child(touch)
+		add_child(wall)
+		_gates.set_meta(StringName("wall_%d" % GATES.find(gate)), wall)
+
+
+func _open_ways() -> void:
+	if not is_instance_valid(_gates):
+		return
+	for i: int in GATES.size():
+		(_gates.get_meta(StringName("wall_%d" % i)) as Node).queue_free()
+	_gates.queue_free()
+	_gates = null

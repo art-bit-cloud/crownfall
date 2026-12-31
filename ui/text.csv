@@ -731,6 +731,7 @@ HIT_AMBUSH,Emboscada!
 SKILL_SMOKE,Cortina da Noite
 BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
+BOSS_JESTER,Rei do Circo
 BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  F4: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
 BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
 CLASS_BELLRINGER,Sineira

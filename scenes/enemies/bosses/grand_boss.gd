@@ -48,7 +48,7 @@ func _ready() -> void:
 	super()
 	if foes.is_empty():
 		foes = [player]
-	_book = BossClips.ALL[_body_name()]
+	_book = _clips()
 	for clip: StringName in _book:
 		if _book[clip]["loop"]:
 			_player_of_clips().get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -88,6 +88,11 @@ func _exit_tree() -> void:
 
 func _body_name() -> StringName:
 	return &""
+
+
+## The length and the pace of each clip.
+func _clips() -> Dictionary:
+	return BossClips.ALL[_body_name()]
 
 
 func _idle() -> StringName:

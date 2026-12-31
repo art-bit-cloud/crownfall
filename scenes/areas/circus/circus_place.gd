@@ -222,6 +222,7 @@ func _stand_king() -> Node3D:
 
 func _cry(sound: StringName, where: Vector3, loud: float) -> void:
 	var voice: AudioStreamPlayer3D = _sound("res://assets/audio/circus/%s.wav" % sound, where, loud, 12.0, 70.0)
+	voice.global_position = where
 	voice.finished.connect(voice.queue_free)
 
 
