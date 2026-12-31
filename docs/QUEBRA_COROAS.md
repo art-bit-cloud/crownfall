@@ -101,3 +101,18 @@ Substituem a proposta dos corvos. O mago é de **magia negra e do céu**. Pedido
 4. **(R)** Puxa uma série de planetas, que atacam os alvos em área.
 
 Premissas até ele dizer outra coisa: Q, E, F e R nesta ordem; qual é a penalidade do círculo, os números e os nomes são escolha nossa.
+
+### Como ficou no jogo (falta ele ver e aprovar)
+
+Classe `crow_mage`, a oitava da lista. Golpe comum: disco pequeno; dois discos que abrem e fecham no alvo; sol negro sob o alvo.
+
+| Tecla | Nome provisório | O que faz | Recarga |
+|---|---|---|---|
+| Q | Disco Partido | 1,7 de dano; quebra em 6 pedaços de 0,45, um para cada inimigo a até 9 m, ou todos no mesmo | 6 s |
+| E | Eclipse | Círculo de 4,4 m por 7 s: quem está dentro anda pela metade e recebe 25% a mais de dano | 14 s |
+| F | Estrela Arrancada | 4,4 de dano em 4 m, no momento em que o cajado bate no chão | 15 s |
+| R | Órbita Final | Seis planetas de 1,5 de dano em 2,7 m e o último, com anéis, de 5,0 em 5,4 m | 45 s |
+
+- Regras e efeitos: `scenes/player/crow_mage/`. Números: `data/attacks/crow_*.tres`. Penalidade: `curse()` em `scenes/enemies/enemy.gd`.
+- Sons: `node tools/make_crow_sounds.js`. Ícones: `art/crow_icons.py`. Teste: `tests/test_crow_mage.gd`.
+- Ver: `tools/film.sh -- crow_film`.

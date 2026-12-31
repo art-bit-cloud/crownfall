@@ -107,6 +107,10 @@ var _stride_ticks: int = 0
 ## Nobody marches in step.
 var _tempo: float = randf_range(0.93, 1.07)
 var _blind_ticks: int = 0
+## A shadow over him (curse): until which tick of the engine, the share of his speed that is left, and what multiplies the damage.
+var _curse_until: int = -1
+var _curse_pace: float = 1.0
+var _curse_harm: float = 1.0
 var _blind_at: Vector3 = Vector3.ZERO
 static var _born: int = randi()
 var _receiver: ImpactReceiver = ImpactReceiver.new()
@@ -442,6 +446,22 @@ func blind(ticks: int, around: Vector3) -> void:
 	_blind_at = around + Vector3(cos(seat * 7.0), 0.0, sin(seat * 7.0)) * 2.0
 
 
+## Slower and easier to hurt for that time. Again, it only starts over: it never adds up.
+func curse(ticks: int, pace: float, harm: float) -> void:
+	_curse_until = Engine.get_physics_frames() + ticks
+	_curse_pace = pace
+	_curse_harm = harm
+
+
+func is_cursed() -> bool:
+	return Engine.get_physics_frames() < _curse_until
+
+
+## What multiplies the damage that he takes from the hero.
+func frailty() -> float:
+	return _curse_harm if is_cursed() else 1.0
+
+
 ## Nobody to be seen: goes to the last place and walks around it, looking to all sides.
 func _search(delta: float) -> void:
 	_give_slot_back()
@@ -575,6 +595,8 @@ func _hurt_clip() -> StringName:
 
 
 func _walk_to(goal: Vector3, speed: float, delta: float) -> void:
+	if is_cursed():
+		speed *= _curse_pace
 	if (Engine.get_physics_frames() + _path_offset) % PATH_TICKS == 0 or _path.is_empty():
 		# in a battle, who scrapes along a trunk does not fit through the straight way
 		if not (side != 0 and is_on_wall()) and HitQuery.is_clear(get_world_3d().direct_space_state, global_position, goal):

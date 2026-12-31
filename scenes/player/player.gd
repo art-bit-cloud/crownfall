@@ -1223,6 +1223,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			amount *= hero.back_mult
 		var breach: Breach = struck.breach if struck != null else null
 		amount *= _team.power(breach, attack)
+		if struck != null:
+			amount *= struck.frailty()
 		if attack.follow != null and struck != null and struck.can_be_held():
 			# Nobody dies on the point: the throw decides it.
 			amount = minf(amount, struck.health.health - 1)
