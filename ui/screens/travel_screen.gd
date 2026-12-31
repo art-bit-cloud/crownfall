@@ -22,7 +22,8 @@ func _ready() -> void:
 
 
 ## Each way: [its name, what happens].
-func ask(ways: Array[Array], title: StringName = &"TRAVEL_TITLE") -> TravelScreen:
+## marked: the one that begins with the focus.
+func ask(ways: Array[Array], title: StringName = &"TRAVEL_TITLE", marked: int = 0) -> TravelScreen:
 	for child: Node in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
@@ -32,7 +33,7 @@ func ask(ways: Array[Array], title: StringName = &"TRAVEL_TITLE") -> TravelScree
 	for way: Array in ways:
 		var option: MenuOption = make_option(way[0], _choose.bind(way[1]))
 		_box.add_child(option)
-		if _first == null:
+		if _first == null or _box.get_child_count() == marked + 3:
 			_first = option
 	_box.add_child(make_option(&"TRAVEL_STAY", func() -> void: stack.back()))
 	return self

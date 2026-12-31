@@ -139,6 +139,7 @@ func _lamp(color: Color, power: float, reach: float, height: float) -> OmniLight
 
 ## Gold in a few piles, and the items of a table.
 func _pay(where: Vector3, gold: int, table: DropTable = null) -> void:
+	gold = Session.quest.more_gold(gold)
 	var piles: int = clampi(gold / 8, 1, 12) if gold > 0 else 0
 	for i: int in piles:
 		arena.drop(Pickup.Kind.GOLD, where, gold / piles + (1 if i < gold % piles else 0))

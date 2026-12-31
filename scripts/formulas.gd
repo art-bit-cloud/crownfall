@@ -57,6 +57,17 @@ static func wild_harm(level: int) -> float:
 	return (1.0 + 0.095 * (level - 1)) * pow(1.005, level - 1)
 
 
+## A great boss of this level: about two minutes for a hero whose gear is of his level. After the twelfth, he also has what the attributes
+## of the hero give at 10, 20 and 30.
+static func boss_health(level: int) -> float:
+	return 19000.0 * wild_health(level) * (1.0 + 0.016 * maxi(level - 12, 0))
+
+
+## The heaviest blow of him: a third of the health of that same hero.
+static func boss_harm(level: int) -> float:
+	return 172.0 * wild_harm(level)
+
+
 static func danger_health(danger: int) -> float:
 	return 1.0 if danger <= 1 else 2.2 * pow(1.22, danger - 2)
 

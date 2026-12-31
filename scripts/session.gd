@@ -685,6 +685,7 @@ func claim_mission(id: StringName) -> Dictionary:
 
 ## Everything that one enemy or one chest gives. An enemy with a level gives items of its own.
 func roll_drops(table: DropTable, enemy_level: int = 0) -> Array[ItemInstance]:
+	roller.luck = QuestLine.DARK_LUCK * quest.dark
 	return roller.roll(table, Formulas.spoil_level(level, enemy_level) if enemy_level > 0 else Formulas.item_level(level, danger), inventory)
 
 

@@ -16,10 +16,18 @@ const REST: float = 300.0
 ## The enemies of the open world begin at the level of who comes out of the castle, and go up with each contract that is done.
 const FIRST_LEVEL: int = 4
 const LEVELS_EACH: int = 2
+## The Dark Hunt: with the bishop fallen, the portal asks how strong the world comes, in steps up to the last level.
+const DARK_STEPS: int = 4
+const DARK_LEVELS: int = 4
+const DARK_GOLD: float = 0.15
+## How much more often each step gives a rare or an epic one.
+const DARK_LUCK: float = 0.2
 
 var step: int = 0
 var done: int = 0
 var rest: float = 0.0
+## The step of the Dark Hunt that he chose. Zero is the world as it was.
+var dark: int = 0
 
 
 func is_over() -> bool:
@@ -57,9 +65,26 @@ func enemy_level() -> int:
 	return FIRST_LEVEL + raised()
 
 
-## How many levels the contracts already gave to the enemies.
+## How many levels the contracts and the Dark Hunt already gave to the enemies.
 func raised() -> int:
-	return LEVELS_EACH * (step + int(is_done()))
+	return LEVELS_EACH * (step + int(is_done())) + DARK_LEVELS * dark
+
+
+## The level of the enemies with another step of the Dark Hunt.
+func level_with(steps: int) -> int:
+	return enemy_level() + DARK_LEVELS * (steps - dark)
+
+
+func has_beaten_bishop() -> bool:
+	return is_over() or STEPS[step]["id"] == &"bishop" and is_done()
+
+
+func go_dark(steps: int) -> void:
+	dark = clampi(steps, 0, DARK_STEPS) if has_beaten_bishop() else 0
+
+
+func more_gold(gold: int) -> int:
+	return roundi(gold * (1.0 + DARK_GOLD * dark))
 
 
 func enemy_health() -> float:
@@ -99,7 +124,7 @@ func prize(level: int) -> Dictionary:
 
 ## The step is kept by its name, so that another one may come between them.
 func to_data() -> Dictionary:
-	return {"step": String(STEPS[step]["id"]) if not is_over() else "over", "done": done, "rest": rest}
+	return {"step": String(STEPS[step]["id"]) if not is_over() else "over", "done": done, "rest": rest, "dark": dark}
 
 
 static func from_data(data: Variant) -> QuestLine:
@@ -116,4 +141,6 @@ static func from_data(data: Variant) -> QuestLine:
 			if made.done == 0 and made.id() != &"bishop":
 				var kept: Variant = data.get("rest", 0.0)
 				made.rest = clampf(kept, 0.0, REST) if kept is float or kept is int else 0.0
+	var steps: Variant = data.get("dark", 0)
+	made.go_dark(int(steps) if steps is float or steps is int else 0)
 	return made

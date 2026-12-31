@@ -339,7 +339,7 @@ func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3(ahead.x, 0.0, ahead.y), false)
 	player.input.is_peaceful = false
 	hud.set_calm(false, false)
-	hud.say_place(&"PLACE_WORLD")
+	hud.say_place(&"PLACE_WORLD" if Session.quest.dark == 0 else StringName(tr(&"DARK_PLACE") % Session.quest.enemy_level()))
 	expedition = Expedition.new()
 	$World.add_child(expedition)
 	expedition.fell.connect(_go_home)
@@ -703,8 +703,27 @@ func _enter_square() -> void:
 
 
 ## Through the portal, with the same hero, to the open world.
-## At the portal: with a free fort there is a choice.
+## At the portal: with the bishop fallen, first how strong the world comes; with a free fort, where he comes out.
 func _ask_hunting() -> void:
+	var quest: QuestLine = Session.quest
+	if not quest.has_beaten_bishop() or OS.get_cmdline_user_args().has("--anel"):
+		_ask_arrival()
+		return
+	var ways: Array[Array] = []
+	for steps: int in QuestLine.DARK_STEPS + 1:
+		var text: String = tr(&"DARK_NONE") % quest.level_with(0)
+		if steps > 0:
+			text = tr(&"DARK_STEP") % [quest.level_with(steps), roundi(QuestLine.DARK_GOLD * steps * 100.0)]
+		ways.append([StringName(text), _choose_dark.bind(steps)])
+	screens.open(travel_screen.ask(ways, &"DARK_TITLE", quest.dark))
+
+
+func _choose_dark(steps: int) -> void:
+	Session.quest.go_dark(steps)
+	_ask_arrival()
+
+
+func _ask_arrival() -> void:
 	if Session.forts.has(Fort.ID) and not OS.get_cmdline_user_args().has("--anel"):
 		screens.open(travel_screen.ask([[&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))], [&"TRAVEL_GATE", _go_hunting]] as Array[Array]))
 	else:

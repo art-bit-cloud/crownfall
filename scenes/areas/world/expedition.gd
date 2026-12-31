@@ -404,10 +404,10 @@ func _on_quest_done(index: int, id: StringName) -> void:
 	_tell_missions()
 
 
-## The guard fell: behind him is the way to the bishop.
+## The guard fell: behind him is the way to the bishop. It stays open: he can be fought again.
 func _open_passage() -> void:
 	var quest: QuestLine = Session.quest
-	if passage != null or not (quest.id() == &"bishop" and not quest.is_done() or quest.id() == &"guard" and quest.is_done()):
+	if passage != null or not (quest.id() == &"bishop" or quest.is_over() or quest.id() == &"guard" and quest.is_done()):
 		return
 	passage = Passage.new(QuestSite.AMBER)
 	add_child(passage)
@@ -509,7 +509,7 @@ func _open_chest() -> void:
 	var where: Vector3 = _chest.global_position + Vector3.UP * 0.1
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
-		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where, Session.quest.more_gold(CHEST_GOLD))
 	for item: ItemInstance in Session.roll_drops(CHEST_DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 

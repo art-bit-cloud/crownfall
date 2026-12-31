@@ -404,8 +404,9 @@ func _share_of_hero(enemy: Enemy) -> float:
 
 func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0) -> void:
 	if enemy.side != 0:
-		if roundi(table.gold * share) > 0:
-			drop(Pickup.Kind.GOLD, where, roundi(table.gold * share))
+		var paid: int = Session.quest.more_gold(roundi(table.gold * share))
+		if paid > 0:
+			drop(Pickup.Kind.GOLD, where, paid)
 		if roundi(enemy.data.xp * share) > 0:
 			Session.add_xp(roundi(enemy.data.xp * share))
 		return
@@ -419,7 +420,7 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 			(minion as Enemy).perish()
 	var piles: int = 10 if is_boss else 1
 	for i: int in piles:
-		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), table.gold / piles)
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), Session.quest.more_gold(table.gold / piles))
 	var items: Array[ItemInstance] = Session.roll_drops(table)
 	for i: int in items.size():
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
@@ -429,7 +430,7 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 
 ## Experience and coins, and now and then an item of a leader. The common enemies have a table without items.
 func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
-	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
+	var gold: int = Session.quest.more_gold(Formulas.wild_gold(table.gold, enemy.rank, enemy.level))
 	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
 	for i: int in piles:
 		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))

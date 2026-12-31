@@ -8,6 +8,7 @@ signal bishop_fell
 enum Part { WAIT, FIGHT, FALLEN }
 
 const BISHOP: PackedScene = preload("res://scenes/enemies/bosses/wax_bishop.tscn")
+const DATA: EnemyData = preload("res://data/enemies/wax_bishop.tres")
 const DROPS: DropTable = preload("res://data/loot/boss.tres")
 const AWAY: Vector3 = Vector3(-1600.0, 0.0, 1600.0)
 const HERO: Vector3 = Vector3(0.0, 0.05, 10.0)
@@ -17,15 +18,15 @@ const GATE: Vector3 = Vector3(8.6, 0.0, 11.8)
 ## The camera nearer the floor than in the kingdom: here there is a horizon to see.
 const VIEW: float = -18.0
 const LENS: float = 9.0
-## Beside the king of the hunts, at the same Danger.
-const HEALTH: float = 0.55
-const HARM: float = 0.85
+## The damage of his heaviest blow (bishop_slam.tres). The others keep their size beside it.
+const HEAVIEST: float = 190.0
 const FALL_SECONDS: float = 2.6
 const COINS: int = 12
 const GOLD: int = 25
 
 var part: Part = Part.WAIT
 var bishop: WaxBishop
+var bishop_level: int = 0
 var valley: WaxValley = WaxValley.new()
 var is_at_gate: bool = false
 var gate: Passage = Passage.new()
@@ -90,12 +91,10 @@ func hero_place() -> Vector3:
 
 
 func _call_bishop() -> void:
-	# only the Danger makes him stronger, not the stretch of the hunt
-	var wave: int = _arena.wave
-	var danger: int = Arena.wave_danger(wave)
-	bishop = _arena.spawn_enemy(_arena.to_local(to_global(SEAT)), BISHOP,
-			Session.quest.enemy_health() * HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave),
-			Session.quest.enemy_harm() * HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave), true, Session.quest.enemy_level()) as WaxBishop
+	# only the level makes him stronger, not the stretch of the hunt
+	bishop_level = Session.quest.enemy_level()
+	bishop = _arena.spawn_enemy(_arena.to_local(to_global(SEAT)), BISHOP, Formulas.boss_health(bishop_level) / DATA.max_health / Arena.wave_health(_arena.wave),
+			Formulas.boss_harm(bishop_level) / HEAVIEST / Arena.wave_damage(_arena.wave), true, bishop_level) as WaxBishop
 	bishop.visual.rotation.y = PI
 
 
@@ -131,9 +130,9 @@ func _win() -> void:
 	_music.win()
 	var where: Vector3 = to_global(Vector3(0.0, 0.05, 2.0))
 	for i: int in COINS:
-		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), Session.quest.more_gold(GOLD))
 	# as every boss: a piece of a set, and now and then a weapon or an amulet
-	for item: ItemInstance in Session.roll_drops(DROPS):
+	for item: ItemInstance in Session.roll_drops(DROPS, bishop_level):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 	bishop_fell.emit()
 

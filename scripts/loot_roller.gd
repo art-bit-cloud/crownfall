@@ -8,6 +8,8 @@ const MAX_DRY_PIECES: int = 8
 var catalog: ItemCatalog
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var dry_pieces: int = 0
+## How much more often the rare and the epic ones come: the Dark Hunt.
+var luck: float = 0.0
 
 
 func _init(p_catalog: ItemCatalog) -> void:
@@ -35,7 +37,10 @@ func roll(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInsta
 
 
 func _roll_rarity(table: DropTable) -> int:
-	return rng.rand_weighted(table.weights)
+	var weights: PackedFloat32Array = table.weights.duplicate()
+	for rarity: int in [Rarity.RARE, Rarity.EPIC] as Array[int]:
+		weights[rarity] *= 1.0 + luck
+	return rng.rand_weighted(weights)
 
 
 func _quality() -> float:

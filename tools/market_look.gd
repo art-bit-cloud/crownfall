@@ -42,6 +42,13 @@ func _ready() -> void:
 		await _wait(1.6)
 		await _shot(id)
 		_main.screens.close_all()
+	Session.quest.step = QuestLine.STEPS.size()
+	Session.quest.go_dark(2)
+	_main._ask_hunting()
+	await _wait(0.8)
+	await _shot("portal")
+	_main.screens.close_all()
+	Session.quest.go_dark(0)
 	if OS.get_cmdline_user_args().has("--shops"):
 		get_tree().quit()
 		return

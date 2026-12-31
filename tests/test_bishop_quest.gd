@@ -70,6 +70,54 @@ func test_the_line_goes_one_step_at_a_time() -> void:
 	check(QuestLine.from_data("x").step == 0 and QuestLine.from_data({"step": "no", "done": 9}).done == 0, "nonsense begins again")
 
 
+func test_the_dark_hunt_comes_after_the_bishop() -> void:
+	var line: QuestLine = QuestLine.new()
+	line.step = 4
+	line.go_dark(3)
+	check(line.dark == 0 and line.enemy_level() == 12, "not before he falls")
+	line.note(&"bishop")
+	line.go_dark(2)
+	check(line.enemy_level() == 22 and line.level_with(0) == 14 and line.level_with(4) == 30, "four levels each, up to the last")
+	line.claim(1)
+	check(line.dark == 2 and line.enemy_level() == 22 and line.more_gold(100) == 130, "the prize changes nothing, and the coins are more")
+	check(QuestLine.from_data(line.to_data()).dark == 2, "the save keeps it")
+	check(QuestLine.from_data({"step": "over", "dark": 99}).dark == 4 and QuestLine.from_data({"step": "wax", "dark": 3}).dark == 0, "nonsense does not pass")
+	check(QuestLine.from_data({"step": "over", "dark": "x"}).dark == 0, "nor words")
+	check_near(Formulas.boss_health(12), 49000.0, 500.0, "two minutes at level 12")
+	check_near(Formulas.boss_health(30), 150000.0, 1000.0, "and at level 30")
+	check_near(Formulas.boss_harm(12), 370.0, 5.0, "a third of the health")
+
+
+func test_the_bishop_can_be_fought_again() -> void:
+	var main: Main = await _open(5)
+	check(main.expedition.passage != null, "the way stays open")
+	Session.quest.go_dark(4)
+	main._leave_field()
+	main.enter_bishop()
+	await wait_ticks(5)
+	var bishop: WaxBishop = main.bishop_fight.bishop
+	check(bishop.fight_level == 30, "at the level of the world")
+	check_near(float(bishop.health.max_health), Formulas.boss_health(30), 20.0, "with the health of it")
+	main._leave_bishop()
+	await _close(main)
+
+
+func test_the_portal_asks_how_strong_the_world_comes() -> void:
+	var main: Main = await _open(4)
+	main._is_moving = true
+	main._ask_hunting()
+	check(main.screens.top() == null, "nothing to ask before the bishop")
+	Session.quest.step = 5
+	Session.quest.dark = 3
+	main._ask_hunting()
+	check(main.screens.top() == main.travel_screen, "the strengths are shown")
+	check(main.travel_screen._first == main.travel_screen._box.get_child(5), "the last one that he chose is lit")
+	main.travel_screen._choose(main._choose_dark.bind(1))
+	check(Session.quest.dark == 1 and Session.quest.enemy_level() == 18, "and it becomes so")
+	main._is_moving = false
+	await _close(main)
+
+
 func test_the_bell_calls_the_pack() -> void:
 	var main: Main = await _open(0)
 	check(main.expedition.sites.size() == 3, "three bells in the wood")

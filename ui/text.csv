@@ -972,3 +972,7 @@ TRAVEL_FORT,Fortaleza
 TRAVEL_HOME,Sky Lobby
 TRAVEL_STAY,Ficar aqui
 TRAVEL_BUSY,Há inimigos por perto
+DARK_TITLE,Força do mundo
+DARK_NONE,Inimigos no nível %d
+DARK_STEP,"Caçada Sombria: nível %d, +%d%% de ouro"
+DARK_PLACE,"Caçada Sombria: inimigos no nível %d"
