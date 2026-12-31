@@ -18,6 +18,7 @@ Ver: `godot --path . --windowed --resolution 960x540 -- --mundo --magos` (a prim
 
 - `skins`: a aparência passa a ser escolhida lá; chapéu e arma dos magos entram por ela. Conflito em `session.gd`, `hero_sheet.gd`, `character_visual.gd` e `inventory_screen.gd`.
 - `ouro-e-missoes` e `niveis`: conflito em `expedition.gd` e `main.gd`. Os maços já evitam os bandos e as fogueiras delas; a batalha e a roda ainda precisam ser conferidas.
+- `dragao-na-caca`: as duas corrigiram o mesmo choque de nomes de jeitos diferentes. Aqui, `Enemy.fight(who, turns)` virou `turn_to` e o rei manteve `fight()`; lá, o inimigo manteve `fight` e o rei virou `begin_fight()`. Ao juntar, escolher um só e trocar todas as chamadas.
 
 ## Onde parou (30/12, 22h25)
 
