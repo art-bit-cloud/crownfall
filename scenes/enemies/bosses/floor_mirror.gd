@@ -60,7 +60,7 @@ func _rebuild(parts: Array[Node]) -> void:
 			var paint: Material = source.get_surface_override_material(surface)
 			if paint == null:
 				paint = source.mesh.surface_get_material(surface)
-			if paint != null and paint.next_pass != null:
+			if Ink.is_twin(paint):
 				paint = paint.duplicate()
 				paint.next_pass = null
 				# Under the floor the lamps fall on the wrong side: the image brings a little light of its own.

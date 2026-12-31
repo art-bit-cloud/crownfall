@@ -32,6 +32,18 @@ const ZOOM_RATE: float = 10.0
 ## The shake is a wave, not a new place at each frame, that looked like a stutter.
 const SHAKE_SHARE: float = 0.6
 const SHAKE_WAVE: Vector2 = Vector2(58.0, 83.0)
+## High above the square (OverheadView): a narrow lens from far away, almost without perspective.
+const HIGH_YAW: float = deg_to_rad(-32.0)
+const HIGH_PITCH: float = deg_to_rad(-48.0)
+const HIGH_FOV: float = 26.0
+const HIGH_NEAREST: float = 42.0
+const HIGH_FAREST: float = 78.0
+const HIGH_STEP: float = 6.0
+const HIGH_START: float = 60.0
+const RISE_SECONDS: float = 0.9
+## Notches past the last one of the zoom, without a rest between them, before the camera climbs.
+const NOTCHES: int = 3
+const NOTCH_REST: float = 0.8
 
 @export var distance: float = 7.0
 @export_range(-60.0, -15.0) var start_pitch: float = -35.0
@@ -44,7 +56,16 @@ const SHAKE_WAVE: Vector2 = Vector2(58.0, 83.0)
 ## Degrees that the lens looks above the hero, for the places with a horizon. He goes down in the picture.
 @export_range(0.0, 12.0) var lens_up: float = 0.0
 
+## The wheel went past the last notch, or came back from above.
+signal rise_wanted
+signal fall_wanted
+
 var target: Player
+## Only the square can be seen from above.
+var can_rise: bool = false
+var is_high: bool = false
+## How far the view from above is from the hero.
+var pan: Vector3 = Vector3.ZERO
 
 var _yaw: float = 0.0
 var _pitch: float = 0.0
@@ -53,6 +74,15 @@ var _shake_time: float = 0.0
 var _lift: float = 0.0
 ## Distance in use: the one of the place plus the zoom of the player.
 var _far: float = 7.0
+## From 0, behind the hero, to 1, high above him.
+var _rise: float = 0.0
+var _high_far: float = HIGH_START
+var _high_goal: float = HIGH_START
+var _notches: int = 0
+var _notch_time: float = 0.0
+## Where the lens is behind the hero, while the picture is from above.
+var _low: Transform3D
+var _low_fov: float = 60.0
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 @onready var _camera: Camera3D = $Camera3D
@@ -65,11 +95,15 @@ func _ready() -> void:
 	shape.radius = CAMERA_RADIUS
 	_query.shape = shape
 	_query.collision_mask = CAMERA_LAYER
+	_low_fov = _camera.fov
 
 
 func _process(delta: float) -> void:
 	if target == null or not target.has_controls:
 		return
+	_notch_time = maxf(_notch_time - delta, 0.0)
+	if _rise > 0.0:
+		_camera.transform = _low
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	_look(stick * stick_speed * delta)
 	if target.has_lock():
@@ -90,16 +124,77 @@ func _process(delta: float) -> void:
 	_shake_time = _shake_time + delta if _shake > 0.0 else 0.0
 	_camera.h_offset = sin(_shake_time * SHAKE_WAVE.x) * _shake * SHAKE_SHARE
 	_camera.v_offset = sin(_shake_time * SHAKE_WAVE.y) * _shake * SHAKE_SHARE
+	_climb(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and target != null and target.has_controls:
 		_look((event as InputEventMouseMotion).screen_relative * mouse_sensitivity)
+	elif is_high and target != null and target.has_controls and event is InputEventMouseButton:
+		_wheel_above(int(event.is_action_pressed(&"zoom_out")) - int(event.is_action_pressed(&"zoom_in")))
 	elif target != null and target.has_controls and not (event is InputEventMouseButton and target.has_lock()):
 		# With the aim locked, the wheel changes the target.
 		var steps: int = int(event.is_action_pressed(&"zoom_out")) - int(event.is_action_pressed(&"zoom_in"))
 		if steps != 0:
+			if event is InputEventMouseButton:
+				_count_notch(steps)
 			Settings.change_zoom(steps * ZOOM_STEP)
+
+
+func _count_notch(steps: int) -> void:
+	if not can_rise or steps < 0 or Settings.zoom < Settings.ZOOM_FAR:
+		_notches = 0
+		return
+	_notches = _notches + 1 if _notch_time > 0.0 else 1
+	_notch_time = NOTCH_REST
+	if _notches >= NOTCHES:
+		_notches = 0
+		rise_wanted.emit()
+
+
+func _wheel_above(steps: int) -> void:
+	if steps < 0 and _high_goal <= HIGH_NEAREST:
+		fall_wanted.emit()
+	else:
+		_high_goal = clampf(_high_goal + steps * HIGH_STEP, HIGH_NEAREST, HIGH_FAREST)
+
+
+func rise() -> void:
+	is_high = true
+	pan = Vector3.ZERO
+	_high_goal = HIGH_START
+	_high_far = HIGH_START
+
+
+## From what is seen to the lens, high above.
+func high_way() -> Vector3:
+	return Basis.from_euler(Vector3(HIGH_PITCH, HIGH_YAW, 0.0)).z
+
+
+## Back behind the hero, wherever he looks now.
+func fall(at_once: bool = false) -> void:
+	if is_high and target != null:
+		_yaw = ViewMath.facing_yaw(target.get_facing())
+	is_high = false
+	if at_once and _rise > 0.0:
+		_rise = 0.0
+		_camera.transform = _low
+		_camera.fov = _low_fov
+
+
+## The last thing of the frame: from the place behind the hero towards the one above him.
+func _climb(delta: float) -> void:
+	_rise = move_toward(_rise, 1.0 if is_high else 0.0, delta / RISE_SECONDS)
+	_low = _camera.transform
+	if _rise <= 0.0:
+		_camera.fov = _low_fov
+		return
+	_high_far = lerpf(_high_far, _high_goal, 1.0 - exp(-ZOOM_RATE * delta))
+	var share: float = smoothstep(0.0, 1.0, _rise)
+	var turned: Basis = Basis.from_euler(Vector3(HIGH_PITCH, HIGH_YAW, 0.0))
+	var above: Transform3D = Transform3D(turned, position + pan + turned.z * _high_far)
+	_camera.global_transform = _camera.global_transform.interpolate_with(above, share)
+	_camera.fov = lerpf(_low_fov, HIGH_FOV, share)
 
 
 func follow(player: Player) -> void:
@@ -142,11 +237,13 @@ func look_to_open(direction: Vector3, pitch: float = start_pitch) -> void:
 
 
 func get_view_yaw() -> float:
-	return _yaw
+	return HIGH_YAW if is_high else _yaw
 
 
 ## While the aim is locked, the player only tilts the camera.
 func _look(amount: Vector2) -> void:
+	if is_high:
+		return
 	if target == null or not target.has_lock():
 		_yaw = wrapf(_yaw - amount.x, -PI, PI)
 	_pitch = ViewMath.clamp_pitch(_pitch - amount.y)

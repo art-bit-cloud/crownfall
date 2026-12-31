@@ -10,6 +10,8 @@ signal spot_changed(id: StringName)
 const AWAY: Vector3 = Vector3(0.0, 0.0, 1000.0)
 ## Where the heroes are born, in front of the crown, one for each player. The portal is behind the fire.
 const SPAWNS: Array[Vector3] = [Vector3(0.0, 0.15, 11.6), Vector3(-1.9, 0.15, 11.9), Vector3(1.9, 0.15, 11.9), Vector3(-3.8, 0.15, 12.6), Vector3(3.8, 0.15, 12.6)]
+## A piece out of "Pieces" that belongs to a place joins the group of this name and its id, to be clicked from above.
+const SPOT_GROUP: String = "spot_"
 ## What can be done here: degrees around the crown (0 = north), metres from it, and how near the hero has to be.
 ## Only the ones that are ready answer to the key.
 const SPOTS: Array[Dictionary] = [

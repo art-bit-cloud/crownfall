@@ -5,11 +5,15 @@ extends Node3D
 signal shook(strength: float)
 
 ## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
+const NUMBERS: Font = preload("res://ui/number_font.tres")
 const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
 const HEAL_LIGHT: Color = Color(0.22, 1.0, 0.42)
 ## With more than this at once, the rest of the experience comes without strands.
 const MOST_WISPS: int = 12
 const WARNING_SHADER: Shader = preload("res://scenes/effects/warning.gdshader")
+## The red marks of the enemy blows on the ground. The owner took them out: the body of the enemy tells the blow.
+## They still exist, unseen, because the attacks count on them. True brings them back.
+const SHOWS_WARNINGS: bool = false
 
 ## Tells the ground of a place, "stone", "dirt" or "grass". Each area may give its own.
 var surface_at: Callable = func(_where: Vector3) -> StringName: return &"stone"
@@ -153,12 +157,12 @@ func soul_way(from: Vector3, to: Node3D, height: float) -> void:
 
 
 func damage_number(where: Vector3, amount: int, critical: bool) -> void:
-	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.88, 0.3) if critical else Color.WHITE,
-			84 if critical else 56)
+	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.70, 0.27) if critical else Color(0.96, 0.91, 0.80),
+			104 if critical else 66, Color(0.30, 0.03, 0.02) if critical else Color(0.05, 0.035, 0.03))
 
 
 func heal_number(where: Vector3, amount: int) -> void:
-	_number(where, "+%d" % amount, Color(0.45, 1.0, 0.5), 60)
+	_number(where, "+%d" % amount, Color(0.62, 0.90, 0.52), 66)
 
 
 func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE, power: float = 1.0) -> void:
@@ -251,6 +255,7 @@ func ground_warning(enemy: Enemy, radius: float, arc_deg: float, ticks: int) -> 
 	enemy.visual.add_child(arc)
 	arc.position.y = 0.05
 	_lay(arc, enemy)
+	arc.visible = SHOWS_WARNINGS
 	_fill(arc, material, ticks)
 	return arc
 
@@ -263,6 +268,7 @@ func spot_warning(where: Vector3, radius: float, ticks: int) -> Node3D:
 	circle.position = where + Vector3.UP * 0.06
 	add_child(circle)
 	circle.quaternion = slope(where)
+	circle.visible = SHOWS_WARNINGS
 	_fill(circle, material, ticks)
 	return circle
 
@@ -281,6 +287,7 @@ func lane_warning(enemy: Enemy, length: float, width: float, ticks: int) -> Node
 	enemy.visual.add_child(lane)
 	_lay(lane, enemy)
 	lane.position = lane.basis * Vector3(0.0, 0.0, -length * 0.5) + Vector3.UP * 0.05
+	lane.visible = SHOWS_WARNINGS
 	_fill(lane, material, ticks)
 	return lane
 
@@ -569,8 +576,10 @@ func _set_progress(value: float, material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"progress", value)
 
 
-func _number(where: Vector3, text: String, color: Color, size: int) -> void:
+func _number(where: Vector3, text: String, color: Color, size: int, edge: Color = Color(0.05, 0.035, 0.03)) -> void:
 	var label: Label3D = Label3D.new()
+	label.font = NUMBERS
+	label.outline_modulate = edge
 	label.text = text
 	label.modulate = color
 	label.font_size = size

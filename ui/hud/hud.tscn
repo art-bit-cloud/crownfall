@@ -1,229 +1,311 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/hud/hud.gd" id="1"]
+[ext_resource type="Script" path="res://ui/hud/hud_bar.gd" id="1"]
 [ext_resource type="Script" path="res://ui/hud/cooldown_icon.gd" id="2"]
-[ext_resource type="PackedScene" path="res://ui/hud/item_card.tscn" id="3"]
-[ext_resource type="Script" path="res://ui/hud/hud_bar.gd" id="4"]
-[ext_resource type="Texture2D" path="res://assets/ui/crown.svg" id="5"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/coin.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/run.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/potion.png" id="8"]
-
-[sub_resource type="Gradient" id="LineFade"]
-colors = PackedColorArray(0.95, 0.91, 0.82, 0, 0.95, 0.91, 0.82, 0.7)
-
-[sub_resource type="GradientTexture1D" id="Line"]
-gradient = SubResource("LineFade")
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="3"]
+[ext_resource type="PackedScene" path="res://ui/hud/item_card.tscn" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/paineis/sombra.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/icones/ouro.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/icones/pocao.png" id="21"]
+[ext_resource type="Texture2D" path="res://assets/ui/crownfall_b/icones/esquiva.png" id="22"]
+[ext_resource type="Script" path="res://ui/hud/hud_console.gd" id="console"]
 
 [node name="Hud" type="Control"]
+texture_filter = 4
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("1")
+script = ExtResource("3")
 
-[node name="Crown" type="TextureRect" parent="."]
+[node name="Console" type="Control" parent="."]
 unique_name_in_owner = true
-offset_left = 48.0
-offset_top = 54.0
-offset_right = 98.0
-offset_bottom = 94.0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -132
+offset_right = 366.0
+offset_bottom = 0
 mouse_filter = 2
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Level" type="Label" parent="."]
-unique_name_in_owner = true
-offset_left = 119.0
-offset_top = 26.0
-offset_right = 320.0
-offset_bottom = 64.0
-mouse_filter = 2
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 26
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="HealthText" type="Label" parent="."]
-unique_name_in_owner = true
-offset_left = 320.0
-offset_top = 26.0
-offset_right = 520.0
-offset_bottom = 64.0
-mouse_filter = 2
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 26
-horizontal_alignment = 2
-vertical_alignment = 1
+script = ExtResource("console")
 
 [node name="HealthBar" type="Control" parent="."]
 unique_name_in_owner = true
-offset_left = 112.0
-offset_top = 65.0
-offset_right = 536.0
-offset_bottom = 87.0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -238.0
+offset_top = -52
+offset_right = 158.0
+offset_bottom = -32
 mouse_filter = 2
-script = ExtResource("4")
+script = ExtResource("1")
+color = Color(0.52, 0.11, 0.14, 1)
+
+[node name="HealthText" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -238.0
+offset_top = -53
+offset_right = 158.0
+offset_bottom = -33
+mouse_filter = 2
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.91, 0.87, 0.78, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+vertical_alignment = 1
+
 
 [node name="XpBar" type="Control" parent="."]
 unique_name_in_owner = true
-offset_left = 112.0
-offset_top = 97.0
-offset_right = 536.0
-offset_bottom = 105.0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -238.0
+offset_top = -27
+offset_right = 158.0
+offset_bottom = -22
 mouse_filter = 2
-script = ExtResource("4")
-color = Color(0.831, 0.627, 0.243, 1)
+script = ExtResource("1")
+color = Color(0.66, 0.52, 0.29, 1)
 framed = false
-
-[node name="Objective" type="Label" parent="."]
-unique_name_in_owner = true
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -800.0
-offset_top = 32.0
-offset_right = -42.0
-offset_bottom = 76.0
-mouse_filter = 2
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 28
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="ObjectiveLine" type="TextureRect" parent="."]
-unique_name_in_owner = true
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -342.0
-offset_top = 83.0
-offset_right = -40.0
-offset_bottom = 85.0
-mouse_filter = 2
-texture = SubResource("Line")
-expand_mode = 1
-
-[node name="Dodge" type="Control" parent="."]
-unique_name_in_owner = true
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -252.0
-offset_right = 142.0
-offset_bottom = -151.0
-mouse_filter = 2
-script = ExtResource("2")
-action = &"dodge"
-icon = ExtResource("7")
-key_below = true
-
-[node name="Potion" type="Control" parent="."]
-unique_name_in_owner = true
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -141.0
-offset_right = 142.0
-offset_bottom = -40.0
-mouse_filter = 2
-script = ExtResource("2")
-action = &"potion"
-icon = ExtResource("8")
 
 [node name="Spin" type="Control" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 150.0
-offset_top = -141.0
-offset_right = 248.0
-offset_bottom = -40.0
+offset_left = -238.0
+offset_top = -124
+offset_right = -174.0
+offset_bottom = -60
 mouse_filter = 2
 script = ExtResource("2")
 action = &"spin"
 
+
 [node name="Skill2" type="Control" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 256.0
-offset_top = -141.0
-offset_right = 354.0
-offset_bottom = -40.0
+offset_left = -168.0
+offset_top = -124
+offset_right = -104.0
+offset_bottom = -60
 mouse_filter = 2
 script = ExtResource("2")
 action = &"skill_2"
 
+
 [node name="Skill3" type="Control" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 362.0
-offset_top = -141.0
-offset_right = 460.0
-offset_bottom = -40.0
+offset_left = -98.0
+offset_top = -124
+offset_right = -34.0
+offset_bottom = -60
 mouse_filter = 2
 script = ExtResource("2")
 action = &"skill_3"
 
+
 [node name="Skill4" type="Control" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 468.0
-offset_top = -141.0
-offset_right = 566.0
-offset_bottom = -40.0
+offset_left = -28.0
+offset_top = -124
+offset_right = 36.0
+offset_bottom = -60
 mouse_filter = 2
 script = ExtResource("2")
 action = &"skill_4"
+is_supreme = true
 
-[node name="ActionName" type="Label" parent="."]
+[node name="Potion" type="Control" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 268.0
-offset_top = -82.0
-offset_right = 640.0
-offset_bottom = -42.0
+offset_left = 54.0
+offset_top = -108
+offset_right = 102.0
+offset_bottom = -60
 mouse_filter = 2
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 0
-vertical_alignment = 1
+script = ExtResource("2")
+action = &"potion"
+icon = ExtResource("21")
+
+
+[node name="Dodge" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 108.0
+offset_top = -108
+offset_right = 156.0
+offset_bottom = -60
+mouse_filter = 2
+script = ExtResource("2")
+action = &"dodge"
+icon = ExtResource("22")
+
 
 [node name="Coin" type="TextureRect" parent="."]
 unique_name_in_owner = true
-anchor_left = 1.0
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -172.0
-offset_top = -80.0
-offset_right = -138.0
-offset_bottom = -46.0
+offset_left = 186.0
+offset_top = -60
+offset_right = 210.0
+offset_bottom = -36
 mouse_filter = 2
-texture = ExtResource("6")
+texture = ExtResource("19")
 expand_mode = 1
 stretch_mode = 5
-self_modulate = Color(1.5, 1.4, 1.25, 1)
 
 [node name="Gold" type="Label" parent="."]
 unique_name_in_owner = true
-anchor_left = 1.0
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -84.0
-offset_right = -48.0
-offset_bottom = -42.0
+offset_left = 186.0
+offset_top = -62
+offset_right = 350.0
+offset_bottom = -34
 mouse_filter = 2
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.86, 0.78, 0.6, 1)
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 vertical_alignment = 1
+
+
+[node name="ActionName" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -212
+offset_right = 300.0
+offset_bottom = -180
+mouse_filter = 2
+theme_type_variation = &"HudHeading"
+theme_override_colors/font_color = Color(0.91, 0.87, 0.78, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+modulate = Color(1, 1, 1, 0)
+
+[node name="Objective" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -800
+offset_top = 28
+offset_right = -40
+offset_bottom = 62
+mouse_filter = 2
+theme_type_variation = &"HudHeading"
+theme_override_colors/font_color = Color(0.91, 0.87, 0.78, 1)
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1
+
+
+[node name="BossBar" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -310.0
+offset_top = 70
+offset_right = 310.0
+offset_bottom = 84
+mouse_filter = 2
+visible = false
+script = ExtResource("1")
+color = Color(0.52, 0.11, 0.14, 1)
+
+[node name="BossShade" type="TextureRect" parent="BossBar"]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = -190
+offset_top = -110
+offset_right = 810
+offset_bottom = 120
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+show_behind_parent = true
+
+[node name="BossName" type="Label" parent="BossBar"]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 60
+offset_top = -42
+offset_right = 560
+offset_bottom = -6
+mouse_filter = 2
+theme_type_variation = &"HudHeading"
+theme_override_colors/font_color = Color(0.91, 0.87, 0.78, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "BOSS_NAME"
+
+[node name="BreachText" type="Label" parent="BossBar"]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 245
+offset_top = 20
+offset_right = 415
+offset_bottom = 50
+mouse_filter = 2
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.9, 0.8, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "BREACH_OPEN"
+modulate = Color(1, 1, 1, 0)
 
 [node name="Message" type="Label" parent="."]
 unique_name_in_owner = true
@@ -239,40 +321,18 @@ theme_override_font_sizes/font_size = 60
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BossBar" type="Control" parent="."]
-unique_name_in_owner = true
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -420.0
-offset_top = 84.0
-offset_right = 420.0
-offset_bottom = 106.0
-mouse_filter = 2
-visible = false
-script = ExtResource("4")
-
-[node name="BossName" type="Label" parent="BossBar"]
-anchor_right = 1.0
-offset_top = -48.0
-offset_bottom = -4.0
-theme_type_variation = &"HudHeading"
-theme_override_font_sizes/font_size = 32
-horizontal_alignment = 1
-vertical_alignment = 1
-text = "BOSS_NAME"
-
 [node name="Speech" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0)
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -520.0
-offset_top = -190.0
+offset_top = -340.0
 offset_right = 520.0
-offset_bottom = -100.0
+offset_bottom = -250.0
 mouse_filter = 2
+modulate = Color(1, 1, 1, 0)
 theme_override_font_sizes/normal_font_size = 32
 theme_override_constants/outline_size = 10
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -281,29 +341,29 @@ scroll_active = false
 
 [node name="Notice" type="Label" parent="."]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 28
-theme_override_constants/outline_size = 8
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.75)
 anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
 offset_left = -632.0
-offset_top = 150.0
+offset_top = 120.0
 offset_right = -32.0
-offset_bottom = 190.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.75)
 horizontal_alignment = 2
 
-
-[node name="ItemCard" parent="." instance=ExtResource("3")]
+[node name="ItemCard" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -338.0
-offset_right = -42.0
-offset_bottom = -176.0
+offset_left = -380.0
+offset_top = -300.0
+offset_right = -40.0
+offset_bottom = -196.0
 grow_horizontal = 0
 grow_vertical = 0
