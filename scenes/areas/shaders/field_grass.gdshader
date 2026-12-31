@@ -46,7 +46,7 @@ void vertex() {
 	shown *= smoothstep(steepest, steepest + 0.12, lay.y);
 	float grown = mask.b;
 	vec4 life = vec4(0.0, 0.0, 0.0, 0.5);
-	if (wild > 0.0) {
+	if (wild > 0.0 && p.y > 514.0) {
 		life = texture(life_map, (p - life_rect.xy) / life_rect.zw);
 		life = mix(vec4(0.0, 0.0, 0.0, 0.5), life, smoothstep(514.0, 530.0, p.y));
 		// in tufts, with ground between them; thinner in the shade and where it is poor
@@ -101,7 +101,7 @@ void vertex() {
 	seed = chance;
 	float dry = field_dry(p);
 	tint = field_grass(p);
-	if (wild > 0.0) {
+	if (wild > 0.0 && p.y > 514.0) {
 		tint = field_lush(tint, life.a, p);
 		dry *= smoothstep(0.85, 0.45, life.a);
 	}

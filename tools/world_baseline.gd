@@ -3,6 +3,7 @@ extends Node
 ## Everything is drawn at 1920x1080 in a picture of its own, so the window may stay small. Nothing of the game is changed.
 ## Usage: tools/world_baseline.sh <tag> <mode> [level=2] [view=wood ...]
 ##   photos   one picture of each place, in clear weather
+##   foes     the bands of enemies among the plants, from where the hero would meet them
 ##   weather  the four weathers in three places: picture and cost
 ##   cost     milliseconds of the card and of the processor, draws and triangles of each place
 ##   levels   the same with each quality of graphics, in three places
@@ -69,7 +70,7 @@ func _ready() -> void:
 	# the game shows its effects behind the curtain first: they would be in the pictures and in the measures
 	while _main._curtain.visible:
 		await get_tree().process_frame
-	_main.expedition.beaten.fill(true)
+	_main.expedition.beaten.fill(words[2] != "foes")
 	_main.is_playing = false
 	_main._update_mouse()
 	_world.weather.is_held = true
@@ -79,6 +80,18 @@ func _ready() -> void:
 	match words[2]:
 		"photos":
 			await _photos(words)
+		"foes":
+			for i: int in 5:
+				var at: Vector2 = Expedition.PACKS[i * 2][0]
+				var from: Vector2 = at + (ROAD[4] - at).normalized() * 11.0
+				_free.far = Main.FIELD_SIGHT
+				_world.prepare(from)
+				_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, Vector3(at.x - from.x, 0.0, at.y - from.y).normalized(), false)
+				_main.camera.make_current()
+				_world._deep = -1.0
+				for k: int in 70:
+					await get_tree().process_frame
+				await _shoot("foes%d" % i)
 		"weather":
 			await _weathers()
 		"cost":

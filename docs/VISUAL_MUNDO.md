@@ -2,7 +2,7 @@
 
 Branch `feature/world-visual-overhaul`. Pedido do dono em 31/12/2026: fantasia medieval sombria e realista, com a direção de arte de Elden Ring, Dark Souls e The Witcher 3 como inspiração, sem perder a identidade do Crownfall. Por etapas, uma aprovada antes da outra.
 
-**Situação: diagnóstico pronto. Nada do visual foi mudado ainda.** Fotos do "antes" em `docs/visual_mundo/antes/`.
+**Situação em 31/12: relevo e vegetação feitos na branch, à espera do ok do dono.** Ele mudou a ordem do plano: primeiro o relevo, depois a vegetação. Luz, névoa e céu não foram mexidos. O que foi feito está na seção 9; as seções 1 a 4 descrevem o mundo de antes. Fotos do "antes" em `docs/visual_mundo/antes/`.
 
 ## 1. Resumo para decidir
 
@@ -114,7 +114,7 @@ As partes se sobrepõem, então a soma passa do total. Preço de ligar o que hoj
 
 ## 5. O que não pode mudar
 
-- `height.res` igual até o último bit, colisões, navegação, posição e raio dos troncos, posição dos bandos, segredos, fogueiras e forte. `tests/test_world.gd` confere boa parte.
+- `height.res` igual até o último bit **no campo e em volta de tudo que tem lugar fixo** (o relevo novo muda só o resto), posição dos bandos, segredos, fogueiras e forte. `tests/test_world.gd` confere boa parte.
 - `mask.res` também serve aos sons dos passos e ao minimapa.
 - HUD, personagens, combate, missões e save: nenhum arquivo deles entra nesta branch.
 - O campo da tela inicial e do tutorial: o mundo ganha cópias próprias dos materiais.
@@ -148,3 +148,40 @@ Os custos por etapa são metas, não medidas.
 
 1. A abertura e o tutorial também ganham o visual novo? Recomendo primeiro só o mundo aberto, e levar para lá depois de aprovado.
 2. Qual o PC mais fraco que o jogo tem de atender? Sem resposta, uso a RTX 3060 a 60 quadros por segundo em 1080p como meta.
+
+## 9. O que já foi feito
+
+### Relevo
+- `tools/world_relief.gd`: colinas, depressões, degraus de rocha, paredes do vale, serra do meio e cordilheira ao longe. Protege estrada, riacho, acessos e todos os lugares fixos (`places()`).
+- Lugares em que o herói cairia sem conseguir sair: 345 antes, 37 depois.
+- Cinco fogueiras altas não têm caminho para os inimigos. **Já era assim no mapa aprovado**; o herói sobe andando.
+
+### Vegetação
+- `tools/world_flora.gd` tem as formas e a regra de onde cada planta nasce (`Climate`). `tools/build_world.gd` distribui. Tudo é gerado, com semente fixa, e nada foi baixado. A imagem das folhas é `flora.png`, de `tools/make_flora_texture.js`.
+- **Árvores, 2.630 de nove tipos** (eram 2.730 de três): abeto, abeto velho, abeto fino, pinheiro alto, pinheiro torto, muda, pinheiro de rocha, árvore morta e árvore quebrada. Altura, largura, giro, inclinação e tom próprios.
+- **Bosques:** cada trecho tem sua espécie principal; mudas e arbustos na borda; clareiras; focos de mata morrendo.
+- **Chão da mata:** samambaias (5.044), arbustos (1.069), zimbro nas rochas (344), juncos na água (323), galhos secos (1.179), tocos (87), raízes expostas (926) e troncos caídos (183), com musgo.
+- **Capim:** altura, tom e falhas conforme umidade, sombra, rocha e altitude. Só no mundo aberto: a tela inicial não muda.
+- **Combate:** nenhum tronco no meio dos lugares de luta, na estrada ou nos acessos; ali o capim fica baixo e não nasce arbusto. O que fica entre a câmera e o herói abre.
+- **Peso:** plantas em grupos por área (64 m as árvores, 32 m as baixas). Cada planta feita aqui tem uma forma simples que entra a uns 30 m; a árvore vira imagem a 105 m; as baixas somem entre 46 e 90 m.
+
+Para gerar de novo: `tools/build_world.gd` em janela, depois `tools/play.gd -- build_fort --mundo`.
+
+### Desempenho
+RTX 5070, 1920x1080, nível Alto, rodando no projeto. "Antes" é a tabela da seção 3.
+
+| Lugar | Placa antes | Placa agora | Triângulos agora (milhões) | Desenhos antes e agora |
+|---|---|---|---|---|
+| Entrada do vale | 8,55 | 8,91 a 9,07 | 5,6 | 386 e 515 |
+| Estrada na mata | 7,84 | 7,77 | 5,5 | 441 e 688 |
+| Fogueira | 7,52 | 7,95 | 5,4 | 473 e 685 |
+| Vau do riacho | 7,15 | 7,20 | 5,4 | 432 e 781 |
+| Mata fechada | 8,56 | 7,46 | 5,5 | 442 e 659 |
+| Casa da Vigília | 8,09 | 8,08 | 5,9 | 396 e 626 |
+| Leito do riacho | 6,39 | 6,46 | 5,3 | 398 e 810 |
+| Vale visto de cima | 2,31 | 2,84 | 1,2 | 218 e 288 |
+| Horizonte | 4,34 | 4,49 | 3,7 | 663 e 919 |
+
+Andando 45 s pela estrada: 8,0 ms no meio (antes 7,8), 99% até 12,5 (antes 11,9), pior quadro 17,9 (antes 16,2), sem travada. Memória da placa: 3,7 GB, igual.
+
+**Não medido:** o `.exe` e um PC mais fraco. O número de desenhos subiu, o que pesa mais em processador antigo.
