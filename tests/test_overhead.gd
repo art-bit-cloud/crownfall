@@ -130,6 +130,11 @@ func _uses_all(which: String) -> void:
 		await _until(func() -> bool: return not main.overhead.is_walking())
 		await wait_ticks(3)
 		check(main.player.global_position.distance_to(main.square.spot_point(id)) < 1.0, "he is at %s" % id)
+		if id != &"mirror":
+			check(main.screens.top() is SquareScreen, "%s opened by itself" % id)
+			main.screens.close_all()
+			await _until(func() -> bool: return main.player.has_controls)
+			check(main.overhead.is_on, "still from above after %s" % id)
 	check(main.screens.top() == main.body_screen, "the mirror opened by itself")
 	main.screens.close_all()
 	await wait_ticks(5)
