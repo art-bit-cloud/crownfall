@@ -78,6 +78,8 @@ Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais
 
 Minimapa em relevo que gira com a câmera, com a rota dourada até a missão, e mapa grande. Clima do mundo aberto: limpo, névoa, chuva e tempestade, só visual e som (ver com `-- --mundo --tempo=chuva`).
 
+A Fratura da Coroa (`docs/FRATURA.md`; ver com `tools/jogar_fratura.ps1 -Estagio 5`, F8 abre o painel): o céu do mundo aberto racha em ouro a cada Rei derrotado, em oito estágios, com um evento de 11 segundos por Rei. Faltam os quatro sons próprios; hoje tocam substitutos.
+
 Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; dez bandos que voltam depois de 5 minutos; quatro contratos que levam à luta contra o Bispo de Cera. A cada contrato os inimigos sobem 2 níveis.
 
 Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
@@ -108,7 +110,7 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Única exceção, aprovada em 30/12: no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; luz de recorte dos personagens; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa); chão, estradas e iluminação novos do mundo aberto (só na branch `feature/world-visual-overhaul`); as seis armaduras novas das classes; o visual da tela da fogueira (`docs/estudos/fogueira_proposta.png`).
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; luz de recorte dos personagens; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa); chão, estradas e iluminação novos do mundo aberto (só na branch `feature/world-visual-overhaul`); as seis armaduras novas das classes; a Fratura da Coroa (os oito estágios e o evento); o visual da tela da fogueira (`docs/estudos/fogueira_proposta.png`).
 - Nível, aprovado em 31/12: sobe só na fogueira, com 3 melhorias por nível em Vida, Força, Magia e Status (perks em 10, 20, 30 e 40). Mana só em Ninja, Ceifador, Necromante, Sineira e Mago dos Corvos; Guerreiro, Lutador e Algoz não usam, e a barra deles fica preta. Números na linha da fogueira, em `PASSAGEM.md`. Ainda não está no jogo.
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. Em 31/12/2026 o dono pediu controle e HUD "2000%" inspirados no Elden Ring e mandou juntar: barras em cima à esquerda, cruz embaixo à esquerda. Substituiu o HUD sóbrio de 30/12.
 - Cenário: chega de pilares e colunas.
