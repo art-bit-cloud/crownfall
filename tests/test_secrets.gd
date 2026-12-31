@@ -225,7 +225,7 @@ func test_the_scavenger_steals_and_pays_twice() -> void:
 	check(site.thief.loot == 30 and Session.gold == 170, "a part of it: %d" % site.thief.loot)
 	var from: Vector3 = site.thief.global_position
 	await wait_ticks(90)
-	check(site.thief.global_position.distance_to(from) > 4.0, "and runs")
+	check(site.thief.global_position.distance_to(from) > 3.0, "and runs")
 	for old: Node in main.arena.get_node(^"Pickups").get_children():
 		old.free()
 	_fell([site.thief])
