@@ -589,6 +589,10 @@ func _leave_throne() -> void:
 
 func _leave_field() -> void:
 	arena.clear_enemies()
+	# they are freed only at the end of the frame, and until then their borders would pull the hero back
+	for place: Node in [journey, expedition]:
+		if place != null:
+			place.process_mode = Node.PROCESS_MODE_DISABLED
 	if journey != null:
 		journey.queue_free()
 		journey = null
