@@ -910,7 +910,7 @@ SKILL_ECLIPSE,Eclipse
 SKILL_STAR,Estrela Arrancada
 SKILL_ORBIT,Órbita Final
 CLASS_RIOK,Riok
-CLASS_RIOK_ABOUT,"Suporte agressivo. Empresta os próprios braços: um luta com o aliado, dois arrancam a guarda do inimigo, e os oito esmagam o chão."
+CLASS_RIOK_ABOUT,"Suporte agressivo. Empresta os braços ao aliado, arranca a guarda do inimigo e esmaga o chão com oito mãos."
 SKILL_LENT_HAND,Mão Emprestada
 SKILL_TEAR,Arrancar
 SKILL_TITHE,Dízimo

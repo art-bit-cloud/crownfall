@@ -7,6 +7,8 @@ uniform sampler2D orm_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 /// The dye of the armor that he wears, the same of plain_dye.gdshader. Black: none.
 uniform vec3 cloth_dye : source_color = vec3(0.0);
+/// Up to the first tone the dye is whole, and from the second on there is none.
+uniform vec2 dyed_tones = vec2(0.10, 0.26);
 uniform vec3 hot = vec3(1.0, 0.58, 0.20);
 /// How far from the shoulder it is whole, in metres of the arm at its own size.
 uniform float torn = 0.36;
@@ -30,7 +32,7 @@ void fragment() {
 	float light = dot(cloth_dye, WEIGHTS);
 	if (light > 0.0) {
 		float tone = dot(paint, WEIGHTS);
-		paint = mix(paint, cloth_dye / max(light, 0.12) * (tone * 1.2 + 0.006), 0.55 * (1.0 - smoothstep(0.10, 0.26, tone)));
+		paint = mix(paint, cloth_dye / max(light, 0.12) * (tone * 1.2 + 0.006), 0.55 * (1.0 - smoothstep(dyed_tones.x, dyed_tones.y, tone)));
 	}
 	ALBEDO = paint * smoothstep(-0.1, 0.5, whole);
 	NORMAL_MAP = texture(normal_map, UV).rgb;

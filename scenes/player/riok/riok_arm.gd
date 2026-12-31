@@ -67,7 +67,8 @@ func dye(worn: ShaderMaterial) -> void:
 		var mesh: MeshInstance3D = node as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = mesh.material_override.duplicate()
-			(mesh.material_override as ShaderMaterial).set_shader_parameter(&"cloth_dye", worn.get_shader_parameter(&"cloth_dye"))
+			for value: StringName in [&"cloth_dye", &"dyed_tones"]:
+				(mesh.material_override as ShaderMaterial).set_shader_parameter(value, worn.get_shader_parameter(value))
 
 
 static func _paint(which: String, plain: BaseMaterial3D) -> ShaderMaterial:

@@ -133,7 +133,7 @@ func test_the_prizes_are_only_of_who_won_them() -> void:
 	data["gifts"] = []
 	Session.reset()
 	Session.from_data(data)
-	check(Session.hat == null and Session.worn_skin(ItemData.Slot.WEAPON) == null and Session.weapon_look() != null and Session.weapon_look().gift == &"", "without the prize nothing of it is worn")
+	check(Session.hat == null and Session.worn_skin(ItemData.Slot.WEAPON) == null and (Session.hero.looks.is_empty() if Session.weapon_look() == null else Session.weapon_look().gift == &""), "without the prize nothing of it is worn")
 	Session.reset()
 
 

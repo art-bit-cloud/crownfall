@@ -82,8 +82,9 @@ const DYES: Dictionary[StringName, Array] = {
 	&"bellringer_dawn": [Color(0.62, 0.24, 0.18), Color(0.98, 0.72, 0.32)],
 	&"crow_mage_storm": [Color(0.40, 0.44, 0.66), Color(0.72, 0.80, 0.95)],
 	&"crow_mage_ember": [Color(0.66, 0.17, 0.13), Color(0.95, 0.62, 0.28)],
-	&"riok_abyss": [Color(0.20, 0.42, 0.72), Color(0.72, 0.80, 0.95)],
-	&"riok_ember": [Color(0.72, 0.14, 0.08), Color(0.95, 0.62, 0.28)],
+	# His hair and the folds of his skin are grey: only what is darker than them, the skirt and the four arms, takes the dye.
+	&"riok_abyss": [Color(0.24, 0.38, 0.62), Color(0.72, 0.80, 0.95), {&"dyed_tones": Vector2(0.03, 0.09)}],
+	&"riok_ember": [Color(0.62, 0.18, 0.12), Color(0.95, 0.62, 0.28), {&"dyed_tones": Vector2(0.03, 0.09)}],
 }
 
 static var _all: Dictionary[StringName, GearSkin] = {}

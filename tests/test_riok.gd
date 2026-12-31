@@ -199,3 +199,24 @@ func test_the_eight_hands_crush_close_and_hold_each_one_once() -> void:
 	await wait_ticks(460)
 	check(_rites() == 0, "and nothing stays")
 	await _close()
+
+
+func test_the_choice_of_class_fits_above_the_keys() -> void:
+	Session.reset()
+	var frame: Control = Control.new()
+	frame.size = Vector2(1920, 1080)
+	frame.theme = load("res://ui/theme.tres")
+	tree.root.add_child(frame)
+	var screen: ClassScreen = ClassScreen.new()
+	screen.ask(Session.CLASSES[0], Callable())
+	frame.add_child(screen)
+	var box: VBoxContainer = screen.find_children("*", "VBoxContainer", true, false)[0]
+	for hero: HeroClass in Session.CLASSES:
+		screen._show(hero)
+		await tree.process_frame
+		await tree.process_frame
+		var tall: float = box.get_combined_minimum_size().y
+		check(tall <= 1080.0 - 92.0, "%s needs %.0f of 988" % [hero.id, tall])
+	check(Session.CLASSES.has(load(RIOK)), "and he is in it")
+	frame.queue_free()
+	await tree.process_frame

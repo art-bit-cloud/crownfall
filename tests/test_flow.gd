@@ -183,7 +183,7 @@ func test_a_pack_comes_one_by_one() -> void:
 	await _close()
 
 
-const DRIVEN: Array[StringName] = [&"warrior", &"fighter", &"algoz", &"bellringer"]
+const DRIVEN: Array[StringName] = [&"warrior", &"fighter", &"algoz", &"bellringer", &"riok"]
 
 
 ## By the same way of the button.

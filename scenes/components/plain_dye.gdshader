@@ -10,6 +10,8 @@ uniform sampler2D orm_map : hint_default_white, filter_linear_mipmap_anisotropic
 uniform sampler2D glow_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float glow = 0.0;
 uniform vec3 cloth_dye : source_color = vec3(1.0);
+/// Up to the first tone the dye is whole, and from the second on there is none.
+uniform vec2 dyed_tones = vec2(0.10, 0.26);
 
 const vec3 WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 
@@ -19,7 +21,7 @@ void fragment() {
 	vec3 light = texture(glow_map, UV).rgb;
 	float tone = dot(paint, WEIGHTS);
 	vec3 dye = cloth_dye / max(dot(cloth_dye, WEIGHTS), 0.12);
-	ALBEDO = mix(paint, dye * (tone * 1.2 + 0.006), 0.55 * (1.0 - smoothstep(0.10, 0.26, tone)));
+	ALBEDO = mix(paint, dye * (tone * 1.2 + 0.006), 0.55 * (1.0 - smoothstep(dyed_tones.x, dyed_tones.y, tone)));
 	METALLIC = orm.y;
 	ROUGHNESS = orm.x;
 	NORMAL_MAP = texture(normal_map, UV).rgb;

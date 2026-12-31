@@ -68,6 +68,6 @@ Cada braço extra já é peça separada no modelo, o que permite soltá-lo do co
 - Dados: `data/classes/riok.tres` e `data/attacks/riok_*.tres`. Habilidades: `scenes/player/riok/`. `RiokArm` é um braço solto; `RiokRite` tira o braço do corpo e o devolve no fim.
 - Sons: `tools/make_riok_sounds.py`, com o motor de som do claude-motion (MIT), que fica fora deste projeto: `python tools/make_riok_sounds.py <pasta do claude-motion>`.
 - Ícones e retrato: `tools/film.sh -- riok_pictures`.
-- Jogar: `tools/jogar_riok.ps1`. Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Testes: `tests/test_riok.gd`.
+- Jogar: `tools/jogar_riok.ps1` (sala de teste) ou `tools/jogar_riok.ps1 -jogo` (jogo inteiro, progresso à parte). Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Testes: `tests/test_riok.gd`.
 - Na escolha de classe (`Session.CLASSES`, a última). Aparências: Penitente (como ele é), Abismo (azul) e Brasa Santa (vermelha), que tingem só a saia e os braços escuros. Veste o chapéu, as asas e os punhos do prêmio dos magos. Ver tudo: `tools/film.sh -- riok_wear`.
 - **Falta:** ver em jogo longo o equilíbrio e o peso no desempenho, a bateria completa (só com o ok do dono) e juntar ao `main`, quando ele pedir.
