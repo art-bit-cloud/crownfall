@@ -86,6 +86,7 @@ const SHEETS: Dictionary[StringName, Dictionary] = {
 	},
 	&"bellringer": {},
 	&"crow_mage": {},
+	&"riok": {},
 	&"algoz": {
 		&"attack_1": [0.28, false, false, 1.8],
 		&"attack_2": [0.29, false, false, 2.0],

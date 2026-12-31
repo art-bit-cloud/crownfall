@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/attacks/riok_spear.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/attacks/riok_scythe.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/attacks/riok_clap.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/attacks/riok_hammer.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/attacks/riok_lend.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/attacks/riok_tear.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/attacks/riok_tithe.tres" id="a6"]
+[ext_resource type="Resource" path="res://data/attacks/riok_eight.tres" id="a7"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_lend.png" id="i0"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_tear.png" id="i1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_tithe.png" id="i2"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/riok_eight.png" id="i3"]
+
+[resource]
+script = ExtResource("1")
+id = &"riok"
+name_key = &"CLASS_RIOK"
+about_key = &"CLASS_RIOK_ABOUT"
+model_path = "res://assets/models/riok.glb"
+combo = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+skill = ExtResource("a4")
+skill_icon = ExtResource("i0")
+skill_key = &"SKILL_LENT_HAND"
+skill_pace = 0.0
+more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
+more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
+more_keys = Array[StringName]([&"SKILL_TEAR", &"SKILL_TITHE", &"SKILL_EIGHT_HANDS"])
+shows_weapon = false
+weapon_word = "GAUNTLET"
+drop_path = "res://assets/models/gauntlet.glb"
+trail_color = Color(1, 0.58, 0.2, 1)
+marks = PackedInt32Array(3, 3, 3)
+is_heavy = true
+has_driven_blows = true

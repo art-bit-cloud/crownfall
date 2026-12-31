@@ -130,6 +130,12 @@ func slot_of(kind: BuffData.Kind) -> Slot:
 	return _slots.get(kind)
 
 
+## It ends in that time, if it would last longer.
+func hurry(kind: BuffData.Kind, ticks: int) -> void:
+	if has(kind):
+		_slots[kind].ticks = mini(_slots[kind].ticks, ticks)
+
+
 func is_resting(kind: BuffData.Kind) -> bool:
 	return _rests.has(kind)
 

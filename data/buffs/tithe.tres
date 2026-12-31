@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuffData" format=3]
+
+[ext_resource type="Script" path="res://scripts/group/buff_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/group/mend.svg" id="2"]
+[ext_resource type="Resource" path="res://data/buffs/looks/vigil.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+icon = ExtResource("2")
+look = ExtResource("3")
+kind = 3
+name_key = &"BUFF_TITHE"
+amount = 0.02
+ticks = 0
+most_in_window = 0.3
+window_ticks = 1200

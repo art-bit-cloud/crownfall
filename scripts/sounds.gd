@@ -118,7 +118,7 @@ func _make_ring(bus: StringName, count: int) -> void:
 
 
 static func variations_of(sound: StringName) -> Array:
-	for bank: Dictionary in [GroupSounds.EFFECTS, HeavenSounds.EFFECTS, AnimalSounds.EFFECTS, CrowSounds.EFFECTS]:
+	for bank: Dictionary in [GroupSounds.EFFECTS, HeavenSounds.EFFECTS, AnimalSounds.EFFECTS, CrowSounds.EFFECTS, RiokSounds.EFFECTS]:
 		if bank.has(sound):
 			return bank[sound]
 	return SoundBank.EFFECTS[sound]

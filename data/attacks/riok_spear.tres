@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+active_ticks = 3
+arc_deg = 60
+trail = 6
+animation = &"attack_1"
+startup_ticks = 14
+recovery_ticks = 23
+chain_from = 5
+damage = 0.8
+radius = 2.8
+knockback = 2.5
+hit_stop = 2
+launch = 3
+lift = 0.8
+poise = 12
+strike_height = 0.75

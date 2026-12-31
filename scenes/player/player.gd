@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 signal landed_hit(heavy: bool)
 signal was_hit(heavy: bool)
+## A blow of his counted on somebody, of the hand or of an ability.
+signal struck(enemy: Enemy, hit: Hit)
 signal died
 
 enum State { MOVE, ATTACK, DODGE, KNOCKDOWN, DEAD, CAUGHT }
@@ -1327,6 +1329,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		hit.shoves = hero.combo.has(attack)
 		if not target.take(hit.strike_from(attack, _spot, share)):
 			return
+		if struck != null:
+			struck_somebody(struck, hit)
 		var killed: bool = struck != null and not struck.is_alive()
 		_team.open_ticks = gear.breach_ticks()
 		_team.landed(breach, attack, not killed)
@@ -1360,6 +1364,11 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+
+
+## Outside of _land, where the enemy has the name of the signal.
+func struck_somebody(enemy: Enemy, hit: Hit) -> void:
+	struck.emit(enemy, hit)
 
 
 ## A breach that an item opens. False when the enemy does not accept one now.
