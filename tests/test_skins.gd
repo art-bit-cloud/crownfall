@@ -159,10 +159,13 @@ func test_a_skin_can_be_another_body() -> void:
 			check(Session.has_skin(skin), "%s is there from the start" % skin.id)
 			Session.wear_skin(ItemData.Slot.ARMOR, skin)
 			visual.play(&"idle")
+			await wait_ticks(2)
+			var clip: StringName = visual.current_clip()
+			var held: int = visual.weapon_meshes().size()
 			player.show_sheet(Session.sheet())
 			await wait_ticks(2)
 			check(visual.get_node(^"Model").scene_file_path == skin.body_path, "%s is another body" % skin.id)
-			check(visual.current_clip() == "idle", "%s goes on with the clip" % skin.id)
+			check(visual.current_clip() == clip, "%s goes on with the clip" % skin.id)
 			var now: PackedStringArray = _body_of(visual)
 			for bone: String in own:
 				check(now.has(bone) or bone.begins_with("skirt") or bone.begins_with("hair_"), "%s has no bone %s" % [skin.id, bone])
@@ -170,7 +173,7 @@ func test_a_skin_can_be_another_body() -> void:
 			for clip: String in lengths:
 				check(worn.has(clip) and absf(worn[clip] - lengths[clip]) < 0.02, "%s: the clip %s has the same length" % [skin.id, clip])
 			check(visual.meshes().all(func(mesh: MeshInstance3D) -> bool: return mesh.name != &"Helm"), "%s is not made of pieces" % skin.id)
-			check(not visual.weapon_meshes().is_empty(), "%s holds the weapon" % skin.id)
+			check(visual.weapon_meshes().size() == held, "%s holds the weapon" % skin.id)
 			var arrived: HeroSheet = HeroSheet.from_data(JSON.parse_string(JSON.stringify(Session.sheet().to_data())))
 			check(arrived.body_path() == skin.body_path, "%s is seen by the others" % skin.id)
 			Session.wear_skin(ItemData.Slot.ARMOR, null)

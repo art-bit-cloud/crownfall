@@ -1,8 +1,6 @@
 extends Node
 ## The skins that are another body (GearSkin.BODIES), worn by who plays, in the small arena: on guard, from behind, running, in a blow and in
-## each ability. Usage: tools/film.sh -- new_bodies [class]     Pictures: build/captures/body_<class>.png, and one by one with _<n>
-
-const SKILLS: Array[StringName] = [&"skill", &"skill_2", &"skill_3", &"skill_4"]
+## each ability. Usage: tools/film.sh -- new_bodies <class>     Pictures: build/captures/body_<class>.png, and one by one with _<n>
 
 var _main: Main
 var _camera: Camera3D
@@ -47,36 +45,54 @@ func _play_as(skin: GearSkin, home: Vector3) -> void:
 	Session.wear_skin(ItemData.Slot.ARMOR, skin)
 	player.global_position = home
 	player.become(hero)
+	# The light comes from one side only: who plays looks at it, and turns his back to it for the pictures from behind.
+	_look(PI)
 	player.set_armed(false)
+	await _step(10)
 	await _wait(40)
 	var shot: int = 0
-	for angle: float in [0.45, PI + 0.35]:
-		await _shot(skin, shot, angle)
-		shot += 1
-	player.set_armed(true)
-	await _wait(40)
-	for angle: float in [0.45, PI - 0.6]:
-		await _shot(skin, shot, angle)
-		shot += 1
-	Input.action_press(&"move_forward")
-	for ticks: int in [40, 14]:
-		await _wait(ticks)
-		await _shot(skin, shot, 2.4 if ticks == 40 else 0.6)
-		shot += 1
-	Input.action_release(&"move_forward")
-	await _wait(50)
-	for i: int in 5:
+	for armed: bool in [false, true]:
+		player.set_armed(armed)
+		await _wait(50)
+		for behind: bool in [false, true]:
+			player.visual.rotation.y += PI if behind else 0.0
+			await _wait(4)
+			await _shot(skin, shot, PI + 0.4 if behind else 0.4)
+			player.visual.rotation.y -= PI if behind else 0.0
+			shot += 1
+	for behind: bool in [false, true]:
+		_look(0.0 if behind else PI)
 		player.global_position = home
-		if i == 0:
-			Input.action_press(&"attack")
-			await _wait(2)
-			Input.action_release(&"attack")
-		else:
-			player.visual.play(SKILLS[i - 1] if player.visual.has_clip(SKILLS[i - 1]) else &"spin", 60)
-		await _wait(16 if i == 0 else 26)
+		await _step(44)
+		Input.action_press(&"move_forward")
+		await _wait(7)
+		await _shot(skin, shot, PI - 0.7 if behind else 0.7)
+		Input.action_release(&"move_forward")
+		await _wait(50)
+		shot += 1
+	_look(PI)
+	for i: int in 6:
+		player.global_position = home
+		await _step(6)
+		await _wait(20)
+		var action: StringName = &"attack" if i < 2 else Player.SKILLS[i - 2]
+		Input.action_press(action)
+		await _wait(2)
+		Input.action_release(action)
+		await _wait(14 if i < 2 else 22)
 		await _shot(skin, shot, 0.6)
 		shot += 1
-		await _wait(50)
+		await _wait(150 if i > 0 else 10)
+
+
+func _look(yaw: float) -> void:
+	(_main.get("camera_rig") as Node).set("_yaw", yaw)
+
+
+func _step(ticks: int) -> void:
+	Input.action_press(&"move_forward")
+	await _wait(ticks)
+	Input.action_release(&"move_forward")
 
 
 func _wait(ticks: int) -> void:

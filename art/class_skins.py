@@ -36,7 +36,7 @@ LOOKS = {
             "tail": (((-0.105, -0.10, 1.53), (-0.15, -0.13, 1.34), (-0.22, -0.16, 1.18), (-0.30, -0.18, 1.08), (-0.31, -0.19, 0.97)),
                      ((-0.05, -0.115, 1.53), (-0.035, -0.150, 1.34), (-0.03, -0.170, 1.17), (-0.03, -0.180, 1.04), (-0.03, -0.190, 0.93)), "loose", 0.075)},
         # what stays with the head, though it has the color of the tail of hair: (middle, half sizes)
-        "cloth": (0.42, 0.135, 0.16), "skull": ((0, 0.05, 1.785), (0.125, 0.128, 0.130)),
+        "cloth": (0.42, 0.135, 0.16), "woven": (), "skull": ((0, 0.05, 1.785), (0.125, 0.128, 0.130)),
     },
     # "back": how far ahead of the feet the body came. The names after "hair" say what is done to the weights: see rule().
     "fighter": {
@@ -55,7 +55,7 @@ LOOKS = {
         "skirt": ((30, 62, 95, 130, 160, 200, 230, 265, 298, 330), 1.10, 0.72, 0.26, (0.20, 0.24, -0.03), (0.40, 0.22, -0.26)), "apart": ((1.06, 0.33), (0.80, 1.0)),
         "hair": ((0, 0.005, 1.72), (0, -0.045, 1.60), (0, -0.055, 1.48), (0, -0.050, 1.36)),
         "plates": ((1, 0.14, 1.47, 0.45), (-1, 0.14, 1.47, 0.45)), "mane": ((1.345, 0.012), (1.40, 0.050), (1.47, 0.085), (1.56, 0.100), (1.66, 0.100), (1.78, 0.098)),
-        "light": ("violet", 3.0),
+        "light": ("violet", 3.0), "woven": (((0.0, 0.17), (-0.40, -0.07), (0.9, 1.36)),),
     },
     "necromancer": {
         "source": "necromancer_v2", "turn": 90, "height": 2.00, "faces": 54000, "bright": 1.25, "sole": (-0.11, 0.20), "fists": False, "curl": (30, 36, 26),
@@ -71,7 +71,7 @@ LOOKS = {
                    "hips": (0, 0.02, 1.06), "spine": (0, 0.02, 1.18), "head": (0, 0.03, 1.69), "crown": (0, 0.05, 2.0),
                    "hip": (0.12, 0.0, 1.00), "knee": (0.155, 0.02, 0.58), "ankle": (0.225, -0.05, 0.14), "toe": (0.255, 0.13, 0.04)},
         "skirt": ((28, 62, 95, 130, 160, 200, 230, 265, 298, 332), 1.08, 0.74, 0.35, (0.25, 0.20, -0.17), (0.37, 0.22, -0.24)), "apart": ((1.08, 0.32), (0.79, 1.0)),
-        "plates": ((1, 0.15, 1.53, 0.40), (-1, 0.15, 1.53, 0.40)),
+        "plates": ((1, 0.15, 1.53, 0.40), (-1, 0.15, 1.53, 0.40)), "helm": 1.70, "woven": (((0.0, 0.19), (-0.40, -0.10), (1.0, 1.56)),),
     },
     "bellringer": {
         "source": "bellringer_v2", "turn": 90, "height": 1.93, "faces": 54000, "bright": 0.9, "sole": (-0.10, 0.14), "fists": False, "curl": (34, 40, 30),
@@ -115,13 +115,8 @@ def along(p, line):
     return best, at
 
 
-def dye(ob, points, tone, low, high):
-    """The cloth came washed out by the light of the drawing: one color again, with its folds. tone: the color at full light."""
-    image = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image
-    wide, tall = image.size
-    p = np.empty(len(image.pixels), np.float32)
-    image.pixels.foreach_get(p)
-    p = p.reshape(tall, wide, 4)
+def texels(ob, points, wide, tall):
+    """The spots of an image that these points of the body use."""
     mask = np.zeros((tall, wide), bool)
     uv = ob.data.uv_layers.active.data
     ob.data.calc_loop_triangles()
@@ -139,6 +134,17 @@ def dye(ob, points, tone, low, high):
         mask[:-1] |= mask[1:]
         mask[:, 1:] |= mask[:, :-1]
         mask[:, :-1] |= mask[:, 1:]
+    return mask
+
+
+def dye(ob, points, tone, low, high):
+    """The cloth came washed out by the light of the drawing: one color again, with its folds. tone: the color at full light."""
+    image = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "olor" in n.image.name).image
+    wide, tall = image.size
+    p = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(p)
+    p = p.reshape(tall, wide, 4)
+    mask = texels(ob, points, wide, tall)
     light = p[mask][:, :3].mean(1)
     dark, bright = np.percentile(light, (5, 95))
     share = low + (high - low) * np.clip((light - dark) / (bright - dark), 0, 1)
@@ -232,7 +238,7 @@ def build(name):
             look[key] = {at: (x, y - ahead, z) for at, (x, y, z) in look[key].items()}
         look["hair"] = tuple((x, y - ahead, z) for x, y, z in look["hair"])
         look["skirt"] = (*look["skirt"][:4], *((half, front - ahead, back - ahead) for half, front, back in look["skirt"][4:]))
-    ours = ("middle", "ropes", "skull", "cloth", "back", "curl", "plates", "pelt", "mane", "light", "veil", "gown")
+    ours = ("middle", "ropes", "skull", "cloth", "back", "curl", "plates", "pelt", "mane", "light", "veil", "gown", "woven", "helm")
     heroes.BODIES[name] = {key: v for key, v in look.items() if key not in ours}
     forge, heat = make_models.forge, monsters.heat
 
@@ -259,6 +265,8 @@ def build(name):
             grasp(ob, look, k)
             if "light" in look:
                 lit(ob, name, *look["light"])
+        if "woven" in look:
+            woven(ob, look, k)
     make_models.forge, monsters.heat = forged, heated
     if name != "ninja":
         # what was made by hand for the body of today does not fit this one
@@ -274,6 +282,34 @@ def build(name):
 
 # The names of the files: the ones of the sources are not all v2.
 SHEETS = {"reaper": "reaper_v3", "algoz": "algoz_v3"}
+
+
+def woven(ob, look, k):
+    """The image of the metal came with spots of steel over the cloth and spots of cloth over the plates. What hangs is cloth and the plates are steel."""
+    image = next(n for n in ob.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE" and "ORM" in n.image.name).image
+    names = [g.name for g in ob.vertex_groups]
+    hangs = {i for i, name in enumerate(names) if name.startswith(("skirt", "hair"))}
+    p = heroes.points_of(ob) / k
+    x, y, z = p.T
+    cloth = np.array([sum(g.weight for g in v.groups if g.group in hangs) > 0.35 for v in ob.data.vertices])
+    for (x0, x1), (y0, y1), (z0, z1) in look["woven"]:
+        cloth |= (np.abs(x) > x0) & (np.abs(x) < x1) & (y > y0) & (y < y1) & (z > z0) & (z < z1)
+    plate = np.zeros(len(p), bool)
+    for sign, near, low, arm in look.get("plates", ()):
+        plate |= (x * sign > near + 0.03) & (z > low)
+    if look.get("helm"):
+        plate |= z > look["helm"]
+    plate &= ~cloth
+    wide, tall = image.size
+    orm = generated_model.read(image)
+    steel, soft = texels(ob, plate, wide, tall), texels(ob, cloth, wide, tall)
+    orm[steel, 2] = np.maximum(orm[steel, 2], 0.42)
+    orm[soft, 2] = 0.0
+    orm[soft, 1] = np.maximum(orm[soft, 1], 0.84)
+    image.pixels.foreach_set(orm.astype(np.float32).ravel())
+    image.update()
+    image.pack()
+    print("INFO woven: %d points of cloth, %d of plate" % (cloth.sum(), plate.sum()))
 
 
 def grasp(ob, look, k):
