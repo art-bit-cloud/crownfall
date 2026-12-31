@@ -261,7 +261,7 @@ def eased(keys, t):
 
 
 NONE = [(0, (0, 0, 0), 0)]
-# How the other arms go in each clip. "all", "high", "low" and "pray" serve both sides; "near" and "far" are the side of the blow and the other.
+# How the other arms go in each clip. "all", "high", "low" and "pray" serve both sides. The moves of his own are in riok_own.py.
 ARMS = {
     "idle": {"high": [(0, (0.04, 0.10, -0.03), -12)], "low": [(0, (0.02, 0.14, -0.06), -15)]},
     "walk": {"high": [(0, (0.02, -0.03, -0.02), 5)], "low": [(0, (0.0, -0.03, -0.05), 5)]},

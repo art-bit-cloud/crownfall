@@ -20,6 +20,8 @@ var hud: Hud
 var ally: AllyHero
 var foes: Foes = Foes.PACK
 var foes_strike: bool = true
+## A class that is not in the choice yet: it is tried here, by the side of a Guerreiro that strikes too.
+var guest: HeroClass
 
 var _plate: AllyPlate
 var _list: Label = Label.new()
@@ -40,7 +42,11 @@ func _ready() -> void:
 	_list.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
 	hud.add_child(_list)
 	arena.player.died.connect(func() -> void: get_tree().create_timer(3.2, false).timeout.connect(_start))
-	take_class(HEROES[1] if OS.get_cmdline_user_args().has("--algoz") else HEROES[0])
+	if guest != null:
+		Session.choose(guest)
+		set_ally(true)
+	else:
+		take_class(HEROES[1] if OS.get_cmdline_user_args().has("--algoz") else HEROES[0])
 	_start()
 
 
@@ -68,6 +74,7 @@ func set_ally(is_here: bool) -> void:
 	if is_here:
 		var kind: HeroClass = Session.CLASSES[HEROES[1] if Session.hero == Session.CLASSES[HEROES[0]] else HEROES[0]]
 		ally = AllyHero.make(kind, arena.player, arena.effects)
+		ally.strikes = guest != null
 		ally.position = arena.player.global_position + Vector3(-0.6, 0.0, 3.2)
 		arena.add_child(ally)
 		ally.visual.rotation.y = arena.player.visual.rotation.y
@@ -175,4 +182,4 @@ static func use_of(hero: HeroClass) -> String:
 				guard = key
 			blow = blow.follow
 	var pair: String = TranslationServer.translate(&"TRIAL_AND")
-	return TranslationServer.translate(&"TRIAL_USE").format({"open": pair % open, "close": pair % close, "guard": guard})
+	return TranslationServer.translate(&"TRIAL_USE").format({"open": pair % open if open.size() == 2 else ", ".join(open), "close": pair % close if close.size() == 2 else ", ".join(close), "guard": guard})

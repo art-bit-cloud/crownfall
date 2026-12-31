@@ -7,6 +7,8 @@ const RIOK: StringName = &"riok"
 const HALO: Color = Color(1.0, 0.58, 0.20)
 const EMBER: Color = Color(0.55, 0.10, 0.03)
 
+const RING: Shader = preload("res://scenes/player/riok/riok_ring.gdshader")
+
 var _lent: Array[MeshInstance3D] = []
 
 
@@ -35,6 +37,11 @@ func from_body(which: String) -> RiokArm.Pose:
 
 func side_of(which: String) -> Vector3:
 	return player.get_facing().cross(Vector3.UP) * (1.0 if which.ends_with("_r") else -1.0)
+
+
+## The light of his ring, somewhere. The size is from side to side, with the fire.
+func ring(where: Vector3, size: float) -> MeshInstance3D:
+	return shape(quad(), paint(RING, HALO, EMBER), where, size)
 
 
 func give_back() -> void:

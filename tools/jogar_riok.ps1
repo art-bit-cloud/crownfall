@@ -1,4 +1,4 @@
-﻿# Abre o Sky Lobby para jogar com o Riok, em janela pequena. Ele ainda não é classe: os golpes e as habilidades são do Lutador, só para experimentar. O progresso do jogo não muda.
+﻿# Abre a sala de teste do grupo para jogar com o Riok, em janela pequena: golpes e habilidades dele, com um Guerreiro que luta junto. F2 troca os inimigos, F4 tira o aliado, F7 zera as recargas. O progresso do jogo não muda.
 # O projeto abre em tela cheia, por isso o tamanho vem de override.cfg, apagado ao fechar o jogo.
 $root = Split-Path $PSScriptRoot
 $cfg = Join-Path $root 'override.cfg'

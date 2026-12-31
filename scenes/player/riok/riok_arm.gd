@@ -3,6 +3,7 @@ extends Node3D
 ## One arm of the Riok away from his body: three bones that go from a shoulder to a wrist, wherever they are asked to. All in the world.
 
 const MODEL: String = "res://assets/models/riok.glb"
+const TORN: Shader = preload("res://scenes/player/riok/riok_arm.gdshader")
 const PIECES: Array[String] = ["_upper", "_fore", "_hand"]
 
 
@@ -17,6 +18,8 @@ class Pose:
 	var bend: Vector3 = Vector3.RIGHT
 	var size: float = 1.0
 
+
+static var _paints: Dictionary[String, ShaderMaterial] = {}
 
 var _rig: Skeleton3D
 var _bones: PackedInt32Array = []
@@ -44,6 +47,7 @@ static func make(which: String) -> RiokArm:
 		var mesh: MeshInstance3D = node as MeshInstance3D
 		if mesh != null:
 			mesh.layers = 2
+			mesh.material_override = _paint(which, mesh.mesh.surface_get_material(0) as BaseMaterial3D)
 			mesh.extra_cull_margin = 4.0
 	for piece: String in PIECES:
 		var bone: int = rig.find_bone(which + piece)
@@ -53,6 +57,16 @@ static func make(which: String) -> RiokArm:
 	arm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	arm.hide()
 	return arm
+
+
+static func _paint(which: String, plain: BaseMaterial3D) -> ShaderMaterial:
+	if not _paints.has(which):
+		var made: ShaderMaterial = SkyRite.paint(TORN, RiokRite.HALO, RiokRite.EMBER)
+		made.set_shader_parameter(&"albedo_map", plain.albedo_texture)
+		made.set_shader_parameter(&"normal_map", plain.normal_texture)
+		made.set_shader_parameter(&"orm_map", plain.roughness_texture)
+		_paints[which] = made
+	return _paints[which]
 
 
 ## Once in each tick. The first one puts it there at once.

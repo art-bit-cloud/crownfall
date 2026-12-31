@@ -13,6 +13,8 @@ var friend: Player
 var kind: HeroClass
 ## Off, it only stands by.
 var opens: bool = true
+## It also strikes whoever is near the friend, with the common blows.
+var strikes: bool = false
 
 var _orders: AllyInput = AllyInput.new()
 var _wait: int = 200
@@ -66,6 +68,8 @@ func _think() -> void:
 	if _wait == 0 and (opens or _is_told):
 		_hunt()
 		return
+	if strikes and _fight():
+		return
 	# By the side of the friend, a little behind, and out of the way of his blows.
 	var ahead: Vector3 = friend.get_facing()
 	var place: Vector3 = friend.global_position + ahead.cross(Vector3.UP) * 3.2 - ahead * 0.6
@@ -86,6 +90,20 @@ func _hunt() -> void:
 	_wait = OPEN_EVERY
 	_is_told = false
 	_prey = null
+
+
+## False when there is nobody.
+func _fight() -> bool:
+	var near: Enemy = null
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy.is_alive() and enemy.global_position.distance_to(friend.global_position) < SEEK and (near == null or enemy.global_position.distance_to(global_position) < near.global_position.distance_to(global_position)):
+			near = enemy
+	if near == null:
+		return false
+	if _walk(near.global_position, 1.7 + near.hurtbox.body_radius) and _state_ticks % 10 == 0:
+		_orders.ask(&"attack")
+	return true
 
 
 ## The nearest to the friend that accepts a breach.

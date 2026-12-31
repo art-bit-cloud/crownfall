@@ -52,11 +52,11 @@ func _tick() -> void:
 		return
 	_arm.go(over)
 	_ring.global_position = _over_head()
-	_ring.scale = Vector3.ONE * (0.85 + 0.06 * sin(ticks * 0.1) + 0.5 * maxf(1.0 - (ticks - _squeeze) / 12.0, 0.0))
+	_ring.scale = Vector3.ONE * (0.95 + 0.06 * sin(ticks * 0.1) + 0.5 * maxf(1.0 - (ticks - _squeeze) / 12.0, 0.0))
 
 
 func _over_head() -> Vector3:
-	return _goal.global_position + Vector3.UP * (_goal.data.height + 0.28)
+	return _goal.global_position + Vector3.UP * (_goal.data.height + 0.50)
 
 
 ## From above, with the fingers down around the ring, as who holds a purse.
@@ -73,7 +73,7 @@ func _claiming() -> RiokArm.Pose:
 
 
 func _mark() -> void:
-	_ring = corona(_over_head(), 0.85, 0.0, HALO, 0.62)
+	_ring = ring(_over_head(), 0.95)
 	effects.play_at(&"riok_tithe", _over_head())
 	effects.lamp(_over_head(), HALO, 2.6, 5.0, 0.5)
 	strike_one(_goal, attack, player.global_position, 0)

@@ -61,8 +61,9 @@ func _open() -> void:
 
 
 func _light(where: Vector3, size: float, inner: float, hot: Color = RiokRite.HALO) -> void:
-	var material: ShaderMaterial = SkyRite.paint(SkyRite.CORONA, hot, RiokRite.EMBER)
-	material.set_shader_parameter(&"dark", 0.0)
+	var material: ShaderMaterial = SkyRite.paint(SkyRite.CORONA if inner < 0.4 else RiokRite.RING, hot, RiokRite.EMBER)
+	if inner < 0.4:
+		material.set_shader_parameter(&"dark", 0.0)
 	material.set_shader_parameter(&"inner", inner)
 	var made: MeshInstance3D = MeshInstance3D.new()
 	made.mesh = SkyRite.quad()

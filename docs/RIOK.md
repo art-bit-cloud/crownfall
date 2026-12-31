@@ -1,6 +1,6 @@
 # Riok
 
-Situação em 31/12/2026: **visual aprovado pelo dono do jeito que está (não mexer no tamanho nem no aro); corpo e oito braços animados, à espera do ok dele.** **Decidido pelo dono em 31/12: classe jogável, suporte agressivo.** Habilidades ainda sem decisão.
+Situação em 31/12/2026: **visual aprovado pelo dono do jeito que está (não mexer no tamanho nem no aro). Classe jogável, suporte agressivo.** Golpes, esquiva e as quatro habilidades com movimentos próprios, prontos na sala de teste e à espera do ok dele. Ainda não está na escolha de classe do jogo.
 
 - **Pedido do dono:** personagem exatamente igual à imagem de referência dele. Ele declarou em 31/12/2026 que tem autorização para usar a arte. A referência não está no repositório; guardar a autorização por escrito antes de publicar.
 - **Esboço:** `docs/estudos/esbocos/riok.png`, Meshy, Nano Banana 3, feito a partir da referência, 4 créditos. As pernas e o fim da saia não aparecem na referência e foram completados.
@@ -29,7 +29,7 @@ O esqueleto pronto do Meshy tem dois braços. Gerar o corpo com os dois braços 
 - Fotos: `docs/estudos/esbocos/riok_3d.jpg` e `riok_3d_perto.jpg`.
 - Próximo: conferir se o esqueleto do Meshy aceita `riok_body_v1.glb` (a saia comprida cobre as pernas), somar os 18 ossos dos braços e animar no Blender.
 
-## Jeito de jogar (proposta de 31/12/2026, sem decisão)
+## Jeito de jogar (o dono mandou fazer em 31/12/2026)
 
 O Lutador já é "suporte agressivo" (quebra o chão, dá Força) e a Sineira cura. O Riok precisa ser outra coisa: **ele empresta os próprios braços.** Os quatro braços escuros saem das costas dele e lutam junto com os aliados; sozinho, lutam ao lado dele. As duas mãos em oração só se abrem na suprema.
 
@@ -38,7 +38,7 @@ O Lutador já é "suporte agressivo" (quebra o chão, dá Força) e a Sineira cu
 - **F, Dízimo:** marca um inimigo. Enquanto a marca dura, quem bate nele recupera um pouco de vida, no teto de Cura que já existe.
 - **R, Oito Mãos:** ele para de rezar, o aro acende e oito mãos gigantes esmagam a área. Fecha a Brecha de todos os atingidos. Por alguns segundos, uma mão segura o aliado que ia cair, uma vez cada (sozinho, vale para ele).
 
-Números só depois do ok. Cada braço extra já é peça separada no modelo, o que permite soltá-lo do corpo.
+Cada braço extra já é peça separada no modelo, o que permite soltá-lo do corpo.
 
 ## Parado dentro do jogo (feito em 31/12/2026, sem crédito; à espera do dono)
 
@@ -48,11 +48,25 @@ Números só depois do ok. Cada braço extra já é peça separada no modelo, o 
 - O aro aparece amarelo liso, sem cara de ouro: falta um material melhor. O corpo ainda usa o material simples do modelo; falta a linha dele em `character_paint.gd`.
 - A pasta `rpg-acao-riok` está completa, importada e com o `main` de 31/12.
 
-## Movimentos (feitos em 31/12/2026, sem crédito; à espera do dono)
+## Movimentos
 
-- `art/riok_moves.py` monta `assets/models/riok.glb` inteiro (35 s): `blender -b --factory-startup --python art/riok_moves.py -- <pasta das fotos> [movimento ...]`. Com nomes de movimentos, só tira as fotos e não salva.
-- Ossos: os das classes, mais três em cada um dos seis braços extras (`high_r_upper`, `_fore`, `_hand`...), `halo` e 12 tiras de saia (`robe0_0`...). Cada braço extra continua malha separada, para poder sair do corpo.
-- O corpo usa os movimentos do Lutador. Os braços extras são levados pelo pulso, com mola (chegam um pouco depois do corpo): tabela `ARMS`. `OPEN` diz quanto os braços principais ficam caídos, longe das mãos em oração. A saia é simulada e as pernas a empurram.
-- 21 movimentos: parado calmo e em guarda, andar, correr, parar, quatro golpes, esquiva, dor, queda e os quatro das habilidades do Lutador. O quarto golpe é o de bater no chão com todos os braços, porque o chute não combina com a saia.
-- Jogar com ele: `tools/jogar_riok.ps1` (golpes, habilidades e efeitos emprestados do Lutador, só para experimentar). Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Quadro: `docs/estudos/esbocos/riok_movimentos.jpg`.
-- Falta: movimentos próprios das habilidades, depois que o dono as decidir; virar classe (dados, ícones, efeitos, testes).
+- O dono reprovou a primeira versão, que usava os golpes do Lutador com os braços por cima. **Só andar, correr e ficar parado podem ter base emprestada.** Golpes, esquiva e habilidades são dele, em `art/riok_own.py` (tabela `OWN`): o corpo dá o peso e os braços escuros batem.
+- Golpes: Lança (um braço de cima estica), Foice (um de baixo varre), Palmas (os dois de cima se fecham) e Martelo (os quatro no chão). Esquiva: os braços escuros se apoiam no chão e jogam o corpo.
+- O corpo ao levar dano, ao cair e ao sacar ainda é emprestado; os braços extras não.
+- `art/riok_moves.py` monta `assets/models/riok.glb` inteiro: `blender -b --factory-startup --python art/riok_moves.py -- <pasta das fotos> [movimento ...]`. Com nomes de movimentos, só tira as fotos e não salva.
+- Ossos: os das classes, mais três em cada um dos seis braços extras (`high_r_upper`, `_fore`, `_hand`...), `halo` e 12 tiras de saia. Cada braço extra é malha separada, para poder sair do corpo.
+
+## Classe e habilidades (feitas em 31/12/2026, sem crédito)
+
+| | Alcance | Espera | O que faz, em números de partida |
+|---|---|---|---|
+| Q Mão Emprestada | 14 m | 16 s | A mão repete 35% de cada golpe do aliado |
+| E Arrancar | 11 m | 11 s | 170% de dano, abre Brecha, dá o Escudo padrão ao grupo |
+| F Dízimo | 13 m | 15 s | Dura 8 s; 2% da vida por golpe no marcado, com teto de 30% a cada 20 s |
+| R Oito Mãos | 6 m de raio | 60 s | 420% de dano, fecha Brecha, segura cada aliado uma vez e devolve 10% da vida |
+
+- Dados: `data/classes/riok.tres` e `data/attacks/riok_*.tres`. Habilidades: `scenes/player/riok/`. `RiokArm` é um braço solto; `RiokRite` tira o braço do corpo e o devolve no fim.
+- Sons: `tools/make_riok_sounds.py`, com o motor de som do claude-motion (MIT), que fica fora deste projeto: `python tools/make_riok_sounds.py <pasta do claude-motion>`.
+- Ícones e retrato: `tools/film.sh -- riok_pictures`.
+- Jogar: `tools/jogar_riok.ps1`. Filmar: `tools/film.sh --write-movie build/riok.avi -- riok_play`. Testes: `tests/test_riok.gd`.
+- **Falta, depois do ok do dono:** entrar em `Session.CLASSES` (pede as aparências de armadura), material do corpo, conferir o peso no desempenho e o equilíbrio jogando, bateria completa e juntar ao `main`.

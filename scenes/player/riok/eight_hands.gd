@@ -37,7 +37,7 @@ func _open(_spot: Vector3) -> void:
 	_lamp.omni_range = 9.0
 	_lamp.light_energy = 0.0
 	add_child(_lamp)
-	_glow = corona(_halo(), 0.6, 0.0, HALO, 0.55)
+	_glow = ring(_halo(), 0.6)
 	look_up(_hit)
 	effects.play_at(&"riok_rise", player.global_position + Vector3.UP * 2.0)
 
@@ -50,7 +50,7 @@ func _tick() -> void:
 	_lamp.global_position = _halo()
 	_lamp.light_energy = 3.0 * lit
 	_glow.global_position = _halo()
-	_glow.scale = Vector3.ONE * maxf(1.55 * lit * (1.0 + 0.05 * sin(ticks * 0.4)), 0.01)
+	_glow.scale = Vector3.ONE * maxf(1.25 * lit * (1.0 + 0.05 * sin(ticks * 0.4)), 0.01)
 	if ticks == COME:
 		_appear()
 	for i: int in _arms.size():
