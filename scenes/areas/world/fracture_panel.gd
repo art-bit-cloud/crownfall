@@ -27,7 +27,7 @@ func _ready() -> void:
 	_box.hide()
 	add_child(_box)
 	var list: VBoxContainer = VBoxContainer.new()
-	list.custom_minimum_size.x = 420.0
+	list.custom_minimum_size.x = 700.0
 	_box.add_child(list)
 	var title: Label = Label.new()
 	title.text = "Fratura da Coroa (F8 fecha)"

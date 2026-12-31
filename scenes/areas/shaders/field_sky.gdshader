@@ -66,7 +66,7 @@ void sky() {
 	if (is_cracked) {
 		away = cracked(vec2(around - turn, 1.0 - up), opens);
 		// what is not open yet closes from its edges
-		away += 4.0 * pow(smoothstep(fracture_beat.y - 0.022, fracture_beat.y, opens), 3.0);
+		away += 4.0 * pow(smoothstep(fracture_beat.y - 0.05, fracture_beat.y, opens), 3.0);
 		is_cracked = away < 4.0 && opens < fracture_beat.y;
 		soft = clamp(fwidth(away), 0.012, 0.12);
 	}
@@ -101,7 +101,7 @@ void sky() {
 		// white only where it is wide: the rest is metal, and not light
 		float hot = smoothstep(0.03, 0.22, -away);
 		// the sky near it is bruised, and the old gold sits in a dark groove
-		color *= 1.0 - (0.26 * exp(-far / 1.7) + 0.50 * exp(-far / 0.11)) * seen;
+		color *= 1.0 - (0.26 * exp(-far / 1.7) * smoothstep(4.0, 2.2, far) + 0.50 * exp(-far / 0.11)) * seen;
 		// and one plate of the sky stands a little before the other
 		color *= 1.0 + 0.34 * side * exp(-far / 0.42) * seen;
 		color = mix(color, fracture_gold * 0.32, rim * 0.75 * seen);
@@ -114,7 +114,7 @@ void sky() {
 		gold = inside * open * seen;
 		color *= 1.0 - open * seen;
 		if (fracture_level > 0) {
-			float glow = 0.13 * exp(-far / 0.12) + 0.040 * exp(-far / 0.95) * (1.0 + cloud * 1.6);
+			float glow = 0.13 * exp(-far / 0.12) + 0.040 * exp(-far / 0.95) * smoothstep(4.0, 2.5, far) * (1.0 + cloud * 1.6);
 			gold += fracture_gold * glow * life * beat * (1.0 - open);
 		}
 		if (fracture_level > 1) {

@@ -11,8 +11,10 @@ func _open(kings: int) -> Main:
 	main.starts_in_menu = false
 	tree.root.add_child(main)
 	await wait_ticks(2)
-	main.start_world()
+	# as the portal does it: the match is already read when the world opens
+	Session.is_saving = false
 	Session.campaign = kept
+	main._enter_world(false)
 	await wait_ticks(10)
 	return main
 

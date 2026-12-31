@@ -1,6 +1,6 @@
 extends Node
 ## Pictures and costs of the Fracture of the Crown, always from the same places, at 1920x1080 in a picture of its own.
-## Usage: tools/film.sh -- fracture_look <tag> <photos|cost|open> --mundo --film --tempo=limpo [shot=name ...]
+## Usage: tools/film.sh -- fracture_look <tag> <photos|cost|open|panel> --mundo --film --tempo=limpo [shot=name ...]
 
 const SIZE: Vector2i = Vector2i(1920, 1080)
 ## Where the hero stands, where he looks, the angle of the camera (under 0 the camera of the game; over it an eye of the tool, low behind the hero), the stage, the weather, night, and the quality.
@@ -69,6 +69,16 @@ func _ready() -> void:
 			for i: int in 5:
 				await _shoot("abre_%d" % i)
 				await get_tree().create_timer(1.6).timeout
+	if words[2] == "panel":
+		await _stand("vale_jogo")
+		get_tree().root.disable_3d = false
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = KEY_F8
+		key.pressed = true
+		Input.parse_input_event(key)
+		await get_tree().create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_jpg("res://build/captures/fratura_%s_painel.jpg" % _tag, 0.94)
 	print("FRACTURE done")
 	get_tree().quit()
 
