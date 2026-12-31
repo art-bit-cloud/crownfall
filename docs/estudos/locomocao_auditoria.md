@@ -1,0 +1,173 @@
+# Movimentação dos personagens: auditoria (Etapa 0)
+
+31/12/2026, branch `feature/advanced-locomotion`, sobre o `main` de c52202b2. Nada do jogo foi mudado. Guerreiro como referência.
+
+## Resumo
+
+1. **O problema principal é a programação das passagens, não os ciclos de andar e correr.** O pé dos ciclos acompanha o chão. O que quebra é tudo que fica entre eles: arrancar, parar, virar e girar parado.
+2. **Não existe AnimationTree, BlendSpace, máquina de estados de animação nem root motion no jogo.** Um `AnimationPlayer` toca um movimento por vez, com passagem de 0,12 a 0,18 s.
+3. **A virada não tem movimento de pernas próprio.** O corpo gira até 413 graus por segundo em volta do próprio eixo com o ciclo de correr ou andar por baixo.
+4. **O peso atual atrasa a resposta.** Parado e de costas para onde se quer ir, o Guerreiro leva 0,30 s para começar a ir naquela direção. A correção tem de melhorar os dois lados: mais natural e mais rápido.
+5. **Parte do pedido já está pronta e aprovada na `animacoes-heroi`, fora do `main`:** pés no terreno e passo de lado com a mira travada. Refazer seria desperdício.
+6. **Motion Matching: não.** Há cerca de 4 segundos de movimento de locomoção por classe; a técnica vive de minutos de captura.
+
+## Como funciona hoje
+
+| Parte | Situação |
+|---|---|
+| Corpo físico | `CharacterBody3D`, cápsula de 0,4 x 1,8 m, `floor_snap_length` 0,3. Não gira: quem gira é o nó `Visual`. Boa base, a apresentação pode mudar sem mexer na física |
+| Velocidade | 6 m/s; andar é 35% (2,1 m/s). **Sprint não existe.** Sete classes "pesadas" ganham 26 e perdem 38 m/s²; a Ninja, 80 e 80 |
+| Direção | Relativa à câmera, diagonal já normalizada, analógico com zona morta de 0,2 (`hero_input.gd`) |
+| Giro | Pesadas: `_move_heavy`, com começo e fim suaves, e o corpo anda para onde olha. Ninja: `_move`, até 1.260 graus/s, anda para a tecla na hora |
+| Animação | `CharacterVisual.play`. Andar e correr continuam da mesma fase do passo (`_play_loop`); golpes passam pela `PoseBridge` |
+| Ajustes por cima | Já existem, e bem feitos: `PoseBridge` (é uma inertialization), `TurnLead` (cabeça e peito antes do quadril), `RestingArms`, `DrinkPose`, capa, cabelo e saia |
+| Câmera | Solta do corpo e por quadro; não força o herói a girar. Nada a corrigir |
+| Mira travada | No `main`, vira de frente para onde anda; parado, gira a até 504 graus/s com a pose de parado. A `animacoes-heroi` resolve o andar, não o giro parado |
+| Combate | Alcance e direção vêm das regras (`_direction`), não da pose. Ajuste visual não desalinha o acerto, se `Visual.rotation.y` não mudar de sentido |
+| Esqueleto | Os mesmos 11 ossos principais, com os mesmos nomes, nas oito classes. **Sem osso de dedo do pé, de pescoço, de ombro e com um só osso de tronco** |
+| Retargeting | Feito no Blender (`art/library.py`), não no Godot. Sadio, serve para qualquer classe |
+| Rede (branch `online`) | Só estado e posição, 20 vezes por segundo. A apresentação pode ser calculada em cada computador |
+
+## Problemas e causas
+
+Tipo: **P** programação, **A** animação que falta, **E** esqueleto.
+
+| # | O que se vê | Causa | Tipo | Onde |
+|---|---|---|---|---|
+| 1 | Gira como objeto rígido | Rotação do nó inteiro sobre o ciclo de correr ou andar; nenhum pé fica plantado, nenhum movimento de virada | P + A | `player.gd`, `_move_heavy` |
+| 2 | Demora para sair para trás ou para o lado | `goal` é multiplicado por `smoothstep(-0.25, 0.85, cos(left))`: zero até o corpo girar o bastante | P | `player.gd`, `_move_heavy` |
+| 3 | Freada troca os pés de lugar | Um só `stop`, sempre com o mesmo pé, tocado do começo sem olhar a fase. A distância até a pose da corrida é de 45 a 73 cm por pé, vencida em 0,13 s | P + A | `_play_steps` |
+| 4 | Para seco | A física para em 0,16 s (0,47 m) e o `stop` dura 0,37 s: mais da metade da freada acontece com o corpo já imóvel | P | `HEAVY_BRAKE`, `STOP_TICKS` |
+| 5 | Parar de andar desliza | Não há parada para o andar: vai do passo ao parado em 0,18 s, com os pés até 39 cm fora do lugar | P + A | `_stand_still` |
+| 6 | Arranca sem empurrar o chão | Não há movimento de saída. Do parado, o andar entra em ritmo mínimo e logo vira correr: duas passagens empilhadas em cerca de 0,13 s | P + A | `_play_steps`, `_steps_of` |
+| 7 | Corrida em câmera lenta no analógico | Andar e correr trocam de uma vez em 3,3 m/s: ali o andar toca a 2,06x e o correr a 0,55x. Não há mistura entre os dois | P | `WALK_LIMIT` |
+| 8 | Passos se desencontram na troca | `speed_scale` vale para o movimento que sai e o que entra. Os ciclos duram 0,92 e 0,52 s, então a fase só bate no primeiro instante | P | `_play_loop` |
+| 9 | Corpo inclina como tábua | `Visual.rotation.x/z` gira tudo a partir do chão, pés juntos. Falta dividir entre quadril, tronco e pés | P | `_lean` |
+| 10 | Ombros e quadril sem contra-giro nas curvas | A `TurnLead` gira peito e cabeça, mas quadril e pés viram em um bloco | P | `turn_lead.gd` |
+| 11 | Girar parado arrasta os pés | Com a mira travada, roda a pose de parado; sem passo de ajuste | P + A | `_physics_process` |
+| 12 | Estátua na guarda | O parado de luta do Lutador, da Ninja e do Algoz mexe cerca de 1 grau. O do Guerreiro também (0,5 grau), mas ele fica nele meio segundo e logo apoia a espada no ombro, pose que já é viva. Necromante, Sineira e Mago dos Corvos têm o contrário: vivos armados, estátuas relaxados | P + A | `idle`, `relax` |
+| 12b | Virada troca correr, andar e correr | A velocidade cai na curva e cruza o limite entre os dois ciclos duas vezes em 10 quadros | P | `_steps_of`, `_play_steps` |
+| 12c | Pé entra no chão | A inclinação e a freada baixam os pés: 3 a 5 cm nas curvas, 10 cm ao parar de correr | P | `_lean`, `PoseBridge` |
+| 13 | Pés na ladeira | Sem ajuste no `main`; pronto na `animacoes-heroi`, mas **sem travar o pé no apoio** | P | `foot_plant.gd` |
+| 14 | Ninja sai correndo parada | O ritmo segue a tecla, não a velocidade: em 0 m/s já toca a corrida inteira | P | `_steps_of` |
+| 15 | Classes andam parecido | Relaxadas, as oito usam o mesmo andar, e só a Ninja corre diferente | A | `classes_moves.glb` |
+| 16 | Emenda do ciclo no Mago dos Corvos | Ao andar, o pé esquerdo pula 15 graus a cada volta, o dobro do quadro vizinho. Correr está normal. Nas outras classes a emenda é zero | A | `crow_mage.glb` |
+| 17 | Sem cansaço depois de correr | Não existe | P | |
+
+**Descartado:** passagem por T-pose ou A-pose não foi encontrada. O pé dos ciclos não é a causa do deslize: no meio do apoio ele anda a 1,60 e 5,95 m/s, o combinado de 1,6 e 6,0. O esqueleto não impede a reforma; sem osso de dedos, a ponta do pé não dobra, e o resto dá para fazer.
+
+## Resposta aos comandos, hoje
+
+Conta exata das regras de movimento, quadro a quadro (6 m/s, antes de qualquer animação).
+
+| Manobra | Pesadas: começa a ir / 90% da velocidade | Corpo de frente | Ninja: começa / 90% |
+|---|---|---|---|
+| Sair em frente | 0,02 / 0,22 s | na hora | 0,02 / 0,08 s |
+| **Sair para trás, parado** | **0,30 / 0,52 s** | 0,55 s | 0,02 / 0,08 s |
+| Correndo, 45 graus | 0,02 / 0,08 s | 0,22 s | 0,02 / 0,05 s |
+| Correndo, 90 graus | 0,07 / 0,28 s | 0,33 s | 0,02 / 0,10 s |
+| Correndo, 135 graus | 0,20 / 0,42 s | 0,43 s | 0,07 / 0,13 s |
+| Correndo, 180 graus | 0,30 / 0,52 s | 0,55 s | 0,08 / 0,15 s |
+
+A meia-volta de 0,55 s foi aprovada pelo dono em 30/12. A proposta é **não piorar nenhum destes números** e baixar o de sair parado.
+
+## Medido no jogo
+
+Jogo real, sem janela, 60 quadros por segundo, chão plano, `tools/loco_probe.gd`. "Escorrega" é quanto o pé anda no chão enquanto está encostado. Correr reto já marca 77 cm/s, por causa do instante de pousar e soltar o pé: **compare com esse valor, não com zero.**
+
+| Cenário, Guerreiro | Escorrega (média) | Pior instante | O que aparece |
+|---|---|---|---|
+| Correr reto | 77 cm/s | 3,2 m/s | referência, bom |
+| Andar reto | 56 cm/s | 5,1 m/s | referência, bom |
+| Começar a correr | 171 cm/s | 8,7 m/s | andar por 8 quadros, depois correr |
+| **Parar de correr** | 109 cm/s | **12,5 m/s** | 160 cm de pé arrastado e **pé até 10 cm dentro do chão** |
+| **Virar 90 graus** | **248 cm/s** | 10,7 m/s | **correr, andar e correr de novo em 10 quadros**; perna salta 30 graus num quadro |
+| Virar 135 graus | 166 cm/s | 9,9 m/s | mesma troca dupla |
+| Meia-volta | 217 cm/s | 9,9 m/s | mesma troca dupla; 152 cm arrastados |
+| W apertado e solto | 184 cm/s | 6,1 m/s | andar, correr, freada, sem fim, a cada 8 quadros |
+| W e S, ou A e D, rápido | cerca de 215 cm/s | 10,6 m/s | gira e quase não sai do lugar |
+| Círculo com WASD | 107 cm/s | 4,7 m/s | razoável |
+| Girar parado, mira travada | 85 cm/s | 2,3 m/s | 139 cm arrastados, com a pose parada |
+| Esquiva mudando de lado | 454 cm/s | 15,8 m/s | corpo vira 167 graus em um quadro (o começo do rolamento; é regra de resposta, manter o tempo) |
+
+Os tempos de resposta medidos bateram com a conta da tabela anterior, com um quadro de diferença.
+
+Ninja: parar e voltar a correr é o pior caso (393 cm/s em média). A corrida reta dela já escorrega mais que a do Guerreiro (130 contra 77). Um golpe saindo da corrida dá um salto de 170 graus no antebraço em um quadro; é do combate, fica anotado para a vez dela.
+
+**Não medido nesta etapa:** ladeira, degraus e pedras (o chão da sala é plano), a branch `animacoes-heroi` com a mesma régua e o custo por quadro. Não há vídeo de antes e depois porque nada mudou; o filme padrão é o primeiro item da etapa 1.
+
+## O que dá para corrigir só com programação
+
+- Ritmo e fase dos passos: um relógio de passada único, que manda no andar e no correr, com mistura por velocidade (itens 7, 8, 14).
+- Pé plantado no apoio durante curva, freada e giro (1, 3, 5, 11, 13), com o ajuste de pernas que já existe.
+- Freada que escolhe o pé pela fase e dura o mesmo que a física (3, 4).
+- Inclinação dividida entre quadril, tronco e cabeça, com os pés no chão (9, 10).
+- Saída imediata também para trás (2).
+- Respiração, troca de peso, mão na arma e cansaço, por cima da pose (12, 17).
+
+## Animações que faltam, por prioridade
+
+Nada comprado nem gerado. Primeiro tentar **sem custo**: `art/motion.py` já monta passos com o pé plantado (foi assim que o `stop` nasceu). Candidatos do Meshy foram vistos só pelo nome; falta ver as prévias. O preço observado é 3 créditos por movimento (7 custaram 21).
+
+| Prioridade | Movimento | Sem custo | Candidato no Meshy |
+|---|---|---|---|
+| 1 | Meia-volta correndo, um lado (o outro é espelho) | tentar | 581 Run Sharp Turn Right |
+| 1 | Parar de correr com o outro pé | espelhar as pernas do `stop` | 531 Sprint and Sudden Stop |
+| 2 | Virada de 90 graus correndo | tentar | 571, 582 Run Turn |
+| 2 | Girar parado, na guarda e relaxado | passos por programação | 575 Combat Idle Turn Left; 576, 586 Idle Turn |
+| 3 | Sair do lugar, andando e correndo | tentar | nenhum pelo nome |
+| 3 | Parar de andar | tentar | nenhum pelo nome |
+| 4 | Parado vivo nas classes que são estátuas | por cima da pose | não precisa |
+| 5 | Andar e correr próprios por classe | ajustar os braços e o quadril | escolher depois do piloto |
+
+Se tudo da prioridade 1 e 2 fosse comprado: até 7 movimentos, 21 créditos. **Só com o ok do dono.**
+
+## Arquitetura recomendada
+
+Manter o que funciona e pôr uma camada nova entre as regras e o corpo. As regras (`player.gd`) decidem onde o herói está; a camada decide como ele chega lá.
+
+1. **`Locomotion`** (novo, só visual): recebe velocidade, direção pedida, chão e modo (exploração, luta, mira travada). Guarda o relógio da passada e escolhe entre parado, saída, ciclo, virada e freada. Qualquer golpe ou esquiva a interrompe no mesmo tique.
+2. **`AnimationTree` só para a locomoção do herói.** Mistura andar e correr por velocidade, e as direções com a mira travada, pela mesma fase. Golpes, esquiva, dano e morte **continuam no `AnimationPlayer`**, com a `PoseBridge` na fronteira. Trocar tudo seria refazer o combate aprovado. Antes, um teste curto: se a `AnimationTree` atrapalhar o congelamento do golpe ou a ponte de poses, a mesma mistura vai num `SkeletonModifier3D`.
+3. **`PoseBridge`** também nas passagens da locomoção: já guarda posição e velocidade de cada osso.
+4. **Ajustes por cima, nesta ordem:** ponte, direção das pernas (orientation warping), tronco e inclinação, vida parado, pés no chão com trava, braços e capa. O tamanho da passada (stride warping) só na faixa entre andar e correr.
+5. **`LocomotionStyle`**, um arquivo de números por classe: inclinação, balanço, cadência, dureza e respiração. Velocidades e equilíbrio ficam fora dele.
+
+Sem root motion no deslocamento: tiraria a resposta e complicaria o online. O movimento de virada segue a física, não o contrário. O `TwoBoneIK3D` do Godot existe, mas o `FootPlant` do projeto já resolve joelho e sola, foi aprovado e basta ganhar a trava.
+
+## Motion Matching
+
+| Critério | Situação no Crownfall |
+|---|---|
+| Quantidade de movimento | Cerca de 4 s por classe entre andar, correr e parar; a técnica pede minutos, com viradas, saídas e paradas de todo tipo |
+| Captura nova | Obrigatória, com arma na mão e por estilo de classe |
+| Esqueletos | Compatíveis entre si; não é o obstáculo |
+| Root motion | O complemento principal exige; nossos movimentos são todos no lugar |
+| Complementos | [godot-motion-matching](https://github.com/GuilhermeGSousa/godot-motion-matching): MIT, [versão 0.2.1](https://godotengine.org/asset-library/asset/3822) para Godot 4.4 ou mais novo, "em desenvolvimento". [Remi123/MotionMatching](https://github.com/Remi123/MotionMatching): MIT, Godot 4.2, com partes inacabadas. Nenhum declara 4.8 |
+| Custo | Um herói não preocupa; não foi medido |
+| Online | Possível, se for só visual em cada computador |
+| Manutenção | Biblioteca em C++ de terceiros e ajuste difícil de explicar e corrigir |
+
+**Decisão: não usar.** Com tão pouco material, escolheria sempre entre as mesmas poses. A camada proposta entrega mais, com o que já existe, e não impede a troca no futuro.
+
+## Plano
+
+Cada etapa termina com testes, medida e vídeo antes e depois, normal e lento. O dono vê antes da próxima.
+
+| Etapa | O que entra | Pronto quando |
+|---|---|---|
+| 1. Base | Trazer a `animacoes-heroi` para esta branch, filme padrão com os 16 cenários, relógio da passada, mistura andar e correr | Sem troca brusca em nenhuma velocidade do analógico |
+| 2. Virada | 45, 90, 135 e 180 graus com pé plantado, quadril, tronco e ombros em sequência; saída imediata para trás | Nenhum tempo da tabela piora; o pé de apoio não escorrega à vista |
+| 3. Sair e parar | Saída, freada pelos dois pés, parar de andar | Repetir W sem salto; golpe e esquiva cortam no mesmo tique |
+| 4. Pés | Trava no apoio, ladeira, degrau, desligar no ar e na esquiva | Ladeira e escada do mundo sem pé enterrado ou flutuando |
+| 5. Girar parado | Cabeça, ombros, tronco e passo; exploração, luta e mira travada separados | Câmera livre não mexe os pés |
+| 6. Peso e vida | Inclinação por partes, respiração, troca de peso, cansaço | Sem repetição à vista em um minuto parado |
+| 7. Fechamento | 16 cenários, controle, chefes, desempenho, bateria completa (com o ok do dono) | Dono joga e aprova o Guerreiro |
+| 8. Classes | Uma por vez, com o arquivo de estilo e o movimento próprio que faltar | Cada classe aprovada |
+
+**Sprint:** não existe, e criar um mexe na velocidade e no equilíbrio. Até o dono decidir, "sprint" nos testes quer dizer a corrida de 6 m/s.
+
+**Riscos:** outras branches (`fogueira`, `balanceamento`, `controle-elden`, `online`) mudam o `player.gd`; por isso a camada nova fica em arquivo próprio. O andar, o correr e a guarda do Guerreiro são aprovados: os ciclos continuam os mesmos e só mudam as passagens.
+
+## Como repetir as medidas
+
+`godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe warrior ninja`, com `APPDATA` numa pasta temporária. Um Godot por vez.
