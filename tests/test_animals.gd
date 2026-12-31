@@ -95,6 +95,97 @@ func test_a_herd_pays_and_comes_back() -> void:
 	await _close(main)
 
 
+func test_wolves_eat_a_carcass_and_go_back_to_it() -> void:
+	var main: Main = await _open()
+	var herds: Herds = main.expedition.herds
+	herds.set_physics_process(false)
+	herds._raise(0)
+	herds._raise(1)
+	check(not herds.herds[0].is_empty() and herds.carcasses[0] == null and herds.carcasses[1] == null, "stags and boars have no carcass")
+	herds.gather()
+	# the pack of four, to use every seat
+	var index: int = 7
+	var at: Vector2 = Herds.PLACES[index][0]
+	main.field.prepare(at)
+	main.player.respawn(main.field.ground_point(at.x, at.y - 50.0))
+	await wait_ticks(3)
+	herds._raise(index)
+	var meal: Carcass = herds.carcasses[index]
+	var pack: Array = herds.herds[index]
+	check(meal != null and pack.size() == Carcass.SEATS.size(), "four wolves and their carcass")
+	await wait_ticks(60)
+	for wolf: Animal in pack:
+		check(wolf._is_at_meal() and wolf.visual.current_clip() == "graze", "a wolf eats in its place: %s" % wolf.visual.current_clip())
+		check(wolf.get_facing().dot(meal.way_from(wolf.seat_at_meal)) > 0.95, "and looks at the meat")
+		wolf._calm_ticks = 100000
+	for wolf: Animal in pack:
+		# it has had enough and goes for a walk by itself
+		wolf._calm_ticks = 1
+		await wait_ticks(2)
+		check(not wolf._eats and wolf._goal != Vector3.INF, "it leaves the meal")
+		# hungry again, on the other side of the body
+		wolf.global_position = _on_ground(main, meal.global_position + meal.way_from(wolf.seat_at_meal) * 4.0)
+		for i: int in 200:
+			wolf._rest()
+			if wolf._eats:
+				break
+		check(wolf._goal.distance_to(meal.seat(wolf.seat_at_meal)) < 0.01, "hunger sends it to its place")
+		var nearest: float = INF
+		for i: int in Animal.MEAL_WALK_LIMIT:
+			await wait_ticks(1)
+			nearest = minf(nearest, wolf._flat(wolf.global_position - meal.global_position).length())
+			if wolf._goal == Vector3.INF:
+				break
+		check(wolf._is_at_meal() and wolf._eats, "seat %d: who went for a walk comes back" % wolf.seat_at_meal)
+		check(nearest > 0.55, "seat %d: around the body, not through it: %.2f m" % [wolf.seat_at_meal, nearest])
+		wolf._calm_ticks = 100000
+	await wait_ticks(60)
+	for wolf: Animal in pack:
+		check(wolf.visual.current_clip() == "graze" and wolf.get_facing().dot(meal.way_from(wolf.seat_at_meal)) > 0.9, "and eats again")
+	for wolf: Animal in pack:
+		wolf.remove_from_group(&"enemies")
+		wolf.queue_free()
+	herds.herds[index] = []
+	await wait_ticks(2)
+	herds._raise(index)
+	check(herds.carcasses[index] == meal, "the next pack finds the same carcass")
+	herds.gather()
+	await wait_ticks(3)
+	check(not is_instance_valid(meal), "the carcass goes with the pack")
+	await _close(main)
+
+
+func test_no_wolf_stands_in_the_carcass() -> void:
+	var meal: Carcass = Carcass.new()
+	tree.root.add_child(meal)
+	var nearest: Array[float] = [INF, INF, INF, INF]
+	for part: MeshInstance3D in meal.find_children("*", "MeshInstance3D", true, false):
+		var to_meal: Transform3D = meal.global_transform.affine_inverse() * part.global_transform
+		for surface: int in part.mesh.get_surface_count():
+			for point: Vector3 in part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var at: Vector3 = to_meal * point
+				for i: int in Carcass.SEATS.size():
+					var seat: Vector3 = Carcass.SEATS[i][0]
+					nearest[i] = minf(nearest[i], Vector2(at.x - seat.x, at.z - seat.z).length())
+	for i: int in nearest.size():
+		check(nearest[i] > 0.3 and nearest[i] < 1.0, "seat %d is beside the body: %.2f m" % [i, nearest[i]])
+	meal.free()
+
+
+func _on_ground(main: Main, where: Vector3) -> Vector3:
+	var at: Vector3 = main.field.to_local(where)
+	return main.field.ground_point(at.x, at.z) + Vector3.UP * 0.1
+
+
+func test_no_herd_lives_in_the_stream() -> void:
+	var stream: Array[Vector2] = (load("res://tools/build_world.gd") as Script).get_script_constant_map()["STREAM"]
+	for place: Array in Herds.PLACES:
+		var away: float = INF
+		for i: int in stream.size() - 1:
+			away = minf(away, Geometry2D.get_closest_point_to_segment(place[0], stream[i], stream[i + 1]).distance_to(place[0]))
+		check(away > 18.0, "%s is dry: the water is %.0f m away" % [place[0], away])
+
+
 func test_no_herd_stands_in_a_wall() -> void:
 	var main: Main = await _open()
 	var world: OpenWorld = main.field
@@ -105,3 +196,30 @@ func test_no_herd_stands_in_a_wall() -> void:
 			steep = maxf(steep, absf(world.height(at.x + way.x * 5.0, at.y + way.y * 5.0) - world.height(at.x, at.y)) / 5.0)
 		check(steep < 0.45, "%s is a place to live: slope %.2f" % [at, steep])
 	await _close(main)
+
+
+func test_every_animal_eats_with_sound_and_crumbs() -> void:
+	for scene: PackedScene in [Herds.WOLF, Herds.STAG, Herds.BOAR]:
+		var main: Main = await _open()
+		var animal: Animal = _call(main, scene, 5.0)
+		var beast: AnimalData = animal.data as AnimalData
+		for sound: StringName in [beast.sound_tear, beast.sound_chew, beast.sound_murmur]:
+			check(sound == &"" or AnimalSounds.EFFECTS.has(sound), "%s asks for %s" % [animal.name, sound])
+		var bites: Array[int] = [0, 0]
+		animal.ate.connect(func(is_tear: bool) -> void: bites[int(is_tear)] += 1)
+		# Nobody disturbs it. The data belongs to all of its kind, so it goes back at the end.
+		var notice: float = beast.notice
+		beast.notice = 0.0
+		animal._eats = true
+		animal._calm_ticks = 100000
+		await wait_ticks(roundi(animal.visual._animation.get_animation(&"graze").length * 60.0 / animal._tempo) + 40)
+		check(animal.visual.current_clip() == "graze", "%s eats: %s" % [animal.name, animal.visual.current_clip()])
+		check(bites[1] >= beast.tears.size() - 2, "%s takes %d bites" % [animal.name, bites[1]])
+		check(bites[0] >= beast.chews.size() - 4, "%s chews %d times" % [animal.name, bites[0]])
+		animal.rouse()
+		await wait_ticks(30)
+		bites.fill(0)
+		await wait_ticks(60)
+		check(bites[0] + bites[1] == 0, "%s stops eating when it wakes" % animal.name)
+		await _close(main)
+		beast.notice = notice

@@ -889,6 +889,10 @@ hero_place={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+laid_place={
+"type": "vec4",
+"value": Vector4(100000, 100000, 1, 0)
+}
 hero_open={
 "type": "float",
 "value": 0.0
