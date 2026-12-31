@@ -48,7 +48,8 @@ func _play_as(skin: GearSkin, home: Vector3) -> void:
 	# The light comes from one side only: who plays looks at it, and turns his back to it for the pictures from behind.
 	_look(PI)
 	player.set_armed(false)
-	await _step(10)
+	await _step(44)
+	player.global_position = home
 	await _wait(40)
 	var shot: int = 0
 	for armed: bool in [false, true]:
@@ -56,7 +57,8 @@ func _play_as(skin: GearSkin, home: Vector3) -> void:
 		await _wait(50)
 		for behind: bool in [false, true]:
 			player.visual.rotation.y += PI if behind else 0.0
-			await _wait(4)
+			# What hangs takes a while to settle after the turn.
+			await _wait(70 if behind else 4)
 			await _shot(skin, shot, PI + 0.4 if behind else 0.4)
 			player.visual.rotation.y -= PI if behind else 0.0
 			shot += 1
@@ -73,7 +75,7 @@ func _play_as(skin: GearSkin, home: Vector3) -> void:
 	_look(PI)
 	for i: int in 6:
 		player.global_position = home
-		await _step(6)
+		await _step(34 if i == 0 else 6)
 		await _wait(20)
 		var action: StringName = &"attack" if i < 2 else Player.SKILLS[i - 2]
 		Input.action_press(action)
