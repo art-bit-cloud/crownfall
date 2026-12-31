@@ -17,7 +17,10 @@ const DRAWN: Array[Kind] = [Kind.TOMB, Kind.BELL, Kind.SCAVENGER, Kind.CHEST, Ki
 const OWN_SIGN: Dictionary[Kind, Sign] = {Kind.TOMB: Sign.CROWS, Kind.BELL: Sign.SMOKE, Kind.SCAVENGER: Sign.BLOOD}
 ## The crows leave when the hero is this near.
 const SCARES: float = 15.0
+const SMOKE_SHADER: Shader = preload("res://scenes/areas/world/secrets/smoke_column.gdshader")
+const SMOKE_SIZE: Vector2 = Vector2(22.0, 44.0)
 const SMOKE_SEEN: float = 320.0
+const SMOKE_ENDS: float = 5.0
 ## After a fight, sometimes, the Scavenger comes for who fell, and not again before this long.
 const COMES_CHANCE: float = 0.4
 const COMES_WAIT: float = 240.0
@@ -105,9 +108,9 @@ func _make_sign(kind: Sign, site: SecretSite, road: PackedVector2Array) -> Node3
 			crows.global_position = site.global_position
 			return crows
 		Sign.SMOKE:
-			var smoke: CPUParticles3D = smoke_column()
+			var smoke: MeshInstance3D = smoke_column()
 			add_child(smoke)
-			smoke.global_position = site.global_position + Vector3.UP * 0.6
+			smoke.global_position = site.global_position + Vector3.UP * 0.4
 			return smoke
 	var blood: BloodTrail = BloodTrail.new()
 	add_child(blood)
@@ -116,29 +119,20 @@ func _make_sign(kind: Sign, site: SecretSite, road: PackedVector2Array) -> Node3
 
 
 ## Thin and dark at the foot, wide over the trees, and carried by the wind.
-static func smoke_column() -> CPUParticles3D:
-	var smoke: CPUParticles3D = Vfx.smoke(34, 11.0, 8.0, Color(0.10, 0.092, 0.095, 0.62))
-	# the haze of the valley would hide it
-	var mesh: QuadMesh = smoke.mesh.duplicate()
-	mesh.material = mesh.material.duplicate()
-	(mesh.material as BaseMaterial3D).disable_fog = true
-	smoke.mesh = mesh
-	smoke.local_coords = false
-	smoke.preprocess = 11.0
-	smoke.emission_sphere_radius = 0.35
-	smoke.spread = 7.0
-	smoke.initial_velocity_min = 2.6
-	smoke.initial_velocity_max = 3.4
-	smoke.damping_min = 0.0
-	smoke.damping_max = 0.0
-	smoke.gravity = Vector3(0.10, 0.04, 0.05)
-	smoke.angular_velocity_min = -9.0
-	smoke.angular_velocity_max = 9.0
-	var growth: Curve = Curve.new()
-	growth.add_point(Vector2(0.0, 0.10))
-	growth.add_point(Vector2(0.35, 0.45))
-	growth.add_point(Vector2(1.0, 1.0))
-	smoke.scale_amount_curve = growth
+static func smoke_column() -> MeshInstance3D:
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = SMOKE_SHADER
+	paint.set_shader_parameter(&"noise", Vfx.NOISE)
+	paint.set_shader_parameter(&"seed", randf())
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = SMOKE_SIZE
+	sheet.center_offset.y = SMOKE_SIZE.y * 0.5
+	var smoke: MeshInstance3D = MeshInstance3D.new()
+	smoke.mesh = sheet
+	smoke.material_override = paint
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# it turns to the camera
+	smoke.custom_aabb = AABB(Vector3(-SMOKE_SIZE.x, 0.0, -SMOKE_SIZE.x), Vector3(SMOKE_SIZE.x * 2.0, SMOKE_SIZE.y, SMOKE_SIZE.x * 2.0))
 	smoke.visibility_range_end = SMOKE_SEEN
 	return smoke
 
@@ -198,8 +192,12 @@ func _on_done(site: SecretSite) -> void:
 	_arena.effects.play(&"wave_clear")
 	_hud.say_text(tr(&"SECRET_FOUND") % [count, sites.size()])
 	var sign_of: Variant = _signs.get(site)
-	if is_instance_valid(sign_of) and sign_of is CPUParticles3D:
-		(sign_of as CPUParticles3D).emitting = false
+	if is_instance_valid(sign_of) and sign_of is MeshInstance3D:
+		var smoke: MeshInstance3D = sign_of
+		var tween: Tween = smoke.create_tween()
+		tween.tween_property(smoke.material_override, ^"shader_parameter/strength", 0.0, SMOKE_ENDS).from(1.0)
+		tween.tween_callback(smoke.queue_free)
+		_signs.erase(site)
 	found.emit()
 
 #region The Scavenger

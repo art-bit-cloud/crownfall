@@ -150,7 +150,7 @@ static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	crows.player = arena.player
 	props.add_child(crows)
 	crows.position = Vector3(0.0, -CrowRing.HEIGHT.x + 1.0, 0.0)
-	var smoke: CPUParticles3D = Secrets.smoke_column()
+	var smoke: MeshInstance3D = Secrets.smoke_column()
 	props.add_child(smoke)
 	props.add_child(FallenHero.planted_weapon(FallenHero.next))
 	var bell: Node3D = BellSite.BELL.instantiate()

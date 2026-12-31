@@ -94,6 +94,10 @@ func _signs() -> void:
 		_hero(AT + Vector2(-42.0, 6.0), AT)
 		await _wait(60)
 		await _shot("%s_near" % ["crows", "smoke"][kind])
+	_put(ChestSite.new(), Secrets.Sign.SMOKE)
+	_hero(AT + Vector2(-11.0, 3.0), AT)
+	await _wait(60)
+	await _shot("smoke_foot")
 	_put(ChestSite.new(), Secrets.Sign.BLOOD)
 	var trail: Array[Node] = secrets._signs[secrets.sites[0]].get_children()
 	for part: Array in [[0.95, "start"], [0.35, "middle"]]:
@@ -172,6 +176,7 @@ func _thief() -> void:
 	if not _wants("thief"):
 		return
 	var site: ScavengerSite = ScavengerSite.new()
+	Session.gold = 300
 	_put(site, Secrets.Sign.BLOOD)
 	_hero(AT + Vector2(0.0, -20.0), AT)
 	_look(AT + Vector2(-3.4, -4.0), 1.6, AT, 0.6)
@@ -184,7 +189,7 @@ func _thief() -> void:
 			break
 	eye.look_at_from_position(main.player.global_position + Vector3(4.6, 2.2, -2.6), main.player.global_position + Vector3(0.0, 0.9, 0.6))
 	eye.make_current()
-	await _wait(3)
+	await _wait(30)
 	await _shot("thief_steals")
 	await _wait(70)
 	main.player.visual.rotation.y = ViewMath.facing_yaw((site.thief.global_position - main.player.global_position) * Vector3(1, 0, 1))

@@ -995,3 +995,19 @@ O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar par
 - **Travessias:** o herói automático cruza a faixa da estrada até dentro da ruína, ida e volta, por dez linhas diferentes, duas vezes cada: 20 de 20, sem cair nem prender. A porta da ruína fica do lado oposto ao da estrada.
 - **Falta:** jogar e medir num PC fraco e no `.exe`.
 - **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.
+
+### Segredos do mundo aberto (31/12/2026, pedido do dono; branch `segredos`, à espera de aprovação)
+
+Cinco lugares por saída, sorteados entre 14 clareiras. Nada aparece no mapa: um sinal leva até eles. `-- --mundo --segredos` (ou `tools/jogar_segredos.ps1`) põe os cinco perto do início.
+
+| Lugar | Sinal | O que acontece | Prêmio |
+|---|---|---|---|
+| Túmulo | corvos em círculo | Tocar a arma levanta o Herói Caído (Guerreiro, Ninja ou Ceifador), que duela sozinho: emenda golpes, avança, apara, rola e, ferido, usa a habilidade da classe. 2600 de vida | 60 de ouro e um item Épico ou melhor |
+| Sino amaldiçoado | fumaça | Até 5 badaladas, cada uma com uma onda 12% mais forte. Dá para parar quando quiser; quem cai ou vai embora perde o que juntou | 30, 70, 130, 210 ou 320 de ouro; item Raro a partir da 3ª, Épico na 5ª |
+| Carniceiro | sangue no chão | Rouba 15% do ouro (de 8 a 80) e foge; rolar evita o roubo. Escapa em 26 s ou a 46 m. Sem ouro no bolso, ele luta | o dobro do que levou |
+| Baú | qualquer um | Abre na hora | 45 de ouro e um item |
+| Emboscada | qualquer um | Igual ao baú, mas chama inimigos; abre depois da luta | 90 de ouro e item Raro ou melhor |
+
+- O Carniceiro também pode aparecer depois de uma luta (chance de 40%, no máximo uma vez a cada 4 minutos).
+- Cair ou sair no meio da perseguição devolve o ouro roubado. O que já foi descoberto continua descoberto naquela saída.
+- Código em `scenes/areas/world/secrets/`, inimigos em `scenes/enemies/fallen/` e `scenes/enemies/scavenger/`, testes em `tests/test_secrets.gd`, fotos com `tools/secrets_look.sh`. Nenhum modelo novo.
