@@ -1,7 +1,7 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: two packs, a fire that keeps the hero, a chest in the ruin and the small map.
-## Whoever is beaten stays down until the next way out. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
+## One way out into the open world: ten packs, a fire that keeps the hero, a chest in the ruin, the small map and the missions of the board.
+## A beaten pack comes back after some minutes, when the hero is far. In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
 
 signal pack_fell
@@ -12,11 +12,28 @@ const CAMP: Vector2 = Vector2(-22.0, 640.0)
 const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
-## Where its middle is, how near the hero wakes it, and who is in it.
+## Where its middle is, how near the hero wakes it, and who is in it. The places come from tools/pack_places.gd: flat, dry, without trunks and
+## away from the clearings of the battles. The weak ones are near the gate, and the last one is at the far corner of the wood.
 const PACKS: Array[Array] = [
 	[Vector2(-20.0, 790.0), 25.0, [Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.EMBER]],
 	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE]],
+	[Vector2(-107.0, 533.0), 23.0, [Arena.THIEF, Arena.THIEF, Arena.THIEF]],
+	[Vector2(93.0, 563.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
+	[Vector2(27.0, 611.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
+	[Vector2(-101.0, 685.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(-89.0, 750.0), 23.0, [Arena.DEVOURER, Arena.DEVOURER, Arena.THIEF]],
+	[Vector2(123.0, 876.0), 23.0, [Arena.MINOTAUR, Arena.EMBER, Arena.EMBER]],
+	[Vector2(-5.0, 905.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
+	[Vector2(-119.0, 899.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],
 ]
+const LEADERS: Array[PackedScene] = [Arena.OVERSEER, Arena.GUARDIAN, Arena.CHAINER]
+const RUIN_PACK: int = 1
+const DEEP_PACK: int = 9
+## A beaten pack comes back after this long, but never in front of the hero.
+const RETURN_SECONDS: float = 300.0
+const RETURN_AWAY: float = 90.0
+## How often the nearest pack of each mission is looked for again.
+const LOOK_SECONDS: float = 0.5
 const PACK_ROOM: float = 3.0
 ## Farther than this from its place, a pack gives up.
 const PACK_LEAVES: float = 62.0
@@ -35,8 +52,10 @@ var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
-var beaten: Array[bool] = [false, false]
-var packs: Array[Array] = [[], []]
+var beaten: Array[bool] = []
+## Who fell at least once in this way out. The chest of the ruin stays free after that.
+var cleared: Array[bool] = []
+var packs: Array[Array] = []
 var has_opened: bool = false
 var has_rested: bool = false
 
@@ -49,6 +68,18 @@ var _safe: Vector2 = OpenWorld.START
 var _before: Vector2 = OpenWorld.START
 var _fall_left: float = 0.0
 var _has_home: bool = false
+var _back_in: PackedFloat32Array = []
+var _look_in: float = 0.0
+var _told: Array[Dictionary] = []
+
+
+func _init() -> void:
+	beaten.resize(PACKS.size())
+	cleared.resize(PACKS.size())
+	_back_in.resize(PACKS.size())
+	_back_in.fill(RETURN_SECONDS)
+	for i: int in PACKS.size():
+		packs.append([])
 
 
 func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home: bool = false) -> void:
@@ -78,6 +109,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	if has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
+	Session.missions_changed.connect(_tell_missions)
 	_tell_missions()
 
 
@@ -117,32 +149,68 @@ func _physics_process(delta: float) -> void:
 		_safe = CAMP + Vector2(2.6, 1.6)
 		_arena.effects.play(&"ui_confirm")
 		_hud.say_place(&"MAP_FIRE")
-	if not has_opened and beaten[1] and at.distance_to(CHEST) < CHEST_REACH:
+	if not has_opened and cleared[RUIN_PACK] and at.distance_to(CHEST) < CHEST_REACH:
 		_open_chest()
 	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
 		is_at_gate = not is_at_gate
 		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
-	_watch_packs(at)
+	_watch_packs(at, delta)
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_SECONDS
+		if missions() != _told:
+			_tell_missions()
 
 
-## What there is to do in this way out. For now only what the stretch already has: the owner has not decided the missions yet.
-## Each one: its text, where it is, and if it is done. The chest is only asked for when nobody guards it any more.
+## The missions of the board as the small map shows them: the text, where the nearest place for it is (INF: nowhere now), and if it is done.
 func missions() -> Array[Dictionary]:
-	var all: Array[Dictionary] = [
-		{"title": &"MISSION_ROAD", "at": PACKS[0][0], "is_done": beaten[0]},
-		{"title": &"MISSION_RUIN", "at": PACKS[1][0], "is_done": beaten[1]},
-	]
-	if beaten[1]:
-		all.append({"title": &"MISSION_CHEST", "at": CHEST, "is_done": has_opened})
-	if _has_home and all.all(func(mission: Dictionary) -> bool: return mission["is_done"]):
-		all.append({"title": &"MISSION_HOME", "at": GATE, "is_done": false})
+	var all: Array[Dictionary] = []
+	for id: StringName in Session.missions.open:
+		var need: int = Missions.ALL[id]["need"]
+		var text: String = tr(Missions.ALL[id]["title"])
+		if need > 1:
+			text += "  %d/%d" % [Session.missions.done.get(id, 0), need]
+		var is_done: bool = Session.missions.is_done(id)
+		all.append({"text": text, "at": Vector2.INF if is_done else _place_of(id), "is_done": is_done})
+	if _has_home and Session.missions.any_done():
+		all.append({"text": tr(&"MISSION_HOME"), "at": GATE, "is_done": false})
 	return all
 
 
+func _place_of(id: StringName) -> Vector2:
+	match id:
+		&"packs", &"slay":
+			return _nearest(range(PACKS.size()))
+		&"leader":
+			return _nearest(range(PACKS.size()).filter(is_led))
+		&"ruin":
+			return _nearest([RUIN_PACK])
+		&"deep":
+			return _nearest([DEEP_PACK])
+		&"chest":
+			return Vector2.INF if has_opened else CHEST
+	return Vector2.INF
+
+
+func _nearest(among: Array) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	for i: int in among:
+		if not beaten[i] and (best == Vector2.INF or _before.distance_squared_to(PACKS[i][0]) < _before.distance_squared_to(best)):
+			best = PACKS[i][0]
+	return best
+
+
+static func is_led(index: int) -> bool:
+	return PACKS[index][2].any(func(scene: PackedScene) -> bool: return scene in LEADERS)
+
+
 func _tell_missions() -> void:
-	var all: Array[Dictionary] = missions()
-	list.show_all(all)
-	map.goals.assign(all.filter(func(mission: Dictionary) -> bool: return not mission["is_done"]).map(func(mission: Dictionary) -> Vector2: return mission["at"]))
+	_told = missions()
+	list.show_all(_told)
+	map.goals.clear()
+	for mission: Dictionary in _told:
+		if mission["at"] != Vector2.INF and not mission["at"] in map.goals:
+			map.goals.append(mission["at"])
 
 
 ## The gate of the square, seen from this side.
@@ -181,21 +249,40 @@ func _make_gate() -> void:
 	body.add_child(shape)
 
 
-func _watch_packs(at: Vector2) -> void:
+func _watch_packs(at: Vector2, delta: float) -> void:
 	for i: int in PACKS.size():
-		if beaten[i]:
-			continue
 		var home: Vector2 = PACKS[i][0]
+		if beaten[i]:
+			_back_in[i] -= delta
+			if _back_in[i] <= 0.0 and at.distance_to(home) > RETURN_AWAY:
+				beaten[i] = false
+				packs[i] = []
+			continue
 		if packs[i].is_empty():
 			if at.distance_to(home) < float(PACKS[i][1]):
 				_raise(i)
 		elif packs[i].all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or not (enemy as Enemy).is_alive()):
-			beaten[i] = true
-			_arena.effects.play(&"wave_clear")
-			pack_fell.emit()
-			_tell_missions()
+			_beat(i)
 		elif at.distance_to(home) > PACK_LEAVES:
 			_send_away(i)
+
+
+func _beat(index: int) -> void:
+	beaten[index] = true
+	_back_in[index] = RETURN_SECONDS
+	_arena.effects.play(&"wave_clear")
+	# who comes back does not make the world harder again
+	if not cleared[index]:
+		cleared[index] = true
+		pack_fell.emit()
+	Session.note_mission(&"packs")
+	if is_led(index):
+		Session.note_mission(&"leader")
+	if index == RUIN_PACK:
+		Session.note_mission(&"ruin")
+	elif index == DEEP_PACK:
+		Session.note_mission(&"deep")
+	_tell_missions()
 
 
 func _raise(index: int) -> void:
@@ -205,6 +292,7 @@ func _raise(index: int) -> void:
 		var enemy: Enemy = _arena.spawn_enemy(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05, scenes[i])
 		if enemy != null:
 			enemy.seat = TAU * i / scenes.size()
+			enemy.died.connect(func(_who: Enemy) -> void: Session.note_mission(&"slay"))
 			packs[index].append(enemy)
 
 
@@ -229,6 +317,7 @@ func _stand_up() -> void:
 func _open_chest() -> void:
 	has_opened = true
 	map.drop_mark(CHEST)
+	Session.note_mission(&"chest")
 	_tell_missions()
 	var where: Vector3 = _chest.global_position + Vector3.UP * 0.1
 	_arena.effects.play_at(&"inventory_open", where)

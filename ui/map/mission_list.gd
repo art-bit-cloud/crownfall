@@ -32,7 +32,7 @@ func show_all(missions: Array[Dictionary]) -> void:
 		child.queue_free()
 	_open.clear()
 	for mission: Dictionary in missions:
-		var line: Label = GameScreen.make_label(tr(mission["title"]), &"HudLabel")
+		var line: Label = GameScreen.make_label(mission["text"], &"HudLabel")
 		line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		line.add_theme_font_size_override(&"font_size", 20)
 		line.add_theme_constant_override(&"outline_size", 7)
@@ -44,7 +44,8 @@ func show_all(missions: Array[Dictionary]) -> void:
 			line.text = tr(&"MISSION_DONE") % line.text
 		else:
 			line.modulate = MiniMap.GOAL.lerp(Color.WHITE, 0.45)
-			_open.append({"line": line, "text": line.text, "at": mission["at"]})
+			if mission["at"] != Vector2.INF:
+				_open.append({"line": line, "text": line.text, "at": mission["at"]})
 
 
 func _process(_delta: float) -> void:

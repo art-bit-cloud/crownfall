@@ -41,6 +41,9 @@ var throne: ThroneFight
 var crown_scene: CrownScene
 ## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
 var expedition: Expedition
+var forge_screen: ForgeScreen = ForgeScreen.new()
+var market_screen: MarketScreen = MarketScreen.new()
+var board_screen: BoardScreen = BoardScreen.new()
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
@@ -116,6 +119,10 @@ func _setup_screens() -> void:
 	screens.effects = arena.effects
 	screens.changed.connect(_on_screens_changed)
 	inventory_screen.effects = arena.effects
+	for screen: SquareScreen in [forge_screen, market_screen, board_screen] as Array[SquareScreen]:
+		screen.effects = arena.effects
+		screen.hide()
+		screens.add_child(screen)
 	main_menu.confirm = confirm
 	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
@@ -617,6 +624,7 @@ func _go_home() -> void:
 	if not player.is_dead():
 		arena.effects.play(square.gate_sound)
 	arena.collect_all()
+	Session.end_way_out()
 	Session.save_now()
 	await _fade(1.0)
 	_leave_field()
@@ -698,6 +706,12 @@ func _use_spot() -> void:
 			_go_hunting()
 		&"mirror":
 			_open_mirror()
+		&"forge":
+			screens.open(forge_screen)
+		&"merchant":
+			screens.open(market_screen)
+		&"board":
+			screens.open(board_screen)
 
 
 ## The same screen of the menu, with the hero in front of the mirror. The world goes on behind it, so that he breathes.

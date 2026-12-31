@@ -15,9 +15,9 @@ const SPAWNS: Array[Vector3] = [Vector3(0.0, 0.15, 11.6), Vector3(-1.9, 0.15, 11
 const SPOTS: Array[Dictionary] = [
 	{"id": &"portal", "name": &"SQUARE_PORTAL", "around": 0.0, "away": 18.0, "reach": 3.2, "ready": true},
 	{"id": &"mirror", "name": &"SQUARE_MIRROR", "around": 270.0, "away": 16.8, "reach": 2.6, "ready": true},
-	{"id": &"merchant", "name": &"SQUARE_MERCHANT", "around": 120.0, "away": 16.2, "reach": 3.0, "ready": false},
-	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": false},
-	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": false},
+	{"id": &"merchant", "name": &"SQUARE_MERCHANT", "around": 120.0, "away": 16.2, "reach": 3.0, "ready": true},
+	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": true},
+	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": true},
 ]
 ## Nobody walks past it, and the camera stays inside too.
 const EDGE: float = 22.2

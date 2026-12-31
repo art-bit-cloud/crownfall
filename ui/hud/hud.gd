@@ -120,6 +120,7 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_potion.set_cooldown(_player.potion_ticks, Player.POTION_COOLDOWN)
+	_potion.count = Session.spare_potions
 	# The potion keeps the name on the screen. The skill borrows it when used.
 	var skills: Array[AttackData] = _player.hero.skills()
 	for i: int in skills.size():

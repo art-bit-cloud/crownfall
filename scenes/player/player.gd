@@ -57,6 +57,8 @@ const KNOCKDOWN_TICKS: int = 36
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
 const POTION_HEAL: float = 0.5
+## Between a potion and a spare one of the merchant.
+const SPARE_GAP: int = 90
 const MEND_STYLE: BuffStyle = preload("res://data/buffs/looks/mend.tres")
 const CRIT_CHANCE: float = 0.1
 const CRIT_MULT: float = 2.0
@@ -132,6 +134,7 @@ var effects: Effects
 var camera: Camera3D
 var state: State = State.MOVE
 var potion_ticks: int = 0
+var _drank_at: int = -SPARE_GAP
 var skill_ticks: Array[int] = [0, 0, 0, 0]
 var spin_ticks: int:
 	get:
@@ -1473,10 +1476,18 @@ func _face(direction: Vector3) -> void:
 
 
 func _drink() -> void:
-	if potion_ticks > 0 or is_dead() or health.health >= health.max_health:
+	var has_own: bool = potion_ticks <= 0
+	# one of the merchant is only opened after the gulp of the one before, so that two taps do not waste it
+	var has_spare: bool = Session.spare_potions > 0 and Engine.get_physics_frames() - _drank_at >= SPARE_GAP
+	if not (has_own or has_spare) or is_dead() or health.health >= health.max_health:
 		effects.play(&"ui_denied")
 		return
-	potion_ticks = POTION_COOLDOWN
+	_drank_at = Engine.get_physics_frames()
+	if has_own:
+		potion_ticks = POTION_COOLDOWN
+	else:
+		Session.spare_potions -= 1
+		Session.save_now()
 	heal(POTION_HEAL)
 	effects.play(&"potion")
 	var pose: DrinkPose = visual.drink_pose()

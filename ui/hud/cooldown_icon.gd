@@ -15,6 +15,13 @@ const FLASH_SECONDS: float = 0.35
 ## The key goes under the drawing instead of in the corner.
 @export var key_below: bool = false
 
+## Written in the corner when there is any: the spare ones.
+var count: int = 0:
+	set(value):
+		if count != value:
+			count = value
+			queue_redraw()
+
 var _ready_part: float = 1.0
 var _seconds: int = 0
 var _flash: float = 0.0
@@ -65,6 +72,8 @@ func _draw() -> void:
 
 
 func _draw_key(font: Font) -> void:
+	if count > 0:
+		_write(font, "+%d" % count, Vector2(0.0, 24.0), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 7.0, 19)
 	var base: float = size.y - 9.0
 	if key_below:
 		_write(font, Settings.prompt(action), Vector2(0.0, base), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20)

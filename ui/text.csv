@@ -567,10 +567,6 @@ MAP_FIRE,Fogueira
 MAP_RUIN,Casa da Vigília
 MAP_GATE,Portal
 WORLD_GATE,Voltar ao Sky Lobby
-MISSION_ROAD,Derrote o bando da estrada
-MISSION_RUIN,Derrote o bando da Casa da Vigília
-MISSION_CHEST,Abra o baú
-MISSION_HOME,Volte ao Sky Lobby
 MISSION_DONE,%s  ·  feito
 LESSON_MOVE,Andar
 LESSON_LOOK,Olhar em volta
@@ -624,3 +620,33 @@ MIDLAND_LINE,O reino dos sete Reis
 CROWN_FIRST,A primeira parte da coroa acendeu
 HUNT_TITLE,A Caça aos Reis
 HUNT_LINE,Um Rei caiu. Restam seis.
+MISSION_PACKS,Vença bandos
+MISSION_LEADER,Derrote um líder de bando
+MISSION_BATTLE,Ajude numa batalha
+MISSION_SLAY,Derrote inimigos
+MISSION_RUIN,Vença o bando da Casa da Vigília
+MISSION_CHEST,Abra o baú da Casa da Vigília
+MISSION_DEEP,Vença o bando do fundo da mata
+MISSION_HOME,Receba o prêmio no quadro
+BOARD_ABOUT,Cumpra no mundo aberto e volte aqui para receber.
+BOARD_PRIZE,%s de ouro  ·  %d XP
+BOARD_TAKE,Receber
+BOARD_COUNT,%d de %d
+FORGE_ABOUT,Cada reforço deixa todo o equipamento 3% mais forte. Continua valendo quando você troca de item.
+FORGE_NOW,Reforço %d de %d
+FORGE_DO,Reforçar equipamento
+FORGE_GAIN,Ataque %s → %s  ·  Vida %s → %s
+FORGE_FULL,Suba de nível para reforçar mais
+MARKET_ABOUT,Os tônicos valem até você voltar ao Sky Lobby.
+WARE_POTION,Poção de reserva
+WARE_POTION_ABOUT,Use quando a sua ainda recarrega. Você tem %d de %d.
+WARE_MIGHT,Tônico de força
+WARE_MIGHT_ABOUT,12% mais ataque na próxima saída
+WARE_VIGOR,Tônico de vigor
+WARE_VIGOR_ABOUT,15% mais vida na próxima saída
+WARE_WISDOM,Tônico de sabedoria
+WARE_WISDOM_ABOUT,20% mais XP na próxima saída
+WARE_ACTIVE,Ativo
+WARE_FULL,Cheio
+GOLD_AMOUNT,%s de ouro
+GOLD_YOURS,Você tem %s de ouro

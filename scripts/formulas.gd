@@ -36,3 +36,8 @@ static func xp_to_next(level: int) -> int:
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
+
+
+## Coins alone never make a hero strong: one reinforcement for each level.
+static func forge_limit(level: int) -> int:
+	return level
