@@ -5,7 +5,7 @@ extends Node
 const ROOM: float = 10.5
 const STEP: float = 5.0
 ## The clearings of the battles (branch batalhas), so that a pack is never born in one of them.
-const TAKEN: PackedVector2Array = [Vector2(-50, 530), Vector2(62, 530), Vector2(-2, 562), Vector2(62, 626), Vector2(-70, 622), Vector2(-34, 694), Vector2(86, 826), Vector2(74, 898), Vector2(-20, 790), Vector2(38, 862), Vector2(-107, 533), Vector2(92, 559), Vector2(0, 614), Vector2(-110, 684), Vector2(115, 516), Vector2(127, 879), Vector2(-25, 901), Vector2(-100, 838), Vector2(-22, 640), Vector2(4, 489)]
+const TAKEN: PackedVector2Array = [Vector2(-50, 530), Vector2(62, 530), Vector2(-2, 562), Vector2(62, 626), Vector2(-70, 622), Vector2(-34, 694), Vector2(86, 826), Vector2(74, 898), Vector2(-20, 790), Vector2(38, 862), Vector2(27, 529), Vector2(-104, 537), Vector2(92, 559), Vector2(0, 614), Vector2(-110, 684), Vector2(115, 516), Vector2(127, 879), Vector2(-25, 901), Vector2(-100, 838), Vector2(-22, 640), Vector2(4, 489)]
 
 
 func _ready() -> void:

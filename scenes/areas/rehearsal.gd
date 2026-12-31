@@ -174,6 +174,8 @@ static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	var smoke: MeshInstance3D = Secrets.smoke_column()
 	props.add_child(smoke)
 	props.add_child(FallenHero.planted_weapon(FallenHero.next))
+	for hangs: bool in [false, true]:
+		props.add_child(Fort.make_cloth(Vector2(1.4, 0.9), hangs))
 	var bell: Node3D = BellSite.BELL.instantiate()
 	props.add_child(bell)
 	bell.position.y = 0.8

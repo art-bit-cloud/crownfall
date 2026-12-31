@@ -75,6 +75,7 @@ var _sight: float
 @onready var inventory_screen: InventoryScreen = $GUI/Screens/InventoryScreen
 @onready var pause_menu: PauseMenu = $GUI/Screens/PauseMenu
 @onready var confirm: ConfirmScreen = $GUI/Screens/ConfirmScreen
+@onready var travel_screen: TravelScreen = $GUI/Screens/TravelScreen
 @onready var class_screen: ClassScreen = $GUI/Screens/ClassScreen
 @onready var body_screen: BodyScreen = $GUI/Screens/BodyScreen
 @onready var music: Music = $Music
@@ -206,6 +207,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif screens.top() == null and expedition != null and expedition.secrets.near != &"" and event.is_action_pressed(&"interact"):
 		expedition.secrets.use()
 		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.fort.near != &"" and event.is_action_pressed(&"interact"):
+		expedition.fort.use()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
 		hud.equip_card()
 
@@ -290,7 +294,7 @@ func start_world() -> void:
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("--classe="):
 			Session.choose(Session.find_class(word.get_slice("=", 1)))
-	_enter_world(false)
+	_enter_world(false, Fort.TRIAL if OS.get_cmdline_user_args().has("--fortaleza") else OpenWorld.START)
 	is_playing = true
 	hud.show()
 	_curtain.modulate.a = 1.0
@@ -300,23 +304,26 @@ func start_world() -> void:
 
 
 ## Behind the curtain. has_home: there is a gate back to the square, and a fall also leads there.
-func _enter_world(has_home: bool) -> void:
+func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	arena.spawns_waves = false
 	arena.wave = Session.wave
 	Session.danger = Arena.wave_danger(Session.wave)
 	_enter_field(WORLD)
 	var world: OpenWorld = field as OpenWorld
-	world.prepare(OpenWorld.START)
+	world.prepare(arrival)
 	camera.far = FIELD_SIGHT
 	pause_menu.calm_place = &"PLACE_WORLD"
-	_put_hero(world.ground_point(OpenWorld.START.x, OpenWorld.START.y), Vector3.BACK, false)
+	var ahead: Vector2 = (FortPlan.AT - arrival).normalized() if arrival == Fort.TRIAL else Vector2.DOWN
+	_put_hero(world.ground_point(arrival.x, arrival.y), Vector3(ahead.x, 0.0, ahead.y), false)
 	player.input.is_peaceful = false
 	hud.set_calm(false, false)
 	hud.say_place(&"PLACE_WORLD")
 	expedition = Expedition.new()
 	$World.add_child(expedition)
 	expedition.fell.connect(_go_home)
+	expedition.rose.connect(music.play.bind(&"music_camp"))
 	expedition.begin(world, player, arena, hud, has_home)
+	expedition.fort.travel_wanted.connect(_ask_way.bind(has_home))
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
@@ -674,7 +681,44 @@ func _enter_square() -> void:
 
 
 ## Through the portal, with the same hero, to the open world.
-func _go_hunting() -> void:
+## At the portal: with a free fort there is a choice.
+func _ask_hunting() -> void:
+	if Session.forts.has(Fort.ID) and not OS.get_cmdline_user_args().has("--anel"):
+		screens.open(travel_screen.ask([[&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))], [&"TRAVEL_GATE", _go_hunting]] as Array[Array]))
+	else:
+		_go_hunting()
+
+
+## At the fire of the fort.
+func _ask_way(has_home: bool) -> void:
+	# he is already on his way
+	if _is_moving or player.is_dead() or not player.has_controls or expedition == null:
+		return
+	var ways: Array[Array] = []
+	for way: Array in expedition.ways():
+		ways.append([way[0], _travel.bind(way[1])])
+	if has_home:
+		ways.append([&"TRAVEL_HOME", _go_home])
+	screens.open(travel_screen.ask(ways))
+
+
+func _travel(to: Vector2) -> void:
+	if _is_moving or player.is_dead() or expedition == null:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	await _fade(1.0)
+	var world: OpenWorld = field as OpenWorld
+	world.prepare(to)
+	_put_hero(world.ground_point(to.x, to.y), Vector3.BACK, false)
+	expedition.arrive(to)
+	await _open_curtain()
+	_is_moving = false
+
+
+func _go_hunting(arrival: Vector2 = OpenWorld.START) -> void:
 	if _is_moving:
 		return
 	if OS.get_cmdline_user_args().has("--anel"):
@@ -685,7 +729,7 @@ func _go_hunting() -> void:
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
 	_leave_square()
-	_enter_world(true)
+	_enter_world(true, arrival)
 	Session.save_now()
 	await _rehearse()
 	await _open_curtain()
@@ -856,7 +900,7 @@ func _rehearse() -> void:
 	elif bishop_fight != null:
 		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:
@@ -916,7 +960,7 @@ func _use_spot() -> void:
 		return
 	match _near:
 		&"portal":
-			_go_hunting()
+			_ask_hunting()
 		&"mirror":
 			_open_mirror()
 		&"forge":

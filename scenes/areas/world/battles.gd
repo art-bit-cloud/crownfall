@@ -53,6 +53,8 @@ const NOISE_REACH: float = 190.0
 
 ## Places that are kept for something else.
 var reserved: Array[Vector2] = []
+## No battle this near to a place: x, z and how far. Zero turns it off.
+var quiet: Vector3 = Vector3.ZERO
 ## No new battle comes.
 var is_off: bool = false
 ## This one was asked for: it waits for the hero as it is, for as long as he takes.
@@ -169,7 +171,7 @@ func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
 	for spot: Vector2 in PLACES:
 		var far: float = spot.distance_to(hero)
-		if spot != place and not reserved.has(spot) and far > NEAREST and far < FARTHEST:
+		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and far > NEAREST and far < FARTHEST:
 			fit.append(spot)
 	return Vector2.INF if fit.is_empty() else fit.pick_random()
 

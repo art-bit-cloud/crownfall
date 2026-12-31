@@ -37,7 +37,8 @@ void fragment() {
 	float body = exp(-x * x * 7.0) * smoothstep(1.0, 0.6, abs(x));
 	float core = exp(-x * x * 260.0) * (0.75 + 0.25 * veil);
 	float light = body * (0.10 + 0.55 * smoothstep(0.30, 0.85, veil) * smoothstep(0.25, 0.75, threads)) + core * 0.42;
-	float fade = pow(1.0 - up, 1.7) * smoothstep(0.0, 0.7, metres);
+	// at the very top the difference may be a hair below zero, and that burned white
+	float fade = pow(max(1.0 - up, 0.0), 1.7) * smoothstep(0.0, 0.7, metres);
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_texture, SCREEN_UV, 0.0).r, 1.0);
 	float near = clamp((-behind.z / behind.w - depth_here) / 0.4 + 0.5, 0.0, 1.0);
 	ALBEDO = (color + vec3(0.12) * core) * light * power;

@@ -111,12 +111,10 @@ func test_the_whole_way_and_back() -> void:
 	check(main.field is OpenWorld and main.expedition != null and not main.square.visible and not main.arena.get_node("World").visible, "only the open world is seen")
 	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
-	# one of the secrets may be the Scavenger at his meal, some 36 m from the gate
-	var others: Array = tree.get_nodes_in_group(&"enemies").filter(func(one: Node) -> bool: return not (one is Scavenger and (one as Scavenger).mood == Scavenger.Mood.EAT))
-	check(main.player.is_on_floor() and others.is_empty() and not main.arena.spawns_waves, "on the ground, and nobody comes by waves")
+	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves: %s, %s" % [main.player.is_on_floor(), tree.get_nodes_in_group(&"enemies").map(func(one: Node) -> String: return String((one as Enemy).data.resource_path.get_file()))])
 	var told: Array[Dictionary] = main.expedition.missions()
-	check(told.size() == Missions.OPEN + 1 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == told.size(), "the contract and the missions of the board are on the small map: %s" % [told])
-	check(main.expedition.map.goals.size() == 2, "and the two nearest places: %s" % [main.expedition.map.goals])
+	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == told.size(), "the contract, the missions of the board and the fort are on the small map: %s" % [told])
+	check(main.expedition.map.goals.size() == 3, "and the three nearest places: %s" % [main.expedition.map.goals])
 
 	# the way back, by the gate
 	check(not main.expedition.is_at_gate, "the gate is some steps behind")
