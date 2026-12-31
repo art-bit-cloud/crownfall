@@ -16,10 +16,13 @@ const NEAR_FOV: float = 18.0
 const SELFIE_FOV: float = 74.0
 const FOV_STEP: float = 1.14
 const FOV_RATE: float = 12.0
-## The lens in the hand: ahead of the hero, to his left, and how high.
-const SELFIE_AT: Vector3 = Vector3(-0.22, 1.72, 1.08)
+## The lens in the hand, from the head: to his left, a little higher, and ahead.
+const SELFIE_AT: Vector3 = Vector3(-0.22, 0.1, -1.08)
 const SELFIE_TILT: float = deg_to_rad(-6.0)
 const HAND_AT: Vector3 = Vector3(0.5, -0.38, 0.0)
+## The bone of the head of who stands, from the feet, and how low the lens follows it.
+const FACE: Vector3 = Vector3(0.0, 1.62, 0.0)
+const LOWEST: float = 0.7
 ## Nobody takes photos with an enemy nearer than this.
 const DANGER: float = 16.0
 ## To the right of the middle and behind the front row, in metres. The front first.
@@ -53,6 +56,7 @@ var _back: Camera3D
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _fov: float = WIDE_FOV
+var _face: Vector3 = FACE
 var _friends: Array[PhotoFriend] = []
 ## Who is still on the way.
 var _called: Array[Array] = []
@@ -233,7 +237,16 @@ func _place(delta: float) -> void:
 		return
 	player.visual.rotation.y = wrapf(_yaw + PI, -PI, PI)
 	var facing: Basis = Basis(Vector3.UP, _yaw + PI)
-	_eye.global_transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), foot + facing * Vector3(SELFIE_AT.x, SELFIE_AT.y, -SELFIE_AT.z))
+	# a pose on one knee brings the lens down and away with the face
+	var skeleton: Skeleton3D = player.visual.skeleton()
+	var head: Vector3 = facing.inverse() * ((skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"head"))).origin - foot)
+	_face = _face.lerp(Vector3(head.x, clampf(head.y, LOWEST, FACE.y), head.z), 1.0 - exp(-FOV_RATE * 0.5 * delta))
+	var from: Vector3 = foot + facing * _face
+	var lens: Vector3 = foot + facing * (_face + SELFIE_AT)
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, lens, 1))
+	if not wall.is_empty():
+		lens = from.lerp(wall["position"], 0.85)
+	_eye.global_transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), lens)
 	_own_gaze.lens = _eye.global_position
 	# the hand leaves the picture by the corner, instead of covering the chest
 	_own_arm.lens = _eye.global_transform * HAND_AT
@@ -248,6 +261,7 @@ func turn_around() -> void:
 	if is_selfie:
 		_pitch = SELFIE_TILT
 		_fov = SELFIE_FOV
+		_face = FACE
 		player.input.is_still = true
 		player.visual.show()
 		_own_gaze = PhotoGaze.new()

@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the camera of the photos: the merchant, the lens, the group in each pose, the selfie, and the keys in the pause.
-## Usage: tools/small.sh -s res://tools/play.gd -- photo_look [class] [--world] [--group: only the photos]     Pictures: build/captures/photo_<name>.jpg
+## Usage: tools/small.sh -s res://tools/play.gd -- photo_look [class] [--group | --mundo --film] (--group: only the photos)     Pictures: build/captures/photo_<name>.jpg
 
 const FOLDER: String = "res://build/captures/"
 
@@ -22,11 +22,14 @@ func _ready() -> void:
 	Session.choose(chosen[0] if not chosen.is_empty() else Session.CLASSES[0])
 	Session.campaign.fell(Campaign.FIRST_KING)
 	Session.campaign.light(Campaign.FIRST_KING)
-	_main._begin()
-	await _until(func() -> bool: return _main.is_in_square and not _main._is_moving and not _main._curtain.visible)
+	var is_world: bool = args.has("--mundo")
+	if not is_world:
+		_main._begin()
+	await _until(func() -> bool: return _main.is_playing and not _main._is_moving and not _main._curtain.visible)
+	print("ready ", Time.get_ticks_msec())
 	var photo: PhotoCamera = _main.photo
 	photo.folder = ProjectSettings.globalize_path(FOLDER)
-	if args.has("--group"):
+	if args.has("--group") or is_world:
 		Session.has_camera = true
 	else:
 		_main._raise_camera()
@@ -50,24 +53,24 @@ func _ready() -> void:
 		await _wait(1.0)
 		await _shot("merchant")
 		photo.close()
-	if args.has("--world"):
-		_main._go_hunting()
-		await _until(func() -> bool: return not _main._is_moving)
-		await _wait(2.0)
-	else:
+	if not is_world:
 		_main.player.respawn(_main.square.spawn_point())
+	else:
+		var here: Vector3 = _main.player.global_position
+		_main.player.respawn(_main.field.ground_point(here.x + 14.0, here.z))
 		await _wait(0.5)
-	if not args.has("--group"):
+	if not args.has("--group") and not is_world:
 		_main.screens.open(_main.pause_menu)
 		await _wait(0.4)
 		await _shot("pause")
 		_main.screens.close_all()
 	await _wait(0.4)
+	print("refusal ", photo.refusal())
 	_main._raise_camera()
 	photo.call_group()
 	await _until(func() -> bool: return photo._called.is_empty())
 	print("friends ", photo.friends().size())
-	for i: int in 4:
+	for i: int in 2 if is_world else 4:
 		await _wait(0.9)
 		await _shot("group_%d" % i)
 		photo.next_pose()
@@ -78,7 +81,7 @@ func _ready() -> void:
 	print("file ", photo.last_file.get_file())
 	photo.turn_around()
 	await _until(func() -> bool: return photo._called.is_empty())
-	for i: int in 4:
+	for i: int in 2 if is_world else 4:
 		await _wait(0.9)
 		await _shot("selfie_%d" % i)
 		photo.next_pose()
