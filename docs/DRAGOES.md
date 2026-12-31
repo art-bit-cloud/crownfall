@@ -14,7 +14,27 @@
 - **Equilíbrio, lutas simuladas:** contra magos, com 2,8 os magos ganham 4 de 6 e com 3,4 o dragão ganha 4 de 6. Contra o Ciclope, que agora antecipa o voo e o derruba de 4 a 5 vezes por luta: com 1,6 o Ciclope ganha 8 de 8, com 2,0 o dragão ganha 5 de 8, com 2,5 ganha 8 de 8. Os valores escolhidos ficam entre esses e não foram simulados.
 - **Ver:** `tools/play.gd -- battles_film --mundo kind=6` (magos) ou `kind=7` (Ciclope); `watch=900` filma só a luta; `near` leva a câmera junto do dragão. Arena de teste: letra `a`. Testes: `test_dragon`.
 
-**Falta:** a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); medir o desempenho.
+## Junção na branch `dragao-na-caca` (conferida em 30/12/2026)
+Caça aos Reis, batalhas, animais ligados e dragão juntos. Importação limpa; `dragon`, `battles`, `animals`, `world`, `throne` e `hall` sem falha.
+- **Consertado:** `FirstKing.fight()` batia com `Enemy.fight()` e o jogo não abria; agora é `begin_fight()`.
+- **Consertado:** duas clareiras de batalha ficavam em cima ou a 20 m de bandos. Bando nenhum fica a menos de 34 m de uma batalha (`Herds.NOISY`); volta quando ela acaba.
+
+**Desempenho** (RTX 5070, 1080p, sem outro programa na placa, tempo de cada quadro):
+
+| | Meio | 95% dos quadros | Pior |
+|---|---|---|---|
+| Sem ninguém | 8,0 ms | 8,5 ms | 9,3 ms |
+| 8 animais | 8,2 ms | 9,2 ms | 10,1 ms |
+| 8 animais, dragão contra 3 magos | 8,2 ms | 9,9 ms | 13,1 ms |
+| 8 animais, dragão contra Ciclope | 8,4 ms | 9,7 ms | 14,6 ms |
+| Ciclope contra 3 magos, sem animais | 8,2 ms | 9,2 ms | 37,2 ms |
+
+- Antes, em `docs/BATALHAS.md`, Ciclope contra 3 magos dava 7,8 ms, e sem ninguém 7,2 ms. A mesma luta subiu 0,4 ms, e o mapa vazio 0,8 ms: a diferença já existe sem dragão nem animais. Causa não procurada.
+- Tudo junto custa até 0,4 ms a mais que o mapa vazio. São cerca de 120 quadros por segundo.
+- Os 37,2 ms são um tranco só, na primeira luta do primeiro teste. Não medido em PC fraco.
+- Medir de novo: `battles_film --mundo kind=6 herds measure` (dragão e magos) ou `kind=7` (Ciclope), com as opções escritas no começo de `tools/battles_film.gd`.
+
+**Falta:** a câmera com alvo voador; as habilidades de longe do herói contra ele no ar, ainda não conferidas; sons próprios (hoje são emprestados); o dono jogar.
 
 ## As ideias
 
