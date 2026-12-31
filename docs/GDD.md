@@ -270,15 +270,29 @@ Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `Worl
 
 | Raridade | Cor | Chance | Vida | Dano | XP | Moedas |
 |---|---|---:|---:|---:|---:|---:|
-| Comum | verde | 80% | 1,0 | 1,0 | 1,0 | 1 |
-| Incomum | azul | 15% | 1,6 | 1,15 | 2,5 | 2 |
-| Raro | dourado | 4% | 2,8 | 1,3 | 6,0 | 5 |
-| Épico | vermelho | 1% | 5,0 | 1,5 | 15,0 | 12 |
+| Comum | verde | 86,5% | 1,0 | 1,0 | 1,0 | 1 |
+| Incomum | azul | 11% | 1,6 | 1,15 | 2,5 | 2 |
+| Raro | dourado | 2% | 2,8 | 1,3 | 6,0 | 5 |
+| Épico | vermelho | 0,5% | 5,0 | 1,5 | 15,0 | 12 |
 
 - **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
 - **Os bandos voltam** 40 s depois de cair. A força não sobe mais a cada bando vencido.
-- **Tempo de farm [Conta, com suposições escritas na simulação]:** do nível 4 ao 10, cerca de 40 min; ao 20, 5 h; ao 30, 16 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
+- **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
 - **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
+
+### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; números à espera da opinião dele)
+
+O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
+
+| Caminho | A cada ponto | Com 5 pontos | Com 10 pontos |
+|---|---|---|---|
+| Carrasco | +1,5% de chance de crítico | +25% de dano em quem tem menos de 30% da vida | Matar com crítico corta pela metade a espera das três primeiras habilidades |
+| Ruptura | As três primeiras habilidades voltam 2,5% mais rápido | Fechar uma Brecha bate 25% mais forte | Fechar uma Brecha explode em 3,5 m (100% do Ataque) |
+| Sangue | +2% de dano com menos da metade da vida | Matar cura 3% da vida | O golpe que mataria cura 25% da vida, a cada 90 s |
+| Muralha | +3% de vida máxima | Recebe 12% menos dano | Ser atingido dá um Escudo; se ele quebra, explode em 3,5 m |
+
+- **Pegar os pontos de volta:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
+- **Fogueiras:** oito, em lugares fixos (`scripts/world_fires.gd`). Descansar enche a vida, devolve a poção, salva e abre os caminhos. Quem cai volta na última fogueira em que chegou. O jogo continua salvando sozinho.
 
 ### Melhorias: 1 de 3 cartas
 
