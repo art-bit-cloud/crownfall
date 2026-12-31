@@ -70,7 +70,7 @@ Tela inicial e o começo da Caça aos Reis: Midland, campo aberto com tutorial, 
 
 Segredos do mundo aberto (ver com `tools/jogar_segredos.ps1`): cinco por saída, sem marca no mapa, com corvos, fumaça ou sangue como sinal; levam a túmulo com duelo, sino amaldiçoado, Carniceiro que rouba ouro, baú ou emboscada.
 
-Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais no inventário (`docs/ESBOCOS.md`; ver com `tools/film.sh -- new_bodies <classe>`).
+Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais no inventário; a da Ninja é o visual padrão dela e a antiga virou opção (`docs/ESBOCOS.md`; ver com `tools/film.sh -- new_bodies <classe>`).
 
 Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
 

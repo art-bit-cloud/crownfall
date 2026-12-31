@@ -36,11 +36,11 @@ Fotos dos quatro lados: `docs/estudos/esbocos/<classe>_3d.png`, feitas com `art/
 
 ## No jogo
 
-São aparências a mais no inventário (as atuais continuam). **Premissa:** já vêm liberadas, sem precisar achar; o dono decide se devem ser prêmio.
+São aparências a mais no inventário (as atuais continuam), menos a Ninja: por decisão do dono em 31/12, a nova é o visual padrão e a antiga virou a aparência "Noite". **Premissa:** já vêm liberadas, sem precisar achar; o dono decide se devem ser prêmio.
 
 | Classe | Aparência (`GearSkin.BODIES`) | Arquivo em `art/skins/` e `assets/models/` | Fotos no jogo |
 |---|---|---|---|
-| Ninja | `ninja_nameless` | `ninja_v2.glb` | `docs/estudos/esbocos/ninja_no_jogo.jpg` |
+| Ninja | corpo da classe (`data/classes/ninja.tres`); a antiga é `ninja_first` | `ninja_v2.glb` | `docs/estudos/esbocos/ninja_no_jogo.jpg` |
 | Lutador | `fighter_bear` | `fighter_v2.glb` | `docs/estudos/esbocos/lutador_no_jogo.jpg` |
 | Ceifador | `reaper_faceless` | `reaper_v3.glb` | `docs/estudos/esbocos/ceifador_no_jogo.jpg` |
 | Necromante | `necromancer_buried` | `necromancer_v2.glb` | `docs/estudos/esbocos/necromante_no_jogo.jpg` |
