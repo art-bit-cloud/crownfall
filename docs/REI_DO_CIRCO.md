@@ -111,3 +111,10 @@ O reino inteiro é um circo grande, e `lugar_2.jpg` é a entrada dele. Plano, do
 6. **Grande Lona:** picadeiro e trono; luta com o Rei. A coroa no mastro aparece de todo o reino e serve de guia.
 
 A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito depois dela.
+
+## A Boca dentro do jogo (31/12)
+
+- Pronta para o dono ver. Andar nela: `tools/jogar_circo.ps1` (ou `-- --circo`). Fotos: `tools/film.sh -- circus_look <nome> --film [view=art]`, que vão para `build/captures`. Comparação com a arte: `docs/estudos/circo/entrada_no_jogo.jpg`.
+- Lugar em `scenes/areas/circus/circus_kingdom.gd`; lona, chão e céu nos três `.gdshader` da mesma pasta; formas em `art/circus.py`. Teste: `tests/test_circus.gd`.
+- Peças do Meshy no lugar: carroça, cavalo, caixa, canhão e boneco da plateia. O trono (`art/meshy/circus/throne_v1.glb`) está guardado para a Grande Lona. Seis peças, 144 créditos (24 cada).
+- Ainda não tem: inimigos, som próprio, ligação com o mundo aberto e a parte de dentro da Grande Lona. O herói anda até uns 90 m depois da Boca.

@@ -23,6 +23,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	lab.player.has_controls = false
 	get_viewport().scaling_3d_scale = 1.0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var eye: Camera3D = Camera3D.new()
 	eye.far = 700.0
 	add_child(eye)
@@ -45,6 +46,7 @@ func _ready() -> void:
 			eye.make_current()
 		for i: int in 70:
 			await get_tree().process_frame
+		print("%s: graphics card %.1f ms" % [view, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())])
 		get_viewport().get_texture().get_image().save_jpg("res://build/captures/circus_%s_%s.jpg" % [words[1], view], 0.92)
 	print("CIRCUS_LOOK done; triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " video MB ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)
 	get_tree().quit()
