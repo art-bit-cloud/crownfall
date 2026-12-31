@@ -8,12 +8,15 @@ const VIEWS: Dictionary[String, Array] = {"camp": [Vector2(-30, 626), Vector2(-2
 func _ready() -> void:
 	get_window().unfocusable = true
 	Settings.set_process_input(false)
-	get_tree().create_timer(80.0).timeout.connect(get_tree().quit)
+	get_tree().create_timer(140.0).timeout.connect(get_tree().quit)
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	var tag: String = OS.get_cmdline_user_args()[1]
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
+	# the pictures are prepared behind the curtain
+	while main._curtain.visible:
+		await get_tree().process_frame
 	var world: OpenWorld = main.field
 	world.weather.is_held = true
 	# he came by the road

@@ -2,7 +2,7 @@ class_name MissionList
 extends VBoxContainer
 ## Under the small map: what there is to do now, how much is done and how far it is. The others wait their turn, and are marks on the maps.
 
-const HIGH: float = 42.0
+const HIGH: float = 38.0
 const MOST: int = 3
 ## The contract of the bishop is told in amber.
 const QUEST: Color = Color(1.0, 0.72, 0.40)
@@ -49,15 +49,15 @@ func _line(text: String, color: Color) -> PanelContainer:
 	var glass: StyleBoxFlat = StyleBoxFlat.new()
 	glass.bg_color = Color(0.055, 0.051, 0.043, 0.80)
 	glass.set_corner_radius_all(12)
-	glass.content_margin_left = 14.0
-	glass.content_margin_right = 14.0
+	glass.content_margin_left = 12.0
+	glass.content_margin_right = 12.0
 	var line: PanelContainer = PanelContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = HIGH
 	line.add_theme_stylebox_override(&"panel", glass)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", 10)
+	row.add_theme_constant_override(&"separation", 8)
 	line.add_child(row)
 	var gem: Control = Control.new()
 	gem.custom_minimum_size.x = 14.0
@@ -75,7 +75,7 @@ func _line(text: String, color: Color) -> PanelContainer:
 func _label(text: String, color: Color) -> Label:
 	var label: Label = GameScreen.make_label(text, MapIcons.LETTERS)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.add_theme_font_size_override(&"font_size", 18)
+	label.add_theme_font_size_override(&"font_size", 16)
 	label.add_theme_constant_override(&"outline_size", 3)
 	label.add_theme_color_override(&"font_color", color)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

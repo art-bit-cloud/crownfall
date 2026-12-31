@@ -232,7 +232,7 @@ func test_the_small_map_shows_what_was_seen() -> void:
 	check(map.to_map(OpenWorld.START - map.looks_to() * 400.0).y > middle.y, "and what is behind is down")
 	check(MiniMap.to_edge(Vector2(9000, -50), 19.0).x <= MiniMap.SIZE.x - 18.0, "what is far waits at the edge")
 	var route: Vector2 = map.route()
-	check(route.x < 510.0 and absf(route.y - Expedition.PACKS[0][0].y) < 12.0, "the gold way goes from him to the mission: %s" % route)
+	check(route.x < 510.0 and not map.goals.is_empty() and absf(route.y - map.goals[0].y) < 12.0, "the gold way goes from him to the first mission: %s" % route)
 	var press: InputEventAction = InputEventAction.new()
 	press.action = &"map"
 	press.pressed = true
