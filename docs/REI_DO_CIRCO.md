@@ -88,5 +88,6 @@ Pedido do dono, com peças do Meshy. Fim de tarde virando noite, névoa baixa, l
 ### Arte do lugar, tentativa 1 (31/12/2026): incompleta
 
 - `docs/estudos/circo/lugar_1.png` (original) e `lugar_1_fundo.png` (com fundo escuro, só para ver). Nano Banana 3, 4 créditos. Tarefa `01a2ccfc-6881-77c7-a467-450a390062ae`. Saldo: 722.
+- **O dono gostou da entrada (31/12): manter a Boca assim, com lona listrada, olhos de meia-lua acesos e cordas soltas.**
 - **O Meshy recorta o fundo sozinho e apaga a paisagem; as cores não ficam no arquivo.** Serve para objeto e personagem, não para lugar: não repetir. Sobrou só a entrada em forma de boca.
 - Alternativa: o site do Tripo Studio, que não cobrou pelas seis imagens de `docs/ESBOCOS.md`. Conferir o 0 no botão.
