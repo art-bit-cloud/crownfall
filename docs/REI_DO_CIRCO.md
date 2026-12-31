@@ -91,3 +91,10 @@ Pedido do dono, com peças do Meshy. Fim de tarde virando noite, névoa baixa, l
 - **O dono gostou da entrada (31/12): manter a Boca assim, com lona listrada, olhos de meia-lua acesos e cordas soltas.**
 - **O Meshy recorta o fundo sozinho e apaga a paisagem; as cores não ficam no arquivo.** Serve para objeto e personagem, não para lugar: não repetir. Sobrou só a entrada em forma de boca.
 - Alternativa: o site do Tripo Studio, que não cobrou pelas seis imagens de `docs/ESBOCOS.md`. Conferir o 0 no botão.
+
+### Arte do lugar, versão completa (31/12/2026)
+
+- `docs/estudos/circo/lugar_2.jpg`, feita no site do Tripo (Nano Banana 3, custo 0, da cota grátis) a partir da entrada de que o dono gostou. **O dono reagiu bem e perguntou se dá para fazer igual no jogo;** falta o ok para começar.
+- **Como fazer (proposta):** entrada, barracas, muros de lona e Grande Lona no Blender, sem crédito. São grandes demais para o Meshy: uma imagem de 2048 num portal de vários metros fica borrada de perto. Chão com lama e poças, lâmpadas, névoa e céu no Godot.
+- **No Meshy, só 6 peças de perto:** carroça-jaula, cavalo de carrossel, caixa-surpresa, canhão, trono, boneco da plateia. 24 cada, **144 no total** (antes eram 8 e 192).
+- **Primeiro passo:** a vista da entrada no jogo, com a mesma câmera da arte, para comparar lado a lado antes de gastar.
