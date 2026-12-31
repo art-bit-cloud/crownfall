@@ -51,6 +51,19 @@ func test_the_plan_goes_there_and_back() -> void:
 		check(place.distance_to(FortPlan.AT) > 40.0, "nothing else lives there")
 
 
+## No wall and no thing of the yard is there.
+func _is_open(plan: Vector2) -> bool:
+	return FortPlan.outlines().all(func(outline: PackedVector2Array) -> bool: return not Geometry2D.is_point_in_polygon(plan, outline))
+
+
+func test_nobody_rises_inside_a_wall() -> void:
+	for watch: Array in Fort.WATCHES:
+		for one: Array in watch:
+			for i: int in 8:
+				check(_is_open(one[1] + Vector2.from_angle(i * TAU / 8.0) * 0.6), "there is room at %s" % one[1])
+	check(_is_open(Fort.RISE_AT), "and where the hero rises")
+
+
 func test_the_walls_stop_and_the_gate_opens() -> void:
 	var main: Main = await _open()
 	_stand(main, Vector2(0.0, 20.0))
@@ -81,7 +94,7 @@ func test_the_walls_stop_and_the_gate_opens() -> void:
 			for k: int in 8:
 				var step: Vector3 = way[i - 1].lerp(way[i], k / 8.0)
 				var plan: Vector2 = FortPlan.local(Vector2(step.x, step.z))
-				check(FortPlan.SOLID.all(func(wall: Array) -> bool: return not Rect2(wall[0] - wall[1] * 0.5, wall[1]).has_point(plan)), "and it goes through no wall")
+				check(_is_open(plan), "and it goes through nothing")
 	await _close(main)
 
 
@@ -127,7 +140,9 @@ func test_the_fire_heals_keeps_and_leads_away() -> void:
 	_stand_near_fire(main)
 	check(await _until(20, func() -> bool: return fort.near == &"FORT_TRAVEL"), "the key travels")
 	check(main.player.health.health == main.player.health.max_health, "whole again")
+	main.music.play(&"music_defeat")
 	main.expedition._stand_up()
+	check(main.music.song == &"music_camp", "the song of the fall ends")
 	var here: Vector3 = main.field.to_local(main.player.global_position)
 	check(FortPlan.is_inside(Vector2(here.x, here.z)), "who falls rises inside")
 	_stand_near_fire(main)
@@ -136,6 +151,8 @@ func test_the_fire_heals_keeps_and_leads_away() -> void:
 	check(main.screens.top() == main.travel_screen, "the places are shown")
 	main.screens.close_all()
 	main._travel(OpenWorld.START)
+	fort.use()
+	check(main._is_moving and main.screens.top() == null, "the key does nothing on the way")
 	check(await _until(300, func() -> bool: return not main._is_moving), "he goes")
 	here = main.field.to_local(main.player.global_position)
 	check(Vector2(here.x, here.z).distance_to(OpenWorld.START) < 3.0, "and is there")

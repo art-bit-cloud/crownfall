@@ -11,6 +11,8 @@ func _open() -> Main:
 	await wait_ticks(2)
 	main.start_world()
 	main.expedition.herds.set_physics_process(false)
+	# the Scavenger may be drawn beside the place of these battles
+	main.expedition.secrets.set_physics_process(false)
 	main.expedition.battles._wait = INF
 	await wait_ticks(10)
 	return main
@@ -86,7 +88,7 @@ func test_sides_fight_and_watching_pays_nothing() -> void:
 		await wait_ticks(1)
 		most_at_once = maxi(most_at_once, main.arena.alive_enemies() - before)
 		before = main.arena.alive_enemies()
-	check(battles.alive() == 4 and most_at_once == 1, "four bodies, one in each tick")
+	check(battles.alive() == 4 and most_at_once == 1, "four bodies, one in each tick: %d, %d at once" % [battles.alive(), most_at_once])
 	var xp: int = Session.xp
 	var level: int = Session.level
 	var whole: int = main.player.health.health

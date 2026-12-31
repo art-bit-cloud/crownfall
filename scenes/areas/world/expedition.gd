@@ -7,6 +7,8 @@ extends Node3D
 signal pack_fell
 ## He fell, and there is a square to go back to.
 signal fell
+## He stood up again without leaving the valley.
+signal rose
 
 const CAMP: Vector2 = Vector2(-22.0, 640.0)
 const CHEST: Vector2 = Vector2(41.5, 868.5)
@@ -297,6 +299,7 @@ func _stand_up() -> void:
 	world.prepare(_safe)
 	_player.respawn(world.ground_point(_safe.x, _safe.y) + Vector3.UP * 0.05)
 	_before = _safe
+	rose.emit()
 
 
 func _open_chest() -> void:

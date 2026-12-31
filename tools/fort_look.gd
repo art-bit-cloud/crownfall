@@ -54,6 +54,9 @@ func _ready() -> void:
 		_look(Vector2(20.0, 18.0), 22.0, Vector2(0.0, -1.0), 0.0)
 		await _wait(20)
 		await _shot("above")
+		_look(Vector2(1.6, 3.4), 2.0, Vector2(6.6, 5.6), 0.6)
+		await _wait(20)
+		await _shot("cart")
 	if _wants("fight"):
 		_hero_at(FortPlan.spot(Vector2(0.0, 24.0)), FortPlan.AT)
 		await _wait(110)

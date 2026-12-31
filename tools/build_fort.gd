@@ -128,11 +128,10 @@ func _paths(world: OpenWorld) -> void:
 			print("PATHS before: %d" % (piece.get_node(^"Paths") as NavigationRegion3D).navigation_mesh.get_polygon_count())
 		piece.free()
 	var middle: float = world.height(FortPlan.AT.x, FortPlan.AT.y)
-	for wall: Array in FortPlan.SOLID:
-		var half: Vector2 = wall[1] * 0.5
+	for plan: PackedVector2Array in FortPlan.outlines():
 		var outline: PackedVector2Array = []
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			outline.append(FortPlan.spot(wall[0] + corner * half))
+		for corner: Vector2 in plan:
+			outline.append(FortPlan.spot(corner))
 		_stop(source, outline, middle - 5.0)
 	var paths: NavigationMesh = NavigationMesh.new()
 	paths.cell_size = 0.25

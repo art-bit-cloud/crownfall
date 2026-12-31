@@ -13,10 +13,10 @@ const ID: StringName = &"watch"
 ## Seen from here, its name is told. From here the first watch rises.
 const TOLD: float = 62.0
 const WAKES: float = 27.0
-const FIRE: Vector2 = Vector2(0.5, 0.4)
+const FIRE: Vector2 = FortPlan.FIRE
 const FIRE_REACH: float = 3.6
 const RISE_AT: Vector2 = Vector2(0.5, 4.2)
-const CHEST_AT: Vector2 = Vector2(-4.6, -7.4)
+const CHEST_AT: Vector2 = FortPlan.CHEST
 const FAR: float = 105.0
 ## Where the trial begins ("-- --mundo --fortaleza"): the fort is taken, whatever the match says.
 const TRIAL: Vector2 = Vector2(-44.0, 524.0)
@@ -27,7 +27,7 @@ const FIRE_COLOR: Color = Color(1.0, 0.62, 0.25)
 ## Each watch: who comes and where, in the plan of the fort.
 const WATCHES: Array[Array] = [
 	[[Arena.THIEF, Vector2(-3.0, 14.8)], [Arena.THIEF, Vector2(3.0, 14.8)], [Arena.ZOMBIE, Vector2(0.0, 17.5)], [Arena.EMBER, Vector2(0.0, 4.6)]],
-	[[Arena.THIEF, Vector2(-5.0, 4.0)], [Arena.THIEF, Vector2(6.0, 4.6)], [Arena.ZOMBIE, Vector2(6.6, -2.0)], [Arena.ZOMBIE, Vector2(-7.0, 0.5)], [Arena.EMBER, Vector2(4.5, -7.0)], [Arena.EMBER, Vector2(-3.0, -5.0)]],
+	[[Arena.THIEF, Vector2(-5.0, 4.0)], [Arena.THIEF, Vector2(7.0, 1.4)], [Arena.ZOMBIE, Vector2(6.6, -2.0)], [Arena.ZOMBIE, Vector2(-7.0, 0.5)], [Arena.EMBER, Vector2(4.5, -7.0)], [Arena.EMBER, Vector2(-3.0, -5.0)]],
 	[[Arena.OVERSEER, Vector2(-1.5, -5.6)], [Arena.THIEF, Vector2(4.6, -5.0)], [Arena.THIEF, Vector2(-6.4, 3.4)]],
 ]
 ## The captain is stronger than the others of his kind.
@@ -74,6 +74,8 @@ func _build() -> void:
 	add_child(_solid)
 	for wall: Array in FortPlan.SOLID:
 		_wall(Vector3(wall[0].x, (float(wall[2]) + FortPlan.FOOT) * 0.5, wall[0].y), Vector3(wall[1].x, float(wall[2]) - FortPlan.FOOT, wall[1].y))
+	for thing: Array in FortPlan.THINGS:
+		_wall(Vector3(thing[0].x, _ground(thing[0]) + float(thing[3]) * 0.5 - 0.1, thing[0].y), Vector3(thing[1].x, thing[3], thing[1].y), thing[2])
 	# over the gate
 	_wall(Vector3(0.0, 6.2, 9.3), Vector3(4.4, 2.8, 3.8))
 	_dress()
@@ -82,6 +84,10 @@ func _build() -> void:
 	var fire: Vector2 = FortPlan.spot(FIRE)
 	_bonfire.lay(world, fire)
 	_bonfire.global_rotation = Vector3.ZERO
+	# the logs to sit on are too low to be seen by who chases him, and would hold a foe behind them
+	for part: Node in _bonfire.get_children():
+		if part is CollisionShape3D and (part as CollisionShape3D).shape is BoxShape3D:
+			(part as CollisionShape3D).disabled = true
 	_light_fire(state == State.FREE)
 	_show_cloths(1.0 if state != State.FREE else 0.0)
 	world.tread(FortPlan.AT, 8.8)
@@ -90,12 +96,13 @@ func _build() -> void:
 	world.tread(FortPlan.spot(Vector2(12.0, 0.2)), 2.4)
 
 
-func _wall(middle: Vector3, size: Vector3) -> void:
+func _wall(middle: Vector3, size: Vector3, turn: float = 0.0) -> void:
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	shape.position = middle
+	shape.rotation.y = turn
 	_solid.add_child(shape)
 
 
@@ -111,8 +118,11 @@ func _dress() -> void:
 	var fallen: MeshInstance3D = _thing("res://assets/map/field/castle_door_right.res", Vector3(3.4, _ground(Vector2(3.4, 4.6)) + 0.16, 5.6))
 	fallen.scale = Vector3(1.7, 1.62, 1.8)
 	fallen.rotation = Vector3(-PI * 0.5 + 0.03, 0.5, 0.0)
-	var cart: Vector2 = Vector2(6.8, 5.4)
-	_thing("res://assets/map/field/cart.res", Vector3(cart.x, _ground(cart) + 0.02, cart.y)).rotation.y = 2.2
+	# it lost a wheel and lies on that side, as the one of the field
+	var cart: Vector2 = FortPlan.THINGS[0][0]
+	_thing("res://assets/map/field/cart.res", Vector3(cart.x, _ground(cart) - 0.13, cart.y)).basis = Basis(Vector3.UP, 2.2) * Basis(Vector3.BACK, -0.27) * Basis(Vector3.RIGHT, 0.05)
+	var wheel: Vector2 = Vector2(5.0, 7.0)
+	_thing("res://assets/map/field/cart_wheel.res", Vector3(wheel.x, _ground(wheel) + 0.08, wheel.y)).basis = Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, 1.45)
 	for data: Array in [["old_crates", Vector2(-4.6, 6.6), 0.4], ["old_crates", Vector2(8.6, -7.6), 2.0], ["old_barrel", Vector2(-3.5, 7.0), 0.0], ["old_barrel", Vector2(-9.4, 6.6), 1.2], ["old_barrel", Vector2(-9.2, 5.6), 2.2], ["broken_crate", Vector2(7.4, -7.0), 0.8]]:
 		var place: Vector2 = data[1]
 		var thing: MeshInstance3D = _thing("res://assets/map/meshes/%s.res" % data[0], Vector3(place.x, _ground(place) - 0.03, place.y))

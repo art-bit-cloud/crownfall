@@ -302,6 +302,7 @@ func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	$World.add_child(expedition)
 	expedition.pack_fell.connect(_on_pack_fell)
 	expedition.fell.connect(_go_home)
+	expedition.rose.connect(music.play.bind(&"music_camp"))
 	expedition.begin(world, player, arena, hud, has_home)
 	expedition.fort.travel_wanted.connect(_ask_way.bind(has_home))
 
@@ -665,6 +666,9 @@ func _ask_hunting() -> void:
 
 ## At the fire of the fort.
 func _ask_way(has_home: bool) -> void:
+	# he is already on his way
+	if _is_moving or player.is_dead() or not player.has_controls or expedition == null:
+		return
 	var ways: Array[Array] = []
 	for way: Array in expedition.ways():
 		ways.append([way[0], _travel.bind(way[1])])
@@ -674,7 +678,7 @@ func _ask_way(has_home: bool) -> void:
 
 
 func _travel(to: Vector2) -> void:
-	if _is_moving or player.is_dead():
+	if _is_moving or player.is_dead() or expedition == null:
 		return
 	_is_moving = true
 	player.has_controls = false
