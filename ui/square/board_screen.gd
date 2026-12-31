@@ -8,6 +8,13 @@ const PALE_INK: Color = Color(0.27, 0.175, 0.095)
 const SHEET: Vector2 = Vector2(440, 640)
 const FROM: Vector2 = Vector2(254, 208)
 const STEP: float = 486.0
+## With the contract of the bishop, his is bigger, on the left, and the three make room. The picture of the size includes the turn around the nail.
+const QUEST_AT: Vector2 = Vector2(92, 186)
+const QUEST_SIZE: float = 1.1
+const BESIDE: Vector2 = Vector2(646, 236)
+const BESIDE_STEP: float = 398.0
+const BESIDE_SIZE: float = 0.86
+const BLOOD: Color = Color(0.42, 0.05, 0.03)
 const TURNS: Array[float] = [-1.3, 0.6, 1.5]
 const PICTURES: Dictionary[StringName, String] = {
 	&"packs": "skull", &"leader": "helmet", &"battle": "shield", &"slay": "sword", &"ruin": "brazier", &"chest": "chest", &"deep": "bow",
@@ -34,25 +41,35 @@ func _shade() -> void:
 
 
 func _do(index: int) -> StringName:
+	if not Session.quest.is_over():
+		if index == 0:
+			return &"ui_denied" if Session.claim_quest().is_empty() else &"coin_pile"
+		index -= 1
 	return &"ui_denied" if Session.claim_mission(Session.missions.open[index]).is_empty() else &"coin_pile"
 
 
 func _fill() -> void:
+	var quest: QuestLine = Session.quest
+	if not quest.is_over():
+		var picture: Texture2D = load("res://assets/ui/quest/%s.png" % quest.id())
+		rows.append(_contract(quest.now(), picture, quest.prize(Session.level), quest.done, QUEST_AT, QUEST_SIZE, 0, true))
 	for i: int in Missions.OPEN:
-		rows.append(_contract(Session.missions.open[i], i))
+		var id: StringName = Session.missions.open[i]
+		var where: Vector2 = FROM + Vector2(STEP * i, 0.0) if quest.is_over() else BESIDE + Vector2(BESIDE_STEP * i, 0.0)
+		rows.append(_contract(Missions.ALL[id], load("res://assets/ui/icons/%s.png" % PICTURES[id]), Missions.prize(id, Session.level),
+				Session.missions.done.get(id, 0), where, 1.0 if quest.is_over() else BESIDE_SIZE, i, false))
 
 
-func _contract(id: StringName, index: int) -> Button:
-	var mission: Dictionary = Missions.ALL[id]
-	var prize: Dictionary = Missions.prize(id, Session.level)
-	var is_done: bool = Session.missions.is_done(id)
+func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done: int, where: Vector2, big: float, index: int, is_quest: bool) -> Button:
+	var is_done: bool = done >= int(mission["need"])
 	var sheet: Button = Button.new()
 	for style: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus", &"hover_pressed"] as Array[StringName]:
 		sheet.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	sheet.position = FROM + Vector2(STEP * index, 0.0)
 	sheet.size = SHEET
 	sheet.pivot_offset = Vector2(SHEET.x * 0.5, 20.0)
 	sheet.rotation_degrees = TURNS[index]
+	sheet.scale = Vector2.ONE * big
+	sheet.position = where - sheet.pivot_offset * (1.0 - big)
 	_drawn.add_child(sheet)
 	var paper: ColorRect = ColorRect.new()
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,12 +77,12 @@ func _contract(id: StringName, index: int) -> Button:
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = PAPER
 	paint.set_shader_parameter(&"room", SHEET)
-	paint.set_shader_parameter(&"seed", index + 1.0)
+	paint.set_shader_parameter(&"seed", 9.0 if is_quest else index + 1.0)
 	paper.material = paint
 	sheet.add_child(paper)
 	var inside: float = SHEET.x - 96.0
-	_text(sheet, &"BOARD_TASK", Rect2(48, 48, inside, 26), 19, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	sheet.add_child(_picture(load("res://assets/ui/icons/%s.png" % PICTURES[id]), Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
+	_text(sheet, &"QUEST_TASK" if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	sheet.add_child(_picture(picture, Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
 	var title: Label = _text(sheet, mission["title"], Rect2(48, 230, inside, 78), 29, INK, HORIZONTAL_ALIGNMENT_CENTER, true, true)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_constant_override(&"line_spacing", -4)
@@ -73,9 +90,9 @@ func _contract(id: StringName, index: int) -> Button:
 	_text(sheet, mission["about"], Rect2(54, 332, inside - 12, 108), 23, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_rule(sheet, 452.0)
 	if is_done:
-		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, Color(0.42, 0.05, 0.03), HORIZONTAL_ALIGNMENT_CENTER, true)
+		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, BLOOD, HORIZONTAL_ALIGNMENT_CENTER, true)
 	else:
-		_text(sheet, "%d / %d" % [Session.missions.done.get(id, 0), mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+		_text(sheet, "%d / %d" % [done, mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	sheet.add_child(_picture(COIN, Rect2(74, 514, 58, 58)))
 	_text(sheet, Hud.thousands(prize["gold"]), Rect2(138, 520, 90, 46), 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(sheet, tr(&"BOARD_XP") % prize["xp"], Rect2(222, 520, 144, 46), 30, INK, HORIZONTAL_ALIGNMENT_RIGHT, true)
@@ -88,20 +105,20 @@ func _contract(id: StringName, index: int) -> Button:
 		seal.size = Vector2(118, 118)
 		sheet.add_child(seal)
 	sheet.mouse_entered.connect(sheet.grab_focus)
-	sheet.focus_entered.connect(_lift.bind(sheet, paint, true))
-	sheet.focus_exited.connect(_lift.bind(sheet, paint, false))
+	sheet.focus_entered.connect(_lift.bind(sheet, paint, big, true))
+	sheet.focus_exited.connect(_lift.bind(sheet, paint, big, false))
 	return sheet
 
 
 ## The chosen one comes near and gets more light.
-func _lift(sheet: Button, paint: ShaderMaterial, is_up: bool) -> void:
+func _lift(sheet: Button, paint: ShaderMaterial, big: float, is_up: bool) -> void:
 	if not sheet.is_inside_tree():
 		return
 	sheet.z_index = 1 if is_up else 0
 	var time: float = 0.0 if Settings.reduced_motion else 0.14
 	var move: Tween = sheet.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	move.tween_property(sheet, ^"scale", Vector2.ONE * (1.045 if is_up else 1.0), time)
-	move.tween_property(paint, ^"shader_parameter/light", 1.0 if is_up else 0.0, time)
+	move.tween_property(sheet, ^"scale", Vector2.ONE * big * (1.045 if is_up else 1.0), time)
+	move.tween_method(func(share: float) -> void: paint.set_shader_parameter(&"light", share), 0.0 if is_up else 1.0, 1.0 if is_up else 0.0, time)
 
 
 func _rule(sheet: Control, high: float) -> void:

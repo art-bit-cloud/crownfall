@@ -196,7 +196,8 @@ func test_every_pack_has_ground_and_a_way_out() -> void:
 			check(home.distance_to(Expedition.PACKS[j][0]) > 45.0, "packs %d and %d are apart" % [i, j])
 		var near: Vector2 = Vector2.INF
 		for p: Vector2 in road:
-			if near == Vector2.INF or p.distance_to(home) < near.distance_to(home):
+			# before this it is still the field, where the enemies do not walk
+			if p.y > 520.0 and (near == Vector2.INF or p.distance_to(home) < near.distance_to(home)):
 				near = p
 		# between the two, so that the pieces of both are there
 		var middle: Vector2 = (home + near) * 0.5

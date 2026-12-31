@@ -38,6 +38,8 @@ var forge: int
 var spare_potions: int
 var tonics: Array[StringName] = []
 var missions: Missions = Missions.new()
+## The contracts of the Bispo de Cera.
+var quest: QuestLine = QuestLine.new()
 var danger: int
 var boss_wins: int
 var inventory: Inventory
@@ -82,6 +84,7 @@ func reset() -> void:
 	spare_potions = 0
 	tonics = []
 	missions = Missions.new()
+	quest = QuestLine.new()
 	danger = 1
 	boss_wins = 0
 	wave = 1
@@ -195,7 +198,7 @@ func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
 		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
-		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "danger": danger, "boss_wins": boss_wins,
+		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap,
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
@@ -222,6 +225,7 @@ func from_data(data: Dictionary) -> void:
 			if Market.WARES.has(id) and id != Market.POTION and not id in tonics:
 				tonics.append(id)
 	missions = Missions.from_data(data.get("missions"))
+	quest = QuestLine.from_data(data.get("quest"))
 	danger = maxi(int(data.get("danger", 1)), 1)
 	boss_wins = maxi(int(data.get("boss_wins", 0)), 0)
 	wave = maxi(int(data.get("wave", 1)), 1)
@@ -407,6 +411,23 @@ func note_mission(id: StringName) -> void:
 	if missions.note(id):
 		_note_change()
 		missions_changed.emit()
+
+
+func note_quest(id: StringName) -> void:
+	if quest.note(id):
+		_note_change()
+		missions_changed.emit()
+
+
+## The prize of the contract of the bishop, and the next one comes to the board. Empty when it is not done.
+func claim_quest() -> Dictionary:
+	var prize: Dictionary = quest.claim(level)
+	if not prize.is_empty():
+		add_gold(prize["gold"])
+		add_xp(prize["xp"])
+		missions_changed.emit()
+		save_now()
+	return prize
 
 
 ## The prize of a mission that is done. Empty when there is none.

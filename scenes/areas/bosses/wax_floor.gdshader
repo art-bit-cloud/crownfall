@@ -1,6 +1,8 @@
 shader_type spatial;
 // Worn slabs in rings around the middle of the terrace, with old wax between them and more of it near the edge.
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// The place of the terrace in the world.
+uniform vec2 middle = vec2(0.0);
 varying vec3 where;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -8,7 +10,7 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void vertex() {
-	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(middle.x, 0.0, middle.y);
 }
 void fragment() {
 	float far = length(where.xz);

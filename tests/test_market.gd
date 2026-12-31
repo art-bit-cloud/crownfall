@@ -113,7 +113,8 @@ func test_the_screens_do_what_they_say() -> void:
 		stack.open(screen)
 		await wait_ticks(2)
 		check(stack.get_viewport().gui_get_focus_owner() == screen.rows[0], "the first row has the focus")
-		screen.rows[mini(1, screen.rows.size() - 1)].pressed.emit()
+		# on the board, after the contract of the bishop and the first mission
+		screen.rows[2 if screen is BoardScreen else mini(1, screen.rows.size() - 1)].pressed.emit()
 		stack.back()
 	check(Session.forge == 1 and Session.tonics == ([&"might"] as Array[StringName]), "forge and merchant")
 	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 100 - 60 + 80, "board")

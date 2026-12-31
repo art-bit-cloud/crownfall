@@ -666,3 +666,27 @@ MISSION_DEEP_ABOUT,"Longe da estrada, no fundo da mata, um bando guarda a clarei
 BOARD_TASK,Contrato
 BOARD_XP,%d XP
 BOARD_DONE,Cumprido
+QUEST_TASK,Contrato do Bispo
+QUEST_BELLS,Sinos na mata
+QUEST_CANDLES,As velas acesas
+QUEST_WAX,Presos na cera
+QUEST_GUARD,O guarda da procissão
+QUEST_BISHOP,O Bispo de Cera
+QUEST_BELLS_ABOUT,"Há sinos fincados na mata, e o bando vem quando eles tocam. Cale três. Ouviu o sino? Saia do lugar."
+QUEST_CANDLES_ABOUT,"Um guardião não morre enquanto houver velas acesas por ele. Apague as velas primeiro."
+QUEST_WAX_ABOUT,"Um peregrino foi preso na cera. Fique dentro do círculo e não deixe ninguém chegar perto dele."
+QUEST_GUARD_ABOUT,"O sino, a cera e as velas obedecem a um só guarda. Derrube-o: o caminho do Bispo fica atrás dele."
+QUEST_BISHOP_ABOUT,"A passagem está aberta, no fundo da mata. Ele sabe que você vem."
+QUEST_BELLS_SAY,O sino chama o bando
+QUEST_CANDLES_SAY,As velas curam o inimigo: apague
+QUEST_CANDLES_LEFT,(velas: %d)
+QUEST_WAX_SAY,Fique no círculo e afaste os inimigos do peregrino
+QUEST_WAX_HELD,(afaste os inimigos)
+QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
+QUEST_GUARD_NAME,Guarda da Procissão
+QUEST_DONE,Contrato cumprido
+PILGRIM_NAME,Peregrino
+MAP_BISHOP,Passagem do Bispo
+BISHOP_GATE,Enfrentar o Bispo de Cera
+PLACE_BISHOP,Vale de Cera
+CROWN_SECOND,A segunda parte da coroa acendeu

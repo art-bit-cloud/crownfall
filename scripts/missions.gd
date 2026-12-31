@@ -80,7 +80,9 @@ static func from_data(data: Variant) -> Missions:
 	var counts: Variant = data.get("done")
 	if counts is Dictionary:
 		for id: StringName in made.open:
-			made.done[id] = clampi(int(counts.get(String(id), 0)), 0, int(ALL[id]["need"]))
+			var count: int = clampi(int(counts.get(String(id), 0)), 0, int(ALL[id]["need"]))
+			if count > 0:
+				made.done[id] = count
 	made._last = StringName(str(data.get("last", "")))
 	made._fill()
 	return made

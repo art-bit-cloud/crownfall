@@ -4,6 +4,9 @@ extends VBoxContainer
 
 const DONE: Color = Color(0.66, 0.92, 0.66, 0.8)
 
+## The contract of the bishop is told in amber.
+const QUEST: Color = Color(1.0, 0.72, 0.40)
+
 var _player: Player
 var _world: OpenWorld
 ## For each open mission, its line and its place.
@@ -43,7 +46,7 @@ func show_all(missions: Array[Dictionary]) -> void:
 			line.modulate = DONE
 			line.text = tr(&"MISSION_DONE") % line.text
 		else:
-			line.modulate = MiniMap.GOAL.lerp(Color.WHITE, 0.45)
+			line.modulate = QUEST if mission.get("is_quest", false) else MiniMap.GOAL.lerp(Color.WHITE, 0.45)
 			if mission["at"] != Vector2.INF:
 				_open.append({"line": line, "text": line.text, "at": mission["at"]})
 

@@ -23,6 +23,8 @@ const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
 const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
 const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
 const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
+## How far from the middle he stands to see a new part of the crown take fire.
+const CROWN_VIEW: float = 10.0
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -45,6 +47,8 @@ var throne: ThroneFight
 var crown_scene: CrownScene
 ## The way out into the open world. Null in the rest of the game. With "-- --mundo" the game starts in it and nothing is saved.
 var expedition: Expedition
+## The terrace of the Bispo de Cera. Null in the rest of the game.
+var bishop_fight: BishopFight
 var forge_screen: ForgeScreen = ForgeScreen.new()
 var market_screen: MarketScreen = MarketScreen.new()
 var board_screen: BoardScreen = BoardScreen.new()
@@ -177,6 +181,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use_spot()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_passage and event.is_action_pressed(&"interact"):
+		_go_to_bishop()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"equip"):
@@ -424,7 +434,9 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 		await journey.show_land(camera_rig, _bars)
 	if is_in_square:
 		await _show_crown()
-	await _open_curtain()
+		await _show_bishop_part()
+	else:
+		await _open_curtain()
 
 
 ## The hero of the title turns to the castle and the person takes him from there.
@@ -663,10 +675,89 @@ func _go_home() -> void:
 	Session.end_way_out()
 	Session.save_now()
 	await _fade(1.0)
-	_leave_field()
+	if bishop_fight != null:
+		_leave_bishop()
+	else:
+		_leave_field()
 	_enter_square()
+	await _show_bishop_part()
+	_is_moving = false
+
+
+## Through the passage that his guard kept, still in the same way out. The prize of the guard is given here to who did not go back for it.
+func _go_to_bishop() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	if Session.quest.id() == &"guard":
+		Session.claim_quest()
+	Session.save_now()
+	await _fade(1.0)
+	_leave_field()
+	enter_bishop()
 	await _open_curtain()
 	_is_moving = false
+
+
+## Behind the curtain.
+func enter_bishop() -> void:
+	arena.set_away(true)
+	bishop_fight = BishopFight.new()
+	$World.add_child(bishop_fight)
+	camera.far = FIELD_SIGHT
+	pause_menu.calm_place = &"PLACE_BISHOP"
+	player.input.is_peaceful = false
+	_put_hero(BishopFight.AWAY + BishopFight.HERO, Vector3.FORWARD, true)
+	hud.set_calm(false, false)
+	bishop_fight.begin(player, arena, hud, camera_rig, music)
+	bishop_fight.bishop_fell.connect(_on_bishop_fell)
+	camera_rig.look_to(Vector3.FORWARD, BishopFight.VIEW)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = bishop_fight.air()
+	music.play(&"music_camp")
+	music.set_ambience(&"amb_court")
+	hud.say_place(&"PLACE_BISHOP")
+
+
+func _on_bishop_fell() -> void:
+	Session.campaign.fell(Campaign.BISHOP)
+	Session.note_quest(&"bishop")
+	Session.save_now()
+
+
+func _leave_bishop() -> void:
+	arena.clear_enemies()
+	bishop_fight.queue_free()
+	bishop_fight = null
+	camera.far = _sight
+
+
+## Opens the curtain. The first time in the lobby after the bishop, the hero stands before the crown and the second part takes fire.
+## Who closes the game before it sees it the next time.
+func _show_bishop_part() -> void:
+	var king: StringName = Campaign.BISHOP
+	if not square is LobbyHeaven or not Session.campaign.has_fallen(king) or king in Session.campaign.crown:
+		await _open_curtain()
+		return
+	var parts: CrownParts = (square as LobbyHeaven).parts
+	var part: Vector3 = parts.middle_of(1)
+	var out: Vector3 = part - square.global_position
+	out.y = 0.0
+	out = out.normalized()
+	_put_hero(square.global_position + out * CROWN_VIEW, -out, false)
+	player.has_controls = false
+	await _open_curtain()
+	await get_tree().create_timer(0.7).timeout
+	parts.light_up(king, arena.effects)
+	Session.campaign.light(king)
+	Session.save_now()
+	hud.say_place(&"CROWN_SECOND")
+	await get_tree().create_timer(CrownParts.BIRTH_SECONDS).timeout
+	player.has_controls = true
 
 
 ## Each pack that falls makes the next ones stronger, as in the hunt of the ring.

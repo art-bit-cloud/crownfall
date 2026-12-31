@@ -44,14 +44,20 @@ const CHEST_GOLD: int = 6
 const FALL_SECONDS: float = 2.6
 ## Behind the hero when he arrives.
 const GATE: Vector2 = Vector2(4.0, 489.5)
-const GATE_REACH: float = 4.2
-const GATE_SIZE: float = 0.5
-const GATE_LIGHT: Color = Color(0.50, 0.36, 1.0)
+const GATE_REACH: float = Passage.REACH
+## Which packs give their places to each quest of the bishop.
+const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 2, 3], &"candles": [8], &"wax": [0], &"guard": [9]}
+const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
 
 var world: OpenWorld
 var map: MiniMap = MiniMap.new()
 var list: MissionList = MissionList.new()
 var is_at_gate: bool = false
+var is_at_passage: bool = false
+## The way to the bishop. Null until his guard falls.
+var passage: Passage
+## By the pack whose place they took.
+var sites: Dictionary[int, QuestSite] = {}
 var beaten: Array[bool] = []
 ## Who fell at least once in this way out. The chest of the ruin stays free after that.
 var cleared: Array[bool] = []
@@ -110,13 +116,14 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
 	Session.missions_changed.connect(_tell_missions)
+	_place_quest()
 	_tell_missions()
 
 
 func _exit_tree() -> void:
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate:
+	if is_at_gate or is_at_passage:
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -154,6 +161,9 @@ func _physics_process(delta: float) -> void:
 	if _has_home and is_at_gate != (at.distance_to(GATE) < GATE_REACH):
 		is_at_gate = not is_at_gate
 		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
+	if passage != null and is_at_passage != (at.distance_to(PASSAGE) < GATE_REACH):
+		is_at_passage = not is_at_passage
+		_hud.show_near(&"BISHOP_GATE" if is_at_passage else &"", true)
 	_watch_packs(at, delta)
 	_look_in -= delta
 	if _look_in <= 0.0:
@@ -165,6 +175,8 @@ func _physics_process(delta: float) -> void:
 ## The missions of the board as the small map shows them: the text, where the nearest place for it is (INF: nowhere now), and if it is done.
 func missions() -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
+	if not Session.quest.is_over():
+		all.append(_told_quest())
 	for id: StringName in Session.missions.open:
 		var need: int = Missions.ALL[id]["need"]
 		var text: String = tr(Missions.ALL[id]["title"])
@@ -172,9 +184,28 @@ func missions() -> Array[Dictionary]:
 			text += "  %d/%d" % [Session.missions.done.get(id, 0), need]
 		var is_done: bool = Session.missions.is_done(id)
 		all.append({"text": text, "at": Vector2.INF if is_done else _place_of(id), "is_done": is_done})
-	if _has_home and Session.missions.any_done():
+	if _has_home and (Session.missions.any_done() or Session.quest.is_done()):
 		all.append({"text": tr(&"MISSION_HOME"), "at": GATE, "is_done": false})
 	return all
+
+
+func _told_quest() -> Dictionary:
+	var quest: QuestLine = Session.quest
+	var step: Dictionary = quest.now()
+	var text: String = tr(step["title"])
+	var at: Vector2 = Vector2.INF
+	if step["need"] > 1:
+		text += "  %d/%d" % [quest.done, step["need"]]
+	if passage != null and not quest.is_done():
+		at = PASSAGE
+	for index: int in sites:
+		var words: String = sites[index].words()
+		if words != "":
+			text += "  " + words
+		var home: Vector2 = PACKS[index][0]
+		if at == Vector2.INF or _before.distance_squared_to(home) < _before.distance_squared_to(at):
+			at = home
+	return {"text": text, "at": at, "is_done": quest.is_done(), "is_quest": true}
 
 
 func _place_of(id: StringName) -> Vector2:
@@ -215,42 +246,64 @@ func _tell_missions() -> void:
 
 ## The gate of the square, seen from this side.
 func _make_gate() -> void:
-	var gate: MeshInstance3D = MeshInstance3D.new()
-	gate.mesh = load("res://assets/map/lobby/portal.res")
+	var gate: Passage = Passage.new()
 	add_child(gate)
-	gate.global_position = world.ground_point(GATE.x, GATE.y) + Vector3.DOWN * 0.15
-	gate.scale = Vector3.ONE * GATE_SIZE
-	var veil: MeshInstance3D = MeshInstance3D.new()
-	var sheet: QuadMesh = QuadMesh.new()
-	sheet.size = Vector2(6.6, 6.6)
-	var glow: ShaderMaterial = ShaderMaterial.new()
-	glow.shader = load("res://scenes/areas/shaders/portal.gdshader")
-	sheet.material = glow
-	veil.mesh = sheet
-	veil.position.y = 4.75
-	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate.add_child(veil)
-	var light: OmniLight3D = OmniLight3D.new()
-	light.light_color = GATE_LIGHT
-	light.light_energy = 3.0
-	light.omni_range = 8.0
-	add_child(light)
-	light.global_position = gate.global_position + Vector3(0.0, 2.4, 1.6)
-	var body: StaticBody3D = StaticBody3D.new()
-	body.collision_layer = 1
-	body.collision_mask = 0
-	add_child(body)
-	body.global_position = gate.global_position
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(9.2, 8.0, 3.6) * GATE_SIZE
-	shape.shape = box
-	shape.position.y = 4.0 * GATE_SIZE
-	body.add_child(shape)
+	gate.global_position = world.ground_point(GATE.x, GATE.y)
+
+
+## The places of the quest of the bishop that is on the board. Each one takes the place of a pack until it is beaten.
+func _place_quest() -> void:
+	var id: StringName = &"" if Session.quest.is_done() else Session.quest.id()
+	for index: int in QUEST_PACKS.get(id, []):
+		var site: QuestSite
+		match id:
+			&"bells":
+				site = BellSite.new()
+				(site as BellSite).pack = PACKS[index][2]
+			&"candles":
+				site = CandleSite.new()
+			&"wax":
+				site = PilgrimSite.new()
+			_:
+				site = GuardSite.new()
+		sites[index] = site
+		add_child(site)
+		site.global_position = world.ground_point(PACKS[index][0].x, PACKS[index][0].y)
+		site.begin(_player, _arena, _hud)
+		site.finished.connect(_on_quest_done.bind(index, id))
+	_open_passage()
+
+
+func _on_quest_done(index: int, id: StringName) -> void:
+	sites.erase(index)
+	_beat(index)
+	Session.note_quest(id)
+	if Session.quest.is_done():
+		# what was still waiting for him goes back to be a common pack
+		for other: int in sites:
+			sites[other].queue_free()
+		sites.clear()
+		_hud.say_place(&"QUEST_DONE")
+	_open_passage()
+	_tell_missions()
+
+
+## The guard fell: behind him is the way to the bishop.
+func _open_passage() -> void:
+	var quest: QuestLine = Session.quest
+	if passage != null or not (quest.id() == &"bishop" and not quest.is_done() or quest.id() == &"guard" and quest.is_done()):
+		return
+	passage = Passage.new(QuestSite.AMBER)
+	add_child(passage)
+	passage.global_position = world.ground_point(PASSAGE.x, PASSAGE.y)
+	map.add_mark(PASSAGE, &"MAP_BISHOP", MiniMap.Kind.PLACE)
+	_arena.effects.play_at(&"gate_open", passage.global_position)
 
 
 func _watch_packs(at: Vector2, delta: float) -> void:
 	for i: int in PACKS.size():
+		if sites.has(i):
+			continue
 		var home: Vector2 = PACKS[i][0]
 		if beaten[i]:
 			_back_in[i] -= delta
@@ -306,6 +359,8 @@ func _send_away(index: int) -> void:
 
 func _stand_up() -> void:
 	_arena.clear_enemies()
+	for index: int in sites:
+		sites[index].rest()
 	for i: int in packs.size():
 		if not beaten[i]:
 			packs[i] = []
