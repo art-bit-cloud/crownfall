@@ -1,6 +1,6 @@
 # Esboços de personagens
 
-Situação em 31/12/2026: **seis esboços aprovados pelo dono e seis modelos 3D gerados, à espera da aprovação dele.** Um visual por classe. Os esboços saíram de graça, pela cota de imagens da conta.
+Situação em 31/12/2026: **seis esboços aprovados pelo dono e seis modelos 3D também aprovados por ele em 31/12.** Em preparo no Blender, a Ninja primeiro. Um visual por classe. Os esboços saíram de graça, pela cota de imagens da conta.
 
 | Classe | Nome provisório | Imagem | Situação |
 |---|---|---|---|
@@ -21,7 +21,7 @@ O conector do Tripo não cria imagem a partir de texto. Usar o site do Tripo Stu
 
 ## Modelos 3D
 
-Gerados no Tripo em 31/12/2026, pelo conector (H3.5, textura e materiais padrão), a partir dos esboços aprovados. **Custo real: 45 créditos cada, 270 no total**; o saldo foi de 820 para 550. **Falta o dono aprovar.** Nada entrou no jogo.
+Gerados no Tripo em 31/12/2026, pelo conector (H3.5, textura e materiais padrão), a partir dos esboços aprovados. **Custo real: 45 créditos cada, 270 no total**; o saldo foi de 820 para 550. **Aprovados pelo dono em 31/12.** Nada entrou no jogo ainda.
 
 | Classe | Arquivo em `art/tripo/` | Triângulos |
 |---|---|---:|
@@ -34,7 +34,7 @@ Gerados no Tripo em 31/12/2026, pelo conector (H3.5, textura e materiais padrão
 
 Fotos dos quatro lados: `docs/estudos/esbocos/<classe>_3d.png`, feitas com `art/turnaround.py`.
 
-**Falta, depois da aprovação:** diminuir os triângulos; separar em cabeça, peitoral e manoplas, com cabelo, pano e capa como malha à parte; ajustar ao nosso esqueleto; passar os movimentos; material em `character_paint.gd`.
+**Falta:** diminuir os triângulos; separar em cabeça, peitoral e manoplas, com cabelo, pano e capa como malha à parte; ajustar ao nosso esqueleto; passar os movimentos; material em `character_paint.gd`.
 
 **Para corrigir no material:** o cachecol da Ninja está desbotado nas costas; o brilho roxo do Ceifador quase sumiu; o metal tem manchas claras.
 
