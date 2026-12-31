@@ -29,6 +29,18 @@ func _run() -> void:
 	_main.player.respawn(world.ground_point(fire.x - 0.6, fire.y - 4.0) + Vector3.UP * 0.1)
 	await _ticks(200)
 	await _shot("1_fogueira")
+	var lens: Camera3D = Camera3D.new()
+	lens.fov = 50.0
+	add_child(lens)
+	_main.player.respawn(world.ground_point(fire.x + 2.6, fire.y + 1.6) + Vector3.UP * 0.1)
+	lens.global_position = world.ground_point(fire.x + 1.2, fire.y - 5.2) + Vector3.UP * 1.9
+	lens.look_at(world.ground_point(fire.x + 0.3, fire.y) + Vector3.UP * 0.75)
+	lens.make_current()
+	_main.hud.hide()
+	await _ticks(60)
+	await _shot("4_perto")
+	_main.hud.show()
+	lens.queue_free()
 	_main.expedition.rest()
 	_main.screens.open(_main.build_screen)
 	await _ticks(40)
