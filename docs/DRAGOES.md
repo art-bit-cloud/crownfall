@@ -1,0 +1,51 @@
+# Dragões do mundo aberto (branch `claude/dragoes-64c15e`, com toda a `batalhas` 6c3ddad dentro)
+
+**Pedidos do dono (30/12/2026):** criar dragões no mundo aberto; nas batalhas espontâneas, o dragão voa, mergulha e pousa, e no ar não precisa ser acertável com espada. À noite: começar o projeto e unir os dois.
+
+**Um dragão só, para os dois pedidos.** As ideias abaixo são propostas do Claude, não decisões do dono. Nomes provisórios.
+
+## As ideias
+
+### 1. Dragão das Cinzas (recomendado, para começar)
+- **Aparência:** negro como carvão apagado, chifres dourados gastos, asas rasgadas. O peito e a garganta acendem por dentro antes do fogo: esse é o aviso, sem marca no chão.
+- **Onde vive:** no céu das clareiras. Chega quando há batalha.
+- **Luta:** ronda no alto, passa rasante deixando uma linha de fogo, pousa, morde, abre as asas para empurrar, sopra fogo e levanta voo.
+- **Ideia própria:** quem o fere bastante no ar o derruba. Ele cai, treme o chão e fica alguns segundos aberto para a espada.
+- **Prêmio:** experiência, ouro e orbes, pela parte que o jogador tirou, como nas outras batalhas. Item continua só de chefe.
+
+### 2. Vigia da Ruína
+- **Aparência:** pálido, cego, magro, com correntes velhas presas no corpo e asas atrofiadas.
+- **Onde vive:** enrolado na ruína.
+- **Luta:** não voa: escala, salta e plana. Caça pelo som: correr e bater o atraem; andar devagar passa despercebido.
+- **Prêmio:** guarda o baú da ruína.
+
+### 3. Serpente do Vau
+- **Aparência:** longa, sem asas, escama molhada verde-escura e barbatanas.
+- **Onde vive:** no riacho, perto do vau.
+- **Luta:** só o dorso aparece na água; sobe, cospe névoa que esconde tudo e puxa para a água.
+- **Vantagem:** sem asas nem voo, é a mais simples de animar. **Porém** o riacho é raso: precisa de um trecho fundo.
+
+## O que é difícil e como resolver
+
+| Dificuldade | Solução |
+|---|---|
+| Não existe voo pronto no Tripo | Movimentos feitos por nós em `art/dragon.py`, com esqueleto próprio. Custo zero |
+| Asas que dobram | Duas pernas, e as asas no lugar dos braços: menos ossos e mais natural no chão |
+| Tamanho entre os pinheiros | Voa num círculo curto dentro da clareira e acima dela; pousa só no meio |
+| Câmera olha para baixo | Falta: abrir a visão com alvo voador. Só depois de ver o dragão na luta |
+| Caminho dos inimigos | Voo por curvas, sem busca de caminho. No chão quase não anda: vira o corpo |
+| Quem luta de perto não alcança | Só magos e o Ciclope o enfrentam no ar; os outros esperam ele descer |
+
+## O que seria pedido ao Tripo (nada gasto ainda)
+
+Só para o Dragão das Cinzas. O conector não mostra preço nem saldo; os valores são de tabelas públicas que não batem entre si.
+
+| Pedido | Créditos, estimativa |
+|---|---:|
+| Corpo do dragão, com asas abertas e boca entreaberta, com textura | 30 a 55 |
+| Segunda tentativa, se a primeira sair ruim | 30 a 55 |
+| Ajuste de textura, só se precisar | 10 a 20 |
+| **Total** | **30 a 130** |
+
+- **Não pedir:** esqueleto nem movimentos. O Tripo não tem voo pronto (lista de aves vazia; quatro patas só tem o andar).
+- **Sem crédito nenhum:** o corpo provisório de `art/dragon.py` já luta no jogo. O visual fica simples.
