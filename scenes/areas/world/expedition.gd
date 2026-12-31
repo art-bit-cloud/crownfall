@@ -13,18 +13,18 @@ const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
 ## Where its middle is, how near the hero wakes it, and who is in it. The places come from tools/pack_places.gd: flat, dry, without trunks and
-## away from the clearings of the battles. The weak ones are near the gate, and the last one is at the far corner of the wood.
+## away from the clearings of the battles. The weak ones are near the gate, and the last one is deep in the wood, away from the road.
 const PACKS: Array[Array] = [
 	[Vector2(-20.0, 790.0), 25.0, [Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.EMBER]],
 	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE]],
 	[Vector2(-107.0, 533.0), 23.0, [Arena.THIEF, Arena.THIEF, Arena.THIEF]],
-	[Vector2(93.0, 563.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
-	[Vector2(27.0, 611.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
-	[Vector2(-101.0, 685.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
-	[Vector2(-89.0, 750.0), 23.0, [Arena.DEVOURER, Arena.DEVOURER, Arena.THIEF]],
-	[Vector2(123.0, 876.0), 23.0, [Arena.MINOTAUR, Arena.EMBER, Arena.EMBER]],
-	[Vector2(-5.0, 905.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
-	[Vector2(-119.0, 899.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],
+	[Vector2(92.0, 559.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
+	[Vector2(0.0, 614.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
+	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(133.0, 515.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
+	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.EMBER]],
+	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
+	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],
 ]
 const LEADERS: Array[PackedScene] = [Arena.OVERSEER, Arena.GUARDIAN, Arena.CHAINER]
 const RUIN_PACK: int = 1

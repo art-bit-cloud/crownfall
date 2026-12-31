@@ -635,7 +635,8 @@ BOARD_COUNT,%d de %d
 FORGE_ABOUT,Cada reforço deixa todo o equipamento 3% mais forte. Continua valendo quando você troca de item.
 FORGE_NOW,Reforço %d de %d
 FORGE_DO,Reforçar equipamento
-FORGE_GAIN,Ataque %s → %s  ·  Vida %s → %s
+FORGE_ATTACK,Ataque %s → %s
+FORGE_LIFE,Vida %s → %s
 FORGE_FULL,Suba de nível para reforçar mais
 MARKET_ABOUT,Os tônicos valem até você voltar ao Sky Lobby.
 WARE_POTION,Poção de reserva

@@ -2,8 +2,8 @@ extends Node
 ## Looks for clearings where a pack can stand in the open world: flat, dry, without trunks, away from the other places.
 ## Usage: godot --headless --path . -s res://tools/play.gd -- pack_places --mundo
 
-const ROOM: float = 7.0
-const STEP: float = 6.0
+const ROOM: float = 10.5
+const STEP: float = 5.0
 ## The clearings of the battles (branch batalhas), so that a pack is never born in one of them.
 const TAKEN: PackedVector2Array = [Vector2(-50, 530), Vector2(62, 530), Vector2(-2, 562), Vector2(62, 626), Vector2(-70, 622), Vector2(-34, 694), Vector2(86, 826), Vector2(74, 898)]
 
@@ -47,7 +47,7 @@ func _try(main: Main, world: OpenWorld, at: Vector2, life: Image, road: PackedVe
 		var p: Vector2 = at + (Vector2(ROOM if i % 2 == 0 else ROOM * 0.5, 0.0).rotated(TAU * i / 12.0) if i < 12 else Vector2.ZERO)
 		low = minf(low, world.height(p.x, p.y))
 		high = maxf(high, world.height(p.x, p.y))
-	if high - low > 2.4 or absf(at.x) > 236.0:
+	if high - low > 3.6 or absf(at.x) > 236.0:
 		return
 	var dot: Vector2i = Vector2i(at - OpenWorld.STRIP.position).clampi(0, 511)
 	if life.get_pixelv(dot).r > 0.05:

@@ -32,11 +32,11 @@ func _init() -> void:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## can: pressing it does something now.
-func tell(title: String, about: String, side: String, can: bool) -> void:
+## can: pressing it does something now. in_course: not yet, but nothing is missing either, so only the right side is quiet.
+func tell(title: String, about: String, side: String, can: bool, in_course: bool = false) -> void:
 	_title.text = title
 	_about.text = about
 	_about.visible = about != ""
 	_side.text = side
-	_title.modulate = Color.WHITE if can else QUIET
-	_side.modulate = _title.modulate
+	_title.modulate = Color.WHITE if can or in_course else QUIET
+	_side.modulate = Color.WHITE if can else QUIET

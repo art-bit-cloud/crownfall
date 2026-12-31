@@ -20,7 +20,9 @@ func _fill() -> void:
 	var attack: float = Session.get_attack()
 	var life: int = Session.get_max_health()
 	Session.forge += 1
-	var gain: String = tr(&"FORGE_GAIN") % [Hud.thousands(roundi(attack)), Hud.thousands(roundi(Session.get_attack())),
-			Hud.thousands(life), Hud.thousands(Session.get_max_health())]
+	var gain: String = tr(&"FORGE_ATTACK") % [Hud.thousands(roundi(attack)), Hud.thousands(roundi(Session.get_attack()))]
+	# without an armour the life stays the same, and then it is not said
+	if Session.get_max_health() > life:
+		gain += "  ·  " + tr(&"FORGE_LIFE") % [Hud.thousands(life), Hud.thousands(Session.get_max_health())]
 	Session.forge -= 1
 	rows[0].tell(tr(&"FORGE_DO"), gain, tr(&"GOLD_AMOUNT") % Hud.thousands(Formulas.forge_cost(Session.forge)), Session.can_reinforce())
