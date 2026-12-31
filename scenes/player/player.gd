@@ -777,7 +777,7 @@ func _start_attack(attack: AttackData, direction: Vector3) -> void:
 	_team.begin()
 	_stopped_time = false
 	_combo_memory = COMBO_MEMORY_TICKS
-	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE))
+	_target = _find_target(direction, maxf(attack.aim_range, AimAssist.RANGE), attack.reaches_sky)
 	var target_distance: float = -1.0
 	if _target != null:
 		var offset: Vector3 = _target.global_position - global_position
@@ -1060,7 +1060,7 @@ func _choose_spot() -> void:
 	if not _attack.at_target:
 		return
 	_spot += _direction * minf(_attack.aim_range, 4.0)
-	if is_instance_valid(_target) and _target.is_alive() and _target.global_position.distance_to(global_position) <= _attack.aim_range + 1.0:
+	if is_instance_valid(_target) and _target.is_alive() and far_to(_target) <= _attack.aim_range + 1.0:
 		_spot = _target.global_position
 
 
@@ -1373,8 +1373,28 @@ func _switch_lock() -> void:
 		effects.play(&"lock_on")
 
 
-func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
-	if has_lock() and locked.global_position.distance_to(global_position) <= reach:
+## The height of who flies does not count: under it, he is near.
+func far_to(enemy: Enemy) -> float:
+	var way: Vector3 = enemy.global_position - global_position
+	if enemy.is_over(global_position):
+		way.y = 0.0
+	return way.length()
+
+
+## Who flies near enough to be looked for in the sky, or null.
+func sky_foe() -> Enemy:
+	if has_lock():
+		return locked if locked.is_over(global_position) else null
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy != null and enemy.is_over(global_position) and far_to(enemy) <= TargetLock.RANGE:
+			return enemy
+	return null
+
+
+## A blow of the ground does not look for who flies.
+func _find_target(direction: Vector3, reach: float = AimAssist.RANGE, in_sky: bool = true) -> Enemy:
+	if has_lock() and far_to(locked) <= reach and (in_sky or not locked.is_over(global_position)):
 		return locked
 	var wanted: Vector3 = _way_to(locked) if has_lock() and direction.is_zero_approx() else direction
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -1384,6 +1404,10 @@ func _find_target(direction: Vector3, reach: float = AimAssist.RANGE) -> Enemy:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		var offset: Vector3 = enemy.global_position - global_position
+		if enemy.is_over(global_position):
+			if not in_sky:
+				continue
+			offset.y = 0.0
 		if offset.length() > reach or not HitQuery.is_clear(space, global_position, enemy.global_position):
 			continue
 		enemies.append(enemy)

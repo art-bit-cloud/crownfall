@@ -73,7 +73,7 @@ func _choose() -> void:
 	var left: Array[Enemy] = []
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for enemy: Enemy in enemies(_home, attack.reach):
-		if HitQuery.is_clear(space, _home, enemy.global_position):
+		if not enemy.is_over(_home) and HitQuery.is_clear(space, _home, enemy.global_position):
 			left.append(enemy)
 	var from: Vector3 = _home
 	while not left.is_empty() and _targets.size() < MOST:

@@ -14,6 +14,8 @@ var marked: Enemy
 var _blade: Node3D
 var _crescent: Node3D
 var _from: Vector3
+## Who flies: the blade climbs to it.
+var _high: Enemy
 var _has_turned: bool = false
 var _is_home: bool = false
 var _marked_at: int = 0
@@ -21,6 +23,8 @@ var _marked_at: int = 0
 
 func _open(_spot: Vector3) -> void:
 	_from = player.global_position + Vector3.UP * HIGH
+	if is_instance_valid(player._target) and player._target.is_over(player.global_position):
+		_high = player._target
 	_blade = BLADE.instantiate() as Node3D
 	add_child(_blade)
 	_blade.global_position = _from + way * 0.7
@@ -51,7 +55,12 @@ func _fly() -> void:
 	if ticks <= GOES:
 		var share: float = float(ticks) / GOES
 		var out: float = 1.0 - pow(1.0 - share, 1.8)
-		next = _from + way * lerpf(0.7, attack.reach, out) + way.cross(Vector3.UP) * sin(share * PI) * 0.9
+		var ahead: Vector3 = way
+		var far: float = attack.reach
+		if is_instance_valid(_high) and _high.is_alive():
+			ahead = (_high.heart() - _from).normalized()
+			far = _high.heart().distance_to(_from) + 0.8
+		next = _from + ahead * lerpf(0.7, far, out) + way.cross(Vector3.UP) * sin(share * PI) * 0.9
 		if not HitQuery.is_clear(get_world_3d().direct_space_state, before - Vector3.UP * HIGH, next - Vector3.UP * HIGH):
 			effects.play_at(&"hit_wall", before)
 			ticks = GOES
@@ -73,7 +82,10 @@ func _fly() -> void:
 		_trail(before, next)
 	for enemy: Enemy in enemies(next - Vector3.UP * HIGH, WIDE + 2.0):
 		var gap: Vector3 = enemy.global_position - next
-		gap.y = 0.0
+		if enemy.is_over(player.global_position):
+			gap = enemy.heart() - next
+		else:
+			gap.y = 0.0
 		if gap.length() > WIDE + maxf(enemy.hurtbox.body_radius - 0.4, 0.0) or blow.has(enemy.hurtbox):
 			continue
 		blow.append(enemy.hurtbox)
