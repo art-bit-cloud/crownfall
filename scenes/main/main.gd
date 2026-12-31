@@ -19,6 +19,10 @@ const FIELD_PITCH: float = -9.0
 const SQUARE_SOFT_RADIUS: float = 0.7
 const HALL: String = "res://scenes/areas/lobby_hall.tscn"
 const THRONE: String = "res://scenes/areas/lobby_throne.tscn"
+## The pointer of the whole game: dark iron with a golden edge, and all gold over what can be used. Its tip is the first pixels.
+const POINTER: Texture2D = preload("res://assets/ui/cursor/point.svg")
+const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
+const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -43,6 +47,8 @@ var crown_scene: CrownScene
 var expedition: Expedition
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
+
+var overhead: OverheadView = OverheadView.new()
 
 var _menu_view: Node3D
 var _near: StringName = &""
@@ -79,6 +85,8 @@ func _ready() -> void:
 		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
+	Input.set_custom_mouse_cursor(POINTER, Input.CURSOR_ARROW, POINTER_TIP)
+	Input.set_custom_mouse_cursor(POINTER_USE, Input.CURSOR_POINTING_HAND, POINTER_TIP)
 	HitStop.clear()
 	Engine.time_scale = 1.0
 	Input.ignore_joypad_on_unfocused_application = true
@@ -91,6 +99,12 @@ func _ready() -> void:
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
 	hud.setup(player, arena)
+	overhead.name = "Overhead"
+	add_child(overhead)
+	overhead.changed.connect(_update_mouse)
+	overhead.arrived.connect(_on_spot_reached)
+	camera_rig.rise_wanted.connect(_look_from_above)
+	camera_rig.fall_wanted.connect(_look_from_behind)
 	music.follow(arena)
 	_setup_screens()
 	if Bench.is_wanted():
@@ -182,7 +196,24 @@ func _on_screens_changed() -> void:
 
 ## The camera turns with the mouse, so the game keeps it.
 func _update_mouse() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null and not overhead.is_on else Input.MOUSE_MODE_VISIBLE
+
+
+func _look_from_above() -> void:
+	if is_in_square and is_playing and not _is_moving and screens.top() == null and overhead.is_drawn():
+		camera_rig.rise()
+		overhead.turn_on()
+
+
+func _look_from_behind(at_once: bool = false) -> void:
+	camera_rig.fall(at_once)
+	overhead.turn_off()
+
+
+## The hero walked to the place that was clicked: the same as the key in front of it.
+func _on_spot_reached(id: StringName) -> void:
+	_near = id
+	_use_spot()
 
 
 func _enter_menu() -> void:
@@ -307,8 +338,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 
 ## The same saved match, with another face.
 func _ask_other_body() -> void:
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_body))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_body))
 
 
 func _change_body(look: BodyLook) -> void:
@@ -566,6 +596,7 @@ func _enter_square() -> void:
 		$World.add_child(square)
 		square.settle()
 		square.spot_changed.connect(_on_spot_changed)
+		overhead.setup(square, player, camera_rig)
 	arena.set_away(true)
 	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
 	if world != null:
@@ -577,6 +608,7 @@ func _enter_square() -> void:
 	if square is LobbyHeaven:
 		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
+	camera_rig.can_rise = true
 	pause_menu.calm_place = square.place
 	player.input.is_peaceful = true
 	_put_hero(square.spawn_point(), Vector3.FORWARD, false)
@@ -634,6 +666,8 @@ func _on_pack_fell() -> void:
 
 
 func _leave_square() -> void:
+	_look_from_behind(true)
+	camera_rig.can_rise = false
 	square.sleep()
 	is_in_square = false
 	camera_rig.soft_radius = 0.0
@@ -715,8 +749,7 @@ func _open_mirror() -> void:
 	_menu_view = _make_view(place, square.spot_view(&"mirror"))
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
-	var armor: ItemInstance = Session.inventory.equipped[ItemData.Slot.ARMOR]
-	screens.open(body_screen.ask(Session.body_look, armor.rarity if armor != null else -1, &"BODY_SAVE", _change_look_here))
+	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_look_here))
 
 
 func _change_look_here(look: BodyLook) -> void:

@@ -106,9 +106,9 @@ func test_combo_takes_76_ticks_with_impact() -> void:
 	Input.action_release(&"attack")
 	check(ticks.size() >= 7, "holding attack repeats the combo")
 	if ticks.size() >= 7:
-		# Critical hits stop time for 2 more ticks on each of the first two blows.
+		# 78 without luck. A critical hit stops time for 2 more ticks on each of the first two blows and 1 more on the third.
 		var length: int = ticks[3] - ticks[0]
-		check(length >= 76 and length <= 80, "combo length 76 to 80, got %d" % length)
+		check(length >= 76 and length <= 83, "combo length 76 to 83, got %d" % length)
 	await _close()
 
 

@@ -5,7 +5,6 @@
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/brazier.res" id="3_0ai56"]
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/brazier1.res" id="4_54evh"]
 [ext_resource type="ArrayMesh" path="res://assets/map/lobby/merchant.res" id="5_1lh4k"]
-[ext_resource type="ArrayMesh" path="res://assets/map/lobby/forge.res" id="6_40410"]
 [ext_resource type="ArrayMesh" path="res://assets/map/lobby/board.res" id="7_431ks"]
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/old_barrel.res" id="8_71s2v"]
 [ext_resource type="ArrayMesh" path="res://assets/map/meshes/old_crates.res" id="9_8uxoa"]
@@ -284,7 +283,7 @@ links = Array[Transform3D]([Transform3D(0.92718065, -0.34791666, 0.1388886, -0.3
 born = Vector3(5, 0, 14.6)
 stands = Dictionary[StringName, Vector3]({
 &"board": Vector3(15.639016, 0, 7.627658),
-&"forge": Vector3(-17.230663, 0, 2.421612),
+&"forge": Vector3(-16.339422, 0, 2.296356),
 &"merchant": Vector3(17.135654, 0, -3.0214782),
 &"mirror": Vector3(-14.425253, 0, -9.729957),
 &"portal": Vector3(9.326579, 0, -14.925647)
@@ -326,10 +325,6 @@ mesh = ExtResource("4_54evh")
 [node name="merchant" type="MeshInstance3D" parent="Pieces" unique_id=1827231537]
 transform = Transform3D(0.17364822, 0, -0.9848077, 0, 1, 0, 0.9848077, 0, 0.17364822, 19.991596, 0, -3.5250578)
 mesh = ExtResource("5_1lh4k")
-
-[node name="forge" type="MeshInstance3D" parent="Pieces" unique_id=1309461138]
-transform = Transform3D(-0.13917325, 0, 0.99026805, 0, 1, 0, -0.99026805, 0, -0.13917325, -20.10244, 0, 2.825214)
-mesh = ExtResource("6_40410")
 
 [node name="board" type="MeshInstance3D" parent="Pieces" unique_id=1226182608]
 transform = Transform3D(-0.43837112, 0, -0.89879405, 0, 1, 0, 0.89879405, 0, -0.43837112, 18.245518, 0, 8.898934)

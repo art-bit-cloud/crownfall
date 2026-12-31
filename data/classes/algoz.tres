@@ -29,7 +29,6 @@ skill_pace = 0.0
 more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_GATES", &"SKILL_RETURN", &"SKILL_SENTENCE"])
-has_plain_look = true
 is_heavy = true
 has_driven_blows = true
 shows_weapon = false

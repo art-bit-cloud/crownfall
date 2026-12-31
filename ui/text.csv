@@ -67,6 +67,7 @@ WAVE_CLEARED,Onda vencida!
 FELL,Você caiu! Nada foi perdido.
 OBJECTIVE,Onda %d  ·  %d restantes
 LEVEL_SHORT,Nv. %d
+BREACH_OPEN,Brecha aberta
 POTION_NAME,Poção de vida
 LEVEL,Nível %d
 LEVEL_UP,NÍVEL!
@@ -406,9 +407,74 @@ GEAR_WINGS_BONE_ABOUT,Ossos envoltos em névoa.
 GEAR_WINGS_CRYSTAL,Cristal
 GEAR_WINGS_CRYSTAL_ABOUT,Lascas que guardam a luz azul.
 LOOK_TITLE,Aparência
-LOOK_WEAPON,Visual da arma
-LOOK_PLAIN_ITEM,Arma equipada
-LOOK_PLAIN_FISTS,Mãos livres
+SKIN_TITLE,Skins
+SKIN_OF_WEAPON,Skin da arma
+SKIN_OF_ARMOR,Skin da armadura
+SKIN_NONE,Sem skin
+SKIN_NONE_ABOUT,Mostra a peça equipada.
+SKIN_NO_CHOICE,Nenhuma ainda
+SKIN_COUNT,%s  %d / %d
+SKIN_KEEPS,Só muda o visual. O Poder continua o da peça equipada.
+SKIN_LOCKED,Bloqueada
+SKIN_WORN,Em uso
+SKIN_HAVE,Disponível
+SKIN_FIND_WEAPON,Encontre esta espada uma vez para usar a skin.
+SKIN_FIND_ARMOR,Encontre uma armadura desta raridade para usar a skin: %s.
+SKIN_LEARNED,Skin nova: %s
+SKIN_RUIN,Ruína dos Reis
+SKIN_RUIN_ABOUT,Espada colossal de duas mãos.
+SKIN_SWORD_BALANCED,Espada do Soldado
+SKIN_SWORD_BALANCED_ABOUT,A lâmina reta de quem saiu de casa a pé.
+SKIN_SWORD_LIGHT,Lâmina Leve
+SKIN_SWORD_LIGHT_ABOUT,Fina e rápida.
+SKIN_SWORD_BROAD,Lâmina Larga
+SKIN_SWORD_BROAD_ABOUT,Pesada e larga.
+SKIN_SWORD_LEGENDARY,Espada Lendária
+SKIN_SWORD_LEGENDARY_ABOUT,A que os reis quiseram enterrar.
+SKIN_FIGHTER_BARE,Mãos livres
+SKIN_FIGHTER_BARE_ABOUT,Sem manoplas: só os punhos.
+SKIN_WARRIOR_EAGLE,Águia
+SKIN_WARRIOR_EAGLE_ABOUT,Aço negro com a águia no peito.
+SKIN_WARRIOR_STEEL,Aço e ouro
+SKIN_WARRIOR_STEEL_ABOUT,Placas de aço com frisos dourados.
+SKIN_WARRIOR_DRAGON,Dragão
+SKIN_WARRIOR_DRAGON_ABOUT,Escamas negras com brasa por dentro.
+SKIN_FIGHTER_ROAD,Couro da Estrada
+SKIN_FIGHTER_ROAD_ABOUT,O couro gasto de sempre.
+SKIN_FIGHTER_WOLF,Lobo Cinzento
+SKIN_FIGHTER_WOLF_ABOUT,Couro frio e ferro claro.
+SKIN_FIGHTER_LION,Leão Rubro
+SKIN_FIGHTER_LION_ABOUT,Couro vermelho e metal dourado.
+SKIN_NINJA_NIGHT,Noite
+SKIN_NINJA_NIGHT_ABOUT,O pano escuro de quem não quer ser visto.
+SKIN_NINJA_MOON,Lua Azul
+SKIN_NINJA_MOON_ABOUT,Azul de noite clara e metal de prata.
+SKIN_NINJA_BLOOD,Lua de Sangue
+SKIN_NINJA_BLOOD_ABOUT,Vermelho fundo e metal dourado.
+SKIN_REAPER_ABYSS,Abismo
+SKIN_REAPER_ABYSS_ABOUT,A sombra com que ele subiu.
+SKIN_REAPER_FROST,Geada
+SKIN_REAPER_FROST_ABOUT,O frio de um campo já colhido.
+SKIN_REAPER_ECLIPSE,Eclipse
+SKIN_REAPER_ECLIPSE_ABOUT,A luz vermelha de um sol apagado.
+SKIN_NECROMANCER_GRAVE,Sepulcro
+SKIN_NECROMANCER_GRAVE_ABOUT,O manto de quem conversa com os mortos.
+SKIN_NECROMANCER_PLAGUE,Peste
+SKIN_NECROMANCER_PLAGUE_ABOUT,Verde de água parada.
+SKIN_NECROMANCER_KING,Rei Morto
+SKIN_NECROMANCER_KING_ABOUT,Púrpura de rei e ouro de tumba.
+SKIN_ALGOZ_SHADOW,Sombra
+SKIN_ALGOZ_SHADOW_ABOUT,O casaco longo e escuro de sempre.
+SKIN_ALGOZ_VERDICT,Veredito
+SKIN_ALGOZ_VERDICT_ABOUT,"Aço negro, fio de ouro e capa cor de sangue."
+SKIN_ALGOZ_SCAFFOLD,Cadafalso
+SKIN_ALGOZ_SCAFFOLD_ABOUT,Vermelho de fim de sentença.
+SKIN_BELLRINGER_CHAPEL,Capela
+SKIN_BELLRINGER_CHAPEL_ABOUT,A roupa de todo dia de quem toca o sino.
+SKIN_BELLRINGER_VIGIL,Vigília
+SKIN_BELLRINGER_VIGIL_ABOUT,Azul das horas sem sono.
+SKIN_BELLRINGER_DAWN,Alvorada
+SKIN_BELLRINGER_DAWN_ABOUT,Vermelho e bronze do primeiro toque.
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
@@ -606,7 +672,7 @@ HIT_AMBUSH,Emboscada!
 SKILL_SMOKE,Cortina da Noite
 BOSS_BISHOP,Bispo de Cera
 BOSS_DUELIST,Duelista de Espelhos
-BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  R: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
+BOSS_KEYS,"F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  F4: recomeçar  |  F2: segunda fase  |  F3: quase morto  |  Esc: sair"
 BOSS_AGAIN,"R: lutar de novo  |  F5: Bispo  |  F6: Duelista  |  F7: trocar de classe  |  Esc: sair"
 CLASS_BELLRINGER,Sineira
 CLASS_BELLRINGER_ABOUT,Cega que ouve tudo. O sino do cajado protege o grupo e fere quem chega perto.
