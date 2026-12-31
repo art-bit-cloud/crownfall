@@ -884,6 +884,18 @@ common/physics_interpolation=true
 
 [shader_globals]
 
+field_cover={
+"type": "float",
+"value": 0.0
+}
+field_wind={
+"type": "float",
+"value": 0.0
+}
+field_wet={
+"type": "float",
+"value": 0.0
+}
 hero_place={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

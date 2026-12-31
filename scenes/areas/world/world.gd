@@ -26,6 +26,7 @@ var _open_air: Environment
 var _sun_open: Color
 var _sun_power: float
 var _deep: float = -1.0
+var weather: Weather = Weather.new()
 
 
 static func is_wanted() -> bool:
@@ -52,6 +53,11 @@ func settle() -> void:
 	super()
 	_open_air = _air
 	_air = _open_air.duplicate()
+	# the weather paints the sky of this world alone
+	_air.sky = _open_air.sky.duplicate()
+	_air.sky.sky_material = _open_air.sky.sky_material.duplicate()
+	add_child(weather)
+	weather.begin(self, _air.sky.sky_material as ShaderMaterial)
 	_tell(_far)
 	Settings.graphics_changed.connect(_lighten)
 	_lighten()
@@ -163,7 +169,8 @@ func _tell(from: Node) -> void:
 func _breathe(at: Vector2, delta: float) -> void:
 	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
 	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
-	if is_equal_approx(now, _deep):
+	var is_changing: bool = weather.go_on(delta)
+	if is_equal_approx(now, _deep) and not is_changing:
 		return
 	_deep = now
 	_air.fog_density = lerpf(_open_air.fog_density, 0.0052, _deep)
@@ -177,6 +184,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	var sun: DirectionalLight3D = $Sun
 	sun.light_energy = lerpf(_sun_power, 2.7, _deep)
 	sun.light_color = _sun_open.lerp(Color(1.0, 0.78, 0.55), _deep)
+	weather.tint(_air, sun)
 
 
 ## Nobody leaves the land: at the field its own edges, in the stretch the walls of the valley.

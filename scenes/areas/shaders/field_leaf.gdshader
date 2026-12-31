@@ -20,7 +20,7 @@ void vertex() {
 	// the same waves that bend the grass, a little later up there
 	float gust = field_gust(spot.xz - field_at.xz);
 	float high = smoothstep(0.0, 6.0, VERTEX.y);
-	float sway = (gust * 2.2 - 0.4 + 0.35 * sin(TIME * 1.1 + origin.x * 0.3 + VERTEX.y * 0.35)) * wind * high;
+	float sway = (gust * 2.2 - 0.4 + 0.35 * sin(TIME * 1.1 + origin.x * 0.3 + VERTEX.y * 0.35)) * wind * high * (1.0 + field_wind * 1.1);
 	vec3 push = vec3(FIELD_WAY.x, 0.0, FIELD_WAY.y) * sway;
 	float loose = flutter * (0.35 + gust) * (1.0 - UV.y) * high;
 	push += vec3(sin(TIME * 5.3 + spot.x * 3.1 + spot.y * 2.0), sin(TIME * 6.1 + spot.z * 3.7) * 0.8, sin(TIME * 4.7 + spot.y * 3.3)) * loose;
@@ -52,6 +52,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = 0.75;
+	ALBEDO *= mix(1.0, 0.70, field_wet);
+	ROUGHNESS = mix(0.75, 0.48, field_wet);
 	SPECULAR = 0.2;
 }
