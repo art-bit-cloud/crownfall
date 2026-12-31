@@ -11,7 +11,8 @@ const BISHOP: PackedScene = preload("res://scenes/enemies/bosses/wax_bishop.tscn
 const AWAY: Vector3 = Vector3(-1600.0, 0.0, 1600.0)
 const HERO: Vector3 = Vector3(0.0, 0.05, 10.0)
 const SEAT: Vector3 = Vector3(0.0, 0.05, -4.5)
-const GATE: Vector3 = Vector3(0.0, 0.0, 14.6)
+## To one side of the hero: right behind him the camera would look from inside it.
+const GATE: Vector3 = Vector3(8.6, 0.0, 11.8)
 ## The camera nearer the floor than in the kingdom: here there is a horizon to see.
 const VIEW: float = -18.0
 const LENS: float = 9.0
@@ -26,6 +27,7 @@ var part: Part = Part.WAIT
 var bishop: WaxBishop
 var valley: WaxValley = WaxValley.new()
 var is_at_gate: bool = false
+var gate: Passage = Passage.new()
 
 var _player: Player
 var _arena: Arena
@@ -53,9 +55,8 @@ func begin(player: Player, arena: Arena, hud: Hud, rig: CameraRig, music: Music)
 	add_child(key)
 	add_child(rim)
 	valley.lights(key, rim)
-	var gate: Passage = Passage.new()
 	gate.position = GATE
-	gate.rotation.y = PI
+	gate.rotation.y = atan2(-GATE.x, -GATE.z)
 	add_child(gate)
 	arena.effects.surface_at = func(_where: Vector3) -> StringName: return &"stone"
 	player.visual.stepped.connect(_on_stepped)
@@ -104,6 +105,9 @@ func _physics_process(delta: float) -> void:
 		if _fall_left <= 0.0:
 			_stand_up()
 		return
+	# it closes while they fight
+	gate.visible = part != Part.FIGHT
+	gate.process_mode = Node.PROCESS_MODE_INHERIT if gate.visible else Node.PROCESS_MODE_DISABLED
 	match part:
 		Part.WAIT:
 			if is_instance_valid(bishop) and bishop.is_awake:

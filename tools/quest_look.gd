@@ -39,8 +39,8 @@ func _ready() -> void:
 		await _until(func() -> bool: return not _main._is_moving)
 		var home: Vector2 = Expedition.PACKS[step[1]][0]
 		_main.field.prepare(home)
-		_main.player.health.setup(10000000)
 		_main.player.respawn(_main.field.ground_point(home.x - 5.5, home.y) + Vector3.UP * 0.1)
+		_main.player.health.setup(10000000)
 		_main.camera_rig.look_to_open(Vector3.RIGHT, -14.0)
 		if step[2] == "wax":
 			await _wait(1.0)
@@ -72,8 +72,8 @@ func _ready() -> void:
 	await _wait(0.5)
 	await _shot("way_back")
 	_main._go_home()
-	await _until(func() -> bool: return not _main._curtain.visible)
-	await _wait(2.6)
+	await _until(func() -> bool: return Campaign.BISHOP in Session.campaign.crown)
+	await _wait(1.4)
 	await _shot("crown")
 	get_tree().quit()
 

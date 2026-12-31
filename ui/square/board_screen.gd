@@ -83,11 +83,13 @@ func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done:
 	var inside: float = SHEET.x - 96.0
 	_text(sheet, &"QUEST_TASK" if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	sheet.add_child(_picture(picture, Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
-	var title: Label = _text(sheet, mission["title"], Rect2(48, 230, inside, 78), 29, INK, HORIZONTAL_ALIGNMENT_CENTER, true, true)
+	# what the bishop asks takes four lines, so everything above it goes up a little
+	var up: float = 26.0 if is_quest else 0.0
+	var title: Label = _text(sheet, mission["title"], Rect2(48, 230 - up * 0.5, inside, 78 - up * 0.5), 29, INK, HORIZONTAL_ALIGNMENT_CENTER, true, true)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_constant_override(&"line_spacing", -4)
-	_rule(sheet, 318.0)
-	_text(sheet, mission["about"], Rect2(54, 332, inside - 12, 108), 23, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_rule(sheet, 318.0 - up)
+	_text(sheet, mission["about"], Rect2(54, 332 - up, inside - 12, 108 + up), 23, PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_rule(sheet, 452.0)
 	if is_done:
 		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, BLOOD, HORIZONTAL_ALIGNMENT_CENTER, true)
