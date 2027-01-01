@@ -331,6 +331,25 @@ func test_the_show_ends_in_the_fight_and_the_fight_begins_again() -> void:
 
 
 ## Alone against somebody who only stands: whatever he picks, he stays in the ring and never stops.
+## The hero stands against the fence, and the king walks, runs, cuts and is shoved after him.
+func test_nothing_takes_him_out_of_the_ring() -> void:
+	await _open()
+	await _place(Vector3(0.0, 0.0, CircusTent.RING + 2.5))
+	_king.rests = 100000
+	var out: int = 0
+	for i: int in 420:
+		if i == 200:
+			_strike("slash")
+		if i > 320:
+			_king._slide = Vector3.BACK * 12.0
+		await wait_ticks(1)
+		if not _inside(_king):
+			out += 1
+	check_equal(out, 0, "ticks out of the ring")
+	check(_king.global_position.z - _king.ring.z > CircusTent.RING - 1.0, "he goes as far as the edge")
+	await _close()
+
+
 func test_a_long_fight() -> void:
 	await _open()
 	_hero.health.setup(100000000)

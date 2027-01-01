@@ -49,7 +49,7 @@ Os momentos 1 a 13 acontecem uma vez por partida. Do 14 em diante o jogador repe
 | Primeiro Rei | Um dos sete, no castelo. Sem nome. O Rei Migalha só empresta o corpo e vai sair do jogo |
 | Bispo de Cera | Um dos sete Reis |
 | Duelista de Espelhos | Um dos sete Reis |
-| Rei do circo (nome provisório) | Um dos sete Reis; o terceiro, depois do Bispo de Cera. Chega-se ao reino dele pelo portal do Sky Lobby |
+| Bobo Coroado, o Rei do circo | Um dos sete Reis; o terceiro, depois do Bispo de Cera. Chega-se ao reino dele pelo portal do Sky Lobby |
 | Os demais Reis | Não definidos |
 | Vharog, Senhor do Pântano | Chefe comum, não é Rei |
 | Capataz das Correntes | Guarda do portão, não é Rei |

@@ -157,6 +157,16 @@ func _physics_process(delta: float) -> void:
 			_burn(delta)
 			return
 	super(delta)
+	if is_alive():
+		_keep_in_ring()
+
+
+## Nothing takes him out of it: neither his feet, nor a blow of his, nor a shove of the hero.
+func _keep_in_ring() -> void:
+	var off: Vector3 = Vector3(global_position.x - ring.x, 0.0, global_position.z - ring.z)
+	if ring_size > 0.0 and off.length() > ring_size:
+		var edge: Vector3 = ring + off.limit_length(ring_size)
+		global_position = Vector3(edge.x, global_position.y, edge.z)
 
 
 # --- between blows -----------------------------------------------------------
@@ -429,10 +439,6 @@ func _travel(t: int, first: int, delta: float) -> void:
 	elif pace > 0.0 and _far_from(player) < 1.5:
 		pace = 0.0
 	var step: Vector3 = get_facing() * pace
-	# no blow carries him out of the ring, even behind a hero who stands against the fence
-	var off: Vector3 = Vector3(global_position.x - ring.x, 0.0, global_position.z - ring.z)
-	if ring_size > 0.0 and off.length() > ring_size and step.dot(off) > 0.0:
-		step -= off.normalized() * step.dot(off.normalized())
 	velocity = Vector3(step.x, velocity.y, step.z)
 
 
