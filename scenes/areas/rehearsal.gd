@@ -6,6 +6,7 @@ extends RefCounted
 
 const HUNT: Array[PackedScene] = [Arena.THIEF, Arena.EMBER, Arena.ZOMBIE, Arena.MINOTAUR, Arena.DEVOURER, Arena.OVERSEER, Arena.CHAINER, Arena.GUARDIAN, Arena.KING]
 const FRAMES: int = 2
+const CARD_SECONDS: float = 0.5
 ## Of the scenery, in each picture.
 const PARTS: int = 12
 ## What the hero does, so that his own blows and abilities are ready too. Faster than in the game, and only once in each computer.
@@ -305,7 +306,8 @@ static func _show_effects(arena: Arena, where: Vector3) -> void:
 	var chest: Vector3 = where + Vector3.UP
 	var way: Vector3 = arena.player.get_facing()
 	for sheet: StringName in FxCatalog.SHEETS.get(hero.id, {}):
-		effects.card(hero.id, sheet, chest, 1.5)
+		# with a time of its own: some of them repeat until somebody stops them, and would be there when the curtain opens
+		effects.card(hero.id, sheet, chest, 1.5, 0.0, null, CARD_SECONDS)
 	effects.slash(chest, way, 2.0, 120.0, true, true, hero.trail_color)
 	effects.reap(chest, way, 2.0, 120.0, true, hero.trail_color)
 	effects.razor(chest, way, 2.0, 120.0, true, 0.4, hero.trail_color)
