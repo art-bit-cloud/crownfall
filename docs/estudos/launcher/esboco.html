@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Esboço do launcher</title>
+<!-- Esboço de 1120x660. esboco.html mostra a entrada; esboco.html#dentro mostra quem já entrou. -->
+<style>
+@font-face{font-family:Cinzel;src:url(../../../assets/fonts/cinzel.ttf);font-weight:400 900}
+@font-face{font-family:Alegreya;src:url(../../../assets/fonts/alegreya.ttf);font-weight:400 900}
+*{box-sizing:border-box;margin:0}html,body{background:#05040a}
+body{width:1120px;height:660px;overflow:hidden;position:relative;font:16px/1.3 Alegreya;color:#d9ccae}
+.art{position:absolute;left:8px;top:48px;width:1104px;height:621px;background:url(../../../art/launcher/coroa_acorrentada.png) 0 0/100% 100%;-webkit-mask:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000),linear-gradient(#0000,#000 9%);-webkit-mask-composite:source-in;mask-composite:intersect}
+h1,h2,b.c,.go,.tab{font-family:Cinzel;font-weight:500}
+h1{position:absolute;top:10px;width:100%;text-align:center;font-size:62px;line-height:76px;letter-spacing:4px;background:linear-gradient(#fbeecb 22%,#d3a753 55%,#7c5420 82%);-webkit-background-clip:text;color:#0000;filter:drop-shadow(0 3px 5px #000)}
+.win{position:absolute;right:16px;top:10px;font-size:20px;color:#cbbd9c;letter-spacing:16px}
+/* the banner of the account hangs from an iron rod */
+.hang{position:absolute;top:-4px;width:9px;height:92px;background:radial-gradient(ellipse 4px 7px at 50% 50%,#0000 0 42%,#b08a4c 48% 78%,#3a2a16 92%,#0000) 0 0/9px 13px}
+.rod{position:absolute;height:10px;border-radius:5px;background:linear-gradient(#cda45a,#6c4c22 60%,#2f2010);box-shadow:0 3px 8px #000}
+.rod:before,.rod:after{content:"";position:absolute;top:-3px;width:16px;height:16px;transform:rotate(45deg);background:linear-gradient(135deg,#e3bd71,#76531f);border:1px solid #20160a}.rod:before{left:-9px}.rod:after{right:-9px}
+.edge{position:absolute;left:38px;top:92px;width:236px;height:452px;background:linear-gradient(#c89c4e,#7b5826);clip-path:polygon(0 0,100% 0,100% 91%,50% 100%,0 91%);}
+.cloth{position:absolute;inset:0 3px 3.5px;clip-path:polygon(0 0,100% 0,100% 91%,50% 100%,0 91%);background:linear-gradient(90deg,#0006,#0000 14% 30%,#0004 40%,#0000 55% 72%,#0005 84%,#0000 94%,#0005),linear-gradient(#3c0f17,#23090f 70%,#17060a);padding:26px 24px;text-align:center}
+.cloth:before{content:"";position:absolute;inset:8px 8px 10px;border:1px solid #b98d4555;clip-path:polygon(0 0,100% 0,100% 91%,50% 100%,0 91%);border-bottom:0}
+h2{font-size:19px;color:#e6c67f;white-space:nowrap;margin:4px -10px 16px}
+label{display:block;text-align:left;margin:12px 0 4px;font-size:15px;color:#cdbf9f}
+i.in{display:block;height:34px;background:#0b0507cc;border:1px solid #8b6a38;box-shadow:inset 0 2px 6px #000}
+.b{display:block;height:38px;line-height:35px;margin-top:16px;border:2px solid #b98d45;background:linear-gradient(#77211d,#48110f);font:500 16px/34px Cinzel;color:#f2e2bd}
+.b.o{background:#0000;border-width:1px;color:#e0c68c}.s{display:block;margin-top:11px;font-size:15px;color:#bfae8c}
+.ring{width:138px;height:138px;margin:16px auto 12px;border-radius:50%;padding:5px;background:conic-gradient(#f0d08a,#7c5623,#e3bd71,#6a4719,#f0d08a);box-shadow:0 5px 16px #000}.ring img{width:100%;height:100%;border-radius:50%;background:#0d0a0c;display:block}
+.nick{font:500 30px/36px Cinzel;color:#f6e7c4}.cls{color:#c9b48a}.xp{height:6px;margin:16px 6px 6px;background:#0a0506;border:1px solid #8b6a38}.xp u{display:block;height:100%;width:62%;background:linear-gradient(90deg,#8d5d20,#edc873)}
+.row{display:flex;justify-content:space-between;font-size:15px;margin-top:9px;color:#cdbf9f}.row em{font-style:normal;color:#f0dcae}
+/* the chronicle is an unrolled scroll */
+.scroll{position:absolute;right:38px;top:104px;width:244px;height:418px;padding:26px 22px;color:#33220f;background:radial-gradient(ellipse at 50% 45%,#dcc592,#c6a972 65%,#94743f);box-shadow:0 6px 22px #000c;overflow:hidden}
+.roll{position:absolute;right:28px;width:264px;height:22px;border-radius:11px;background:linear-gradient(#8c6c3a,#e2cc9a 38%,#b0905a 65%,#5b4220);box-shadow:0 4px 9px #000b}.roll:before,.roll:after{content:"";position:absolute;top:4px;width:9px;height:14px;background:linear-gradient(#d9b063,#5f4119);border-radius:2px}.roll:before{left:-7px}.roll:after{right:-7px}
+.scroll h2{color:#43290f;font-size:18px;margin:0;text-align:center;padding-bottom:8px;border-bottom:1px solid #7a5a2c88;white-space:nowrap}
+.scroll b.c{display:block;color:#7a1b18;margin:11px 0 3px;font-size:16px;font-weight:700}.scroll p{font-size:15px;line-height:19px;margin-bottom:6px}
+/* the bar of iron at the foot */
+.bar{position:absolute;left:0;bottom:0;width:100%;height:72px;background:linear-gradient(#1d1a1d,#0c0a0d);border-top:2px solid #a67d3d;box-shadow:0 -8px 24px #000a,inset 0 1px 0 #3a3230}
+.bar div{position:absolute;top:15px;font-size:15px}.bar small{display:block;font-size:14px;color:#9d8f74}
+.load{left:38px;width:270px}.line{position:absolute;left:0;top:-2px;height:2px;width:100%;background:#ffdc8a}
+.links{right:38px;text-align:right;color:#cdbf9f}.links span{margin-left:20px;line-height:40px}
+.frame,.go{position:absolute;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%)}
+.frame{left:410px;bottom:9px;width:300px;height:72px;background:linear-gradient(#ffe2a0,#a8782f 55%,#e3ba69)}
+.go{inset:3px;background:radial-gradient(ellipse at 50% 0,#b53a2c,#7b1c19 55%,#430d0d);text-align:center;font-size:30px;line-height:64px;letter-spacing:3px;color:#fdeecb;text-shadow:0 2px 4px #000}
+body>.brd{position:absolute;inset:0;border:1px solid #6f5429}
+.dentro .out,body:not(.dentro) .inn{display:none}
+</style><body><script>if(location.hash=="#dentro"||location.search=="?dentro")document.body.className="dentro"</script>
+<div class="art"></div><h1>CROWNFALL</h1><div class="win">–✕</div>
+<div class="hang" style="left:62px"></div><div class="hang" style="left:241px"></div>
+<div class="edge"><div class="cloth">
+<div class="out"><h2>Entrar no reino</h2><label>Nick</label><i class="in"></i><label>Senha</label><i class="in"></i><span class="b">Entrar</span><span class="s">Perdi a senha</span><span class="b o">Criar conta</span></div>
+<div class="inn"><div class="ring"><img src="../../../assets/ui/crownfall_b/retratos/warrior.png"></div><div class="nick">A</div><div class="cls">Guerreiro</div><div class="xp"><u></u></div><div class="row"><span>Nível</span><em>12</em></div><div class="row"><span>Ouro</span><em>1.480</em></div><div class="row"><span>Reis derrotados</span><em>2</em></div><span class="s" style="margin-top:16px">Sair da conta</span></div>
+</div></div><div class="rod" style="left:30px;top:84px;width:252px"></div>
+<div class="scroll"><h2>Crônicas do reino</h2><b class="c">Versão 0.3</b><p>Crie sua conta e leve seu herói para qualquer PC.</p><p>Sua foto aparece no canto da tela do jogo.</p><p>O nick pode ter uma letra só.</p><b class="c">Versão 0.2</b><p>Escolha a pasta do jogo e mude ele de lugar.</p><p>Dá para jogar mesmo se a atualização falhar.</p></div>
+<div class="roll" style="top:92px"></div><div class="roll" style="top:512px"></div>
+<div class="bar"><div class="load"><span class="out">Jogo não instalado<small>Vai ocupar 1,5 GB</small></span><span class="inn">Jogo atualizado<small>Versão 0.3</small></span></div><div class="links"><span>Reparar</span><span>Pasta do jogo</span></div></div>
+<div class="frame"><div class="go"><span class="out">INSTALAR</span><span class="inn">JOGAR</span></div></div>
+<div class="brd"></div></body></html>
