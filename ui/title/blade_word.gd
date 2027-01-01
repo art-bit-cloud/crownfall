@@ -37,7 +37,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	mouse_entered.connect(grab_focus)
 	_measure()
 
 
@@ -54,6 +53,9 @@ func turn(way: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Only the mouse that moves chooses: when the sword turns, a word may come under one that rests.
+	if event is InputEventMouseMotion and not has_focus():
+		grab_focus()
 	if not can_turn:
 		return
 	var way: int = 0

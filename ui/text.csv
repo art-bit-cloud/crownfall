@@ -942,3 +942,28 @@ GEAR_JESTER_MASK,Máscara do Bobo Coroado
 GEAR_JESTER_MASK_ABOUT,Ainda sorri. Ninguém sabe para quem.
 GEAR_JESTER_DAGGERS,Adagas do Bobo Coroado
 GEAR_JESTER_DAGGERS_ABOUT,O último truque dele agora é seu.
+TITLE_SAVED,"%s, nível %d. %d de %d Reis derrotados."
+TITLE_NEW_ABOUT,Começar a caça aos Reis do início.
+TITLE_HERO,Personagem
+TITLE_HERO_ABOUT,Trocar de classe ou mudar a aparência.
+TITLE_OPTIONS,Opções
+TITLE_OPTIONS_ABOUT,"Som, gráficos e câmera."
+TITLE_QUIT_ABOUT,Fechar o jogo.
+TITLE_CLASS,Classe
+TITLE_CLASS_ABOUT,"Mantém nível, ouro e itens."
+TITLE_BODY,Aparência
+TITLE_BODY_ABOUT,"Corpo, cabelo, máscara e armaduras."
+TITLE_BACK_ABOUT,Virar a lâmina.
+TITLE_SOUND_ABOUT,Volume geral.
+TITLE_GRAPHICS,Gráficos
+TITLE_GRAPHICS_ABOUT,Qualidade da imagem.
+TITLE_EFFECTS,Efeitos
+TITLE_EFFECTS_ABOUT,"Brilhos, faíscas e fumaça dos golpes."
+TITLE_MIST,Névoa
+TITLE_MIST_ABOUT,Névoa do mundo aberto.
+TITLE_SHAKE,Tremor
+TITLE_SHAKE_ABOUT,Tremor da câmera nos golpes.
+TITLE_STAY,Ficar
+TITLE_QUIT,Sair do jogo
+TITLE_KEY_CHANGE,Mudar
+TITLE_KEY_CHOOSE,Escolher

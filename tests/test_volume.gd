@@ -1,5 +1,5 @@
 extends TestCase
-## The control of the sound in the two menus. It writes to a file of its own, never to the options of the player.
+## The control of the sound in the menu of the pause; the one of the title is in test_title. It writes to a file of its own, never to the options of the player.
 
 const FILE: String = "user://test_options.cfg"
 
@@ -108,14 +108,14 @@ func test_zero_is_silence_and_a_hundred_is_the_mix_as_it_is() -> void:
 	_end()
 
 
-func test_keys_controller_and_mouse_change_it_in_both_menus() -> void:
+func test_keys_controller_and_mouse_change_it_in_the_pause() -> void:
 	_begin()
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	main.starts_in_menu = false
 	tree.root.add_child(main)
 	await wait_ticks(5)
-	for screen: GameScreen in [main.main_menu, main.pause_menu] as Array[GameScreen]:
+	for screen: GameScreen in [main.pause_menu] as Array[GameScreen]:
 		main.screens.open(screen)
 		await tree.process_frame
 		var option: VolumeOption = screen.find_children("*", "VolumeOption", true, false)[0]
