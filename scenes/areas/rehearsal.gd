@@ -105,6 +105,8 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_wax(arena, props)
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
+	if place == &"circus_tent":
+		_show_tricks(props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	arena.player.visual.flash(Color.WHITE)
@@ -163,6 +165,12 @@ static func _show_wax(arena: Arena, props: Node3D) -> void:
 	props.add_child(pool)
 	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
 		props.add_child(scene.instantiate())
+
+
+## What the king of the circus throws, and what he comes out of.
+static func _show_tricks(props: Node3D) -> void:
+	for thing: Node3D in [JesterKnife.blade(), JesterBomb.ball(), JesterCannon.make(), JesterBox.PARTS.instantiate()]:
+		props.add_child(thing)
 
 
 ## What shows the hidden places from far, and what is in them.

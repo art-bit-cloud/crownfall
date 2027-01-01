@@ -251,6 +251,14 @@ func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0
 	return enemy
 
 
+## One that was made by its own story, at a place of the world.
+func take_in(enemy: Enemy, where: Vector3) -> void:
+	enemy.position = _enemies.to_local(where)
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+
+
 ## One of the open world: its strength comes from its level and its rarity, not from the waves.
 func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> Enemy:
 	if alive_enemies() >= most:

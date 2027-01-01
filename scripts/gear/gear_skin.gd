@@ -58,6 +58,8 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"necromancer_joint": [&"necromancer", &"joint_staff", &""],
 	&"algoz_joint": [&"algoz", &"joint_fists", &""],
 	&"bellringer_joint": [&"bellringer", &"joint_bellstaff", &""],
+	# What the king of the circus leaves (Campaign.DAGGERS).
+	&"ninja_jester": [&"ninja", &"jester_daggers", &""],
 	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.

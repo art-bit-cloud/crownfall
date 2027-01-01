@@ -65,6 +65,19 @@ func play(next: StringName, fade: float = FADE_SECONDS) -> void:
 	_fade(_current, entry[1], fade * 0.5)
 
 
+## A place with its own tunes: nothing of the game plays over them.
+func hush() -> void:
+	_calm.stop()
+	song = &""
+	_fade(_current, SILENCE_DB, FADE_SECONDS)
+	_place_sound = &""
+	if _change != null:
+		_change.kill()
+	_change = create_tween()
+	_change.tween_property(_ambience, ^"volume_db", SILENCE_DB, 1.0)
+	_change.tween_callback(_ambience.stop)
+
+
 func set_ambience(next: StringName) -> void:
 	if _place_sound == next:
 		return

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = &"leap"
+animation = &"leap"
+startup_ticks = 65
+active_ticks = 6
+recovery_ticks = 67
+damage = 150.0
+radius = 2.2
+arc_deg = 360.0
+knockback = 9.0
+min_range = 4.5
+max_range = 15.0
+reach = 11.0
+aim_share = 0.62
+heavy = true
+cooldown_ticks = 200
+cost = 2

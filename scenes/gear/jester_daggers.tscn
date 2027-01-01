@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/gear/jester_daggers.glb" id="1"]
+
+[node name="JesterDaggers" instance=ExtResource("1")]
+
+[node name="Tip" type="Marker3D" parent="Right"]
+position = Vector3(0, 0, -0.64)
+
+[node name="Tip" type="Marker3D" parent="Left"]
+position = Vector3(0, 0, -0.64)

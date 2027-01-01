@@ -18,11 +18,16 @@ func _run() -> void:
 	var tag: String = words[0] if not words.is_empty() else "a"
 	Session.gifts = [MageErrand.HAT, MageErrand.JOINT]
 	Session.hat = Session.GEAR.find(&"mage_hat")
+	# with the word "jester", what the king of the circus leaves
+	var is_jester: bool = words.has("jester")
+	if is_jester:
+		Session.gifts = [Campaign.MASK, Campaign.DAGGERS]
+		Session.hat = Session.GEAR.find(&"jester_mask")
 	for hero: HeroClass in Session.CLASSES:
 		if words.size() > 1 and not words.has(String(hero.id)):
 			continue
 		Session.choose(hero)
-		Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(StringName("%s_joint" % hero.id)))
+		Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(StringName(("%s_jester" if is_jester else "%s_joint") % hero.id)))
 		await _show(hero, tag)
 	get_tree().quit()
 
