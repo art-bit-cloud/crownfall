@@ -116,3 +116,4 @@ assets/audio/circus/*,"Sons do circo, feitos por tools/make_circus_sounds.js e t
 assets/textures/map/flora.png,Feita para este projeto com tools/make_flora_texture.js,Projeto,Própria,2026-12-31
 art/meshy/world/*.glb; assets/textures/map/prop_*.png,"Tronco caído, toco, tronco morto e pedra do mundo aberto: gerados no Meshy pela conta do dono do jogo (imagem e modelo meshy-t3 com textura meshy-n1) e preparados com tools/world_props.gd",Projeto (Meshy AI),Uso comercial do plano pago do Meshy A CONFIRMAR antes de publicar,2026-12-31
 assets/audio/sfx/footstep_water_*.wav,Gerado para este projeto com tools/make_splash_sounds.js,Projeto,Própria,2026-12-31
+art/launcher/coroa_acorrentada.png; launcher/fundo.jpg,"Fundo do launcher: a coroa quebrada e acorrentada com quatro viajantes, gerada no ChatGPT pelo dono do jogo e encaixada com launcher/make_background.ps1",Projeto (ChatGPT),Própria,2027-01-01
