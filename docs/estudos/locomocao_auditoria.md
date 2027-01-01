@@ -388,3 +388,20 @@ As mesmas camadas, em `data/classes/necromancer.tres`, com `necromancer_body.tre
 **Golpe saindo da corrida, correção para todos (`CharacterVisual.stride`):** ao voltar do golpe para os passos, o pé de apoio empurra o chão, como na saída de quem está parado. Antes da etapa 8, antes da correção e agora: Ceifador 64, 80 e 48 cm; Ninja 134, 144 e 134; Necromante 114, 194 e 157; Lutador 76, 96 e 97 (não mudou). Guerreiro 48 e 41 com a correção (62 no começo da reforma, 53 na etapa 7). Falta: Lutador e Necromante ainda arrastam mais do que antes nesse golpe.
 
 - **Testes:** 26 grupos, 268 testes, 0 falhas, já com a correção. A bateria completa não rodou depois desta mudança.
+
+## Etapa 8, Algoz, 01/01
+
+As mesmas camadas, em `data/classes/algoz.tres`, com `algoz_body.tres`: respira devagar e fundo e, na guarda, que era uma estátua, passa o peso de uma perna para a outra. Sem movimento novo, sem créditos e sem mexer em velocidade ou dano.
+
+| Algoz, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 117 cm | 46 |
+| Parar de correr | 125 cm | 12 |
+| Curva de 90° | 137 cm | 72 |
+| Meia-volta | 186 cm | 81 |
+| Sair parado para trás | 177 cm | 54 |
+| A e D | 220 cm | 84 |
+| Girar parado, mira travada | 127 cm | 5 |
+
+- **Ficou pior:** golpe saindo da corrida, 64 para 96 cm, como no Lutador e no Necromante.
+- **Testes:** 27 grupos, 278 testes, 0 falhas. A bateria completa não rodou depois desta mudança.

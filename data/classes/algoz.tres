@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/classes/algoz_body.tres" id="body"]
 [ext_resource type="Resource" path="res://data/attacks/algoz_cross.tres" id="a0"]
 [ext_resource type="Resource" path="res://data/attacks/algoz_rise.tres" id="a1"]
 [ext_resource type="Resource" path="res://data/attacks/algoz_kick.tres" id="a2"]
@@ -30,6 +31,12 @@ more_skills = Array[ExtResource("2")]([ExtResource("a5"), ExtResource("a6"), Ext
 more_icons = Array[Texture2D]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3")])
 more_keys = Array[StringName]([&"SKILL_GATES", &"SKILL_RETURN", &"SKILL_SENTENCE"])
 is_heavy = true
+plants_feet = true
+blends_steps = true
+turns_on_foot = true
+starts_on_foot = true
+leans_in_parts = true
+body_style = ExtResource("body")
 has_driven_blows = true
 shows_weapon = false
 weapon_word = "GAUNTLET"

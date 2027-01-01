@@ -49,7 +49,7 @@ func _blend() -> StrideBlend:
 
 func test_only_the_pilot_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.blends_steps == (hero.id in [&"warrior", &"fighter", &"ninja", &"reaper", &"necromancer"]), "%s" % hero.id)
+		check(hero.blends_steps == (hero.id in [&"warrior", &"fighter", &"ninja", &"reaper", &"necromancer", &"algoz"]), "%s" % hero.id)
 
 
 func test_between_walking_and_running_there_is_a_mix() -> void:
