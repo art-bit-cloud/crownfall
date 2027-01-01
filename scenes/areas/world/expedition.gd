@@ -119,6 +119,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	_hud = hud
 	arena.effects.surface_at = world.surface_at
 	player.visual.stepped.connect(_on_stepped)
+	world.life.splashed.connect(func(where: Vector3, strong: float) -> void: arena.effects.play_at(&"footstep_water", where, lerpf(1.12, 0.94, strong)))
 	_chest = (load("res://scenes/props/gothic_chest.tscn") as PackedScene).instantiate()
 	add_child(_chest)
 	_chest.global_position = world.ground_point(CHEST.x, CHEST.y) + Vector3.DOWN * 0.04

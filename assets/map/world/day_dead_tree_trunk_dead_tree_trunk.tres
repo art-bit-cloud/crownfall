@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_narnc"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_diff_1k.jpg" id="2_8ms86"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_aqkmv"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_odslh"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_nor_gl_1k.jpg" id="5_bobsp"]
+[ext_resource type="Texture2D" path="res://assets/models/map/dead_tree_trunk_dead_tree_trunk_arm_1k.jpg" id="6_sqbkd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_narnc")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_aqkmv")
+shader_parameter/mask_map = ExtResource("4_odslh")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_8ms86")
+shader_parameter/normal_map = ExtResource("5_bobsp")
+shader_parameter/orm_map = ExtResource("6_sqbkd")
+shader_parameter/tint = Vector3(0.8, 0.8, 0.72)
+shader_parameter/saturation = 0.8
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0

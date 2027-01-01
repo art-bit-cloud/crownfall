@@ -1,0 +1,221 @@
+# Base 45a9d857: custo, niveis, partes, clima e caminhada
+BASELINE antes cost, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+PESO start  tudo                   placa   8.53 ms  desenho  0.60 ms  quadro   8.97 ms   5.33 M tri    390 desenhos
+PESO entry  tudo                   placa   7.96 ms  desenho  1.01 ms  quadro   8.16 ms   5.24 M tri    439 desenhos
+PESO camp   tudo                   placa   7.39 ms  desenho  0.67 ms  quadro   7.67 ms   5.01 M tri    473 desenhos
+PESO ford   tudo                   placa   7.17 ms  desenho  0.54 ms  quadro   7.39 ms   4.82 M tri    433 desenhos
+PESO wood   tudo                   placa   8.56 ms  desenho  0.55 ms  quadro   8.82 ms   5.46 M tri    427 desenhos
+PESO ruin   tudo                   placa   8.06 ms  desenho  0.63 ms  quadro   8.46 ms   4.93 M tri    394 desenhos
+PESO stream tudo                   placa   6.60 ms  desenho  0.93 ms  quadro   6.87 ms   3.97 M tri    388 desenhos
+PESO cliff  tudo                   placa   6.11 ms  desenho  0.71 ms  quadro   6.25 ms   4.47 M tri    414 desenhos
+PESO above  tudo                   placa   2.34 ms  desenho  0.41 ms  quadro   2.45 ms   1.00 M tri    223 desenhos
+PESO far    tudo                   placa   4.36 ms  desenho  0.77 ms  quadro   4.58 ms   3.19 M tri    665 desenhos
+MEMORIA video 3684 MB, texturas 3320 MB, malhas 173 MB, nos 11042
+BASELINE antes levels, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+PESO start  baixo                  placa   3.04 ms  desenho  0.50 ms  quadro   3.15 ms   2.48 M tri    351 desenhos
+PESO ford   baixo                  placa   3.06 ms  desenho  0.56 ms  quadro   3.19 ms   2.32 M tri    396 desenhos
+PESO wood   baixo                  placa   3.55 ms  desenho  0.83 ms  quadro   3.71 ms   2.60 M tri    400 desenhos
+MEMORIA video 3445 MB, texturas 3079 MB, malhas 175 MB, nos 11925
+PESO start  medio                  placa   6.09 ms  desenho  0.79 ms  quadro   6.23 ms   3.92 M tri    373 desenhos
+PESO ford   medio                  placa   5.69 ms  desenho  0.90 ms  quadro   5.89 ms   3.57 M tri    428 desenhos
+PESO wood   medio                  placa   6.59 ms  desenho  0.89 ms  quadro   6.70 ms   3.96 M tri    427 desenhos
+MEMORIA video 3560 MB, texturas 3193 MB, malhas 175 MB, nos 11925
+PESO start  alto                   placa   8.42 ms  desenho  0.68 ms  quadro   8.93 ms   5.38 M tri    391 desenhos
+PESO ford   alto                   placa   7.21 ms  desenho  0.65 ms  quadro   7.35 ms   4.84 M tri    428 desenhos
+PESO wood   alto                   placa   8.69 ms  desenho  0.81 ms  quadro   9.00 ms   5.51 M tri    433 desenhos
+MEMORIA video 3713 MB, texturas 3347 MB, malhas 175 MB, nos 11925
+PESO start  ultra                  placa  13.82 ms  desenho  1.03 ms  quadro  13.98 ms   5.89 M tri    391 desenhos
+PESO ford   ultra                  placa  11.43 ms  desenho  1.11 ms  quadro  11.55 ms   5.28 M tri    428 desenhos
+PESO wood   ultra                  placa  13.67 ms  desenho  0.80 ms  quadro  13.83 ms   6.04 M tri    434 desenhos
+MEMORIA video 3906 MB, texturas 3539 MB, malhas 175 MB, nos 11925
+BASELINE antes parts, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+PESO start  tudo                   placa   8.54 ms  desenho  0.58 ms  quadro   8.64 ms   5.33 M tri    385 desenhos
+PESO start  sem Leaves             placa   8.50 ms  desenho  0.62 ms  quadro   9.07 ms   5.33 M tri    385 desenhos
+CUSTO start  Leaves                         0.04 ms
+PESO start  sem Ground             placa   7.65 ms  desenho  0.55 ms  quadro   7.80 ms   5.26 M tri    377 desenhos
+CUSTO start  Ground                         0.89 ms
+PESO start  sem Castle             placa   8.35 ms  desenho  0.59 ms  quadro   8.61 ms   5.33 M tri    385 desenhos
+CUSTO start  Castle                         0.19 ms
+PESO start  sem Pines              placa   8.38 ms  desenho  0.68 ms  quadro   8.92 ms   5.33 M tri    385 desenhos
+CUSTO start  Pines                          0.17 ms
+PESO start  sem Trees              placa   8.37 ms  desenho  0.57 ms  quadro   8.91 ms   5.33 M tri    385 desenhos
+CUSTO start  Trees                          0.18 ms
+PESO start  sem Rock_              placa   8.36 ms  desenho  0.63 ms  quadro   8.87 ms   5.25 M tri    357 desenhos
+CUSTO start  Rock_                          0.18 ms
+PESO start  sem Cart               placa   8.53 ms  desenho  0.63 ms  quadro   8.66 ms   5.33 M tri    385 desenhos
+CUSTO start  Cart                           0.01 ms
+PESO start  sem Mist               placa   8.50 ms  desenho  0.59 ms  quadro   8.29 ms   5.33 M tri    375 desenhos
+CUSTO start  Mist                           0.05 ms
+PESO start  sem @Node3D@           placa   2.09 ms  desenho  0.40 ms  quadro   2.22 ms   0.83 M tri    232 desenhos
+CUSTO start  @Node3D@                       6.45 ms
+PESO start  sem @GPUParticles3D@   placa   8.31 ms  desenho  0.67 ms  quadro   8.22 ms   5.33 M tri    384 desenhos
+CUSTO start  @GPUParticles3D@               0.24 ms
+PESO start  sem Far/Trees          placa   8.37 ms  desenho  0.58 ms  quadro   8.48 ms   5.32 M tri    329 desenhos
+CUSTO start  Far/Trees                      0.17 ms
+PESO start  sem Far                placa   8.33 ms  desenho  0.54 ms  quadro   8.79 ms   5.19 M tri    371 desenhos
+CUSTO start  Far                            0.22 ms
+PESO start  sem Weather            placa   8.39 ms  desenho  0.51 ms  quadro   8.80 ms   5.33 M tri    383 desenhos
+CUSTO start  Weather                        0.15 ms
+PESO start  sem Piece/Ground       placa   8.12 ms  desenho  0.56 ms  quadro   8.56 ms   5.17 M tri    366 desenhos
+CUSTO start  Piece/Ground                   0.42 ms
+PESO start  sem Under_             placa   8.37 ms  desenho  0.51 ms  quadro   8.81 ms   5.31 M tri    381 desenhos
+CUSTO start  Under_                         0.17 ms
+PESO start  sem Pines_             placa   8.24 ms  desenho  0.53 ms  quadro   8.74 ms   5.29 M tri    337 desenhos
+CUSTO start  Pines_                         0.31 ms
+PESO start  sem ssao_enabled       placa   7.60 ms  desenho  0.59 ms  quadro   7.63 ms   5.33 M tri    385 desenhos
+CUSTO start  ssao_enabled                   0.94 ms
+PESO start  sem volumetric_fog_enabled placa   8.23 ms  desenho  0.70 ms  quadro   8.26 ms   5.33 M tri    385 desenhos
+CUSTO start  volumetric_fog_enabled         0.31 ms
+PESO start  sem fog_enabled        placa   8.30 ms  desenho  0.55 ms  quadro   8.56 ms   5.33 M tri    385 desenhos
+CUSTO start  fog_enabled                    0.24 ms
+PESO start  sem glow_enabled       placa   8.19 ms  desenho  0.47 ms  quadro   8.67 ms   5.33 M tri    385 desenhos
+CUSTO start  glow_enabled                   0.35 ms
+PESO start  sem sombra             placa   6.98 ms  desenho  0.56 ms  quadro   7.06 ms   4.90 M tri    284 desenhos
+CUSTO start  sombra do sol                  1.56 ms
+PESO start  sem MSAA               placa   7.81 ms  desenho  0.79 ms  quadro   7.86 ms   5.33 M tri    385 desenhos
+CUSTO start  MSAA                           0.74 ms
+PESO start  com ssil_enabled       placa   8.57 ms  desenho  0.78 ms  quadro   9.10 ms   5.33 M tri    385 desenhos
+CUSTO start  ligar ssil_enabled             0.03 ms
+PESO start  com ssr_enabled        placa   8.72 ms  desenho  0.80 ms  quadro   9.15 ms   5.33 M tri    385 desenhos
+CUSTO start  ligar ssr_enabled              0.18 ms
+PESO start  com sdfgi_enabled      placa   9.19 ms  desenho  1.02 ms  quadro   9.65 ms   5.33 M tri    385 desenhos
+CUSTO start  ligar sdfgi_enabled            0.64 ms
+PESO wood   tudo                   placa   8.35 ms  desenho  0.80 ms  quadro   8.96 ms   5.34 M tri    450 desenhos
+PESO wood   sem Leaves             placa   8.38 ms  desenho  0.99 ms  quadro   8.28 ms   5.34 M tri    450 desenhos
+CUSTO wood   Leaves                        -0.03 ms
+PESO wood   sem Ground             placa   8.36 ms  desenho  0.88 ms  quadro   9.02 ms   5.34 M tri    450 desenhos
+CUSTO wood   Ground                        -0.01 ms
+PESO wood   sem Castle             placa   8.35 ms  desenho  0.89 ms  quadro   8.87 ms   5.34 M tri    450 desenhos
+CUSTO wood   Castle                        -0.00 ms
+PESO wood   sem Pines              placa   8.35 ms  desenho  0.93 ms  quadro   8.88 ms   5.34 M tri    450 desenhos
+CUSTO wood   Pines                          0.01 ms
+PESO wood   sem Trees              placa   8.35 ms  desenho  0.81 ms  quadro   8.75 ms   5.34 M tri    450 desenhos
+CUSTO wood   Trees                          0.00 ms
+PESO wood   sem Rock_              placa   8.39 ms  desenho  0.77 ms  quadro   8.81 ms   5.25 M tri    415 desenhos
+CUSTO wood   Rock_                         -0.04 ms
+PESO wood   sem Cart               placa   8.35 ms  desenho  0.63 ms  quadro   8.20 ms   5.34 M tri    450 desenhos
+CUSTO wood   Cart                           0.01 ms
+PESO wood   sem Mist               placa   8.39 ms  desenho  0.63 ms  quadro   8.95 ms   5.34 M tri    440 desenhos
+CUSTO wood   Mist                          -0.03 ms
+PESO wood   sem @Node3D@           placa   3.09 ms  desenho  0.68 ms  quadro   3.27 ms   0.90 M tri    305 desenhos
+CUSTO wood   @Node3D@                       5.27 ms
+PESO wood   sem @GPUParticles3D@   placa   8.38 ms  desenho  0.73 ms  quadro   8.91 ms   5.34 M tri    449 desenhos
+CUSTO wood   @GPUParticles3D@              -0.02 ms
+PESO wood   sem Far/Trees          placa   8.36 ms  desenho  0.66 ms  quadro   8.92 ms   5.34 M tri    428 desenhos
+CUSTO wood   Far/Trees                     -0.01 ms
+PESO wood   sem Far                placa   8.37 ms  desenho  0.59 ms  quadro   8.82 ms   5.21 M tri    441 desenhos
+CUSTO wood   Far                           -0.01 ms
+PESO wood   sem Weather            placa   8.35 ms  desenho  0.53 ms  quadro   8.42 ms   5.34 M tri    448 desenhos
+CUSTO wood   Weather                       -0.00 ms
+PESO wood   sem Piece/Ground       placa   7.64 ms  desenho  0.60 ms  quadro   8.09 ms   5.17 M tri    429 desenhos
+CUSTO wood   Piece/Ground                   0.71 ms
+PESO wood   sem Under_             placa   8.27 ms  desenho  0.58 ms  quadro   8.82 ms   5.27 M tri    434 desenhos
+CUSTO wood   Under_                         0.09 ms
+PESO wood   sem Pines_             placa   7.53 ms  desenho  0.58 ms  quadro   7.63 ms   5.23 M tri    310 desenhos
+CUSTO wood   Pines_                         0.83 ms
+PESO wood   sem Ruin               placa   8.36 ms  desenho  0.60 ms  quadro   8.87 ms   5.33 M tri    441 desenhos
+CUSTO wood   Ruin                          -0.01 ms
+PESO wood   sem Piece              placa   8.37 ms  desenho  0.66 ms  quadro   8.87 ms   5.34 M tri    442 desenhos
+CUSTO wood   Piece                         -0.01 ms
+PESO wood   sem ssao_enabled       placa   7.59 ms  desenho  0.59 ms  quadro   7.69 ms   5.34 M tri    450 desenhos
+CUSTO wood   ssao_enabled                   0.76 ms
+PESO wood   sem volumetric_fog_enabled placa   8.12 ms  desenho  0.70 ms  quadro   8.24 ms   5.34 M tri    450 desenhos
+CUSTO wood   volumetric_fog_enabled         0.23 ms
+PESO wood   sem fog_enabled        placa   8.24 ms  desenho  0.62 ms  quadro   8.72 ms   5.34 M tri    450 desenhos
+CUSTO wood   fog_enabled                    0.12 ms
+PESO wood   sem glow_enabled       placa   8.22 ms  desenho  0.61 ms  quadro   8.78 ms   5.34 M tri    450 desenhos
+CUSTO wood   glow_enabled                   0.13 ms
+PESO wood   sem sombra             placa   6.12 ms  desenho  0.67 ms  quadro   6.18 ms   4.87 M tri    268 desenhos
+CUSTO wood   sombra do sol                  2.23 ms
+PESO wood   sem MSAA               placa   6.94 ms  desenho  0.74 ms  quadro   7.01 ms   5.34 M tri    450 desenhos
+CUSTO wood   MSAA                           1.42 ms
+PESO wood   com ssil_enabled       placa   8.55 ms  desenho  0.76 ms  quadro   9.08 ms   5.34 M tri    450 desenhos
+CUSTO wood   ligar ssil_enabled             0.20 ms
+PESO wood   com ssr_enabled        placa   8.73 ms  desenho  0.68 ms  quadro   8.71 ms   5.34 M tri    450 desenhos
+CUSTO wood   ligar ssr_enabled              0.38 ms
+PESO wood   com sdfgi_enabled      placa   9.25 ms  desenho  0.68 ms  quadro   9.39 ms   5.34 M tri    450 desenhos
+CUSTO wood   ligar sdfgi_enabled            0.89 ms
+BASELINE antes weather, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+PESO camp   limpo                  placa   7.38 ms  desenho  0.63 ms  quadro   7.65 ms   5.04 M tri    473 desenhos
+PESO camp   nevoa                  placa   7.39 ms  desenho  0.62 ms  quadro   7.49 ms   5.04 M tri    473 desenhos
+PESO camp   chuva                  placa   7.42 ms  desenho  0.61 ms  quadro   7.47 ms   5.05 M tri    473 desenhos
+PESO camp   tempestade             placa   7.37 ms  desenho  0.60 ms  quadro   7.59 ms   5.05 M tri    473 desenhos
+PESO ford   limpo                  placa   7.16 ms  desenho  0.60 ms  quadro   7.26 ms   4.86 M tri    435 desenhos
+PESO ford   nevoa                  placa   7.00 ms  desenho  0.82 ms  quadro   7.16 ms   4.82 M tri    462 desenhos
+PESO ford   chuva                  placa   7.00 ms  desenho  0.81 ms  quadro   7.16 ms   4.83 M tri    462 desenhos
+PESO ford   tempestade             placa   7.02 ms  desenho  0.81 ms  quadro   7.10 ms   4.83 M tri    462 desenhos
+PESO ruin   limpo                  placa   8.47 ms  desenho  0.94 ms  quadro   8.56 ms   5.64 M tri    439 desenhos
+PESO ruin   nevoa                  placa   8.07 ms  desenho  0.75 ms  quadro   8.53 ms   4.98 M tri    398 desenhos
+PESO ruin   chuva                  placa   8.06 ms  desenho  0.79 ms  quadro   8.57 ms   5.00 M tri    398 desenhos
+PESO ruin   tempestade             placa   8.02 ms  desenho  0.78 ms  quadro   8.30 ms   5.00 M tri    398 desenhos
+BASELINE antes walk, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+ANDAR 6089 quadros: meio 7.79 ms, 95% ate 9.96, 99% ate 11.93, pior 16.16; placa meio 7.56, 95% ate 8.38
+
+# Base be6e8e83: custo repetido e memoria
+BASELINE antes cost, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+PESO start  tudo                   placa   8.55 ms  desenho  0.62 ms  quadro   8.78 ms   5.30 M tri    386 desenhos
+PESO entry  tudo                   placa   7.84 ms  desenho  0.82 ms  quadro   8.12 ms   5.27 M tri    441 desenhos
+PESO camp   tudo                   placa   7.52 ms  desenho  0.84 ms  quadro   7.82 ms   5.04 M tri    473 desenhos
+PESO ford   tudo                   placa   7.15 ms  desenho  0.63 ms  quadro   7.27 ms   4.84 M tri    432 desenhos
+PESO wood   tudo                   placa   8.56 ms  desenho  0.70 ms  quadro   8.66 ms   5.53 M tri    442 desenhos
+PESO ruin   tudo                   placa   8.09 ms  desenho  0.91 ms  quadro   8.11 ms   4.94 M tri    396 desenhos
+PESO stream tudo                   placa   6.39 ms  desenho  0.73 ms  quadro   6.50 ms   4.02 M tri    398 desenhos
+PESO cliff  tudo                   placa   5.93 ms  desenho  0.71 ms  quadro   6.11 ms   4.45 M tri    407 desenhos
+PESO slope  tudo                   placa   6.64 ms  desenho  0.76 ms  quadro   6.75 ms   4.57 M tri    369 desenhos
+PESO above  tudo                   placa   2.31 ms  desenho  0.62 ms  quadro   3.77 ms   0.96 M tri    218 desenhos
+PESO far    tudo                   placa   4.34 ms  desenho  0.76 ms  quadro   4.46 ms   3.17 M tri    663 desenhos
+MEMORIA video 3748 MB, texturas 3384 MB, malhas 173 MB, nos 11013
+BASELINE antes memory, NVIDIA GeForce RTX 5070, driver 1.4.357, Godot 4.8-stable (official)
+MEMORIA video 3713 MB, texturas 3347 MB, malhas 175 MB, nos 10820
+TEXTURAS 448 carregadas, 2838 MB, sendo 2643 MB sem compressao
+PASTA  1239.7 MB  res://assets/models
+PASTA   447.9 MB  res://assets/props
+PASTA   415.9 MB  res://assets/models/bosses/place
+PASTA   383.9 MB  res://assets/models/bosses
+PASTA   124.6 MB  res://assets/models/map
+PASTA    88.1 MB  res://assets/map/field
+PASTA    38.4 MB  res://assets/textures/map
+PASTA    21.3 MB  res://assets/gear
+PASTA    18.7 MB  res://assets/fx/warrior
+PASTA    17.5 MB  res://assets/map/world
+PASTA    14.7 MB  res://assets/ui/icons
+PASTA     8.3 MB  res://assets/textures/vfx
+PASTA     5.3 MB  res://assets/map/textures
+PASTA     4.3 MB  res://assets/icons/gear
+PASTA     2.8 MB  res://assets/ui/group
+PASTA     1.3 MB  res://assets/textures
+PASTA     1.3 MB  res://assets/ui/crownfall_b/habilidades/warrior
+PASTA     1.1 MB  res://assets/ui/market
+PASTA     0.9 MB  res://assets/ui/crownfall_b/icones
+PASTA     0.5 MB  res://assets/ui/inventory
+PASTA     0.4 MB  res://assets/ui
+PASTA     0.4 MB  res://assets/ui/crownfall_b/paineis
+PASTA     0.4 MB  res://assets/ui/crownfall_b/efeitos
+PASTA     0.3 MB  res://assets/ui/crownfall_b/retratos
+PASTA     0.3 MB  res://assets/icons/skins
+PASTA     0.0 MB  res://assets/ui/cursor
+TEXTURA   74.9 MB  res://assets/map/field/field_sky.png  8192x2396 formato 4
+TEXTURA   21.3 MB  res://assets/props/brazier_NormalGL_01a2c03b-5028-71a3-a60e-2630f8594b8e.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/brazier_ORM_01a2c03b-5028-71a3-a60e-2630f8594b8e.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/chest_Color_01a2c03f-35b5-793b-9410-c63d98f05994.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/chest_NormalGL_01a2c03f-35b5-793b-9410-c63d98f05994.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/chest_ORM_01a2c03f-35b5-793b-9410-c63d98f05994.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/columns_Color_01a2c03f-32c9-705c-9a38-6dd6cd2f322f.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/columns_NormalGL_01a2c03f-32c9-705c-9a38-6dd6cd2f322f.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/props/columns_ORM_01a2c03f-32c9-705c-9a38-6dd6cd2f322f.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bell_Color_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bell_NormalGL_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bell_ORM_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bishop_Color_01a2c060-688c-7258-8534-d2c2a2856211.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bishop_NormalGL_01a2c060-688c-7258-8534-d2c2a2856211.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/bishop_ORM_01a2c060-688c-7258-8534-d2c2a2856211.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/duelist_Color_01a2c05b-87c7-751a-b653-fa0312555c08.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/duelist_NormalGL_01a2c05b-87c7-751a-b653-fa0312555c08.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/duelist_ORM_01a2c05b-87c7-751a-b653-fa0312555c08.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/rapier_Color_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/rapier_NormalGL_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/rapier_ORM_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/staff_Color_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/staff_NormalGL_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/staff_ORM_01a2c05b-8be4-7622-a204-4935da01f5a4.jpg  2048x2048 formato 4
+TEXTURA   21.3 MB  res://assets/models/bosses/wax_hand_Color_01a2c060-688c-7258-8534-d2c2a2856211.jpg  2048x2048 formato 4
