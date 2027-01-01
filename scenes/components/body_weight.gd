@@ -11,11 +11,13 @@ const BACK: float = 0.50
 const HEAD: float = -0.60
 ## Seconds of running until he is out of breath, and of rest until it is over.
 const TIRES: float = 7.0
+## From this share of his speed on he is running.
+const RUNS: float = 0.6
 const RESTS: float = 6.0
 ## Breaths in a second, at rest and out of breath, how much the back opens in each one, and how much a tired one bends ahead (radians).
 const BREATHS: Vector2 = Vector2(0.26, 0.85)
-const DEPTH: Vector2 = Vector2(0.012, 0.045)
-const BENT: float = 0.11
+const DEPTH: Vector2 = Vector2(0.020, 0.075)
+const BENT: float = 0.20
 ## The weight goes from leg to leg: metres to the side, and radians that the hips fall on the side of the free leg.
 const ASIDE: float = 0.022
 const FALLS: float = 0.030
@@ -62,12 +64,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		for side: String in FootPlant.SIDES:
 			_legs.append(Vector3i(skeleton.find_bone("leg_" + side), skeleton.find_bone("shin_" + side), skeleton.find_bone("foot_" + side)))
 	if delta > 0.0 and not HitStop.is_active():
-		_tired = clampf(_tired + (delta / TIRES if pace > 0.75 else -delta / RESTS * (1.0 - pace)), 0.0, 1.0)
+		_tired = clampf(_tired + (delta / TIRES if pace > RUNS else -delta / RESTS * (1.0 - pace)), 0.0, 1.0)
 		_alive = move_toward(_alive, 1.0 if stands else 0.0, (COMES if stands else GOES) * delta)
 		_breath = fposmod(_breath + delta * lerpf(BREATHS.x, BREATHS.y, _tired), 1.0)
 		_time += delta
 	var air: float = sin(_breath * TAU) * lerpf(DEPTH.x, DEPTH.y, _tired) * _alive
-	var bent: float = BENT * _tired * _tired * _alive
+	var bent: float = BENT * smoothstep(0.15, 1.0, _tired) * _alive
 	var side: float = (sin(_time * TAU / WAVES.x) * 0.6 + sin(_time * TAU / WAVES.y) * 0.4) * _alive * (1.0 - 0.6 * _tired)
 	if lean.length() + _alive < 0.0005:
 		return
