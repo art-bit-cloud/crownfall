@@ -22,6 +22,9 @@ const BODY: Array[Array] = [[&"hips", &"spine", 0.19], [&"spine", &"head", 0.185
 ## How much it wants its own shape back, and how much of that each joint passes to the next one. A plume is stiffer than hair.
 var shape: float = SHAPE
 var pass_on: float = PASS_ON
+## Nearer to the back, as who has wings needs: radians that its own shape turns in, and how thick the body is taken to be.
+var tuck: float = 0.0
+var body_share: float = 1.0
 
 var _bones: PackedInt32Array = PackedInt32Array()
 ## Joints in the rest pose. The last one is the point of the hair, which has no bone.
@@ -86,7 +89,7 @@ func _step(head: Transform3D, from: PackedVector3Array, to: PackedVector3Array, 
 	var before: PackedVector3Array = _points.duplicate()
 	var count: int = _points.size()
 	for i: int in range(1, count):
-		var home: Vector3 = head * _rest[i]
+		var home: Vector3 = head * (_rest[0] + (_rest[i] - _rest[0]).rotated(Vector3.RIGHT, tuck))
 		var pull: float = shape * pow(pass_on, i - 1)
 		_speeds[i] += (GRAVITY - _speeds[i] * AIR + (home - _points[i]) * pull) * STEP
 		_speeds[i].y = minf(_speeds[i].y, RISE)
@@ -95,7 +98,7 @@ func _step(head: Transform3D, from: PackedVector3Array, to: PackedVector3Array, 
 		for i: int in range(1, count):
 			_points[i].y = minf(_points[i].y, _points[0].y - (_rest[0].y - _rest[i].y) * HANG)
 		for part: int in from.size():
-			var radius: float = BODY[part][2]
+			var radius: float = BODY[part][2] * body_share
 			for i: int in range(1, count):
 				# the root of the hair is part of the head and may be nearer
 				var near: Vector3 = Geometry3D.get_closest_point_to_segment(_points[i], from[part], to[part])

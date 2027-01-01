@@ -26,6 +26,8 @@ const SWAPPED: float = 0.14
 
 ## The plume comes back behind the helm by itself, or it would stay caught on the sword that rests over the left shoulder.
 const PLUME_SHAPE: Vector2 = Vector2(150.0, 0.65)
+## And it lies on the back when there are wings behind it: how much it turns in, and the share of the body it stays out of.
+const PLUME_TUCK: Vector2 = Vector2(0.36, 0.72)
 ## Sets with a coat down to the shins, that has to give way to the legs.
 const LONG_COATS: Array[String] = ["set_silver"]
 
@@ -773,6 +775,7 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	if _wings != null:
 		_wings.get_parent().queue_free()
 		_wings = null
+	_tuck_plume()
 	if gear == null or _skeleton == null:
 		return
 	_wings = Wings.new()
@@ -781,6 +784,7 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	var holder: Node3D = Node3D.new()
 	holder.add_child(_wings)
 	attach(bone, holder)
+	_tuck_plume()
 	_wings_fit = gear.place_for(hero)
 	_wings_room = Vector2.INF
 	_seat_wings(_is_sheathed, 0.0)
@@ -1046,7 +1050,14 @@ func _take_plume(source: Node) -> void:
 	_plume = HairChain.new()
 	_plume.shape = PLUME_SHAPE.x
 	_plume.pass_on = PLUME_SHAPE.y
+	_tuck_plume()
 	_skeleton.add_child(_plume)
+
+
+func _tuck_plume() -> void:
+	if _plume != null:
+		_plume.tuck = PLUME_TUCK.x if _wings != null else 0.0
+		_plume.body_share = PLUME_TUCK.y if _wings != null else 1.0
 
 
 func _guard_coat(on: bool) -> void:

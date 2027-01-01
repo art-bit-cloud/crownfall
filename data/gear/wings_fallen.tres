@@ -18,6 +18,7 @@ size = 1.120
 rooms = Dictionary[String, Vector2]({
 "set_eagle_male": Vector2(0.06, -0.152),
 "set_steel_male": Vector2(-0.2, -0.154),
+"set_silver_male": Vector2(-0.2, -0.105),
 "set_lava_male": Vector2(-0.2, -0.098),
 "set_eagle_female": Vector2(0.06, -0.145),
 "set_steel_female": Vector2(-0.18, -0.158),
