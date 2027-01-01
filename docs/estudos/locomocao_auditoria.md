@@ -405,3 +405,22 @@ As mesmas camadas, em `data/classes/algoz.tres`, com `algoz_body.tres`: respira 
 
 - **Ficou pior:** golpe saindo da corrida, 64 para 96 cm, como no Lutador e no Necromante.
 - **Testes:** 27 grupos, 278 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
+
+## Etapa 8, Sineira, 01/01
+
+As mesmas camadas, em `data/classes/bellringer.tres`, com `bellringer_body.tres`: respira curto, balança de leve e, relaxada, se mexe um pouco mais. Sem movimento novo, sem créditos e sem mexer em velocidade ou dano.
+
+| Sineira, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 100 cm | 45 |
+| Parar de correr | 110 cm | 7 |
+| Curva de 90° | 132 cm | 74 |
+| Meia-volta | 187 cm | 86 |
+| Sair parado para trás | 160 cm | 48 |
+| A e D | 223 cm | 90 |
+| Girar parado, mira travada | 89 cm | 5 |
+| Golpe saindo da corrida | 162 cm | 144 |
+
+- **Saia (`SkirtRoom`, novo):** com os pés presos no chão, a perna saía até 24 cm pelo lado da saia ao partir para trás. Agora cada gomo abre só o quanto a perna passa dele; sobra no máximo 5 cm, o mesmo da corrida já aprovada. Liga com `skirt_room` no `BodyStyle`; só a Sineira usa. Serve para Necromante, Algoz e outras de saia comprida, se o dono quiser.
+- **Continua:** salto do antebraço no golpe saindo da corrida (110°, igual a antes).
+- **Testes:** 29 grupos, 295 testes, 0 falhas. A bateria completa não rodou depois desta mudança.

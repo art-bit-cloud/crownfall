@@ -93,6 +93,7 @@ var _stride: StrideBlend
 var _turns: TurnSteps
 var _footwork: Footwork
 var _weight: BodyWeight
+var _skirt: SkirtRoom
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -150,6 +151,7 @@ func embody(scene: PackedScene) -> void:
 	_stride = null
 	_turns = null
 	_footwork = null
+	_skirt = null
 	_weight = null
 	_animation = null
 	var model: Node = scene.instantiate()
@@ -625,6 +627,25 @@ func lean_in_parts(on: bool, style: BodyStyle = null) -> void:
 	else:
 		_weight.queue_free()
 		_weight = null
+
+
+## A long skirt opens for the legs. After all the others: it looks at the clip before the turn and works after the ground.
+func open_skirt(room: float) -> void:
+	if _skirt != null:
+		_skirt.eye.queue_free()
+		_skirt.queue_free()
+		_skirt = null
+	if room <= 0.0 or _skeleton == null or not FootPlant.fits(_skeleton):
+		return
+	_skirt = SkirtRoom.new(_skeleton, room)
+	_skeleton.add_child(_skirt.eye)
+	_skeleton.move_child(_skirt.eye, _stride.get_index() + 1 if _stride != null else 0)
+	_skeleton.add_child(_skirt)
+	var last: int = 0
+	for layer: Node in [_feet, _footwork, _weight, _lead]:
+		if layer != null:
+			last = maxi(last, layer.get_index())
+	_skeleton.move_child(_skirt, last + 1)
 
 
 ## In each tick: how the push leans the body, around x and z, how much he runs, and if he only stands.
@@ -1175,6 +1196,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	turn_on_foot(was_turning)
 	start_on_foot(was_starting)
 	lean_in_parts(was_leaning, style)
+	open_skirt(style.skirt_room if style != null else 0.0)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)

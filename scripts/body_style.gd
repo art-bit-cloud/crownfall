@@ -19,3 +19,5 @@ extends Resource
 ## On guard the knees give and come back: metres, and times in a second.
 @export var bob: float = 0.0
 @export var bobs: float = 1.2
+## A long skirt opens for a leg that the ground holds aside: how thick the leg is (metres). With 0 the skirt only has its clip.
+@export var skirt_room: float = 0.0

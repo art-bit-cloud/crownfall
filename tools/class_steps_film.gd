@@ -23,3 +23,4 @@ static func all_on(hero: Player, on: bool) -> void:
 	hero.visual.start_on_foot(on)
 	hero.visual.lean_in_parts(on, hero.hero.body_style)
 	hero.visual.plant_feet(on)
+	hero.visual.open_skirt(hero.hero.body_style.skirt_room if on and hero.hero.body_style != null else 0.0)
