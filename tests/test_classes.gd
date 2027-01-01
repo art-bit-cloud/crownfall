@@ -362,6 +362,10 @@ func test_the_harvest_takes_only_the_marked_from_afar_and_heals() -> void:
 	await _close()
 
 
+func _souls() -> Array[Node]:
+	return _arena.find_children("*", "SoulBurst", true, false)
+
+
 func test_the_possession_lets_go_when_he_is_stopped() -> void:
 	await _open(_class(&"reaper"))
 	var player: Player = _arena.player
@@ -371,9 +375,12 @@ func test_the_possession_lets_go_when_he_is_stopped() -> void:
 	await _press(&"skill_4")
 	await wait_ticks(40)
 	check(enemy.state == Enemy.State.HELD and not player.visual.visible, "he is inside")
+	check(_souls().size() == 1, "the floor gathers under the body")
 	player.call(&"_change_state", Player.State.MOVE)
 	await wait_ticks(3)
 	check(enemy.state != Enemy.State.HELD and player.visual.visible, "both are free")
+	await wait_ticks(30)
+	check(_souls().is_empty() and enemy.health.health == 100000, "and what gathered goes out without a blow")
 	await _close()
 
 
@@ -388,6 +395,9 @@ func test_the_possession_bursts_all_around() -> void:
 	await wait_ticks(40)
 	check(victim.health.health < 100000 and near.health.health < 100000, "both take it")
 	check(SoulMark.of(near) != null, "and the one that lives is marked")
+	check(_souls().size() == 1, "one picture for the blow")
+	await wait_ticks(280)
+	check(_souls().is_empty(), "and nothing of it stays")
 	await _close()
 
 
