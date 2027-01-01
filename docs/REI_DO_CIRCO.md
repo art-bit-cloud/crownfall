@@ -1,4 +1,4 @@
-# Rei do circo (nome provisório)
+# Bobo Coroado, o Rei do circo
 
 Um dos sete Reis. O reino dele é um circo amaldiçoado. Pedido do dono em 31/12/2026, com inspiração no Shaco; desenho próprio, pela regra de não copiar arte de outros jogos.
 
@@ -139,7 +139,7 @@ A entrada vem primeiro, sem crédito. O número de peças do Meshy será refeito
 - **Código:** `scenes/enemies/bosses/jester_king.gd` (o Rei), `jester_box.gd` (caixa), `jester_puff.gd` (fumaça), `jester_echo.gd` (chapéu das cópias), `jester_clips.gd` (gerado); golpes em `data/attacks/jester_*.tres`; vida em `data/enemies/jester_king.tres` (32 mil). Luzes e portas: fim de `circus_tent.gd`. Teste: `tests/test_jester.gd`.
 - **Modelos:** `art/circus_king.py` monta corpo, adagas e movimentos; `art/circus_box.py` separa a caixa em três partes.
 - Corrigido junto: os sons soltos dentro da Grande Lona (risada, palmas, lâmpadas) tocavam longe demais e não se ouviam.
-- **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; prêmio; inimigos da rua; ligar o circo ao mundo aberto e pôr o Rei em `scenes/areas/rehearsal.gd` (para não travar em PC novo); medir em PC fraco. A bateria completa de testes não foi rodada, só `jester`, `circus` e `bosses`.
+- **Falta:** o dono jogar e dizer da dificuldade; prêmio; inimigos da rua; ligar o circo ao mundo aberto e pôr o Rei em `scenes/areas/rehearsal.gd` (para não travar em PC novo); medir em PC fraco. A bateria completa de testes não foi rodada, só `jester`, `circus` e `bosses`.
 
 ## O circo dentro do jogo (31/12), à espera do dono
 
@@ -153,7 +153,7 @@ A luta foi **aprovada** ("Gostei, pode seguir"). O dono decidiu a entrada, a ord
 - **Prêmio:** máscara e adagas viram aparência no inventário (`Campaign.MASK`, `Campaign.DAGGERS`), feitas dos modelos que já existiam por `art/jester_gifts.py`. Fotos: `tools/film.sh -- hat_look <nome> jester_mask --film` e `tools/film.sh -- gift_look <nome> jester ninja --film`.
 - **Código:** `scenes/areas/bosses/circus_trip.gd` (a viagem), `scenes/enemies/circus_doll/` (o boneco), `_go_to_circus` em `main.gd`. Números em `data/enemies/circus_doll.tres`. Modelo por `art/circus_doll.py`. Teste: `tests/test_circus_trip.gd`. Fotos: `tools/film.sh -- circus_trip_look <nome> <portal|doll|ambush|fight|home> --film`.
 - **Créditos:** 21 no Meshy (corpo em pé, esqueleto e 5 movimentos), autorizados. Saldo: 503. Outro gasto, só com novo ok.
-- **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; medir em PC fraco; a bateria completa de testes, que espera o ok dele; juntar ao `main`.
+- **Falta:** o dono jogar e dizer da dificuldade; medir em PC fraco; a bateria completa de testes, que espera o ok dele; juntar ao `main`.
 
 ## Depois de o dono jogar (31/12): fim da T pose e quatro golpes novos
 
