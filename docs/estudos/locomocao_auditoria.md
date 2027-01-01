@@ -269,3 +269,19 @@ O `FootPlant` procurava o chão e seguia atrasado: a 6 m/s numa rampa, o atraso 
 - Só imagem. Código: `look` em `turn_lead.gd`, `to_turn` em `footwork.gd`, `_turn_standing` e `_look_from_here` em `player.gd`.
 - **Visto no filme:** com a cabeça bem virada aparece uma pequena ponta clara na gola.
 - Repetir: `loco_probe only=mira warrior`. Vídeo: `tools/spin_film.gd`.
+
+## Etapa 6, medida em 31/12 (Guerreiro): peso e vida
+
+`BodyWeight` (`scenes/components/body_weight.gd`), ligado por `leans_in_parts`. O empurrão é calculado como antes; muda quem se inclina: quadril, costas e cabeça por partes, com os pés no lugar. Parado, ele respira e troca o peso de perna. Depois de correr, fica curvado e ofegante por até 6 s. Só imagem.
+
+| Movimento | Pé arrastado antes | Agora |
+|---|---|---|
+| Começar a correr | 39 cm | 36 cm |
+| Curva de 90° | 54 cm | 49 cm |
+| Meia-volta | 92 cm | 78 cm |
+| Parar de correr | 19 cm | 20 cm |
+| Golpe correndo | 62 cm (178 cm/s) | 53 cm (188 cm/s) |
+| Parado, 4 s, os dois pés somados | 4,4 cm | 5,2 cm |
+
+- Correr reto: a inclinação vai a zero, e a corrida aprovada fica igual.
+- Repetir: `loco_probe stiff` (como era) e sem `stiff`. Vídeo: `tools/body_weight_film.gd`.

@@ -35,7 +35,6 @@ func test_the_feet_slide_less_in_a_turn() -> void:
 		await wait_ticks(240)
 		ways.append(_slid)
 		await _close()
-	print("STAND before %.3f, now %.3f" % [ways[0], ways[1]])
 	check(ways[1] < ways[0] + 0.01, "he breathes and moves his weight, and the feet stay: %.3f m, and %.3f before" % [ways[1], ways[0]])
 
 
