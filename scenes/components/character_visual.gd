@@ -82,6 +82,7 @@ var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
+var _hilt: HiltHand
 var _bridge: PoseBridge
 var _lead: TurnLead
 var _drink: DrinkPose
@@ -122,6 +123,7 @@ func embody(scene: PackedScene) -> void:
 	_head_files = []
 	_plume = null
 	_coat = null
+	_plates = null
 	_weapon = null
 	_held.clear()
 	_drop_trails()
@@ -136,6 +138,7 @@ func embody(scene: PackedScene) -> void:
 	_skeleton = null
 	_reaction = null
 	_rest = null
+	_hilt = null
 	_bridge = null
 	_lead = null
 	_animation = null
@@ -160,6 +163,8 @@ func _know_model() -> void:
 		_rest = RestingArms.new()
 		_rest.active = false
 		_skeleton.add_child(_rest)
+		_hilt = HiltHand.new()
+		_skeleton.add_child(_hilt)
 	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
 		_cape = CapeCloth.new()
 		_skeleton.add_child(_cape)
@@ -200,6 +205,8 @@ func _physics_process(_delta: float) -> void:
 	if _is_posing:
 		# the chest goes and comes a little around the moment that is held
 		_animation.speed_scale = cos(Time.get_ticks_msec() * 0.0021) * 0.02
+	if _hilt != null:
+		_hilt.is_holding = _animation != null and HiltHand.CLIPS.has(StringName(_animation.current_animation)) and not (_held.is_empty() or _is_sheathed or _is_limp or _is_posing or (_drink != null and _drink.is_drinking()))
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -879,6 +886,8 @@ func _hold_part(part: Node3D, mount: GearMount, fit: Transform3D) -> void:
 	held.bone = bone
 	held.mount = mount
 	held.fit = fit
+	if _hilt != null:
+		_hilt.reach = mount.hilt
 	_held.append(held)
 	if _weapon == null:
 		_weapon = held.holder

@@ -11,6 +11,7 @@ part = &"Right"
 bone = &"grip_r"
 rest_bone = &"spine"
 rest_grip = Vector3(-0.31, 1.84, 0.27)
+hilt = 0.23
 rest_way = Vector3(0.52, -0.85, 0)
 rest_edge = Vector3(-0.85, -0.52, 0)
 
