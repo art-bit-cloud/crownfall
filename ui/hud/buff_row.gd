@@ -23,6 +23,8 @@ const NEW_SECONDS: float = 0.3
 @export var side: float = 40.0
 
 var status: StatusComponent
+## The wings of the hero of this computer, before the buffs. Null: not shown.
+var wings: WingPowers
 var _news: Dictionary[BuffData.Kind, float] = {}
 
 
@@ -47,6 +49,9 @@ func _draw() -> void:
 	if not is_instance_valid(status):
 		return
 	var at: float = 0.0
+	if wings != null and wings.pair() != null:
+		_draw_wings(Rect2(at, 0.0, side, side))
+		at += side + 6.0
 	for kind: BuffData.Kind in COLORS:
 		var slot: StatusComponent.Slot = status.slot_of(kind)
 		if slot == null:
@@ -71,6 +76,16 @@ func _draw_one(box: Rect2, slot: StatusComponent.Slot, color: Color, fresh: floa
 	var line: PackedVector2Array = _rest_of_frame(box.grow(-box.size.x * 0.045), 1.0 - left)
 	if line.size() > 1:
 		draw_polyline(line, color.lerp(Color.WHITE, 0.35), 2.5, true)
+
+
+## The frame fills with the charge and, awake, empties with the time.
+func _draw_wings(box: Rect2) -> void:
+	var tint: Color = wings.pair().tint
+	draw_texture_rect(GROUNDS[BuffData.Kind.GUARD], box, false, Color.WHITE if wings.is_awake() else Color(0.6, 0.6, 0.6))
+	draw_texture_rect(wings.pair().icon, box.grow(-box.size.x * 0.14), false, Color.WHITE if wings.is_awake() else Color(0.72, 0.72, 0.72))
+	var line: PackedVector2Array = _rest_of_frame(box.grow(-box.size.x * 0.045), 1.0 - wings.share())
+	if line.size() > 1:
+		draw_polyline(line, tint.lerp(Color.WHITE, 0.55 if wings.is_awake() else 0.15), 2.5, true)
 
 
 ## The frame with cut corners, clockwise from the top, without its first part.

@@ -766,7 +766,7 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	if gear == null or _skeleton == null:
 		return
 	_wings = Wings.new()
-	_wings.setup(gear.make())
+	_wings.setup(gear.make(), gear, effects)
 	var bone: StringName = gear.mounts[0].bone
 	var holder: Node3D = Node3D.new()
 	holder.add_child(_wings)
@@ -776,6 +776,13 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## How full the wings are, and if they are awake (WingPowers).
+func power_wings(charge: float, is_awake: bool) -> void:
+	if _wings != null:
+		_wings.charge = charge
+		_wings.is_awake = is_awake
 
 
 ## A hat over the head of the body, or over the helm, which it covers at the next wear(). Null: none.
