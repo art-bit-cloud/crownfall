@@ -330,5 +330,5 @@ As cinco camadas do Guerreiro foram ligadas no Lutador (`data/classes/fighter.tr
 - **Correr e andar reto:** os ciclos são os mesmos. Andar reto deu 192 cm nas duas medidas.
 - **Ficou pior:** golpe saindo da corrida, 76 para 97 cm.
 - **Fica de fora:** com a mira travada ele ainda vira o corpo para onde anda. O passo de lado do Guerreiro anda mais devagar (70% a 85%), então ligá-lo muda o equilíbrio: só com o sim do dono.
-- **Testes:** `test_fighter_steps.gd` e os outros 18 grupos que tocam no herói, 0 falhas. A bateria completa não rodou depois desta mudança.
+- **Testes:** `test_fighter_steps.gd` e outros 20 grupos que tocam no herói, 221 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
 - **Filmar outra classe:** `tools/film.sh --write-movie build/x.avi -- class_steps_film who=fighter --film`, e o mesmo com `class_spin_film`.
