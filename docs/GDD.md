@@ -100,7 +100,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 - **Abalo:** fecha a Brecha. O chão fica em brasa por 8 s, e cada aliado que pisa nele recebe Força uma vez.
 - **Pedrada:** arranca um pedaço do chão e joga até 13 m. Quem é atingido fica com Brecha. Tirada de terreno já quebrado, a pedra é 35% maior e mais forte.
 - **Investida:** corre 7,5 m de ombro levando os leves junto e termina num impacto que fecha a Brecha e dá Escudo ao grupo. Recarga de 11 s.
-- **Grito de Guerra:** quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
+- **Grito de Guerra:** (efeito novo aprovado pelo dono em 01/01/2027, só visual: `GroundBurst`, em `scenes/effects/burst/`; filmar com `tools/cry_film.gd`) quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
