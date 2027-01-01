@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_child(_main)
 	await _wait(90)
 	if words.has("title"):
-		_main.main_menu._new.grab_focus()
+		_main.main_menu.word(&"NEW_GAME").grab_focus()
 		await _shoot("title")
 		_main.call(&"_begin")
 		await _wait(60)

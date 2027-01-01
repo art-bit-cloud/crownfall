@@ -173,7 +173,6 @@ func _setup_screens() -> void:
 		screen.effects = arena.effects
 		screen.hide()
 		screens.add_child(screen)
-	main_menu.confirm = confirm
 	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
 	main_menu.class_wanted.connect(_ask_other_class)
@@ -501,9 +500,12 @@ func _continue() -> void:
 
 ## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
 func _begin(in_field: bool = false, at_throne: bool = false) -> void:
+	# What is on the screen goes dark as it is, and nothing is pressed meanwhile.
+	get_viewport().gui_disable_input = true
+	await _fade(1.0)
+	get_viewport().gui_disable_input = false
 	screens.has_root = false
 	screens.close_all()
-	await _fade(1.0)
 	_menu_view.queue_free()
 	camera.current = true
 	arena.ends_in_square = true
