@@ -165,6 +165,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	BodyKits.warm(&"")
 	finish_saving()
 
 

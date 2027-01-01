@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the inventory with the skins, and of every class with each of its armors.
-## Usage: tools/film.sh -- skin_look [screen | classes [class] | game [class] --film]     Pictures: build/captures/skin_*.png
+## Usage: tools/film.sh -- skin_look [screen | classes [class] | pieces [class] | game [class] --film]     Pictures: build/captures/skin_*.png
 
 var _screen: InventoryScreen
 ## Only this class, when it is asked.
@@ -17,6 +17,9 @@ func _ready() -> void:
 	Session.reset()
 	if part == "game":
 		await _play()
+		return
+	if part == "pieces":
+		await _change_pieces()
 		return
 	var stack: ScreenStack = ScreenStack.new()
 	stack.theme = load("res://ui/theme.tres")
@@ -60,6 +63,37 @@ func _ready() -> void:
 			for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR):
 				(_screen._skins.get_node(String(skin.id)) as Button).grab_focus()
 				await _shot("class_%s" % skin.id)
+	get_tree().quit()
+
+
+## Each class puts on the helm, then the chest, then the gloves of the second set, as who plays does.
+func _change_pieces() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		if _class != "" and hero.id != StringName(_class):
+			continue
+		Session.reset()
+		Session.choose(hero)
+		var stack: ScreenStack = ScreenStack.new()
+		stack.theme = load("res://ui/theme.tres")
+		_screen = (load("res://ui/inventory/inventory_screen.tscn") as PackedScene).instantiate()
+		_screen.hide()
+		_screen.effects = Effects.new()
+		stack.add_child(_screen.effects)
+		stack.add_child(_screen)
+		add_child(stack)
+		var slots: Array[ItemData.Slot] = [ItemData.Slot.HELM, ItemData.Slot.ARMOR, ItemData.Slot.GLOVES]
+		for slot: ItemData.Slot in slots:
+			Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(0, slot), Rarity.COMMON, 1)
+			Session.collect(ItemInstance.make(Session.CATALOG.piece(1, slot), Rarity.RARE, 3))
+		stack.open(_screen)
+		await _shot("%s_0" % hero.id)
+		for i: int in slots.size():
+			for item: ItemInstance in Session.inventory.bag.duplicate():
+				if item.data.slot == slots[i] and item.data.armor_set == 1:
+					_screen._on_item_pressed(item)
+			await _shot("%s_%d" % [hero.id, i + 1])
+		stack.queue_free()
+		await get_tree().process_frame
 	get_tree().quit()
 
 
