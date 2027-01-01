@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Crownfall: esboços do menu</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../../assets/fonts/cinzel.ttf);font-weight:400 900}
+@font-face{font-family:Alegreya;src:url(../../../assets/fonts/alegreya.ttf);font-weight:400 900}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#07090c;color:#e9e2d0;font-family:Alegreya,serif;font-variant-numeric:lining-nums;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus{outline:none}
+/* barra de fora: não faz parte do jogo */
+#bar{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px;color:#a69d89;border-bottom:1px solid #26221a}
+#bar button{padding:5px 12px;border:1px solid #3a3326}
+#bar button.on{border-color:#c9ab6c;color:#f0e6cc}
+#bar button:focus-visible{border-color:#fff}
+#bar .gap{flex:1}
+#bar input{accent-color:#c9ab6c;width:130px}
+#room{position:absolute;inset:52px 0 0 0;overflow:hidden}
+#stage{position:absolute;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#000}
+.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sky{opacity:0;transition:opacity .9s}.sky.on{opacity:1}
+.shade{position:absolute;inset:0;pointer-events:none}
+.view{display:none}
+#stage[data-v=a] .a,#stage[data-v=b] .b,#stage[data-v=c] .c{display:block}
+#ui{position:absolute;text-shadow:0 2px 10px #000b}
+h1{font-family:Cinzel,serif;font-weight:500;letter-spacing:.07em;line-height:1;color:#f3ead4;font-size:104px;margin-left:-5px}
+#kings{display:flex;align-items:center;gap:15px;margin-top:24px;font-size:25px;color:#cfc5ad}
+#kings i{width:15px;height:15px;transform:rotate(45deg);border:1.5px solid #b9a36f;background:#0008}
+#kings i.on{background:#f2c45c;border-color:#ffe3a0;box-shadow:0 0 14px #f2b53c}
+#kings span{margin-left:10px}
+#menu{margin-top:34px}
+.opt{position:relative;display:block;width:100%;padding:9px 0 9px 42px;font-family:Cinzel,serif;font-size:33px;line-height:1.25;color:#d5ccb7;transition:color .12s,padding .12s}
+.opt small{display:block;font-family:Alegreya,serif;font-size:24px;color:#bcb198;line-height:1.3}
+.opt:before{content:"";position:absolute;left:8px;top:25px;width:12px;height:12px;transform:rotate(45deg) scale(0);background:#f2c45c;transition:transform .12s}
+.opt:after{content:"";position:absolute;left:42px;right:0;bottom:2px;height:1px;background:linear-gradient(90deg,#e0b65f,#e0b65f00);transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
+.opt:focus{color:#ffe2a0}
+.opt:focus:before{transform:rotate(45deg)}
+.opt:focus:after{transform:none}
+.row{display:flex;justify-content:space-between;font-size:28px}
+.row b{font-family:Alegreya,serif;font-weight:400;font-size:29px;color:#f0e6cc}
+.head{font-family:Cinzel,serif;font-size:38px;color:#f3ead4;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid #b9a36f66}
+.ask{font-size:28px;line-height:1.35;color:#d5ccb7;margin:6px 0 14px}
+#hint{position:absolute;bottom:46px;font-size:25px;color:#d5ccb7;text-shadow:0 1px 6px #000}
+#hint kbd{font-family:Alegreya,serif;font-size:22px;border:1px solid #b9a36f99;background:#0b0e12cc;padding:2px 11px;margin:0 8px 0 24px}
+/* A: o céu */
+[data-v=a] #ui{left:118px;top:412px;width:620px}
+[data-v=a] h1{font-size:88px}
+.a.shade{background:radial-gradient(ellipse 1150px 850px at 180px 830px,#05080ee0,#05080e99 48%,#05080e00),linear-gradient(0deg,#05080e99,#05080e00 24%)}
+[data-v=a] #hint{right:70px}
+/* B: a fogueira */
+[data-v=b] #ui{left:1270px;top:96px;width:560px}
+[data-v=b] h1{font-size:82px}
+.b.shade{background:linear-gradient(270deg,#080503f2,#080503d9 30%,#08050300 58%),linear-gradient(0deg,#08050399,#08050300 22%)}
+[data-v=b] #hint{left:70px}
+/* C: a coluna */
+.c.col{position:absolute;left:0;top:0;bottom:0;width:752px;background:linear-gradient(180deg,#0e1115,#090b0e);border-right:1px solid #8d7847;box-shadow:0 0 90px 30px #000a}
+[data-v=c] #ui{left:92px;top:130px;width:580px}
+[data-v=c] h1{font-size:86px}
+[data-v=c] #hint{left:110px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="bar"><span>Esboço:</span>
+<button data-go="a">A. O céu rachado</button><button data-go="b">B. A fogueira</button><button data-go="c">C. A coluna</button>
+<span class="gap"></span>
+<label>Reis derrotados <input id="n" type="range" min="0" max="7" value="5"></label>
+<button id="save">Ver sem partida salva</button></div>
+<div id="room"><div id="stage" data-v="a">
+<div class="view a" id="skies"></div>
+<img class="photo view b" src="fundo_fogueira.jpg" alt="">
+<img class="photo view c" src="fundo_campo.jpg" alt="">
+<div class="shade view a"></div><div class="shade view b"></div><div class="col view c"></div>
+<div id="ui"><h1>CROWNFALL</h1><div id="kings"></div><div id="menu"></div></div>
+<div id="hint"></div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),stage=$('stage'),q=new URLSearchParams(location.search);
+let saved=q.get('save')!=='0',page=q.get('p')||'main',kings=+(q.get('n')??5),sound=40;
+const levels=['Baixo','Médio','Alto','Máximo'],set={Gráficos:2,Efeitos:2},mist=[100,50,0];let fog=0,shake=0;
+for(let i=0;i<8;i++){const m=new Image();m.className='photo sky';m.src=SKY(i);$('skies').append(m)}
+function SKY(i){return ['../fratura/vale_estagio0.jpg','../fratura/vale_estagio1.jpg','../fratura/vale_estagio2.jpg','../fratura/vale_estagio3.jpg','../fratura/vale_estagio4.jpg','../fratura/vale_estagio5.jpg','../fratura/vale_estagio6.jpg','../fratura/vale_estagio7.jpg'][i]}
+const go=p=>()=>{page=p;draw()},none=()=>{};
+const pages={
+ main:()=>[...(saved?[['Continuar',none,'Guerreiro, nível 14']]:[]),['Novo jogo',saved?go('new'):none],...(saved?[['Personagem',go('hero')]]:[]),['Opções',go('options')],['Sair',go('quit')]],
+ hero:()=>[['Trocar de classe',none,'Mantém nível, ouro e itens'],['Mudar aparência',none],['Voltar',go('main')]],
+ options:()=>[['Som',d=>sound=Math.max(0,Math.min(100,sound+(d||1)*5)),,sound],...Object.keys(set).map(k=>[k,d=>set[k]=(set[k]+(d||1)+4)%4,,levels[set[k]]]),['Névoa',d=>fog=(fog+(d||1)+3)%3,,mist[fog]+'%'],['Tremor da câmera',d=>shake=(shake+(d||1)+3)%3,,mist[shake]+'%'],['Voltar',go('main')]],
+ new:()=>[['Cancelar',go('main')],['Apagar e começar',none]],
+ quit:()=>[['Ficar',go('main')],['Sair do jogo',none]]};
+const titles={hero:'Personagem',options:'Opções',new:'Começar de novo?',quit:'Sair do jogo?'};
+const words={new:'A partida salva será substituída. O nível, o ouro e os itens dela serão perdidos.'};
+function draw(at=0){
+ const shown=saved?kings:0,v=stage.dataset.v;
+ document.querySelectorAll('.sky').forEach((m,i)=>m.classList.toggle('on',i===shown));
+ document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+ $('n').value=kings;$('save').textContent=saved?'Ver sem partida salva':'Ver com partida salva';
+ $('kings').style.visibility=saved?'':'hidden';
+ $('kings').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<shown?'on':''}"></i>`).join('')+`<span>${shown} de 7 Reis</span>`;
+ $('menu').innerHTML=(titles[page]?`<div class="head">${titles[page]}</div>`:'')+(words[page]?`<div class="ask">${words[page]}</div>`:'');
+ pages[page]().forEach(([name,act,note,value],i)=>{const b=document.createElement('button');b.className='opt'+(value!==undefined?' row':'');
+  b.innerHTML=value!==undefined?`<span>${name}</span><b>${value}</b>`:name+(note?`<small>${note}</small>`:'');
+  b.onclick=()=>{act(1);if(value!==undefined)draw(i)};b.onmouseenter=()=>b.focus();b.side=value!==undefined?d=>{act(d);draw(i)}:null;$('menu').append(b)});
+ $('hint').innerHTML='<kbd style="margin-left:0">Enter</kbd>Selecionar'+(page!=='main'?'<kbd>Esc</kbd>Voltar':'');
+ $('menu').querySelectorAll('.opt')[at].focus({preventScroll:true});
+}
+function fit(){const r=$('room').getBoundingClientRect(),s=Math.min(r.width/1920,r.height/1080);stage.style.transform=`translate(${(r.width-1920*s)/2}px,${(r.height-1080*s)/2}px) scale(${s})`}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{stage.dataset.v=b.dataset.go;page='main';draw()});
+$('n').oninput=e=>{kings=+e.target.value;saved=true;page='main';draw();$('n').focus()};
+$('save').onclick=()=>{saved=!saved;page='main';draw()};
+addEventListener('keydown',e=>{if(e.target===$('n'))return;const o=[...document.querySelectorAll('.opt')],i=o.indexOf(document.activeElement);
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();o[(i+(e.key==='ArrowDown'?1:-1)+o.length)%o.length].focus()}
+ if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&o[i]?.side)o[i].side(e.key==='ArrowRight'?1:-1);
+ if(e.key==='Escape'){page=page==='main'?'quit':'main';draw()}});
+if(q.has('v')){stage.dataset.v=q.get('v')}
+if(q.has('shot')){$('bar').style.display='none';$('room').style.inset='0'}
+addEventListener('resize',fit);fit();draw();
+</script></body></html>
