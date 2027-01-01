@@ -24,6 +24,8 @@ const LAST_SECONDS: float = 4.0
 ## Seconds between one sending and the next, and after one that failed.
 const GAP: float = 15.0
 const LONG_GAP: float = 60.0
+## Seconds between one "playing" and the next, for the friends to see. The server forgets it after PRESENCE seconds.
+const BEAT: float = 45.0
 const MOST_BYTES: int = 2 * 1024 * 1024
 ## The name in the certificate of the server, when it is one made by hand.
 const CERTIFICATE_NAME: String = "crownfall"
@@ -49,6 +51,8 @@ var _task: int = -1
 var _sent: String = ""
 var _answer: Array = []
 var _wait: float = 0.0
+var _beat: float = 2.0
+var _is_beat: bool = false
 ## The file changed since the last look.
 var _is_fresh: bool = true
 
@@ -164,8 +168,17 @@ func _process(delta: float) -> void:
 			_finish()
 		return
 	_wait -= delta
+	_beat -= delta
 	if _wait <= 0.0 and _is_fresh and (line == Line.GOOD or line == Line.AWAY):
 		_send()
+	if _task < 0 and _beat <= 0.0 and (line == Line.GOOD or line == Line.BEHIND):
+		_beat = BEAT
+		_is_beat = true
+		_task = WorkerThreadPool.add_task(_tell_playing)
+
+
+func _tell_playing() -> void:
+	_answer = ask.call(HTTPClient.METHOD_POST, "/presenca", "{\"onde\":\"jogo\"}", LAST_SECONDS)
 
 
 func _on_written() -> void:
@@ -191,6 +204,11 @@ func _finish() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+	if _is_beat:
+		_is_beat = false
+		if _answer[0] == 401:
+			_turn(Line.OUT)
+		return
 	_hear(_answer[0], _answer[1])
 
 

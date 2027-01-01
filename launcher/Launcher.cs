@@ -1,5 +1,5 @@
 // The window of the launcher. The work is in Installer.cs.
-// Usage: CrownfallLauncher.exe [--pasta=where the game stays] [--fonte=address of the versions] [--contas=address of the accounts] [--selo=SHA-256 of its certificate] [--tela=Enter, Create, Recover, Code, Signed, Guest or Photo] [--foto=picture.png: draws the window without showing it]
+// Usage: CrownfallLauncher.exe [--pasta=where the game stays] [--fonte=address of the versions] [--contas=address of the accounts] [--selo=SHA-256 of its certificate] [--tela=Enter, Create, Recover, Code, Signed, Guest, Photo or Friends] [--foto=picture.png: draws the window without showing it]
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -114,6 +114,8 @@ namespace Crownfall
 			_repair.Click += (a, b) => { if (_step == Step.Retry && !_isRepair) Play(); else Work(true); };
 			_folder.Click += (a, b) => ChooseFolder();
 			OpenAccounts();
+			OpenFriends();
+			if (Option(args, "tela", null) == "Friends") ShowFriends(true);
 			ShowVersion();
 			string photo = Option(args, "foto", null);
 			if (photo != null)
@@ -124,7 +126,7 @@ namespace Crownfall
 				timer.Tick += (a, b) => { timer.Stop(); Photograph(photo); _window.Close(); };
 				_window.Loaded += (a, b) => timer.Start();
 			}
-			_window.Loaded += (a, b) => { Look(); Greet(); };
+			_window.Loaded += (a, b) => { Look(); Greet(); LookForFriends(); };
 		}
 
 		string FolderNote { get { return IoPath.Combine(_base, "pasta.txt"); } }

@@ -8,12 +8,16 @@ var _revision: int
 var _progress: Variant
 ## When not zero, this is all that the server says.
 var _trouble: int
+var _told: Array[String] = []
 var _real_folder: String
 
 
-func _serve(command: HTTPClient.Method, _path: String, body: String, _seconds: float) -> Array:
+func _serve(command: HTTPClient.Method, path: String, body: String, _seconds: float) -> Array:
 	if _trouble != 0:
 		return [_trouble if _trouble > 0 else 0, {}]
+	if path == "/presenca":
+		_told.append(body)
+		return [200, {}]
 	if command == HTTPClient.METHOD_GET:
 		return [200, JSON.parse_string(JSON.stringify({"revisao": _revision, "progresso": _progress}))]
 	var asked: Dictionary = JSON.parse_string(body)
@@ -36,6 +40,7 @@ func _begin() -> void:
 	_revision = 0
 	_progress = null
 	_trouble = 0
+	_told.clear()
 	_clean(ROOT)
 
 
@@ -215,4 +220,23 @@ func test_server_that_went_back() -> void:
 	check(Session.level == 8, "what is here stays")
 	_close(here)
 	check(_revision == 1 and int(_progress["level"]) == 8, "and goes up again")
+	_end()
+
+
+func test_the_friends_see_who_plays() -> void:
+	_begin()
+	var account: Node = _open("one")
+	account._is_fresh = false
+	account._process(3.0)
+	check(account._task >= 0, "it tells that he plays")
+	account._finish()
+	check(_told.size() == 1 and _told[0] == "{\"onde\":\"jogo\"}", "to the friends")
+	account._is_fresh = false
+	account._process(10.0)
+	check(account._task < 0, "not all the time")
+	_trouble = 401
+	account._process(40.0)
+	account._finish()
+	check(account.line == ACCOUNT.Line.OUT, "a ticket worth nothing")
+	_close(account)
 	_end()

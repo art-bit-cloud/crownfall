@@ -143,6 +143,73 @@ class AccountsTest(unittest.TestCase):
 			self.assertEqual(self.call("PUT", "/progresso", {"base": base, "progresso": progress}, ticket)[0], 200)
 			self.assertEqual(hero(), seen)
 
+	def friends(self, ticket):
+		status, data = self.call("GET", "/amigos", ticket=ticket)
+		self.assertEqual(status, 200, data)
+		return data
+
+	def test_friends(self):
+		photo = jpeg(256, 256)
+		a, b, c = self.make("A", foto=photo)["ficha"], self.make("B")["ficha"], self.make("C")["ficha"]
+		self.call("PUT", "/progresso", {"base": 0, "progresso": {"class": "ninja", "level": 7, "gold": 99}}, a)
+		for nick, kind in (("A", "voce"), ("Ninguém", "ninguem"), (None, "ninguem"), ("", "ninguem")):
+			self.assertEqual(self.call("POST", "/amigos", {"nick": nick}, a)[1]["erro"], kind)
+		self.assertEqual(self.call("POST", "/amigos", {"nick": "b"}, a), (200, {"amigos": False}))
+		self.assertEqual(self.call("POST", "/amigos", {"nick": "B"}, a)[1]["erro"], "ja_pediu")
+		self.assertEqual(self.friends(a), {"amigos": [], "pedidos": [], "enviados": ["B"]})
+		self.assertEqual([one["nick"] for one in self.friends(b)["pedidos"]], ["A"])
+		# The photo of who asks is seen; the one of who was only asked, or of a stranger, is not.
+		self.assertEqual(self.call("POST", "/amigos/foto", {"nick": "A"}, b), (200, {"foto": photo}))
+		self.assertEqual(self.call("POST", "/amigos/foto", {"nick": "B"}, a)[0], 404)
+		self.assertEqual(self.call("POST", "/amigos/foto", {"nick": "A"}, c)[0], 404)
+		self.assertEqual(self.call("POST", "/amigos/aceitar", {"nick": "B"}, a)[1]["erro"], "sem_pedido")
+		self.assertEqual(self.call("POST", "/amigos/aceitar", {"nick": "A"}, b)[0], 200)
+		seen = self.friends(b)["amigos"][0]
+		self.assertEqual((seen["nick"], seen["heroi"], seen["onde"], len(seen["marca"])), ("A", {"classe": "ninja", "nivel": 7, "reis": 0}, "launcher", 16))
+		self.assertEqual(self.call("POST", "/amigos", {"nick": "A"}, b)[1]["erro"], "ja_amigo")
+		self.assertEqual(self.friends(c), {"amigos": [], "pedidos": [], "enviados": []})
+		self.assertEqual(self.call("POST", "/amigos/tirar", {"nick": "A"}, b)[0], 200)
+		self.assertEqual(self.friends(a)["amigos"], [])
+		self.assertEqual(self.call("GET", "/amigos")[0], 401)
+
+	def test_both_ask_and_are_friends(self):
+		a, b = self.make("A")["ficha"], self.make("B")["ficha"]
+		self.call("POST", "/amigos", {"nick": "B"}, a)
+		self.assertEqual(self.call("POST", "/amigos", {"nick": "A"}, b), (200, {"amigos": True}))
+		self.assertEqual(self.friends(a)["amigos"][0]["nick"], "B")
+		self.assertIsNone(self.friends(a)["amigos"][0]["marca"])
+
+	def test_who_is_online(self):
+		a, b = self.make("A")["ficha"], self.make("B")["ficha"]
+		self.call("POST", "/amigos", {"nick": "B"}, a)
+		self.call("POST", "/amigos", {"nick": "A"}, b)
+		place = lambda: self.friends(a)["amigos"][0]["onde"]
+		self.assertEqual(place(), "fora")
+		self.friends(b)
+		self.assertEqual(place(), "launcher")
+		self.assertEqual(self.call("POST", "/presenca", {"onde": "jogo"}, b)[0], 200)
+		self.friends(b)
+		self.assertEqual(place(), "jogo")
+		self.accounts._heard = {key: when - accounts.PRESENCE for key, when in self.accounts._heard.items()}
+		self.assertEqual(place(), "fora")
+		self.call("POST", "/presenca", {"onde": "jogo"}, b)
+		self.call("POST", "/presenca", {"onde": "fora"}, b)
+		self.assertEqual(place(), "fora")
+		for bad in ("lua", None, [], {}):
+			self.assertEqual(self.call("POST", "/presenca", {"onde": bad}, b)[0], 400)
+
+	def test_friends_have_limits(self):
+		a = self.make("A")["ficha"]
+		for name in "BCD":
+			self.make(name)
+		before = accounts.FRIENDS, accounts.FRIENDS_ASKED
+		accounts.FRIENDS, accounts.FRIENDS_ASKED = 2, 4
+		try:
+			answers = [self.call("POST", "/amigos", {"nick": name}, a)[0] for name in "BCDDD"]
+		finally:
+			accounts.FRIENDS, accounts.FRIENDS_ASKED = before
+		self.assertEqual(answers, [200, 200, 409, 409, 429])
+
 	def test_an_old_computer_does_not_erase_the_new_progress(self):
 		ticket = self.make()["ficha"]
 		self.call("PUT", "/progresso", {"base": 0, "progresso": {"level": 9}}, ticket)

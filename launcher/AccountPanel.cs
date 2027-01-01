@@ -20,6 +20,8 @@ namespace Crownfall
 		PhotoPicker _picker;
 		byte[] _newPhoto;
 		string _page;
+		/// The account whose friends are on the scroll.
+		string _friendsOf;
 		bool _isAsking;
 
 		void OpenAccounts()
@@ -79,6 +81,9 @@ namespace Crownfall
 
 		void Turn(string page)
 		{
+			string nick = _accounts == null ? null : _accounts.Nick;
+			bool isOther = nick != _friendsOf;
+			_friendsOf = nick;
 			_page = page;
 			Find<Grid>("Banner").Height = page == "Create" ? 492 : 456;
 			foreach (string one in Pages) Find<FrameworkElement>(one + "Page").Visibility = one == page ? Visibility.Visible : Visibility.Collapsed;
@@ -101,6 +106,7 @@ namespace Crownfall
 				Find<Image>("SignedPhoto").Source = _accounts.Photo == null ? null : Picture(_accounts.Photo);
 			}
 			TellDoor();
+			if (isOther) ForgetFriends();
 		}
 
 		void Say(string page, string text, bool isBad)

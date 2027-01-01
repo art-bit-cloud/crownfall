@@ -70,7 +70,7 @@ Ubuntu 24.04, x86_64. **Nunca escreva aqui o endereço da VPS nem senha: o repos
 
 Nick de 1 a 16 letras, senha, foto de perfil e progresso guardados na conta. **Só neste PC por enquanto: nada na VPS nem publicado.**
 
-- Feito: `server/accounts.py` (Python puro, sem instalar nada; SQLite; as portas e respostas estão no começo do arquivo) e o launcher 1.1.0: `Accounts.cs` (conversa com o servidor), `AccountPanel.cs` (telas), `PhotoPicker.cs` (foto), `Window.xaml` (visual).
+- Feito: `server/accounts.py` (Python puro, sem instalar nada; SQLite; as portas e respostas estão no começo do arquivo) e o launcher 1.1.0: `Accounts.cs` (conversa com o servidor), `AccountPanel.cs` (telas), `PhotoPicker.cs` (foto), `FriendsPanel.cs` (amigos), `Window.xaml` (visual).
 - A senha só fica no servidor embaralhada (scrypt). O launcher guarda uma ficha, cifrada pelo Windows, e nunca a senha. Sem certificado, o servidor só atende este computador.
 - Não há email: quem perde a senha usa o código mostrado ao criar a conta. Perdeu os dois? No servidor: `accounts.py --folder=... --new-code=NICK`.
 - Progresso: cada gravação diz de qual revisão partiu. Se outro PC gravou antes, o servidor recusa (409) e devolve a mais nova. Guarda as 10 anteriores. `GET /conta` traz um resumo do herói (`hero_of`: classe, nível, XP, ouro e Reis), que o launcher mostra no estandarte. A conta do XP está repetida em `Accounts.cs` (`Hero`): mudou `Formulas.xp_to_next`, `MAX_LEVEL` ou uma classe, mude lá também.
@@ -79,7 +79,8 @@ Nick de 1 a 16 letras, senha, foto de perfil e progresso guardados na conta. **S
 - As novidades das versões anteriores vão em `past`, no `manifesto.json`; o empacotador leva sozinho.
 - Testes: `python server/test_accounts.py 1/3` (e 2/3, 3/3, ao mesmo tempo), `launcher/build.ps1` e depois `launcher/test_accounts.ps1 -Python ...`. Fotos de cada tela: `--tela=Create --foto=x.png`.
 - Fundo: `art/launcher/coroa_acorrentada.png`, encaixado por `launcher/make_background.ps1`. Esboços de layout em `docs/estudos/launcher/`; o escolhido foi o do estandarte.
-- **Falta:** testar a parte do jogo no Godot; lista de amigos com quem está online; entrar na partida do amigo pelo launcher; a partida conferir a ficha, para ninguém usar o nick de outro; instalar na VPS, com certificado e cópia de segurança do `contas.db`, só com o ok do dono.
+- Amigos: aba "Amigos" no pergaminho do launcher (`FriendsPanel.cs`): chama pelo nick, a pessoa aceita ou recusa, e a lista mostra foto, nível, classe e Jogando, No launcher ou Fora. Até 50 por conta. O launcher pergunta a cada 30 segundos, e isso conta como "no launcher"; o jogo avisa `POST /presenca` a cada 45 (`account.gd`, **ainda não testado no Godot**); quem fica 100 segundos calado aparece fora. Só amigo, ou quem recebeu o pedido, vê a foto. O ouro não aparece para os outros.
+- **Falta:** testar a parte do jogo no Godot; entrar na partida do amigo pelo launcher; a partida conferir a ficha, para ninguém usar o nick de outro; instalar na VPS, com certificado e cópia de segurança do `contas.db`, só com o ok do dono.
 
 ## Jogo para os amigos testarem
 

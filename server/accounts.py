@@ -14,6 +14,11 @@ GET  /conta                                       -> {nick, foto, revisao, heroi
 PUT  /foto         {foto}
 GET  /progresso                                   -> {revisao, progresso}
 PUT  /progresso    {base, progresso}              -> {revisao}, or 409 with the newer one: another computer wrote in between
+POST /presenca     {onde: jogo or fora}                                        the game says it from time to time
+GET  /amigos                                      -> {amigos: [{nick, marca, onde, heroi}], pedidos: [{nick, marca, heroi}], enviados: [nick]}    who asks is in the launcher
+POST /amigos       {nick}                         -> {amigos: true when the other had asked before}
+POST /amigos/aceitar, /amigos/tirar  {nick}       tirar: refuses, gives up asking or ends the friendship
+POST /amigos/foto  {nick}                         -> {foto}    of a friend, or of who asks. marca changes when the photo changes
 Photos travel as JPEG in base64. What goes wrong comes as {erro, texto}.
 """
 import base64
@@ -49,25 +54,32 @@ WRONG_ADDRESS = 40
 NEW_ACCOUNTS = 10
 SECONDS_OF_A_CALL = 20
 MOST_CALLS = 64
+FRIENDS = 50
+FRIENDS_ASKED = 20
+# Who said nothing for these seconds is away.
+PRESENCE = 100
 # No letters or numbers that look like another.
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS accounts (
 	id INTEGER PRIMARY KEY, nick TEXT NOT NULL, fold TEXT NOT NULL UNIQUE, salt BLOB NOT NULL, secret BLOB NOT NULL,
-	code BLOB NOT NULL, photo BLOB, revision INTEGER NOT NULL DEFAULT 0, progress TEXT, born INTEGER NOT NULL);
+	code BLOB NOT NULL, photo BLOB, revision INTEGER NOT NULL DEFAULT 0, progress TEXT, born INTEGER NOT NULL, hero TEXT);
 CREATE TABLE IF NOT EXISTS tickets (
 	hash BLOB PRIMARY KEY, account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, seen INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS old_saves (
 	account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, revision INTEGER NOT NULL, progress TEXT NOT NULL,
 	PRIMARY KEY (account, revision));
+CREATE TABLE IF NOT EXISTS friends (
+	asker INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, asked INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+	accepted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (asker, asked));
+CREATE INDEX IF NOT EXISTS friends_asked ON friends (asked);
 """
 
 
-def hero_of(progress):
+def hero_of(data):
 	"""What others may see of a progress. It was written by the computer of the player: nothing in it is trusted to be what it should."""
-	data = json.loads(progress) if progress else None
-	if not isinstance(data, dict) or not isinstance(data.get("class"), str):
+	if not isinstance(data.get("class"), str):
 		return None
 
 	def number(name, least):
@@ -206,6 +218,10 @@ class Accounts:
 		self._base.execute("PRAGMA journal_mode=WAL")
 		self._base.execute("PRAGMA foreign_keys=ON")
 		self._base.executescript(TABLES)
+		if "hero" not in [column["name"] for column in self._base.execute("PRAGMA table_info(accounts)")]:
+			self._base.execute("ALTER TABLE accounts ADD COLUMN hero TEXT")
+		# Account and place -> when it was last heard from there.
+		self._heard = {}
 		# An unknown nick takes as long as a wrong password: the time does not tell who has an account.
 		self._nobody = secrets.token_bytes(16)
 
@@ -329,7 +345,7 @@ class Accounts:
 	def card(self, account):
 		photo = account["photo"]
 		return {"nick": account["nick"], "foto": base64.b64encode(photo).decode() if photo else None, "revisao": account["revision"],
-			"heroi": hero_of(account["progress"])}
+			"heroi": json.loads(account["hero"]) if account["hero"] else None}
 
 	def change_photo(self, account, asked):
 		photo = read_photo(asked.get("foto"))
@@ -346,6 +362,8 @@ class Accounts:
 		text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 		if len(text.encode()) > PROGRESS_BYTES:
 			raise Refused(413, "progresso", "O progresso é grande demais.")
+		seen = hero_of(data)
+		hero = json.dumps(seen, ensure_ascii=False) if seen else None
 
 		def work(base):
 			now = base.execute("SELECT revision, progress FROM accounts WHERE id = ?", (account["id"],)).fetchone()
@@ -355,9 +373,103 @@ class Accounts:
 			if now["progress"]:
 				base.execute("INSERT OR REPLACE INTO old_saves VALUES (?, ?, ?)", (account["id"], known, now["progress"]))
 				base.execute("DELETE FROM old_saves WHERE account = ? AND revision <= ?", (account["id"], known - OLD_SAVES))
-			base.execute("UPDATE accounts SET revision = ?, progress = ? WHERE id = ?", (known + 1, text, account["id"]))
+			base.execute("UPDATE accounts SET revision = ?, progress = ?, hero = ? WHERE id = ?", (known + 1, text, hero, account["id"]))
 			return known + 1
 		return {"revisao": self._do(work)}
+
+	def hear(self, account, place):
+		if place not in ("jogo", "launcher", "fora"):
+			raise Refused(400, "pedido", "Pedido estragado.")
+		now = time.monotonic()
+		with self._lock:
+			if len(self._heard) > 20000:
+				self._heard = {key: when for key, when in self._heard.items() if now - when < PRESENCE}
+			if place == "fora":
+				for one in ("jogo", "launcher"):
+					self._heard.pop((account["id"], one), None)
+			else:
+				self._heard[(account["id"], place)] = now
+		return {}
+
+	def _place(self, account):
+		now = time.monotonic()
+		return next((place for place in ("jogo", "launcher") if now - self._heard.get((account, place), -PRESENCE) < PRESENCE), "fora")
+
+	@staticmethod
+	def _seen(row):
+		"""What a friend sees: the gold is nobody's business."""
+		hero = json.loads(row["hero"]) if row["hero"] else None
+		return {"nick": row["nick"], "marca": hashlib.sha256(row["photo"]).hexdigest()[:16] if row["photo"] else None,
+			"heroi": {word: hero[word] for word in ("classe", "nivel", "reis")} if hero else None}
+
+	def friends(self, account):
+		self.hear(account, "launcher")
+		me = account["id"]
+		with self._lock:
+			rows = self._base.execute("""SELECT accounts.id, nick, photo, hero, accepted, asker FROM friends
+				JOIN accounts ON accounts.id = CASE WHEN asker = ? THEN asked ELSE asker END WHERE asker = ? OR asked = ? ORDER BY fold""", (me, me, me)).fetchall()
+			return {"amigos": [dict(self._seen(row), onde=self._place(row["id"])) for row in rows if row["accepted"]],
+				"pedidos": [self._seen(row) for row in rows if not row["accepted"] and row["asker"] != me],
+				"enviados": [row["nick"] for row in rows if not row["accepted"] and row["asker"] == me]}
+
+	def _other(self, asked):
+		nick = clean_nick(asked.get("nick"))
+		found = self._find(nick) if nick else None
+		if not found:
+			raise Refused(404, "ninguem", "Não achei ninguém com esse nick.")
+		return found
+
+	@staticmethod
+	def _make_room(base, *accounts):
+		"""Friends and askings count together, so that nobody fills the list of another."""
+		for account in accounts:
+			if base.execute("SELECT COUNT(*) FROM friends WHERE asker = ? OR (asked = ? AND accepted)", (account, account)).fetchone()[0] >= FRIENDS:
+				raise Refused(409, "cheio", "Uma das listas de amigos está cheia.")
+
+	def ask_friend(self, account, asked):
+		self._tries.take([(("friend", account["id"]), FRIENDS_ASKED)])
+		other, me = self._other(asked), account["id"]
+		if other["id"] == me:
+			raise Refused(400, "voce", "Esse é o seu próprio nick.")
+
+		def work(base):
+			row = base.execute("SELECT * FROM friends WHERE (asker = ? AND asked = ?) OR (asker = ? AND asked = ?)", (me, other["id"], other["id"], me)).fetchone()
+			if row and row["accepted"]:
+				raise Refused(409, "ja_amigo", "Vocês já são amigos.")
+			if row and row["asker"] == me:
+				raise Refused(409, "ja_pediu", "Você já pediu. Falta a resposta.")
+			self._make_room(base, me)
+			if row:
+				base.execute("UPDATE friends SET accepted = 1 WHERE asker = ? AND asked = ?", (other["id"], me))
+			else:
+				base.execute("INSERT INTO friends (asker, asked) VALUES (?, ?)", (me, other["id"]))
+			return {"amigos": bool(row)}
+		return self._do(work)
+
+	def accept_friend(self, account, asked):
+		other = self._other(asked)
+
+		def work(base):
+			waiting = base.execute("SELECT 1 FROM friends WHERE asker = ? AND asked = ? AND NOT accepted", (other["id"], account["id"])).fetchone()
+			if not waiting:
+				raise Refused(404, "sem_pedido", "Esse pedido não existe mais.")
+			self._make_room(base, account["id"])
+			base.execute("UPDATE friends SET accepted = 1 WHERE asker = ? AND asked = ?", (other["id"], account["id"]))
+			return {}
+		return self._do(work)
+
+	def drop_friend(self, account, asked):
+		pair = (account["id"], self._other(asked)["id"])
+		self._do(lambda base: base.execute("DELETE FROM friends WHERE (asker = ? AND asked = ?) OR (asker = ? AND asked = ?)", pair + pair[::-1]))
+		return {}
+
+	def photo_of(self, account, asked):
+		other, me = self._other(asked), account["id"]
+		with self._lock:
+			known = self._base.execute("SELECT 1 FROM friends WHERE (asker = ? AND asked = ?) OR (asker = ? AND asked = ? AND accepted)", (other["id"], me, me, other["id"])).fetchone()
+		if not known:
+			raise Refused(404, "ninguem", "Não achei ninguém com esse nick.")
+		return {"foto": base64.b64encode(other["photo"]).decode() if other["photo"] else None}
 
 
 class Call(BaseHTTPRequestHandler):
@@ -404,6 +516,12 @@ class Call(BaseHTTPRequestHandler):
 			("PUT", "/foto"): lambda account: accounts.change_photo(account, asked),
 			("GET", "/progresso"): accounts.progress,
 			("PUT", "/progresso"): lambda account: accounts.keep_progress(account, asked),
+			("POST", "/presenca"): lambda account: accounts.hear(account, asked.get("onde")),
+			("GET", "/amigos"): accounts.friends,
+			("POST", "/amigos"): lambda account: accounts.ask_friend(account, asked),
+			("POST", "/amigos/aceitar"): lambda account: accounts.accept_friend(account, asked),
+			("POST", "/amigos/tirar"): lambda account: accounts.drop_friend(account, asked),
+			("POST", "/amigos/foto"): lambda account: accounts.photo_of(account, asked),
 		}
 		if door not in closed:
 			raise Refused(404, "pedido", "Isso não existe aqui.")

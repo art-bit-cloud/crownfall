@@ -15,7 +15,7 @@ $extra = @(Get-ChildItem ..\assets\ui\crownfall_b\retratos\*.png | ForEach-Objec
 if (Test-Path contas.txt) { $extra += '-res:contas.txt,contas.txt' }
 Invoke-Csc '-target:winexe' "-out:$out\CrownfallLauncher.exe" "-lib:$net\WPF" '-r:PresentationFramework.dll' '-r:PresentationCore.dll' '-r:WindowsBase.dll' '-r:System.Xaml.dll' `
 	'-win32icon:icone.ico' '-win32manifest:app.manifest' '-res:icone.ico,icone.ico' '-res:fundo.jpg,fundo.jpg' '-res:Window.xaml,Window.xaml' '-res:..\assets\fonts\cinzel.ttf,cinzel.ttf' '-res:..\assets\fonts\alegreya.ttf,alegreya.ttf' @extra `
-	Chunks.cs Installer.cs Accounts.cs PhotoPicker.cs AccountPanel.cs FolderPicker.cs Launcher.cs
+	Chunks.cs Installer.cs Accounts.cs PhotoPicker.cs AccountPanel.cs FriendsPanel.cs FolderPicker.cs Launcher.cs
 & "$out\testes.exe"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 Get-Item "$out\CrownfallLauncher.exe" | Select-Object FullName, Length

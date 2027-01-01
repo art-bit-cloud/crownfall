@@ -265,9 +265,26 @@
 				<Border.Effect><DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="3" Opacity="0.8"/></Border.Effect>
 			</Border>
 			<DockPanel Margin="37,38,24,30">
-				<TextBlock DockPanel.Dock="Top" Style="{StaticResource Head}" FontSize="18" Foreground="#43290F" Text="Crônicas do reino" Margin="0,0,13,7"/>
+				<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,13,5">
+					<Button x:Name="ToNews" Style="{StaticResource Quiet}" FontFamily="{DynamicResource Carved}" FontSize="18" Foreground="#43290F" Content="Crônicas"/>
+					<Button x:Name="ToFriends" Style="{StaticResource Quiet}" FontFamily="{DynamicResource Carved}" FontSize="18" Foreground="#43290F" Content="Amigos" Margin="16,0,0,0"/>
+				</StackPanel>
 				<Rectangle DockPanel.Dock="Top" Height="1" Fill="#887A5A2C" Margin="0,0,13,8"/>
-				<ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="News" Margin="0,0,5,0"/></ScrollViewer>
+				<Grid>
+					<ScrollViewer x:Name="NewsSide" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="News" Margin="0,0,5,0"/></ScrollViewer>
+					<DockPanel x:Name="FriendsSide" Visibility="Collapsed">
+						<Grid x:Name="Call" DockPanel.Dock="Top" Margin="0,2,13,8">
+							<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+							<TextBox x:Name="CallNick" MaxLength="16" Height="30" FontSize="16" ToolTip="Nick do amigo" AutomationProperties.Name="Nick do amigo"/>
+							<TextBlock Text="Nick do amigo" FontSize="15" Foreground="#A89878" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
+								<TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text.Length, ElementName=CallNick}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+							</TextBlock>
+							<Button x:Name="CallGo" Grid.Column="1" Style="{StaticResource Iron2}" Height="30" FontSize="14" Margin="6,0,0,0" Content="Chamar"/>
+						</Grid>
+						<TextBlock x:Name="FriendsSays" DockPanel.Dock="Top" Visibility="Collapsed" FontSize="14" TextWrapping="Wrap" Margin="0,0,13,8" AutomationProperties.LiveSetting="Polite"/>
+						<ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Friends" Margin="0,0,5,0"/></ScrollViewer>
+					</DockPanel>
+				</Grid>
 			</DockPanel>
 			<Grid Height="22" VerticalAlignment="Top">
 				<Rectangle Height="14" RadiusX="2" RadiusY="2" Fill="{StaticResource Rod}"/>

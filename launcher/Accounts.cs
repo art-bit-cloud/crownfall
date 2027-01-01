@@ -39,11 +39,11 @@ namespace Crownfall
 			string id = (string)told["classe"];
 			Class = Names.ContainsKey(id) ? Names[id] : "Herói";
 			Level = Math.Max(1, Math.Min(MostLevel, Convert.ToInt32(told["nivel"])));
-			Gold = Math.Max(0, Convert.ToInt32(told["ouro"]));
+			Gold = Math.Max(0, told.ContainsKey("ouro") ? Convert.ToInt32(told["ouro"]) : 0);
 			Fallen = Math.Max(0, Math.Min(Kings, Convert.ToInt32(told["reis"])));
 			// Formulas.xp_to_next of the game.
 			double step = Level - 1, next = Math.Round((40 + 30 * step + 40 * step * step + 1.3 * step * step * step) / 10, MidpointRounding.AwayFromZero) * 10;
-			Share = Level == MostLevel ? 1 : Math.Max(0, Math.Min(1, Convert.ToInt32(told["xp"]) / next));
+			Share = Level == MostLevel ? 1 : Math.Max(0, Math.Min(1, (told.ContainsKey("xp") ? Convert.ToInt32(told["xp"]) : 0) / next));
 		}
 
 		/// Null for who never played, and from a server that does not tell it.
@@ -54,6 +54,25 @@ namespace Crownfall
 			try { return new Hero((Dictionary<string, object>)told); }
 			catch (Exception e) { if (e is KeyNotFoundException || e is InvalidCastException || e is FormatException || e is OverflowException || e is ArgumentNullException) return null; throw; }
 		}
+	}
+
+	public enum Place { Game, Launcher, Away }
+
+	public class Friend
+	{
+		public string Nick;
+		/// Changes with the photo. Null without one.
+		public string Mark;
+		public Place Place = Place.Away;
+		/// Without the gold, that is nobody's business.
+		public Hero Hero;
+	}
+
+	public class FriendList
+	{
+		public readonly List<Friend> Friends = new List<Friend>(), Asking = new List<Friend>();
+		/// Who did not answer yet.
+		public readonly List<string> Sent = new List<string>();
 	}
 
 	public class Accounts
@@ -147,6 +166,68 @@ namespace Crownfall
 			string ticket = Ticket;
 			Forget();
 			try { Ask("POST", "/sair", null, ticket); } catch (Trouble) { }
+		}
+
+		public FriendList Friends()
+		{
+			Dictionary<string, object> told = AskIn("GET", "/amigos", null);
+			FriendList list = new FriendList();
+			try
+			{
+				foreach (Dictionary<string, object> one in (object[])told["amigos"])
+				{
+					Friend friend = Known(one);
+					string place = one["onde"] as string;
+					friend.Place = place == "jogo" ? Place.Game : place == "launcher" ? Place.Launcher : Place.Away;
+					list.Friends.Add(friend);
+				}
+				foreach (Dictionary<string, object> one in (object[])told["pedidos"]) list.Asking.Add(Known(one));
+				foreach (object nick in (object[])told["enviados"]) list.Sent.Add((string)nick);
+			}
+			catch (KeyNotFoundException) { throw Away(); }
+			catch (InvalidCastException) { throw Away(); }
+			return list;
+		}
+
+		static Friend Known(Dictionary<string, object> one)
+		{
+			string nick = one["nick"] as string;
+			if (string.IsNullOrEmpty(nick)) throw new InvalidCastException();
+			return new Friend { Nick = nick, Mark = one["marca"] as string, Hero = Hero.From(one) };
+		}
+
+		/// True when the other had asked before: they are friends already.
+		public bool AskFriend(string nick)
+		{
+			object already;
+			return AskIn("POST", "/amigos", Only(nick)).TryGetValue("amigos", out already) && already is bool && (bool)already;
+		}
+
+		public void AcceptFriend(string nick) { AskIn("POST", "/amigos/aceitar", Only(nick)); }
+
+		/// Refuses, gives up asking or ends the friendship.
+		public void DropFriend(string nick) { AskIn("POST", "/amigos/tirar", Only(nick)); }
+
+		public byte[] FriendPhoto(string nick)
+		{
+			object photo;
+			if (!AskIn("POST", "/amigos/foto", Only(nick)).TryGetValue("foto", out photo) || !(photo is string)) return null;
+			try { return Convert.FromBase64String((string)photo); }
+			catch (FormatException) { return null; }
+		}
+
+		static Dictionary<string, object> Only(string nick) { return new Dictionary<string, object> { { "nick", nick } }; }
+
+		/// With the ticket of now. When the server no longer knows it this computer goes out, unless somebody came in meanwhile.
+		Dictionary<string, object> AskIn(string command, string path, Dictionary<string, object> body)
+		{
+			string ticket = Ticket;
+			try { return Ask(command, path, body, ticket); }
+			catch (AccountTrouble t)
+			{
+				if (t.Kind == "ficha" && ticket == Ticket) Forget();
+				throw;
+			}
 		}
 
 		void Take(Dictionary<string, object> answer, byte[] photo)
