@@ -1,6 +1,6 @@
-# Menu na lâmina: onde parou (01/01/2027)
+# Menu na lâmina (01/01/2027)
 
-O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assim"). A montagem no Godot está pela metade e **nada dela foi aberto nem testado ainda**.
+O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assim"). Está **montado no jogo, nesta branch**, e espera o dono ver rodando. Abrir: `tools/jogar_menu.ps1` (`-Novo` para ver sem partida salva).
 
 ## Decisões do dono
 
@@ -16,27 +16,28 @@ O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assi
 - Atrás, o herói da partida salva, do peito para cima, no escuro: fogo à esquerda, luz fria à direita. CROWN de um lado da cabeça e FALL do outro.
 - As imagens do esboço saem de `cena.py`, no Blender, sem créditos.
 
-## Já escrito, em `ui/title/` (nunca aberto no Godot)
+## Onde está
 
 | Arquivo | O que é |
 |---|---|
-| `title_hero.gd` | O herói em cena própria, com a roupa da partida (`CharacterVisual.show_sheet`), sem a arma; câmera presa à cabeça; luzes iguais às do esboço |
-| `title_blade.gd` | A espada em cena própria, a brasa, o giro e as palavras (`cut()` troca as palavras, `set_kings()` acende o sulco) |
-| `blade_word.gd` | Uma palavra da lâmina; com valor, cima e baixo mudam (sinal `turned`) |
-| `blade_heat.gdshader` | A brasa e o sulco, por cima do aço |
-| `title_smoke.gdshader`, `title_letters.gdshader` | Fumaça do fundo e metal do título |
+| `ui/screens/main_menu.gd` | A tela: camadas, páginas (principal, Personagem, Opções, Sair), textos e teclas |
+| `ui/title/title_hero.gd` | O herói da partida, sem a arma; câmera presa à cabeça; luzes |
+| `ui/title/title_blade.gd` | A espada, a brasa, o giro e as palavras (`cut()` troca, `set_kings()` acende o sulco) |
+| `ui/title/blade_word.gd` | Uma palavra; com valor, cima e baixo mudam |
+| `ui/title/arrow_pair.gd` | As setas das teclas, desenhadas, porque a letra do jogo não as tem |
+| `ui/title/*.gdshader` | Brasa e sulco, fumaça do fundo, metal do título |
+| `tests/test_title.gd` | Teclado, controle e mouse nas páginas |
+| `tools/menu_look.gd` | Fotos: `BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <nome> pages classes` |
+
+## Como funciona
+
+- Enquanto o menu está à vista, o campo atrás dele não é desenhado (`root.disable_3d`), menos atrás da cortina, para já ficar preparado.
+- Ao continuar, a tela escurece inteira antes de sair (`_begin`, em `main.gd`), e nada pode ser apertado nesse meio tempo.
+- Novo jogo segue como antes: classe, aparência e só então a pergunta de apagar.
+- Só o mouse que se move escolhe palavra: o que está parado não rouba a escolha de quem usa teclado ou controle.
 
 ## Falta
 
-1. Reescrever `ui/screens/main_menu.gd` (ainda é o antigo) para montar as camadas: fumaça, título, herói, sombra de baixo, espada, brasas no ar, texto da opção e teclas embaixo à direita. Páginas e textos: copiar de `lamina.html`. Manter os sinais que `main.gd` usa: `continued`, `new_game`, `class_wanted`, `body_wanted`, `quit_wanted`. Textos novos em `ui/text.csv`.
-2. Novo jogo segue como hoje: classe, aparência e só então a pergunta de apagar.
-3. Opções usam `Settings`, como `ui/menus/pause_menu.gd`.
-4. `ui/screens/screen_stack.gd`, `_step`: com uma `BladeWord` que tem valor, cima e baixo do analógico chamam `turn()`.
-5. Ao voltar de outra tela, as palavras são refeitas: zerar `last_focus` em `returned()`, para a pilha não usar um nó apagado.
-6. `_begin` em `main.gd` esconde o menu antes de escurecer: manter o menu à vista, sem cliques, até o escuro, para não piscar o campo.
-7. Ideia para poupar a placa: `get_tree().root.disable_3d` ligado só enquanto este menu está à vista (o campo fica escondido atrás).
-8. `tests/test_volume.gd` procura um `VolumeOption` no menu principal: trocar por um teste do Som na lâmina, sem tirar a cobertura. `tools/title_look.gd` e `tools/polish_look.gd` usam `main_menu._new`.
-9. Ver as oito classes, com elmo, chapéu e asas; só Guerreiro, Ninja e Mago dos Corvos foram vistos, e só no esboço.
-10. Testar teclado, mouse e controle, medir o FPS e mostrar ao dono em imagem ou vídeo.
-
-A pasta `rpg-acao-menu` já tem o projeto inteiro. Falta importar duas vezes antes de abrir; se houver uma `.godot` nela, é uma cópia cortada no meio: apague só essa pasta antes de importar.
+1. O dono ver rodando e aprovar.
+2. Experimentar com um controle de verdade e medir em PC mais fraco (aqui, numa RTX 5070, 5 ms por quadro em 1080p).
+3. Antes de juntar: trazer o `main`, rodar a bateria completa (com o ok do dono) e gerar o `.exe`.

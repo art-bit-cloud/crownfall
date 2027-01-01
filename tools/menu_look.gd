@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the menu on the blade, with a saved match of its own. The saves of the player are never touched.
-## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes] [pages] [new] [fade] [bench]      Pictures in build/captures/menu_<tag>_*.png
+## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes] [pages] [new] [fade] [worn] [bench]      Pictures in build/captures/menu_<tag>_*.png
 
 const FOLDER: String = "user://menu_saves"
 
@@ -36,6 +36,11 @@ func _ready() -> void:
 	if words.has("classes"):
 		for hero: HeroClass in Session.CLASSES:
 			_save(String(hero.id))
+			if words.has("worn"):
+				# hats and masks on all of them, and each pair of wings in turn
+				var i: int = Session.CLASSES.find(hero)
+				Session.hat = load("res://data/gear/%s.tres" % ["mage_hat", "jester_mask"][i % 2])
+				Session.wings = load("res://data/gear/wings_%s.tres" % ["fallen", "bone", "crystal"][i % 3])
 			_main.main_menu.opened()
 			_main.main_menu.first_focus().grab_focus()
 			await get_tree().create_timer(1.5).timeout
