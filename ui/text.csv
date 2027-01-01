@@ -769,6 +769,132 @@ ITEM_CHEST_DRAGON,Peitoral do Dragão
 ITEM_CHEST_DRAGON_STORY,A brasa entre as escamas acende a cada respiração.
 ITEM_GLOVES_DRAGON,Manoplas do Dragão
 ITEM_GLOVES_DRAGON_STORY,Quem as tira encontra cinza entre os dedos.
+ITEM_FIGHTER_HELM_EAGLE,Juba do Andarilho
+ITEM_FIGHTER_HELM_EAGLE_STORY,Quem o viu de longe jurou ter visto um leão de pé.
+ITEM_FIGHTER_CHEST_EAGLE,Correntes de Peito Nu
+ITEM_FIGHTER_CHEST_EAGLE_STORY,Ele arrebentou a coleira e ficou com a corrente.
+ITEM_FIGHTER_GLOVES_EAGLE,Faixas da Estrada
+ITEM_FIGHTER_GLOVES_EAGLE_STORY,O couro já tomou a forma dos punhos.
+ITEM_FIGHTER_HELM_STEEL,Goela do Urso
+ITEM_FIGHTER_HELM_STEEL_STORY,"Dentro dela, a própria respiração soa como rosnado."
+ITEM_FIGHTER_CHEST_STEEL,Pele do Antigo Dono
+ITEM_FIGHTER_CHEST_STEEL_STORY,O urso lutou três dias. A pele ainda pesa como ele.
+ITEM_FIGHTER_GLOVES_STEEL,Patas do Inverno
+ITEM_FIGHTER_GLOVES_STEEL_STORY,O aço das garras nunca chega a esquentar.
+ITEM_FIGHTER_HELM_DRAGON,Juba em Brasa
+ITEM_FIGHTER_HELM_DRAGON_STORY,Os fios acendem um a um quando a luta demora.
+ITEM_FIGHTER_CHEST_DRAGON,Arnês do Leão Rubro
+ITEM_FIGHTER_CHEST_DRAGON_STORY,A tinta das marcas foi feita com a areia da arena.
+ITEM_FIGHTER_GLOVES_DRAGON,Garras da Arena Morta
+ITEM_FIGHTER_GLOVES_DRAGON_STORY,Ninguém sobrou na plateia para aplaudir o último golpe.
+ITEM_NINJA_HELM_STEEL,Grampo da Lua Fria
+ITEM_NINJA_HELM_STEEL_STORY,Uma ponta prende o cabelo. A outra já abriu uma garganta.
+ITEM_NINJA_CHEST_STEEL,Cinta do Lago Mudo
+ITEM_NINJA_CHEST_STEEL_STORY,O tecido não faz som nem dentro da água.
+ITEM_NINJA_GLOVES_STEEL,Braçais de Geada
+ITEM_NINJA_GLOVES_STEEL_STORY,O desenho de prata imita o gelo sobre um vidro.
+ITEM_NINJA_HELM_EAGLE,Véu sem Nome
+ITEM_NINJA_HELM_EAGLE_STORY,Quem o veste deixa de ser chamado.
+ITEM_NINJA_CHEST_EAGLE,Placas da Meia-Noite
+ITEM_NINJA_CHEST_EAGLE_STORY,"Cada lâmina foi escurecida com fumaça, uma por noite."
+ITEM_NINJA_GLOVES_EAGLE,Garras de Telhado
+ITEM_NINJA_GLOVES_EAGLE_STORY,Ainda há pó de telha entre os dedos.
+ITEM_NINJA_HELM_DRAGON,Boca Selada em Rubro
+ITEM_NINJA_HELM_DRAGON_STORY,"O juramento foi bordado por dentro, onde encosta nos lábios."
+ITEM_NINJA_CHEST_DRAGON,Peito da Lua de Sangue
+ITEM_NINJA_CHEST_DRAGON_STORY,Foi tingido na noite em que a lua não se pôs.
+ITEM_NINJA_GLOVES_DRAGON,Dedos da Última Vela
+ITEM_NINJA_GLOVES_DRAGON_STORY,Apagaram a luz do quarto antes de o rei acordar.
+ITEM_REAPER_HELM_EAGLE,Fronte Descoberta
+ITEM_REAPER_HELM_EAGLE_STORY,Ele quer que vejam o rosto de quem veio buscá-los.
+ITEM_REAPER_CHEST_EAGLE,Ombro do Abismo
+ITEM_REAPER_CHEST_EAGLE_STORY,"Os espinhos cresceram sozinhos, de dentro para fora."
+ITEM_REAPER_GLOVES_EAGLE,Garra Emprestada
+ITEM_REAPER_GLOVES_EAGLE_STORY,A mão é dele. Os dedos ainda obedecem a outro.
+ITEM_REAPER_HELM_STEEL,Coroa sem Rosto
+ITEM_REAPER_HELM_STEEL_STORY,Embaixo da coroa só existe sombra.
+ITEM_REAPER_CHEST_STEEL,Capa do Trono Vago
+ITEM_REAPER_CHEST_STEEL_STORY,"O rei se levantou, e a capa ficou esperando."
+ITEM_REAPER_GLOVES_STEEL,Manoplas do Vazio
+ITEM_REAPER_GLOVES_STEEL_STORY,Seguram o que já não tem corpo.
+ITEM_REAPER_HELM_DRAGON,Cabelos do Eclipse
+ITEM_REAPER_HELM_DRAGON_STORY,Ficaram vermelhos no minuto em que o sol sumiu.
+ITEM_REAPER_CHEST_DRAGON,Mortalha do Meio-Dia
+ITEM_REAPER_CHEST_DRAGON_STORY,Foi costurada no único dia que escureceu ao meio-dia.
+ITEM_REAPER_GLOVES_DRAGON,Unhas do Eclipse
+ITEM_REAPER_GLOVES_DRAGON_STORY,Arranharam a borda da luz e voltaram queimadas.
+ITEM_NECROMANCER_HELM_EAGLE,Capuz do Sepulcro
+ITEM_NECROMANCER_HELM_EAGLE_STORY,O pano guarda o frio da pedra que o cobria.
+ITEM_NECROMANCER_CHEST_EAGLE,Costelas de Vigília
+ITEM_NECROMANCER_CHEST_EAGLE_STORY,Os ossos do peito se fecham quando ele dorme.
+ITEM_NECROMANCER_GLOVES_EAGLE,Mangas de Sete Covas
+ITEM_NECROMANCER_GLOVES_EAGLE_STORY,Há terra de sete túmulos na costura.
+ITEM_NECROMANCER_HELM_STEEL,Caveira Coroada
+ITEM_NECROMANCER_HELM_STEEL_STORY,"O morto recusou-se a entregar a coroa, então veio junto."
+ITEM_NECROMANCER_CHEST_STEEL,Sudário Real
+ITEM_NECROMANCER_CHEST_STEEL_STORY,Três reis foram enterrados nele. Nenhum ficou.
+ITEM_NECROMANCER_GLOVES_STEEL,Dedos do Soterrado
+ITEM_NECROMANCER_GLOVES_STEEL_STORY,As pontas estão gastas de cavar para cima.
+ITEM_NECROMANCER_HELM_DRAGON,Diadema do Rei Morto
+ITEM_NECROMANCER_HELM_DRAGON_STORY,Os mortos ainda baixam a cabeça para ele.
+ITEM_NECROMANCER_CHEST_DRAGON,Manto do Cortejo Final
+ITEM_NECROMANCER_CHEST_DRAGON_STORY,A cor roxa veio das flores jogadas sobre o caixão.
+ITEM_NECROMANCER_GLOVES_DRAGON,Anéis do Rei Morto
+ITEM_NECROMANCER_GLOVES_DRAGON_STORY,Ninguém conseguiu tirá-los sem levar os dedos.
+ITEM_ALGOZ_HELM_EAGLE,Capuz de Ninguém
+ITEM_ALGOZ_HELM_EAGLE_STORY,Serve em qualquer cabeça e não lembra nenhuma.
+ITEM_ALGOZ_CHEST_EAGLE,Casaco do Passo Ausente
+ITEM_ALGOZ_CHEST_EAGLE_STORY,"A vítima ouve a porta, nunca os passos."
+ITEM_ALGOZ_GLOVES_EAGLE,Punhos Calados
+ITEM_ALGOZ_GLOVES_EAGLE_STORY,Enrolados em pano para o ferro não bater.
+ITEM_ALGOZ_HELM_STEEL,Elmo do Juiz Negro
+ITEM_ALGOZ_HELM_STEEL_STORY,A viseira não abre. O juiz nunca quis ver.
+ITEM_ALGOZ_CHEST_STEEL,Toga de Chumbo
+ITEM_ALGOZ_CHEST_STEEL_STORY,Cada condenado deixou nela um pouco de peso.
+ITEM_ALGOZ_GLOVES_STEEL,Mãos da Sentença
+ITEM_ALGOZ_GLOVES_STEEL_STORY,Só se fecham depois do veredito.
+ITEM_ALGOZ_HELM_DRAGON,Touca do Cadafalso
+ITEM_ALGOZ_HELM_DRAGON_STORY,Foi lavada muitas vezes. A cor não saiu.
+ITEM_ALGOZ_CHEST_DRAGON,Capa da Última Hora
+ITEM_ALGOZ_CHEST_DRAGON_STORY,"O sino tocou, e ele já estava na porta."
+ITEM_ALGOZ_GLOVES_DRAGON,Nós da Forca
+ITEM_ALGOZ_GLOVES_DRAGON_STORY,A corda que sobrou virou a amarra dos pulsos.
+ITEM_BELLRINGER_HELM_EAGLE,Venda da Capela
+ITEM_BELLRINGER_HELM_EAGLE_STORY,Ela escuta melhor desde que deixou de ver.
+ITEM_BELLRINGER_CHEST_EAGLE,Hábito do Primeiro Toque
+ITEM_BELLRINGER_CHEST_EAGLE_STORY,Foi vestido na manhã em que o sino voltou a tocar.
+ITEM_BELLRINGER_GLOVES_EAGLE,Luvas de Corda Gasta
+ITEM_BELLRINGER_GLOVES_EAGLE_STORY,A palma tem o sulco da corda do campanário.
+ITEM_BELLRINGER_HELM_STEEL,Halo das Doze Badaladas
+ITEM_BELLRINGER_HELM_STEEL_STORY,Cada ponta treme em uma hora do dia.
+ITEM_BELLRINGER_CHEST_STEEL,Couraça do Campanário
+ITEM_BELLRINGER_CHEST_STEEL_STORY,Foi fundida com o bronze de um sino rachado.
+ITEM_BELLRINGER_GLOVES_STEEL,Braçais de Bronze Mudo
+ITEM_BELLRINGER_GLOVES_STEEL_STORY,Batem um no outro e não fazem som nenhum.
+ITEM_BELLRINGER_HELM_DRAGON,Véu da Alvorada
+ITEM_BELLRINGER_HELM_DRAGON_STORY,Quem morre perto dela vê o céu clarear.
+ITEM_BELLRINGER_CHEST_DRAGON,Hábito do Sino em Chamas
+ITEM_BELLRINGER_CHEST_DRAGON_STORY,"A torre queimou. Ela desceu pela escada, sem pressa."
+ITEM_BELLRINGER_GLOVES_DRAGON,Mãos de Bronze Vivo
+ITEM_BELLRINGER_GLOVES_DRAGON_STORY,Ficam quentes quando alguém reza por perto.
+ITEM_CROW_MAGE_HELM_EAGLE,Capuz dos Mil Invernos
+ITEM_CROW_MAGE_HELM_EAGLE_STORY,Os corvos mais velhos se lembram de quando era novo.
+ITEM_CROW_MAGE_CHEST_EAGLE,Gola de Penas Velhas
+ITEM_CROW_MAGE_CHEST_EAGLE_STORY,"Cada pena foi dada, nunca arrancada."
+ITEM_CROW_MAGE_GLOVES_EAGLE,Luvas de Bico Partido
+ITEM_CROW_MAGE_GLOVES_EAGLE_STORY,"O couro tem marcas de bicadas, todas de carinho."
+ITEM_CROW_MAGE_HELM_STEEL,Capuz da Tempestade
+ITEM_CROW_MAGE_HELM_STEEL_STORY,"Está sempre molhado, mesmo na seca."
+ITEM_CROW_MAGE_CHEST_STEEL,Plumas de Temporal
+ITEM_CROW_MAGE_CHEST_STEEL_STORY,As penas se arrepiam antes do primeiro raio.
+ITEM_CROW_MAGE_GLOVES_STEEL,Garras de Chuva
+ITEM_CROW_MAGE_GLOVES_STEEL_STORY,A água escorre delas para cima.
+ITEM_CROW_MAGE_HELM_DRAGON,Capuz do Corvo em Brasa
+ITEM_CROW_MAGE_HELM_DRAGON_STORY,O bando atravessou o incêndio para buscá-lo.
+ITEM_CROW_MAGE_CHEST_DRAGON,Penas que Ainda Queimam
+ITEM_CROW_MAGE_CHEST_DRAGON_STORY,A fumaça que sai delas tem forma de asa.
+ITEM_CROW_MAGE_GLOVES_DRAGON,Dedos de Carvão Aceso
+ITEM_CROW_MAGE_GLOVES_DRAGON_STORY,O que ele aponta começa a fumegar.
 POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 0,6x do Ataque em volta"
 POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
 POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"

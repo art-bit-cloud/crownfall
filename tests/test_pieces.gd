@@ -135,12 +135,12 @@ func test_the_chest_changes_and_comes_back() -> void:
 		var before: Array = _seen(player.visual).keys()
 		var total: int = player.visual.meshes().size()
 		var held: int = player.visual.weapon_meshes().size()
+		# The player stands still and would go back to the idle clip by himself in the next tick.
 		player.visual.play(&"run")
-		await wait_ticks(2)
 		_wear(Vector3i(0, 1, 1))
 		player.show_sheet(Session.sheet())
-		await wait_ticks(1)
 		check(player.visual.current_clip() == "run", "%s goes on running" % hero.id)
+		await wait_ticks(1)
 		check(player.visual.weapon_meshes().size() == held, "%s keeps the weapon" % hero.id)
 		_wear(Vector3i(0, 0, 1))
 		player.show_sheet(Session.sheet())
@@ -165,7 +165,7 @@ func test_the_gauntlets_hide_the_hands() -> void:
 		Session.wear_skin(ItemData.Slot.WEAPON, GearSkin.find(&"fighter_bare"))
 		player.show_sheet(Session.sheet())
 		seen = _seen(player.visual)
-		check(seen.has(&"Hands") != seen.has(&"SetHands"), "%s: one pair of bare hands" % mix)
+		check(seen.has(&"Hands") != seen.has(&"SetHands"), "%s: one pair of bare hands, seen %s of %s, covered %s" % [mix, seen.keys(), player.visual.meshes().map(func(m: MeshInstance3D) -> StringName: return m.name), player.visual._covered])
 	await _done(player)
 
 

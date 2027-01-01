@@ -136,7 +136,9 @@ func test_the_body_wears_the_skin_over_the_piece() -> void:
 			Session.wear_skin(ItemData.Slot.ARMOR, null)
 			_wear_set(skin.rarity)
 			player.show_sheet(Session.sheet())
-			check(_paints(visual) == dressed, "%s: the three pieces have the same look" % skin.id)
+			# The steel of the other classes is a body of its own (BodyKits), and the old dye goes on as a skin.
+			if not BodyKits.has(hero.id) or BodyKits.dyes_of(hero.id, skin.rarity) == GearSkin.dyes_of(hero.id, skin.rarity):
+				check(_paints(visual) == dressed, "%s: the three pieces have the same look" % skin.id)
 			_wear_set(Rarity.COMMON)
 			player.show_sheet(Session.sheet())
 			await wait_ticks(1)

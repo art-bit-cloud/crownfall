@@ -5,7 +5,7 @@ extends RefCounted
 
 const ICONS: String = "res://assets/icons/skins/"
 ## Armors: the class and the rarity whose look it has. The piece itself shows this same look when nothing is over it.
-## The warrior has a set of plates for each one (BodyLook.SETS). The others keep their body, dyed as DYES says.
+## The warrior has a set of plates for each one (BodyLook.SETS). The others have the body of BODIES or their own, dyed as DYES says.
 const ARMORS: Dictionary[StringName, Array] = {
 	&"warrior_eagle": [&"warrior", Rarity.COMMON],
 	&"warrior_steel": [&"warrior", Rarity.RARE],

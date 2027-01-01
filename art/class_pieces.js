@@ -4,29 +4,38 @@
 // Usage, from the root of the project:  node art/class_pieces.js [ninja_v2 ...]       Without names, all of them. Then import.
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 
 const MODELS = "assets/models/";
 // Places in meters in the rest pose: x to the left, y up, z forward (the front of a hero).
 // head: where the head begins, in front and behind; how wide it is; and how far behind it goes. Without it, the weights of the bones say it.
 // bones: what the other body of the class does not have, and who takes its place.
-// neck: the dark cloth under the cut, from and to this height, and its radius. Not needed where the collar closes the throat.
+// round: behind, the head is inside this circle around the neck, instead of a square, so that what stands beside it stays with the chest. No face of the nape that is half outside comes.
+// hem: the head has nothing under this height. What hangs lower would come out through another back.
+// hair: locks that fall over the chest go with the head. They are found by their color: above this height, at least this light,
+// at most this colorful, never redder than blue (that is skin) and not farther to the side than this.
+// glued: in front, below this height, the locks have no cloth behind them. There they stay on the chest too and take the paint of the cloth beside it, or there would be a hole.
 const BODIES = {
-	ninja: { bones: { hair_3: "hair_2" } },
-	ninja_v2: {},
+	ninja: { bones: { hair_3: "hair_2" }, hair: { above: 1.15, light: 0.42, color: 0.16, wide: 0.14, glued: 1.53 } },
+	ninja_v2: { hair: { above: 1.15, light: 0.42, color: 0.16, wide: 0.14 } },
 	fighter: {},
-	fighter_v2: { head: { front: 1.56, back: 1.68, wide: 0.13, behind: -0.12 } },
+	fighter_v2: { head: { front: 1.56, back: 1.68, wide: 0.13, behind: -0.12, round: 0.125 } },
 	reaper: {},
 	reaper_v3: { head: { front: 1.56, back: 1.66, wide: 0.13, behind: -0.3 } },
 	necromancer: { head: { front: 1.60, back: 1.58, wide: 0.17, behind: -0.3 } },
 	necromancer_v2: { head: { front: 1.58, back: 1.69, wide: 0.115, behind: -0.12 } },
 	algoz: {},
-	algoz_v3: { head: { front: 1.60, back: 1.70, wide: 0.112, behind: -0.12 } },
-	bellringer: {},
+	algoz_v3: { head: { front: 1.62, back: 1.745, wide: 0.112, behind: -0.12 } },
+	bellringer: { hem: 1.50 },
 	bellringer_v2: { head: { front: 1.50, back: 1.56, wide: 0.16, behind: -0.3 }, bones: { hair_2: "hair_1" } },
 	crow_mage: { head: { front: 1.66, back: 1.64, wide: 0.16, behind: -0.3 }, whole_scraps: true },
 };
 // A face stays in every piece that has at least this much of one of its corners: both sides of a cut keep the faces next to it.
 const SHARE = 0.12;
+// The chest keeps less of the throat, or the chin of its own mask would come out under another head.
+const THROAT = 0.5;
+// Fewer faces together than this, with the color of the hair, are only a shine on the armor.
+const LOCK = 60;
 // What the cut leaves apart from the rest, with fewer faces than this, would float.
 const SCRAP = 400;
 const SIZES = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 };
@@ -133,7 +142,7 @@ function cut(name) {
 				}
 				if (rule.head) {
 					const [x, y, z] = [pos[3 * v], pos[3 * v + 1], -pos[3 * v + 2]];
-					head = y > (z > 0.03 ? rule.head.front : rule.head.back) && Math.abs(x) < rule.head.wide && z > rule.head.behind ? 1 : 0;
+					head = y > (z > 0.03 ? rule.head.front : rule.head.back) && Math.abs(x) < rule.head.wide && z > rule.head.behind && (z > 0 || Math.hypot(x, z) < (rule.head.round || Infinity)) ? 1 : 0;
 				}
 				share.Helm[v] = head;
 				share.Arms[v] = arm;
@@ -141,21 +150,32 @@ function cut(name) {
 			}
 			const spots = places(pos);
 			const before = islands(spots, faces);
+			const locks = rule.hair && !hands ? hair(rule.hair, glb, name, prim, faces, pos, share.Arms, spots) : new Set();
+			const patch = new Set(faces.map((f, i) => i).filter((i) => rule.hair?.glued && !hands
+				&& faces[i].every((v) => pos[3 * v + 1] < rule.hair.glued && pos[3 * v + 2] < 0 && share.Arms[v] < SHARE)
+				&& (locks.has(i) || Math.max(...faces[i].map((v) => share.Chest[v])) < 0.9)));
 			for (const piece of hands ? ["Hands"] : ["Helm", "Chest", "Arms"]) {
 				const mine = [];
-				faces.forEach((f, i) => { if (hands || Math.max(...f.map((v) => share[piece][v])) >= SHARE) mine.push(i); });
+				faces.forEach((f, i) => { 
+					const least = piece === "Chest" && !rule.head ? THROAT : SHARE;
+					const nape = piece === "Helm" && rule.head?.round && f.every((v) => pos[3 * v + 1] < 1.8 && pos[3 * v + 2] > 0.06);
+					if (piece === "Helm" && rule.hem && f.some((v) => pos[3 * v + 1] < rule.hem)) return;
+					const most = hands ? 1 : (nape ? Math.min : Math.max)(...f.map((v) => share[piece][v]));
+					if (hands || (piece === "Chest" && patch.has(i) ? true : locks.has(i) ? piece === "Helm" : most >= least)) mine.push(i);
+				});
 				const after = islands(spots, mine.map((i) => faces[i]));
 				const kept = mine.filter((i, n) => {
 					const size = after.sizes.get(after.of[n]);
 					return hands || size >= SCRAP || rule.whole_scraps || size === before.sizes.get(before.of[i]);
 				});
 				report.push(`${piece} ${kept.length} (-${mine.length - kept.length})`);
-				if (kept.length) (found[piece] ||= []).push({ data, bone, weight, material: prim.material, faces: kept.map((i) => faces[i]) });
+				if (kept.length) (found[piece] ||= []).push({ data, bone, weight, material: prim.material, faces: kept.map((i) => faces[i]), paint: piece === "Chest" && patch.size ? beside(kept, patch, faces, pos) : new Map() });
 			}
 		}
 	}
 	// the bodies of the source go, and each piece comes with the bones that it uses
-	for (const n of out.nodes) { delete n.mesh; delete n.skin; }
+	// Without another name, Godot would call the new Hands "Hands2".
+	for (const n of out.nodes) if (n.mesh !== undefined) { delete n.mesh; delete n.skin; n.name += "_source"; }
 	const root = out.nodes.findIndex((n, i) => doc.nodes[i].mesh !== undefined && doc.nodes[i].skin !== undefined);
 	const parent = out.nodes.find((n) => n.children && n.children.includes(root));
 	const siblings = parent ? parent.children : out.scenes[0].nodes;
@@ -182,7 +202,8 @@ function cut(name) {
 					attributes[key] = store(bytes, { componentType: 5121, count: points.length, type: "VEC4" }, 34962);
 					continue;
 				}
-				const bytes = Buffer.concat(points.map((v) => d.bytes.subarray(v * d.one, (v + 1) * d.one)));
+				const from = key.startsWith("TEXCOORD") ? points.map((v) => p.paint.get(v) ?? v) : points;
+				const bytes = Buffer.concat(from.map((v) => d.bytes.subarray(v * d.one, (v + 1) * d.one)));
 				const extra = {};
 				if (key === "POSITION") {
 					const all = points.map((v) => [0, 1, 2].map((k) => d.bytes.readFloatLE(v * 12 + 4 * k)));
@@ -204,6 +225,66 @@ function cut(name) {
 	out.buffers.push({ byteLength: length });
 	write(`${MODELS}${name}_pieces.glb`, out, Buffer.concat(chunks));
 	console.log(name.padEnd(16), report.join("  "), ` ${(length / 1e6).toFixed(1)} MB`);
+}
+
+// The faces of the locks of hair.
+function hair(rule, glb, name, prim, faces, pos, arms, spots) {
+	const paint = glb.doc.materials[prim.material].pbrMetallicRoughness.baseColorTexture;
+	const picture = pixels(path.join(MODELS, decodeURIComponent(image(name, glb.doc.images[glb.doc.textures[paint.index].source]).uri)));
+	const uv = numbers(raw(glb, prim.attributes[`TEXCOORD_${paint.texCoord || 0}`]));
+	const wrap = (x) => x - Math.floor(x);
+	const is = (f) => {
+		if (f.some((v) => pos[3 * v + 1] < rule.above || Math.abs(pos[3 * v]) > rule.wide || arms[v] > SHARE)) return false;
+		const [u, v] = [0, 1].map((k) => wrap((uv[2 * f[0] + k] + uv[2 * f[1] + k] + uv[2 * f[2] + k]) / 3));
+		const at = (Math.floor(v * picture.height) * picture.width + Math.floor(u * picture.width)) * picture.size;
+		const color = [...picture.data.subarray(at, at + 3)];
+		const top = Math.max(...color);
+		return color[2] >= color[0] && top >= 255 * rule.light && top - Math.min(...color) <= top * rule.color;
+	};
+	const found = faces.map((f, i) => i).filter((i) => is(faces[i]));
+	const groups = islands(spots, found.map((i) => faces[i]));
+	return new Set(found.filter((i, n) => groups.sizes.get(groups.of[n]) >= LOCK));
+}
+
+// For each point of a patch, the nearest one of the cloth.
+function beside(kept, patch, faces, pos) {
+	const cloth = new Set(kept.filter((i) => !patch.has(i)).flatMap((i) => faces[i]));
+	const inside = new Set(kept.filter((i) => patch.has(i)).flatMap((i) => faces[i]));
+	const edge = new Set([...inside].filter((v) => cloth.has(v)));
+	// not the edge itself: its paint is already half hair
+	const spots = [...cloth].filter((v) => !edge.has(v));
+	return new Map([...inside].map((v) => {
+		let best = v, far = Infinity;
+		for (const c of spots) {
+			const d = (pos[3 * v] - pos[3 * c]) ** 2 + (pos[3 * v + 1] - pos[3 * c + 1]) ** 2 + (pos[3 * v + 2] - pos[3 * c + 2]) ** 2;
+			if (d < far && d > 1e-4) { far = d; best = c; }
+		}
+		return [v, best];
+	}));
+}
+
+// The pixels of a PNG of 8 bits.
+function pixels(file) {
+	const data = fs.readFileSync(file);
+	const [width, height, size] = [data.readUInt32BE(16), data.readUInt32BE(20), { 2: 3, 6: 4 }[data[25]]];
+	if (data[24] !== 8 || !size || data[28]) throw new Error(`${file}: not a plain PNG`);
+	const parts = [];
+	for (let at = 8; at < data.length; at += 12 + data.readUInt32BE(at)) if (data.toString("latin1", at + 4, at + 8) === "IDAT") parts.push(data.subarray(at + 8, at + 8 + data.readUInt32BE(at)));
+	const packed = zlib.inflateSync(Buffer.concat(parts));
+	const line = width * size;
+	const out = Buffer.alloc(line * height);
+	for (let y = 0; y < height; y++) {
+		const kind = packed[y * (line + 1)];
+		for (let x = 0; x < line; x++) {
+			const a = x >= size ? out[y * line + x - size] : 0;
+			const b = y ? out[(y - 1) * line + x] : 0;
+			const c = y && x >= size ? out[(y - 1) * line + x - size] : 0;
+			let guess = [0, a, b, (a + b) >> 1, 0][kind];
+			if (kind === 4) { const [p, q, t] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)]; guess = p <= q && p <= t ? a : q <= t ? b : c; }
+			out[y * line + x] = packed[y * (line + 1) + 1 + x] + guess;
+		}
+	}
+	return { width, height, size, data: out };
 }
 
 // The file that Godot took out of the body when it imported it.
