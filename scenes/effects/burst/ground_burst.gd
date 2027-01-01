@@ -103,6 +103,8 @@ func _build() -> void:
 	_glow = _bulb(GOLD, radius * 1.7)
 	_dark = _bulb(Color(0.9, 0.9, 0.9), radius * 1.5)
 	_dark.light_negative = true
+	# Not on the characters (layer 2): one that touches it would turn into a number that is none, and the glow would make a ball of it.
+	_dark.light_cull_mask = 1
 	_dark.position = Vector3.UP * 3.0
 	_tell(0.0)
 
