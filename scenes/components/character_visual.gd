@@ -96,6 +96,8 @@ var _weight: BodyWeight
 var _skirt: SkirtRoom
 var _lead: TurnLead
 var _drink: DrinkPose
+var _gesture: StancePose
+var _fall: FallPose
 var _is_left_busy: bool = false
 ## The class of the body, and what it wears over the colors of the model.
 var _hero_id: StringName = &""
@@ -153,6 +155,8 @@ func embody(scene: PackedScene) -> void:
 	_footwork = null
 	_skirt = null
 	_weight = null
+	_gesture = null
+	_fall = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -760,6 +764,50 @@ func step_around(left: float, speed: float) -> void:
 	_footwork.turn_speed = speed
 	if _footwork.mode == Footwork.Mode.FREE and STANDING.has(_animation.current_animation):
 		_footwork.stop()
+
+
+## The gesture of the weapon over the steps. from: the tick of it that is on the screen, with is_whole when the whole body was in it.
+func carry_gesture(clip: StringName, ticks: int, from: int, is_whole: bool) -> void:
+	if not has_clip(clip):
+		return
+	if _gesture == null:
+		_gesture = StancePose.new()
+		_gesture.player = _animation
+		_skeleton.add_child(_gesture)
+		_skeleton.move_child(_gesture, _bridge.get_index() + 1 if _bridge != null else 0)
+	_gesture.start(clip, ticks, from, is_whole)
+
+
+func is_gesturing() -> bool:
+	return _gesture != null and _gesture.is_going()
+
+
+func stop_gesture() -> void:
+	if _gesture != null:
+		_gesture.stop()
+
+
+## Each tick of who lands with weight. speed: down, before the floor stopped it. Returns the one of a landing that counts, or 0.
+func follow_fall(is_on_floor: bool, speed: float, is_free: bool, is_right_busy: bool) -> float:
+	if _fall == null:
+		if _skeleton == null or not FootPlant.fits(_skeleton):
+			return 0.0
+		_fall = FallPose.new()
+		_fall.body = self
+		_skeleton.add_child(_fall)
+		# After the turn, the lean and the steps of who stops, and before the feet on the ground.
+		_skeleton.move_child(_fall, _feet.get_index() if _feet != null else (_bridge.get_index() + 1 if _bridge != null else 0))
+	_fall.is_free = is_free and not _is_posing
+	_fall.is_right_busy = is_right_busy
+	return _fall.follow(is_on_floor, speed)
+
+
+## Put in another place: nothing of before goes along.
+func settle() -> void:
+	if _gesture != null:
+		_gesture.let_go()
+	if _fall != null:
+		_fall.let_go()
 
 
 func stop_drinking() -> void:

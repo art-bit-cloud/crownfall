@@ -51,6 +51,10 @@ extends Resource
 @export var body_style: BodyStyle
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
+## The arms take and put away the weapon while the legs go on walking or running.
+@export var arms_on_the_move: bool = false
+## Off the ground the run stops, and the knees take the landing.
+@export var lands_with_weight: bool = false
 ## The weapon goes through a blow and slows down after it, instead of changing speed at once.
 @export var carries_blows: bool = false
 ## Clips of who walks to the sides and back with the eyes on the locked enemy: run_ and walk_ with fr, r, br, b, bl, l and fl.

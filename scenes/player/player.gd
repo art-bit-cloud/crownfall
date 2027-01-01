@@ -357,7 +357,7 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			_attack_tick(direction, delta)
 		State.DODGE:
-			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0
+			velocity = _direction * (_dodge_path(_state_ticks) - _dodge_path(_state_ticks - 1)) * 60.0 + Vector3.UP * _sink()
 			if hero.melts:
 				_melt_tick()
 			elif hero.haunts:
@@ -367,7 +367,7 @@ func _physics_process(delta: float) -> void:
 			if _rolls() and _state_ticks == ROLL_RISE:
 				_rise_from_roll(direction)
 			if _state_ticks > DODGE_TICKS:
-				velocity = Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed
+				velocity = (Vector3.ZERO if hero.melts or hero.darts or hero.haunts else _direction * speed) + Vector3.UP * _sink()
 				var is_braking: bool = _rolls() and _is_braking_roll
 				_change_state(State.MOVE)
 				if is_braking:
@@ -381,16 +381,43 @@ func _physics_process(delta: float) -> void:
 			visual.rotation.y = rotate_toward(visual.rotation.y, _caught_yaw, 14.0 * delta)
 		State.DEAD:
 			_move(Vector3.ZERO, 1.0, delta)
+	if state == State.MOVE and _stance_ticks > 0 and hero.arms_on_the_move:
+		_carry_gesture()
 	hurtbox.invulnerable = is_invulnerable()
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	var falling: float = -velocity.y
 	move_and_slide()
+	if hero.lands_with_weight:
+		_touch_down(visual.follow_fall(is_on_floor(), falling, state == State.MOVE and not _is_gone, is_armed or _stance_ticks > 0))
 	visual.stands_on_ground(is_on_floor() and state in [State.MOVE, State.ATTACK, State.KNOCKDOWN] and not _is_gone)
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	visual.coast(ground * ground.length() / (2.0 * (HEAVY_BRAKE if hero.is_heavy else acceleration)))
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
+
+
+## Who walks away in the middle of the gesture of the weapon goes on with it in the arms.
+func _carry_gesture() -> void:
+	var clip: StringName = &"draw" if is_armed else &"sheathe"
+	if visual.is_gesturing() or visual.current_clip() == clip:
+		return
+	var ticks: int = DRAW_TICKS if is_armed else SHEATHE_TICKS
+	visual.carry_gesture(clip, ticks, ticks - _stance_ticks, true)
+
+
+## Only what is seen and heard: no command waits for a landing. hit: metres in a second, or 0.
+func _touch_down(hit: float) -> void:
+	if hit <= 0.0:
+		return
+	effects.dust(global_position, -get_facing(), clampi(roundi(hit * 1.6), 4, 16))
+	visual.stepped.emit(true)
+
+
+## The speed down of who is over nothing. A dodge over an edge falls too, instead of floating to its end.
+func _sink() -> float:
+	return 0.0 if is_on_floor() else minf(velocity.y, 0.0)
 
 
 func _rolls() -> bool:
@@ -420,6 +447,7 @@ func set_armed(armed: bool) -> void:
 	is_armed = armed
 	_is_shouldered = true
 	_stance_ticks = 0
+	visual.settle()
 	visual.sheathe(not armed)
 	visual.play(_clip(&"idle"))
 
@@ -564,6 +592,7 @@ func respawn(where: Vector3) -> void:
 	health.setup(Session.get_max_health())
 	status.clear()
 	_is_shouldered = true
+	visual.settle()
 	visual.play(_clip(&"idle"))
 	_hurt_safe = 60
 
@@ -601,6 +630,7 @@ func _change_state(new_state: State) -> void:
 		_buffered = &""
 	if state != State.MOVE:
 		visual.stop_drinking()
+		visual.stop_gesture()
 	collision_mask = DODGE_MASK if state == State.DODGE else WALK_MASK
 	_twist = 0.0
 	if state != State.ATTACK:
@@ -650,7 +680,10 @@ func _toggle_stance() -> void:
 	is_armed = not is_armed
 	_leave_shoulder()
 	_stance_ticks = DRAW_TICKS if is_armed else SHEATHE_TICKS
-	visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
+	if hero.arms_on_the_move and state == State.MOVE and Vector2(velocity.x, velocity.z).length() > 1.0:
+		visual.carry_gesture(&"draw" if is_armed else &"sheathe", _stance_ticks, 0, false)
+	else:
+		visual.play(&"draw" if is_armed else &"sheathe", _stance_ticks, 0.08)
 	if not hero.id in [&"fighter", &"algoz"]:
 		effects.play(&"sword_draw" if is_armed else &"sword_sheathe")
 
@@ -1630,7 +1663,7 @@ func _update_ring(direction: Vector3) -> void:
 func _play_steps(push: float) -> void:
 	_stop_ticks = maxi(_stop_ticks - 1, 0)
 	if is_zero_approx(push):
-		if _stance_ticks > 0:
+		if _stance_ticks > 0 and not visual.is_gesturing():
 			return
 		if _was_running:
 			_stop_ticks = STOP_TICKS
