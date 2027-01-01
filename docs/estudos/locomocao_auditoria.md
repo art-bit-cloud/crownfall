@@ -285,3 +285,28 @@ O `FootPlant` procurava o chão e seguia atrasado: a 6 m/s numa rampa, o atraso 
 
 - Correr reto: a inclinação vai a zero, e a corrida aprovada fica igual.
 - Repetir: `loco_probe stiff` (como era) e sem `stiff`. Vídeo: `tools/body_weight_film.gd`.
+
+## Etapa 7, medida em 01/01/2027 (Guerreiro): fechamento
+
+Com o `main` do dia dentro da branch (visual novo do mundo e câmera de fotos).
+
+| Cenário | No começo da reforma | Agora |
+|---|---|---|
+| Começar a correr | 171 cm/s | 67 |
+| Parar de correr | 160 cm arrastados | 19 cm |
+| Curva de 90° | 248 cm/s | 113 |
+| Curva de 135° | 166 cm/s | 110 |
+| Meia-volta | 217 cm/s, 152 cm | 112 cm/s, 78 cm |
+| W apertado e solto | 184 cm/s | 25 |
+| W e S, A e D | cerca de 215 cm/s | 89 |
+| Círculo com WASD | 107 cm/s | 48 |
+| Girar parado, mira travada | 139 cm | 6 cm |
+| Esquiva na virada | 454 cm/s | 419 |
+
+- **Correr reto não mudou:** deu 77 cm/s no começo e 110 agora, dentro da variação da própria medida (76 a 119, conforme o instante em que o quadro cai; ver a etapa 1). Andar reto: 56 e 55. As outras linhas têm a mesma incerteza, então só as diferenças grandes contam.
+- **Resposta (em quadros de 1/60 s):** de frente na curva de 90° em 21, na de 135° em 27, na meia-volta em 34. Os tempos da tabela de antes, com até um quadro de diferença.
+- **Controle:** 30%, 50%, 60% e 80% do analógico, soltar aos poucos, meia-volta e círculo: sem troca brusca de passo. Maior giro num quadro: 24°.
+- **Custo do processador por quadro (`tools/loco_cost.gd`):** 24 µs parado, 17 correndo e 81 virando. Um quadro a 60 por segundo tem 16.700.
+- **Chefes:** os 11 testes de `bosses` passaram.
+- **Poses da câmera de fotos:** nada da camada nova mexe nelas (`test_body_weight.gd`).
+- **Ficam como estão:** tranco de 30° no vaivém rápido de A e D; salto do antebraço no golpe que sai da corrida (98° num quadro), que é do combate e já existia.
