@@ -24,6 +24,9 @@ const AFTER_BLOW: float = 0.42
 ## And from one clip to the other version of it, in the middle.
 const SWAPPED: float = 0.14
 
+## To go from one pose of a photo to the next one.
+const POSE_SECONDS: float = 0.42
+
 signal stepped(is_running: bool)
 
 var _animation: AnimationPlayer
@@ -75,6 +78,8 @@ var _is_left_busy: bool = false
 var _hero_id: StringName = &""
 var _dyes: Array = []
 var _is_limp: bool = false
+## A pose of a photo holds the body: no clip takes its place until end_pose().
+var _is_posing: bool = false
 
 
 ## One part of the equipment in its bone.
@@ -178,6 +183,9 @@ func _physics_process(_delta: float) -> void:
 		_contact_ticks -= 1
 		if _contact_ticks == 0:
 			_animation.speed_scale = _rest_speed
+	if _is_posing:
+		# the chest goes and comes a little around the moment that is held
+		_animation.speed_scale = cos(Time.get_ticks_msec() * 0.0021) * 0.02
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -531,8 +539,37 @@ func stop_drinking() -> void:
 		_drink.stop()
 
 
+## Stops at one moment of a clip and stays there, breathing. share: from 0 to 1.
+func hold_pose(clip: StringName, share: float) -> void:
+	if not has_clip(clip):
+		return
+	_is_posing = true
+	_contact_ticks = 0
+	if _rest != null:
+		_rest.is_resting = false
+		_rest.is_on_guard = false
+	if _bridge != null:
+		_bridge.cross(POSE_SECONDS)
+	_animation.stop(true)
+	_animation.play(clip, 0.0)
+	_animation.seek(_animation.current_animation_length * clampf(share, 0.0, 1.0), true)
+	_animation.speed_scale = 0.0
+
+
+## The next clip that is asked for takes the body back.
+func end_pose() -> void:
+	if not _is_posing:
+		return
+	_is_posing = false
+	if _bridge != null:
+		_bridge.cross(POSE_SECONDS)
+	_animation.stop(true)
+
+
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
 func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
+	if _is_posing:
+		return
 	_contact_ticks = 0
 	if not has_clip(clip):
 		return
@@ -574,6 +611,8 @@ func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
 
 ## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
 func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> void:
+	if _is_posing:
+		return
 	if _animation.current_animation != clip:
 		var share: float = phase
 		if share < 0.0:
