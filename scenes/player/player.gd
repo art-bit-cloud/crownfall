@@ -387,7 +387,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	visual.stands_on_ground(is_on_floor() and state in [State.MOVE, State.ATTACK, State.KNOCKDOWN] and not _is_gone)
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	visual.coast(ground * ground.length() / (2.0 * HEAVY_BRAKE))
+	visual.coast(ground * ground.length() / (2.0 * (HEAVY_BRAKE if hero.is_heavy else acceleration)))
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
@@ -1689,8 +1689,10 @@ func _lean(delta: float) -> void:
 		_banking = TurnLead.spring(_banking, clampf(-push.dot(visual.global_basis.x) * BANK, -BANK_LIMIT, BANK_LIMIT), SWAY_PULL, SWAY_CALM, delta)
 		visual.lean(Vector2(_pitching.x, _banking.x), share, state == State.MOVE and ground.length() < 0.3 and is_on_floor())
 	else:
-		visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
-		visual.rotation.x = 0.0
+		_banking.x = lerpf(_banking.x, wanted, 1.0 - exp(-10.0 * delta))
+		var push: float = -((ground - _last_ground) / delta).dot(get_facing()) if hero.leans_in_parts and state == State.MOVE else 0.0
+		_pitching = TurnLead.spring(_pitching, clampf(push * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), SWAY_PULL, SWAY_CALM, delta)
+		visual.lean(Vector2(_pitching.x, _banking.x), share, state == State.MOVE and ground.length() < 0.3 and is_on_floor())
 	_last_ground = ground
 	if state != State.MOVE or _turn_left_tick != Engine.get_physics_frames():
 		_turn_left = 0.0
@@ -1709,7 +1711,10 @@ func _move(direction: Vector3, factor: float, delta: float, turn: bool = true) -
 	velocity = Vector3(ground.x, velocity.y, ground.z)
 	if turn and not direction.is_zero_approx():
 		var left: float = angle_difference(visual.rotation.y, ViewMath.facing_yaw(direction))
-		visual.rotation.y += signf(left) * minf(minf(turn_speed, absf(left) * LIGHT_TURN + 1.0) * delta, absf(left))
+		var step: float = signf(left) * minf(minf(turn_speed, absf(left) * LIGHT_TURN + 1.0) * delta, absf(left))
+		visual.rotation.y += step
+		if hero.turns_on_foot:
+			_twist = step / delta
 		_note_turn(left)
 
 

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/classes/ninja_body.tres" id="body"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_right.tres" id="4"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_left.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/ninja_cross.tres" id="6"]
@@ -34,6 +35,12 @@ more_keys = Array[StringName]([&"SKILL_NIGHT", &"SKILL_MOON", &"SKILL_SMOKE"])
 looks = Array[ExtResource("3")]([ExtResource("9")])
 shows_weapon = false
 darts = true
+plants_feet = true
+blends_steps = true
+turns_on_foot = true
+starts_on_foot = true
+leans_in_parts = true
+body_style = ExtResource("body")
 back_mult = 1.3
 weapon_word = "KATANA"
 drop_path = "res://scenes/gear/katana.tscn"

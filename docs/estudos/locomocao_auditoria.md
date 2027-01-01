@@ -332,3 +332,22 @@ As cinco camadas do Guerreiro foram ligadas no Lutador (`data/classes/fighter.tr
 - **Fica de fora:** com a mira travada ele ainda vira o corpo para onde anda. O passo de lado do Guerreiro anda mais devagar (70% a 85%), então ligá-lo muda o equilíbrio: só com o sim do dono.
 - **Testes:** `test_fighter_steps.gd` e outros 20 grupos que tocam no herói, 221 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
 - **Filmar outra classe:** `tools/film.sh --write-movie build/x.avi -- class_steps_film who=fighter --film`, e o mesmo com `class_spin_film`.
+
+## Etapa 8, Ninja, 01/01
+
+As mesmas camadas, em `data/classes/ninja.tres`, com estilo próprio em `ninja_body.tres`: respira baixo, balança pouco e cansa mais tarde. Ela é leve, então a regra de andar dela não mudou em nada: aceleração, giro e tempos de resposta deram iguais. Sem movimento novo e sem créditos.
+
+| Ninja, pé arrastado | Antes | Depois |
+|---|---|---|
+| Parar de correr | 56 cm | 5 |
+| Curva de 90° | 71 cm | 62 |
+| Meia-volta | 92 cm | 60 |
+| Sair parada para trás | 140 cm | 109 |
+| A e D | 193 cm | 26 |
+| Esquiva na virada | 263 cm | 180 |
+| Girar parada, mira travada | 150 cm | 8 |
+
+- **Não melhorou:** começar a correr, 52 para 66 cm (ela chega à velocidade toda em 5 quadros), e golpe saindo da corrida, 134 para 152. O salto de 170° do antebraço nesse golpe é antigo e do combate.
+- **A e D:** a perna gira até 45° num quadro em relação ao quadril, porque o corpo gira 21° por quadro com o pé no chão. Nos quadros do filme não se vê salto.
+- **Correção para todos (`footwork.gd`, `CARRIES`):** o pé que já estava no ar na parada voltava raspando o chão. Parar de correr: Guerreiro 19 para 9 cm, Lutador 27 para 14.
+- **Testes:** `test_ninja_steps.gd` e outros 21 grupos que tocam no herói, 231 testes, 0 falhas. A bateria completa não rodou depois desta mudança.

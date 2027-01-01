@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BodyStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/body_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+breaths = Vector2(0.32, 0.9)
+depth = Vector2(0.015, 0.05)
+bent = 0.11
+tires = 14.0
+aside = 0.032
+falls = 0.032
+waves = Vector2(4.3, 6.9)
+calm = 0.4
+bob = 0.012
+bobs = 0.6

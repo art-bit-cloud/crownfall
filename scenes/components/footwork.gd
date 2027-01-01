@@ -20,6 +20,8 @@ const TOO_FAR: float = 0.40
 const STEP: Vector3 = Vector3(0.16, 0.16, 0.30)
 ## Height of a step: the least, for each metre, and the most.
 const LIFT: Vector3 = Vector3(0.03, 0.16, 0.12)
+## A foot that was already in the air still rises this much for each metre, or it would scrape the ground.
+const CARRIES: float = 0.14
 ## How fast a free leg goes back to its clip (per second). It begins softly, in EASES seconds.
 const FORGETS: float = 16.0
 const EASES: float = 0.08
@@ -228,7 +230,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 func _begin_step(i: int, far: float, twist: float, is_from_ground: bool) -> void:
 	_gone[i] = 0.0
 	_long[i] = minf(STEP.x + STEP.y * far, STEP.z)
-	_lift[i] = minf(LIFT.x + LIFT.y * far, LIFT.z) if is_from_ground else 0.0
+	_lift[i] = minf(LIFT.x + LIFT.y * far, LIFT.z) if is_from_ground else minf(CARRIES * far, LIFT.x * 2.0)
 	_from[i] = _at[i]
 	_from_speed[i] = Vector3.ZERO if is_from_ground else _speed[i]
 	_from_twist[i] = twist
