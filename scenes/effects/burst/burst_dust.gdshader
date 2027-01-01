@@ -12,6 +12,8 @@ uniform float age = 0.0;
 uniform float wait = 0.5;
 uniform vec3 tint : source_color = vec3(0.50, 0.44, 0.36);
 uniform vec3 gold : source_color = vec3(1.0, 0.62, 0.24);
+// How much of a puff the noise leaves alone.
+uniform float whole = 0.0;
 
 varying float life;
 varying float solid;
@@ -74,7 +76,7 @@ void fragment() {
 	float body = smoothstep(0.0, 0.75, shape) * smoothstep(1.0, 0.35, r);
 	// It thins as a whole while the noise opens soft holes in it.
 	float holes = smoothstep(life * 0.80 - 0.15, life * 0.80 + 0.55, n * 0.7 + fine * 0.3 + 0.20);
-	float eaten = mix(1.0, holes, smoothstep(0.0, 0.25, life)) * (1.0 - smoothstep(0.55, 1.0, life));
+	float eaten = mix(1.0, holes, smoothstep(0.0, 0.25, life) * (1.0 - whole)) * (1.0 - smoothstep(0.55, 1.0, life));
 	// A ball with lumps, in the directions of the eye.
 	vec2 lump = q + (vec2(n, fine) - 0.5) * 0.9;
 	lump = vec2(lump.x * spin.y + lump.y * spin.x, -(lump.y * spin.y - lump.x * spin.x));
@@ -86,5 +88,5 @@ void fragment() {
 	ALBEDO = tint * mix(0.62, 1.1, fine);
 	EMISSION = gold * warm * warm * lit * 1.1;
 	ROUGHNESS = 1.0;
-	ALPHA = body * eaten * solid * near;
+	ALPHA = body * eaten * solid * near * (1.0 - whole * (0.7 + 0.6 * clamp(life, 0.0, 1.0)));
 }

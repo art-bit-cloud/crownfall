@@ -1,5 +1,5 @@
 extends SceneTree
-## Films Grito de Guerra through the camera of the game, then from a fixed camera: tools/small.sh --write-movie build/x.avi --fixed-fps 60 -s res://tools/cry_film.gd -- --group
+## Films the last ability of a class (Grito de Guerra) through the camera of the game, then from a fixed camera: tools/small.sh --write-movie build/x.avi --fixed-fps 60 -s res://tools/cry_film.gd -- --group
 ## ticks: only says in which tick after the key the first enemy loses life, without and with Pressa.
 ## weigh: what it costs to the graphics card (BIG=1, without --write-movie nor --fixed-fps).
 
@@ -19,6 +19,14 @@ func _go(ticks: int) -> void:
 		paused = false
 		(_main.get("camera_rig") as Node).set("_yaw", deg_to_rad(-90.0))
 		await physics_frame
+
+
+## class=3: another class, in the order of Session.CLASSES. Without it, the Lutador.
+func _class_index() -> int:
+	for word: String in OS.get_cmdline_user_args():
+		if word.begins_with("class="):
+			return int(word.trim_prefix("class="))
+	return 1
 
 
 func _life() -> int:
@@ -85,7 +93,7 @@ func _run() -> void:
 	(_trial.get("_list") as Label).hide()
 	_hero = _main.get("player") as Node3D
 	await _go(20)
-	_trial.call("take_class", 1)
+	_trial.call("take_class", _class_index())
 	await _go(20)
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	if words.has("weigh"):
