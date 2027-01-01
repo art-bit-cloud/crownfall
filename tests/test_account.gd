@@ -29,6 +29,8 @@ func _serve(command: HTTPClient.Method, path: String, body: String, _seconds: fl
 
 
 func _clean(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
 	for inner: String in DirAccess.get_directories_at(folder):
 		_clean(folder.path_join(inner))
 	for file: String in DirAccess.get_files_at(folder):

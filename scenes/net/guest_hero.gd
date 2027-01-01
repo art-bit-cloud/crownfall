@@ -230,7 +230,7 @@ func _sound(sound: StringName) -> void:
 	effects.play_at(sound, global_position + Vector3.UP)
 
 
-func _find_target(_way: Vector3, _reach_most: float = 0.0) -> Enemy:
+func _find_target(_way: Vector3, _reach_most: float = 0.0, _in_sky: bool = true) -> Enemy:
 	return null
 
 
