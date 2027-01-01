@@ -1,6 +1,6 @@
 extends Node
 ## The hat of the mages over each helm of the warrior, over his bare head and over the other classes, from three sides.
-## Usage: tools/film.sh -- hat_look <tag> [id of another one, as jester_mask]    Picture: build/captures/hat_<tag>.png
+## Usage: tools/film.sh -- hat_look <tag> [id of another one, as jester_mask] [mix: the other classes with the helm of one set and the chest of another]    Picture: build/captures/hat_<tag>.png
 
 const SIZE: Vector2i = Vector2i(230, 230)
 const TURNS: Array[float] = [15.0, 95.0, 200.0]
@@ -20,6 +20,16 @@ func _run() -> void:
 	Session.hat = Session.GEAR.find(StringName(args[2]) if args.size() > 2 and not args[2].begins_with("--") else &"mage_hat")
 	Session.gifts = [Session.hat.gift]
 	var warrior: HeroClass = Session.find_class("warrior")
+	if "mix" in args:
+		for chest: int in 2:
+			for hero: HeroClass in Session.CLASSES:
+				if BodyKits.has(hero.id):
+					for slot: ItemData.Slot in ItemData.PIECES:
+						Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(chest if slot == ItemData.Slot.ARMOR else 1 - chest, slot), Rarity.RARE, 1)
+					await _show(hero, -1, &"male", true)
+		_sheet.save_png("res://build/captures/hat_%s.png" % args[1])
+		get_tree().quit()
+		return
 	for look: int in [-1, Rarity.RARE, Rarity.EPIC]:
 		for sex: StringName in [&"male", &"female"]:
 			await _show(warrior, look, sex, true)

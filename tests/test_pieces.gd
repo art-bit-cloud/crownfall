@@ -188,3 +188,25 @@ func test_every_piece_has_a_name_and_a_picture() -> void:
 				check(TranslationServer.translate(item.story_key()) != item.story_key(), "%s has a story" % key)
 				check(ItemArt.of(item).resource_path.ends_with("pieces/%s/%s.png" % [hero.id, item.data.id]), "%s has a picture" % key)
 	Session.reset()
+
+
+## The hat cuts a helm of another body where it is seen, and not where that body had it.
+func test_a_helm_of_another_body_is_cut_where_it_is_seen() -> void:
+	var player: Player = _player()
+	await wait_ticks(2)
+	for hero: HeroClass in Session.CLASSES:
+		if not BodyKits.has(hero.id):
+			continue
+		Session.choose(hero)
+		player.become(hero)
+		for mix: Vector3i in [Vector3i(1, 0, 0), Vector3i(0, 1, 1)]:
+			_wear(mix)
+			player.show_sheet(Session.sheet())
+			var helm: MeshInstance3D = _seen(player.visual)[&"SetHelm"]
+			var skeleton: Skeleton3D = player.visual.skeleton()
+			for i: int in helm.skin.get_bind_count():
+				if helm.skin.get_bind_name(i) == &"head":
+					var head: Vector3 = helm.skin.get_bind_pose(i).affine_inverse().origin
+					var seen: Vector3 = skeleton.get_bone_global_rest(skeleton.find_bone(&"head")).origin
+					check((player.visual._into_own_body(helm) * head).distance_to(seen) < 0.001, "%s %s: the head of the helm is the one of the body" % [hero.id, mix])
+	await _done(player)

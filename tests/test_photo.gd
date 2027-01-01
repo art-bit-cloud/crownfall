@@ -177,3 +177,25 @@ func test_no_body_stays_in_the_memory() -> void:
 	await _close_arena()
 	for hero: HeroClass in Session.CLASSES:
 		check(ResourceLoader.load_threaded_get_status(hero.model_path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "nobody waits for %s" % hero.id)
+
+
+## With the pieces of two sets, each friend comes in files of his own, and they are all here before he is.
+func test_the_group_waits_for_the_pieces() -> void:
+	await _open_arena()
+	Session.has_camera = true
+	for slot: ItemData.Slot in ItemData.PIECES:
+		Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(1 if slot == ItemData.Slot.ARMOR else 0, slot), Rarity.RARE, 1)
+	_photo.open(_back())
+	_photo.call_group()
+	for one: Array in _photo._called:
+		var hero: HeroClass = one[0]
+		if BodyKits.has(hero.id):
+			for path: String in [BodyKits.body_of(hero.id, Rarity.RARE), BodyKits.pieces_of(hero.id, Rarity.RARE), BodyKits.pieces_of(hero.id, Rarity.COMMON)]:
+				check(path in one[3] and (path in _photo._asked or _photo._bodies.has(path)), "%s is asked before %s comes" % [path, hero.id])
+	await _everybody()
+	check(_photo.friends().size() == Session.CLASSES.size() - 1, "everybody came")
+	for friend: PhotoFriend in _photo.friends():
+		for path: String in Session.sheet(friend.kind).body_files():
+			check(_photo._bodies.has(path), "%s was ready" % path)
+	await _close_arena()
+	Session.reset()

@@ -818,10 +818,20 @@ func _seat_hat() -> void:
 			part.mesh = part.get_meta(&"whole")
 			part.remove_meta(&"whole")
 		if hat != null and not _hat.is_mask and part.skin != null and part.visible:
-			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, place)
+			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, _into_own_body(part).affine_inverse() * place)
 			if cut != part.mesh:
 				part.set_meta(&"whole", part.mesh)
 				part.mesh = cut
+
+
+## A helm cut from another body was made for a head at another height, and the bones of this one move it: from its points to this body.
+func _into_own_body(part: MeshInstance3D) -> Transform3D:
+	if has_pieces() or part.name != &"SetHelm":
+		return Transform3D.IDENTITY
+	for i: int in part.skin.get_bind_count():
+		if part.skin.get_bind_name(i) == &"head":
+			return _skeleton.get_bone_global_rest(_skeleton.find_bone(&"head")) * part.skin.get_bind_pose(i)
+	return Transform3D.IDENTITY
 
 
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies

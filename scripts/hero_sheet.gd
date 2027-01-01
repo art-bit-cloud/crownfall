@@ -114,3 +114,15 @@ static func from_data(data: Dictionary) -> HeroSheet:
 static func _skin(data: Dictionary, key: String, p_hero: HeroClass, slot: ItemData.Slot) -> GearSkin:
 	var skin: GearSkin = GearSkin.find(StringName(str(data.get(key, ""))))
 	return skin if skin != null and skin.hero == p_hero.id and skin.slot == slot else null
+
+
+## The files of the body that this sheet shows, to load before it is seen.
+func body_files() -> Array[String]:
+	var files: Array[String] = [hero.model_path]
+	if body_path() != hero.model_path:
+		files.append(body_path())
+	if BodyKits.has(hero.id) and not (helm_look() == armor_look() and gloves_look() == armor_look()):
+		for look: int in [helm_look(), armor_look(), gloves_look()]:
+			if not files.has(BodyKits.pieces_of(hero.id, look)):
+				files.append(BodyKits.pieces_of(hero.id, look))
+	return files

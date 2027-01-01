@@ -335,10 +335,12 @@ func call_group() -> void:
 		if spot == Vector3.INF:
 			continue
 		var who: HeroClass = others.pop_front()
-		if who.model_path not in _asked and not _bodies.has(who.model_path):
-			ResourceLoader.load_threaded_request(who.model_path)
-			_asked.append(who.model_path)
-		_called.append([who, spot, _own_pose + i])
+		var files: Array[String] = Session.sheet(who).body_files()
+		for path: String in files:
+			if path not in _asked and not _bodies.has(path):
+				ResourceLoader.load_threaded_request(path)
+				_asked.append(path)
+		_called.append([who, spot, _own_pose + i, files])
 	_call_wait = 0.0
 	if _called.is_empty():
 		_finder.say(tr(&"PHOTO_NO_ROOM"))
@@ -378,7 +380,7 @@ func _come(delta: float) -> void:
 	if _called.is_empty() or _call_wait > 0.0:
 		return
 	var who: HeroClass = _called[0][0]
-	if who.model_path in _asked:
+	if (_called[0][3] as Array[String]).any(func(path: String) -> bool: return path in _asked):
 		return
 	var one: Array = _called.pop_front()
 	var friend: PhotoFriend = PhotoFriend.make(who, one[2])
@@ -407,7 +409,7 @@ func _take_bodies(all: bool = false) -> void:
 			continue
 		var body: PackedScene = ResourceLoader.load_threaded_get(path) as PackedScene
 		_asked.erase(path)
-		if body != null and _called.any(func(one: Array) -> bool: return (one[0] as HeroClass).model_path == path):
+		if body != null and _called.any(func(one: Array) -> bool: return path in one[3]):
 			_bodies[path] = body
 
 
