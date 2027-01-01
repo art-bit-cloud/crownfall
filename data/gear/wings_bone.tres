@@ -92,3 +92,4 @@ mist = 2
 tint = Color(0.2, 0.95, 0.62, 1)
 span = Vector2(1.5, 1.12)
 guard = 0.08
+plume = Vector2(0.26, 1.15)

@@ -10,6 +10,7 @@ func _run() -> void:
 	var who: StringName = StringName(args[2]) if args.size() > 2 else &"warrior"
 	get_tree().create_timer(90.0).timeout.connect(get_tree().quit.bind(1))
 	DirAccess.make_dir_recursive_absolute(FOLDER)
+	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	for file: String in DirAccess.get_files_at(FOLDER):
 		DirAccess.remove_absolute(FOLDER.path_join(file))
 	Session.store.folder = FOLDER
@@ -25,7 +26,8 @@ func _run() -> void:
 	eye.fov = 34.0
 	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_main.add_child(eye)
-	var hero: Player = _main.player
+	# without a type: an older game has no wing_powers
+	var hero: Variant = _main.player
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
 		if args.size() > 3 and args[3] != String(pair.id):
 			continue
@@ -39,7 +41,7 @@ func _run() -> void:
 		await _take(title + "calm")
 		if hero.get(&"wing_powers") != null:
 			hero.wing_powers.charge = 23
-			hero.wing_powers.landed(false)
+			hero.wing_powers.landed(true)
 			await _wait(1.2)
 			_watch(eye)
 			await _take(title + "awake")

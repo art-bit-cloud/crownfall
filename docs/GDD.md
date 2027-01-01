@@ -106,7 +106,9 @@ As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em 
 
 ### Equipamento visual (pedido do usuário em 25/12/2026)
 
-Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma e as asas não mudam atributos. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas. Tudo fica salvo.
+Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por classe (`GearFit`). Peça nova entra pelo `catalog.tres`, sem mexer no código. O visual da arma não muda atributos; as asas, sim. Três pares de asas: Anjo Caído, Esqueléticas e Cristal; podem ser ocultadas, e o bônus continua. Tudo fica salvo.
+
+**Poder das asas (pedido do dono em 01/01/2027, branch `asas`):** cada par dá um bônus. Anjo Caído: +8% de dano. Esqueléticas: -8% de dano recebido. Cristal: habilidades, menos a suprema, recarregam 10% mais rápido. Cada golpe que acerta vale 1 de carga, e cada morte mais 1; com 24 as asas **despertam** por 8 s: abrem, ganham um espectro maior de luz e o bônus dobra. Sem acertar por 10 s, a carga cai 1 por segundo. O quadro das asas fica antes dos buffs na tela. Números em `data/gear/wings_*.tres` e em `scenes/player/gear/wing_powers.gd`; luz em `scenes/gear/wing_power.gdshader`. Fotos: `tools/film.sh -- wings_look <nome> [classe]`.
 
 **Asas nas costas (pedido do dono em 27/12/2026):** a raiz fica presa ao tronco, entre as escápulas, e inclina com ele. `GearFit.rooms` diz a altura e a distância para cada armadura: a peça central afunda até 3 cm na placa (6 cm no Anjo Caído, que só encosta pela ponta). Com a espada guardada, as asas deslizam para trás e encostam na espada (`rest_room`). Na corrida com a espada no ombro, a asa direita se recolhe para a lâmina passar. `tools/wing_fit.gd` fotografa; `art/wing_fit.py` e `art/wing_seat.py` medem. `tools/wings_square.gd` fotografa as seis classes na praça. Toda classe nova precisa de um encaixe (`GearFit`) em cada par de asas; sem ele as asas caem nos pés, e um teste acusa. Na esquiva em sombra do Algoz, as asas escurecem, somem e voltam com ele.
 

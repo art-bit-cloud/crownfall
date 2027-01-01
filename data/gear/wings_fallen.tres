@@ -92,3 +92,4 @@ mist = 1
 tint = Color(1, 0.3, 0.08, 1)
 span = Vector2(1.55, 1.12)
 might = 0.08
+plume = Vector2(0.44, 0.7)

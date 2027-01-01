@@ -31,6 +31,8 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 @export var veins: Vector3 = Vector3(1.0, -0.5, -0.5)
 ## How much wider and taller than the model.
 @export var span: Vector2 = Vector2.ONE
+## The feathers of light when they awake: width of each one and how much it bends (WingPlumes).
+@export var plume: Vector2 = Vector2(0.3, 0.7)
 ## Share of damage that he gives beyond, of damage that he does not take, and of ticks that the abilities recharge beyond.
 @export var might: float
 @export var guard: float

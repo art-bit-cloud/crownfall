@@ -41,7 +41,8 @@ static func sparks(tint: Color) -> CPUParticles3D:
 	var mist: CPUParticles3D = _spread(_glint(), 34, 1.1)
 	mist.color = Color(tint.r * 2.2, tint.g * 2.2, tint.b * 2.2, 0.9)
 	mist.gravity = Vector3.UP * 0.9
-	mist.scale_amount_min = 0.35
+	mist.scale_amount_min = 0.2
+	mist.scale_amount_max = 0.5
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	mist.emission_box_extents = Vector3(0.95, 0.8, 0.15)
 	mist.emitting = false
