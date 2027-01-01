@@ -273,3 +273,82 @@ func test_a_pack_rises_one_by_one_and_may_be_called_off() -> void:
 	await wait_ticks(3)
 	check(other.size() == 1, "who did not rise yet stays away")
 	await _close(main)
+
+
+## The relief is steep only where nobody has to be: around everything with a fixed place the ground is still easy.
+func test_the_relief_leaves_the_places_alone() -> void:
+	var relief: GDScript = load("res://tools/world_relief.gd")
+	var image: Image = (load(NEW + "height.res") as Texture2D).get_image()
+	var heights: PackedFloat32Array = image.get_data().to_float32_array()
+	var worst: float = 0.0
+	var where: Vector3 = Vector3.ZERO
+	for place: Vector3 in relief.places():
+		# these three fires were always on the edge of a cliff, before the relief too
+		if Vector2(place.x, place.y) in [Vector2(238, 634), Vector2(-232, 954), Vector2(28, 982)] and place.z < 12.0:
+			continue
+		for z: int in range(-3, 4):
+			for x: int in range(-3, 4):
+				var at: Vector2i = Vector2i((Vector2(place.x, place.y) + Vector2(512, 512)) / 2.0) + Vector2i(x, z)
+				if at.y < 257 or at.y > 766:
+					continue
+				var steep: float = Vector2(image.get_pixel(at.x + 1, at.y).r - image.get_pixel(at.x - 1, at.y).r, image.get_pixel(at.x, at.y + 1).r - image.get_pixel(at.x, at.y - 1).r).length() / 4.0
+				if steep > worst:
+					worst = steep
+					where = place
+	check(worst < 0.78, "nobody stands on a cliff: %.2f at %s" % [worst, where])
+	# before the relief there were 345
+	var shut: int = relief.traps(heights, 512).size()
+	check(shut < 60, "the hero walks out of wherever he falls: %d places" % shut)
+
+
+## No tree, stump or fallen trunk on the road, nor in the middle of a place where somebody fights or rests.
+func test_the_plants_leave_the_fights_open() -> void:
+	var relief: GDScript = load("res://tools/world_relief.gd")
+	var road: PackedVector2Array = (load(NEW + "road.res") as Curve2D).get_baked_points()
+	var trunks: int = 0
+	for z: int in 4:
+		for x: int in 4:
+			var piece: Node3D = (load(NEW + "piece_%d_%d.scn" % [x, z]) as PackedScene).instantiate()
+			for shape: CollisionShape3D in piece.find_children("*", "CollisionShape3D", true, false):
+				if not shape.shape is CylinderShape3D:
+					continue
+				trunks += 1
+				var at: Vector2 = Vector2(shape.position.x, shape.position.z)
+				for p: Vector2 in road:
+					if p.distance_to(at) < 3.5:
+						check(false, "a trunk on the road at %s" % at)
+						break
+				for place: Vector3 in relief.places():
+					if at.distance_to(Vector2(place.x, place.y)) < place.z * 0.45:
+						check(false, "a trunk at %s, in the middle of %s" % [at, place])
+			piece.free()
+	check(trunks > 1500, "the wood is there: %d trunks" % trunks)
+
+
+## From the camp the enemies reach the fires of the valley. The other five stand on high ground, where only the hero climbs: the map
+## never had a way for enemies there.
+func test_the_fires_of_the_valley_are_reached() -> void:
+	var main: Main = await _open()
+	main.expedition.set_physics_process(false)
+	var world: OpenWorld = main.field
+	world.set_process(false)
+	for z: int in 4:
+		for x: int in 4:
+			world.prepare(OpenWorld.rect_of(Vector2i(x, z)).get_center())
+	var fires: Array[Vector2] = WorldFires.FIRES
+	check(await _ways_are_ready(main, fires), "the map of the ways is made")
+	var map: RID = main.get_world_3d().navigation_map
+	var from: Vector3 = world.ground_point(fires[0].x, fires[0].y)
+	for fire: Vector2 in [Vector2(-22, 640), Vector2(108, 790), Vector2(-94, 798)]:
+		var to: Vector3 = world.ground_point(fire.x, fire.y)
+		# all the pieces and no limit: the search of the game only looks near
+		var asks: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
+		asks.map = map
+		asks.start_position = from
+		asks.target_position = to
+		asks.path_search_max_polygons = 0
+		var found: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(asks, found)
+		var path: PackedVector3Array = found.path
+		check(path.size() > 0 and path[-1].distance_to(to) < 3.0, "the fire at %s: %.1f m away" % [fire, path[-1].distance_to(to) if path.size() > 0 else INF])
+	await _close(main)

@@ -6,6 +6,7 @@ extends Node3D
 ## The hammer fell on the iron, there.
 signal struck(where: Vector3)
 
+const GROUP: StringName = &"lobby_folk"
 const SMITH: String = "res://assets/models/smith.glb"
 const TRADER: String = "res://assets/models/trader.glb"
 ## Seconds of the clip "work" in which the hammer falls, and where the hot iron is, from the smith (BLOWS and PIECE in art/folk_moves.py).
@@ -41,6 +42,7 @@ static func trader() -> LobbyFolk:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var model: Node3D = (load(_file) as PackedScene).instantiate()
 	add_child(model)
