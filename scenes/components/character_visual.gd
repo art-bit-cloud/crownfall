@@ -100,6 +100,10 @@ func _ready() -> void:
 
 ## Changes the whole body. Whoever calls gives the weapon and the armor again.
 func embody(scene: PackedScene) -> void:
+	# The bottle goes with the old body, and the left hand would stay busy.
+	stop_drinking()
+	_drink = null
+	_is_left_busy = false
 	var old: Node = get_node(^"Model")
 	remove_child(old)
 	old.queue_free()
@@ -930,8 +934,10 @@ func wear_sheet(sheet: HeroSheet) -> void:
 func _take_body(path: String, hero: HeroClass) -> void:
 	if path == (_body_path if _body_path != "" else hero.model_path):
 		return
-	var clip: String = _animation.current_animation
-	var at: float = _animation.current_animation_position if clip != "" else 0.0
+	# A clip that came to its end, like the fall, stays at its last moment.
+	var is_over: bool = _animation.current_animation == ""
+	var clip: String = _animation.assigned_animation
+	var at: float = 0.0 if is_over else _animation.current_animation_position
 	var pace: float = _animation.speed_scale
 	var was_bridged: bool = _bridge != null
 	embody(load(path) as PackedScene)
@@ -939,7 +945,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	bridge_poses(was_bridged)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
-		_animation.seek(at, true)
+		_animation.seek(_animation.get_animation(clip).length if is_over else at, true)
 		_animation.speed_scale = pace
 
 

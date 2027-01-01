@@ -405,7 +405,9 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(true)
-	BodyKits.warm(hero.id)
+	# An ally at the side does not throw away what the one who plays may put on.
+	if hero == Session.hero:
+		BodyKits.warm(hero.id)
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
