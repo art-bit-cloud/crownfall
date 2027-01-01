@@ -5,12 +5,12 @@ extends SubViewportContainer
 ## From the lens of the picture that was approved (docs/estudos/menu/cena.py): 84 mm, 3.3 m away and a little below the eyes.
 const SIGHT: float = 13.75
 const AWAY: float = 3.3
-const BELOW_HEAD: float = 0.10
+const BELOW_HEAD: float = 0.04
 const CAMERA_DROP: float = 0.32
 const FIRE: Color = Color(1.0, 0.36, 0.10)
 const COLD: Color = Color(0.48, 0.68, 1.0)
 ## The place of the head is followed slowly: he breathes, and the picture does not.
-const FOLLOW: float = 0.8
+const FOLLOW: float = 2.2
 
 var _room: SubViewport = SubViewport.new()
 var _eye: Camera3D = Camera3D.new()
@@ -76,7 +76,7 @@ func _build() -> void:
 	paper.panorama = _lights_around()
 	air.sky.sky_material = paper
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	air.ambient_light_energy = 0.35
+	air.ambient_light_energy = 0.22
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	air.tonemap_mode = Environment.TONE_MAPPER_AGX
 	air.ssao_enabled = true
@@ -85,8 +85,8 @@ func _build() -> void:
 	_room.add_child(world)
 	_eye.fov = SIGHT
 	_room.add_child(_eye)
-	_lamp(Vector3(-1.5, 2.3, -1.3), FIRE, 34.0, true)
-	_lamp(Vector3(1.6, 2.0, -1.2), COLD, 24.0, true)
+	_lamp(Vector3(-1.5, 2.3, -1.3), FIRE, 30.0, true)
+	_lamp(Vector3(1.6, 2.0, -1.2), COLD, 17.0, true)
 	_lamp(Vector3(-0.1, 3.0, -1.2), Color(1.0, 0.78, 0.55), 8.0, false)
 	_lamp(Vector3(-0.3, 0.25, 1.5), FIRE, 1.1, false)
 	_lamp(Vector3(1.3, 2.3, 2.2), Color(0.8, 0.88, 1.0), 0.5, false)

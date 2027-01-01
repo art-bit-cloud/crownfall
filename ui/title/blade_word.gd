@@ -5,7 +5,7 @@ extends BaseButton
 ## +1 or -1.
 signal turned(way: int)
 
-const GOLD: Color = Color(0.85, 0.78, 0.64)
+const GOLD: Color = Color(0.90, 0.83, 0.69)
 const CUT: Color = Color(0.03, 0.018, 0.012, 0.85)
 const MOLTEN: Color = Color(1.0, 0.96, 0.82)
 const FIRE: Color = Color(1.0, 0.36, 0.06)
@@ -24,13 +24,17 @@ var size_of_letters: int = 33
 var can_turn: bool = false
 
 var _font: FontVariation = FontVariation.new()
-var _plain: Font = preload("res://assets/fonts/alegreya.ttf")
+var _plain: FontVariation = FontVariation.new()
 var _heat: float = 0.0
 
 
 func _init() -> void:
 	_font.base_font = preload("res://assets/fonts/cinzel.ttf")
-	_font.variation_opentype = {"wght": 600}
+	var weight: int = TextServerManager.get_primary_interface().name_to_tag("wght")
+	_font.variation_opentype = {weight: 650}
+	_plain.base_font = preload("res://assets/fonts/alegreya.ttf")
+	_plain.variation_opentype = {weight: 500}
+	_plain.opentype_features = {"lnum": 1}
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -93,8 +97,8 @@ func _draw() -> void:
 func _cut(font: Font, words: String, base: float, color: Color) -> void:
 	var wide: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters).x
 	var at: Vector2 = Vector2((size.x - wide) * 0.5, base)
-	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters, 5, Color(CUT, CUT.a * (1.0 - _heat)))
+	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters, 7, Color(CUT, CUT.a * (1.0 - _heat)))
 	if _heat > 0.0:
 		for ring: int in [26, 19, 13, 8, 4]:
-			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters, ring, Color(FIRE, _heat * (0.10 if ring > 8 else 0.28)))
+			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters, ring, Color(FIRE, _heat * (0.07 if ring > 8 else 0.22)))
 	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters, color.lerp(MOLTEN, _heat))

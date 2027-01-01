@@ -144,16 +144,16 @@ func _process(delta: float) -> void:
 	_heat.set_shader_parameter(&"heat_wide", _wide)
 	_heat.set_shader_parameter(&"power", beat)
 	_ember.position = Vector3(0.16, -0.01, -_at)
-	_ember.light_energy = 0.55 * beat
+	_ember.light_energy = 0.4 * beat
 
 
 func _build() -> void:
 	var air: Environment = Environment.new()
 	air.background_mode = Environment.BG_CLEAR_COLOR
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.ambient_light_color = Color(0.5, 0.58, 0.72)
-	air.ambient_light_energy = 0.35
-	air.tonemap_mode = Environment.TONE_MAPPER_AGX
+	air.ambient_light_color = Color(0.50, 0.64, 0.66)
+	air.ambient_light_energy = 0.30
+	air.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var world: WorldEnvironment = WorldEnvironment.new()
 	world.environment = air
 	_room.add_child(world)
@@ -174,11 +174,11 @@ func _build() -> void:
 			up = up.get_parent()
 		_heat.set_shader_parameter(&"to_sword", place)
 		mesh.material_overlay = _heat
-	_lamp(Vector3(1.0, 1.5, -0.5), Color(0.75, 0.86, 1.0), 2.6)
-	_lamp(Vector3(0.9, 1.3, -1.5), Color(0.75, 0.86, 1.0), 1.8)
-	_lamp(Vector3(0.8, 0.5, 1.2), Color(1.0, 0.36, 0.10), 2.2)
-	_lamp(Vector3(0.9, -0.5, -2.3), Color(1.0, 0.36, 0.10), 2.6)
-	_lamp(Vector3(3.0, -0.6, -0.7), Color(1.0, 0.85, 0.7), 2.2)
+	_lamp(Vector3(1.0, 1.5, -0.5), Color(0.80, 0.97, 1.0), 1.5)
+	_lamp(Vector3(0.9, 1.3, -1.5), Color(0.80, 0.97, 1.0), 1.1)
+	_lamp(Vector3(0.8, 0.5, 1.2), Color(1.0, 0.55, 0.25), 0.35)
+	_lamp(Vector3(0.9, -0.5, -2.3), Color(1.0, 0.52, 0.20), 0.9)
+	_lamp(Vector3(3.0, -0.6, -0.7), Color(1.0, 0.97, 0.84), 0.8)
 	_ember.light_color = Color(1.0, 0.34, 0.07)
 	_ember.omni_range = 0.55
 	_room.add_child(_ember)

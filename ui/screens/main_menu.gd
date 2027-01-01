@@ -240,11 +240,20 @@ func _write_keys() -> void:
 		_keys.remove_child(child)
 		child.queue_free()
 	if _page == &"options":
-		_keys.add_child(KeyHints.make_hint("%s %s" % [Settings.prompt(&"ui_up"), Settings.prompt(&"ui_down")], &"TITLE_KEY_CHANGE"))
-	_keys.add_child(KeyHints.make_hint("%s %s" % [Settings.prompt(&"ui_left"), Settings.prompt(&"ui_right")], &"TITLE_KEY_CHOOSE"))
+		_keys.add_child(_arrows(true, &"TITLE_KEY_CHANGE"))
+	_keys.add_child(_arrows(false, &"TITLE_KEY_CHOOSE"))
 	_keys.add_child(KeyHints.make_hint(Settings.prompt(&"ui_accept"), &"HINT_SELECT"))
 	if _page != &"main":
 		_keys.add_child(KeyHints.make_hint(Settings.prompt(&"ui_cancel"), &"HINT_BACK"))
+
+
+func _arrows(is_upright: bool, text: StringName) -> HBoxContainer:
+	var hint: HBoxContainer = KeyHints.make_hint("", text)
+	var pair: ArrowPair = ArrowPair.new()
+	pair.is_upright = is_upright
+	hint.get_child(0).get_child(0).hide()
+	hint.get_child(0).add_child(pair)
+	return hint
 
 
 ## Out of sight, nobody breathes, nothing is drawn, and the field comes back.
@@ -311,7 +320,7 @@ func _build_stage() -> void:
 func _letters(text: String, place: Rect2, side: HorizontalAlignment) -> void:
 	var font: FontVariation = FontVariation.new()
 	font.base_font = preload("res://assets/fonts/cinzel.ttf")
-	font.variation_opentype = {"wght": 600}
+	font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
 	font.spacing_glyph = 5
 	var metal: ShaderMaterial = ShaderMaterial.new()
 	metal.shader = preload("res://ui/title/title_letters.gdshader")
@@ -333,7 +342,7 @@ func _letters(text: String, place: Rect2, side: HorizontalAlignment) -> void:
 func _build_floor() -> void:
 	var gradient: Gradient = Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.54, 0.88])
-	gradient.colors = PackedColorArray([Color(NIGHT, 0.0), Color(NIGHT, 0.69), NIGHT])
+	gradient.colors = PackedColorArray([Color(NIGHT, 0.0), Color(NIGHT, 0.85), NIGHT])
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill_to = Vector2(0.0, 1.0)
@@ -384,7 +393,7 @@ func _build_embers() -> void:
 	_embers.gravity = Vector2.ZERO
 	_embers.initial_velocity_min = 22.0
 	_embers.initial_velocity_max = 82.0
-	_embers.scale_amount_min = 0.16
-	_embers.scale_amount_max = 0.5
+	_embers.scale_amount_min = 0.22
+	_embers.scale_amount_max = 0.75
 	_embers.scale_amount_curve = life
 	_stage.add_child(_embers)
