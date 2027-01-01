@@ -168,6 +168,62 @@ func test_a_dodge_over_the_edge_falls() -> void:
 	await _close()
 
 
-func test_only_the_pilot_has_it() -> void:
+func test_every_class_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.arms_on_the_move == (hero.id == &"warrior") and hero.lands_with_weight == (hero.id == &"warrior"), "%s" % hero.id)
+		check(hero.arms_on_the_move and hero.lands_with_weight, "%s" % hero.id)
+
+
+func test_every_class_keeps_the_steps_and_the_weapon_finds_its_place() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open()
+		_hero.become(hero)
+		_hero.set_armed(true)
+		Input.action_press(&"move_forward")
+		await wait_ticks(60)
+		for armed: bool in [false, true]:
+			await _tap(&"stance")
+			await wait_ticks(6)
+			check(_hero.visual.is_gesturing(), "%s: the arms do it" % hero.id)
+			check(_hero.visual.current_clip() == ("run" if armed else "run_relax"), "%s: the legs run (%s)" % [hero.id, _hero.visual.current_clip()])
+			check(Vector2(_hero.velocity.x, _hero.velocity.z).length() > _hero.speed * 0.97, "%s: at the same speed" % hero.id)
+			await wait_ticks(40)
+			check(_hero.visual._is_sheathed != armed, "%s: the weapon is in its place" % hero.id)
+			check((_pose("StancePose") as StancePose).share() == 0.0, "%s: the arms are free again" % hero.id)
+		await _close()
+
+
+func test_every_class_takes_the_landing() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(2.0)
+		_hero.become(hero)
+		_hero.set_armed(true)
+		Input.action_press(&"move_forward")
+		var fell: bool = false
+		var deepest: float = 0.0
+		for i: int in 130:
+			await wait_ticks(1)
+			var fall: FallPose = _pose("FallPose") as FallPose
+			fell = fell or fall.is_falling()
+			deepest = maxf(deepest, fall.depth())
+		check(fell and deepest > 0.1, "%s: bends %.2f m" % [hero.id, deepest])
+		check((_pose("FallPose") as FallPose).depth() < 0.02, "%s: is up again" % hero.id)
+		await _close()
+
+
+func test_the_arm_with_the_weapon_does_not_run_in_the_air() -> void:
+	for hero: HeroClass in Session.CLASSES:
+		await _open(5.0)
+		_hero.become(hero)
+		_hero.set_armed(true)
+		Input.action_press(&"move_forward")
+		var bones: Skeleton3D = _hero.visual.skeleton()
+		var seen: Array[Quaternion] = []
+		bones.skeleton_updated.connect(func() -> void:
+			if (_pose("FallPose") as FallPose) != null and (_pose("FallPose") as FallPose).air_share() > 0.99 and not _hero.is_on_floor():
+				seen.append(bones.get_bone_pose_rotation(bones.find_bone(&"arm_r")).normalized()))
+		await wait_ticks(120)
+		var most: float = 0.0
+		for turn: Quaternion in seen:
+			most = maxf(most, rad_to_deg(turn.angle_to(seen[0])))
+		check(seen.size() > 10 and most < 3.0, "%s: %d pictures, %.1f degrees" % [hero.id, seen.size(), most])
+		await _close()

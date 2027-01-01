@@ -47,6 +47,8 @@ var _allowed: float = 1.0
 ## Where the hips are under their clip, and their speed.
 var _low: Vector2 = Vector2.ZERO
 var _left_ahead: bool = true
+## How the arm with the weapon was when he left the ground, by bone: it does not go on swinging with the run.
+var _grasp: Dictionary[int, Quaternion] = {}
 var _hips: int = -1
 var _spine: int = -1
 var _head: int = -1
@@ -88,6 +90,7 @@ func follow(is_on_floor: bool, speed: float) -> float:
 	if not _is_falling and _ticks > WAITS and _far > LEAST and is_free:
 		_is_falling = true
 		_left_ahead = _foot_ahead()
+		_grasp.clear()
 	return 0.0
 
 
@@ -151,8 +154,23 @@ func _process_modification_with_delta(delta: float) -> void:
 		skeleton.set_bone_global_pose(_legs[i].z, foot)
 	# On the floor the arms come down with the weight.
 	_open_arm(skeleton, "l", -right, up, ahead, air)
-	if not is_right_busy:
+	if is_right_busy:
+		_hold_arm(skeleton, air)
+	else:
 		_open_arm(skeleton, "r", right, up, ahead, air)
+
+
+func _hold_arm(skeleton: Skeleton3D, share: float) -> void:
+	if share <= 0.0:
+		return
+	for part: StringName in [&"arm_r", &"fore_r", &"hand_r", &"grip_r"]:
+		var bone: int = skeleton.find_bone(part)
+		if bone < 0:
+			continue
+		var now: Quaternion = skeleton.get_bone_pose_rotation(bone).normalized()
+		if not _grasp.has(bone):
+			_grasp[bone] = now
+		skeleton.set_bone_pose_rotation(bone, now.slerp(_grasp[bone], share))
 
 
 func _open_arm(skeleton: Skeleton3D, side: String, out: Vector3, up: Vector3, ahead: Vector3, share: float) -> void:
