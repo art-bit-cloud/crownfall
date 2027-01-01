@@ -174,7 +174,7 @@ As dez etapas mais recentes, a mais nova em cima.
 
 - **01/01:** luva nova do Lutador, com cinco dedos, no `main` (f9d7fa1e). Quem tem branch aberta traz o `main`.
 - **31/12:** visual novo do mundo aberto no `main` (8b9088d5): relevo, vegetação, chão, luz, clima e mundo vivo (vento, trilha na grama, pegadas, respingos, corvos, panos, fumaça). Quem tem branch aberta traz o `main`.
-- **01/01:** dono escolheu o nome do Rei do circo: **Bobo Coroado**.
+- **01/01:** dono escolheu o nome do Rei do circo: **Bobo Coroado**. Já no `main`, com a correção que não deixa o Rei sair do picadeiro em nenhum momento (um teste falhava de vez em quando por isso).
 - **01/01:** Rei do circo aprovado pelo dono e junto ao `main` (9b133224; 486 testes, 0 falhas). Quem tem branch aberta traz o `main`.
 - **31/12:** Rei do circo sem T pose e com quatro golpes novos, na branch `rei-do-circo`.
 - **31/12:** circo ligado ao jogo na branch `rei-do-circo`: portal, bonecos que acordam, prêmio e terceira parte da Coroa. Espera o dono jogar.
