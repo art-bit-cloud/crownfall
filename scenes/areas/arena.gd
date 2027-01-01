@@ -154,7 +154,7 @@ func is_away() -> bool:
 
 
 ## An enemy that somebody else made.
-func take_in(enemy: Enemy) -> void:
+func take_guest(enemy: Enemy) -> void:
 	_enemies.add_child(enemy)
 
 

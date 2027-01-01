@@ -33,7 +33,7 @@ func _open() -> void:
 	enemy.setup(_arena.player, _arena.director, _arena.effects, 1.0, 1.0)
 	enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	enemy.position = Vector3(0, 0, -40)
-	_arena.take_in(enemy)
+	_arena.take_guest(enemy)
 	await wait_ticks(4)
 
 

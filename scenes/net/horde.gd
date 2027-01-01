@@ -48,7 +48,7 @@ func _bear(news: Array) -> void:
 	enemy.spoke.connect(arena.enemy_spoke.emit)
 	enemy.struck.connect(func(hit: Hit, is_parried: bool) -> void: Net.claim_blow(FoeNews.from_hit(enemy.number, hit, is_parried, arena.player.global_position)))
 	_enemies[enemy.number] = enemy
-	arena.take_in(enemy)
+	arena.take_guest(enemy)
 
 
 func _show_wave(wave: int, is_here: bool) -> void:

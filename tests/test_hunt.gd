@@ -171,7 +171,7 @@ func test_every_kind_is_the_same_on_both_sides() -> void:
 		seen.setup(arena.player, arena.director, arena.effects, 1.0, born[8])
 		# The two bodies are in the same place here: they do not push each other.
 		seen.collision_layer = 0
-		arena.take_in(seen)
+		arena.take_guest(seen)
 		seen.set_meta(&"told", 1)
 		var claims: Array[PackedFloat32Array] = []
 		seen.struck.connect(func(hit: Hit, is_parried: bool) -> void: claims.append(FoeNews.from_hit(seen.number, hit, is_parried, SPOT)))
@@ -230,7 +230,7 @@ func test_the_blow_is_felt_where_it_is_seen() -> void:
 	guest.hear(PackedFloat32Array([0, where.x, where.y, where.z + 1.0, 0, 0, 1, 0, 1]))
 	var enemy: GuestEnemy = GuestEnemy.make(Arena.THIEF, [FoeNews.Kind.BORN, 1, 0, 0, where, PI, 300, 300, 1.0, false])
 	enemy.setup(arena.player, arena.director, arena.effects, 1.0, 1.0)
-	arena.take_in(enemy)
+	arena.take_guest(enemy)
 	var times: Array[int] = [0]
 	arena.player.was_hit.connect(func(_heavy: bool) -> void: times[0] += 1)
 	for round_of: int in 2:
