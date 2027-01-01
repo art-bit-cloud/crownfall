@@ -282,6 +282,41 @@ def closed(pose, count):
     return whole
 
 
+def joints(spun, placed):
+    """Where each bone is in the world, as write() puts it."""
+    there = {"root": local["root"]}
+    for bone in order[1:]:
+        base = there[PARENT[bone]] @ local[bone]
+        there[bone] = Matrix.Translation(placed.get(bone, base.translation)) @ spun[bone].to_matrix().to_4x4()
+    return there
+
+
+def planted(pose):
+    """The feet of the paid guard wander about a centimetre: here they stay where the first tick has them."""
+    spun, placed = pose(0)
+    first = joints(spun, placed)
+    goals = {side: (first["foot_" + side].translation.copy(), spun["foot_" + side].copy()) for side in "lr"}
+
+    def still(i):
+        spun, placed = pose(i)
+        spun = dict(spun)
+        for side, (goal, sole) in goals.items():
+            leg, shin, foot = "leg_" + side, "shin_" + side, "foot_" + side
+            there = joints(spun, placed)
+            hip, knee, ankle = (there[bone].translation for bone in (leg, shin, foot))
+            above, below = knee - hip, ankle - knee
+            a, b = above.length, below.length
+            far = min((goal - hip).length, (a + b) * 0.999)
+            axis = above.cross(below).normalized()
+            folds = math.pi - math.acos(max(-1.0, min(1.0, (a * a + b * b - far * far) / (2 * a * b))))
+            spun[shin] = Quaternion(axis, folds - above.angle(below)) @ spun[shin]
+            now = joints(spun, placed)[foot].translation - hip
+            turn = now.rotation_difference(goal - hip)
+            spun[leg], spun[shin], spun[foot] = turn @ spun[leg], turn @ spun[shin], sole
+        return spun, placed
+    return still
+
+
 def lowered(pose, by):
     def low(i):
         spun, placed = pose(i)
@@ -318,7 +353,7 @@ for name, source in LENT.items():
         made[name] = write(name, count, into(from_teacher(lent[source]), count, stance))
         continue
     made[name] = write(name, count, from_teacher(lent[source]))
-made["idle"] = write("idle", int(paid["idle"].frame_range[1]), from_mage(paid["idle"], lambda i: min(i, paid["idle"].frame_range[1])))
+made["idle"] = write("idle", int(paid["idle"].frame_range[1]), planted(from_mage(paid["idle"], lambda i: min(i, paid["idle"].frame_range[1]))))
 for name, wanted in (("walk", 1.6), ("run", 6.0)):
     long, pace = paid[name].frame_range[1], pace_of(paid[name])
     # Never faster than a man can move the legs.
