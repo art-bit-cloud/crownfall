@@ -240,14 +240,15 @@ func _refresh_looks() -> void:
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
 	choices.append_array(Session.GEAR.of_kind(GearData.Kind.WINGS))
-	# the mantle ends the row, and the hat comes before it only when there is one to wear
+	# the mantle ends the row, only on a body that has one, and the hat comes before it only when there is one to wear
+	var has_mantle: bool = Session.sheet().has_mantle()
 	var hats: Array = Session.GEAR.of_kind(GearData.Kind.HAT).filter(Session.is_open)
 	for i: int in choices.size():
 		var wings: GearData = choices[i]
 		var tile: ItemTile = ItemTile.new()
 		tile.name = String(wings.id) if wings != null else "NoWings"
-		tile.size = Vector2.ONE * (88 if hats.is_empty() else 74)
-		tile.position = Vector2(73 + (95 if hats.is_empty() else 79) * i, 822)
+		tile.size = Vector2.ONE * (74 if has_mantle and not hats.is_empty() else 88)
+		tile.position = Vector2(73 + (121 if hats.is_empty() and not has_mantle else 92 if hats.is_empty() or not has_mantle else 79) * i, 822)
 		tile.picture = wings.icon if wings != null else load(ART + "none.png") as Texture2D
 		tile.fills = true
 		tile.has_frame = wings != null
@@ -257,9 +258,10 @@ func _refresh_looks() -> void:
 			_tell_when_seen(tile, _tell_look.bind(wings))
 		_looks.add_child(tile)
 	if not hats.is_empty():
-		_add_over(hats[0] if Session.hat == null else Session.hat, "Hat", Session.hat != null, Session.change_hat, Rect2(389, 822, 74, 74))
+		_add_over(hats[0] if Session.hat == null else Session.hat, "Hat", Session.hat != null, Session.change_hat, Rect2(389, 822, 74, 74) if has_mantle else Rect2(456, 822, 88, 88))
 	var mantles: Array = Session.GEAR.of_kind(GearData.Kind.MANTLE).filter(Session.is_open)
-	_add_over(mantles[0] if Session.mantle == null else Session.mantle, "Mantle", Session.mantle != null, Session.change_mantle, Rect2(453, 822, 88, 88) if hats.is_empty() else Rect2(468, 822, 74, 74))
+	if has_mantle:
+		_add_over(mantles[0] if Session.mantle == null else Session.mantle, "Mantle", Session.mantle != null, Session.change_mantle, Rect2(456, 822, 88, 88) if hats.is_empty() else Rect2(468, 822, 74, 74))
 	var show_button: Button = _switch(&"WINGS_SHOW", Vector2(74, 926), 230.0, Session.wings != null and not Session.hides_wings, func(on: bool) -> void: Session.hide_wings(not on), "Hide")
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0

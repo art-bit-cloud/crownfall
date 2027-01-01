@@ -1,5 +1,7 @@
 extends TestCase
-## The mantles over the shoulders of every class (GearData.Kind.MANTLE).
+## The mantles (GearData.Kind.MANTLE): only the bodies that came with one change it.
+
+const MANTLED: Array[String] = ["reaper 1", "fighter 1", "crow_mage 0", "crow_mage 1", "crow_mage 2"]
 
 
 func _mantles() -> Array[GearData]:
@@ -29,41 +31,52 @@ func _corners(visual: CharacterVisual) -> int:
 	return sum
 
 
-func test_every_class_wears_every_mantle() -> void:
+func test_only_who_has_a_mantle_changes_it() -> void:
 	Session.reset()
 	check(_mantles().size() == 3, "three mantles")
 	for hero: HeroClass in Session.CLASSES:
-		var visual: CharacterVisual = _visual(hero)
-		var sheet: HeroSheet = Session.sheet(hero)
-		visual.show_sheet(sheet, hero)
-		var whole: int = _corners(visual)
-		for mantle: GearData in _mantles():
-			sheet.mantle = mantle
-			visual.show_sheet(sheet, hero)
-			var worn: Array[Node] = _worn(visual)
-			check(worn.size() == 1, "%s wears one %s" % [hero.id, mantle.id])
-			var ties: Skin = (worn[0] as MeshInstance3D).skin
-			var skeleton: Skeleton3D = worn[0].get_parent() as Skeleton3D
-			for i: int in ties.get_bind_count():
-				check(skeleton.find_bone(ties.get_bind_name(i)) >= 0, "%s has the bone %s" % [hero.id, ties.get_bind_name(i)])
-			var kept: int = _corners(visual)
-			check(kept > whole * 0.5 and kept <= whole, "%s %s: most of the body is still drawn, %d of %d" % [hero.id, mantle.id, kept, whole])
-		sheet.mantle = null
-		visual.show_sheet(sheet, hero)
-		check(_worn(visual).is_empty() and _corners(visual) == whole, "%s: without it, the whole body again" % hero.id)
-		visual.free()
+		for chest: int in 3:
+			for slot: ItemData.Slot in ItemData.PIECES:
+				Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(chest, slot), Rarity.RARE, 1)
+			_try_all(hero, "%s %d" % [hero.id, chest] in MANTLED)
 	Session.reset()
 
 
-func test_it_stays_when_the_chest_brings_another_body() -> void:
+func _try_all(hero: HeroClass, has_one: bool) -> void:
+	var visual: CharacterVisual = _visual(hero)
+	var sheet: HeroSheet = Session.sheet(hero)
+	visual.show_sheet(sheet, hero)
+	check(sheet.has_mantle() == has_one, "%s: a mantle only where there was one" % hero.id)
+	var whole: int = _corners(visual)
+	for mantle: GearData in _mantles():
+		sheet.mantle = mantle
+		visual.show_sheet(sheet, hero)
+		var worn: Array[Node] = _worn(visual)
+		check(worn.size() == int(has_one), "%s wears %d of %s" % [hero.id, int(has_one), mantle.id])
+		if not has_one:
+			check(_corners(visual) == whole, "%s: nothing of the body is cut" % hero.id)
+			continue
+		var ties: Skin = (worn[0] as MeshInstance3D).skin
+		var skeleton: Skeleton3D = worn[0].get_parent() as Skeleton3D
+		for i: int in ties.get_bind_count():
+			check(skeleton.find_bone(ties.get_bind_name(i)) >= 0, "%s has the bone %s" % [hero.id, ties.get_bind_name(i)])
+		var kept: int = _corners(visual)
+		check(kept > whole * 0.5 and kept <= whole, "%s %s: most of the body is still drawn, %d of %d" % [hero.id, mantle.id, kept, whole])
+	sheet.mantle = null
+	visual.show_sheet(sheet, hero)
+	check(_worn(visual).is_empty() and _corners(visual) == whole, "%s: without it, the whole body again" % hero.id)
+	visual.free()
+
+
+func test_it_waits_while_the_chest_has_none() -> void:
 	Session.reset()
-	var hero: HeroClass = Session.find_class("algoz")
+	var hero: HeroClass = Session.find_class("reaper")
 	var visual: CharacterVisual = _visual(hero)
 	Session.mantle = Session.GEAR.find(&"mantle_winter")
 	for chest: int in [0, 1, 0]:
 		Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.make(Session.CATALOG.piece(chest, ItemData.Slot.ARMOR), Rarity.RARE, 1)
 		visual.show_sheet(HeroSheet.from_data(JSON.parse_string(JSON.stringify(Session.sheet(hero).to_data()))), hero)
-		check(_worn(visual).size() == 1, "the mantle is on the body of the chest %d" % chest)
+		check(_worn(visual).size() == chest, "the chest %d shows %d" % [chest, chest])
 	visual.free()
 	Session.reset()
 

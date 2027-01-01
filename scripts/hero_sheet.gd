@@ -20,6 +20,7 @@ var armor_skin: GearSkin
 ## The wings that are seen.
 var wings: GearData
 var hat: GearData
+## The one that he chose. It is only seen on a body that has a mantle (shown_mantle).
 var mantle: GearData
 var shows_gear_effects: bool = true
 
@@ -118,6 +119,14 @@ static func from_data(data: Dictionary) -> HeroSheet:
 static func _skin(data: Dictionary, key: String, p_hero: HeroClass, slot: ItemData.Slot) -> GearSkin:
 	var skin: GearSkin = GearSkin.find(StringName(str(data.get(key, ""))))
 	return skin if skin != null and skin.hero == p_hero.id and skin.slot == slot else null
+
+
+func has_mantle() -> bool:
+	return BodyKits.has_mantle(body_path())
+
+
+func shown_mantle() -> GearData:
+	return mantle if has_mantle() else null
 
 
 ## The files of the body that this sheet shows, to load before it is seen.

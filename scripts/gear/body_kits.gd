@@ -16,6 +16,9 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	&"crow_mage": {Rarity.COMMON: ["crow_mage", &""], Rarity.RARE: ["crow_mage_v2", &""], Rarity.EPIC: ["crow_mage", &"crow_mage_ember"]},
 }
 
+## The bodies that came with a cape, a pelt or feathers over the shoulders. Only these change it for another mantle: who has none gets none.
+const MANTLED: Array[String] = ["crow_mage", "crow_mage_v2", "reaper_v3", "fighter_v2"]
+
 
 static var _warm: Array[String] = []
 
@@ -32,6 +35,10 @@ static func body_of(hero: StringName, look: int) -> String:
 ## The file with the pieces of the same body.
 static func pieces_of(hero: StringName, look: int) -> String:
 	return MODELS + String(_kit(hero, look)[0]) + "_pieces.glb"
+
+
+static func has_mantle(body_path: String) -> bool:
+	return body_path.get_file().get_basename() in MANTLED
 
 
 static func dyes_of(hero: StringName, look: int) -> Array:

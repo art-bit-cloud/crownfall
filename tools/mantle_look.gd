@@ -1,5 +1,5 @@
 extends Node
-## A mantle over every class, with the chest of each of the two first sets: front and back at rest, and with an arm up.
+## A mantle on the bodies that have one, with the chest of each of the two first sets: front and back at rest, and with an arm up.
 ## Usage: tools/film.sh -- mantle_look <winter | crow | royal> [class]    Picture: build/captures/mantle_<name>.png
 
 const SIZE: Vector2i = Vector2i(230, 230)
@@ -56,6 +56,9 @@ func _show(hero: HeroClass, chest: int) -> void:
 	view.add_child(camera)
 	for slot: ItemData.Slot in ItemData.PIECES:
 		Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(chest, slot), Rarity.RARE, 1)
+	if not Session.sheet(hero).has_mantle():
+		view.queue_free()
+		return
 	var visual: CharacterVisual = CharacterVisual.new()
 	var body: Node = hero.model.instantiate()
 	body.name = "Model"

@@ -984,7 +984,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 		hold(sheet.weapon_scene(), sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
 	wear_hat(sheet.hat, hero.id)
-	wear_mantle(sheet.mantle, hero.id)
+	wear_mantle(sheet.shown_mantle(), hero.id)
 	take_look(sheet.body_look)
 	wear_sheet(sheet)
 
