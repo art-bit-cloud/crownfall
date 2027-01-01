@@ -1,13 +1,12 @@
 # Menu na lâmina (01/01/2027)
 
-O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assim"). Está **montado no jogo, nesta branch**, e espera o dono ver rodando. Abrir: `tools/jogar_menu.ps1` (`-Novo` para ver sem partida salva).
+O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assim"). Está **montado no jogo**, e o dono aprovou a versão da referência em 01/01/2027 ("Aprovo, pode juntar"). Abrir: `tools/jogar_menu.ps1` (`-Novo` para ver sem partida salva).
 
 ## Decisões do dono
 
 - Reprovados: os três primeiros esboços (`esbocos.html`). O céu rachado não entra no fundo do menu.
 - Aprovado: `lamina.html`. Abra no navegador, com o projeto completo baixado. Fotos: `lamina_1` a `lamina_4`.
 - Em 01/01/2027 ele mandou `referencia_dono.webp` e pediu "algo meio que assim, de fundo o modelo bem bonito". A composição foi refeita por ela: nome inteiro com a coroa rachada à esquerda, herói grande à direita, ruínas na névoa, espada reta, sete coroas, estrela e traço de brasa. A versão anterior, igual ao esboço, está no commit a54de71b.
-- Entra no `main` só depois de ele ver rodando no jogo.
 
 ## A ideia
 
@@ -41,7 +40,5 @@ O dono aprovou o **esboço** com entusiasmo ("impressionante, nunca vi nada assi
 
 ## Falta
 
-1. O dono ver rodando e aprovar.
-   A capa esvoaçando da referência não foi feita: o Guerreiro do `main` não tem capa (as mantas estão na branch `pecas-visiveis`).
+1. A capa esvoaçando da referência não foi feita: o Guerreiro do `main` não tem capa (as mantas estão na branch `pecas-visiveis`).
 2. Experimentar com um controle de verdade e medir em PC mais fraco (aqui, numa RTX 5070, 200 quadros por segundo em 1080p).
-3. Antes de juntar: trazer o `main`, rodar a bateria completa (com o ok do dono) e gerar o `.exe`.
