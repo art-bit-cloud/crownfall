@@ -196,6 +196,7 @@ var blow_count: int = 0
 
 ## What his items do in the fight.
 var gear: GearPowers = GearPowers.new(self)
+var wing_powers: WingPowers = WingPowers.new(self)
 
 ## What the abilities do for the group.
 var _team: Teamwork
@@ -515,6 +516,7 @@ func respawn(where: Vector3) -> void:
 	flask_ticks.fill(0)
 	skill_ticks.fill(0)
 	gear.forget()
+	wing_powers.forget()
 	velocity = Vector3.ZERO
 	global_position = where
 	reset_physics_interpolation()
@@ -648,6 +650,7 @@ func _clip(clip: StringName) -> StringName:
 
 func _count_down() -> void:
 	gear.tick()
+	wing_powers.tick()
 	if _stance_ticks > 0:
 		_stance_ticks -= 1
 		if _stance_ticks == (DRAW_TICKS - DRAW_GRAB if is_armed else SHEATHE_TICKS - SHEATHE_DROP):
@@ -655,7 +658,7 @@ func _count_down() -> void:
 	for i: int in flask_ticks.size():
 		flask_ticks[i] = maxi(flask_ticks[i] - 1, 0)
 	var recharge: int = status.recharge()
-	_spare_recharge += Session.build.recharge()
+	_spare_recharge += Session.build.recharge() + wing_powers.haste()
 	if _spare_recharge >= 1.0:
 		_spare_recharge -= 1.0
 		recharge += 1
@@ -1302,6 +1305,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		var critical: bool = gear.is_certain(struck, attack) or randf() < minf(CRIT_CHANCE + Session.build.crit() + gear.crit(struck), CRIT_MOST)
 		var amount: float = Session.get_attack() * (attack.damage + gear.more_damage(attack)) * _blade_damage * share * (CRIT_MULT if critical else 1.0)
 		amount *= gear.power(attack)
+		amount *= 1.0 + wing_powers.might()
 		if attack == _ambush_blow:
 			amount *= _ambush
 		var is_in_the_back: bool = hero.back_mult > 1.0 and struck != null and _is_behind(struck)
@@ -1328,6 +1332,8 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 		_team.open_ticks = gear.breach_ticks()
 		_team.landed(breach, attack, not killed)
 		gear.landed(struck, attack, critical, closes, order)
+		if struck != null:
+			wing_powers.landed(killed)
 		if killed:
 			_reap_build(critical)
 		if closes and Session.build.has_last(Build.Path.RUPTURE):
@@ -1763,6 +1769,7 @@ func heal(fraction: float) -> void:
 
 ## The build softens the blow, raises a guard before it, and once in a while does not let it kill.
 func _soften(hit: Hit) -> void:
+	hit.damage = roundi(hit.damage * (1.0 - wing_powers.guard()))
 	if Session.build.has_first(Build.Path.WALL):
 		hit.damage = roundi(hit.damage * (1.0 - Build.SOFTER))
 	if Session.build.has_last(Build.Path.WALL) and not status.has(BuffData.Kind.GUARD):

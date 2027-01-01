@@ -89,3 +89,6 @@ scene_path = "res://scenes/gear/wings_fallen.tscn"
 mounts = Array[ExtResource("2")]([SubResource("mount_0")])
 fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2"), SubResource("fit_3"), SubResource("fit_4"), SubResource("fit_5"), SubResource("fit_6"), SubResource("fit_7")])
 mist = 1
+tint = Color(1, 0.3, 0.08, 1)
+span = Vector2(1.55, 1.12)
+might = 0.08

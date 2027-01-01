@@ -11,15 +11,33 @@ const TIP_DAMPING: float = 7.0
 const FOLDED: float = 0.22
 
 ## How far each wing is swept back when nothing moves: the shoulders and the hair stay free.
-const SWEEP: float = 0.62
+const SWEEP: float = 0.42
 
 ## Turn that the right wing adds, back and up, while the weapon lies on that shoulder.
 const ASIDE: Vector2 = Vector2(0.8, 0.0)
+
+## Awake: almost flat behind him, and high.
+const OPENED: Vector2 = Vector2(0.14, 0.2)
+## Light when nothing happens, and what a full charge adds.
+const CALM_POWER: float = 0.38
+const CHARGE_POWER: float = 0.35
+const AWAKE_POWER: float = 1.35
+const GHOST_REACH: float = 0.38
+const POWER: Shader = preload("res://scenes/gear/wing_power.gdshader")
+const NOISE: Texture2D = preload("res://assets/textures/vfx/noise.png")
 
 ## Set by the body in each frame.
 var is_folded: bool = false
 var is_busy: bool = false
 var is_shouldered: bool = false
+## From 0 to 1.
+var charge: float = 0.0
+var is_awake: bool = false:
+	set(value):
+		if value and not is_awake:
+			# one great stroke
+			_pace += Vector2(-7.0, 5.0)
+		is_awake = value
 
 var _skeleton: Skeleton3D
 var _bones: Dictionary[StringName, int] = {}
@@ -33,13 +51,23 @@ var _pace: Vector2
 var _tip: Vector2 = Vector2(SWEEP, 0.0)
 var _tip_pace: Vector2
 var _aside: float = 0.0
+var _opened: float = 0.0
+var _span: Vector2 = Vector2.ONE
+var _power: float = 0.0
+var _paints: Array[ShaderMaterial] = []
+var _ghosts: Array[MeshInstance3D] = []
+var _lamp: OmniLight3D
+var _sparks: CPUParticles3D
 
 
-func setup(model: Node3D) -> void:
+func setup(model: Node3D, gear: GearData, effects: bool) -> void:
+	_span = gear.span
 	add_child(model)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	for bone: StringName in [&"wing_r", &"wing_l", &"high_r", &"high_l", &"low_r", &"low_l"]:
 		_bones[bone] = _skeleton.find_bone(bone)
+	if effects:
+		_light(gear)
 
 
 func _ready() -> void:
@@ -61,9 +89,12 @@ func _process(delta: float) -> void:
 	var breath: float = sin(_time * 1.7)
 	var goal: Vector2 = Vector2(SWEEP + 0.05 * breath + 0.2 * maxf(run, 0.0), 0.03 + 0.045 * sin(_time * 1.7 - 0.6) - 0.012 * local.y)
 	if absf(run) > 0.3:
-		goal += Vector2(0.05, 0.05) * sin(_time * 9.0)
+		goal += Vector2(0.06, 0.10) * sin(_time * 5.5)
+	_opened = move_toward(_opened, 1.0 if is_awake else 0.0, step * 3.0)
+	if _opened > 0.0:
+		goal = goal.lerp(OPENED + Vector2(0.06, 0.13) * sin(_time * 3.4), _opened)
 	if is_busy:
-		goal.x = maxf(goal.x, 0.72)
+		goal.x = maxf(goal.x, 0.5 if is_awake else 0.72)
 	if is_folded:
 		goal = Vector2(1.25, -0.1)
 	_pace += ((goal - _angle) * STIFFNESS - _pace * DAMPING) * step
@@ -75,6 +106,7 @@ func _process(delta: float) -> void:
 	scale = Vector3.ONE * _size
 	# Small as they are in the roll, they lie on the back.
 	position.z = -0.06 * (1.0 - _size)
+	_shine(step)
 	_aside = lerpf(_aside, 1.0 if is_shouldered else 0.0, 1.0 - exp(-14.0 * step))
 	for side: StringName in [&"r", &"l"]:
 		var sign: float = 1.0 if side == &"r" else -1.0
@@ -84,8 +116,62 @@ func _process(delta: float) -> void:
 		_turn("low_" + side, (late.x * 1.2 + 0.05 * sin(_time * 1.7 - 1.2)) * sign, late.y * sign)
 
 
+## The power over the paint, the ghost of light, the lamp at the back and the sparks of the points.
+func _light(gear: GearData) -> void:
+	for node: Node in _skeleton.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		var ghost: MeshInstance3D = mesh.duplicate() as MeshInstance3D
+		for i: int in mesh.mesh.get_surface_count():
+			var own: BaseMaterial3D = mesh.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+			own.next_pass = _paint(gear, own.albedo_texture, false)
+			mesh.set_surface_override_material(i, own)
+		ghost.material_override = _paint(gear, null, true)
+		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.extra_cull_margin = 1.0
+		ghost.hide()
+		mesh.add_sibling(ghost)
+		_ghosts.append(ghost)
+	_lamp = OmniLight3D.new()
+	_lamp.light_color = gear.tint
+	_lamp.omni_range = 3.2
+	_lamp.position = Vector3(0.0, 0.1, 0.55)
+	add_child(_lamp)
+	_sparks = GearMist.sparks(gear.tint)
+	add_child(_sparks)
+
+
+func _paint(gear: GearData, picture: Texture2D, is_ghost: bool) -> ShaderMaterial:
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = POWER
+	paint.set_shader_parameter(&"paint", picture)
+	paint.set_shader_parameter(&"noise", NOISE)
+	paint.set_shader_parameter(&"tint", gear.tint)
+	paint.set_shader_parameter(&"veins", gear.veins)
+	paint.set_shader_parameter(&"is_ghost", is_ghost)
+	_paints.append(paint)
+	return paint
+
+
+func _shine(step: float) -> void:
+	if _lamp == null:
+		return
+	var goal: float = AWAKE_POWER if is_awake else CALM_POWER + CHARGE_POWER * charge
+	_power = lerpf(_power, goal, 1.0 - exp(-6.0 * step))
+	for paint: ShaderMaterial in _paints:
+		var is_ghost: bool = paint.get_shader_parameter(&"is_ghost")
+		paint.set_shader_parameter(&"power", _opened if is_ghost else _power)
+		paint.set_shader_parameter(&"reach", GHOST_REACH * _opened)
+	for ghost: MeshInstance3D in _ghosts:
+		ghost.visible = _opened > 0.01
+	_lamp.light_energy = _power * (1.0 + 0.12 * sin(_time * 2.3))
+	_sparks.emitting = is_awake
+
+
 func _turn(bone: String, back: float, up: float) -> void:
 	var index: int = _bones[StringName(bone)]
 	var axes: Basis = _skeleton.get_bone_global_rest(index).basis.orthonormalized()
 	var turn: Basis = Basis(Vector3.UP, -back) * Basis(Vector3.BACK, up)
+	if bone.begins_with("wing_"):
+		# the bone stands up: its own Y is the height
+		_skeleton.set_bone_pose_scale(index, Vector3(_span.x, _span.y, 1.0))
 	_skeleton.set_bone_pose_rotation(index, (_skeleton.get_bone_rest(index).basis * axes.inverse() * turn * axes).get_rotation_quaternion())

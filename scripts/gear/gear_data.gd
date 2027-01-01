@@ -1,6 +1,6 @@
 class_name GearData
 extends Resource
-## An equipment that is seen on the body. It changes the look and never the numbers.
+## An equipment that is seen on the body. It changes the look and, only in the wings, one number (WingPowers).
 ## A new one is a scene, one of these files and a line in data/gear/catalog.tres.
 
 enum Kind { WEAPON, WINGS, HAT }
@@ -24,6 +24,17 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 @export var is_mask: bool
 ## What opens it (Session.gifts). Empty: it is always open.
 @export var gift: StringName
+
+@export_group("Wings")
+## The color of their power, and what of the paint burns with it (wing_power.gdshader).
+@export var tint: Color = Color.WHITE
+@export var veins: Vector3 = Vector3(1.0, -0.5, -0.5)
+## How much wider and taller than the model.
+@export var span: Vector2 = Vector2.ONE
+## Share of damage that he gives beyond, of damage that he does not take, and of ticks that the abilities recharge beyond.
+@export var might: float
+@export var guard: float
+@export var haste: float
 
 
 func fit_for(hero: StringName) -> Transform3D:

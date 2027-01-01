@@ -105,6 +105,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	add_child(_buffs)
 	_buffs.position = Vector2(156.0, 114.0)
 	_buffs.follow(player.status)
+	_buffs.wings = player.wing_powers
 	_boss_breach.position = Vector2(362.0, 20.0)
 	_boss_breach.size = Vector2(28.0, 28.0)
 	_boss_bar.add_child(_boss_breach)

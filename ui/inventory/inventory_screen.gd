@@ -470,7 +470,11 @@ func _tell_look(gear: GearData) -> void:
 	_details.add_child(tile)
 	_text(_details, gear.name_key, Rect2(1468, 636, 366, 42), 31, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(_details, &"LOOK_TITLE", Rect2(1468, 684, 366, 32), 22, SOFT)
-	_story(gear.about_key)
+	if gear.kind != GearData.Kind.WINGS:
+		_story(gear.about_key)
+		return
+	_wrapped(_details, GearText.of_wings(gear), Rect2(1375, 742, 456, 62), 24, GAIN, HORIZONTAL_ALIGNMENT_LEFT).name = "Bonus"
+	_wrapped(_details, tr(&"WINGS_AWAKE") % roundi(WingPowers.AWAKE_TICKS / 60.0), Rect2(1375, 812, 456, 130), 22, Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT).name = "Awake"
 
 
 func _story(key: StringName) -> void:
