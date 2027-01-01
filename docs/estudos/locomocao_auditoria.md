@@ -310,3 +310,4 @@ Com o `main` do dia dentro da branch (visual novo do mundo e câmera de fotos).
 - **Chefes:** os 11 testes de `bosses` passaram.
 - **Poses da câmera de fotos:** nada da camada nova mexe nelas (`test_body_weight.gd`).
 - **Ficam como estão:** tranco de 30° no vaivém rápido de A e D; salto do antebraço no golpe que sai da corrida (98° num quadro), que é do combate e já existia.
+- **Bateria completa em 01/01 (`02a2cdcf`):** 490 testes, 489 passaram, sem `SCRIPT ERROR`. Falhou só `test_the_pack_closes_around_the_player`, falha por acaso já anotada no `main` em 30/12 (cerca de 1 vez em 6); repetido três vezes sozinho, passou nas três. A branch ainda não tinha o Rei do circo nem a luva nova do Lutador.
