@@ -222,6 +222,47 @@ func test_a_skin_can_be_another_body() -> void:
 	Session.reset()
 
 
+## The shadow takes the whole body, and nothing of it stays when it goes.
+func test_the_shadow_covers_the_body_and_goes_away() -> void:
+	Session.reset()
+	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
+	tree.root.add_child(player)
+	await wait_ticks(2)
+	var hero: HeroClass = Session.find_class("algoz")
+	Session.choose(hero)
+	player.become(hero)
+	var visual: CharacterVisual = player.visual
+	var before: Array[Material] = _paints_of(visual)
+	var bones: int = visual.skeleton().get_child_count()
+	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"algoz_wraith"))
+	player.show_sheet(Session.sheet())
+	await wait_ticks(2)
+	check(_paints_of(visual).all(func(paint: Material) -> bool: return paint is ShaderMaterial and (paint as ShaderMaterial).shader == LivingShadow.BODY), "all of the body is shadow")
+	check(visual.find_children("*", "GPUParticles3D", true, false).size() == LivingShadow.SOURCES.size(), "the smoke rises from it")
+	Session.wear_skin(ItemData.Slot.ARMOR, null)
+	player.show_sheet(Session.sheet())
+	await wait_ticks(2)
+	check(_paints_of(visual) == before, "the paint of before comes back")
+	check(visual.find_children("*", "GPUParticles3D", true, false).is_empty() and visual.skeleton().get_child_count() == bones, "and no smoke stays")
+	Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"algoz_wraith"))
+	player.show_sheet(Session.sheet())
+	Session.choose(Session.CLASSES[0])
+	player.become(Session.CLASSES[0])
+	await wait_ticks(2)
+	check(visual.find_children("*", "LivingShadow", true, false).is_empty(), "another class does not take the shadow")
+	player.queue_free()
+	await tree.process_frame
+	Session.reset()
+
+
+func _paints_of(visual: CharacterVisual) -> Array[Material]:
+	var found: Array[Material] = []
+	for mesh: MeshInstance3D in visual.meshes():
+		for surface: int in mesh.mesh.get_surface_count():
+			found.append(mesh.get_active_material(surface))
+	return found
+
+
 func _body_of(visual: CharacterVisual) -> PackedStringArray:
 	var bones: PackedStringArray = []
 	for i: int in visual.skeleton().get_bone_count():
