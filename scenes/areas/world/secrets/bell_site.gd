@@ -35,6 +35,7 @@ var _light: OmniLight3D
 
 
 func _build() -> void:
+	add_to_group(&"cursed")
 	_bell = Node3D.new()
 	add_child(_bell)
 	var body: Node3D = BELL.instantiate()
