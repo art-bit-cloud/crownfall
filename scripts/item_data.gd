@@ -3,15 +3,16 @@ extends Resource
 ## A kind of item (docs/ITENS.md). Weapons and amulets have one rarity, and the pieces of armor have several.
 
 ## The numbers are the ones of the places in the save: a new one goes to the end. ARMOR is the chest.
-enum Slot { WEAPON, ARMOR, AMULET, HELM, GLOVES }
+## 5 is the place of the second amulet (Inventory.SECOND_AMULET), so no slot has it.
+enum Slot { WEAPON, ARMOR, AMULET, HELM, GLOVES, MANTLE = 6 }
 enum Blade { BALANCED, LIGHT, BROAD }
 enum ArmorSet { EAGLE, STEEL, DRAGON }
 
-const SLOT_KEYS: Array[String] = ["WEAPON", "ARMOR", "AMULET", "HELM", "GLOVES"]
+const SLOT_KEYS: Array[String] = ["WEAPON", "ARMOR", "AMULET", "HELM", "GLOVES", "AMULET", "MANTLE"]
 const BLADE_NAMES: Array[StringName] = [&"", &"BLADE_LIGHT", &"BLADE_BROAD"]
-const SLOT_NAMES: Array[StringName] = [&"SLOT_WEAPON", &"SLOT_ARMOR", &"SLOT_AMULET", &"SLOT_HELM", &"SLOT_GLOVES"]
-## How much of the Power of its level each piece has. The three pieces of armor make one. An amulet has none.
-const SHARE: Array[float] = [1.0, 0.5, 0.0, 0.25, 0.25]
+const SLOT_NAMES: Array[StringName] = [&"SLOT_WEAPON", &"SLOT_ARMOR", &"SLOT_AMULET", &"SLOT_HELM", &"SLOT_GLOVES", &"SLOT_AMULET", &"SLOT_MANTLE"]
+## How much of the Power of its level each piece has. The three pieces of armor make one. An amulet has none, and neither has a mantle.
+const SHARE: Array[float] = [1.0, 0.5, 0.0, 0.25, 0.25, 0.0, 0.0]
 ## The slots of a set.
 const PIECES: Array[Slot] = [Slot.HELM, Slot.ARMOR, Slot.GLOVES]
 ## The look of each set on the body, by the rarity that BodyLook and GearSkin know it by.
@@ -36,6 +37,10 @@ static var hero_word: String = ""
 ## Weapons and amulets: which of the names of its rarity it has.
 @export_range(1, 5) var look: int = 1
 @export var scene: PackedScene
+
+
+func has_power() -> bool:
+	return SHARE[slot] > 0.0
 
 
 func get_speed() -> float:

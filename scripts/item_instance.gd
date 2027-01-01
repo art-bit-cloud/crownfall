@@ -10,7 +10,7 @@ var power: int
 func _init(p_data: ItemData, p_rarity: int, p_power: int) -> void:
 	data = p_data
 	rarity = clampi(p_rarity, data.lowest, data.highest)
-	power = p_power if data.slot != ItemData.Slot.AMULET else 0
+	power = p_power if data.has_power() else 0
 
 
 ## With the Power of a level.
@@ -38,6 +38,8 @@ func is_plain() -> bool:
 
 
 func name_key() -> StringName:
+	if data.slot == ItemData.Slot.MANTLE:
+		return StringName("GEAR_" + String(data.id).to_upper())
 	if data.armor_set >= 0:
 		var own: StringName = StringName("ITEM_%s_%s" % [ItemData.hero_word, String(data.id).to_upper()])
 		return own if TranslationServer.translate(own) != own else StringName("ITEM_" + String(data.id).to_upper())
@@ -45,7 +47,7 @@ func name_key() -> StringName:
 
 
 func story_key() -> StringName:
-	return "%s_STORY" % name_key()
+	return StringName("%s_%s" % [name_key(), "ABOUT" if data.slot == ItemData.Slot.MANTLE else "STORY"])
 
 
 ## The rarity, and how the blade feels when it is not the usual one.

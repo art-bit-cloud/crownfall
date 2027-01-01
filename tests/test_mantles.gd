@@ -72,7 +72,7 @@ func test_it_waits_while_the_chest_has_none() -> void:
 	Session.reset()
 	var hero: HeroClass = Session.find_class("reaper")
 	var visual: CharacterVisual = _visual(hero)
-	Session.mantle = Session.GEAR.find(&"mantle_winter")
+	Session.inventory.equipped[ItemData.Slot.MANTLE] = _item(&"mantle_winter")
 	for chest: int in [0, 1, 0]:
 		Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.make(Session.CATALOG.piece(chest, ItemData.Slot.ARMOR), Rarity.RARE, 1)
 		visual.show_sheet(HeroSheet.from_data(JSON.parse_string(JSON.stringify(Session.sheet(hero).to_data()))), hero)
@@ -101,36 +101,62 @@ func test_the_pelt_goes_away_for_another_mantle() -> void:
 	Session.reset()
 
 
-func test_the_kings_open_them() -> void:
+func _item(id: StringName) -> ItemInstance:
+	return ItemInstance.make(Session.CATALOG.find(id), 0, 1)
+
+
+func test_only_three_classes_find_them() -> void:
+	var chest: DropTable = load("res://data/loot/chest.tres")
+	for hero: HeroClass in Session.CLASSES:
+		Session.reset()
+		Session.choose(hero)
+		Session.roller.rng.seed = 7
+		var found: Dictionary[StringName, int] = {}
+		for i: int in 300:
+			for item: ItemInstance in Session.roll_drops(chest):
+				if item.data.slot == ItemData.Slot.MANTLE:
+					found[item.data.id] = found.get(item.data.id, 0) + 1
+					Session.inventory.add(item)
+		var wanted: int = 3 if hero.id in [&"fighter", &"reaper", &"crow_mage"] else 0
+		check(found.size() == wanted and found.values().all(func(times: int) -> bool: return times == 1), "%s finds %s" % [hero.id, found])
 	Session.reset()
-	var open: Callable = func() -> int: return _mantles().filter(Session.is_open).size()
-	check(open.call() == 1, "the first one is of everybody")
-	Session.change_mantle()
-	check(Session.mantle.id == &"mantle_winter", "it goes on")
-	Session.change_mantle()
-	check(Session.mantle == null, "and off")
-	Session.campaign.fell(Campaign.FIRST_KING)
-	check(open.call() == 2, "the first king had one")
-	Session.campaign.fell(Campaign.BISHOP)
-	check(open.call() == 3, "and the bishop another")
+
+
+func test_it_goes_on_and_off() -> void:
+	Session.reset()
+	Session.choose(Session.find_class("crow_mage"))
+	var before: Array = [Session.get_attack(), Session.get_max_health()]
+	for id: StringName in [&"mantle_winter", &"mantle_crow"] as Array[StringName]:
+		Session.collect(_item(id))
+		Session.equip(Session.inventory.owned(id))
+		check(Session.sheet().shown_mantle().id == id, "%s is on him" % id)
+	check(Session.inventory.bag.size() == 1 and Session.inventory.bag[0].data.id == &"mantle_winter", "the other one is in the bag")
+	check(before == [Session.get_attack(), Session.get_max_health()], "the numbers stay")
+	check(not Session.inventory.has_better(), "and none is better than another")
+	Session.take_off_mantle()
+	check(Session.sheet().shown_mantle() == null and Session.inventory.bag.size() == 2, "off, his own is seen again")
+	Session.choose(Session.find_class("ninja"))
+	Session.inventory.equipped[ItemData.Slot.MANTLE] = _item(&"mantle_crow")
+	check(Session.sheet().mantle == null, "nothing on a class without one")
 	Session.reset()
 
 
 func test_it_is_saved() -> void:
 	Session.reset()
-	Session.campaign.fell(Campaign.FIRST_KING)
-	Session.wear_mantle(Session.GEAR.find(&"mantle_crow"))
+	Session.choose(Session.find_class("crow_mage"))
+	Session.inventory.equipped[ItemData.Slot.MANTLE] = _item(&"mantle_crow")
+	Session.inventory.equipped[Inventory.SECOND_AMULET] = _item(&"amulet_knot")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(Session.to_data()))
 	Session.reset()
-	check(Session.mantle == null, "a new hero has none")
+	check(Session.worn_mantle() == null, "a new hero has none")
 	Session.from_data(saved)
-	check(Session.mantle != null and Session.mantle.id == &"mantle_crow", "it comes back with the save")
-	saved["mantle"] = "mantle_royal"
+	check(Session.worn_mantle() != null and Session.worn_mantle().id == &"mantle_crow", "it comes back with the save")
+	(saved["equipped"] as Array).resize(6)
 	Session.from_data(saved)
-	check(Session.mantle == null, "one that is still closed does not")
-	saved["mantle"] = "mage_hat"
+	check(Session.worn_mantle() == null and Session.inventory.equipped[Inventory.SECOND_AMULET] != null, "a save from before the mantles keeps everything else")
+	(saved["equipped"] as Array).append({"id": "amulet_heart", "rarity": 2, "power": 1})
 	Session.from_data(saved)
-	check(Session.mantle == null, "and neither does a hat")
+	check(Session.inventory.equipped[ItemData.Slot.MANTLE] == null, "nothing else goes to its place")
 	Session.reset()
 
 

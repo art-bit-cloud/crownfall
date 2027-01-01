@@ -14,8 +14,10 @@ const BAG_STEP: Vector2 = Vector2(105, 91)
 ## The slots that are seen on the body, and the text of the skin of each one.
 const SKIN_SLOTS: Dictionary[ItemData.Slot, StringName] = {ItemData.Slot.WEAPON: &"SKIN_OF_WEAPON", ItemData.Slot.ARMOR: &"SKIN_OF_ARMOR"}
 ## The places from the head to the hands, as they are read on the left. The names of the rows are the ones of the slots.
-const PLACES: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.HELM, ItemData.Slot.ARMOR, ItemData.Slot.GLOVES, ItemData.Slot.AMULET, Inventory.SECOND_AMULET]
+const PLACES: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.HELM, ItemData.Slot.ARMOR, ItemData.Slot.GLOVES, ItemData.Slot.MANTLE, ItemData.Slot.AMULET, Inventory.SECOND_AMULET]
 const ROW_STEP: float = 61.0
+## With the place of the mantle there is one more row, and all are closer.
+const TIGHT_STEP: float = 54.0
 const LOCK: Texture2D = preload("res://assets/ui/icons/lock.png")
 
 var effects: Effects
@@ -113,9 +115,11 @@ func _refresh() -> void:
 			tr(&"STAT_ATTACK"), Hud.thousands(roundi(Session.get_attack())), tr(&"STAT_LIFE"), Hud.thousands(Session.get_max_health())]
 	for group: Control in [_equipped, _bag]:
 		_clear(group)
+	var has_mantles: bool = Session.hero.id in BodyKits.MANTLE_HEROES
 	for place: int in PLACES:
-		_add_equipped(place)
-	var bag: Array[ItemInstance] = Session.inventory.bag.duplicate()
+		if has_mantles or place != ItemData.Slot.MANTLE:
+			_add_equipped(place, has_mantles)
+	var bag: Array[ItemInstance] = Session.inventory.bag.filter(func(item: ItemInstance) -> bool: return has_mantles or item.data.slot != ItemData.Slot.MANTLE)
 	bag.sort_custom(func(a: ItemInstance, b: ItemInstance) -> bool: return Session.inventory.gain(a) > Session.inventory.gain(b))
 	_bag_count.text = tr(&"BAG_COUNT") % [bag.size(), Inventory.BAG_SIZE]
 	_bag_empty.visible = bag.is_empty()
@@ -195,39 +199,43 @@ func _level(rows: Array[Array], button: Button) -> Array:
 		return row if far.call(row[0]) < far.call(best[0]) else best)
 
 
-func _add_equipped(place: int) -> void:
+func _add_equipped(place: int, is_tight: bool) -> void:
 	var item: ItemInstance = Session.inventory.equipped[place]
 	var slot: ItemData.Slot = Inventory.slot_of(place)
 	var row: Button = Button.new()
 	row.name = ItemData.SLOT_KEYS[slot] + ("_2" if place == Inventory.SECOND_AMULET else "")
-	row.position = Vector2(74, 230 + ROW_STEP * PLACES.find(place))
-	row.size = Vector2(470, 57)
+	var at: int = PLACES.find(place) - int(not is_tight and place in [ItemData.Slot.AMULET, Inventory.SECOND_AMULET])
+	var up: float = 3.0 if is_tight else 0.0
+	row.position = Vector2(74, 230 + (TIGHT_STEP if is_tight else ROW_STEP) * at)
+	row.size = Vector2(470, 51 if is_tight else 57)
 	_paint_row(row)
-	var tile: ItemTile = ItemTile.for_item(item, 49.0)
+	var tile: ItemTile = ItemTile.for_item(item, 45.0 if is_tight else 49.0)
 	tile.focus_mode = Control.FOCUS_NONE
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.position = Vector2(6, 4)
+	tile.position = Vector2(6, 4.0 - up / 3.0)
 	row.add_child(tile)
-	_text(row, ItemData.SLOT_NAMES[slot], Rect2(68, 3, 180, 22), 17, SOFT)
+	_text(row, ItemData.SLOT_NAMES[slot], Rect2(68, 3.0 - up, 180, 22), 17, SOFT)
 	if item == null:
-		_text(row, &"EMPTY", Rect2(68, 23, 280, 30), 23, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(row, &"EMPTY", Rect2(68, 23.0 - up, 280, 30), 23, SOFT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	else:
-		_text(row, item.name_key(), Rect2(68, 23, 288, 30), 23, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
-		_text(row, Rarity.NAMES[item.rarity], Rect2(338, 3, 122, 22), 17, _ink(item.rarity), HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(row, item.name_key(), Rect2(68, 23.0 - up, 288, 30), 23, _ink(item.rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
+		_text(row, Rarity.NAMES[item.rarity], Rect2(338, 3.0 - up, 122, 22), 17, _ink(item.rarity), HORIZONTAL_ALIGNMENT_RIGHT)
 		if item.power > 0:
-			_text(row, tr(&"POWER") % item.power, Rect2(358, 24, 102, 28), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+			_text(row, tr(&"POWER") % item.power, Rect2(358, 24.0 - up, 102, 28), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 		_tell_when_seen(row, _tell.bind(item))
 	if SKIN_SLOTS.has(slot):
 		var skin: GearSkin = Session.worn_skin(slot)
 		if skin != null:
 			# The skin lies over the piece, also here.
 			var over: ItemTile = _skin_tile(skin, 28.0)
-			over.position = Vector2(34, 26)
+			over.position = Vector2(34, 26.0 - up * 1.5)
 			over.focus_mode = Control.FOCUS_NONE
 			over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(over)
 		if not Session.skins_of(slot as ItemData.Slot).is_empty():
 			row.pressed.connect(_choose_skin.bind(slot))
+	if slot == ItemData.Slot.MANTLE and item != null:
+		row.pressed.connect(_take_off_mantle)
 	_equipped.add_child(row)
 
 
@@ -240,15 +248,14 @@ func _refresh_looks() -> void:
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
 	choices.append_array(Session.GEAR.of_kind(GearData.Kind.WINGS))
-	# the mantle ends the row, only on a body that has one, and the hat comes before it only when there is one to wear
-	var has_mantle: bool = Session.sheet().has_mantle()
+	# the hat ends the row, only when there is one to wear
 	var hats: Array = Session.GEAR.of_kind(GearData.Kind.HAT).filter(Session.is_open)
 	for i: int in choices.size():
 		var wings: GearData = choices[i]
 		var tile: ItemTile = ItemTile.new()
 		tile.name = String(wings.id) if wings != null else "NoWings"
-		tile.size = Vector2.ONE * (74 if has_mantle and not hats.is_empty() else 88)
-		tile.position = Vector2(73 + (121 if hats.is_empty() and not has_mantle else 92 if hats.is_empty() or not has_mantle else 79) * i, 822)
+		tile.size = Vector2.ONE * 88
+		tile.position = Vector2(73 + (121 if hats.is_empty() else 92) * i, 822)
 		tile.picture = wings.icon if wings != null else load(ART + "none.png") as Texture2D
 		tile.fills = true
 		tile.has_frame = wings != null
@@ -258,26 +265,23 @@ func _refresh_looks() -> void:
 			_tell_when_seen(tile, _tell_look.bind(wings))
 		_looks.add_child(tile)
 	if not hats.is_empty():
-		_add_over(hats[0] if Session.hat == null else Session.hat, "Hat", Session.hat != null, Session.change_hat, Rect2(389, 822, 74, 74) if has_mantle else Rect2(456, 822, 88, 88))
-	var mantles: Array = Session.GEAR.of_kind(GearData.Kind.MANTLE).filter(Session.is_open)
-	if has_mantle:
-		_add_over(mantles[0] if Session.mantle == null else Session.mantle, "Mantle", Session.mantle != null, Session.change_mantle, Rect2(456, 822, 88, 88) if hats.is_empty() else Rect2(468, 822, 74, 74))
+		_add_hat(hats[0] if Session.hat == null else Session.hat)
 	var show_button: Button = _switch(&"WINGS_SHOW", Vector2(74, 926), 230.0, Session.wings != null and not Session.hides_wings, func(on: bool) -> void: Session.hide_wings(not on), "Hide")
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0
 	_switch(&"GEAR_EFFECTS", Vector2(317, 926), 227.0, Session.shows_gear_effects, Session.show_gear_effects, "Effects")
 
 
-## A hat or a mantle, in the row of the wings. Each press brings the next one that he has.
-func _add_over(gear: GearData, word: String, is_on: bool, change: Callable, place: Rect2) -> void:
+## In the row of the wings. Each press brings the next hat that he has.
+func _add_hat(hat: GearData) -> void:
 	var tile: ItemTile = ItemTile.new()
-	tile.name = word
-	tile.size = place.size
-	tile.position = place.position
-	tile.picture = gear.icon
-	tile.is_on = is_on
-	tile.pressed.connect(_change.bind(change, word))
-	_tell_when_seen(tile, _tell_look.bind(gear))
+	tile.name = "Hat"
+	tile.size = Vector2.ONE * 88
+	tile.position = Vector2(456, 822)
+	tile.picture = hat.icon
+	tile.is_on = Session.hat != null
+	tile.pressed.connect(_change.bind(Session.change_hat, "Hat"))
+	_tell_when_seen(tile, _tell_look.bind(hat))
 	_looks.add_child(tile)
 
 
@@ -420,7 +424,7 @@ func _tell(item: ItemInstance) -> void:
 	var top: float = 762.0 if told.is_empty() else 735.0
 	var high: float = 34.0 if told.is_empty() else 20.0
 	var letters: int = 37 if told.is_empty() else 30
-	if item.data.slot == ItemData.Slot.AMULET:
+	if not item.data.has_power():
 		if Session.inventory.equipped.has(item):
 			_text(_details, &"ITEM_NOW", Rect2(1374, top, 440, 30), 21, SOFT)
 	elif Session.inventory.equipped.has(item):
@@ -433,8 +437,8 @@ func _tell(item: ItemInstance) -> void:
 		_text(_details, &"ITEM_NEW", Rect2(1547, top, 130, 30), 21, SOFT)
 		_text(_details, str(item.power), Rect2(1545, top + high, 110, 50), letters, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
 		_text(_details, tr(&"POWER_GAIN" if gain > 0 else &"POWER_LOSS") % absi(gain), Rect2(1650, top + high + 2.0, 180, 46), 30 if told.is_empty() else 26, GAIN if gain > 0 else SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-	var below: float = 756.0 if item.data.slot == ItemData.Slot.AMULET else 806.0
-	var letters_told: int = 23 if item.data.slot == ItemData.Slot.AMULET else 20 if told.size() < 2 else 21
+	var below: float = 756.0 if not item.data.has_power() else 806.0
+	var letters_told: int = 23 if not item.data.has_power() else 20 if told.size() < 2 else 21
 	for line: GearText in told:
 		var label: Label = _wrapped(_details, line.text, Rect2(1375, below, 456, 0), letters_told, GAIN if line.is_on else Color(0.90, 0.88, 0.82), HORIZONTAL_ALIGNMENT_LEFT)
 		label.name = "Power%d" % told.find(line)
@@ -484,6 +488,14 @@ func _story(key: StringName) -> void:
 func _on_item_pressed(item: ItemInstance) -> void:
 	Session.equip(item)
 	_after_equip()
+
+
+## The one that is part of the body is seen again.
+func _take_off_mantle() -> void:
+	Session.take_off_mantle()
+	effects.play(&"equip")
+	_refresh()
+	(_equipped.get_node("MANTLE") as Button).grab_focus()
 
 
 func _on_best_pressed() -> void:

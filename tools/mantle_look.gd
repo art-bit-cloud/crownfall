@@ -18,7 +18,7 @@ func _run() -> void:
 	get_tree().create_timer(100.0).timeout.connect(get_tree().quit)
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	Session.mantle = Session.GEAR.find(StringName("mantle_" + args[1]))
+	Session.inventory.equipped[ItemData.Slot.MANTLE] = ItemInstance.make(Session.CATALOG.find(StringName("mantle_" + args[1])), 0, 1)
 	for hero: HeroClass in Session.CLASSES:
 		if args.size() < 3 or args[2].begins_with("--") or hero.id == StringName(args[2]):
 			for chest: int in 2:

@@ -24,8 +24,6 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 @export var is_mask: bool
 ## What opens it (Session.gifts). Empty: it is always open.
 @export var gift: StringName
-## The king that has to fall before it is open (Campaign.fallen). Empty: none.
-@export var king: StringName
 
 
 func fit_for(hero: StringName) -> Transform3D:

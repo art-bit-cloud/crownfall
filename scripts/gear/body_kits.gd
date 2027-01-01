@@ -19,6 +19,9 @@ const KITS: Dictionary[StringName, Dictionary] = {
 ## The bodies that came with a cape, a pelt or feathers over the shoulders. Only these change it for another mantle: who has none gets none.
 const MANTLED: Array[String] = ["crow_mage", "crow_mage_v2", "reaper_v3", "fighter_v2"]
 
+## The classes that have one of these bodies: only they find a mantle and have a place for it.
+const MANTLE_HEROES: Array[StringName] = [&"fighter", &"reaper", &"crow_mage"]
+
 
 ## The pelt of the bear is one with the armor, so another mantle asks for the same armor without it (art/fighter_bare.py).
 const BARE: Dictionary[String, String] = {"fighter_v2": "fighter_v2_bare"}

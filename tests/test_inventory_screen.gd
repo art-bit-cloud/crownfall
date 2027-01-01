@@ -57,7 +57,7 @@ func _item(slot: ItemData.Slot, power: int, rarity: int = 0) -> ItemInstance:
 
 func _open_bag(main: Main, items: int) -> InventoryScreen:
 	Session.inventory.bag.clear()
-	var kinds: Array[ItemData] = Session.CATALOG.items
+	var kinds: Array[ItemData] = Session.CATALOG.items.filter(func(data: ItemData) -> bool: return data.slot != ItemData.Slot.MANTLE)
 	for i: int in items:
 		# Weapons, armor and amulets by turns.
 		var data: ItemData = kinds[i * 5 % kinds.size()]

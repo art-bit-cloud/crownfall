@@ -4,14 +4,14 @@ extends RefCounted
 ## One of each kind is enough: the weaker of two equal kinds turns into gold at once.
 
 const BAG_SIZE: int = 20
-## The places are the slots, and one more for the second amulet.
+## The places are the slots, and between them one more for the second amulet.
 const SECOND_AMULET: int = 5
-const PLACES: int = 6
+const PLACES: int = 7
 ## Weapons at hand, with the one in use. The amulets have as many, besides the second place.
 const BELT_SIZE: int = 3
 const BELT_SLOTS: Array[int] = [ItemData.Slot.WEAPON, ItemData.Slot.AMULET]
 
-var equipped: Array[ItemInstance] = [null, null, null, null, null, null]
+var equipped: Array[ItemInstance] = [null, null, null, null, null, null, null]
 var bag: Array[ItemInstance] = []
 ## What was in use and can come back with one button, in the order of the turns.
 var belt: Array[ItemInstance] = []
@@ -134,6 +134,15 @@ func equip(item: ItemInstance) -> int:
 	if before != null:
 		_hang(before)
 	return _clean()
+
+
+## Back to the bag. False when there is nothing there, or no room for it.
+func take_off(place: int) -> bool:
+	if equipped[place] == null or bag.size() >= BAG_SIZE:
+		return false
+	bag.append(equipped[place])
+	equipped[place] = null
+	return true
 
 
 ## Puts it on the belt. Without room, the weakest one of the belt goes to the bag.

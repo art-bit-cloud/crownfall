@@ -69,8 +69,6 @@ var found_skins: Array[StringName] = []
 var wings: GearData
 ## Null: his own head.
 var hat: GearData
-## What lies over the shoulders.
-var mantle: GearData
 ## What was won and stays open: GearData.gift.
 var gifts: Array[StringName] = []
 ## What the mages of the smoke asked of him.
@@ -114,7 +112,6 @@ func reset() -> void:
 	body_look = BodyLook.new()
 	wings = null
 	hat = null
-	mantle = null
 	gifts = []
 	errand = MageErrand.new()
 	forts = []
@@ -244,7 +241,7 @@ func to_data() -> Dictionary:
 		"bag": inventory.bag.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"belt": inventory.belt.map(func(item: ItemInstance) -> Dictionary: return item.to_data()),
 		"luck": roller.to_data(),
-		"hat": String(hat.id) if hat != null else "", "mantle": String(mantle.id) if mantle != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
+		"hat": String(hat.id) if hat != null else "", "gifts": gifts.map(func(gift: StringName) -> String: return String(gift)), "mages": errand.to_data(),
 		"forts": forts.map(func(fort: StringName) -> String: return String(fort)),
 		"skins": worn_skins.duplicate(), "found_skins": found_skins.duplicate(), "wings": String(wings.id) if wings != null else "",
 		"hides_wings": hides_wings, "gear_effects": shows_gear_effects,
@@ -288,7 +285,10 @@ func from_data(data: Dictionary) -> void:
 ## What is of a save older than the sets is converted, and its amulets turn into gold.
 func _load_items(equipped: Variant, belt: Variant, bag: Variant) -> void:
 	if equipped is Array:
-		var list: Array = equipped
+		var list: Array = (equipped as Array).duplicate()
+		# a save from before the mantles has one place less
+		if list.size() == ItemData.Slot.MANTLE:
+			list.append(null)
 		if list.any(OldItems.is_old) or list.size() < Inventory.PLACES:
 			_load_old(list)
 		else:
@@ -341,8 +341,6 @@ func _load_gear(data: Dictionary) -> void:
 				gifts.append(StringName(str(gift)))
 	var worn: GearData = GEAR.find(StringName(str(data.get("hat", ""))))
 	hat = worn if worn != null and worn.kind == GearData.Kind.HAT and is_open(worn) else null
-	var laid: GearData = GEAR.find(StringName(str(data.get("mantle", ""))))
-	mantle = laid if laid != null and laid.kind == GearData.Kind.MANTLE and is_open(laid) else null
 	worn_skins.clear()
 	found_skins.clear()
 	if data.get("found_skins") is Array:
@@ -384,7 +382,7 @@ func sheet(p_hero: HeroClass = hero) -> HeroSheet:
 		now.put_on(slot, worn_skin(slot, p_hero))
 	now.wings = shown_wings()
 	now.hat = hat
-	now.mantle = mantle
+	now.mantle = worn_mantle(p_hero)
 	now.shows_gear_effects = shows_gear_effects
 	return now
 
@@ -395,7 +393,7 @@ func weapon_look(p_hero: HeroClass = hero) -> GearData:
 
 
 func is_open(gear: GearData) -> bool:
-	return (gear.gift == &"" or gifts.has(gear.gift)) and (gear.king == &"" or campaign.has_fallen(gear.king))
+	return gear.gift == &"" or gifts.has(gear.gift)
 
 
 ## Something won for good. False when he already had it.
@@ -419,16 +417,16 @@ func change_hat() -> void:
 	wear_hat(choices[(choices.find(hat) + 1) % choices.size()])
 
 
-func wear_mantle(p_mantle: GearData) -> void:
-	mantle = p_mantle
-	stats_changed.emit()
+## What the equipped mantle shows. Null: none, or a class that has no place for it.
+func worn_mantle(p_hero: HeroClass = hero) -> GearData:
+	var item: ItemInstance = inventory.equipped[ItemData.Slot.MANTLE]
+	return GEAR.find(item.data.id) if item != null and p_hero.id in BodyKits.MANTLE_HEROES else null
 
 
-## Off and on again, through all the mantles that are open.
-func change_mantle() -> void:
-	var choices: Array[GearData] = [null]
-	choices.append_array(GEAR.of_kind(GearData.Kind.MANTLE).filter(is_open))
-	wear_mantle(choices[(choices.find(mantle) + 1) % choices.size()])
+## His own mantle is seen again.
+func take_off_mantle() -> void:
+	if inventory.take_off(ItemData.Slot.MANTLE):
+		stats_changed.emit()
 
 
 func _place(hero_id: StringName, slot: ItemData.Slot) -> StringName:
@@ -647,6 +645,7 @@ func claim_mission(id: StringName) -> Dictionary:
 
 ## Everything that one enemy or one chest gives.
 func roll_drops(table: DropTable) -> Array[ItemInstance]:
+	roller.finds_mantles = hero.id in BodyKits.MANTLE_HEROES
 	return roller.roll(table, Formulas.item_level(level, danger), inventory)
 
 

@@ -101,6 +101,7 @@ SLOT_ARMOR,Peitoral
 SLOT_HELM,Elmo
 SLOT_GLOVES,Manoplas
 SLOT_AMULET,Amuleto
+SLOT_MANTLE,Manta
 MOB_COMMON,Comum
 MOB_UNCOMMON,Incomum
 MOB_RARE,Raro
@@ -898,6 +899,8 @@ ITEM_CROW_MAGE_GLOVES_DRAGON_STORY,O que ele aponta começa a fumegar.
 POWER_SWORD_ROSE,"O 3º golpe crava um espinho por 5 s. A próxima habilidade no alvo o estoura: 0,6x do Ataque em volta"
 POWER_SWORD_MOURNING,"O 3º golpe racha o chão em linha reta por 6 m: 0,8x do Ataque em quem estiver no caminho"
 POWER_SWORD_LEGENDARY,"Usar %s, %s e %s em até 12 s acende a lâmina: os 3 golpes seguintes soltam um corte de cinza de 0,7x do Ataque"
+POWER_MANTLE,Muda só a aparência
+POWER_MANTLE_STEEL,Muda só a aparência. Aparece com o peitoral de Aço
 POWER_AMULET_KNOT,A Brecha que você abre dura 7 s em vez de 5
 POWER_AMULET_MEDAL,Orbe de vida cura 22% em vez de 15%
 POWER_AMULET_TEAR,O primeiro golpe em cada inimigo tem +25 pontos de chance de crítico

@@ -20,6 +20,8 @@ static var _kept: Dictionary[String, Texture2D] = {}
 static func of(item: ItemInstance) -> Texture2D:
 	if OWN.has(item.name_key()):
 		return OWN[item.name_key()]
+	if item.data.slot == ItemData.Slot.MANTLE:
+		return Session.GEAR.find(item.data.id).icon
 	if item.data.slot == ItemData.Slot.WEAPON and ItemData.weapon_word != "WEAPON" and not Session.hero.looks.is_empty():
 		return Session.hero.looks[0].icon
 	if item.data.slot == ItemData.Slot.WEAPON:

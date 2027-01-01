@@ -14,6 +14,8 @@ static func of(item: ItemInstance, hero: HeroClass, inventory: Inventory) -> Arr
 		var count: int = inventory.pieces_of(item.data.armor_set as ItemData.ArmorSet)
 		for pieces: int in ([2, 3] if is_warrior else [2]):
 			told.append(_make("%s_%d" % [ItemData.ArmorSet.keys()[item.data.armor_set], pieces], count >= pieces))
+	elif item.data.slot == ItemData.Slot.MANTLE:
+		told.append(_make("MANTLE" if BodyKits.has_mantle(BodyKits.body_of(hero.id, Rarity.COMMON)) else "MANTLE_STEEL"))
 	elif item.data.slot == ItemData.Slot.AMULET or (is_warrior and item.data.id in [GearPowers.ROSE, GearPowers.MOURNING, GearPowers.OATH]):
 		told.append(_make(String(item.data.id).to_upper()))
 	return told

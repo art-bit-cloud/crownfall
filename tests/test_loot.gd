@@ -29,7 +29,7 @@ func test_tables_match_the_gdd() -> void:
 
 
 func test_the_list_is_the_approved_one() -> void:
-	check(CATALOG.items.size() == 23, "23 items")
+	check(CATALOG.items.size() == 26, "26 items")
 	for rarity: int in 4:
 		check(not CATALOG.options(ItemData.Slot.WEAPON, rarity).is_empty() and CATALOG.options(ItemData.Slot.AMULET, rarity).size() == 2, "something of rarity %d to fall" % rarity)
 	for armor_set: int in 3:
@@ -207,7 +207,7 @@ func test_every_item_has_its_own_name_and_story() -> void:
 			seen[text] = true
 		var picture: WeakRef = weakref(ItemArt.of(item))
 		check(picture.get_ref() != null, "%s has a picture, and somebody keeps it" % data.id)
-	check(seen.size() == 46, "23 names and 23 stories, got %d" % seen.size())
+	check(seen.size() == 52, "26 names and 26 stories, got %d" % seen.size())
 	for pair: Array in [[&"sword_rose", "Rosa do Cadafalso"], [&"sword_mourning", "Luto das Pontes"], [&"sword_legendary", "Juramento de Cinzamar"], [&"amulet_heart", "Coração de Varda"], [&"amulet_silence", "O Silêncio dos Herdeiros"], [&"amulet_seal", "Selo do Despenseiro"]]:
 		check(tr(ItemInstance.new(CATALOG.find(pair[0]), 0, 1).name_key()) == pair[1], "%s is %s" % pair)
 
