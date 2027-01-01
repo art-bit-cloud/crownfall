@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/world_litter.gdshader" id="1_fg2t1"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="2_rhb76"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="3_vdnhl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_fg2t1")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("2_rhb76")
+shader_parameter/mask_map = ExtResource("3_vdnhl")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)

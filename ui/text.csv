@@ -579,6 +579,7 @@ ITEM_STAFF_EPIC_5_STORY,"Para eles, o verde é a cor do amanhecer."
 SKILL_CIRCLE,Círculo dos Mortos
 OPTION_EFFECTS,Efeitos: %s
 OPTION_GRAPHICS,Gráficos: %s
+OPTION_MIST,Névoa: %d%%
 OPTION_SHAKE,Tremor da câmera: %d%%
 OPTION_SOUND,Som
 QUALITY_0,Baixa

@@ -1038,6 +1038,38 @@ field_wind={
 "type": "float",
 "value": 0.0
 }
+field_run={
+"type": "float",
+"value": 0.0
+}
+field_trod_a={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_trod_b={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_trod_c={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_rain={
+"type": "float",
+"value": 0.0
+}
+field_pool={
+"type": "float",
+"value": 0.0
+}
+field_sail={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+field_shade={
+"type": "float",
+"value": 0.0
+}
 field_wet={
 "type": "float",
 "value": 0.0
