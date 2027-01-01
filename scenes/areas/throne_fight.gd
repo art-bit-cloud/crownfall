@@ -93,6 +93,10 @@ func _make_door() -> void:
 	add_child(_leak)
 
 
+func _exit_tree() -> void:
+	Grade.lean(&"dungeon", 0.0)
+
+
 func _make_curtain() -> void:
 	_curtain = StaticBody3D.new()
 	_curtain.collision_mask = 0
@@ -148,6 +152,7 @@ func _physics_process(delta: float) -> void:
 			if _wait <= 0.0:
 				_open()
 		Part.OPEN:
+			Grade.lean(&"dungeon", 1.0 if at.z < ThroneCourt.DOOR.z else 0.0)
 			if _is_telling and at.z < ThroneCourt.DOOR.z:
 				_is_telling = false
 				_hud.show_lesson(&"", [] as Array[Array], &"", false)

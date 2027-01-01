@@ -23,6 +23,9 @@ const START: Vector2 = Vector2(4.0, 497.0)
 ## Where the air of the wood begins, and where it is whole.
 const DEEP_FROM: float = 545.0
 const DEEP_TO: float = 690.0
+## How near to a place with a curse the picture changes, in meters.
+const CURSE_NEAR: float = 9.0
+const CURSE_FAR: float = 26.0
 
 ## The light that the shade keeps: grey with a little of the earth in it. The sky alone made every shadow blue.
 const SHADE: Color = Color(0.50, 0.49, 0.46)
@@ -122,6 +125,7 @@ func _grade() -> void:
 	_air.ssil_intensity = 1.0
 	_air.ssr_max_steps = 32
 	_air.glow_intensity = 0.28
+	Grade.mark(_air, &"day", 1.14)
 
 
 ## Strong colours come nearer to their grey, yellow and blue more than the others; the lights stay a little warm and the darks neutral.
@@ -167,6 +171,8 @@ func wake(hero: Node3D) -> void:
 
 func sleep() -> void:
 	life.follow(null)
+	for kind: StringName in [&"storm", &"cursed", &"night"] as Array[StringName]:
+		Grade.lean(kind, 0.0)
 	super()
 
 
@@ -331,6 +337,7 @@ func _breathe(at: Vector2, delta: float) -> void:
 	var wants: float = smoothstep(DEEP_FROM, DEEP_TO, at.y)
 	var now: float = wants if _deep < 0.0 else move_toward(_deep, wants, delta * 0.5)
 	var is_changing: bool = weather.go_on(delta)
+	_lean(at)
 	if is_equal_approx(now, _deep) and not is_changing and not fracture.moves_light():
 		return
 	_deep = now
@@ -351,6 +358,16 @@ func _breathe(at: Vector2, delta: float) -> void:
 	weather.tint(_air, sun)
 	fracture.tint(_air, sun)
 	_haze()
+
+
+## The finish of the picture follows the storm, the sky that ends and the places with a curse.
+func _lean(at: Vector2) -> void:
+	Grade.lean(&"storm", (weather.now.z + weather.now.w) * 0.5)
+	var ill: float = minf(fracture.ill() * 1.2, 1.0)
+	for place: Node in get_tree().get_nodes_in_group(&"cursed"):
+		var far: float = at.distance_to((place as SecretSite).at)
+		ill = maxf(ill, 1.0 - smoothstep(CURSE_NEAR, CURSE_FAR, far))
+	Grade.lean(&"cursed", ill)
 
 
 ## The far mountains take their haze from the air of the moment. The fog of the scene would hide them all alike; in mist and in rain they do go.

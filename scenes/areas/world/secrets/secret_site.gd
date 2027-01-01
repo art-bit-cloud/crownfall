@@ -74,6 +74,8 @@ func finish() -> void:
 		return
 	is_done = true
 	near = &""
+	# the curse goes with it
+	remove_from_group(&"cursed")
 	done.emit(self)
 
 

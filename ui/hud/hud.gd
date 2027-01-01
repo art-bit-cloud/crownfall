@@ -381,6 +381,7 @@ func _on_boss_came(king: King) -> void:
 
 func show_boss(boss: Enemy, title: StringName) -> void:
 	_king = boss
+	Grade.watch(boss)
 	_boss_name.text = title
 	boss.health.changed.connect(_show_boss_health)
 	_show_boss_health(boss.health.health, boss.health.max_health)

@@ -84,6 +84,7 @@ var _chest_lap: int = -1
 
 
 func _prepare() -> void:
+	Grade.mark(_air.environment, &"night", 1.25)
 	for data: Dictionary in CURTAINS:
 		_curtains.append(_make_curtain(data))
 	for title: String in ["StairsDoor", "BossDoor"]:
@@ -141,7 +142,7 @@ func set_away(away: bool) -> void:
 	if away:
 		_air.rest()
 	else:
-		($WorldEnvironment as WorldEnvironment).environment = _air.environment
+		($WorldEnvironment as WorldEnvironment).environment = Grade.mark(_air.environment, &"night", 1.25)
 		effects.surface_at = _surface_at
 	# The next place is announced and brings its own air and sound.
 	place = &""
