@@ -20,12 +20,13 @@ var damage: int = 20
 var is_lake: bool = false
 var part: Part = Part.HOT
 
-var _boss: GrandBoss
+## A GrandBoss or a WaxSource.
+var _boss: Node3D
 var _ticks: int = 0
 var _material: ShaderMaterial = ShaderMaterial.new()
 
 
-func setup(boss: GrandBoss, p_radius: float, p_hot: int, p_damage: int, lake: bool = false) -> void:
+func setup(boss: Node3D, p_radius: float, p_hot: int, p_damage: int, lake: bool = false) -> void:
 	_boss = boss
 	radius = p_radius
 	hot_ticks = p_hot

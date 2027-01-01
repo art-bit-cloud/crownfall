@@ -14,6 +14,7 @@ var confirm: ConfirmScreen
 var _seal: LevelSeal = LevelSeal.new()
 var _class: Label = make_label(&"CLASS_WARRIOR", &"CapLabel")
 var _where: Label = make_label("", &"HeadingLabel")
+var _account: Label = make_label("", &"HudLabel")
 var _continue: MenuOption
 var _new: MenuOption
 var _change: MenuOption
@@ -48,6 +49,8 @@ func _ready() -> void:
 	names.add_child(_where)
 	row.add_child(names)
 	box.add_child(row)
+	box.add_child(_account)
+	Account.changed.connect(_write_account)
 	box.add_child(HSeparator.new())
 	_continue = make_option(&"CONTINUE", continued.emit)
 	_new = make_option(&"NEW_GAME", new_game.emit)
@@ -62,7 +65,13 @@ func _ready() -> void:
 	box.add_child(make_option(&"QUIT_SHORT", _ask_to_quit))
 
 
+func _write_account() -> void:
+	_account.visible = Account.is_on()
+	_account.text = Account.words()
+
+
 func opened() -> void:
+	_write_account()
 	var has_save: bool = Session.has_save()
 	_continue.disabled = not has_save
 	_continue.focus_mode = Control.FOCUS_ALL if has_save else Control.FOCUS_NONE

@@ -197,7 +197,7 @@ func _join() -> void:
 			part.joint_offset = part.body_offset.affine_inverse() * Transform3D(axes, Vector3.ZERO)
 	for bone: StringName in _bodies:
 		var above: StringName = _above(bone)
-		var own: Transform3D = Transform3D(Basis.from_euler(_radians(PARTS[bone][6])), _skeleton.get_bone_rest(_skeleton.find_bone(bone)).origin)
+		var own: Transform3D = Transform3D(Basis.from_euler(_radians(PARTS[bone][6])), _rest_from(above, bone))
 		middle[bone] = middle[above] * own if above != &"" else _skeleton.global_transform.orthonormalized() * own
 		_bodies[bone].global_transform = middle[bone] * _bodies[bone].body_offset
 	for bone: StringName in _bodies:
@@ -249,9 +249,19 @@ func push(struck: StringName, more: Vector3) -> void:
 
 
 func _above(bone: StringName) -> StringName:
+	# Some skeletons have more bones in between, such as a waist.
 	var parent: int = _skeleton.get_bone_parent(_skeleton.find_bone(bone))
-	var title: StringName = _skeleton.get_bone_name(parent) if parent >= 0 else &""
-	return title if _bodies.has(title) else &""
+	while parent >= 0:
+		if _bodies.has(StringName(_skeleton.get_bone_name(parent))):
+			return StringName(_skeleton.get_bone_name(parent))
+		parent = _skeleton.get_bone_parent(parent)
+	return &""
+
+
+## Where a bone starts at rest, seen from the part above it.
+func _rest_from(above: StringName, bone: StringName) -> Vector3:
+	var own: Vector3 = _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).origin
+	return _skeleton.get_bone_global_rest(_skeleton.find_bone(above)).affine_inverse() * own if above != &"" else own
 
 
 ## Neighbours never collide, nor do parts that are already one inside the other: they would jump apart.
@@ -326,7 +336,7 @@ func pose() -> Dictionary[int, Transform3D]:
 		var part: PhysicalBone3D = _bodies[bone]
 		whole[index] = inverse * part.global_transform * part.body_offset.affine_inverse()
 		var parent: int = _skeleton.get_bone_parent(index)
-		var base: Transform3D = whole[parent] if whole.has(parent) else _skeleton.get_bone_global_pose(parent)
+		var base: Transform3D = whole[parent] if whole.has(parent) else _skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
 		var turned: Transform3D = (base.affine_inverse() * whole[index]).orthonormalized()
 		# Only the hips travel; the others stay in their joints.
 		local[index] = turned if bone == &"hips" else Transform3D(turned.basis, _skeleton.get_bone_pose_position(index))

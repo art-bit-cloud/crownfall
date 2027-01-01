@@ -14,6 +14,7 @@ func _open_square(which: String = "") -> Main:
 	Session.reset()
 	Settings.zoom = -0.5
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	main.begins_in_field = false
 	tree.root.add_child(main)
 	await wait_ticks(10)
 	main._begin_new(Session.CLASSES[0], BodyLook.new())
@@ -129,6 +130,11 @@ func _uses_all(which: String) -> void:
 		await _until(func() -> bool: return not main.overhead.is_walking())
 		await wait_ticks(3)
 		check(main.player.global_position.distance_to(main.square.spot_point(id)) < 1.0, "he is at %s" % id)
+		if id != &"mirror":
+			check(main.screens.top() is SquareScreen, "%s opened by itself" % id)
+			main.screens.close_all()
+			await _until(func() -> bool: return main.player.has_controls)
+			check(main.overhead.is_on, "still from above after %s" % id)
 	check(main.screens.top() == main.body_screen, "the mirror opened by itself")
 	main.screens.close_all()
 	await wait_ticks(5)

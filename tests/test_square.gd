@@ -13,6 +13,7 @@ func _empty_folder() -> void:
 func _open_game() -> Main:
 	Session.store.folder = FOLDER
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
+	main.begins_in_field = false
 	tree.root.add_child(main)
 	await wait_ticks(10)
 	return main
@@ -99,25 +100,57 @@ func test_the_whole_way_and_back() -> void:
 
 	await _stand_at(main, &"forge")
 	await _press(&"interact")
-	check(main.is_in_square and main.screens.top() == null and main.hud._near.get_child_count() == 1, "the forge only says its name")
+	check(main.is_in_square and main.screens.top() == main.forge_screen and not tree.paused and not main.camera.current, "the forge opens, and the smith goes on living")
+	await _press(&"pause")
+	check(main.screens.top() == null and main.is_playing and main.player.visible and main.player.has_controls and main.camera.current, "and closes")
 
 	Session.add_gold(77)
 	await _stand_at(main, &"portal")
 	await _press(&"interact")
-	check(await _until(_in_hunt.bind(main)), "the portal leads to the hunt")
-	check(main.arena.get_node("World").visible and not main.square.visible and main.player.is_armed, "the kingdom is back")
-	check(main.player.global_position.z < 100.0 and Session.gold == 77 and Session.body_look.hair == &"short", "the same hero, with the same gold")
+	check(await _until(_in_hunt.bind(main)), "the portal leads to the open world")
+	check(main.field is OpenWorld and main.expedition != null and not main.square.visible and not main.arena.get_node("World").visible, "only the open world is seen")
+	check(Session.gold == 77 and Session.body_look.hair == &"short" and Session.is_saving, "the same hero, with the same gold, and his match is kept")
 	await wait_ticks(20)
-	check((main.arena as Kingdom).place == &"PLACE_TRAIL", "the place is the trail: %s" % (main.arena as Kingdom).place)
+	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves: %s, %s" % [main.player.is_on_floor(), tree.get_nodes_in_group(&"enemies").map(func(one: Node) -> String: return String((one as Enemy).data.resource_path.get_file()))])
+	var told: Array[Dictionary] = main.expedition.missions()
+	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == MissionList.MOST, "the contract, the missions of the board and the fort are on the small map: %s" % [told])
+	check(main.expedition.map.goals.size() == 3, "and the three nearest places: %s" % [main.expedition.map.goals])
 
-	main.player.health.damage(1000000)
+	# the way back, by the gate
+	check(not main.expedition.is_at_gate, "the gate is some steps behind")
+	main.player.respawn((main.field as OpenWorld).ground_point(Expedition.GATE.x, Expedition.GATE.y + 3.0))
+	await wait_ticks(3)
+	check(main.expedition.is_at_gate and main.hud._near.visible, "the gate answers")
+	await _press(&"interact")
+	check(await _until(_in_square.bind(main)), "and leads back to the square")
+	check(main.field == null and main.expedition == null and main.player.is_on_floor(), "the open world is gone")
+	check(main.camera.far == main._sight, "and the eye sees as far as before")
+
+	# a mission done and a fall
+	await _stand_at(main, &"portal")
+	await _press(&"interact")
+	check(await _until(_in_hunt.bind(main)), "out again")
+	var world: OpenWorld = main.field
+	var wave: int = Session.wave
+	world.prepare(Expedition.PACKS[0][0])
+	main.player.respawn(world.ground_point(-20.0, 772.0))
+	main.player.health.setup(1000000)
+	await wait_ticks(5)
+	check(await _until(func() -> bool:
+		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
+			(enemy as Enemy).hurtbox.take(Hit.new(100000000, Vector3.FORWARD, 1.0))
+		return main.expedition.beaten[0]), "the pack of the road falls")
+	check(Session.missions.done.get(&"packs", 0) == 1 and Session.wave == wave, "it counts for the board, and only the contracts make the next ones stronger")
+	var gold: int = Session.gold
+	main.player.health.damage(100000000)
 	check(await _until(_in_square.bind(main)), "a fall leads back to the square")
 	check(not main.player.is_dead() and main.player.health.health == main.player.health.max_health, "he stands up healed")
-	check(Session.gold == 77, "nothing was lost")
+	check(Session.gold >= gold and Session.wave == wave, "nothing was lost")
+	gold = Session.gold
 	await _close(main)
 
 	main = await _open_game()
-	check(main.main_menu.visible and Session.gold == 77 and Session.body_look.mask == &"iron", "the match opens again")
+	check(main.main_menu.visible and Session.gold == gold and Session.body_look.mask == &"iron", "the match opens again")
 	main._begin()
 	check(await _until(_in_square.bind(main)), "continue also enters through the square")
 	await _close(main)
@@ -130,7 +163,7 @@ func test_the_king_falls_and_the_hunt_ends() -> void:
 	main._begin_new(Session.CLASSES[2])
 	check(await _until(_in_square.bind(main)), "the other classes go straight to the square")
 	Session.wave = 8
-	main._go_hunting()
+	main._go_to_ring()
 	check(await _until(_in_hunt.bind(main)), "the hunt goes on from the king")
 	main.player.global_position = Vector3(-34, 0.1, 0)
 	check(await _until(func() -> bool: return main.arena.alive_enemies() > 0), "the king comes")
@@ -213,11 +246,11 @@ func test_every_player_has_a_place_and_every_spot_can_be_reached() -> void:
 func test_a_hero_can_be_drawn_from_plain_data() -> void:
 	Session.reset()
 	Session.body_look = BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")
-	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"armor"), Rarity.LEGENDARY, 500)
+	Session.inventory.equipped[ItemData.Slot.ARMOR] = ItemInstance.new(Session.CATALOG.find(&"chest_dragon"), Rarity.EPIC, 500)
 	var sent: Dictionary = JSON.parse_string(JSON.stringify(Session.sheet().to_data()))
 	Session.reset()
 	var sheet: HeroSheet = HeroSheet.from_data(sent)
-	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.LEGENDARY, "class and armor")
+	check(sheet.hero == Session.CLASSES[0] and sheet.armor_rarity() == Rarity.EPIC, "class and armor")
 	check(sheet.body_look.is_same(BodyLook.make(BodyLook.FEMALE, &"ponytail", false, &"bone")), "the look")
 	var player: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	tree.root.add_child(player)

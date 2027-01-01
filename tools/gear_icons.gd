@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the icon of each equipment from its own model.
-## Usage: godot --path . --windowed --resolution 320x320 -s res://tools/gear_icons.gd
+## Usage: godot --path . --windowed --resolution 320x320 -s res://tools/gear_icons.gd [-- word of the names]
 
 const SIZE: int = 512
 
@@ -11,7 +11,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for file: String in DirAccess.get_files_at("res://scenes/gear"):
-		if file.get_extension() == "tscn":
+		var words: PackedStringArray = OS.get_cmdline_user_args()
+		if file.get_extension() == "tscn" and (words.is_empty() or words[0] in file):
 			await _draw(file.get_basename())
 	quit()
 
@@ -31,7 +32,11 @@ func _draw(id: String) -> void:
 	var left: Node3D = model.get_node_or_null(^"Left")
 	if id.begins_with("wings"):
 		pivot.rotation_degrees = Vector3(6.0, 14.0, 0.0)
-	elif id == "fists":
+	elif id == "mage_hat":
+		pivot.rotation_degrees = Vector3(14.0, 200.0, 0.0)
+	elif id == "jester_mask":
+		pivot.rotation_degrees = Vector3(4.0, 200.0, 0.0)
+	elif id.ends_with("fists"):
 		pivot.rotation_degrees = Vector3(0.0, 40.0, 0.0)
 		(model.get_node(^"Right") as Node3D).position.x = 0.15
 		(model.get_node(^"Left") as Node3D).position.x = -0.15
@@ -66,7 +71,7 @@ func _draw(id: String) -> void:
 		var sun: DirectionalLight3D = DirectionalLight3D.new()
 		sun.rotation_degrees = light[0]
 		sun.light_color = light[1]
-		sun.light_energy = light[2]
+		sun.light_energy = light[2] * (0.5 if id == "jester_mask" else 1.0)
 		view.add_child(sun)
 	for i: int in 6:
 		await RenderingServer.frame_post_draw

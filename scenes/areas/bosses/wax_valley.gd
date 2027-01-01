@@ -46,7 +46,7 @@ func air() -> Environment:
 	air.fog_sky_affect = 0.0
 	air.fog_height = -7.0
 	air.fog_height_density = 0.03
-	return air
+	return Grade.mark(air, &"boss", 1.25)
 
 
 func lights(key: DirectionalLight3D, rim: DirectionalLight3D) -> void:
@@ -71,8 +71,8 @@ func _build() -> void:
 	disc.height = 1.2
 	disc.radial_segments = 96
 	disc.rings = 0
-	show_mesh(disc, paint_of(FLOOR, {&"stone": STONE}), Vector3.DOWN * 0.6)
-	show_mesh(_land(), paint_of(LAND, {&"stone": STONE}))
+	show_mesh(disc, paint_of(FLOOR, {&"stone": STONE, &"middle": Vector2(global_position.x, global_position.z)}), Vector3.DOWN * 0.6)
+	show_mesh(_land(), paint_of(LAND, {&"stone": STONE, &"middle": Vector2(global_position.x, global_position.z)}))
 	_light_edge()
 	_light_road()
 	_raise_horizon()

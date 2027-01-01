@@ -5,10 +5,10 @@ func test_every_choice_has_its_files_and_its_name() -> void:
 	for sex: StringName in BodyLook.SEXES:
 		for hair: StringName in BodyLook.HAIRS:
 			var look: BodyLook = BodyLook.make(sex, hair, false)
-			for rarity: int in [-1, Rarity.LEGENDARY]:
+			for rarity: int in [-1, Rarity.EPIC]:
 				check(ResourceLoader.exists(look.hair_path(rarity)), "no file for the hair: %s" % look.hair_path(rarity))
 			check(tr(BodyLook.hair_key(hair)) != String(BodyLook.hair_key(hair)), "the hair %s has no name" % hair)
-			for rarity: int in [-1, Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY]:
+			for rarity: int in [-1, Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC]:
 				check(ResourceLoader.exists(look.set_path(rarity)), "no file for the set: %s" % look.set_path(rarity))
 		for mask: StringName in BodyLook.MASKS:
 			var masked: BodyLook = BodyLook.make(sex, &"", false, mask)
@@ -46,7 +46,7 @@ func test_the_body_wears_every_choice_and_goes_back() -> void:
 	await wait_ticks(2)
 	var visual: CharacterVisual = player.visual
 	for sex: StringName in BodyLook.SEXES:
-		for rarity: int in [-1, Rarity.EPIC, Rarity.LEGENDARY]:
+		for rarity: int in [-1, Rarity.RARE, Rarity.EPIC]:
 			for shows_helm: bool in [true, false]:
 				player.try_look(BodyLook.make(sex, BodyLook.HAIRS[0], shows_helm, BodyLook.MASKS[-1]), rarity)
 				await wait_ticks(2)

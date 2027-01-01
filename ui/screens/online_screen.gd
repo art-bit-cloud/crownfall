@@ -37,6 +37,7 @@ func _ready() -> void:
 
 func opened() -> void:
 	_nick.text = Settings.nick
+	# The nick of an account is not changed here.
 	_address.text = Settings.match_address
 	_wait(false)
 	_news.text = ""
@@ -92,7 +93,7 @@ func _on_lost(why: StringName) -> void:
 
 
 func _wait(on: bool) -> void:
-	_nick.editable = not on
+	_nick.editable = not on and not Account.is_on()
 	_address.editable = not on
 	_enter.disabled = on
 

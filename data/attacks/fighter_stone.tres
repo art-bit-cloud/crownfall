@@ -12,6 +12,7 @@ chain_from = 10
 contact = 0.657
 damage = 2.4
 radius = 2.7
+reaches_sky = true
 arc_deg = 360.0
 knockback = 4.0
 hit_stop = 5

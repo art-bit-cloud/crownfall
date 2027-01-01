@@ -15,6 +15,8 @@ const GONE_TICKS: int = 260
 const QUIET_TICKS: int = 420
 const SLOW_SECONDS: float = 0.5
 
+## What is written over his health. Empty for who has no name yet.
+var title: StringName = &"BOSS_NAME"
 var is_angry: bool = false
 
 var _rest_ticks: int = FIRST_REST_TICKS
@@ -26,6 +28,10 @@ var _recent: Array[AttackData] = []
 func _ready() -> void:
 	super()
 	health.changed.connect(_on_health_changed)
+	_enter()
+
+
+func _enter() -> void:
 	visual.play(&"roar", ROAR_TICKS)
 	effects.play(&"king_roar")
 

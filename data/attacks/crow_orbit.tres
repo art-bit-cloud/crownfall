@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"skill_4"
+startup_ticks = 70
+active_ticks = 6
+recovery_ticks = 40
+chain_from = 14
+damage = 5.0
+radius = 5.4
+arc_deg = 360.0
+knockback = 9.0
+hit_stop = 8
+cooldown_ticks = 2700
+trail = 6
+aim_range = 12.0
+launch = 8.0
+lift = 5.5
+tumble = 3.0
+poise = 200.0
+strike_height = 0.4
+is_radial = true
+is_safe = true
+is_quiet = true
+rite = "res://scenes/player/crow_mage/falling_planets.gd"
+rite_from = 10

@@ -19,6 +19,8 @@ var reduced_motion: bool = false
 var effects_quality: int = 2
 ## 0 low, 1 medium, 2 high, 3 ultra: mist, shadows of the fires and indirect light (Atmosphere).
 var graphics_quality: int = 2
+## Share of the mist of the open world. Zero is the lightest for the card.
+var mist: float = 1.0
 var effects_power: float = 1.0
 ## The test hall turns them off to show only the movement.
 var shows_effects: bool = true
@@ -46,6 +48,7 @@ func _ready() -> void:
 	if saved.load(file) == OK:
 		effects_quality = clampi(int(saved.get_value("video", "effects", effects_quality)), 0, 3)
 		graphics_quality = clampi(int(saved.get_value("video", "graphics", graphics_quality)), 0, 3)
+		mist = clampf(float(saved.get_value("video", "mist", mist)), 0.0, 1.0)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
 		zoom = clampf(float(saved.get_value("video", "zoom", zoom)), ZOOM_NEAR, ZOOM_FAR)
 		volume = int(saved.get_value("audio", "volume", volume))
@@ -70,6 +73,7 @@ func save() -> void:
 	var saved: ConfigFile = ConfigFile.new()
 	saved.set_value("video", "effects", effects_quality)
 	saved.set_value("video", "graphics", graphics_quality)
+	saved.set_value("video", "mist", mist)
 	saved.set_value("video", "shake", shake)
 	saved.set_value("video", "zoom", zoom)
 	saved.set_value("audio", "volume", volume)
@@ -101,6 +105,11 @@ func amount(full: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	notice_device(event)
+
+
+## The screens keep the events of the sticks to themselves, and tell them here.
+func notice_device(event: InputEvent) -> void:
 	var controller: bool = using_controller
 	var sony: bool = is_playstation
 	if event is InputEventJoypadButton:
@@ -137,6 +146,8 @@ static func is_sony_pad(pad: String, guid: String) -> bool:
 
 ## Short label of the button for an action on the device in use.
 func prompt(action: StringName) -> String:
+	if using_controller and HeroInput.PAD_SKILLS.has(action):
+		return "%s + %s" % [prompt(&"use_skill"), prompt(HeroInput.PAD_SKILLS[action])]
 	for event: InputEvent in InputMap.action_get_events(action):
 		if using_controller and event is InputEventJoypadButton:
 			var button: JoyButton = (event as InputEventJoypadButton).button_index
@@ -147,7 +158,7 @@ func prompt(action: StringName) -> String:
 			return ("L2" if is_left else "R2") if is_playstation else ("LT" if is_left else "RT")
 		if not using_controller and event is InputEventKey:
 			var code: Key = (event as InputEventKey).physical_keycode
-			return tr(&"KEY_SPACE") if code == KEY_SPACE else ("Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code))
+			return _key_name(code)
 		if not using_controller and event is InputEventMouseButton:
 			return tr(&"MOUSE_LEFT" if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else &"MOUSE_RIGHT")
 	return "?"
@@ -159,8 +170,12 @@ func key_or_button(action: StringName) -> String:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				var code: Key = (event as InputEventKey).physical_keycode
-				return tr(&"KEY_SPACE") if code == KEY_SPACE else OS.get_keycode_string(code)
+				return _key_name(code)
 	return prompt(action)
+
+
+func _key_name(code: Key) -> String:
+	return tr(&"KEY_SPACE") if code == KEY_SPACE else KEY_SIGNS.get(code, OS.get_keycode_string(code))
 
 
 ## Text with the actions between braces, such as {potion}, showing the button of each one.
@@ -171,6 +186,8 @@ func with_prompts(text: String) -> String:
 			names[String(action)] = key_or_button(action)
 	return text.format(names)
 
+
+const KEY_SIGNS: Dictionary[int, String] = {KEY_ESCAPE: "Esc", KEY_LEFT: "◀", KEY_RIGHT: "▶", KEY_DOWN: "▼"}
 
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",

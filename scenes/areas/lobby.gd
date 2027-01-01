@@ -17,9 +17,9 @@ const SPOT_GROUP: String = "spot_"
 const SPOTS: Array[Dictionary] = [
 	{"id": &"portal", "name": &"SQUARE_PORTAL", "around": 0.0, "away": 18.0, "reach": 3.2, "ready": true},
 	{"id": &"mirror", "name": &"SQUARE_MIRROR", "around": 270.0, "away": 16.8, "reach": 2.6, "ready": true},
-	{"id": &"merchant", "name": &"SQUARE_MERCHANT", "around": 120.0, "away": 16.2, "reach": 3.0, "ready": false},
-	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": false},
-	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": false},
+	{"id": &"merchant", "name": &"SQUARE_MERCHANT", "around": 120.0, "away": 16.2, "reach": 3.0, "ready": true},
+	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": true},
+	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": true},
 ]
 ## Nobody walks past it, and the camera stays inside too.
 const EDGE: float = 22.2
@@ -47,6 +47,9 @@ var _player: Player
 var _effects: Effects
 var _near: StringName = &""
 var _air: Environment
+## The finish of the picture here, and the light that the tone curve asks.
+var profile: StringName = &"night"
+var profile_light: float = 1.25
 
 
 func _ready() -> void:
@@ -81,7 +84,7 @@ func _ready() -> void:
 func settle() -> void:
 	position = AWAY
 	var world: WorldEnvironment = $WorldEnvironment
-	_air = world.environment
+	_air = Grade.mark(world.environment, profile, profile_light)
 	remove_child(world)
 	world.queue_free()
 	Settings.graphics_changed.connect(_apply_quality)
@@ -139,6 +142,11 @@ static func spot(id: StringName) -> Dictionary:
 func spot_point(id: StringName) -> Vector3:
 	var data: Dictionary = spot(id)
 	return to_global(_at(data["around"], data["away"]) + Vector3.UP * 0.15)
+
+
+## Who takes care of this spot, when somebody lives there.
+func keeper(_id: StringName) -> Node3D:
+	return null
 
 
 ## Turned to the crown.

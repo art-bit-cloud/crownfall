@@ -474,7 +474,7 @@ namespace Crownfall
 			if (accounts != null && accounts.IsIn)
 			{
 				start.EnvironmentVariables["CROWNFALL_CONTAS"] = accounts.Address;
-				start.EnvironmentVariables["CROWNFALL_SELO"] = accounts.Seal ?? "";
+				start.EnvironmentVariables["CROWNFALL_CERT"] = accounts.Seal == null ? "" : accounts.CertificatePath;
 				start.EnvironmentVariables["CROWNFALL_FICHA"] = accounts.Ticket;
 				start.EnvironmentVariables["CROWNFALL_FOTO"] = accounts.Photo == null ? "" : accounts.PhotoPath;
 			}

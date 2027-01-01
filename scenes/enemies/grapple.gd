@@ -67,7 +67,7 @@ func _call_partner() -> void:
 	var best: float = attack.call_range
 	for node: Node in holder.get_tree().get_nodes_in_group(&"enemies"):
 		var other: Enemy = node as Enemy
-		if other == holder or other.data.resource_path != holder.data.resource_path or not _may_come(other):
+		if other == holder or other.side != 0 or other.data.resource_path != holder.data.resource_path or not _may_come(other):
 			continue
 		var far: float = other.global_position.distance_to(player.global_position)
 		if far < best:

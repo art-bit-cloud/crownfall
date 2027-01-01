@@ -37,9 +37,9 @@ void fragment() {
 	}
 	float cover = moss * smoothstep(0.40, 0.85, up.y + (grey - 0.3) * 0.6 + (field_noise(place.xz * 3.0) - 0.5) * 0.5);
 	color = mix(color, field_grass(place.xz) * (0.6 + grey), cover);
-	ALBEDO = color * field_clouds(place.xz);
+	ALBEDO = color * field_clouds(place.xz) * mix(1.0, 0.62, field_wet);
 	NORMAL_MAP = bump;
-	ROUGHNESS = mix(max(orm.g, 0.55), max(orm.g, 0.25), metal);
+	ROUGHNESS = mix(max(orm.g, 0.55), max(orm.g, 0.25), metal) * mix(1.0, 0.78, field_wet * smoothstep(-0.2, 0.6, up.y));
 	METALLIC = orm.b * metal;
 	AO = max(orm.r, 0.4);
 	AO_LIGHT_AFFECT = 0.3;

@@ -47,6 +47,11 @@ const EFFECTS: Dictionary[StringName, Array] = {
 		[preload("res://assets/audio/sfx/footstep_grass_3.wav"), -11.9],
 		[preload("res://assets/audio/sfx/footstep_grass_4.wav"), -12.0],
 	],
+	&"footstep_water": [
+		[preload("res://assets/audio/sfx/footstep_water_1.wav"), -13.0],
+		[preload("res://assets/audio/sfx/footstep_water_2.wav"), -13.0],
+		[preload("res://assets/audio/sfx/footstep_water_3.wav"), -13.0],
+	],
 	&"potion": [
 		[preload("res://assets/audio/sfx/potion.wav"), -5.9],
 	],
@@ -150,6 +155,15 @@ const EFFECTS: Dictionary[StringName, Array] = {
 	&"brute_hurt": [
 		[preload("res://assets/audio/sfx/brute_hurt_1.wav"), -7.6],
 		[preload("res://assets/audio/sfx/brute_hurt_2.wav"), -4.3],
+	],
+	&"doll_stir": [
+		[preload("res://assets/audio/circus/doll_stir.wav"), -3.0],
+	],
+	&"doll_thud": [
+		[preload("res://assets/audio/circus/doll_thud.wav"), -4.0],
+	],
+	&"doll_fall": [
+		[preload("res://assets/audio/circus/doll_fall.wav"), -3.0],
 	],
 	&"brute_death": [
 		[preload("res://assets/audio/sfx/brute_death.wav"), -2.9],

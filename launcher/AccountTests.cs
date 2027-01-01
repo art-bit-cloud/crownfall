@@ -65,6 +65,7 @@ namespace Crownfall
 			Accounts closed = new Accounts(Path.Combine(work, "safe"), safe, seal.ToUpperInvariant());
 			closed.Create("Cofre", "segredo", null);
 			Check(closed.IsIn, "through a safe line");
+			Check(new System.Security.Cryptography.X509Certificates.X509Certificate2(closed.CertificatePath).Subject == "CN=crownfall", "the certificate waits for the game");
 			Check(Fails(() => new Accounts(Path.Combine(work, "fake"), safe, new string('0', 64)).Enter("Cofre", "segredo")) == "sem_conexao", "another certificate is refused");
 			Check(Fails(() => new Accounts(Path.Combine(work, "fake"), safe, null).Enter("Cofre", "segredo")) == "sem_conexao", "a certificate nobody signed, without its seal, is refused");
 			Check(Fails(() => new Accounts(work, "http://example.com", null)) == "address", "no open line out of this computer");

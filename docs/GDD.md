@@ -67,6 +67,7 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 | Ceifador | Direita 9/3/13 (1,2), esquerda 10/3/14 (1,2), colheita 14/5/19 (1,7) | Rasga-Véu: atravessa como sombra, corta por trás e marca a alma, 23/3/26 (2,3) | Jogável |
 | Necromante | Orbe 15/4/23 (1,3), alma 14/4/18 (1,5), selo 18/5/20 (2,1), espiral 16/4/18 (1,9); ataca de longe, as almas saem da ponta do cajado | Círculo dos Mortos: 26/6/28 (2,8) e três almas que buscam alvos | Jogável |
 | Algoz | Cruzado 7/3/14 (0,85), gancho 8/3/15 (0,95), chute 11/3/19 (1,3), direto pesado 16/4/26 (2,0); alcance 2,2 a 2,8 m | Passo Ausente: some e bate por trás, 26/3/29 (2,4), recarga de 5 s | Jogável, à espera da aprovação do usuário |
+| Mago dos Corvos | Disco 15/4/23 (1,3), dois discos que se cruzam 14/4/18 (0,8 cada), sol negro sob o alvo 18/5/20 (2,0); ataca de longe, da pedra do cajado | Disco Partido, Eclipse, Estrela Arrancada e Órbita Final; ver abaixo | Jogável, aprovado pelo usuário em 31/12/2026 |
 
 **Algoz (pedido do usuário em 27/12/2026):** classe de luta sem arma, de armadura escura e casaco longo. O vídeo enviado serviu de referência de pose, tempo e peso; golpes, habilidades, dano, morte e esquiva foram animados à mão em `art/heroes.py`, sem captura de movimento. Parado, relaxado, andar e correr vêm da biblioteca do Tripo (`art/library.py`; receita para as outras classes em `docs/BIBLIOTECA_TRIPO.md`). O corpo é o modelo que o usuário trouxe (`art/tripo/algoz_v2.glb`). O casaco tem ossos próprios e se abre quando a perna sobe (`split` em `art/monsters.py`). Teclas: 1 Passo Ausente; 2 Portões Abertos, um punho para cada lado, 2,0 em 3,6 m, recarga de 8 s; 3 Ida e Volta, joga o inimigo leve para cima e o espera do outro lado (1,2 + 2,8), recarga de 10 s, e contra os pesados bate pela frente e por trás; 4 Sentença, some e cai do alto, 7,0 em 5,6 m, recarga de 45 s, e termina de braços cruzados. Enquanto some, ninguém o acerta; parede ou buraco do outro lado o faz sair do lado de cá. A esquiva (`melts`) é uma sombra: ele afunda no chão, corre como fumaça preta e se levanta no ponto final, com a mesma distância, recarga e proteção das outras classes; volta a ser visto antes de poder ser atingido. Os efeitos são fumaça preta com borda de cinza (`fx_shadow.gdshader`), desenhados antes dos avisos do chão, que ficam sempre por cima. Para trocar o modelo, basta pôr o GLB novo em `art/tripo/`, apontar `source` e acertar `BODIES["algoz"]` em `art/heroes.py` e rodar `art/make_models.py -- algoz`: esqueleto e golpes são refeitos. Filme: `tools/skill_film.gd -- "Algoz" class=5 combo dodge`.
 
@@ -85,12 +86,21 @@ Novo jogo abre a escolha de classe; "Trocar de classe" no menu muda só o corpo 
 
 **Necromante, as 4 habilidades (pedido do usuário em 29/12/2026, à espera da aprovação dele):** 1 Círculo dos Mortos; 2 Cortejo, três esqueletos saem do chão, lutam por 12 s (0,3 por golpe) e, com a tecla de novo, correm e explodem (1,5 em 2,7 m cada), recarga de 14 s depois da explosão ou 7 s se o tempo deles acabar; 3 Espinhaço, uma coluna de ossos rasga o chão em linha até 9,5 m (2,0) e as costelas fecham no último da fila (2,6 em 1,9 m), recarga de 11 s; 4 O Rei Enterrado, um esqueleto colossal sai do chão até a cintura e esmaga com as duas mãos (7,5 em 5,6 m), recarga de 45 s, e a lente da câmera abre enquanto ele está de pé. As habilidades continuam sozinhas depois do gesto: cada uma é um `Rite` em `scenes/player/necro/`, chamado pelo campo `rite` do ataque, e todo acerto passa por `Rite.strike` e `Player.strike_from`. O corpo vem de um movimento do Tripo (`art/tripo/rites_moves.glb`); os ossos e o Rei saem de `art/necro_dead.py`. Testes: `tests/test_necromancer.gd`. Filme: `tools/rites_film.gd`. Tremor do cajado: `tools/staff_shake.gd`.
 
+**Mago dos Corvos (pedido e aprovação do dono em 31/12/2026):** a oitava classe (`crow_mage`), de magia negra e do céu. Corpo e cajado feitos no Meshy a partir da referência dele e montados em `art/crow_mage.py` e `art/crow_mage_class.py`; penas e trapos têm movimento próprio (`HangingCloth`). Dano e recargas são o primeiro chute, para acertar jogando.
+
+- **Q, Disco Partido:** 1,7 no primeiro atingido; quebra em seis pedaços de 0,45, um para cada inimigo a até 9 m, ou todos no mesmo se ele estiver sozinho. Recarga de 6 s.
+- **E, Eclipse:** círculo de 4,4 m por 7 s. Quem está dentro anda pela metade e recebe 25% a mais de dano (`Enemy.curse`); não acumula. Recarga de 14 s.
+- **F, Estrela Arrancada:** 4,4 em 4 m, no momento em que o cajado bate no chão. Recarga de 15 s.
+- **R, Órbita Final (suprema):** seis planetas de 1,5 em 2,7 m e o último, com anéis, de 5,0 em 5,4 m. A câmera olha um pouco para cima enquanto eles se formam. Recarga de 45 s.
+- **Aparências:** Cinza, Tempestade e Brasa. Não tem um segundo corpo, como as outras classes.
+- **Código:** `scenes/player/crow_mage/` (cada habilidade é um `Rite`), `data/attacks/crow_*.tres`, sons por `tools/make_crow_sounds.js`, ícones por `art/crow_icons.py`, testes em `tests/test_crow_mage.gd`. Ver com `tools/film.sh -- crow_film`. História das ideias e dos créditos em `docs/QUEBRA_COROAS.md`.
+
 **Lutador, suporte agressivo:** ele ajuda o grupo batendo. O chão que ele quebra fica no mapa por até dois minutos (`GroundScars`; no máximo 8 buracos, e um golpe bem maior engole o buraco pequeno).
 
 - **Abalo:** fecha a Brecha. O chão fica em brasa por 8 s, e cada aliado que pisa nele recebe Força uma vez.
 - **Pedrada:** arranca um pedaço do chão e joga até 13 m. Quem é atingido fica com Brecha. Tirada de terreno já quebrado, a pedra é 35% maior e mais forte.
 - **Investida:** corre 7,5 m de ombro levando os leves junto e termina num impacto que fecha a Brecha e dá Escudo ao grupo. Recarga de 11 s.
-- **Grito de Guerra:** quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
+- **Grito de Guerra:** (efeito novo aprovado pelo dono em 01/01/2027, só visual: `GroundBurst`, em `scenes/effects/burst/`; filmar com `tools/cry_film.gd`) quebra o chão em volta, atordoa e abre Brecha em todos; o grupo recebe Força de 30% por 10 s e Pressa, mesmo sem inimigo por perto. Recarga de 45 s.
 
 As esquivas têm a mesma distância, os mesmos 28 ticks e a mesma proteção em todas as classes; só o movimento muda: rolamento (Guerreiro), passo baixo com a guarda alta (Lutador), arranque reto com vento (Ninja), dobra com a foice aberta (Ceifador) e almas (Necromante): o corpo dele fica para trás, morto, e se despedaça, enquanto ele corre invisível e se junta de novo no ponto final (`step` em `HeroClass`). O campo `contact` do ataque diz em que ponto do clipe a arma chega ao alvo, e o clipe é acelerado ou freado para isso cair no tick do dano.
 
@@ -117,21 +127,34 @@ Cada peça é um `GearData` em `data/gear/`, com cena própria e um encaixe por 
 | Mover / câmera | WASD / mouse | Analógicos |
 | Andar devagar | Segurar Shift | Analógico até 55% |
 | Atacar (segurar repete) | Botão esquerdo | RB ou RT (R1 ou R2) |
-| Redemoinho (habilidade 1) | Q ou botão direito | X (□) |
-| Habilidade 2 | E | Y (△) |
-| Habilidade 3 | F | B (○) |
-| Habilidade 4 (a mais forte) | R | A (✕) |
-| Esquivar | Espaço | LB (L1) |
-| Poção | 1 | LT (L2) |
+| Habilidades 1 a 4 | Q (ou botão direito), E, F, R | Segurar LT (L2) e apertar X, Y, B ou A (□, △, ○, ✕). A é a suprema |
+| Trocar de arma | Seta para a direita | Direcional para a direita |
+| Trocar de amuleto | Seta para a esquerda | Direcional para a esquerda |
+| Esquivar | Espaço | B (○) |
+| Beber o frasco escolhido | 1 | X (□) |
+| Escolher o frasco | Seta para baixo | Direcional para baixo (segurar volta à vida) |
+| Zoom | Roda do mouse | Segurar LB (L1) e direcional para os lados |
 | Travar a mira | C ou botão do meio | R3 |
 | Trocar o alvo travado | Roda do mouse | Toque lateral no analógico direito |
 | Guardar ou sacar a espada | X | L3 |
-| Interagir (só no pátio) | G | A (✕) |
-| Equipar o item do cartão | V | Direcional para cima |
+| Interagir | G | Y (△) |
+| Equipar o item do cartão | V | A (✕) |
 | Escolher melhoria | T | Direcional para baixo |
 | Inventário / pausa | Tab / Esc | View / Menu |
 
-**Controle (pedido e aprovado pelo dono em 30/12/2026):** as habilidades ficam nos quatro botões da frente. A tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
+**Controle no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele):** com LT seguro, cada botão da frente é uma habilidade, e nada do que ele faz sozinho. No mesmo dia, a escolha pela seta para cima saiu, a pedido do dono, porque obrigava a largar o analógico na luta; essa seta fica livre. As setas dos lados trocam a arma e o amuleto, no meio da luta; durante um golpe, a troca espera ele acabar. O teclado continua com uma tecla para cada habilidade.
+
+**Cinto:** equipar uma arma ou um amuleto não transforma mais o antigo em ouro: ele vai para o cinto. São até três de cada, contando o que está em uso; com o quarto, o mais fraco vai para a mochila, e só vira ouro se não servir para nada. As peças de armadura trocadas vão para a mochila. A seta troca o primeiro amuleto; o segundo se muda no inventário. Um achado só conta como melhor se passar o mais forte do cinto. O cinto é salvo.
+
+**Frascos (aprovados pelo dono em 31/12/2026; números escolhidos pelo Claude, falta ele jogar):** cada um tem a sua espera, contada mesmo quando outro está escolhido.
+
+| Frasco | O que faz | Espera |
+|---|---|---|
+| Vida | Recupera metade da vida (como antes) | 20 s |
+| Recarga | Deixa as quatro habilidades prontas na hora; não gasta se todas já estiverem prontas | 90 s |
+| Força | Golpes 25% mais fortes por 12 s, só em quem bebe | 45 s |
+
+**Nomes dos botões:** a tela mostra os nomes do Xbox ou do PlayStation conforme o controle que foi apertado por último; um controle desconhecido, ou um que se apresenta como Xbox por programa, mostra os do Xbox.
 
 **Modo combate e modo relaxado:** o jogo começa em combate, com a espada na mão direita, baixa e na diagonal à frente das pernas (foto de referência de 25/12). A tecla alterna para o modo relaxado, com a espada nas costas (guardar leva 26 ticks, sacar 22). É só visual: velocidade, dano e defesa não mudam. Atacar ou usar o Giro no modo relaxado saca na hora, sem atrasar o golpe, e volta ao modo combate. Esquivar e apanhar não mudam o modo.
 
@@ -161,6 +184,8 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 **[Conta]** Um combo leva 76 ticks com a pausa de impacto: 2,8x o Ataque por segundo contra um alvo, sem habilidades nem crítico.
 
 - **Esquiva (rolamento):** 28 ticks (0,47 s), 4,8 m, invencível nos ticks 1 a 18, recarga de 54 ticks contada do início (50 foi testada e recusada pelo dono em 30/12/2026). Sai rápido e termina no passo da corrida; ataque pode sair a partir do tick 24. Cancela tudo e atravessa inimigos comuns. Com a mira travada e sem direção, rola para longe do alvo. Eram 18 ticks e 4,5 m; ficou mais lento a pedido do usuário em 25/12/2026.
+- **Saída do rolamento (pedido do dono em 30/12/2026, aprovado por ele jogando):** do tick 20 em diante o Guerreiro já sai do agachamento correndo ou, sem direção apertada, freando com um passo. Só a imagem mudou: distância, proteção e recarga são as mesmas.
+- **Virada com peso (mesmo pedido):** nas seis classes pesadas a meia-volta correndo leva cerca de 0,55 s, com começo e fim suaves. A cabeça olha primeiro, o peito vai atrás e o quadril chega por último (`turn_lead.gd`). O corpo só inclina pelo empurrão real (arrancar, frear, curva), não por girar.
 - **Buffer:** uma vaga, 10 ticks, o último comando vence. Giro ou esquiva com mais de 10 ticks de recarga não ocupam a vaga, para apertar à toa não travar o ataque.
 - **Movimento:** 6 m/s, giro quase imediato. Andando: 35% disso (2,1 m/s). O ritmo dos passos segue a velocidade no chão.
 - **Crítico:** 10% de base, dano x2, teto de 50%.
@@ -184,6 +209,7 @@ Os números são ponto de partida e faltam ser julgados por alguém jogando. Se 
 - A câmera gira sozinha para manter o alvo à frente e o herói parado olha para ele. O jogador ainda inclina a câmera.
 - Alvo que cai passa a trava para o próximo. Solta sozinha a mais de 21 m ou depois de 90 ticks com parede no meio.
 - Marca branca no peito do alvo, sempre do mesmo tamanho na tela.
+- Alvo que voa: a câmera olha para cima, afasta e gira com folga; golpes de longe sobem até ele (detalhes em `docs/DRAGOES.md`; à espera da aprovação do dono).
 
 ### Acerto
 
@@ -206,7 +232,7 @@ Jogador e inimigos usam a mesma consulta por forma, filtrada por ângulo e pared
 
 ## 5. Progressão
 
-**Dois atributos:** Ataque e Vida. **Nível 1 a 10**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
+**Dois atributos:** Ataque e Vida. **Nível 1 a 30**, automático: +5 Ataque, +40 Vida e vida cheia, sem pausar.
 
 ```gdscript
 class_name Formulas
@@ -233,7 +259,8 @@ static func danger_damage(danger: int) -> float:
 	return 1.0 if danger <= 1 else 1.5 * pow(1.17, danger - 2)
 
 static func xp_to_next(level: int) -> int:
-	return 40 + 30 * (level - 1) if level < 10 else 250
+	var step := mini(level, 30) - 1
+	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
 
 static func forge_cost(forge: int) -> int:
 	return floori(100.0 * pow(1.3, forge))
@@ -257,6 +284,42 @@ Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
 
 **XP:** comum 10, Capataz 30, chefe 250. A primeira volta dá 940: nível 7 antes do chefe, **8 depois dele** e 10 durante a segunda volta. Do 10 em diante, cada 250 XP solta um item. Capangas chamados pelo chefe não dão XP nem item, para não virarem farm.
 
+### Mundo aberto: níveis, raridade dos inimigos e farm (30/12/2026, pedido do dono)
+
+Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `WorldAreas`; testes em `tests/test_levels.gd`; tempos em `tests/sim_levels.gd`.
+
+- **Combate normal não solta item:** só XP e moedas. Os itens novos vêm depois, com outra regra.
+- **Áreas:** cada parte do mundo tem um nível base (`scripts/world_areas.gd`), e os inimigos dela têm esse nível ou até 2 a mais. Hoje há uma só, de nível base 3, porque o herói sai do castelo perto do nível 4.
+- **Raridade do inimigo:**
+
+| Raridade | Cor | Chance | Vida | Dano | XP | Moedas |
+|---|---|---:|---:|---:|---:|---:|
+| Comum | verde | 86,5% | 1,0 | 1,0 | 1,0 | 1 |
+| Incomum | azul | 11% | 1,6 | 1,15 | 2,5 | 2 |
+| Raro | dourado | 2% | 2,8 | 1,3 | 6,0 | 5 |
+| Épico | vermelho | 0,5% | 5,0 | 1,5 | 15,0 | 12 |
+
+- **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
+- **Os bandos voltam** 5 minutos depois de cair, e só com o herói longe. A força não sobe a cada bando vencido: só os contratos do Bispo somam níveis ao nível da área.
+- **Cair:** o herói levanta na última fogueira em que chegou, qualquer uma delas. Sem ter chegado a nenhuma, volta ao Sky Lobby.
+- **A rever:** o preço da forja (100, mais 30% por vez, até o nível do herói) foi pensado para 10 níveis; com 30, os últimos reforços custam ouro demais. A regra aprovada não foi mudada: falta o dono decidir.
+- **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
+- **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
+
+### Builds: pontos gastos na fogueira (30/12/2026, pedido do dono; caminhos e números aprovados por ele)
+
+O nível sobe sozinho na luta e dá 1 ponto (29 no nível 30). Os pontos só se gastam numa fogueira do mundo aberto. Quatro caminhos, até 10 pontos em cada: dá para fechar dois e sobrar 9. Regras em `scripts/build.gd`, tela em `ui/screens/build_screen.gd`, testes em `tests/test_build.gd`.
+
+| Caminho | A cada ponto | Com 5 pontos | Com 10 pontos |
+|---|---|---|---|
+| Carrasco | +1,5% de chance de crítico | +25% de dano em quem tem menos de 30% da vida | Matar com crítico corta pela metade a espera das três primeiras habilidades |
+| Ruptura | As três primeiras habilidades voltam 2,5% mais rápido | Fechar uma Brecha bate 25% mais forte | Fechar uma Brecha explode em 3,5 m (100% do Ataque) |
+| Sangue | +2% de dano com menos da metade da vida | Matar cura 3% da vida | O golpe que mataria cura 25% da vida, a cada 90 s |
+| Muralha | +3% de vida máxima | Recebe 12% menos dano | Ser atingido dá um Escudo; se ele quebra, explode em 3,5 m |
+
+- **Pegar os pontos de volta:** na fogueira, todos de uma vez, por 40 de ouro vezes o nível.
+- **Fogueiras:** oito, em lugares fixos (`scripts/world_fires.gd`). Descansar enche a vida, devolve a poção, salva e abre os caminhos. Quem cai volta na última fogueira em que chegou. O jogo continua salvando sozinho.
+
 ### Melhorias: 1 de 3 cartas
 
 Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sempre restam ao menos três. Um aviso aparece e o jogador abre quando quiser; a tela pausa. Nenhuma carta é ruim, então não há como errar.
@@ -274,20 +337,22 @@ Nos níveis 3, 5, 7 e 9. Seis cartas, cada uma escolhida no máximo uma vez; sem
 
 ### Regra central
 
-Cada item mostra **um número: Poder**. Maior é melhor, sempre.
+**Itens novos (lista do Guerreiro aprovada pelo dono em 31/12/2026).** Nomes, efeitos e sorteio completos: `docs/ITENS.md`. Os efeitos de armas, sets e amuletos ainda não estão no jogo.
+
+Arma e armadura mostram **um número: Poder**.
 
 - **Arma:** Poder vira Ataque.
-- **Armadura:** Poder vira Vida.
-- **Amuleto:** metade em cada.
+- **Armadura:** elmo (25%), peitoral (50%) e manoplas (25%); a soma vira Vida. Cada peça aparece sozinha no herói, e dá para misturar sets.
+- **Amuleto:** dois espaços, sem Poder; nunca dois iguais.
 
-O jogador começa só com uma espada de Poder 100. A qualidade sorteada vai de 0,95 a 1,05.
+O jogador começa com a espada Ferro da Ronda de Poder 100 e o set da Águia Comum. O Poder cresce 4% do valor inicial por nível. A qualidade sorteada vai de 0,95 a 1,05.
 
-| Raridade | Multiplicador | Peso | Sinal no chão |
-|---|---:|---:|---|
-| Comum | 1,00 | 76 | Branco, círculo, sem feixe, som curto |
-| Raro | 1,12 | 21,7 | Azul, losango, feixe baixo, 2 notas |
-| Épico | 1,25 | 2 | Roxo, estrela, feixe alto, acorde |
-| Lendário | 1,40 | 0,3 | Dourado, coroa, feixe até o céu, som único, música abaixa |
+| Raridade | Multiplicador | Sinal no chão |
+|---|---:|---|
+| Comum | 1,00 | Verde, círculo, sem feixe, som curto |
+| Incomum | 1,12 | Azul, losango, feixe baixo, 2 notas |
+| Raro | 1,25 | Dourado, estrela, feixe alto, acorde |
+| Épico | 1,40 | Vermelho, coroa, feixe até o céu, som único, música abaixa |
 
 O item cai, sobe a 0,95 m e gira acima dos corpos. O símbolo fica gravado em luz no chão, com o feixe atrás do item, e se apaga no lugar quando o item voa até o jogador. Fotos: `tools/loot_shots.gd`.
 
@@ -303,50 +368,59 @@ Mesmo tipo (espada), três lâminas. O dano por golpe compensa a velocidade, par
 
 Vale só para o combo; Giro e Investida ignoram a lâmina.
 
-### Poderes lendários (permanentes)
-
-Pegar um lendário **ensina o poder ao herói para sempre**, mesmo que o item seja trocado depois. O próximo lendário traz primeiro um poder que falta. Repetido dá uma estrela: +20% no efeito, até 5. O item em si segue a regra do Poder.
-
-| Espaço | Poder |
-|---|---|
-| Arma | Todo 4º golpe explode em área: 100% do Ataque em 3 m |
-| Armadura | Ao ser atingido, solta uma onda que empurra e causa 50% do Ataque em 3 m; recarga de 8 s |
-| Amuleto | Pegar orbe de vida acelera o ataque em 20% por 4 s |
-
 ### De onde cai
 
-**Itens só de chefes (pedido do usuário em 26/12/2026, enquanto a mecânica online é desenhada):** só o Rei Migalha e os três líderes de bando (Capataz, Capataz das Correntes e Guardião da Ruína) soltam itens. Inimigo comum solta ouro, experiência e orbe. Com `item_chance = 0` em `data/loot/common.tres`, as garantias 1 e 6 abaixo ficam desligadas; no nível 10, cada barra cheia de experiência dá 40 de ouro em vez de um item. Cofres e baú ainda não existem no jogo. Simulado em `tests/sim_loot.gd` (1.500 jogadores): 7 itens por volta em vez de 16 ou 17, com 5 a 6 melhorias; o golpe a mais por inimigo é de 0,1 a 0,6. As tabelas de simulação da seção 7 são da regra antiga.
+Inimigo comum solta ouro, experiência e orbe, nunca item.
 
-| Origem | Item | Ouro | Orbe (cura 15%) | Pontos de lendário |
-|---|---|---:|---:|---:|
-| Comum | - | 5 | 10% | 1 |
-| Capataz, Capataz das Correntes e Guardião da Ruína | 1 garantido | 15 | 30% | 4 |
-| Cofre (3) e baú secreto (1) | 1, Raro ou melhor | 40 | - | 5 |
-| Chefe | 3, Raro ou melhor | 150 | - | 25 |
+| Origem | Item | Comum / Incomum / Raro / Épico | Ouro | Orbe (cura 15%) |
+|---|---|---|---:|---:|
+| Comum | - | - | 5 | 10% |
+| Líder de bando | 25% | 55 / 33 / 10 / 2 | 15 | 30% |
+| Baú | 1 | 40 / 42 / 15 / 3 | 40 | - |
+| Chefe | 1 peça de set, e 35% de arma ou amuleto | 0 / 60 / 32 / 8 | 150 | - |
 
-**Garantias contra azar (salvas no arquivo):**
+**Contra azar (salvo no arquivo):** o chefe dá primeiro as peças que faltam, então três vitórias fecham um set. Depois de 8 peças de chefe sem Épico, a nona é Épica. Medir com `tests/sim_loot.gd`.
 
-1. Oito inimigos seguidos: no oitavo sem item, cai um.
-2. Metade dos itens vai para o espaço mais fraco.
-3. Após 5 itens sem melhora, o próximo tenta superar o espaço mais fraco, subindo até Raro.
-4. Com 700 pontos, o próximo item é lendário e o contador zera.
-5. A primeira vitória sobre o chefe garante um épico (era lendário).
-6. O terceiro inimigo da trilha solta uma espada melhor (Poder 115).
+**Save antigo:** arma e armadura viram os itens novos, com o Poder do nível delas; amuleto antigo vira ouro. O arquivo de antes fica guardado ao lado (`.v2.json`).
 
 ### Coleta e inventário
 
 - Ouro e orbes voam até o jogador a 4 m. Itens saltam, ficam 0,6 s no chão (lendário, 1,2 s) e também voam.
 - **Luz da coleta (aprovada pelo dono em 30/12/2026, sem som novo):** a XP é paga na morte, e fios de luz dourada saem do corpo e entram no herói em 0,75 s; a barra enche quando chegam, com "+N XP" somando ao lado. Ouro, cura e item deixam rastro. Item gira em volta do herói na cor da raridade: raro tem anel no chão, épico tem clarão, lendário tem o círculo dourado. No máximo 12 mortes com fios ao mesmo tempo. Filmar: `tools/collect_film.gd`.
 - **Melhor:** cartão lateral por 6 s com seta verde "▲ +18 Poder". Uma tecla equipa. Ignorado, vai ao inventário.
-- **Igual ou pior:** vira ouro na hora, com aviso discreto. O item substituído também.
+- **Sem uso:** arma simples mais fraca e repetido mais fraco viram ouro na hora, com aviso discreto. Peça de outro set, arma com efeito e amuleto ficam na mochila, e o que sai do corpo volta para ela se ainda servir.
 - Reciclagem: 5, 12, 30 e 100 de ouro por raridade.
-- Inventário: 3 espaços e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
+- Inventário: 6 espaços (arma, elmo, peitoral, manoplas e dois amuletos) e 20 vagas, uma tela, botão "Equipar melhores". Cheio, o mais fraco vira ouro.
 - **Tela nova (aprovada pelo dono em 30/12/2026; desenho do pacote que ele trouxe do GPT):** equipados e aparência à esquerda, o herói de verdade no meio, mochila e comparação de Poder à direita. O herói gira arrastando o mouse ou no analógico direito e aproxima na roda. O cartão de item ficou menor, embaixo à direita, sem a história. Item sem desenho próprio usa o ícone do tipo; arma usa o da classe.
 - Opção "equipar sozinho", desligada por padrão.
+- **Skins (aprovadas pelo dono em 30/12/2026):** a peça equipada muda o herói, e uma skin pode ficar por cima dela. A skin só muda o visual: Poder, Vida e Ataque continuam os da peça.
+  - Abre no inventário, clicando na arma ou na armadura, ou em "Aparência". As skins ocupam o lugar da mochila. Passar por uma mostra no herói na hora, até bloqueada; clicar veste. "Sem skin" volta a mostrar a peça.
+  - Ganha-se a skin ao achar a peça uma vez, mesmo que ela vire ouro. Livres desde o início: a primeira armadura de cada classe, a Ruína dos Reis e as mãos livres do Lutador. Prêmio de missão entra por `Session.learn_skin`.
+  - Armadura: três visuais por classe (Comum e Rara, Épica, Lendária). No Guerreiro mudam as placas; nas outras, a cor de pano, couro e metal, sem tocar na pele. O brilho da gema segue a raridade da peça. O Veredito do Algoz separa as partes: placas de aço escuro, filete de ouro e casaco vermelho.
+  - Arma: o Guerreiro mostra a espada equipada (a Ruína dos Reis deixou de cobrir todas e virou skin). As outras classes ainda têm um modelo de arma só.
+  - Cada classe guarda a sua escolha no save. Lista e cores em `scripts/gear/gear_skin.gd`; figuras: `tools/skin_icons.gd`; fotos: `tools/film.sh -- skin_look`.
+  - **Armaduras novas das classes (aprovadas pelo dono em 31/12/2026):** Urso de Ferro (Lutador), Sombra sem Nome (Ninja), Rei sem Rosto (Ceifador), Rei Enterrado (Necromante), Juiz Negro (Algoz) e Auréola Quebrada (Sineira). Cada uma troca o corpo inteiro (`GearSkin.BODIES`), com os ossos e os movimentos da classe; os visuais de antes continuam. Vêm liberadas desde o começo. O Guerreiro não ganhou. **A Ninja nova é o visual padrão da classe (decisão do dono em 31/12/2026)**, também nas cores Lua Azul e Lua de Sangue; a antiga ficou como a aparência "Noite". Detalhes em `docs/ESBOCOS.md`.
 
-### Ouro: um único uso
+### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-Na fogueira, um botão: **"Reforçar equipamento"**. Dá +3% no Poder efetivo dos três espaços, continua valendo ao trocar de item e não tem limite. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285...
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o nível 10 são 4.262 de ouro no total.
+- **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
+
+### Missões do quadro (aprovado pelo dono em 30/12/2026)
+
+- Três por vez (`scripts/missions.gd`), guardadas no save. Cumpre-se no mundo aberto, e o prêmio em ouro e XP se recebe no quadro; outra entra no lugar. Cada nível do herói paga 20% a mais.
+- Vencer 3 bandos (60 de ouro, 40 XP), derrotar um líder (80, 60), derrotar 15 inimigos (60, 50), bando da Casa da Vigília (50, 40), baú (40, 30), bando do fundo da mata (100, 80). "Ajude numa batalha" (70, 50) está escrita e desligada: as batalhas ainda estão na branch `batalhas`.
+
+### Telas da forja, do mercador e do quadro (30/12/2026, à espera do dono)
+
+- `ui/square/`, com as letras, linhas e quadros do inventário. A câmera vai até o ferreiro ou o mercador, que continua vivo, e a página fica à esquerda. O quadro são três contratos de pergaminho; o cumprido leva o selo de cera da Coroa.
+- Fotos: `tools/market_look.gd` com `--shops`. Tônicos coloridos: `tools/market_art.gd`.
+
+### Bandos do mundo aberto (aprovado pelo dono em 30/12/2026)
+
+- Dez bandos (`Expedition.PACKS`), três com líder (fundo da mata, encosta oeste e sul): Capataz, Guardião da Ruína e Capataz das Correntes. Um bando vencido volta depois de 5 minutos, só com o herói a mais de 90 m. Quem volta não deixa o mundo mais difícil de novo. O bando dos três ladrões fica em (27, 529), perto da entrada: o lugar antigo dele é o da Fortaleza.
+- Os lugares saíram de `tools/pack_places.gd`: planos, secos, sem troncos a menos de 10 m, com caminho até a estrada e longe das clareiras das batalhas. O fundo do vale, depois de z = 945, não tem caminho para os inimigos.
+- XP, moedas e força por área ficam com a branch `niveis`.
 
 ### Morte
 
@@ -515,11 +589,17 @@ Os números de reação ficam em `data/tempers/*.tres` (`scripts/temper.gd`) e q
 
 | Campo | Valor |
 |---|---|
-| Vida / velocidade | 4.200 / 2,3 m/s; 2,85 m de altura, barra de vida |
-| Açoite | Arco de 150° até 3,8 m; aviso 42, ativo 8, recuperação 54 ticks; dano 160 |
-| Fisgada | Faixa de 7,2 x 1,3 m; aviso 48, ativo 6, recuperação 62 ticks; dano 120, derruba e puxa o herói até 1,7 m dele |
-| Redemoinho | Só com metade da vida ou menos; círculo de 3,8 m; aviso 58, ativo 24, recuperação 68 ticks; dano 210, derruba |
-| Reação | Nunca interrompido; ao morrer, cai de joelhos onde está |
+| Vida / velocidade | 4.200 / 2,7 m/s; 2,85 m de altura, barra de vida |
+| Açoite, Revés e Pancada | Sequência de um a três golpes. Aviso / ativo / recuperação: 38 / 8 / 44, 28 / 8 / 46 e 40 / 5 / 56 ticks; dano 160, 150 e 220 |
+| Fisgada | Aviso 44, ativo 6, recuperação 60 ticks; dano 120, puxa o herói. Se acertar, vem a batida no chão: aviso 42, ativo 5, recuperação 52, dano 200 |
+| Redemoinho | Só com metade da vida ou menos; anda atrás do herói e só fere onde a corrente está; aviso 54, ativo 60, recuperação 58 ticks; dano 190 |
+| Guarda | Responde ao começo de um golpe do herói: a corrente esticada deixa passar 15% do dano e ele devolve um chute (aviso 26, dano 140). Habilidade quebra a guarda |
+| Passo de lado | A outra resposta ao golpe do herói, 42 ticks |
+| Fúria | Na metade da vida: urro e pisada (raio 4,4 m, dano 140). Depois, 25% mais rápido, avisos 16% mais curtos, descansa menos e emenda mais golpes |
+| Tonteio | Cada um dura menos: 100%, 60%, 30%, e então nenhum, até passar 540 ticks |
+| Chegada | `Chainer.arrive()`, 468 ticks: começa 5,8 m atrás no ritmo do andar (2,22 m/s), freia do tick 130 ao 192, puxa as correntes e urra; serve para a cutscene |
+
+Os números da luta ficam no topo de `scenes/enemies/chainer.gd` e em `data/attacks/chainer_*.tres`. Os movimentos vêm da biblioteca e do texto para movimento do Tripo (`art/capataz.py`, fontes em `art/tripo/chainer_*`).
 
 Os dois grandes não têm contorno dourado: o tamanho e a barra já os distinguem, e o contorno escondia a armadura.
 
@@ -563,30 +643,50 @@ A vida do chefe não sofre o multiplicador de trecho, só o de Perigo.
 - Duas frases do chefe e quatro da Quitéria. Itens não têm texto de história.
 - Textos por chave em CSV desde o começo.
 
-### História do Céu Cativo (aprovada pelo dono em 30/12/2026)
+### A história: os sete Reis (decidida pelo dono em 30/12/2026)
 
-Uma coroa caiu do céu. Na queda, arrastou um pedaço da noite, furou o pátio do castelo e ficou cravada embaixo dele. Quem a achou teve medo de o céu ir embora e levar o castelo junto, e prendeu tudo com ferro e correntes. Desde então, nada mais morre direito no reino.
+Para a história e a ordem das cenas vale `docs/HISTORIA.md` (no `main`). O lobby se chama **Sky Lobby**, no lugar de Céu Cativo.
 
-- **Por que tudo volta:** com o céu preso, os mortos não têm para onde ir. Pelo mesmo motivo o herói que cai na caçada acorda ao lado da coroa.
-- **Portal:** a rachadura que a queda abriu, e que dá na caçada.
-- **Constelações:** os sete heróis que o céu escolheu para soltá-lo.
-- **Frase:** "A coroa caiu. O céu veio junto."
-- **Fim em aberto:** soltar o céu acaba com a maldição, mas também com quem só está de pé por causa dela.
-- **Rei Migalha:** o dono vai tirá-lo do jogo depois (sem data). História nova não depende dele; o texto acima desta parte é o antigo.
+Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre eles, e cada um ainda governa o seu território, mas o reino está entrando em colapso. O jogador começa como um simples aventureiro e, ao longo da jornada, toma o poder dos sete.
 
-**A primeira chegada (ideia do dono, ainda não feita):** o lobby é uma sala que o jogador descobre depois do tutorial, ao chegar ao reino.
+- **O nome do jogo:** a Coroa ainda não caiu. Quem a derruba é o jogador.
+- **O final, nas palavras do dono:** "Derrotar os reis acaba com a maldição, porém você fica com o destino do mundo em suas mãos."
+- **Sky Lobby:** sala secreta embaixo do castelo, com o selo da Coroa sob o chão. Serve para achar os outros Reis e chegar aos territórios deles. O visual não muda.
+- **A Coroa do centro:** sete partes, uma por Rei. Cada parte acende quando o Rei dela é derrotado.
+- **Corvos (decidido; falta fazer):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
+- **Reação dos Reis (decidida; falta fazer):** os outros seis passam a ver o jogador como ameaça e reforçam defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
+- **Dois dos sete já existem (decidido pelo dono):** o Bispo de Cera e a Duelista de Espelhos. Hoje só na arena de teste (`--chefes`); os nomes atuais ficam até o dono dizer outra coisa. O **Vharog não é um dos sete**: é um chefe comum.
+- **O terceiro Rei (decidido pelo dono em 31/12/2026):** o Bobo Coroado, Rei do circo. O portal do Sky Lobby mostra "O circo na névoa" depois do Bispo de Cera, até ele cair (`Campaign.hears_circus`). Os bonecos da rua são do nível da área (14) e só andam quando o herói dá as costas. Rei: 32 mil de vida × força da área × 0,75; dano × 0,85 (`CircusTrip`). Prêmio: máscara (todas as classes), adagas (Ninja), 420 de ouro, 500 de XP mais 20% por nível, e itens de chefe. Ficha: `docs/REI_DO_CIRCO.md`.
+- **Sem definição:** o que é a maldição e se o jogador escolhe algo no final; nomes, histórias, territórios e ordem dos outros Reis, e o lugar, a ordem e o prêmio do Bispo e da Duelista; funções do mercador, da forja e do quadro.
+- **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
 
-1. Atravessa o campo aberto até o castelo.
-2. O Capataz aparece no portão.
-3. Dentro, o castelo está vazio e o chão do pátio, rachado, com luz roxa saindo do buraco. O Pátio da Coroa pode servir de base.
-4. O herói cai ou desce, a tela escurece e ele acorda ao lado da coroa. Aparece a frase.
-5. Daí em diante a sala é o refúgio dele.
+**A primeira chegada (decidida pelo dono em 30/12/2026; feita na branch `caca-aos-reis`, à espera de aprovação):**
 
-Depende da branch `campo-aberto`, que espera aprovação. Hoje o Novo jogo leva direto ao lobby e a frase ainda não aparece.
+1. **Midland:** 15 s no campo aberto, feitos no próprio jogo, antes de o jogador assumir. Pode pular.
+2. **Estrada e Capataz:** o campo ensina os controles e o Capataz guarda o portão.
+3. **Salões do Castelo** (decisão do dono de 30/12/2026: só um trecho de passagem que finge ser grande, com inimigos fracos; feito na branch `entrada-castelo`, à espera de aprovação): do portão ao trono por um salão alto e uma galeria, com três bandos fracos. A porta do trono abre depois do último. O que parece grande é só para olhar: corredores atrás de grades, portas fechadas e a nave escura debaixo da galeria. Sem colunas. Quem cai volta ao último bando vencido. Capítulo `hall` no save. Números: `PACKS`, `HEALTH` e `HARM` (0,55 da caçada) em `scenes/areas/hall_walk.gd`. O lugar é gerado por `tools/build_hall.gd`.
+4. **O primeiro Rei:** no antigo Pátio da Coroa, sem portal, com o fundo fechado e em ruínas: arcos e colunas quebrados, estátuas e braseiros no chão, muralha do fundo sem o topo, entulho nas bordas. O meio e a escada ficam livres para a luta (`_ruin` em `tools/build_throne.gd`). Provisório: usa o corpo do Rei Migalha, sem nome e sem falas. Espera sentado, levanta quando o herói chega e luta como chefe. Quem cai volta à entrada do pátio e não revê a cena.
+5. **Calabouço:** com o Rei morto, a porta atrás do trono sobe e a escada desce até a luz roxa.
+6. **Sky Lobby e a cena da Coroa** (`scenes/areas/crown_scene.gd`, 27 s, segurar a tecla pula): o lobby aparece pela primeira vez com o nome, a primeira das sete partes da coroa acende na frente do herói e a câmera corta para o castelo, numa hora escura. Os corvos saem dos telhados, giram na torre e se dividem em seis revoadas, uma por Rei que resta (`scenes/areas/crow_flock.gd`). Título: "A Caça aos Reis. Um Rei caiu. Restam seis." O herói fica de frente para a parte acesa. Quem fecha o jogo no meio revê a cena ao voltar. Daí em diante o jogador só vê o lobby; o pátio não volta.
+
+**Do lobby para o mundo aberto (30/12/2026; na mesma branch, à espera de aprovação):**
+
+- O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
+- **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
+- **Força dos inimigos no mundo aberto (pedido do dono em 31/12/2026):** começam no nível 4 e sobem 2 níveis a cada quest do Bispo cumprida (6, 8, 10 e 12; depois do Bispo, 14). Vale para os bandos, as quests, o Bispo, a Fortaleza e os segredos. Vida e dano seguem `Formulas.wild_health` e `wild_harm`, as mesmas contas da branch `niveis`, contadas a partir do nível 4 (nível 12: 58% a mais). Vencer bandos não fortalece mais os próximos. Números em `scripts/quest_line.gd`.
+- **Tempo entre as quests do Bispo (pedido do dono em 31/12/2026):** 5 minutos de jogo depois de receber o prêmio (`QuestLine.REST`), com a contagem no quadro e na lista de missões, guardada no save. Contrato que chega com o herói no mundo aberto precisa ser lido no quadro. Do guarda para o Bispo não há espera, porque a passagem já está aberta.
+- **Missões:** losango dourado com "!" no minimapa, que espera na borda quando está longe. Embaixo dele, até três missões abertas, com o andamento e a distância; a do Bispo vem primeiro, em âmbar (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
+- `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
+
+Os Reis sem nome ficam assim até o dono decidir. Números do primeiro Rei: `HEALTH` e `HARM` em `scenes/areas/throne_fight.gd`, sobre a ficha do Rei da caçada.
 
 ## 11. Interface e acessibilidade
 
-- **HUD fixo (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
+- **Letra (pedido do dono em 30/12/2026, aprovado por ele jogando):** Cinzel em títulos, menus e números de dano; Alegreya nos textos. O tema sai de `tools/make_theme.gd`.
+- **Contorno preto (pedido do dono em 30/12/2026):** fora de todos os personagens. Para comparar, `-- --ink=1` mostra o fino e `--ink=2` o forte. O contorno dourado do Capataz continua: marca o elite.
+- **Luz de recorte (aprovada pelo dono em 30/12/2026):** acende a borda de cima dos personagens, vista de qualquer lado da câmera; o cenário não recebe. Fica em `rim.gdshaderinc`, força e cor em `rim_light` (`project.godot`; zero desliga). O Ceifador não recebe, porque usa o material simples. Custo medido na RTX 5070, 1080p, 12 inimigos: abaixo da variação da medida (`--bench --compare-rim`). Fotos lado a lado: `tools/film.sh -- polish_look <nome> rim`.
+- **HUD no estilo Elden Ring (pedido do dono em 31/12/2026, junto ao `main` por ordem dele; substitui o HUD sóbrio):** em cima à esquerda, retrato da classe com nível e XP, e três barras: vermelha (vida), azul (volta da habilidade escolhida) e verde (fôlego da próxima esquiva); buffs embaixo delas. Embaixo à esquerda, a cruz: habilidade em cima, com as próximas pequenas ao lado, amuleto, arma e poção. No teclado, as quatro habilidades ficam em fila, cada uma com sua tecla. Chefe embaixo ao centro, ouro embaixo à direita. Capturas: `tools/film.sh -- hud_shots --film only=cross`.
+- **HUD anterior (HUD sóbrio, aprovado em 30/12/2026):** um painel só, baixo e escuro, embaixo ao centro. Da esquerda para a direita: retrato redondo da classe com o nível; Q, E, F, R, poção e esquiva, com vida e XP em barras finas embaixo; arma, armadura e amuleto equipados, com o ouro. Os buffs ficam logo acima do painel. Aliado em cima à esquerda; chefe e aviso de Brecha em cima ao centro; objetivo em cima à direita; cartão de item à direita; números de dano no mundo. O nome da habilidade aparece só quando ela é usada. Na praça as habilidades ficam apagadas. Sem placas douradas nem brilho: o dono achou o HUD B, guardado na branch `hud-b`, com cara de jogo de celular. Arte em `assets/ui/crownfall_b`; retrato e desenhos trocam em `ui/hud/hud_art.gd`; capturas com `tools/hud_shots.gd`.
 - **Telas:** título, pausa, inventário, melhorias, opções, resumo da volta. Todas navegáveis por controle.
 - **Sempre forma + cor + som**, nunca só cor. Texto padrão de 28 px em 1080p.
 - **Primeira entrega:** remapear botões, sensibilidade e inversão, escala de texto, volumes, tremor e clarões de 0 a 100%, nada piscando mais de 3 vezes por segundo, mira assistida e Tranquilo.
@@ -716,11 +816,11 @@ O chefe é um esqueleto ampliado, com coroa, material próprio e arma grande: o 
 
 **Cortado de vez:**
 
-- multiplayer, mundo aberto, crafting e dublagem
+- multiplayer, crafting e dublagem (o mundo aberto voltou em 30/12/2026, a pedido do dono: ver a última seção)
 - vigor, mana, postura, trava de mira, bloqueio e aparo
 - pontos de atributo, árvore, classes, resistências, atributos secundários, conjuntos, encaixes e durabilidade
 - perda ao morrer
-- mapa sorteado, minimapa e quebra-cabeça
+- mapa sorteado e quebra-cabeça (o minimapa voltou com o mundo aberto)
 - diálogo com escolhas
 - compra com dinheiro real, espera artificial, tarefa ou prêmio diário
 - telemetria pela internet
@@ -835,7 +935,7 @@ O dono pediu para refazer o lobby. A Praça da Coroa abaixo continua sendo a do 
 
 O dono mandou uma captura de um esconderijo celestial de outro jogo e pediu "mais ou menos assim, com vfx, sfx". Ele viu e aprovou a troca no mesmo dia. O Pátio da Coroa continua no projeto, sem mudança.
 
-- **História:** a sala escondida embaixo do castelo. Ver "História do Céu Cativo" na seção 10.
+- **História:** a sala escondida embaixo do castelo. Ver "A história: os sete Reis" na seção 10.
 - **Como abrir:** é o que abre sempre. O pátio de antes abre com `-- --square=court`; a etiqueta `antes-do-ceu-cativo` guarda o ponto de volta. Mesmas funções do pátio: portal, espelho, mercador, forja, quadro, cinco lugares para nascer.
 - **Chão:** `captive_sky.gdshader`, quatro camadas de estrelas e nebulosa vistas através de um vidro. Os passos deixam anéis fracos; de vez em quando cai uma estrela. Raio de 20,6 m, com lajes quebradas na borda.
 - **Peças:** três aros que giram, constelação de cada uma das sete classes, gaiola com a estrela sobre a coroa, portal em roda de ferro que acelera quando alguém chega. Sem créditos do Tripo.
@@ -934,11 +1034,64 @@ O braseiro antigo foi reprovado. Sete pedidos ao Tripo, nenhum repetido, deram 1
 
 ## Campo aberto: a tela inicial e o começo do jogo (29/12/2026, pedido do dono)
 
-O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. Por enquanto o campo aparece só na tela inicial; o Novo jogo ainda leva ao pátio.
+O dono mandou a foto de como a tela inicial deve ser e o céu 360 dela, e pediu que o mesmo campo seja o primeiro mapa: aberto, vivo, com o castelo ao fundo e os mini tutoriais no caminho. O Novo jogo começa nele: a estrada ensina os comandos e termina na luta com o Capataz, no portão do castelo. Vencer abre o portão, que leva ao pátio. Quem continua uma partida vai direto ao pátio.
 
 - **Cena:** `scenes/areas/field.tscn`, com 1.024 m de lado que dá para pisar e montanhas até 4 km. A estrada tem uns 500 m, do herói ao portão. O ponto (0, 0) é onde o herói da tela inicial está.
 - **Refazer:** `art/sky/field_sky.py` (Blender) e depois `tools/build_field.gd` (Godot, com janela: sem ela os pinheiros são salvos vazios).
 - **Céu:** a imagem do dono tem 1.774 pixels para 360 graus. O script amplia para 8.192, recorta as nuvens com ruído, fecha a emenda e usa só a parte acima do horizonte. A luz acompanha o sol dela, com 14 graus de diferença.
 - **Capim:** `scenes/areas/field.gd` põe quadrados de capim em volta da câmera, em três distâncias, mais espigas e flores. A altura do chão, o vento e as pegadas do herói são calculados no shader.
-- **Castelo:** feito de blocos pelo próprio script, para ser visto de longe. Ainda não aguenta ser visto de perto.
+- **Castelo:** pedras, ameias, janelas, grade e portas feitas por `tools/castle_mason.gd`, para ser visto de perto, com uma versão leve para longe. A grade e as portas se movem.
+- **Caminho:** `scenes/areas/journey.gd` mostra as lições (as teclas vêm dos comandos configurados) e chama a cena da chegada.
+- **Chegada ao castelo:** `scenes/areas/arrival.gd`, uns 29 segundos num relógio só. O herói sobe o morro, os corvos fogem, o céu fecha, a grade sobe, o Capataz sai arrastando as correntes e urra, o herói saca a arma, aparece CROWNFALL e a luta começa sem corte. Segurar Espaço (A no controle) pula. Cair na luta não repete a cena. O Capataz daqui tem 42% da vida e 60% do dano do das caçadas.
+- **Classes na cena:** a última tomada baixa a mira conforme a altura da cabeça de cada classe, para o título não cobrir o rosto. O Algoz e o Lutador lutam com manoplas, então não sacam nada.
+- **Sons da cena:** as correntes são geradas por `art/arrival_sounds.py` (Blender); passos, grade e urro são os que o jogo já tinha.
+- **Teste e filme da cena:** `tests/test_arrival.gd` e `tools/arrival_look.gd <nome> <classe> film`.
 - **Fotos e medida:** `tools/title_look.gd` e `tools/field_look.gd`, abertos por `tools/play.gd`. Medido no projeto, qualidade 2, 1920x1080, com outros testes usando a placa: 12 a 13 ms por quadro.
+
+## Mundo aberto: Vale da Vigília (30/12/2026, pedido do dono)
+
+O dono pediu um mundo aberto feito com ruído procedural, bonito e com lugar para história e farm, e um minimapa translúcido. Viu as imagens e aprovou ("ficou bom"). O portal do Sky Lobby leva até ele, com volta.
+
+- **Ver:** `godot --path . -- --mundo` (com `--classe=` escolhe o herói; aberto assim, não grava progresso).
+- **Tamanho:** uma faixa de 512 x 512 m emendada no fim do campo aberto, que não mudou. Estrada, riacho com vau, bosque, dois grupos de inimigos, fogueira e a ruína da Casa da Vigília, sem pilares.
+- **Terreno:** feito uma vez, com semente fixa, por `tools/build_world.gd`: camadas de ruído, degraus de pedra, erosão por 52 mil gotas e o leito do riacho. Todo mundo joga o mesmo mapa.
+- **Pedaços:** 16 de 128 m, em `assets/map/world/`. Só os próximos ficam carregados, cada um com seu mapa de caminhos para os inimigos. Longe, entram um relevo simples e pinheiros em imagem.
+- **Caminho dos inimigos:** `scripts/ways.gd` olha só os pedaços em volta e faz no máximo duas buscas por tick.
+- **Minimapa:** `ui/map/mini_map.gd`, no alto à direita, 372 x 250. O terreno em relevo, visto por trás do herói, a 135 m, e girando com a câmera: pinheiros, pedras, ruína, estrada clara, riacho e, em dourado, o caminho até a missão principal. O "N" corre pela borda. O que ainda não foi visitado fica escuro. Ícones: fogueira, lugar, portal, baú e inimigo (vermelho).
+- **Mapa grande:** tecla M (direcional para baixo no controle), `ui/map/map_screen.gd`. O vale inteiro com o norte para cima, nomes e legenda. O jogo para enquanto está aberto. Lugar novo entra nos dois mapas com `MiniMap.add_mark`.
+- **Capim mais leve (30/12/2026):** quadrado onde nada nasce não é desenhado, e cada planta tem uma versão com menos pontas para longe (`fine_until` em `field.gd`, só no mundo aberto). O visual aprovado foi comparado em fotos do mesmo lugar.
+- **Gráfico Baixo e Médio:** a sombra do sol vai menos longe (70 e 115 m, contra 170), e o Baixo não tem os raios de luz na névoa. Alto e Ultra não mudaram.
+- **Medido** no projeto (não no `.exe`), RTX 5070, 1920x1080, qualidade 2, sem inimigos, média de quatro lugares, com outros programas usando a placa: de 9,2 para 5,5 milhões de triângulos e de 12,7 para 10,0 ms de placa por quadro. No gráfico Baixo, de 5,4 para 3,2 ms.
+- **Travessias:** o herói automático cruza a faixa da estrada até dentro da ruína, ida e volta, por dez linhas diferentes, duas vezes cada: 20 de 20, sem cair nem prender. A porta da ruína fica do lado oposto ao da estrada.
+- **Falta:** jogar e medir num PC fraco e no `.exe`.
+- **Clima (30/12/2026, pedido do dono; branch `clima`):** `scenes/areas/world/weather.gd`. Limpo (o visual aprovado), névoa, chuva e tempestade com raio e trovão, um virando o outro em 28 s. Só visual e som: não muda a luta. A primeira ida é sempre no tempo limpo. Durações e valores de cada tempo ficam em `LASTS` e `LOOKS`. Ver um só: `-- --mundo --tempo=limpo`, `nevoa`, `chuva` ou `tempestade`. Fotos e medida: `tools/weather_look.gd`. Sons feitos por `tools/make_weather_sounds.js`. Medido em 960x540, qualidade 2: a chuva não custou mais que o tempo limpo.
+- **Teste e fotos:** `tests/test_world.gd`; `tools/world_look.gd`, `tools/world_walk.gd` (travessias) e `tools/world_weight.gd` (o que pesa), abertos por `tools/play.gd`.
+
+### Segredos do mundo aberto (31/12/2026, pedido do dono; branch `segredos`, à espera de aprovação)
+
+Cinco lugares por saída, sorteados entre 14 clareiras. Nada aparece no mapa: um sinal leva até eles. `-- --mundo --segredos` (ou `tools/jogar_segredos.ps1`) põe os cinco perto do início.
+
+| Lugar | Sinal | O que acontece | Prêmio |
+|---|---|---|---|
+| Túmulo | corvos em círculo | Tocar a arma levanta o Herói Caído (Guerreiro, Ninja ou Ceifador), que duela sozinho: emenda golpes, avança, apara, rola e, ferido, usa a habilidade da classe. 2600 de vida | 60 de ouro e um item Épico ou melhor |
+| Sino amaldiçoado | fumaça | Até 5 badaladas, cada uma com uma onda 12% mais forte. Dá para parar quando quiser; quem cai ou vai embora perde o que juntou | 30, 70, 130, 210 ou 320 de ouro; item Incomum a partir da 3ª, Raro na 5ª |
+| Carniceiro | sangue no chão | Rouba 15% do ouro (de 8 a 80) e foge; rolar evita o roubo. Escapa em 26 s ou a 46 m. Sem ouro no bolso, ele luta | o dobro do que levou |
+| Baú | qualquer um | Abre na hora | 45 de ouro e um item |
+| Emboscada | qualquer um | Igual ao baú, mas chama inimigos; abre depois da luta | 90 de ouro e item Incomum ou melhor |
+
+- O Carniceiro também pode aparecer depois de uma luta (chance de 40%, no máximo uma vez a cada 4 minutos).
+- Cair ou sair no meio da perseguição devolve o ouro roubado. O que já foi descoberto continua descoberto naquela saída.
+- Código em `scenes/areas/world/secrets/`, inimigos em `scenes/enemies/fallen/` e `scenes/enemies/scavenger/`, testes em `tests/test_secrets.gd`, fotos com `tools/secrets_look.sh`. Nenhum modelo novo.
+
+### Fortaleza do vale (31/12/2026, pedido e aprovação do dono)
+
+Um forte pequeno a uns 110 m da entrada do vale, tomado pelos inimigos. Aparece na lista de missões ("Liberte a fortaleza"), mas é opcional. `-- --mundo --fortaleza` (ou `tools/jogar_fortaleza.ps1`) começa perto dele, sempre tomado, sem gravar.
+
+- **Entradas:** o portão, com a grade meio erguida, e um trecho caído do muro da direita.
+- **Guarnição, em três partes:** guarda do portão (2 ladrões, 1 zumbi, 1 brasa); pátio (2 ladrões, 2 zumbis, 2 brasas); Capitão da Fortaleza (o Capataz com 35% mais vida e 10% mais dano) com 2 ladrões. Cada parte vem quando sobra um da anterior. Quem se afasta mais de 58 m ou cai encontra a guarnição inteira de novo.
+- **Libertar:** 160 de ouro e um item Raro ou melhor (o Épico das raridades antigas). Os panos negros viram vermelhos com a coroa, a fogueira do pátio acende e o forte entra no mapa. Fica livre para sempre naquela partida (`Session.forts`).
+- **Descanso:** chegar à fogueira cura tudo, devolve a poção e salva. Quem cai depois disso, na mesma saída, levanta no forte, em vez de voltar ao Sky Lobby.
+- **Viagem:** na fogueira, a tecla de interagir abre a lista: Entrada do vale, Fogueira da mata (se já descansou nela nesta saída) e Sky Lobby. No portal do Sky Lobby, com o forte livre, dá para escolher a Fortaleza. Com inimigo a menos de 26 m não se viaja.
+- **Como foi feito:** pedras por `tools/build_fort.gd`, com o pedreiro do castelo (`castle_mason.gd`), versão leve para longe e caminhos dos inimigos refeitos só naquele pedaço (`assets/map/world/fort/`). Os arquivos do mapa aprovado não mudaram: o chão de terra do pátio é pintado ao abrir. Nenhum modelo novo, nenhum crédito.
+- **Código:** `scenes/areas/world/fort/`, `ui/screens/travel_screen.gd`. Os objetos do pátio são sólidos e estão em `fort_plan.gd`; ao mudar um deles, rode `tools/build_fort.gd` de novo, para os inimigos saberem o caminho. A fogueira (`scenes/props/bonfire.gd`) é a mesma das fogueiras do mundo. Testes em `tests/test_fort.gd`, fotos com `tools/fort_look.sh`.
+- **Junto:** corrigido um clarão branco que podia aparecer na ponta do feixe de luz dos itens (`beam.gdshader`).

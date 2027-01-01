@@ -33,6 +33,8 @@ static func make(p_kind: HeroClass, p_friend: Player, p_effects: Effects) -> All
 	ally.friend = p_friend
 	ally.effects = p_effects
 	ally.input = ally._orders
+	# The inventory is of the one who plays.
+	ally.gear.works = false
 	return ally
 
 

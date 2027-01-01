@@ -12,6 +12,8 @@ var skill: bool
 var shoves: bool = false
 ## Comes with a sound of fire, so the cry of the player is softer.
 var burns: bool = false
+## From an enemy that is neither a leader nor a boss.
+var is_common: bool = false
 ## Who says how the body is thrown. Null uses the knockback only.
 var attack: AttackData
 ## Center of the blow, for the ones that push to all sides.
@@ -20,6 +22,8 @@ var origin: Vector3 = Vector3.INF
 var place: Vector3 = Vector3.INF
 ## Share of the force of the attack.
 var power: float = 1.0
+## The enemy that struck another one. Null for the player.
+var source: Enemy
 
 
 func _init(p_damage: int, p_direction: Vector3, p_knockback: float, p_heavy: bool = false, p_critical: bool = false, p_skill: bool = false) -> void:

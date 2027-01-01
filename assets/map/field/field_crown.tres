@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_leaf.gdshader" id="1_l5odw"]
+[ext_resource type="Texture2D" path="res://assets/map/field/leaf_card.png" id="2_48sod"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="3_ia46l"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="4_pflsw"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_l5odw")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_ia46l")
+shader_parameter/mask_map = ExtResource("4_pflsw")
+shader_parameter/color_map = ExtResource("2_48sod")
+shader_parameter/cut = 0.45
+shader_parameter/tint = Vector3(0.78, 0.92, 0.5)
+shader_parameter/wind = 0.13
+shader_parameter/flutter = 0.05

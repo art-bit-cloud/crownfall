@@ -1,0 +1,93 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Fogueira</title><style>body{margin:0;background:#07090c}.sr-only{display:none}</style><h2 class="sr-only">Esboço da tela da fogueira, com três quadros separados: atributos, perks e o herói.</h2>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Cinzel:wght@400;500&display=swap');
+#fg{background:#07090c;color:#e3d9bf;font-family:Alegreya,serif;font-variant-numeric:lining-nums;padding:20px;font-size:16px;line-height:1.35}
+#fg .h{font-family:Cinzel,serif;font-weight:400}
+#fg .d{color:#a69d89}
+#fg .up{color:#e8c06a}
+#fg .p{background:#101216;border:1px solid #37301f;padding:14px 16px}
+#fg .t{font-family:Cinzel,serif;font-size:14px;color:#c9ab6c;padding-bottom:9px;margin-bottom:4px;border-bottom:1px solid #37301f;display:flex;justify-content:space-between}
+#fg button{font-family:inherit;font-variant-numeric:lining-nums;color:#e3d9bf;background:transparent;border:1px solid #4a4030;border-radius:2px!important;cursor:pointer;height:auto}
+#fg button:hover,#fg button:focus-visible{border-color:#c9ab6c;outline:none;background:#1d1a13}
+#fg .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:34px 10px;margin:0 -10px;border-bottom:1px solid #211d14;border-left:2px solid transparent}
+#fg .r:last-child{border-bottom:0}
+#fg .r.on{background:#1a1811;border-left-color:#c9ab6c}
+#fg .n{display:block;width:100%;text-align:left;border:0!important;background:transparent!important;padding:0}
+#fg .q{width:28px;height:28px;padding:0;font-size:17px;line-height:1}
+#fg .g{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid #211d14}
+#fg .g:last-child{border-bottom:0;padding-bottom:0}
+#fg .k{width:34px;height:34px;border:1px solid #4a4030;display:flex;align-items:center;justify-content:center;font-size:14px}
+#fg .s{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px;padding:5px 0;text-align:right}
+#fg .s>:first-child{text-align:left}
+#extra .x{font-family:inherit;font-size:14px;color:#a69d89;background:transparent;border:1px solid #4a4030;border-radius:2px;cursor:pointer;padding:7px 12px}
+#extra .x:hover,#extra .x:focus-visible{border-color:#c9ab6c;outline:none}
+</style>
+<div id="fg">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:0 2px 16px">
+<div><div class="h" style="font-size:22px">Descanso na fogueira</div><div class="d" id="xp"></div></div>
+<div style="text-align:right"><div class="d" id="left" aria-live="polite" aria-atomic="true"></div><div id="slots" style="display:flex;gap:14px;justify-content:flex-end;padding:8px 5px 0" aria-hidden="true"></div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+<div class="p"><div class="t"><span>Atributos</span></div><div id="rows"></div></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="p"><div class="t"><span>Perks</span><span id="name"></span></div><div id="gifts"></div></div>
+<div class="p" style="flex:1"><div class="t"><span>Seu herói</span></div><div id="stats"></div></div>
+</div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:16px">
+<span></span><button id="ok" class="h" style="padding:9px 22px;font-size:15px"></button>
+</div>
+</div>
+<div id="extra" style="background:#07090c;color:#e3d9bf;font-family:Alegreya,serif;font-size:16px;line-height:1.35;padding:0 20px 20px">
+<div style="border-top:1px dashed #37301f;padding:14px 2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><span style="color:#a69d89;font-size:14px">Daqui para baixo não faz parte da tela</span><span style="display:flex;gap:8px"><button id="swap" class="x">Ver com o Mago dos Corvos</button><button id="again" class="x">Recomeçar</button></span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"><div id="hudG" style="background:#30352f;padding:14px 16px"><div style="margin-bottom:10px">Guerreiro, Lutador e Algoz</div><span style="display:block;box-sizing:border-box;width:300px;height:13px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:86%;height:100%;background:#851c24"></span></span><span style="display:block;box-sizing:border-box;width:200px;height:10px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:100%;height:100%;background:#000"></span></span><span style="display:block;box-sizing:border-box;width:250px;height:10px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:100%;height:100%;background:#336e45"></span></span><div class="d" style="font-size:14px;color:#c9c2ae">A barra do meio fica preta</div></div><div id="hudA" style="background:#30352f;padding:14px 16px"><div style="margin-bottom:10px">As outras cinco classes</div><span style="display:block;box-sizing:border-box;width:300px;height:13px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:86%;height:100%;background:#851c24"></span></span><span style="display:block;box-sizing:border-box;width:200px;height:10px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:62%;height:100%;background:#335494"></span></span><span style="display:block;box-sizing:border-box;width:250px;height:10px;border:1px solid #8a6f42;padding:1px;background:#08080a;margin-bottom:7px"><span style="display:block;width:100%;height:100%;background:#336e45"></span></span><div class="d" style="font-size:14px;color:#c9c2ae">A barra do meio é a mana</div></div></div>
+</div>
+<script>
+(function(){
+const A=[
+['Vida','+20 de Vida',['A poção cura 60% da vida, em vez de 50%','Devolver o golpe em até 3 s recupera um terço da vida perdida','Recebe 10% menos dano','O golpe que mataria deixa você com 20% da vida, uma vez por descanso']],
+['Força','+3 de dano com espada, luva e foice',['+5% de chance de crítico','O último golpe da sequência bate 30% mais forte e empurra','+10% de chance de crítico','Esse golpe bate 60% mais forte, e quem morre nele é arremessado']],
+['Magia','+3 de dano mágico, +1% nos efeitos',['+5% de chance de crítico nas magias','Depois de uma habilidade, o próximo golpe comum bate 50% mais forte','Curas e escudos das habilidades ficam 25% mais fortes','A cada quatro habilidades, a quarta volta mais rápido e não gasta mana']],
+['Status','+2 de Mana e +5 de Vida',['Golpes comuns devolvem 25% mais mana','Esquivar no último instante devolve 15 de mana','Habilidades voltam 20% mais rápido','Com mais da metade da mana, você causa 20% mais dano']]];
+const STATUS_SECO=['Status','+5 de Vida e −0,5% de espera',['O último golpe da sequência adianta as habilidades em 0,5 s (menos a suprema)','Esquivar no último instante adianta as habilidades em 1 s (menos a suprema)','Habilidades voltam 20% mais rápido','Com mais da metade da vida, você causa 20% mais dano']];
+const MAGIA_SECO=['Magia','+1% nos efeitos das habilidades',['+5% de chance de crítico nas habilidades',A[2][2][1],A[2][2][2],'A cada quatro habilidades, a quarta volta na metade do tempo (menos a suprema)']];
+let mago=false;const at=i=>mago?A[i]:i==2?MAGIA_SECO:i==3?STATUS_SECO:A[i];
+const $=i=>document.getElementById(i),f=n=>(Math.round(n*10)/10).toLocaleString('pt-BR');
+const need=l=>{const s=l-1;return Math.round((40+30*s+40*s*s+1.3*s*s*s)/10)*10};
+let lv,xp,p,add,sel;
+function start(){lv=7;xp=2310;p=mago?[4,0,9,5]:[4,9,0,5];add=[0,0,0,0];sel=3}
+const used=()=>add.reduce((a,b)=>a+b,0),can=()=>xp>=need(lv);
+function calc(l,q){const it=124;const z=2*(l-1)+it;const v=['Vida',400+20*(l-1)+20*q[0]+5*q[3]+it,''],e=['Efeito das habilidades',100+q[2],'%'];
+return mago?[v,['Mana',100+2*q[3],''],['Dano físico',z+3*q[1],''],['Dano mágico',z+3*q[2],''],e,['Crítico nas magias',10+(q[2]>=10?5:0),'%']]
+:[v,['Mana',null,''],['Dano',z+3*q[1],''],['Espera das habilidades',(100-.5*q[3])*(q[3]>=30?.8:1),'%'],e,['Chance de crítico',10+(q[1]>=10?5:0)+(q[1]>=30?10:0),'%']]}
+const rows=$('rows');
+A.forEach((a,i)=>{const r=document.createElement('div');r.className='r';
+r.innerHTML='<button class="n"><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:17px">'+a[0]+'</span><span class="v" style="font-size:18px"></span></span><span class="d w" style="display:block;font-size:14px;margin-top:1px"></span><span class="b" style="display:flex;gap:2px;margin-top:8px;height:9px"></span></button><span style="display:flex;gap:6px"><button class="q m" aria-label="Tirar de '+a[0]+'">−</button><button class="q u" aria-label="Pôr em '+a[0]+'">+</button></span>';
+const b=r.querySelector('.b');for(let k=0;k<40;k++){const c=document.createElement('span');c.style.cssText='flex:1;height:'+(k%10==9?9:5)+'px;align-self:center';b.appendChild(c)}
+r.querySelector('.n').onclick=()=>{sel=i;draw()};
+r.querySelector('.m').onclick=()=>{sel=i;if(add[i]>0)add[i]--;draw()};
+r.querySelector('.u').onclick=()=>{sel=i;if(can()&&used()<3&&p[i]+add[i]<40)add[i]++;draw()};
+rows.appendChild(r)});
+function draw(msg){
+const c=can(),n=used(),q=p.map((x,i)=>x+add[i]);
+$('xp').textContent=c?'Nível '+lv+'  ·  '+f(xp)+' de XP, o próximo nível custa '+f(need(lv)):'Nível '+lv+'  ·  faltam '+f(need(lv)-xp)+' de XP para o próximo';
+$('left').textContent=msg||(c?(n==3?'Tudo escolhido':3-n==1?'Falta 1 melhoria':'Faltam '+(3-n)+' melhorias'):'Volte com mais XP');
+$('slots').innerHTML=[0,1,2].map(k=>'<span style="width:13px;height:13px;transform:rotate(45deg);border:1px solid #c9ab6c;background:'+(c&&k<n?'#c9ab6c':'transparent')+';opacity:'+(c?1:.35)+'"></span>').join('');
+[...rows.children].forEach((r,i)=>{r.className='r'+(i==sel?' on':'');r.querySelector('.n').setAttribute('aria-pressed',i==sel);
+r.querySelector('.w').textContent=at(i)[1];r.querySelector('.v').innerHTML=add[i]?'<span class="d">'+p[i]+'</span> <span class="up">→ '+q[i]+'</span>':p[i];
+[...r.querySelector('.b').children].forEach((s,k)=>s.style.background=k<p[i]?'#a5905f':k<q[i]?'#f5d68a':k%10==9?'#5b503b':'#2a261d')});
+const a=at(sel);$('name').textContent=a[0];$('name').style.color='#e3d9bf';
+$('gifts').innerHTML=a[2].map((t,j)=>[10*j+10,t]).map(g=>{const on=q[sel]>=g[0],m=g[0]-q[sel];return '<div class="g"><span class="h k" style="'+(on?'background:#c9ab6c;color:#14110a;border-color:#c9ab6c':'color:#a69d89')+'">'+g[0]+'</span><span><span class="'+(on?'':'d')+'" style="display:block">'+g[1]+'</span><span class="'+(on?'up':'')+'" style="display:block;font-size:14px;margin-top:3px">'+(on?'Ativo':m==1?'Falta 1 ponto':'Faltam '+m+' pontos')+'</span></span></div>'}).join('');
+const o=calc(lv,p),w=calc(lv+(c?1:0),q);
+$('stats').innerHTML='<div class="s d" style="font-size:14px"><span></span><span>Agora</span><span>'+(c?'Depois':'')+'</span></div>'+o.map((s,i)=>{if(s[1]===null)return '<div class="s"><span class="d">'+s[0]+'</span><span class="d" style="grid-column:span 2">não usa</span></div>';const x=f(s[1]),y=f(w[i][1]);return '<div class="s"><span class="d">'+s[0]+'</span><span>'+x+s[2]+'</span><span class="'+(x!=y?'up':'d')+'">'+(c?y+s[2]:'')+'</span></div>'}).join('');
+$('ok').textContent=c?'Subir para o nível '+(lv+1):'Voltar à caçada';
+$('ok').style.borderColor=c&&n==3?'#c9ab6c':'';
+}
+$('ok').onclick=()=>{if(!can()){draw('No jogo, a tela fecha aqui');return}
+if(used()<3){draw(3-used()==1?'Escolha mais 1 melhoria':'Escolha mais '+(3-used())+' melhorias');return}
+xp-=need(lv);lv++;p=p.map((x,i)=>x+add[i]);add=[0,0,0,0];draw('Nível '+lv+' alcançado')};
+$('again').onclick=()=>{start();draw()};
+$('swap').onclick=()=>{mago=!mago;$('swap').textContent=mago?'Ver com o Guerreiro':'Ver com o Mago dos Corvos';start();draw()};
+start();draw();
+})();
+</script>

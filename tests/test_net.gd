@@ -47,7 +47,8 @@ func _sheet(index: int) -> HeroSheet:
 
 func test_nicks() -> void:
 	check(NET.clean_nick("  João  da Silva ") == "João da Silva", "accents and single spaces stay")
-	check(NET.clean_nick("ab") == "", "too short")
+	check(NET.clean_nick("é") == "é", "one letter is enough")
+	check(NET.clean_nick(" -_ ") == "", "only marks is no name")
 	check(NET.clean_nick("[b]Rei\n\t") == "bRei", "marks leave: %s" % NET.clean_nick("[b]Rei\n\t"))
 	check(NET.clean_nick("a".repeat(900)).length() == NET.NICK_MAX, "too long is cut")
 
@@ -250,7 +251,7 @@ func test_the_game_in_a_match() -> void:
 	await wait_ticks(10)
 	var screen: OnlineScreen = main.online_screen
 	main.screens.open(screen)
-	screen._nick.text = "x"
+	screen._nick.text = "-"
 	screen._address.text = "127.0.0.1:%d" % PORT
 	screen._call()
 	check(Net.phase == Net.Phase.OFF, "a bad nick does not even call")

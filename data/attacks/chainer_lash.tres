@@ -1,16 +1,20 @@
 [gd_resource type="Resource" script_class="AttackData" format=3]
 
 [ext_resource type="Script" path="res://scripts/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/chainer_back.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 animation = &"lash"
-startup_ticks = 42
+startup_ticks = 38
 active_ticks = 8
-recovery_ticks = 54
+recovery_ticks = 44
+chain_from = 13
+contact = 0.39
 damage = 160.0
 radius = 3.8
 arc_deg = 150.0
 knockback = 4.0
 max_range = 3.6
 cost = 2
+follow = ExtResource("2")

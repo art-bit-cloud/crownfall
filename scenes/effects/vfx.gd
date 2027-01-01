@@ -32,6 +32,16 @@ const GRAVE_SHADER: Shader = preload("res://scenes/effects/grave.gdshader")
 const WIND: Color = Color(0.72, 0.90, 1.0)
 const EMBER: Color = Color(1.0, 0.30, 0.10)
 
+## Blades of the golden grass of the open world, earth, and dry meat. Lit by the sun as the things around them.
+const GRASS_DRY: Color = Color(0.60, 0.46, 0.17)
+const GRASS_GREEN: Color = Color(0.36, 0.38, 0.13)
+const SOIL: Color = Color(0.15, 0.10, 0.065)
+const SOIL_DRY: Color = Color(0.27, 0.19, 0.12)
+const MEAT: Color = Color(0.12, 0.022, 0.018)
+const BONE: Color = Color(0.52, 0.46, 0.36)
+
+static var _blade_mesh: QuadMesh
+static var _crumb_mesh: SphereMesh
 static var _flame_mesh: QuadMesh
 static var _clod_mesh: SphereMesh
 static var _shard_mesh: QuadMesh
@@ -457,6 +467,96 @@ func dust(where: Vector3, direction: Vector3, amount: int, size: float = 0.7) ->
 	puffs.initial_velocity_min = 0.6
 	puffs.initial_velocity_max = 2.4 * size / 0.7
 	_once(puffs, where + Vector3.UP * 0.15)
+
+
+## An animal eats: torn grass, earth thrown by the snout or scraps of meat. share: how many of them, by the quality of the effects.
+func feed(meal: AnimalData.Meal, where: Vector3, ahead: Vector3, strength: float, share: float) -> void:
+	# From far, bigger pieces, or they would be thinner than a pixel.
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	var size: float = clampf(eye.global_position.distance_to(where) / 7.0, 1.0, 2.8) if eye != null else 1.0
+	var count: Callable = func(full: float) -> int: return maxi(roundi(full * strength * share), 1)
+	match meal:
+		AnimalData.Meal.GRASS:
+			_once(_blades(count.call(14.0), 1.3 * strength, size), where)
+		AnimalData.Meal.ROOTS:
+			_once(_crumbs(count.call(16.0), SOIL, SOIL_DRY, 0.022 * size, 2.3 * strength, ahead), where)
+			_once(_blades(count.call(6.0), 1.5 * strength, size), where)
+			if strength >= 1.0:
+				var cloud: CPUParticles3D = smoke(count.call(4.0), 0.9, 0.42, Color(SOIL_DRY * 0.6, 0.32))
+				cloud.direction = ahead + Vector3.UP * 0.4
+				cloud.initial_velocity_max = 0.9
+				_once(cloud, where)
+		AnimalData.Meal.MEAT:
+			_once(_crumbs(count.call(9.0), MEAT, Color(0.19, 0.04, 0.03), 0.010 * size, 1.7 * strength, ahead), where)
+			_once(_crumbs(count.call(2.0), BONE, BONE, 0.011 * size, 1.9 * strength, ahead), where)
+
+
+## Blades of grass that turn in the air and come down slowly.
+static func _blades(amount: int, speed: float, size: float) -> CPUParticles3D:
+	if _blade_mesh == null:
+		_blade_mesh = QuadMesh.new()
+		_blade_mesh.size = Vector2(0.009, 0.10)
+		_blade_mesh.material = _matter(true)
+	var blades: CPUParticles3D = _particles(_blade_mesh, amount, 1.1, size)
+	blades.emission_sphere_radius = 0.07
+	blades.spread = 75.0
+	blades.gravity = Vector3.DOWN * 3.4
+	blades.initial_velocity_min = speed * 0.35
+	blades.initial_velocity_max = speed
+	blades.damping_min = 0.4
+	blades.damping_max = 1.2
+	blades.angle_max = 360.0
+	blades.angular_velocity_min = -320.0
+	blades.angular_velocity_max = 320.0
+	blades.color_initial_ramp = _fade(GRASS_DRY, GRASS_GREEN)
+	blades.scale_amount_curve = _vanish()
+	return blades
+
+
+## Small round pieces that are thrown ahead and fall.
+static func _crumbs(amount: int, dark: Color, light: Color, size: float, speed: float, ahead: Vector3) -> CPUParticles3D:
+	if _crumb_mesh == null:
+		_crumb_mesh = SphereMesh.new()
+		_crumb_mesh.radial_segments = 6
+		_crumb_mesh.rings = 3
+		_crumb_mesh.radius = 0.5
+		_crumb_mesh.height = 0.8
+		_crumb_mesh.material = _matter(false)
+	var crumbs: CPUParticles3D = _particles(_crumb_mesh, amount, 0.75, size * 2.0)
+	crumbs.emission_sphere_radius = 0.06
+	crumbs.direction = ahead * 0.7 + Vector3.UP
+	crumbs.spread = 38.0
+	crumbs.gravity = Vector3.DOWN * 9.0
+	crumbs.initial_velocity_min = speed * 0.4
+	crumbs.initial_velocity_max = speed
+	crumbs.color_initial_ramp = _fade(dark, Color(light, 1.0))
+	crumbs.scale_amount_curve = _vanish()
+	return crumbs
+
+
+## Things, not light: the sun and the shadow of the trees fall on them.
+static func _matter(is_blade: bool) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 1.0
+	material.metallic_specular = 0.1
+	if is_blade:
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		material.billboard_keep_scale = true
+		# The sun goes through a blade.
+		material.backlight_enabled = true
+		material.backlight = Color(0.16, 0.13, 0.05)
+	return material
+
+
+static func _vanish() -> Curve:
+	var size: Curve = Curve.new()
+	size.add_point(Vector2(0.0, 1.0))
+	size.add_point(Vector2(0.75, 1.0))
+	size.add_point(Vector2(1.0, 0.0))
+	return size
 
 
 static func flames(amount: int, seconds: float, size: float, speed: float) -> CPUParticles3D:

@@ -5,8 +5,8 @@ NET_NICK,Seu nick
 NET_ADDRESS,Endereço da partida
 NET_ENTER,Entrar
 NET_CALLING,Chamando a partida...
-NET_NICK_RULE,De 3 a 16 letras ou números
-NET_BAD_NICK,"O nick precisa ter de 3 a 16 letras ou números"
+NET_NICK_RULE,De 1 a 16 letras ou números
+NET_BAD_NICK,O nick precisa ter pelo menos uma letra ou número
 NET_BAD_ADDRESS,Confira o endereço da partida
 NET_NICK_TAKEN,Já tem alguém com esse nick na partida
 NET_FULL,A partida está cheia
@@ -19,4 +19,8 @@ NET_ALLY_FELL,%s caiu!
 NET_HELP,Fique perto para levantar
 NET_WAIT_HELP,Você caiu. Espere alguém chegar perto
 NET_STANDING_UP,Levantando
+ACCOUNT_GOOD,Conta %s  ·  progresso guardado na conta
+ACCOUNT_AWAY,Conta %s  ·  sem ligação: o progresso sobe depois
+ACCOUNT_OUT,Conta %s  ·  entre de novo pelo launcher para guardar o progresso
+ACCOUNT_BEHIND,Conta %s  ·  outro computador foi mais longe. Abra o jogo de novo
 NET_ALL_FELL,Todos caíram! Nada foi perdido.

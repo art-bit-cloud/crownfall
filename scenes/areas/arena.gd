@@ -11,17 +11,24 @@ signal ally_fell(nick: String)
 signal hunt_ended(won: bool)
 signal boss_came(king: King)
 signal enemy_spoke(voice: String, line: StringName)
+## share: how much of it the hero did.
+signal enemy_fell(enemy: Enemy, share: float)
 signal place_changed(place: StringName, ambience: StringName)
 
 const THIEF: PackedScene = preload("res://scenes/enemies/thief.tscn")
 const EMBER: PackedScene = preload("res://scenes/enemies/ember.tscn")
 const ZOMBIE: PackedScene = preload("res://scenes/enemies/zombie.tscn")
 const MINOTAUR: PackedScene = preload("res://scenes/enemies/minotaur.tscn")
+const CYCLOPS: PackedScene = preload("res://scenes/enemies/cyclops/cyclops.tscn")
+const DRAGON: PackedScene = preload("res://scenes/enemies/dragon/dragon.tscn")
+const MAGE: PackedScene = preload("res://scenes/enemies/mage/smoke_mage.tscn")
 const OVERSEER: PackedScene = preload("res://scenes/enemies/overseer.tscn")
 const DEVOURER: PackedScene = preload("res://scenes/enemies/devourer.tscn")
 const GUARDIAN: PackedScene = preload("res://scenes/enemies/guardian.tscn")
 const CHAINER: PackedScene = preload("res://scenes/enemies/chainer.tscn")
 const KING: PackedScene = preload("res://scenes/enemies/king.tscn")
+const FALLEN: PackedScene = preload("res://scenes/enemies/fallen/fallen_hero.tscn")
+const SCAVENGER: PackedScene = preload("res://scenes/enemies/scavenger/scavenger.tscn")
 ## Who leads each pack of the eight: the Capataz in the forest and in the court, the Capataz das Correntes in the cemetery, the Guardião da Ruína on the bridge.
 const LEADERS: Dictionary[int, PackedScene] = {3: OVERSEER, 5: CHAINER, 6: GUARDIAN, 7: OVERSEER}
 const MINIONS: int = 4
@@ -34,10 +41,12 @@ const PACKS: Dictionary[int, Array] = {
 	5: ["zzzl", "tzzd", "tzml"],
 	6: ["tmll", "ttzd", "mzld"],
 	7: ["mmtl", "tzzml", "tmzdl"]}
-const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR}
+const LETTERS: Dictionary[String, PackedScene] = {"t": THIEF, "l": EMBER, "d": DEVOURER, "z": ZOMBIE, "m": MINOTAUR, "c": CYCLOPS, "f": MAGE, "a": DRAGON}
 ## One more enemy for each danger after the first.
 const MAX_EXTRAS: int = 3
 const MAX_ACTIVE: int = 12
+## Below this share of the life taken by the hero, an enemy of a battle leaves no orb.
+const ORB_SHARE: float = 0.25
 const WAVES_PER_DANGER: int = 8
 const FIRST_WAIT_TICKS: int = 90
 const NEXT_WAIT_TICKS: int = 150
@@ -56,6 +65,8 @@ const HALF_SIZE: float = 15.0
 var wave: int = 1
 ## In the place of the objective, when there is no pack to look for.
 var note: StringName = &""
+## How many may stand at once here. The open world raises it.
+var most: int = MAX_ACTIVE
 
 ## Which pack each place had last, and the wave it was chosen for.
 var _ways: Dictionary[int, int] = {}
@@ -71,6 +82,8 @@ var _respawn_ticks: int = 0
 var _is_fighting: bool = false
 ## Who is still to come in this wave: [place, scene, seat]. One in each tick, so that the picture never stops.
 var _to_come: Array[Array] = []
+## Of the packs outside of the hunt, also one in each tick: [who has them, place, scene, seat, health, harm].
+var _rising: Array[Array] = []
 var _start: Vector3
 var _end_ticks: int = 0
 ## The hero is in another place: this one is hidden and stands still.
@@ -128,7 +141,7 @@ func set_away(away: bool) -> void:
 		return
 	spawns_waves = false
 	effects.scars.clear()
-	_clear_enemies()
+	clear_enemies()
 	for child: Node in get_children():
 		var piece: Node3D = child as Node3D
 		if piece != null and piece.visible and not piece in [player, effects, _enemies, _pickups]:
@@ -157,6 +170,8 @@ func set_camera(camera: Camera3D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not _rising.is_empty():
+		_raise_next()
 	if _is_away:
 		return
 	if _respawn_ticks > 0 and not player.is_dead():
@@ -243,20 +258,77 @@ func _way_of(number: int) -> int:
 	return _ways[number % WAVES_PER_DANGER]
 
 
-func spawn_enemy(where: Vector3, scene: PackedScene = THIEF) -> Enemy:
-	if alive_enemies() >= MAX_ACTIVE:
+## health and harm: a share of what it has in the hunts.
+func spawn_enemy(where: Vector3, scene: PackedScene = THIEF, health: float = 1.0, harm: float = 1.0, is_announced: bool = true) -> Enemy:
+	if alive_enemies() >= most:
 		return null
 	var enemy: Enemy = scene.instantiate()
 	# The boss only follows the Danger, not the stretch of the map.
 	var is_boss: bool = scene == KING
 	enemy.setup(player, director, effects,
-			Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave),
-			Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave))
+			health * (Formulas.danger_health(wave_danger(wave)) if is_boss else wave_health(wave)),
+			harm * (Formulas.danger_damage(wave_danger(wave)) if is_boss else wave_damage(wave)))
+	enemy.position = where
+	enemy.is_announced = is_announced
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+	return enemy
+
+
+## One that was made by its own story, at a place of the world.
+func take_in(enemy: Enemy, where: Vector3) -> void:
+	enemy.position = _enemies.to_local(where)
+	enemy.died.connect(_on_enemy_died)
+	enemy.spoke.connect(enemy_spoke.emit)
+	_enemies.add_child(enemy)
+
+
+## One of the open world: its strength comes from its level and its rarity, not from the waves.
+func spawn_wild(where: Vector3, scene: PackedScene, level: int, rank: int) -> Enemy:
+	if alive_enemies() >= most:
+		return null
+	var enemy: Enemy = scene.instantiate()
+	enemy.level = level
+	enemy.rank = rank
+	enemy.setup(player, director, effects, Formulas.wild_health(level) * MobRank.HEALTH[rank],
+			Formulas.wild_harm(level) * MobRank.HARM[rank] * Formulas.level_edge(level, Session.level))
 	enemy.position = where
 	enemy.died.connect(_on_enemy_died)
 	enemy.spoke.connect(enemy_spoke.emit)
 	_enemies.add_child(enemy)
 	return enemy
+
+
+## A pack outside of the hunt: the first one rises now and the others right after. Each one goes into the list when it rises.
+func raise_pack(into: Array, scenes: Array, places: PackedVector3Array, health: float = 1.0, harm: float = 1.0) -> void:
+	for i: int in scenes.size():
+		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_enemy.bind(places[i], scenes[i], health, harm)])
+	_raise_next()
+
+
+## The same in the open world: each one with its level and its rarity.
+func raise_wild_pack(into: Array, scenes: Array, places: PackedVector3Array, levels: PackedInt32Array, ranks: PackedInt32Array) -> void:
+	for i: int in scenes.size():
+		_rising.append([into, places[i], TAU * i / scenes.size(), spawn_wild.bind(places[i], scenes[i], levels[i], ranks[i])])
+	_raise_next()
+
+
+## Who of this pack did not rise yet stays where he is.
+func forget_pack(into: Array) -> void:
+	_rising.assign(_rising.filter(func(next: Array) -> bool: return not is_same(next[0], into)))
+
+
+func is_rising(into: Array) -> bool:
+	return _rising.any(func(next: Array) -> bool: return is_same(next[0], into))
+
+
+func _raise_next() -> void:
+	var next: Array = _rising.pop_front()
+	var enemy: Enemy = (next[3] as Callable).call()
+	if enemy != null:
+		enemy.seat = next[2]
+		(next[0] as Array).append(enemy)
 
 
 func drop(kind: Pickup.Kind, where: Vector3, amount: int = 0, item: ItemInstance = null) -> void:
@@ -336,10 +408,12 @@ func _free_place(wanted: Vector3) -> Vector3:
 func _on_enemy_died(enemy: Enemy) -> void:
 	var where: Vector3 = _ground_below(enemy.global_position)
 	var table: DropTable = enemy.data.drops
-	if randf() < table.orb_chance:
+	var share: float = _share_of_hero(enemy)
+	enemy_fell.emit(enemy, share)
+	if share >= ORB_SHARE and randf() < table.orb_chance:
 		drop(Pickup.Kind.ORB, where)
 	if not enemy.is_minion:
-		_reward(enemy, where, table)
+		_reward(enemy, where, table, share)
 	if _is_fighting and _to_come.is_empty() and alive_enemies() == 0 and not player.is_dead():
 		_is_fighting = false
 		_wait_ticks = BOSS_WAIT_TICKS if is_boss_wave(wave) else NEXT_WAIT_TICKS
@@ -352,7 +426,21 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		_attract_all.call_deferred()
 
 
-func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+## Whoever watches a battle earns nothing: of its fighters, the hero is paid for the life that he took.
+func _share_of_hero(enemy: Enemy) -> float:
+	return 1.0 if enemy.side == 0 else clampf(float(enemy.hurt_by_player) / enemy.health.max_health, 0.0, 1.0)
+
+
+func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0) -> void:
+	if enemy.side != 0:
+		if roundi(table.gold * share) > 0:
+			drop(Pickup.Kind.GOLD, where, roundi(table.gold * share))
+		if roundi(enemy.data.xp * share) > 0:
+			Session.add_xp(roundi(enemy.data.xp * share))
+		return
+	if enemy.level > 0:
+		_reward_wild(enemy, where, table)
+		return
 	var is_boss: bool = enemy is King
 	if is_boss:
 		Session.count_boss_win()
@@ -366,6 +454,17 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	Session.add_xp(enemy.data.xp)
 	effects.xp_wisps(where, player, enemy.data.xp)
+
+
+## Only experience and coins: no item falls in the common fights of the open world.
+func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
+	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
+	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
+	for i: int in piles:
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
+	Session.add_xp(xp)
+	effects.xp_wisps(where, player, xp)
 
 
 ## A pack may die in the air.
@@ -386,22 +485,26 @@ func _attract_all() -> void:
 
 
 func _on_player_died() -> void:
+	player_fell.emit()
+	# in the field, the journey says where he stands up
+	if _is_away:
+		return
 	_end_ticks = 0
 	_respawn_ticks = RESPAWN_TICKS
-	player_fell.emit()
 
 
 ## Dying costs time only: what is on the ground is collected and the same wave starts again.
 func _restart_wave() -> void:
-	_clear_enemies()
+	clear_enemies()
 	player.respawn(_start)
 	collect_all()
 	_is_fighting = false
 	_wait_ticks = FIRST_WAIT_TICKS
 
 
-func _clear_enemies() -> void:
+func clear_enemies() -> void:
 	_to_come.clear()
+	_rising.clear()
 	for enemy: Node in _enemies.get_children():
 		enemy.remove_from_group(&"enemies")
 		enemy.queue_free()

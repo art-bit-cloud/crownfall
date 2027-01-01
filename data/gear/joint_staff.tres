@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gear/gear_mount.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_fit.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/gear/joint_staff.png" id="4"]
+
+[sub_resource type="Resource" id="mount_0"]
+script = ExtResource("2")
+part = &"Right"
+bone = &"grip_r"
+rest_bone = &"spine"
+rest_grip = Vector3(-0.029, 1.71, 0.24)
+rest_way = Vector3(-0.3, 0.95, 0)
+rest_edge = Vector3(0, 0, -1)
+
+[sub_resource type="Resource" id="fit_0"]
+script = ExtResource("3")
+hero = &"warrior"
+offset = Vector3(0, 0, 0.296)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+
+[sub_resource type="Resource" id="fit_1"]
+script = ExtResource("3")
+hero = &"necromancer"
+offset = Vector3(0, 0, 0.296)
+turn_deg = Vector3(0, 0, 0)
+size = 1.050
+
+[sub_resource type="Resource" id="fit_2"]
+script = ExtResource("3")
+hero = &"crow_mage"
+offset = Vector3(0, 0, 0.1)
+turn_deg = Vector3(0, 0, 0)
+size = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"joint_staff"
+name_key = &"GEAR_JOINT"
+about_key = &"GEAR_JOINT_ABOUT"
+kind = 0
+icon = ExtResource("4")
+scene_path = "res://scenes/gear/joint_staff.tscn"
+mounts = Array[ExtResource("2")]([SubResource("mount_0")])
+fits = Array[ExtResource("3")]([SubResource("fit_0"), SubResource("fit_1"), SubResource("fit_2")])
+casts = true
+mist = 5
+gift = &"mages_joint"

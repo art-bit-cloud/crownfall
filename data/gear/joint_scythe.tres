@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/gear/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gear/gear_mount.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/gear/gear_fit.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/gear/joint_scythe.png" id="4"]
+
+[sub_resource type="Resource" id="mount_0"]
+script = ExtResource("2")
+part = &"Right"
+bone = &"grip_r"
+rest_bone = &"spine"
+rest_grip = Vector3(-0.25, 0.694, 0.27)
+rest_way = Vector3(0.36, 0.93, 0)
+rest_edge = Vector3(-0.93, 0.36, 0)
+
+[sub_resource type="Resource" id="fit_0"]
+script = ExtResource("3")
+hero = &"reaper"
+offset = Vector3(0, 0, 0)
+turn_deg = Vector3(0, 0, 0)
+size = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"joint_scythe"
+name_key = &"GEAR_JOINT"
+about_key = &"GEAR_JOINT_ABOUT"
+kind = 0
+icon = ExtResource("4")
+scene_path = "res://scenes/gear/joint_scythe.tscn"
+mounts = Array[ExtResource("2")]([SubResource("mount_0")])
+fits = Array[ExtResource("3")]([SubResource("fit_0")])
+mist = 5
+gift = &"mages_joint"

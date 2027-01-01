@@ -36,6 +36,8 @@ namespace Crownfall
 
 		public bool IsIn { get { return Ticket != null; } }
 		public string PhotoPath { get { return Path.Combine(_folder, "foto.jpg"); } }
+		/// For the game, that needs the certificate and not only its mark.
+		public string CertificatePath { get { return Path.Combine(_folder, "contas.crt"); } }
 		string Note { get { return Path.Combine(_folder, "conta.dat"); } }
 
 		public Accounts(string folder, string address, string seal)
@@ -158,7 +160,18 @@ namespace Crownfall
 
 		bool IsKnown(X509Certificate certificate, SslPolicyErrors errors)
 		{
-			return Seal == null ? errors == SslPolicyErrors.None : certificate != null && Manifest.HashOf(certificate.GetRawCertData(), certificate.GetRawCertData().Length) == Seal;
+			if (Seal == null) return errors == SslPolicyErrors.None;
+			if (certificate == null) return false;
+			byte[] raw = certificate.GetRawCertData();
+			if (Manifest.HashOf(raw, raw.Length) != Seal) return false;
+			try
+			{
+				Directory.CreateDirectory(_folder);
+				File.WriteAllText(CertificatePath, "-----BEGIN CERTIFICATE-----\n" + Convert.ToBase64String(raw, Base64FormattingOptions.InsertLineBreaks) + "\n-----END CERTIFICATE-----\n");
+			}
+			catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+			return true;
 		}
 
 		Dictionary<string, object> Ask(string command, string path, Dictionary<string, object> body, string ticket)

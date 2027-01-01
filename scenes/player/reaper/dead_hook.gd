@@ -17,11 +17,16 @@ var _start: Vector3
 var _far: float
 var _dragged: Array[Enemy] = []
 var _goals: Array[Vector3] = []
+## Who flies: the scythe comes out over it and only takes that one.
+var _high: Enemy
+var _lift: float = 0.0
 
 
 func _open(_spot: Vector3) -> void:
 	_start = player.global_position
 	_far = attack.reach
+	if is_instance_valid(player._target) and player._target.is_over(_start):
+		_high = player._target
 	while _far > 3.0 and not HitQuery.is_clear(get_world_3d().direct_space_state, _start, _start + way * _far):
 		_far -= 0.5
 	_material = paint(1.7, _start.y - 0.4)
@@ -32,6 +37,8 @@ func _open(_spot: Vector3) -> void:
 
 
 func _tick() -> void:
+	if _high != null and ticks <= BITE:
+		_follow()
 	_place()
 	if ticks < BITE and ticks % 3 == 1:
 		# something runs under the stones, from his blade to the place where the other one comes out
@@ -51,6 +58,15 @@ func _tick() -> void:
 		queue_free()
 
 
+## It flies on while the scythe comes.
+func _follow() -> void:
+	if not is_instance_valid(_high) or not _high.is_alive():
+		return
+	way = flat(_start, _high.global_position)
+	_far = maxf(Vector2(_high.global_position.x - _start.x, _high.global_position.z - _start.z).length(), NEAR)
+	_lift = maxf(_high.global_position.y - _start.y, 0.0)
+
+
 ## Where the blade is, from him.
 func _blade() -> float:
 	return lerpf(_far, NEAR + 0.6, pow(clampf(float(ticks - BITE) / (HOME - BITE), 0.0, 1.0), 1.6))
@@ -63,16 +79,24 @@ func _place() -> void:
 	var back: float = clampf(float(ticks - BITE) / (HOME - BITE), 0.0, 1.0)
 	var lean: float = deg_to_rad(lerpf(-8.0, -34.0, fall) + 10.0 * back)
 	var turn: Basis = Basis.looking_at(-way) * Basis(Vector3.RIGHT, lean)
-	var head: Vector3 = _start + way * _blade() + Vector3.UP * (lerpf(-2.0, 3.4, out) - 1.7 * fall)
+	var head: Vector3 = _start + way * _blade() + Vector3.UP * (lerpf(-2.0, 3.4, out) - 1.7 * fall + _lift * (1.0 - back))
 	_scythe.global_basis = turn * Basis.from_scale(Vector3.ONE * SIZE)
 	_scythe.global_position = head + turn.z * ARM
 
 
 func _bite() -> void:
+	if _high != null:
+		effects.glow(WHO, _start + way * _far + Vector3.UP * (_lift + 1.8), 2.0, 0.3)
+		effects.play_at(&"king_slam", _start + way * _far + Vector3.UP * _lift, 1.2)
+		if is_instance_valid(_high) and _high.is_alive():
+			reap(_high, attack, -way, true)
+		return
 	effects.quake(effects.ground(_start + way * _far), 2.0, &"king_slam", VIOLET)
 	effects.glow(WHO, _start + way * _far + Vector3.UP, 2.0, 0.3)
 	var across: Vector3 = way.cross(Vector3.UP)
 	for enemy: Enemy in enemies(_start, _far + 2.0):
+		if enemy.is_over(_start):
+			continue
 		var offset: Vector3 = enemy.global_position - _start
 		var ahead: float = offset.dot(way)
 		var aside: float = offset.dot(across)

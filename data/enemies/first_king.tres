@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/boss.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/king_sweep.tres" id="4"]
+[ext_resource type="Resource" path="res://data/attacks/king_charge.tres" id="5"]
+[ext_resource type="Resource" path="res://data/attacks/king_slam.tres" id="6"]
+
+[ext_resource type="Resource" path="res://data/impact/king.tres" id="77"]
+
+[resource]
+script = ExtResource("1")
+max_health = 40000
+speed = 3.0
+preferred_range = 2.4
+xp = 250
+stagger = 2
+height = 3.2
+attacks = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+drops = ExtResource("3")
+sound_windup = &"king_windup"
+sound_swing = &"king_swing"
+sound_slam = &"king_slam"
+sound_hurt = &"king_hurt"
+sound_death = &"king_death"
+sound_step = &"brute_step"
+step_pitch = 0.85
+is_armored = true
+voice = ""
+mass = 6
+impact = ExtResource("77")

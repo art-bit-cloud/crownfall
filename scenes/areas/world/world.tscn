@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/areas/field.tscn" id="1_field"]
+[ext_resource type="Script" path="res://scenes/areas/world/world.gd" id="2_world"]
+
+[node name="Field" instance=ExtResource("1_field")]
+script = ExtResource("2_world")

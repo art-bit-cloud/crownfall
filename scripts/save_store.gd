@@ -3,7 +3,8 @@ extends RefCounted
 ## Writes and reads the save. A write never leaves the player without a good file,
 ## a broken file is put aside, never deleted, and a file from a newer version is never touched.
 
-const VERSION: int = 1
+## 2: the campaign of the kings. 3: the sets and the two amulets. An older game does not write over it, because it would lose them.
+const VERSION: int = 3
 
 var folder: String = "user://saves"
 ## A newer version of the game wrote the file: this one only looks.
@@ -46,11 +47,21 @@ func write(data: Dictionary) -> bool:
 	file.close()
 	if _parse(_path(".tmp")).is_empty():
 		return false
+	_keep_old(before)
 	if not before.is_empty():
 		DirAccess.rename_absolute(_path(".json"), _path(".bak"))
 	elif FileAccess.file_exists(_path(".json")):
 		_put_aside(_path(".json"))
 	return DirAccess.rename_absolute(_path(".tmp"), _path(".json")) == OK
+
+
+## The last file of an older version stays beside the new one, once.
+func _keep_old(before: Dictionary) -> void:
+	if before.is_empty() or int(before["version"]) >= VERSION:
+		return
+	var kept: String = _path(".v%d.json" % int(before["version"]))
+	if not FileAccess.file_exists(kept):
+		DirAccess.copy_absolute(_path(".json"), kept)
 
 
 func _parse(path: String) -> Dictionary:
@@ -61,6 +72,21 @@ func _parse(path: String) -> Dictionary:
 		return {}
 	var data: Dictionary = json.data
 	return data if data.get("version") is float and data.has("level") else {}
+
+
+## Puts here the progress that came from the account, as it came. The one that was here becomes the spare copy.
+func take(data: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var file: FileAccess = FileAccess.open(_path(".tmp"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(data, "\t"))
+	file.close()
+	if _parse(_path(".tmp")).is_empty():
+		return false
+	if FileAccess.file_exists(_path(".json")):
+		DirAccess.rename_absolute(_path(".json"), _path(".bak"))
+	return DirAccess.rename_absolute(_path(".tmp"), _path(".json")) == OK
 
 
 func _put_aside(path: String) -> void:

@@ -1,7 +1,7 @@
 class_name Bench
 extends Node
 ## Measures the frame time of the exported game with 12 enemies and 10 beams on screen.
-## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--mix] [--scars=0..8] [--party] [--no-buffs] [--only=0..3] [--compare]. Nothing is saved.
+## Usage: Crownfall.exe --disable-vsync -- --bench [--class=ninja] [--quality=0..3] [--graphics=0..3] [--place=court|forest|camp|throne] [--no-effects] [--horde=50] [--mix] [--scars=0..8] [--party] [--no-buffs] [--only=0..3] [--compare] [--compare-rim]. Nothing is saved.
 
 const WARM_UP_FRAMES: int = 240
 const FRAMES: int = 1800
@@ -23,8 +23,10 @@ var _times: PackedFloat32Array = []
 var _card_times: PackedFloat32Array = []
 var _draw_times: PackedFloat32Array = []
 var _script_times: PackedFloat32Array = []
+## The light on the edge of the characters goes on and off in the same run.
+var _is_comparing_rim: bool = OS.get_cmdline_user_args().has("--compare-rim")
 ## With --compare the buffs come and go in the same run, so what else the computer does weighs the same on both.
-var _is_comparing: bool = OS.get_cmdline_user_args().has("--compare")
+var _is_comparing: bool = OS.get_cmdline_user_args().has("--compare") or _is_comparing_rim
 var _with: PackedFloat32Array = []
 var _without: PackedFloat32Array = []
 var _frame: int = 0
@@ -76,7 +78,7 @@ func _ready() -> void:
 	arena.player.reset_physics_interpolation()
 	for i: int in 10:
 		var where: Vector3 = Vector3(cos(i * 0.628), 0.0, sin(i * 0.628)) * 6.0 + _place
-		arena.drop(Pickup.Kind.ITEM, where, 0, ItemInstance.new(Session.CATALOG.find(&"armor"), 1 + i % 3, 1))
+		arena.drop(Pickup.Kind.ITEM, where, 0, ItemInstance.new(Session.CATALOG.find(&"chest_eagle"), 1 + i % 3, 1))
 
 
 ## More enemies than the arena ever has, of the four common kinds. Some of them die together from time to time.
@@ -149,6 +151,9 @@ func _process(delta: float) -> void:
 		Input.action_release(&"spin")
 	if _frame < _scars * 5 and _frame % 5 == 0:
 		arena.effects.scars.break_at(_place + Vector3(cos(_frame * 0.157), 0.0, sin(_frame * 0.157)) * 6.0, 2.9)
+	if _is_comparing_rim:
+		var is_on: bool = _frame % (FALL_EVERY * 2) < FALL_EVERY
+		RenderingServer.global_shader_parameter_set(&"rim_light", ProjectSettings.get_setting("shader_globals/rim_light")["value"] if is_on else Vector3.ZERO)
 	_frame += 1
 	if _frame <= WARM_UP_FRAMES:
 		return
@@ -171,7 +176,7 @@ func _process(delta: float) -> void:
 	if _is_comparing:
 		_with.sort()
 		_without.sort()
-		print("BENCH with buffs: median %.2f, p95 %.2f. Without: median %.2f, p95 %.2f" % [_with[_with.size() / 2], _with[_with.size() * 95 / 100], _without[_without.size() / 2], _without[_without.size() * 95 / 100]])
+		print("BENCH with: median %.2f, p95 %.2f. Without: median %.2f, p95 %.2f" % [_with[_with.size() / 2], _with[_with.size() * 95 / 100], _without[_without.size() / 2], _without[_without.size() * 95 / 100]])
 	_times.sort()
 	for part: Array in [["card", _card_times], ["drawing", _draw_times], ["scripts", _script_times]]:
 		var sorted: PackedFloat32Array = part[1]

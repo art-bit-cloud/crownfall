@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/field_thing.gdshader" id="1_0uhts"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_Color_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="2_hfn1e"]
+[ext_resource type="Texture2D" path="res://assets/map/field/height.res" id="3_g53pc"]
+[ext_resource type="Texture2D" path="res://assets/map/field/mask.res" id="4_jswjy"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_NormalGL_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="5_g86wj"]
+[ext_resource type="Texture2D" path="res://assets/props/chest_ORM_01a2c03f-35b5-793b-9410-c63d98f05994.jpg" id="6_swib6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0uhts")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_g53pc")
+shader_parameter/mask_map = ExtResource("4_jswjy")
+shader_parameter/color_map = ExtResource("2_hfn1e")
+shader_parameter/normal_map = ExtResource("5_g86wj")
+shader_parameter/orm_map = ExtResource("6_swib6")
+shader_parameter/tint = Vector3(1.9, 1.75, 1.5)
+shader_parameter/saturation = 0.9
+shader_parameter/moss = 0.0
+shader_parameter/metal = 0.0
+shader_parameter/stone_scale = 0.0

@@ -28,8 +28,8 @@ O que não foi decidido está em "Em aberto". Não invente: pergunte.
 | 8 | Derrota do Rei | O primeiro Rei cai | Feita na `caca-aos-reis` |
 | 9 | Passagem liberada | A porta atrás do trono se abre e uma escada desce | Feita na `caca-aos-reis` |
 | 10 | Descoberta do Sky Lobby | O herói encontra a sala secreta | Feita na `caca-aos-reis`. Falta trocar o nome na tela |
-| 11 | Ativação parcial da Coroa | **Cutscene:** a primeira das sete partes se ilumina | A parte já acende. Falta a cutscene |
-| 12 | Corvos | Uma revoada sai do castelo e espalha que um Rei caiu | Falta. O corvo já existe em `scenes/opening/crow.gd` |
+| 11 | Ativação parcial da Coroa | **Cutscene:** a primeira das sete partes se ilumina | Feita na `caca-aos-reis`, aprovada pelo dono em 30/12 |
+| 12 | Corvos | Uma revoada sai do castelo e espalha que um Rei caiu | Feito na `caca-aos-reis`, na mesma cena da Coroa. Aprovado pelo dono em 30/12 |
 | 13 | Começa a Caça aos Reis | Os outros seis Reis recebem a notícia e reforçam seus territórios. O jogador passa a ver onde eles estão | Falta |
 | 14 | Jogo livre | O jogador explora o Sky Lobby e vai ao mundo aberto, onde ficam as dungeons com os Reis e os chefes | Ida ao mundo aberto em andamento na `caca-aos-reis`. Faltam as dungeons |
 
@@ -49,6 +49,7 @@ Os momentos 1 a 13 acontecem uma vez por partida. Do 14 em diante o jogador repe
 | Primeiro Rei | Um dos sete, no castelo. Sem nome. O Rei Migalha só empresta o corpo e vai sair do jogo |
 | Bispo de Cera | Um dos sete Reis |
 | Duelista de Espelhos | Um dos sete Reis |
+| Bobo Coroado, o Rei do circo | Um dos sete Reis; o terceiro, depois do Bispo de Cera. Chega-se ao reino dele pelo portal do Sky Lobby |
 | Os demais Reis | Não definidos |
 | Vharog, Senhor do Pântano | Chefe comum, não é Rei |
 | Capataz das Correntes | Guarda do portão, não é Rei |

@@ -5,6 +5,10 @@ extends Node
 const VOICES: int = 24
 const SPACE_VOICES: int = 24
 const FEW_VOICES: int = 4
+## The small sounds of the land have their own voices, so that a herd never silences a blow.
+const NATURE_VOICES: int = 8
+## The shy ones and the hunters only eat some 20 m away from the camera: it has to arrive there.
+const NATURE_REACH: float = 45.0
 ## The same sound twice in this time only gets louder, not better.
 const REPEAT_MSEC: int = 40
 const DUCK_DB: float = -12.0
@@ -22,17 +26,9 @@ func _ready() -> void:
 	_make_ring(&"SFX", VOICES)
 	_make_ring(&"LootHero", FEW_VOICES)
 	_make_ring(&"UI", FEW_VOICES)
-	var space: Array[AudioStreamPlayer3D] = []
-	for i: int in SPACE_VOICES:
-		var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-		voice.bus = &"SFX"
-		# Full volume at the distance of the camera from the fight, then fades.
-		voice.unit_size = 9.0
-		voice.max_distance = 45.0
-		voice.panning_strength = 0.7
-		add_child(voice)
-		space.append(voice)
-	_rings[&"Space"] = space
+	# Full volume at the distance of the camera from the fight, then fades.
+	_make_space(&"Space", SPACE_VOICES, 9.0, 45.0)
+	_make_space(&"Nature", NATURE_VOICES, 11.0, NATURE_REACH)
 	_heartbeat = AudioStreamPlayer.new()
 	_heartbeat.bus = &"SFX"
 	var beat: Array = SoundBank.EFFECTS[&"low_health_loop"][0]
@@ -66,6 +62,16 @@ func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float 
 	voice.play(from)
 
 
+## A small sound of the land, such as an animal that eats. Only who is near hears it.
+func murmur(sound: StringName, where: Vector3, pitch: float = 1.0) -> void:
+	var voice: AudioStreamPlayer3D = _take(sound, &"Nature") as AudioStreamPlayer3D
+	if voice == null:
+		return
+	voice.pitch_scale = pitch * randf_range(0.92, 1.08)
+	voice.global_position = where
+	voice.play()
+
+
 func set_heartbeat(on: bool) -> void:
 	if on != _heartbeat.playing:
 		_heartbeat.playing = on
@@ -85,6 +91,19 @@ static func lead_ticks(sound: StringName) -> int:
 	return roundi(SoundBank.PEAKS.get(sound, 0.0) * 60.0)
 
 
+func _make_space(ring_name: StringName, count: int, size: float, reach: float) -> void:
+	var ring: Array[AudioStreamPlayer3D] = []
+	for i: int in count:
+		var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		voice.bus = &"SFX"
+		voice.unit_size = size
+		voice.max_distance = reach
+		voice.panning_strength = 0.7
+		add_child(voice)
+		ring.append(voice)
+	_rings[ring_name] = ring
+
+
 func _make_ring(bus: StringName, count: int) -> void:
 	var ring: Array[AudioStreamPlayer] = []
 	for i: int in count:
@@ -98,15 +117,20 @@ func _make_ring(bus: StringName, count: int) -> void:
 	_rings[bus] = ring
 
 
+static func variations_of(sound: StringName) -> Array:
+	for bank: Dictionary in [GroupSounds.EFFECTS, HeavenSounds.EFFECTS, AnimalSounds.EFFECTS, CrowSounds.EFFECTS]:
+		if bank.has(sound):
+			return bank[sound]
+	return SoundBank.EFFECTS[sound]
+
+
 ## The next voice with the sound loaded, or null when the sound has just played.
 func _take(sound: StringName, ring_name: StringName) -> Node:
 	var now: int = Time.get_ticks_msec()
 	if now - _last_played.get(sound, -1000) < REPEAT_MSEC:
 		return null
 	_last_played[sound] = now
-	var variations: Array = GroupSounds.EFFECTS.get(sound, HeavenSounds.EFFECTS.get(sound, []))
-	if variations.is_empty():
-		variations = SoundBank.EFFECTS[sound]
+	var variations: Array = variations_of(sound)
 	var pick: int = randi() % variations.size()
 	if pick == _last_variation.get(sound, -1):
 		pick = (pick + 1) % variations.size()

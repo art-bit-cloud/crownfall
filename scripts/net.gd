@@ -24,7 +24,6 @@ enum Phase { OFF, CALLING, INSIDE }
 const VERSION: int = 3
 const PORT: int = 24565
 const MOST_PLAYERS: int = 5
-const NICK_MIN: int = 3
 const NICK_MAX: int = 16
 const CALL_SECONDS: float = 8.0
 ## Moments sent in a second.
@@ -109,7 +108,7 @@ static func clean_nick(text: String) -> String:
 	while kept.contains("  "):
 		kept = kept.replace("  ", " ")
 	kept = kept.left(NICK_MAX).strip_edges()
-	return kept if kept.length() >= NICK_MIN else ""
+	return kept if kept.remove_chars(" -_") != "" else ""
 
 
 ## "address" or "address:port". Port 0 when it is no good.

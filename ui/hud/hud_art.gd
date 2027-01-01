@@ -16,6 +16,11 @@ static func skill(hero: HeroClass, index: int) -> Texture2D:
 	return picture if picture != null else hero.icon_of(index)
 
 
+## In the order of Player.Flask.
+static func flask(index: int) -> Texture2D:
+	return _picture("icones/%s" % ["pocao", "frasco_recarga", "frasco_forca"][index])
+
+
 static func _picture(path: String) -> Texture2D:
 	var whole: String = FOLDER + path + ".png"
 	return load(whole) as Texture2D if ResourceLoader.exists(whole) else null

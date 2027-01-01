@@ -5,6 +5,7 @@ extends Node3D
 signal shook(strength: float)
 
 ## Cold light of the dead: not the white and cyan of the hero nor the red of danger.
+const NUMBERS: Font = preload("res://ui/number_font.tres")
 const GRAVE_LIGHT: Color = Color(0.16, 0.72, 0.52)
 const HEAL_LIGHT: Color = Color(0.22, 1.0, 0.42)
 ## With more than this at once, the rest of the experience comes without strands.
@@ -47,6 +48,16 @@ func play(sound: StringName, softer_db: float = 0.0) -> void:
 
 func play_at(sound: StringName, where: Vector3, pitch: float = 1.0, from: float = 0.0, louder_db: float = 0.0) -> void:
 	_sounds.play_at(sound, where, pitch, from, louder_db)
+
+
+func murmur(sound: StringName, where: Vector3, pitch: float = 1.0) -> void:
+	_sounds.murmur(sound, where, pitch)
+
+
+## What flies from the mouth of an animal that eats. ahead is where it looks, strength 1 for a bite and less for chewing.
+func feed(meal: AnimalData.Meal, where: Vector3, ahead: Vector3, strength: float) -> void:
+	if Settings.shows_effects:
+		_vfx.feed(meal, where, ahead, strength, Settings.amount(100) * 0.01)
 
 
 func set_heartbeat(on: bool) -> void:
@@ -98,6 +109,12 @@ func dizzy(who: Node3D, height: float, seconds: float) -> void:
 	turn.tween_callback(ring.queue_free)
 
 
+## A blow far from the eye does not shake it.
+func _felt(where: Vector3) -> float:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	return 1.0 if eye == null else 1.0 - smoothstep(18.0, 40.0, eye.global_position.distance_to(where))
+
+
 func shake(strength: float) -> void:
 	shook.emit(strength)
 
@@ -113,7 +130,7 @@ func body_fall(where: Vector3, speed: float, size: float) -> void:
 		for i: int in 4:
 			_vfx.dust(floor_place, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 4.0 + 0.4), Settings.amount(roundi(1.0 + 3.0 * strength)))
 	if size > 1.5:
-		shake(0.06 * size * strength)
+		shake(0.06 * size * strength * _felt(where))
 
 
 ## A moment of slow time at the end of a fight. It is counted in real time and never adds up.
@@ -139,8 +156,8 @@ func _exit_tree() -> void:
 
 
 ## The floor under a point.
-func ground(where: Vector3) -> Vector3:
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * 4.0, HitQuery.WORLD_MASK)
+func ground(where: Vector3, deep: float = 4.0) -> Vector3:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where + Vector3.UP * 1.5, where + Vector3.DOWN * deep, HitQuery.WORLD_MASK)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 	return hit["position"] if not hit.is_empty() else where
 
@@ -156,12 +173,12 @@ func soul_way(from: Vector3, to: Node3D, height: float) -> void:
 
 
 func damage_number(where: Vector3, amount: int, critical: bool) -> void:
-	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.88, 0.3) if critical else Color.WHITE,
-			84 if critical else 56)
+	_number(where, str(amount) + ("!" if critical else ""), Color(1.0, 0.70, 0.27) if critical else Color(0.96, 0.91, 0.80),
+			104 if critical else 66, Color(0.30, 0.03, 0.02) if critical else Color(0.05, 0.035, 0.03))
 
 
 func heal_number(where: Vector3, amount: int) -> void:
-	_number(where, "+%d" % amount, Color(0.45, 1.0, 0.5), 60)
+	_number(where, "+%d" % amount, Color(0.62, 0.90, 0.52), 66)
 
 
 func slash(where: Vector3, direction: Vector3, radius: float, arc_deg: float, left_to_right: bool, heavy: bool, color: Color = Vfx.ICE, power: float = 1.0) -> void:
@@ -341,7 +358,7 @@ func coal_burst(where: Vector3) -> void:
 func quake(where: Vector3, radius: float, sound: StringName = &"", color: Color = Color(0.75, 0.70, 0.64)) -> void:
 	if sound != &"":
 		play_at(sound, where)
-	shook.emit(0.12 + radius * 0.06)
+	shook.emit((0.12 + radius * 0.06) * _felt(where))
 	var floor_place: Vector3 = Vector3(where.x, where.y + 0.02, where.z)
 	_vfx.crack(floor_place, radius)
 	_vfx.ring(floor_place, radius * 1.15, color, 0.4, 0.9)
@@ -541,11 +558,11 @@ func item_taken(who: Node3D, rarity: int) -> void:
 	_absorb(who, color, 2 + rarity, 0.45 + 0.08 * rarity)
 	_vfx.flare(chest, 1.1 + 0.35 * rarity, 0.2 + 0.03 * rarity, color, 1.6)
 	coin_burst(chest, Rarity.COLORS[rarity], 8 + 6 * rarity)
-	if rarity >= Rarity.RARE:
+	if rarity >= Rarity.UNCOMMON:
 		_vfx.ring(ground(who.global_position), 1.0 + 0.4 * rarity, color, 0.45, 1.2)
-	if rarity >= Rarity.EPIC:
+	if rarity >= Rarity.RARE:
 		lamp(chest, color, 1.6, 4.0, 0.5)
-	if rarity == Rarity.LEGENDARY:
+	if rarity == Rarity.EPIC:
 		_vfx.circle(ground(who.global_position), 1.7, color, 1.3)
 
 
@@ -575,8 +592,10 @@ func _set_progress(value: float, material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"progress", value)
 
 
-func _number(where: Vector3, text: String, color: Color, size: int) -> void:
+func _number(where: Vector3, text: String, color: Color, size: int, edge: Color = Color(0.05, 0.035, 0.03)) -> void:
 	var label: Label3D = Label3D.new()
+	label.font = NUMBERS
+	label.outline_modulate = edge
 	label.text = text
 	label.modulate = color
 	label.font_size = size

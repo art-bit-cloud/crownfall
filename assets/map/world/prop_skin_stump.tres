@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/world_prop.gdshader" id="1_a1c1i"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/prop_stump.png" id="2_mvpe5"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="3_6w4ti"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="4_o80of"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/prop_stump_normal.png" id="5_14n3l"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_a1c1i")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("3_6w4ti")
+shader_parameter/mask_map = ExtResource("4_o80of")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/color_map = ExtResource("2_mvpe5")
+shader_parameter/normal_map = ExtResource("5_14n3l")
+shader_parameter/tint = Vector3(1, 1, 1)
+shader_parameter/saturation = 0.9
+shader_parameter/moss = 0.3
+shader_parameter/opens = 1.0

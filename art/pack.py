@@ -324,7 +324,7 @@ HORNED_WAYS = [
     ((0.0, 0.0, 0.05), (-3, 2, 4, -12, -2, 2), (6, 4, 0), {"r": (0.30, 0.0, -20, 14), "l": (-0.30, 0.02, 20, 14)})]
 
 
-def minotaur(arm):
+def minotaur(arm, name="minotaur", more=None):
     """Minotauro: runs with the horns ahead. The ticks are the ones of data/attacks/minotaur_*.tres."""
     motion.STRAIGHT.clear()
     motion.HEEL, motion.BALL = -0.09, 0.22
@@ -351,7 +351,9 @@ def minotaur(arm):
         go("attack_stomp", brute, [(0, 365), (24, 392), (36, 404), (42, 426), (52, 434), (92, 460)], 60, enter=10)
         roll(mover, style, takes["bones"][0], rest, 40, None)
         shaken(mover, style, pose, table, False)
-    whole.keep("minotaur")
+        if more:
+            more(mover, style, rest)
+    whole.keep(name)
     limp(mover)
 
 
@@ -373,7 +375,7 @@ def limp(mover):
     mover.bake("held", 90, poses, False)
 
 
-def ember(arm):
+def ember(arm, kind="ember", more=None):
     """Lança-Brasa. 0: the keeper of the coal, with the right hand open beside the hip. 1: the tired one, bent, with long arms hanging.
     2: the proud one, straight, with the arms open behind."""
     motion.STRAIGHT.clear()
@@ -422,8 +424,55 @@ def ember(arm):
         blows(mover, style, handed(mover, rest), stances[style], (41, 48, 141), flavor[style], 1.14, reach)
         shaken(mover, style, rest, stances[style], False)
         roll(mover, style, takes["bones"][0], whole.stood(mover, rest, stances[style]), 40, None)
-    whole.keep("ember")
+        if more:
+            more(mover, style, rest, stances[style])
+    whole.keep(kind)
     limp(mover)
+
+
+# (tick, frame of art/tripo/lunge_moves.glb): he draws the smoke with the chest open, and it all comes out
+BREATH = [(0, 170), (32, 214), (47, 246), (58, 280), (86, 340), (124, 380)]
+RING = [(0, 170), (36, 210), (50, 236), (59, 256), (84, 320), (123, 380)]
+
+
+def mage(arm):
+    """Mago da Fumaça: walks and throws like the Lança-Brasa, breathes the smoke out with the whole trunk, and folds over himself to vanish."""
+    found = []
+
+    def smoke(mover, style, rest, stance):
+        if not found:
+            found.append(library.fit(library.read("lunge", 1.98).popitem()[1], mover))
+        lunge, standing = found[0], whole.stood(mover, rest, stance)
+        whole.move(mover, "attack_puff_%d" % style, lunge, BREATH, standing, leave=92, enter=10, grip=None, share_of=0.6, gaze=0.7, nod=[(0, 0), (34, 4), (58, 34), (86, 30), (124, 0)])
+        whole.move(mover, "attack_ring_%d" % style, lunge, RING, standing, leave=80, enter=12, grip=None, share_of=0.3, gaze=0.8, nod=[(0, 0), (36, 6), (59, 16), (84, 26), (123, 0)])
+        r, l = spots(stance)
+        fold = {"base": (0.0, -0.02, 0.17), "hips": (-8, 0, 0), "spine": (-30, 0, 0), "head": (24, 0, 0), "arm_r": (52, 6, 26), "fore_r": (98, 0, 0), "hand_r": (0, 0, 0), "arm_l": (52, -6, -26), "fore_l": (98, 0, 0), "hand_l": (0, 0, 0)}
+        wide = {"base": (0.0, 0.0, 0.03), "hips": (0, 0, 0), "spine": (6, 0, 0), "head": (2, 0, 0), "arm_r": (14, -52, 0), "fore_r": (26, 0, 0), "hand_r": (-14, 0, 0), "arm_l": (14, 52, 0), "fore_l": (26, 0, 0), "hand_l": (-14, 0, 0)}
+        motion.act(mover, "vanish_%d" % style, {0: rest, 14: fold, 34: fold, 48: wide, 68: rest}, {"r": [(0, *r, 0), (68, *r, 0)], "l": [(0, *l, 0), (68, *l, 0)]}, weight=0.6)
+    ember(arm, "mage", smoke)
+
+
+# (tick, frame): of gore_moves.glb the two fists, and of the stone of the Lutador the tearing, the lifting and the throw
+FISTS = [(0, 356), (20, 380), (34, 400), (40, 420), (46, 438), (58, 446), (96, 460)]
+STONE = [(0, 24), (14, 58), (24, 74), (36, 98), (50, 130), (60, 147), (70, 163), (78, 172), (84, 177), (98, 180), (126, 184)]
+
+
+def cyclops(arm):
+    """Ciclope: the weight of the Minotauro without the horns, with the two fists on the ground and the stone over the head."""
+    found = {}
+
+    def giant(mover, style, rest):
+        if not found:
+            found["gore"] = takes_of(mover, "gore")["gore"][0]
+            more = {name.split()[1]: library.fit(take, mover) for name, take in library.read("support", 1.98).items()}
+            sledge = library.fit(library.read("sledge", 1.98).popitem()[1], mover)
+            found["stone"] = library.join(library.join(more["big"], 135, more["person"], 32), 165, sledge, 287, 8)
+            fists = found["gore"].places
+            print("FISTS", [(f, round(fists["hand_r"][f].z, 2), round(fists["hand_l"][f].z, 2), round(fists["hand_r"][f].y - fists["hips"][f].y, 2)) for f in range(346, 461, 6)])
+        go = lambda name, take, beats, leave, **more: whole.move(mover, "%s_%d" % (name, style), take, beats, rest, leave=leave, grip=None, **more)
+        go("attack_slam", found["gore"], FISTS, 62, enter=10, share_of=1.2)
+        go("attack_rock", found["stone"], STONE, 98, enter=10, share_of=0.5)
+    minotaur(arm, "cyclops", giant)
 
 
 def handed(mover, rest):

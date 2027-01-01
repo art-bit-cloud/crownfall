@@ -74,7 +74,7 @@ Nick de 1 a 16 letras, senha, foto de perfil e progresso guardados na conta. **S
 - A senha só fica no servidor embaralhada (scrypt). O launcher guarda uma ficha, cifrada pelo Windows, e nunca a senha. Sem certificado, o servidor só atende este computador.
 - Não há email: quem perde a senha usa o código mostrado ao criar a conta. Perdeu os dois? No servidor: `accounts.py --folder=... --new-code=NICK`.
 - Progresso: cada gravação diz de qual revisão partiu. Se outro PC gravou antes, o servidor recusa (409) e devolve a mais nova. Guarda as 10 anteriores.
-- O launcher abre o jogo com `CROWNFALL_CONTAS`, `CROWNFALL_SELO`, `CROWNFALL_FICHA` e `CROWNFALL_FOTO` no ambiente. **O jogo ainda não lê nada disso.**
+- O launcher abre o jogo com `CROWNFALL_CONTAS`, `CROWNFALL_CERT`, `CROWNFALL_FICHA` e `CROWNFALL_FOTO` no ambiente. **O jogo ainda não lê nada disso.**
 - Endereço e SHA-256 do certificado: `launcher/contas.txt` (fora do Git), embutido ao compilar. Sem ele, o launcher só pede o nick, como antes. Atenção: quem baixar o `.exe` consegue achar o endereço nele.
 - As novidades das versões anteriores vão em `past`, no `manifesto.json`; o empacotador leva sozinho.
 - Testes: `python server/test_accounts.py 1/3` (e 2/3, 3/3, ao mesmo tempo), `launcher/build.ps1` e depois `launcher/test_accounts.ps1 -Python ...`. Fotos de cada tela: `--tela=Create --foto=x.png`.

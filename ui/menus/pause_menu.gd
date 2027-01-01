@@ -18,6 +18,7 @@ var _keys: Label = make_label("", &"HudLabel")
 var _continue: MenuOption
 var _quality: MenuOption
 var _graphics: MenuOption
+var _mist: MenuOption
 var _shake: MenuOption
 var _back: MenuOption
 
@@ -46,12 +47,13 @@ func _ready() -> void:
 	Settings.device_changed.connect(_write_keys)
 	_quality = make_option(&"OPTION_EFFECTS", _change_quality)
 	_graphics = make_option(&"OPTION_GRAPHICS", _change_graphics)
+	_mist = make_option(&"OPTION_MIST", _change_mist)
 	_shake = make_option(&"OPTION_SHAKE", _change_shake)
 	_continue = make_option(&"CONTINUE", resumed.emit)
 	_back = make_option(&"NET_BACK", square_wanted.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
-			_graphics, _quality, _shake, VolumeOption.new(),
+			_graphics, _quality, _mist, _shake, VolumeOption.new(),
 			_back, make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 
@@ -71,6 +73,7 @@ func _write_keys() -> void:
 func _write_options() -> void:
 	_quality.text = tr(&"OPTION_EFFECTS") % tr(StringName("QUALITY_%d" % Settings.effects_quality))
 	_graphics.text = tr(&"OPTION_GRAPHICS") % tr(StringName("QUALITY_%d" % Settings.graphics_quality))
+	_mist.text = tr(&"OPTION_MIST") % roundi(Settings.mist * 100.0)
 	_shake.text = tr(&"OPTION_SHAKE") % roundi(Settings.shake * 100.0)
 
 
@@ -82,6 +85,13 @@ func _change_quality() -> void:
 
 func _change_graphics() -> void:
 	Settings.graphics_quality = (Settings.graphics_quality + 1) % 4
+	Settings.graphics_changed.emit()
+	Settings.save()
+	_write_options()
+
+
+func _change_mist() -> void:
+	Settings.mist = 0.5 if Settings.mist > 0.75 else (0.0 if Settings.mist > 0.25 else 1.0)
 	Settings.graphics_changed.emit()
 	Settings.save()
 	_write_options()

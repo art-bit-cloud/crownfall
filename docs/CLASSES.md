@@ -14,6 +14,7 @@ Todas: parado em combate, parado relaxado, andar e correr (nas duas posturas), f
 | Ceifador | meia-lua direita, meia-lua esquerda, colheita e giro das foices |
 | Necromante | orbe, alma, selo, espiral e Círculo dos Mortos |
 | Algoz | cruzado, gancho por baixo, chute frontal, direto pesado; Passo Ausente, Portões Abertos, Ida e Volta e Sentença |
+| Mago dos Corvos | disco, dois discos, sol negro; Disco Partido, Eclipse, Estrela Arrancada e Órbita Final (do Meshy, por `art/crow_mage_class.py`; efeitos em `scenes/player/crow_mage/`) |
 
 ## Efeitos (70)
 

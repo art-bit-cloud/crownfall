@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/areas/shaders/world_range.gdshader" id="1_gj8jh"]
+[ext_resource type="Texture2D" path="res://assets/map/world/height.res" id="2_6club"]
+[ext_resource type="Texture2D" path="res://assets/map/world/mask.res" id="3_wwy3x"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_a.png" id="4_snrni"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/cliff_b.png" id="5_7lib4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gj8jh")
+shader_parameter/field_at = Vector3(0, 0, 0)
+shader_parameter/height_map = ExtResource("2_6club")
+shader_parameter/mask_map = ExtResource("3_wwy3x")
+shader_parameter/map_middle = Vector2(0, 256)
+shader_parameter/map_size = Vector2(1024, 1536)
+shader_parameter/rock_a = ExtResource("4_snrni")
+shader_parameter/rock_b = ExtResource("5_7lib4")
+shader_parameter/haze = Vector3(0.3, 0.36, 0.42)
+shader_parameter/thick = 0.0009
+shader_parameter/least = 0.2
+shader_parameter/to_sun = Vector3(0, 1, 0)
+shader_parameter/glow = Vector3(0, 0, 0)
