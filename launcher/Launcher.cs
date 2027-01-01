@@ -1,5 +1,5 @@
 // The window of the launcher. The work is in Installer.cs.
-// Usage: CrownfallLauncher.exe [--pasta=where the game stays] [--fonte=address of the versions] [--foto=picture.png: draws the window without showing it]
+// Usage: CrownfallLauncher.exe [--pasta=where the game stays] [--fonte=address of the versions] [--contas=address of the accounts] [--selo=SHA-256 of its certificate] [--tela=Enter, Create, Recover, Code, Signed, Guest or Photo] [--foto=picture.png: draws the window without showing it]
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,12 +23,12 @@ using IoPath = System.IO.Path;
 
 [assembly: AssemblyTitle("Crownfall")]
 [assembly: AssemblyProduct("Crownfall")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Crownfall
 {
-	public class Launcher
+	public partial class Launcher
 	{
 		enum Step { Looking, Install, Working, Play, Retry }
 
@@ -39,8 +39,8 @@ namespace Crownfall
 		string _lost;
 		readonly TextBox _nick;
 		readonly Button _go, _repair, _folder;
-		readonly TextBlock _status, _which, _newsTitle, _nickRule;
-		readonly ItemsControl _news;
+		readonly TextBlock _status, _which, _nickRule;
+		readonly StackPanel _news;
 		readonly Grid _road;
 		readonly Rectangle _done;
 		readonly string[] _args;
@@ -96,14 +96,13 @@ namespace Crownfall
 			using (Stream xaml = Inside("Window.xaml"))
 				_window = (Window)XamlReader.Load(xaml);
 			_nick = Find<TextBox>("Nick"); _go = Find<Button>("Go"); _repair = Find<Button>("Repair"); _folder = Find<Button>("Folder"); _status = Find<TextBlock>("Status"); _which = Find<TextBlock>("Which");
-			_newsTitle = Find<TextBlock>("NewsTitle"); _news = Find<ItemsControl>("News"); _road = Find<Grid>("Road"); _done = Find<Rectangle>("Done"); _nickRule = Find<TextBlock>("NickRule");
+			_news = Find<StackPanel>("News"); _road = Find<Grid>("Road"); _done = Find<Rectangle>("Done"); _nickRule = Find<TextBlock>("NickRule");
 			BitmapImage picture = new BitmapImage();
 			picture.BeginInit(); picture.StreamSource = Inside("fundo.jpg"); picture.CacheOption = BitmapCacheOption.OnLoad; picture.EndInit();
 			Find<Image>("Picture").Source = picture;
 			_window.Icon = BitmapFrame.Create(Inside("icone.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-			FontFamily letters = Letters(root);
-			Find<TextBlock>("Name").FontFamily = letters;
-			_go.FontFamily = letters;
+			_window.Resources["Carved"] = Letters(root, "cinzel.ttf", "Cinzel");
+			_window.Resources["Written"] = Letters(root, "alegreya.ttf", "Alegreya");
 			_nick.Text = SavedNick();
 			Find<Button>("Close").Click += (a, b) => _window.Close();
 			Find<Button>("Small").Click += (a, b) => _window.WindowState = WindowState.Minimized;
@@ -114,6 +113,7 @@ namespace Crownfall
 			_go.Click += (a, b) => Go();
 			_repair.Click += (a, b) => { if (_step == Step.Retry && !_isRepair) Play(); else Work(true); };
 			_folder.Click += (a, b) => ChooseFolder();
+			OpenAccounts();
 			ShowVersion();
 			string photo = Option(args, "foto", null);
 			if (photo != null)
@@ -124,7 +124,7 @@ namespace Crownfall
 				timer.Tick += (a, b) => { timer.Stop(); Photograph(photo); _window.Close(); };
 				_window.Loaded += (a, b) => timer.Start();
 			}
-			_window.Loaded += (a, b) => Look();
+			_window.Loaded += (a, b) => { Look(); Greet(); };
 		}
 
 		string FolderNote { get { return IoPath.Combine(_base, "pasta.txt"); } }
@@ -192,18 +192,18 @@ namespace Crownfall
 		}
 
 		/// WPF only takes letters from a file.
-		static FontFamily Letters(string root)
+		static FontFamily Letters(string root, string name, string family)
 		{
 			try
 			{
 				string folder = IoPath.Combine(root, "letras");
-				string file = IoPath.Combine(folder, "gelasio.ttf");
+				string file = IoPath.Combine(folder, name);
 				Directory.CreateDirectory(folder);
-				using (Stream from = Inside("gelasio.ttf"))
+				using (Stream from = Inside(name))
 					if (!File.Exists(file) || new FileInfo(file).Length != from.Length)
 						using (FileStream to = File.Create(file))
 							from.CopyTo(to);
-				return new FontFamily(new Uri(folder + "\\"), "./#Gelasio");
+				return new FontFamily(new Uri(folder + "\\"), "./#" + family);
 			}
 			catch (IOException) { return new FontFamily("Georgia"); }
 			catch (UnauthorizedAccessException) { return new FontFamily("Georgia"); }
@@ -226,7 +226,7 @@ namespace Crownfall
 		{
 			bool good = Installer.CleanNick(_nick.Text) != "";
 			bool isEmpty = _nick.Text.Trim() == "";
-			_nickRule.Text = good || (isTyping && isEmpty) ? "Aparece em cima do seu herói. De 3 a 16 letras ou números." : "O nick precisa ter de 3 a 16 letras ou números.";
+			_nickRule.Text = good || (isTyping && isEmpty) ? "Aparece em cima do seu herói. De 1 a 16 letras ou números." : "O nick precisa ter pelo menos uma letra ou número.";
 			_nickRule.Foreground = good || (isTyping && isEmpty) ? new SolidColorBrush(Color.FromRgb(0xC9, 0xC4, 0xBA)) : new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x7A));
 			return good;
 		}
@@ -235,15 +235,25 @@ namespace Crownfall
 		{
 			_which.Text = _installer.Installed == null ? "Jogo não instalado" : "Versão " + _installer.Installed.Version;
 			Manifest told = _installer.Latest ?? _installer.Installed;
-			_newsTitle.Text = told == null || told.Notes.Count == 0 ? "" : "Novidades da versão " + told.Version;
-			_news.ItemsSource = told == null ? null : told.Notes.Take(4).ToList();
+			_news.Children.Clear();
+			if (told == null) { Tell("As notícias chegam com a internet.", "Line"); return; }
+			foreach (Tale tale in new[] { new Tale { Version = told.Version, Notes = told.Notes } }.Concat(told.Past))
+			{
+				Tell("Versão " + tale.Version, "Chapter");
+				foreach (string line in tale.Notes) Tell("•  " + line, "Line");
+			}
+		}
+
+		void Tell(string text, string style)
+		{
+			_news.Children.Add(new TextBlock { Text = text, Style = (Style)_window.FindResource(style) });
 		}
 
 		void Show(Step step, string button, string status)
 		{
 			_step = step;
 			_go.Content = button;
-			_go.IsEnabled = step != Step.Looking && step != Step.Working;
+			TellDoor();
 			_status.Text = status;
 			_road.Visibility = step == Step.Working ? Visibility.Visible : Visibility.Hidden;
 			// When an update fails, the version that is here still opens.
@@ -283,11 +293,12 @@ namespace Crownfall
 
 		void Play()
 		{
-			if (!TellNick(false)) { _status.Text = "Escolha o seu nick para jogar."; _nick.Focus(); return; }
+			if (_accounts == null && !TellNick(false)) { _status.Text = "Escolha o seu nick para jogar."; _nick.Focus(); return; }
+			if (_accounts != null && !_accounts.IsIn) { _status.Text = "Entre na sua conta para jogar."; return; }
 			if (_installer.IsGameOpen()) { _status.Text = "O Crownfall já está aberto."; return; }
 			try
 			{
-				_installer.Play(Installer.CleanNick(_nick.Text)).Dispose();
+				_installer.Play(_accounts == null ? Installer.CleanNick(_nick.Text) : _accounts.Nick, _accounts).Dispose();
 				_window.Close();
 			}
 			catch (System.ComponentModel.Win32Exception)
@@ -386,7 +397,7 @@ namespace Crownfall
 		void Photograph(string path)
 		{
 			FrameworkElement whole = Find<Grid>("Whole");
-			RenderTargetBitmap map = new RenderTargetBitmap(1440, 810, 144, 144, PixelFormats.Pbgra32);
+			RenderTargetBitmap map = new RenderTargetBitmap((int)(whole.ActualWidth * 1.5), (int)(whole.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
 			map.Render(whole);
 			PngBitmapEncoder png = new PngBitmapEncoder();
 			png.Frames.Add(BitmapFrame.Create(map));

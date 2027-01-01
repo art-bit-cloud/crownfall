@@ -13,3 +13,6 @@ modelos_chatgpt/*
 
 # Small windows of tools/net_try.sh
 override.cfg
+
+# Address and certificate of the server of accounts: never in the public repository
+launcher/contas.txt

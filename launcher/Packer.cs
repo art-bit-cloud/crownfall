@@ -18,6 +18,8 @@ namespace Crownfall
 		{
 			Directory.CreateDirectory(into);
 			Manifest m = new Manifest { Version = version, Net = net, Notes = notes.ToList() };
+			if (last != null)
+				m.Past = new[] { new Tale { Version = last.Version, Notes = last.Notes } }.Concat(last.Past).Take(30).ToList();
 			string tag = "v" + version;
 			string blobName = "crownfall-" + version + ".dat";
 			Dictionary<string, Chunk> known = new Dictionary<string, Chunk>();

@@ -173,6 +173,8 @@ namespace Crownfall
 				door.Stop();
 				Check(Fails(one.Check) != null && one.CanPlay(), "without the net, the game still opens");
 
+				Manifest told = Manifest.Parse(File.ReadAllText(Path.Combine(_site, "v0.2", "manifesto.json")));
+				Check(told.Past.Count > 0 && told.Past.Last().Version == "0.1" && told.Past.Last().Notes[0] == "Olá", "the news of the versions before stay");
 				string good = last.ToJson();
 				foreach (string[] pair in new[] { new[] { "\"data/leia.txt\"", "\"../leia.txt\"" }, new[] { "\"data/leia.txt\"", "\"C:/leia.txt\"" }, new[] { "\"data/leia.txt\"", "\"data\\\\leia.txt\"" },
 						new[] { "\"v0.1/", "\"https://x.com/" }, new[] { "\"v0.1/", "\"../" }, new[] { "\"format\":1", "\"format\":2" } })
@@ -181,7 +183,7 @@ namespace Crownfall
 					Check(Fails(() => Manifest.Parse(good.Replace(pair[0], pair[1]))) == "invalid", "refuses " + pair[1]);
 				}
 				Check(Fails(() => Manifest.Parse("<html>")) == "invalid", "refuses a page");
-				Check(Installer.CleanNick("  João  da Silva ") == "João da Silva" && Installer.CleanNick("ab") == "" && Installer.CleanNick("a\" --x") == "a --x", "nicks");
+				Check(Installer.CleanNick("  João  da Silva ") == "João da Silva" && Installer.CleanNick("é") == "é" && Installer.CleanNick(" - ") == "" && Installer.CleanNick("a\" --x") == "a --x", "nicks");
 			}
 			finally
 			{

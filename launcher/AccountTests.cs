@@ -1,0 +1,83 @@
+// The account side of the launcher against a real server/accounts.py. test_accounts.ps1 opens the servers and calls this.
+// Usage: testes_contas.exe <http address> <https address> <SHA-256 of its certificate> <folder thrown away>
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Crownfall
+{
+	static class AccountTests
+	{
+		static int _failed, _checks;
+
+		static void Check(bool good, string what)
+		{
+			_checks++;
+			if (good) return;
+			_failed++;
+			Console.WriteLine("FAIL " + what);
+		}
+
+		static string Fails(Action work)
+		{
+			try { work(); return null; }
+			catch (AccountTrouble t) { return t.Kind; }
+			catch (ArgumentException) { return "address"; }
+		}
+
+		static byte[] Jpeg(byte mark)
+		{
+			return new byte[] { 0xFF, 0xD8, 0xFF, 0xC0, 0, 11, 8, 1, 0, 1, 0, 1, 1, 0x11, 0, mark, 0xFF, 0xD9 };
+		}
+
+		static int Main(string[] args)
+		{
+			string plain = args[0], safe = args[1], seal = args[2], work = args[3];
+			Func<string, Accounts> at = name => new Accounts(Path.Combine(work, name), plain, null);
+
+			Accounts here = at("here");
+			Check(!here.IsIn, "nobody at first");
+			string code = here.Create("É", "segredo çã\"1", Jpeg(1));
+			Check(here.IsIn && here.Nick == "É" && code.Length == 19, "an account with a nick of one letter");
+			Check(at("here").IsIn && at("here").Nick == "É" && at("here").Photo.SequenceEqual(Jpeg(1)), "it stays when the launcher opens again");
+			string kept = Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(work, "here", "conta.dat")));
+			Check(!kept.Contains(here.Ticket) && !kept.Contains("segredo"), "nothing readable on the disk");
+			Check(!new Accounts(Path.Combine(work, "here"), safe, seal).IsIn, "the ticket of one server is not for another");
+
+			Accounts there = at("there");
+			Check(Fails(() => there.Create("é", "segredo", null)) == "nick_usado" && !there.IsIn, "one owner for each nick");
+			Check(Fails(() => there.Enter("É", "errada")) == "entrada" && !there.IsIn, "a wrong password");
+			there.Enter("é", "segredo çã\"1");
+			Check(there.IsIn && there.Nick == "É" && there.Photo.SequenceEqual(Jpeg(1)), "another computer gets the photo");
+			there.ChangePhoto(Jpeg(2));
+			here.Refresh();
+			Check(here.Photo.SequenceEqual(Jpeg(2)), "a new photo reaches the first computer");
+
+			Check(Fails(() => at("lost").Recover("É", "AAAA-AAAA-AAAA-AAAA", "novasenha")) == "codigo", "a wrong code");
+			Accounts lost = at("lost");
+			string next = lost.Recover("É", code, "novasenha");
+			Check(lost.IsIn && next != code && lost.Photo.SequenceEqual(Jpeg(2)), "the code opens the account");
+			Check(Fails(here.Refresh) == "ficha" && !here.IsIn && !at("here").IsIn, "the other computers go out");
+			lost.Leave();
+			Check(!lost.IsIn && !File.Exists(Path.Combine(work, "lost", "conta.dat")) && !File.Exists(Path.Combine(work, "lost", "foto.jpg")), "going out leaves nothing");
+
+			Accounts closed = new Accounts(Path.Combine(work, "safe"), safe, seal.ToUpperInvariant());
+			closed.Create("Cofre", "segredo", null);
+			Check(closed.IsIn, "through a safe line");
+			Check(Fails(() => new Accounts(Path.Combine(work, "fake"), safe, new string('0', 64)).Enter("Cofre", "segredo")) == "sem_conexao", "another certificate is refused");
+			Check(Fails(() => new Accounts(Path.Combine(work, "fake"), safe, null).Enter("Cofre", "segredo")) == "sem_conexao", "a certificate nobody signed, without its seal, is refused");
+			Check(Fails(() => new Accounts(work, "http://example.com", null)) == "address", "no open line out of this computer");
+
+			Accounts off = at("off");
+			off.Create("Longe", "segredo", null);
+			File.Copy(Path.Combine(work, "off", "conta.dat"), Path.Combine(work, "spoiled.dat"));
+			File.WriteAllText(Path.Combine(work, "off", "conta.dat"), "estragado");
+			Check(!at("off").IsIn, "a spoiled note only asks to come in again");
+			Check(Fails(() => new Accounts(Path.Combine(work, "none"), "http://127.0.0.1:9", null).Enter("A", "segredo")) == "sem_conexao", "a server that is away");
+
+			Console.WriteLine("{0} checks, {1} failed", _checks, _failed);
+			return _failed == 0 ? 0 : 1;
+		}
+	}
+}

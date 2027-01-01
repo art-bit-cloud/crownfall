@@ -1,9 +1,54 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	Title="Crownfall" Width="960" Height="540" WindowStyle="None" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-	Background="#0B0F14" UseLayoutRounding="True" FontFamily="Segoe UI" Foreground="#D9D5CE" FontSize="14">
+	Title="Crownfall" Width="1120" Height="660" WindowStyle="None" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+	Background="#0A0B0D" UseLayoutRounding="True" FontFamily="{DynamicResource Written}" Foreground="#DDD3C0" FontSize="16">
 	<Window.Resources>
-		<SolidColorBrush x:Key="Pale" Color="#F2E7D1"/>
-		<SolidColorBrush x:Key="Ember" Color="#E8A666"/>
+		<SolidColorBrush x:Key="Pale" Color="#F0E4CB"/>
+		<SolidColorBrush x:Key="Faint" Color="#B9AD97"/>
+		<SolidColorBrush x:Key="Bad" Color="#FF9A7A"/>
+		<SolidColorBrush x:Key="Gold" Color="#A98449"/>
+		<SolidColorBrush x:Key="Ink" Color="#2C1E12"/>
+		<LinearGradientBrush x:Key="Iron" EndPoint="0,1"><GradientStop Color="#F21A1816"/><GradientStop Color="#F20D0C0C" Offset="1"/></LinearGradientBrush>
+
+		<!-- A plate of iron with a double edge of old gold and a stud in each corner. -->
+		<Style x:Key="Plate" TargetType="ContentControl">
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Background" Value="{StaticResource Iron}"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="ContentControl">
+					<Grid>
+						<Border Background="{TemplateBinding Background}" BorderBrush="#050505" BorderThickness="2"/>
+						<Border Margin="2" BorderBrush="{StaticResource Gold}" BorderThickness="1.5"/>
+						<Border Margin="7" BorderBrush="#66A98449" BorderThickness="1"/>
+						<ContentPresenter Margin="{TemplateBinding Padding}"/>
+						<Path Data="M0,8 L8,0 L16,8 L8,16 Z" Fill="#C39B58" Stroke="#1A120A" StrokeThickness="1.5" Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0"/>
+						<Path Data="M0,8 L8,0 L16,8 L8,16 Z" Fill="#C39B58" Stroke="#1A120A" StrokeThickness="1.5" Width="17" Height="17" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0"/>
+						<Path Data="M0,8 L8,0 L16,8 L8,16 Z" Fill="#8D6A36" Stroke="#1A120A" StrokeThickness="1.5" Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4"/>
+						<Path Data="M0,8 L8,0 L16,8 L8,16 Z" Fill="#8D6A36" Stroke="#1A120A" StrokeThickness="1.5" Width="17" Height="17" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"/>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+		<Style x:Key="Head" TargetType="TextBlock">
+			<Setter Property="FontFamily" Value="{DynamicResource Carved}"/><Setter Property="FontSize" Value="20"/><Setter Property="Foreground" Value="#E2C285"/>
+			<Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,0,10"/>
+		</Style>
+		<Style x:Key="Cap" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#CDB98F"/><Setter Property="Margin" Value="0,8,0,3"/>
+		</Style>
+		<Style x:Key="Says" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="15"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,8,0,0"/><Setter Property="TextAlignment" Value="Center"/>
+			<Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+		</Style>
+		<Style TargetType="TextBox">
+			<Setter Property="Height" Value="36"/><Setter Property="FontSize" Value="18"/><Setter Property="Padding" Value="8,0"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+			<Setter Property="Background" Value="#CC060606"/><Setter Property="Foreground" Value="{StaticResource Pale}"/><Setter Property="CaretBrush" Value="{StaticResource Pale}"/>
+			<Setter Property="SelectionBrush" Value="#8E2B22"/><Setter Property="BorderBrush" Value="#6E5730"/><Setter Property="BorderThickness" Value="1"/>
+		</Style>
+		<Style TargetType="PasswordBox">
+			<Setter Property="Height" Value="36"/><Setter Property="FontSize" Value="18"/><Setter Property="Padding" Value="8,0"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+			<Setter Property="Background" Value="#CC060606"/><Setter Property="Foreground" Value="{StaticResource Pale}"/><Setter Property="CaretBrush" Value="{StaticResource Pale}"/>
+			<Setter Property="SelectionBrush" Value="#8E2B22"/><Setter Property="BorderBrush" Value="#6E5730"/><Setter Property="BorderThickness" Value="1"/><Setter Property="MaxLength" Value="128"/>
+		</Style>
 		<Style x:Key="Corner" TargetType="Button">
 			<Setter Property="Width" Value="44"/><Setter Property="Height" Value="34"/>
 			<Setter Property="Foreground" Value="#E6E1D8"/><Setter Property="Focusable" Value="False"/>
@@ -15,29 +60,49 @@
 				</ControlTemplate>
 			</Setter.Value></Setter>
 		</Style>
+		<!-- The red seal of the gate. -->
 		<Style x:Key="Main" TargetType="Button">
-			<Setter Property="Height" Value="50"/><Setter Property="FontSize" Value="21"/><Setter Property="Foreground" Value="#FFF3DC"/>
+			<Setter Property="Height" Value="64"/><Setter Property="FontSize" Value="25"/><Setter Property="Foreground" Value="#FFEFCF"/>
+			<Setter Property="FontFamily" Value="{DynamicResource Carved}"/>
+			<Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid>
+						<Path x:Name="Edge" Data="M16,0 L284,0 L300,32 L284,64 L16,64 L0,32 Z" Stretch="Fill" Stroke="#D0A65E" StrokeThickness="2">
+							<Path.Fill><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#8E2B22"/><GradientStop Color="#5A1712" Offset="0.55"/><GradientStop Color="#3A0E0C" Offset="1"/></LinearGradientBrush></Path.Fill>
+						</Path>
+						<Path Margin="7" Data="M16,0 L284,0 L300,32 L284,64 L16,64 L0,32 Z" Stretch="Fill" Stroke="#66E2C285" StrokeThickness="1"/>
+						<Path x:Name="Light" Data="M16,0 L284,0 L300,32 L284,64 L16,64 L0,32 Z" Stretch="Fill" Fill="#FFC078" Opacity="0"/>
+						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.16"/></Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="Stroke" Value="#FFE0A0"/><Setter TargetName="Edge" Property="StrokeThickness" Value="3"/></Trigger>
+						<Trigger Property="IsPressed" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.05"/></Trigger>
+						<Trigger Property="IsEnabled" Value="False"><Setter TargetName="Edge" Property="Fill" Value="#E61B1917"/><Setter TargetName="Edge" Property="Stroke" Value="#6B5A3C"/><Setter Property="Foreground" Value="#A79C88"/></Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+		<Style x:Key="Iron2" TargetType="Button">
+			<Setter Property="Height" Value="38"/><Setter Property="FontSize" Value="16"/><Setter Property="Foreground" Value="#F0DDB5"/><Setter Property="FontFamily" Value="{DynamicResource Carved}"/>
 			<Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 			<Setter Property="Template"><Setter.Value>
 				<ControlTemplate TargetType="Button">
-					<Border x:Name="B" BorderBrush="#E8A666" BorderThickness="1">
-						<Border.Background><LinearGradientBrush EndPoint="1,0"><GradientStop Color="#A8512B"/><GradientStop Color="#6E3019" Offset="1"/></LinearGradientBrush></Border.Background>
-						<Grid><Border x:Name="Light" Background="#FFC078" Opacity="0"/><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,3"/></Grid>
-					</Border>
+					<Border x:Name="B" BorderBrush="#A98449" BorderThickness="1.5" Background="#4A1A15" Padding="14,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
 					<ControlTemplate.Triggers>
-						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.18"/></Trigger>
-						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderThickness" Value="2"/><Setter TargetName="B" Property="BorderBrush" Value="#FFDDA8"/></Trigger>
-						<Trigger Property="IsPressed" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.05"/></Trigger>
-						<Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Background" Value="#CC1A2028"/><Setter TargetName="B" Property="BorderBrush" Value="#4A4F57"/><Setter Property="Foreground" Value="#A5A8AD"/></Trigger>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#6A261E"/></Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFE0A0"/></Trigger>
+						<Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value></Setter>
 		</Style>
 		<Style x:Key="Quiet" TargetType="Button">
-			<Setter Property="Foreground" Value="#C9C4BA"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
+			<Setter Property="Foreground" Value="#CDC2AC"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="15"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 			<Setter Property="Template"><Setter.Value>
 				<ControlTemplate TargetType="Button">
-					<TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Background="#01000000" Padding="0,4"/>
+					<TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Background="#01000000" Padding="0,3" HorizontalAlignment="Center"/>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="TextDecorations" Value="Underline"/></Trigger>
 						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="T" Property="TextDecorations" Value="Underline"/></Trigger>
@@ -45,46 +110,163 @@
 				</ControlTemplate>
 			</Setter.Value></Setter>
 		</Style>
+		<Style x:Key="Face" TargetType="Button">
+			<Setter Property="Width" Value="56"/><Setter Property="Height" Value="56"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="B" BorderBrush="#A98449" BorderThickness="2" Background="#12100E"><ContentPresenter/></Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFE0A0"/></Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFE0A0"/></Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
+		<Style x:Key="Chapter" TargetType="TextBlock">
+			<Setter Property="FontFamily" Value="{DynamicResource Carved}"/><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#6B1F17"/><Setter Property="Margin" Value="0,4,0,5"/>
+		</Style>
+		<Style x:Key="Line" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontSize" Value="16"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,0,0,7"/>
+		</Style>
+		<Style TargetType="ScrollBar">
+			<Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/>
+			<Setter Property="Template"><Setter.Value>
+				<ControlTemplate TargetType="ScrollBar">
+					<Track x:Name="PART_Track" IsDirectionReversed="True">
+						<Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#99553A1E" CornerRadius="3" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+					</Track>
+				</ControlTemplate>
+			</Setter.Value></Setter>
+		</Style>
 	</Window.Resources>
-	<Grid x:Name="Whole">
-		<Image x:Name="Picture" Stretch="UniformToFill"/>
-		<Border Width="600" HorizontalAlignment="Left">
-			<Border.Background><LinearGradientBrush EndPoint="1,0">
-				<GradientStop Color="#F5070B11"/><GradientStop Color="#DB080D13" Offset="0.55"/><GradientStop Color="#00070B11" Offset="1"/>
-			</LinearGradientBrush></Border.Background>
-		</Border>
-		<Grid Width="372" HorizontalAlignment="Left" Margin="52,40,0,30">
-			<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-			<StackPanel>
-				<TextBlock x:Name="Name" Text="CROWNFALL" FontSize="46" Foreground="{StaticResource Pale}" Margin="-2,0,0,10"/>
-				<Rectangle Height="1" Fill="#66E8A666"/>
-			</StackPanel>
-			<StackPanel Grid.Row="1" Margin="0,16,0,0">
-				<TextBlock x:Name="NewsTitle" FontSize="13" Foreground="{StaticResource Ember}"/>
-				<ItemsControl x:Name="News" Margin="0,6,0,0" Focusable="False">
-					<ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,5" LineHeight="19"/></DataTemplate></ItemsControl.ItemTemplate>
-				</ItemsControl>
-			</StackPanel>
-			<StackPanel Grid.Row="2">
-				<TextBlock Text="Seu nick" FontSize="13" Foreground="{StaticResource Ember}" Margin="0,0,0,5"/>
-				<TextBox x:Name="Nick" MaxLength="16" Height="40" FontSize="17" Padding="10,0" VerticalContentAlignment="Center" Background="#D9080B10" Foreground="{StaticResource Pale}"
-					CaretBrush="{StaticResource Pale}" SelectionBrush="#A8512B" BorderBrush="#73665A48" BorderThickness="0,0,0,2" AutomationProperties.Name="Seu nick"/>
-				<TextBlock x:Name="NickRule" FontSize="12" Foreground="#C9C4BA" Margin="0,4,0,10" Text="Aparece em cima do seu herói. De 3 a 16 letras ou números."/>
-				<Button x:Name="Go" Style="{StaticResource Main}" Content="Aguarde" IsEnabled="False"/>
-				<Grid Height="5" Margin="0,14,0,0" Background="#59FFFFFF" x:Name="Road" Visibility="Hidden"><Rectangle x:Name="Done" HorizontalAlignment="Left" Width="0" Fill="{StaticResource Ember}"/></Grid>
-				<TextBlock x:Name="Status" Margin="0,7,0,0" TextWrapping="Wrap" Height="36" Foreground="#E6E1D8" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
-			</StackPanel>
-		</Grid>
-		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+	<Grid x:Name="Whole" Background="#0A0B0D">
+		<Image x:Name="Picture" Stretch="UniformToFill" HorizontalAlignment="Center"/>
+		<Rectangle><Rectangle.Fill><RadialGradientBrush RadiusX="0.75" RadiusY="0.8"><GradientStop Color="#00000000" Offset="0.45"/><GradientStop Color="#C0000000" Offset="1"/></RadialGradientBrush></Rectangle.Fill></Rectangle>
+		<Border BorderBrush="#7A5F33" BorderThickness="1"/>
+
+		<StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,26,0,0">
+			<TextBlock x:Name="Name" Text="CROWNFALL" FontFamily="{DynamicResource Carved}" FontSize="62" HorizontalAlignment="Center">
+				<TextBlock.Foreground><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#FFF2D2" Offset="0.2"/><GradientStop Color="#D9AE62" Offset="0.55"/><GradientStop Color="#84602B" Offset="0.9"/></LinearGradientBrush></TextBlock.Foreground>
+				<TextBlock.Effect><DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Opacity="0.95"/></TextBlock.Effect>
+			</TextBlock>
+			<Grid Width="420" Height="12"><Rectangle Height="1.5" Fill="#A98449" VerticalAlignment="Center"/><Path Data="M0,6 L10,0 L20,6 L10,12 Z" Fill="#C39B58" Stroke="#1A120A" HorizontalAlignment="Center"/></Grid>
+		</StackPanel>
+
+		<ContentControl Style="{StaticResource Plate}" Width="304" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="30,64,0,0" Padding="26,22,26,20" MinHeight="380">
+			<Grid>
+				<StackPanel x:Name="EnterPage">
+					<TextBlock Style="{StaticResource Head}" Text="Entrar no reino"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Nick"/>
+					<TextBox x:Name="EnterNick" MaxLength="16" AutomationProperties.Name="Nick"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Senha"/>
+					<PasswordBox x:Name="EnterPassword" AutomationProperties.Name="Senha"/>
+					<Button x:Name="EnterGo" Style="{StaticResource Iron2}" Content="Entrar" Margin="0,18,0,8"/>
+					<Button x:Name="ToRecover" Style="{StaticResource Quiet}" Content="Perdi a senha"/>
+					<Rectangle Height="1" Fill="#55A98449" Margin="0,10"/>
+					<Button x:Name="ToCreate" Style="{StaticResource Iron2}" Content="Criar conta"/>
+					<TextBlock x:Name="EnterSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+				<StackPanel x:Name="CreatePage" Visibility="Collapsed">
+					<TextBlock Style="{StaticResource Head}" Text="Novo herói"/>
+					<StackPanel Orientation="Horizontal">
+						<Button x:Name="CreateFace" Style="{StaticResource Face}" Width="92" Height="92" AutomationProperties.Name="Escolher a foto de perfil"><Image x:Name="CreatePhoto"/></Button>
+						<TextBlock Width="140" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="15" Foreground="{StaticResource Faint}" Text="Clique para escolher a sua foto. Ela aparece no jogo."/>
+					</StackPanel>
+					<TextBlock Style="{StaticResource Cap}" Text="Nick (basta uma letra)"/>
+					<TextBox x:Name="CreateNick" MaxLength="16" AutomationProperties.Name="Nick"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Senha (6 ou mais)"/>
+					<PasswordBox x:Name="CreatePassword" AutomationProperties.Name="Senha"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Repita a senha"/>
+					<PasswordBox x:Name="CreateAgain" AutomationProperties.Name="Repita a senha"/>
+					<Button x:Name="CreateGo" Style="{StaticResource Iron2}" Content="Criar conta" Margin="0,16,0,6"/>
+					<Button x:Name="CreateBack" Style="{StaticResource Quiet}" Content="Já tenho conta"/>
+					<TextBlock x:Name="CreateSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+				<StackPanel x:Name="RecoverPage" Visibility="Collapsed">
+					<TextBlock Style="{StaticResource Head}" Text="Senha perdida"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Nick"/>
+					<TextBox x:Name="RecoverNick" MaxLength="16" AutomationProperties.Name="Nick"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Código de recuperação"/>
+					<TextBox x:Name="RecoverCode" MaxLength="40" AutomationProperties.Name="Código de recuperação"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Senha nova (6 ou mais)"/>
+					<PasswordBox x:Name="RecoverPassword" AutomationProperties.Name="Senha nova"/>
+					<Button x:Name="RecoverGo" Style="{StaticResource Iron2}" Content="Trocar a senha" Margin="0,18,0,6"/>
+					<Button x:Name="RecoverBack" Style="{StaticResource Quiet}" Content="Voltar"/>
+					<TextBlock x:Name="RecoverSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+				<StackPanel x:Name="CodePage" Visibility="Collapsed">
+					<TextBlock Style="{StaticResource Head}" Text="Guarde este código"/>
+					<TextBlock TextWrapping="Wrap" TextAlignment="Center" Text="Se você perder a senha, só ele abre a sua conta. Ele não aparece de novo."/>
+					<TextBox x:Name="Code" IsReadOnly="True" Margin="0,18,0,12" Height="44" Padding="0" TextAlignment="Center" AutomationProperties.Name="Código de recuperação"/>
+					<Button x:Name="CodeCopy" Style="{StaticResource Iron2}" Content="Copiar"/>
+					<Button x:Name="CodeGo" Style="{StaticResource Iron2}" Content="Já guardei" Margin="0,10,0,0"/>
+					<TextBlock x:Name="CodeSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+				<StackPanel x:Name="SignedPage" Visibility="Collapsed">
+					<TextBlock Style="{StaticResource Head}" Text="Seu herói"/>
+					<Button x:Name="SignedFace" Style="{StaticResource Face}" Width="148" Height="148" Margin="0,6,0,12" AutomationProperties.Name="Trocar a foto de perfil" ToolTip="Trocar a foto"><Image x:Name="SignedPhoto"/></Button>
+					<TextBlock x:Name="SignedNick" FontFamily="{DynamicResource Carved}" FontSize="25" Foreground="{StaticResource Pale}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+					<Rectangle Height="1" Fill="#55A98449" Margin="0,14"/>
+					<Button x:Name="SignedOut" Style="{StaticResource Quiet}" Content="Sair da conta"/>
+					<TextBlock x:Name="SignedSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+				<StackPanel x:Name="GuestPage" Visibility="Collapsed">
+					<TextBlock Style="{StaticResource Head}" Text="Quem vem lá?"/>
+					<TextBlock Style="{StaticResource Cap}" Text="Seu nick"/>
+					<TextBox x:Name="Nick" MaxLength="16" AutomationProperties.Name="Seu nick"/>
+					<TextBlock x:Name="NickRule" TextWrapping="Wrap" FontSize="15" Foreground="{StaticResource Faint}" Margin="0,8,0,0" Text="Aparece em cima do seu herói. De 1 a 16 letras ou números."/>
+					<TextBlock x:Name="GuestSays" Style="{StaticResource Says}"/>
+				</StackPanel>
+			</Grid>
+		</ContentControl>
+
+		<ContentControl Style="{StaticResource Plate}" Width="304" Height="430" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,64,30,0" Padding="20,22,14,20">
+			<ContentControl.Background><RadialGradientBrush RadiusX="0.8" RadiusY="0.75"><GradientStop Color="#DCC79C"/><GradientStop Color="#C9AF7F" Offset="0.65"/><GradientStop Color="#957646" Offset="1"/></RadialGradientBrush></ContentControl.Background>
+			<DockPanel>
+				<TextBlock DockPanel.Dock="Top" Style="{StaticResource Head}" Foreground="#3B2413" Text="Crônicas do reino" Margin="0,0,6,6"/>
+				<Rectangle DockPanel.Dock="Top" Height="1" Fill="#995A3B1C" Margin="0,0,6,8"/>
+				<ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="News" Margin="2,0,8,0"/></ScrollViewer>
+			</DockPanel>
+		</ContentControl>
+
+		<StackPanel Width="380" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,38">
+			<Button x:Name="Go" Style="{StaticResource Main}" Content="Aguarde" IsEnabled="False" Width="300"/>
+			<Grid Height="10" Margin="0,12,0,0" x:Name="Road" Visibility="Hidden" Background="#CC060606"><Rectangle x:Name="Done" HorizontalAlignment="Left" Width="0"><Rectangle.Fill><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#F0C878"/><GradientStop Color="#8D6428" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle><Border BorderBrush="#A98449" BorderThickness="1"/></Grid>
+			<TextBlock x:Name="Status" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center" Height="44" Foreground="#F0E8D8" FontSize="16" AutomationProperties.LiveSetting="Polite">
+				<TextBlock.Effect><DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="1" Opacity="1"/></TextBlock.Effect>
+			</TextBlock>
+		</StackPanel>
+
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0">
 			<Button x:Name="Small" Style="{StaticResource Corner}" Content="&#xE921;" ToolTip="Minimizar"/>
 			<Button x:Name="Close" Style="{StaticResource Corner}" Content="&#xE8BB;" ToolTip="Fechar"/>
 		</StackPanel>
-		<Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,12" Background="#A6070B11" Padding="12,3">
-			<StackPanel Orientation="Horizontal">
-				<TextBlock x:Name="Which" FontSize="12" Foreground="#D9D5CE" VerticalAlignment="Center"/>
-				<Button x:Name="Folder" Style="{StaticResource Quiet}" Content="Escolher a pasta" Margin="16,0,0,0" Visibility="Collapsed"/>
-				<Button x:Name="Repair" Style="{StaticResource Quiet}" Content="Reparar o jogo" Margin="16,0,0,0" Visibility="Collapsed"/>
-			</StackPanel>
-		</Border>
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,32,8">
+			<TextBlock x:Name="Which" FontSize="15" Foreground="#CDC2AC" VerticalAlignment="Center"/>
+			<Button x:Name="Folder" Style="{StaticResource Quiet}" Content="Escolher a pasta" Margin="16,0,0,0" Visibility="Collapsed"/>
+			<Button x:Name="Repair" Style="{StaticResource Quiet}" Content="Reparar o jogo" Margin="16,0,0,0" Visibility="Collapsed"/>
+		</StackPanel>
+
+		<Grid x:Name="PhotoCard" Visibility="Collapsed" Background="#B3000000">
+			<ContentControl Style="{StaticResource Plate}" Width="580" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,24,30,22">
+				<StackPanel>
+					<TextBlock Style="{StaticResource Head}" Text="Sua foto de perfil"/>
+					<StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+						<Border BorderBrush="#C39B58" BorderThickness="3" VerticalAlignment="Top"><Canvas x:Name="Cut" Width="220" Height="220" ClipToBounds="True" Background="#12100E" Cursor="SizeAll"/></Border>
+						<StackPanel Width="262" Margin="24,0,0,0">
+							<Button x:Name="PhotoFile" Style="{StaticResource Iron2}" Content="Abrir do computador"/>
+							<TextBlock Style="{StaticResource Cap}" Margin="0,14,0,6" Text="Ou escolha um herói"/>
+							<WrapPanel x:Name="Faces"/>
+						</StackPanel>
+					</StackPanel>
+					<TextBlock Margin="0,10,0,0" FontSize="15" Foreground="{StaticResource Faint}" Text="Arraste a foto para mover. Use a roda do mouse para aproximar."/>
+					<TextBlock x:Name="PhotoSays" Style="{StaticResource Says}" Foreground="{StaticResource Bad}" Margin="0,4,0,0"/>
+					<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+						<Button x:Name="PhotoGo" Style="{StaticResource Iron2}" Content="Usar esta foto" Width="190"/>
+						<Button x:Name="PhotoBack" Style="{StaticResource Quiet}" Content="Cancelar" Margin="22,0,0,0"/>
+					</StackPanel>
+				</StackPanel>
+			</ContentControl>
+		</Grid>
 	</Grid>
 </Window>

@@ -467,9 +467,18 @@ namespace Crownfall
 		}
 
 		/// The nick has only letters, numbers, spaces, - and _: see CleanNick.
-		public Process Play(string nick)
+		/// The ticket of the account goes in the environment: other programs can read the words of a command.
+		public Process Play(string nick, Accounts accounts)
 		{
-			return Process.Start(new ProcessStartInfo(GamePath, nick == "" ? "" : "-- \"--nick=" + nick + "\"") { WorkingDirectory = GameFolder, UseShellExecute = false });
+			ProcessStartInfo start = new ProcessStartInfo(GamePath, nick == "" ? "" : "-- \"--nick=" + nick + "\"") { WorkingDirectory = GameFolder, UseShellExecute = false };
+			if (accounts != null && accounts.IsIn)
+			{
+				start.EnvironmentVariables["CROWNFALL_CONTAS"] = accounts.Address;
+				start.EnvironmentVariables["CROWNFALL_SELO"] = accounts.Seal ?? "";
+				start.EnvironmentVariables["CROWNFALL_FICHA"] = accounts.Ticket;
+				start.EnvironmentVariables["CROWNFALL_FOTO"] = accounts.Photo == null ? "" : accounts.PhotoPath;
+			}
+			return Process.Start(start);
 		}
 
 		/// The same rule of Net.clean_nick in the game. Empty when it is no good.
@@ -478,7 +487,7 @@ namespace Crownfall
 			string kept = new string(text.Trim().Where(c => c == ' ' || c == '-' || c == '_' || (c >= '0' && c <= '9') || char.ToLowerInvariant(c) != char.ToUpperInvariant(c)).ToArray());
 			kept = Regex.Replace(kept, " {2,}", " ");
 			kept = (kept.Length > 16 ? kept.Substring(0, 16) : kept).Trim();
-			return kept.Length >= 3 ? kept : "";
+			return kept.Any(c => c != ' ' && c != '-' && c != '_') ? kept : "";
 		}
 
 		/// The new launcher, downloaded and checked, or null when this one is the latest.
