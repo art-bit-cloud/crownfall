@@ -22,6 +22,7 @@ config/custom_user_dir_name.mages_test="rpg-acao-magos-teste"
 
 Settings="*res://scripts/settings.gd"
 Session="*res://scripts/session.gd"
+Grade="*res://scripts/grade.gd"
 
 [debug]
 

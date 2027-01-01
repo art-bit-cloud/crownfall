@@ -53,6 +53,7 @@ func test_the_king_rises_fights_and_falls_and_the_way_down_opens() -> void:
 	check(await _until(func() -> bool: return fight.scene != null and fight.scene.is_running), "the scene begins")
 	fight.scene.skip()
 	check(await _until(func() -> bool: return fight.part == ThroneFight.Part.FIGHT), "after the scene comes the fight")
+	check(await _until(func() -> bool: return Grade.leaning[&"boss"] > 0.5, 300), "the picture goes to the one of a great fight")
 	check(main.player.has_controls and main.hud.visible and main.camera.current, "the hero is ready")
 
 	main.player.health.damage(100000000)

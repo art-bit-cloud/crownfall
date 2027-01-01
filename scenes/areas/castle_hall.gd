@@ -10,6 +10,7 @@ const BORN: Vector3 = Vector3(0.0, 0.1, 2.6)
 
 func _ready() -> void:
 	place = &"PLACE_HALL"
+	profile = &"inside"
 	ambience = &"amb_court"
 	_gather_flames()
 	for fire: Node in get_tree().get_nodes_in_group(&"fires"):

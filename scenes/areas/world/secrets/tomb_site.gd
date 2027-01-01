@@ -16,6 +16,7 @@ var _stood: Vector3
 
 
 func _build() -> void:
+	add_to_group(&"cursed")
 	_rock("a", Vector2(-0.75, 0.35), 1.25, 0.4)
 	_rock("c", Vector2(0.65, 0.5), 1.0, 2.1)
 	_rock("d", Vector2(0.15, -0.7), 1.15, 4.0)

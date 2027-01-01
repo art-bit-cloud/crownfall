@@ -36,7 +36,8 @@ func test_clear_is_the_approved_air_and_comes_back() -> void:
 	var before: Array = _air_of(world)
 	check(is_equal_approx(before[2], world._open_air.fog_light_energy) and is_equal_approx(before[0], world._open_air.fog_density), "with the air of before")
 	check(is_equal_approx(before[9], OpenWorld.SUN_OPEN) and before[10] == world._sun_open, "and its sun")
-	check(world._air.tonemap_mode == Environment.TONE_MAPPER_AGX and world._open_air.tonemap_mode != Environment.TONE_MAPPER_AGX and world._open_air.adjustment_color_correction == null, "the look of the open world does not reach the title")
+	# The finish of the colours (Grade) belongs to the title too, so it is not looked at here: only what the open world alone sets.
+	check(world._air != world._open_air and world._air.sky != world._open_air.sky and is_equal_approx(world._air.ssao_radius, 1.1) and not is_equal_approx(world._open_air.ssao_radius, 1.1) and not is_equal_approx(world._open_air.ssil_radius, 6.0), "the look of the open world does not reach the title")
 	weather.be(Weather.Kind.STORM)
 	weather._told = Vector4(-1.0, 0.0, 0.0, 0.0)
 	await wait_ticks(3)
