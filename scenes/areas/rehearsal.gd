@@ -110,6 +110,7 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_tricks(props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
+	_show_wings(props)
 	arena.player.visual.flash(Color.WHITE)
 	await _show_buffs(arena.player, tree)
 	for i: int in 12:
@@ -269,6 +270,15 @@ static func _know(key: StringName) -> void:
 	saved.set_value("prepared", String(key).replace(" ", "_"), _mark())
 	saved.save(FILE)
 
+
+## A pair of wings that is awake: its power, the feathers of light and the sparks. The three pairs are painted the same way.
+static func _show_wings(props: Node3D) -> void:
+	var pair: GearData = Session.wings if Session.wings != null else Session.GEAR.of_kind(GearData.Kind.WINGS)[0]
+	var wings: Wings = Wings.new()
+	wings.setup(pair.make(), pair, true)
+	props.add_child(wings)
+	wings.position.y = 1.2
+	wings.is_awake = true
 
 ## The ones that come from a breach. They leave with the curtain.
 static func _show_buffs(player: Player, tree: SceneTree) -> void:

@@ -532,6 +532,10 @@ SKIN_BELLRINGER_HALO_ABOUT,"A luz partiu, e ela continuou tocando."
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
+WINGS_MIGHT,"+%d%% de dano"
+WINGS_GUARD,"-%d%% de dano recebido"
+WINGS_HASTE,"Habilidades, menos a suprema, recarregam %d%% mais rápido"
+WINGS_AWAKE,"Acertar golpes carrega as asas. Cheias, elas despertam por %d s e o bônus dobra. Vale também com elas ocultas."
 GEAR_EFFECTS,Efeitos
 YES,sim
 NO,não

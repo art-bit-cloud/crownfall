@@ -19,6 +19,15 @@ static func of(item: ItemInstance, hero: HeroClass, inventory: Inventory) -> Arr
 	return told
 
 
+## The bonus of a pair of wings, without the awakening.
+static func of_wings(pair: GearData) -> String:
+	var told: PackedStringArray = []
+	for key: String in ["might", "guard", "haste"]:
+		if float(pair.get(key)) > 0.0:
+			told.append(String(TranslationServer.translate("WINGS_" + key.to_upper())) % roundi(float(pair.get(key)) * 100.0))
+	return ". ".join(told)
+
+
 static func _make(key: String, on: bool = false) -> GearText:
 	var line: GearText = GearText.new()
 	line.is_on = on

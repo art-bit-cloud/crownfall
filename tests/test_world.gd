@@ -120,7 +120,8 @@ func test_enemies_cross_the_joints() -> void:
 	world.set_process(false)
 	for z: int in range(0, 4):
 		world.prepare(Vector2(0.0, 576.0 + z * 128.0))
-	check(await _ways_are_ready(main, [Vector2(-28, 625), Vector2(-22, 750), Vector2(34, 850)]), "the map of the ways is made")
+	# one place in each of the five pieces that the ways below cross: they do not come all together
+	check(await _ways_are_ready(main, [Vector2(-28, 625), Vector2(-22, 750), Vector2(12, 690), Vector2(-20, 800), Vector2(34, 850)]), "the map of the ways is made")
 	var map: RID = main.get_world_3d().navigation_map
 	for pair: Array in [[Vector2(-28, 625), Vector2(-14, 660)], [Vector2(-22, 750), Vector2(-20, 800)], [Vector2(12, 690), Vector2(10, 735)], [Vector2(-18, 800), Vector2(34, 850)], [Vector2(-9, 655), Vector2(8, 684)]]:
 		var from: Vector3 = world.ground_point(pair[0].x, pair[0].y)
