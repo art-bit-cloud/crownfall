@@ -154,3 +154,18 @@ A luta foi **aprovada** ("Gostei, pode seguir"). O dono decidiu a entrada, a ord
 - **Código:** `scenes/areas/bosses/circus_trip.gd` (a viagem), `scenes/enemies/circus_doll/` (o boneco), `_go_to_circus` em `main.gd`. Números em `data/enemies/circus_doll.tres`. Modelo por `art/circus_doll.py`. Teste: `tests/test_circus_trip.gd`. Fotos: `tools/film.sh -- circus_trip_look <nome> <portal|doll|ambush|fight|home> --film`.
 - **Créditos:** 21 no Meshy (corpo em pé, esqueleto e 5 movimentos), autorizados. Saldo: 503. Outro gasto, só com novo ok.
 - **Falta:** o dono jogar e dizer da dificuldade; nome definitivo; medir em PC fraco; a bateria completa de testes, que espera o ok dele; juntar ao `main`.
+
+## Depois de o dono jogar (31/12): fim da T pose e quatro golpes novos
+
+O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos golpes.
+
+- **Causa da T pose:** o Rei que espia na rua (quatro pontos), o do palco e o que surge atrás do herói eram o modelo parado, sem esqueleto. Agora são o mesmo corpo da luta (`CircusPlace.KING_BODY`) e acenam, fazem reverência, riem e balançam. `tests/test_circus_trip.gd` cuida disso.
+- **Espera e andar:** feitos por cima dos movimentos do Meshy em `manner()`, de `art/circus_king.py`, sem crédito: curvado, balançando, com a cabeça caindo para um lado e para o outro e uma risada presa.
+- **Golpes novos, sem crédito:**
+  - **Leque de adagas** (`throw`): 5 de uma vez; quem fica entre duas não é tocado. Na segunda parte são 7, e elas voltam para a mão dele por quem estiver no caminho.
+  - **Corrida** (`rush`): atravessa o herói três vezes, virando na fumaça.
+  - **Malabarismo** (`juggle`): 3 bombas (5 na segunda parte). Também derrubam o Rei, se estourarem perto dele.
+  - **Canhão** (`cannon`): some, o canhão aparece do outro lado com o holofote em cima, mira com o rufar do tambor, trava e atira o próprio Rei. Ele se esborracha no fim e fica de joelhos: hora de bater.
+- Código: `jester_knife.gd`, `jester_bomb.gd` e `jester_cannon.gd`, em `scenes/enemies/bosses/`; números em `data/attacks/jester_*.tres`; sons no fim de `tools/make_jester_sounds.js`.
+- Os bonecos da rua davam erro ao serem jogados no chão; corrigido.
+- Fotos: `docs/estudos/circo/golpes_novos.jpg`. Ver a luta quadro a quadro: `tools/film.sh -- jester_reel <nome> 25 40 --film` (com `second`, a segunda parte). Cada golpe: `tools/film.sh -- jester_look <nome> <throw|rush|juggle|cannon> --film`.

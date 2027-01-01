@@ -70,8 +70,7 @@ func _change() -> void:
 
 func _inside(who: Node3D) -> bool:
 	var here: Vector3 = who.global_position - CircusLab.FAR
-	# a blow may carry him after a hero who was pushed against the way out, but never as far as the fence (CircusTent.FIRST)
-	return Vector2(here.x, here.z).length() < CircusTent.RING + 2.0 and absf(here.y) < 0.6
+	return Vector2(here.x, here.z).length() < CircusTent.RING + 0.6 and absf(here.y) < 0.6
 
 
 func test_every_blow_is_announced_and_has_its_clip() -> void:

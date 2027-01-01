@@ -61,6 +61,7 @@ func _run() -> void:
 			await _wait(8)
 			await _king_looks(_main.circus.tent, _main.circus.tent._king, [&"hello"])
 		"cannon":
+			await _enter()
 			await _main._pass_in_circus(_main.circus._go_in)
 			_main.circus.tent.skip_show()
 			_main.player.respawn(_main.circus.tent.to_global(CircusTrip.FIGHTER))

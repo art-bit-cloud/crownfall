@@ -428,7 +428,12 @@ func _travel(t: int, first: int, delta: float) -> void:
 		pace = maxf(pace, 3.4)
 	elif pace > 0.0 and _far_from(player) < 1.5:
 		pace = 0.0
-	velocity = Vector3(get_facing().x * pace, velocity.y, get_facing().z * pace)
+	var step: Vector3 = get_facing() * pace
+	# no blow carries him out of the ring, even behind a hero who stands against the fence
+	var off: Vector3 = Vector3(global_position.x - ring.x, 0.0, global_position.z - ring.z)
+	if ring_size > 0.0 and off.length() > ring_size and step.dot(off) > 0.0:
+		step -= off.normalized() * step.dot(off.normalized())
+	velocity = Vector3(step.x, velocity.y, step.z)
 
 
 func _hurt_around(tick: int) -> void:
