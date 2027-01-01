@@ -38,12 +38,21 @@ func _run() -> void:
 		var enemy: Enemy = Arena.THIEF.instantiate()
 		enemy.setup(hero, _main.arena.director, _main.arena.effects, 1.0, 1.0)
 		var side: Vector3 = Vector3(-0.91, 0.0, -0.42)
-		var spot: Vector3 = hero.global_position + Vector3(-0.42, 0.0, 0.91) * (2.4 + 1.6 * (i % 2)) + side * (1.5 * i - 2.2)
-		enemy.position = world.ground_point(spot.x, spot.z)
+		var spot: Vector3 = Vector3(-3.0, 0.0, 545.0) + Vector3(-0.42, 0.0, 0.91) * (2.4 + 1.6 * (i % 2)) + side * (1.5 * i - 2.2)
 		_main.arena.add_child(enemy)
+		enemy.global_position = world.ground_point(spot.x, spot.z)
+		enemy.reset_physics_interpolation()
+		# he would rise from the ground by himself, but he stands still here
+		enemy.visual.position.y = 0.0
 		enemy.look_at(Vector3(hero.global_position.x, enemy.global_position.y, hero.global_position.z))
 		enemy.set_physics_process(false)
 		enemy.health.setup(100000000)
+	await _frames(30)
+	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+		print("ENEMY ", enemy.name, " ", (enemy as Node3D).global_position - hero.global_position, " seen ", (enemy as Node3D).is_visible_in_tree())
+	while _main._curtain.visible:
+		await get_tree().process_frame
+	await _frames(60)
 	await _measure("none", "still")
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
 		Session.wear_wings(pair)

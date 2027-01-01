@@ -22,6 +22,8 @@ const OPENED: Vector2 = Vector2(0.14, 0.2)
 const CALM_POWER: float = 0.38
 const CHARGE_POWER: float = 0.35
 const AWAKE_POWER: float = 0.85
+## Of the feathers of light during a blow.
+const BUSY_PLUMES: float = 0.45
 ## Turn that parts the points above from the ones below: at rest, and what awake adds.
 const FAN: float = 0.12
 const FAN_AWAKE: float = 0.34
@@ -57,6 +59,7 @@ var _aside: float = 0.0
 var _opened: float = 0.0
 var _span: Vector2 = Vector2.ONE
 var _power: float = 0.0
+var _strength: float = 1.0
 var _paints: Array[ShaderMaterial] = []
 var _light_paint: ShaderMaterial
 var _plumes: Array[MeshInstance3D] = []
@@ -176,6 +179,8 @@ func _shine(step: float) -> void:
 	for paint: ShaderMaterial in _paints:
 		paint.set_shader_parameter(&"power", _power)
 	_light_paint.set_shader_parameter(&"opened", _opened)
+	_strength = lerpf(_strength, BUSY_PLUMES if is_busy else 1.0, 1.0 - exp(-10.0 * step))
+	_light_paint.set_shader_parameter(&"strength", _strength)
 	for plume: MeshInstance3D in _plumes:
 		plume.visible = _opened > 0.01
 	_lamp.light_energy = 0.3 * _power * (1.0 + 0.12 * sin(_time * 2.3))
