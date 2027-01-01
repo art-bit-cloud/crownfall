@@ -62,10 +62,12 @@ void fragment() {
 	color *= mix(vec3(1.0), vec3(0.62, 0.66, 0.52), foot);
 	float cover = smoothstep(0.55, 0.9, up.y) * smoothstep(0.45, 0.7, field_noise(place.xz * 1.9) * 0.6 + field_noise(place.zx * 6.0) * 0.4);
 	color = mix(color, vec3(0.085, 0.095, 0.040), cover * 0.75);
-	ALBEDO = color * field_clouds(place.xz);
+	// the rain runs down the stone in uneven stains
+	float soaked = field_wet * mix(0.55, 1.0, field_noise(vec2((place.x + place.z) * 1.1, place.y * 0.16)));
+	ALBEDO = color * field_clouds(place.xz) * mix(1.0, 0.42, soaked);
 	NORMAL_MAP = vec3(b.r, b.g, 1.0);
 	NORMAL_MAP_DEPTH = is_cut ? 1.0 : 1.5;
-	ROUGHNESS = clamp(b.b, 0.65, 1.0);
+	ROUGHNESS = clamp(b.b, 0.65, 1.0) * mix(1.0, 0.74, soaked);
 	SPECULAR = 0.35;
 	AO = b.a;
 	AO_LIGHT_AFFECT = 0.35;

@@ -1003,10 +1003,39 @@ next_flask={
 "script": null
 )])
 }
+photo={
+"deadzone": 0.2,
+"events": Array[InputEvent]([Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": false,
+"keycode": 0,
+"physical_keycode": 80,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+), Object(InputEventJoypadButton,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"button_index": 11,
+"pressure": 0.0,
+"pressed": false,
+"script": null
+)])
+}
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://ui/text.pt_BR.translation", "res://ui/group_text.pt_BR.translation")
+locale/translations=PackedStringArray("res://ui/text.pt_BR.translation", "res://ui/group_text.pt_BR.translation", "res://ui/photo_text.pt_BR.translation")
 locale/fallback="pt_BR"
 
 [layer_names]
@@ -1035,6 +1064,38 @@ field_cover={
 "value": 0.0
 }
 field_wind={
+"type": "float",
+"value": 0.0
+}
+field_run={
+"type": "float",
+"value": 0.0
+}
+field_trod_a={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_trod_b={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_trod_c={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+field_rain={
+"type": "float",
+"value": 0.0
+}
+field_pool={
+"type": "float",
+"value": 0.0
+}
+field_sail={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+field_shade={
 "type": "float",
 "value": 0.0
 }

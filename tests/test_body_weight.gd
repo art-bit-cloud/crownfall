@@ -51,3 +51,24 @@ func test_he_goes_back_at_once_and_blows_do_not_wait() -> void:
 	await wait_ticks(2)
 	check(_hero.state == Player.State.ATTACK, "a tired one strikes at once")
 	await _close()
+
+
+func test_a_pose_of_a_photo_is_not_touched() -> void:
+	await _open()
+	_hero.process_mode = Node.PROCESS_MODE_DISABLED
+	_hero.visual.process_mode = Node.PROCESS_MODE_ALWAYS
+	_hero.visual.hold_pose(&"idle", 0.3)
+	_hero.visual.look_aside(1.0)
+	_hero.visual.step_around(2.0, 8.0)
+	_hero.visual.stride({&"walk": 1.0} as Dictionary[StringName, float], {&"walk": 2.0} as Dictionary[StringName, float], 2.0)
+	_hero.visual.lean(Vector2.ZERO, 0.0, true)
+	await wait_ticks(5)
+	var lead: TurnLead = _hero.visual.skeleton().find_children("*", "TurnLead", false, false)[0] as TurnLead
+	var feet: Footwork = _hero.visual.skeleton().find_children("*", "Footwork", false, false)[0] as Footwork
+	check(lead.look == 0.0 and not _weight().stands and feet.mode == Footwork.Mode.FREE, "no look, no breath and no steps over a pose")
+	_hero.visual.end_pose()
+	_hero.visual.lean(Vector2.ZERO, 0.0, true)
+	check(_weight().stands, "and then he lives again")
+	_hero.visual.process_mode = Node.PROCESS_MODE_INHERIT
+	_hero.process_mode = Node.PROCESS_MODE_INHERIT
+	await _close()

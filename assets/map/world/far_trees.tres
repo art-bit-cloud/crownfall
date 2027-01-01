@@ -14,3 +14,4 @@ shader_parameter/mask_map = ExtResource("4_s2634")
 shader_parameter/map_middle = Vector2(0, 256)
 shader_parameter/map_size = Vector2(1024, 1536)
 shader_parameter/color_map = ExtResource("2_mho2i")
+shader_parameter/kinds = 9.0

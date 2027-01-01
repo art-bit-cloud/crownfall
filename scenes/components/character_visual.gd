@@ -36,6 +36,9 @@ const STANDING: Array[StringName] = [&"idle", &"shoulder", &"relax", &"hoist", &
 ## Ticks in which the speed of a blow goes from the one before the contact to the one after it, for who carries_blows.
 const CARRIED: int = 8
 
+## To go from one pose of a photo to the next one.
+const POSE_SECONDS: float = 0.42
+
 signal stepped(is_running: bool)
 
 ## The weapon goes through the blow and slows down, instead of changing speed in one tick. The blow takes the same time.
@@ -96,6 +99,8 @@ var _is_left_busy: bool = false
 var _hero_id: StringName = &""
 var _dyes: Array = []
 var _is_limp: bool = false
+## A pose of a photo holds the body: no clip takes its place until end_pose().
+var _is_posing: bool = false
 
 
 ## One part of the equipment in its bone.
@@ -209,6 +214,9 @@ func _physics_process(_delta: float) -> void:
 	elif _carried_ticks > 0 and not frozen:
 		_carried_ticks -= 1
 		_animation.speed_scale = lerpf(_rest_speed, _blow_speed, smoothstep(0.0, 1.0, float(_carried_ticks) / CARRIED))
+	if _is_posing:
+		# the chest goes and comes a little around the moment that is held
+		_animation.speed_scale = cos(Time.get_ticks_msec() * 0.0021) * 0.02
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -619,7 +627,7 @@ func lean(by: Vector2, pace: float, stands: bool) -> void:
 	rotation.z = 0.0
 	_weight.lean = by
 	_weight.pace = pace
-	_weight.stands = stands
+	_weight.stands = stands and not _is_posing
 
 
 ## Told in each tick: the metres that the body will still go when it brakes.
@@ -643,6 +651,8 @@ func steer_straight() -> void:
 
 ## The steps of a body that goes at pace metres in a second. goal: how much of each clip, one in all. speeds: the one of the feet in each.
 func stride(goal: Dictionary[StringName, float], speeds: Dictionary[StringName, float], pace: float) -> void:
+	if _is_posing:
+		return
 	var clock: StringName = _animation.current_animation
 	if not _stride.is_on:
 		if _footwork != null and STANDING.has(clock):
@@ -707,12 +717,12 @@ func drink_pose() -> DrinkPose:
 ## Who stands looks there with the head, in radians from ahead. The feet stay.
 func look_aside(turn: float) -> void:
 	if _lead != null:
-		_lead.look = turn
+		_lead.look = 0.0 if _is_posing else turn
 
 
 ## The body turns while it stands: the feet step around. left: what it still has to turn, and how fast, in radians and seconds.
 func step_around(left: float, speed: float) -> void:
-	if _footwork == null:
+	if _footwork == null or _is_posing:
 		return
 	_footwork.to_turn = left
 	_footwork.turn_speed = speed
@@ -725,8 +735,41 @@ func stop_drinking() -> void:
 		_drink.stop()
 
 
+## Stops at one moment of a clip and stays there, breathing. share: from 0 to 1.
+func hold_pose(clip: StringName, share: float) -> void:
+	if not has_clip(clip):
+		return
+	_is_posing = true
+	_contact_ticks = 0
+	_carried_ticks = 0
+	_end_stride()
+	if _footwork != null:
+		_footwork.release()
+	if _rest != null:
+		_rest.is_resting = false
+		_rest.is_on_guard = false
+	if _bridge != null:
+		_bridge.cross(POSE_SECONDS)
+	_animation.stop(true)
+	_animation.play(clip, 0.0)
+	_animation.seek(_animation.current_animation_length * clampf(share, 0.0, 1.0), true)
+	_animation.speed_scale = 0.0
+
+
+## The next clip that is asked for takes the body back.
+func end_pose() -> void:
+	if not _is_posing:
+		return
+	_is_posing = false
+	if _bridge != null:
+		_bridge.cross(POSE_SECONDS)
+	_animation.stop(true)
+
+
 ## With ticks above zero the clip is stretched to last exactly that long. Pace matches loops to the ground speed.
 func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1.0, contact: float = 0.0, contact_ticks: int = 0) -> void:
+	if _is_posing:
+		return
 	_contact_ticks = 0
 	_carried_ticks = 0
 	if not has_clip(clip):
@@ -784,6 +827,8 @@ func cut_in(clip: StringName, from: float, to: float, ticks: int) -> void:
 
 ## A loop that follows the speed of the body, also backwards. phase: where a new loop starts, or -1 to go on from the share of the last one.
 func roam(clip: StringName, pace: float, blend: float, phase: float = -1.0) -> void:
+	if _is_posing:
+		return
 	if _footwork != null:
 		_footwork.release()
 	_end_stride()

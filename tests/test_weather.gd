@@ -25,7 +25,7 @@ func _air_of(world: OpenWorld) -> Array:
 	var air: Environment = world.air()
 	var sun: DirectionalLight3D = world.get_node(^"Sun")
 	return [air.fog_density, air.fog_light_color, air.fog_light_energy, air.fog_sun_scatter, air.fog_sky_affect, air.volumetric_fog_density,
-			air.background_energy_multiplier, air.ambient_light_energy, air.adjustment_saturation, sun.light_energy, sun.light_color]
+			air.background_energy_multiplier, air.ambient_light_energy, air.adjustment_saturation, sun.light_energy, sun.light_color, air.ambient_light_color]
 
 
 func test_clear_is_the_approved_air_and_comes_back() -> void:
@@ -35,7 +35,8 @@ func test_clear_is_the_approved_air_and_comes_back() -> void:
 	check(weather.kind == Weather.Kind.CLEAR and weather.now == Vector4.ZERO and weather.wet == 0.0, "the first way out is clear")
 	var before: Array = _air_of(world)
 	check(is_equal_approx(before[2], world._open_air.fog_light_energy) and is_equal_approx(before[0], world._open_air.fog_density), "with the air of before")
-	check(is_equal_approx(before[9], world._sun_power) and before[10] == world._sun_open, "and its sun")
+	check(is_equal_approx(before[9], OpenWorld.SUN_OPEN) and before[10] == world._sun_open, "and its sun")
+	check(world._air.tonemap_mode == Environment.TONE_MAPPER_AGX and world._open_air.tonemap_mode != Environment.TONE_MAPPER_AGX and world._open_air.adjustment_color_correction == null, "the look of the open world does not reach the title")
 	weather.be(Weather.Kind.STORM)
 	weather._told = Vector4(-1.0, 0.0, 0.0, 0.0)
 	await wait_ticks(3)
@@ -49,7 +50,62 @@ func test_clear_is_the_approved_air_and_comes_back() -> void:
 	var after: Array = _air_of(world)
 	for i: int in before.size():
 		check(after[i] == before[i] or (before[i] is float and is_equal_approx(after[i], before[i])), "clear again, part %d" % i)
+	check(is_equal_approx(world.air().volumetric_fog_ambient_inject, 0.0) and is_equal_approx(sun_of(world).light_specular, 1.0), "the sun is a lamp again")
 	check(not weather._rain_sound.playing and weather._rain.multimesh.visible_instance_count == 1, "and no rain")
+	await _close(main)
+
+
+func sun_of(world: OpenWorld) -> DirectionalLight3D:
+	return world.get_node(^"Sun")
+
+
+func test_the_ground_dries_before_the_puddles() -> void:
+	var main: Main = await _open()
+	var weather: Weather = (main.field as OpenWorld).weather
+	main.field.set_process(false)
+	weather.is_held = true
+	weather.turn_to(Weather.Kind.RAIN)
+	var least: float = 1.0
+	var most: float = 0.0
+	var was_dry_with_closed_sky: bool = false
+	for i: int in 400:
+		weather.go_on(0.5)
+		if weather.now.x > 0.3 and weather.fall < 0.02 and weather.wet == 0.0:
+			was_dry_with_closed_sky = true
+		if i > 200:
+			least = minf(least, weather.fall)
+			most = maxf(most, weather.fall)
+	check(was_dry_with_closed_sky, "the clouds come before the rain")
+	check(most - least > 0.08 and least > 0.15, "the rain swells and thins: %.2f to %.2f" % [least, most])
+	check(weather.wet == 1.0 and weather.pool == 1.0, "all is soaked")
+	weather.turn_to(Weather.Kind.CLEAR)
+	for i: int in 220:
+		weather.go_on(0.5)
+	check(weather.fall == 0.0 and weather.wet == 0.0 and weather.pool > 0.2, "the ground is dry and the puddles stay: %.2f" % weather.pool)
+	for i: int in 400:
+		weather.go_on(0.5)
+	check(weather.pool == 0.0, "then they go too")
+	await _close(main)
+
+
+func test_the_mist_can_be_turned_off() -> void:
+	var main: Main = await _open()
+	var world: OpenWorld = main.field
+	var weather: Weather = world.weather
+	var level: int = Settings.graphics_quality
+	check(weather._sheets.multimesh.instance_count > 0, "there are low places with mist: %d" % weather._sheets.multimesh.instance_count)
+	Settings.graphics_quality = 0
+	Settings.graphics_changed.emit()
+	await wait_ticks(2)
+	check(not weather._low_mist.visible and weather._sheets.visible and not world.air().volumetric_fog_enabled, "weak cards have only the far sheets")
+	Settings.graphics_quality = 2
+	Settings.mist = 0.0
+	Settings.graphics_changed.emit()
+	await wait_ticks(2)
+	check(not weather._low_mist.visible and not weather._sheets.visible and not world.air().volumetric_fog_enabled, "the player turns it off")
+	Settings.mist = 1.0
+	Settings.graphics_quality = level
+	Settings.graphics_changed.emit()
 	await _close(main)
 
 

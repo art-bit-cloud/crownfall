@@ -38,6 +38,8 @@ var gold: int
 var forge: int
 ## Potions of the merchant, and the tonics of this way out.
 var spare_potions: int
+## Bought from the merchant, for the photos.
+var has_camera: bool = false
 var tonics: Array[StringName] = []
 var missions: Missions = Missions.new()
 ## The contracts of the Bispo de Cera.
@@ -97,6 +99,7 @@ func reset() -> void:
 	forge = 0
 	spare_potions = 0
 	tonics = []
+	has_camera = false
 	missions = Missions.new()
 	quest = QuestLine.new()
 	danger = 1
@@ -229,7 +232,7 @@ func load_save() -> bool:
 func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
-		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions,
+		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions, "camera": has_camera,
 		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap, "build": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
@@ -254,11 +257,12 @@ func from_data(data: Dictionary) -> void:
 	gold = maxi(int(data.get("gold", 0)), 0)
 	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
 	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
+	has_camera = data.get("camera", false) == true
 	tonics.clear()
 	if data.get("tonics") is Array:
 		for word: Variant in data["tonics"]:
 			var id: StringName = StringName(str(word))
-			if Market.WARES.has(id) and id != Market.POTION and not id in tonics:
+			if Market.WARES.has(id) and not id in [Market.POTION, Market.CAMERA] and not id in tonics:
 				tonics.append(id)
 	missions = Missions.from_data(data.get("missions"))
 	quest = QuestLine.from_data(data.get("quest"))
@@ -561,6 +565,8 @@ func reinforce() -> bool:
 
 ## He already has all that he can carry of it.
 func is_stocked(ware: StringName) -> bool:
+	if ware == Market.CAMERA:
+		return has_camera
 	return spare_potions >= Market.MOST_POTIONS if ware == Market.POTION else ware in tonics
 
 
@@ -569,6 +575,8 @@ func buy(ware: StringName) -> bool:
 		return false
 	if ware == Market.POTION:
 		spare_potions += 1
+	elif ware == Market.CAMERA:
+		has_camera = true
 	else:
 		tonics.append(ware)
 	stats_changed.emit()
