@@ -14,9 +14,14 @@ const HANG: float = 0.35
 const FOLD: float = 0.6
 ## How much the hair wants its own shape back, stronger next to the head.
 const SHAPE: float = 70.0
+const PASS_ON: float = 0.35
 const TELEPORT: float = 2.0
 ## From bone, to bone, radius. The radius has the thickness of the hair.
 const BODY: Array[Array] = [[&"hips", &"spine", 0.19], [&"spine", &"head", 0.185], [&"arm_l", &"arm_r", 0.135], [&"arm_r", &"fore_r", 0.105], [&"arm_l", &"fore_l", 0.105], [&"leg_r", &"shin_r", 0.15], [&"leg_l", &"shin_l", 0.15]]
+
+## How much it wants its own shape back, and how much of that each joint passes to the next one. A plume is stiffer than hair.
+var shape: float = SHAPE
+var pass_on: float = PASS_ON
 
 var _bones: PackedInt32Array = PackedInt32Array()
 ## Joints in the rest pose. The last one is the point of the hair, which has no bone.
@@ -82,7 +87,7 @@ func _step(head: Transform3D, from: PackedVector3Array, to: PackedVector3Array, 
 	var count: int = _points.size()
 	for i: int in range(1, count):
 		var home: Vector3 = head * _rest[i]
-		var pull: float = SHAPE * pow(0.35, i - 1)
+		var pull: float = shape * pow(pass_on, i - 1)
 		_speeds[i] += (GRAVITY - _speeds[i] * AIR + (home - _points[i]) * pull) * STEP
 		_speeds[i].y = minf(_speeds[i].y, RISE)
 		_points[i] += _speeds[i] * STEP

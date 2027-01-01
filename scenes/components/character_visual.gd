@@ -24,6 +24,9 @@ const AFTER_BLOW: float = 0.42
 ## And from one clip to the other version of it, in the middle.
 const SWAPPED: float = 0.14
 
+## The plume comes back behind the helm by itself, or it would stay caught on the sword that rests over the left shoulder.
+const PLUME_SHAPE: Vector2 = Vector2(150.0, 0.65)
+
 ## To go from one pose of a photo to the next one.
 const POSE_SECONDS: float = 0.42
 
@@ -53,6 +56,8 @@ var _look: BodyLook = BodyLook.new()
 ## The bare head and the hair, when the helm is not seen.
 var _head: Array[MeshInstance3D] = []
 var _head_files: Array[String] = []
+## Moves the plume of a helm, and the files it came from. Null without plume.
+var _plume: HairChain
 var _step_clip: StringName = &""
 var _step_half: int = 0
 var _held: Array[Held] = []
@@ -108,6 +113,7 @@ func embody(scene: PackedScene) -> void:
 	_set_path = ""
 	_head.clear()
 	_head_files = []
+	_plume = null
 	_weapon = null
 	_held.clear()
 	_drop_trails()
@@ -1004,6 +1010,8 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 			sources.append(file)
 	for file: String in sources:
 		var source: Node = (load(file) as PackedScene).instantiate()
+		if files[&"Helm"] == file:
+			_take_plume(source)
 		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
 			if files.get(node.name, "") == file:
 				_set.append(_join(node as MeshInstance3D, "Set"))
@@ -1014,6 +1022,26 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 		elif mesh.name == &"Cape":
 			mesh.visible = path == ""
 	_set_overlay(_outline)
+
+
+## The plume of a helm hangs from bones that the hero does not have. They come with the helm, and stay for the next time.
+func _take_plume(source: Node) -> void:
+	var from: Skeleton3D = source.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var bone: int = from.find_bone("hair_0")
+	if _plume != null:
+		_plume.active = bone >= 0
+	if bone < 0 or _plume != null:
+		return
+	while bone >= 0:
+		var made: int = _skeleton.add_bone(from.get_bone_name(bone))
+		_skeleton.set_bone_parent(made, _skeleton.find_bone(from.get_bone_name(from.get_bone_parent(bone))))
+		_skeleton.set_bone_rest(made, from.get_bone_rest(bone))
+		_skeleton.reset_bone_pose(made)
+		bone = from.find_bone("hair_%d" % (from.get_bone_name(bone).to_int() + 1))
+	_plume = HairChain.new()
+	_plume.shape = PLUME_SHAPE.x
+	_plume.pass_on = PLUME_SHAPE.y
+	_skeleton.add_child(_plume)
 
 
 ## A mesh of another file goes to the skeleton of this body.

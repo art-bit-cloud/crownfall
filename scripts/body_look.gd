@@ -12,12 +12,16 @@ const HAIRS: Array[StringName] = [&"braid", &"ponytail", &"short", &"loose", &"m
 const LONG_HAIRS: Array[StringName] = [&"braid", &"loose"]
 ## They would come out through a hat.
 const HIGH_HAIRS: Array[StringName] = [&"mohawk"]
-const HIGH_COLLARS: Array[int] = [Rarity.EPIC]
+const HIGH_COLLARS: Array[int] = [Rarity.EPIC, SILVER]
 ## The first one is none. A mask is never seen with the helm. Its name in the text file: MASK_ and the id in capitals.
 const MASKS: Array[StringName] = [&"none", &"bone", &"iron", &"scarf"]
 const MODELS: String = "res://assets/models/"
+## The silver knight is a look of no rarity: only a skin has it (GearSkin.ARMORS).
+const SILVER: int = 100
 ## Sets by the rarity of the armor. Below them the armor is the one of the eagle.
-const SETS: Dictionary[int, String] = {Rarity.RARE: "set_steel", Rarity.EPIC: "set_lava"}
+const SETS: Dictionary[int, String] = {Rarity.RARE: "set_steel", Rarity.EPIC: "set_lava", SILVER: "set_silver"}
+## Closed from head to feet: one file for both.
+const ONE_FILE: Array[int] = [SILVER]
 
 var sex: StringName = MALE
 var hair: StringName = HAIRS[0]
@@ -55,7 +59,7 @@ func is_same(other: BodyLook) -> bool:
 
 ## The file of the set for a rarity (-1 without armor).
 func set_path(rarity: int) -> String:
-	return MODELS + "%s_%s.glb" % [SETS.get(rarity, "set_eagle"), sex]
+	return MODELS + "%s_%s.glb" % [SETS.get(rarity, "set_eagle"), MALE if ONE_FILE.has(rarity) else sex]
 
 
 func head_path() -> String:
