@@ -424,3 +424,27 @@ As mesmas camadas, em `data/classes/bellringer.tres`, com `bellringer_body.tres`
 - **Saia (`SkirtRoom`, novo):** com os pés presos no chão, a perna saía até 24 cm pelo lado da saia ao partir para trás. Agora cada gomo abre só o quanto a perna passa dele; sobra no máximo 5 cm, o mesmo da corrida já aprovada. Liga com `skirt_room` no `BodyStyle`; só a Sineira usa. Serve para Necromante, Algoz e outras de saia comprida, se o dono quiser.
 - **Continua:** salto do antebraço no golpe saindo da corrida (110°, igual a antes).
 - **Testes:** 29 grupos, 295 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
+
+## Etapa 8, Mago dos Corvos, 01/01
+
+As mesmas camadas, em `data/classes/crow_mage.tres`, com `crow_mage_body.tres`. Sem movimento comprado, sem créditos e sem mexer em velocidade ou dano.
+
+O modelo foi refeito por `art/crow_mage_class.py`, para corrigir o movimento na origem: pés descidos até o chão (flutuavam 3 a 4 cm ao andar e correr), emenda do andar e do correr sem pulo, parada que termina na guarda dele e pés presos na guarda. Comparado com o modelo antigo: malha, imagens, golpes, habilidades, esquiva, dor e morte iguais; mudaram só `idle`, `walk`, `run` e `stop`.
+
+| Mago dos Corvos, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 78 cm | 34 |
+| Parar de correr | 83 cm | 15 |
+| Curva de 90° | 30 cm | 20 |
+| Meia-volta | 50 cm | 30 |
+| Sair parado para trás | 74 cm | 15 |
+| A e D | 67 cm | 55 |
+| Girar parado, mira travada | 162 cm | 3 |
+| Golpe saindo da corrida | 142 cm | 115 |
+
+- **A medida só conta pé no chão.** Como os pés flutuavam, o "antes" está contado para menos.
+- **Ficou maior:** andar reto 0 para 37 cm e correr reto 11 para 23 (agora os pés tocam o chão); esquiva no meio da virada 221 para 277; mira travada para o lado e para trás 5 para 10.
+- **Resposta:** curva de 90° em 16 quadros (eram 18) e meia-volta em 28 (eram 33).
+- **A conferir:** ao parar de andar, a canela esquerda gira até 31,5° num quadro (eram 9,6°). Não apareceu como defeito nas folhas de imagens, mas esse instante não foi olhado de perto.
+- **Vídeo:** o lado "antes" usa o modelo já corrigido com as camadas desligadas; não mostra os pés flutuando nem o pulo antigo.
+- **Testes:** 30 grupos, 312 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
