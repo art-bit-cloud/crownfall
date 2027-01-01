@@ -10,13 +10,14 @@ signal quit_wanted
 
 const NIGHT: Color = Color(0.016, 0.02, 0.027)
 const STAGE: Vector2 = Vector2(1920.0, 1080.0)
-const SWORD_AT: Vector2 = Vector2(-196.0, 580.0)
-const SAY_LEFT: float = 634.0
+const SWORD_AT: Vector2 = Vector2(-138.0, 552.0)
+const SAY_LEFT: float = 72.0
+const NAME_AT: Vector2 = Vector2(590.0, 186.0)
 const SOUND_STEP: int = 5
 const SAVE_SECONDS: float = 0.4
 ## The words above this count are cut smaller.
 const WIDE_PAGE: int = 5
-const SMALL_LETTERS: int = 28
+const SMALL_LETTERS: int = 25
 const EMBERS: int = 75
 const EMBER_SECONDS: float = 20.0
 
@@ -284,6 +285,9 @@ func _build_back() -> void:
 	clouds.noise = noise
 	_smoke.shader = preload("res://ui/title/title_smoke.gdshader")
 	_smoke.set_shader_parameter(&"clouds", clouds)
+	_smoke.set_shader_parameter(&"ruins", preload("res://assets/ui/title/ruins.png"))
+	resized.connect(_fit_back)
+	_fit_back()
 	back.material = _smoke
 	add_child(back)
 
@@ -297,10 +301,13 @@ func _build_stage() -> void:
 	_stage.offset_bottom = STAGE.y * 0.5
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
-	_letters("CROWN", Rect2(0.0, 232.0, 528.0, 150.0), HORIZONTAL_ALIGNMENT_RIGHT)
-	_letters("FALL", Rect2(1440.0, 232.0, 480.0, 150.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_stage.add_child(_hero)
+	resized.connect(_widen)
+	_widen()
 	_build_floor()
+	var title: TitleCrown = TitleCrown.new()
+	title.position = NAME_AT
+	_stage.add_child(title)
 	_blade.position = SWORD_AT
 	_stage.add_child(_blade)
 	_build_embers()
@@ -317,25 +324,15 @@ func _build_stage() -> void:
 	line.add_child(_keys)
 
 
-func _letters(text: String, place: Rect2, side: HorizontalAlignment) -> void:
-	var font: FontVariation = FontVariation.new()
-	font.base_font = preload("res://assets/fonts/cinzel.ttf")
-	font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
-	font.spacing_glyph = 5
-	var metal: ShaderMaterial = ShaderMaterial.new()
-	metal.shader = preload("res://ui/title/title_letters.gdshader")
-	var label: Label = Label.new()
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.text = text
-	label.horizontal_alignment = side
-	label.add_theme_font_override(&"font", font)
-	label.add_theme_font_size_override(&"font_size", 108)
-	label.add_theme_constant_override(&"outline_size", 0)
-	label.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
-	label.material = metal
-	label.position = place.position
-	label.size = place.size
-	_stage.add_child(label)
+## His wings may go as far as the sides of a wide screen.
+func _widen() -> void:
+	var wide: float = maxf(size.x, STAGE.x)
+	_hero.position = Vector2((STAGE.x - wide) * 0.5, 0.0)
+	_hero.size = Vector2(wide, STAGE.y)
+
+
+func _fit_back() -> void:
+	_smoke.set_shader_parameter(&"shape", size.x / maxf(size.y, 1.0))
 
 
 ## The hero goes down into the dark under the sword, and so do the sides of a wide screen.

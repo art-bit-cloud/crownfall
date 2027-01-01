@@ -7,6 +7,8 @@ const SIGHT: float = 13.75
 const AWAY: float = 3.3
 const BELOW_HEAD: float = 0.04
 const CAMERA_DROP: float = 0.32
+## He stands on the right of the picture: this much, in metres, of it.
+const ASIDE: float = 0.30
 const FIRE: Color = Color(1.0, 0.36, 0.10)
 const COLD: Color = Color(0.48, 0.68, 1.0)
 ## The place of the head is followed slowly: he breathes, and the picture does not.
@@ -22,7 +24,6 @@ var _head: Vector3 = Vector3.INF
 func _init() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _ready() -> void:
@@ -84,6 +85,7 @@ func _build() -> void:
 	world.environment = air
 	_room.add_child(world)
 	_eye.fov = SIGHT
+	_eye.h_offset = -ASIDE
 	_room.add_child(_eye)
 	_lamp(Vector3(-1.5, 2.3, -1.3), FIRE, 30.0, true)
 	_lamp(Vector3(1.6, 2.0, -1.2), COLD, 17.0, true)

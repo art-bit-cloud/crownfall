@@ -20,7 +20,7 @@ var value: String = "":
 	set(new):
 		value = new
 		_measure()
-var size_of_letters: int = 33
+var size_of_letters: int = 30
 var can_turn: bool = false
 
 var _font: FontVariation = FontVariation.new()
@@ -79,7 +79,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _measure() -> void:
-	var box: Vector2 = _font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters)
+	var box: Vector2 = _font.get_string_size(tr(text).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters)
 	if value != "":
 		var under: Vector2 = _plain.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_letters)
 		box = Vector2(maxf(box.x, under.x), box.y + under.y + GAP)
@@ -88,10 +88,27 @@ func _measure() -> void:
 
 
 func _draw() -> void:
+	if _heat > 0.0:
+		_mark()
 	var base: float = MARGIN.y + _font.get_ascent(size_of_letters)
-	_cut(_font, tr(text), base, GOLD)
+	_cut(_font, tr(text).to_upper(), base, GOLD)
 	if value != "":
 		_cut(_plain, value, MARGIN.y + _font.get_height(size_of_letters) + GAP + _plain.get_ascent(size_of_letters), GOLD.lightened(0.25))
+
+
+## The mark of the chosen one: a star before it and a line of ember below.
+func _mark() -> void:
+	var line: float = size.y - MARGIN.y + 8.0
+	for layer: Array in [[7.0, Color(FIRE, 0.14)], [4.0, Color(FIRE, 0.35)], [1.6, Color(MOLTEN, 1.0)]]:
+		var color: Color = Color(layer[1], layer[1].a * _heat)
+		var half: float = layer[0]
+		draw_colored_polygon([Vector2(-10.0, line), Vector2(size.x * 0.12, line - half), Vector2(size.x * 0.88, line - half), Vector2(size.x + 10.0, line), Vector2(size.x * 0.88, line + half), Vector2(size.x * 0.12, line + half)], color)
+	var at: Vector2 = Vector2(-20.0, MARGIN.y + _font.get_height(size_of_letters) * 0.5)
+	for layer: Array in [[17.0, Color(FIRE, 0.25)], [12.0, Color(1.0, 0.66, 0.25)], [6.0, MOLTEN]]:
+		var star: PackedVector2Array = []
+		for i: int in 8:
+			star.append(at + Vector2.from_angle(i * PI / 4.0) * float(layer[0]) * (1.0 if i % 2 == 0 else 0.26))
+		draw_colored_polygon(star, Color(layer[1], layer[1].a * _heat))
 
 
 func _cut(font: Font, words: String, base: float, color: Color) -> void:
