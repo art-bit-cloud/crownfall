@@ -1,6 +1,7 @@
 extends Node
 ## Measures the locomotion as the player gets it: reply to the keys, sliding feet and jumps of the pose. Headless, nothing is changed.
-## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [loose] [only=curva,volta] [class ...]
+## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [loose] [stiff] [only=curva,volta] [class ...]
+## stiff: the whole body leans as a board, and does not breathe.
 ## loose: without the feet that push to start and step to stop.
 ## flat: without the feet that hold the ground in the turns. only: the parts with one of these words in the name.
 ## before: without the mix of the steps. Each part is done TIMES times, from another moment of the step, or else luck would decide.
@@ -64,6 +65,9 @@ func _ready() -> void:
 	var is_loose: bool = names.has("loose")
 	if is_loose:
 		names.remove_at(names.find("loose"))
+	var is_stiff: bool = names.has("stiff")
+	if is_stiff:
+		names.remove_at(names.find("stiff"))
 	var is_flat: bool = names.has("flat")
 	if is_flat:
 		names.remove_at(names.find("flat"))
@@ -77,6 +81,9 @@ func _ready() -> void:
 		if is_before:
 			_hero.hero.blends_steps = false
 			_hero.visual.blend_steps(false)
+		if is_stiff:
+			_hero.hero.leans_in_parts = false
+			_hero.visual.lean_in_parts(false)
 		if is_loose:
 			_hero.hero.starts_on_foot = false
 			_hero.visual.start_on_foot(false)

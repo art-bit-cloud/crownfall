@@ -444,6 +444,7 @@ func become(p_hero: HeroClass) -> void:
 	visual.blend_steps(hero.blends_steps)
 	visual.turn_on_foot(hero.turns_on_foot)
 	visual.start_on_foot(hero.starts_on_foot)
+	visual.lean_in_parts(hero.leans_in_parts)
 	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
@@ -1686,8 +1687,7 @@ func _lean(delta: float) -> void:
 		var push: Vector3 = (ground - _last_ground) / delta * feels
 		_pitching = TurnLead.spring(_pitching, clampf(-push.dot(get_facing()) * PITCH, -PITCH_LIMIT, PITCH_LIMIT * 0.8), SWAY_PULL, SWAY_CALM, delta)
 		_banking = TurnLead.spring(_banking, clampf(-push.dot(visual.global_basis.x) * BANK, -BANK_LIMIT, BANK_LIMIT), SWAY_PULL, SWAY_CALM, delta)
-		visual.rotation.x = _pitching.x
-		visual.rotation.z = _banking.x
+		visual.lean(Vector2(_pitching.x, _banking.x), share, state == State.MOVE and ground.length() < 0.3 and is_on_floor())
 	else:
 		visual.rotation.z = lerpf(visual.rotation.z, wanted, 1.0 - exp(-10.0 * delta))
 		visual.rotation.x = 0.0

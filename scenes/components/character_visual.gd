@@ -88,6 +88,7 @@ var _feet: FootPlant
 var _stride: StrideBlend
 var _turns: TurnSteps
 var _footwork: Footwork
+var _weight: BodyWeight
 var _lead: TurnLead
 var _drink: DrinkPose
 var _is_left_busy: bool = false
@@ -143,6 +144,7 @@ func embody(scene: PackedScene) -> void:
 	_stride = null
 	_turns = null
 	_footwork = null
+	_weight = null
 	_animation = null
 	var model: Node = scene.instantiate()
 	model.name = "Model"
@@ -384,6 +386,8 @@ func go_limp() -> void:
 		_lead.let_go()
 	if _footwork != null:
 		_footwork.let_go()
+	if _weight != null:
+		_weight.let_go()
 	if _feet != null:
 		_feet.is_planted = false
 		_feet.let_go()
@@ -589,6 +593,33 @@ func start_on_foot(on: bool) -> void:
 	else:
 		_footwork.queue_free()
 		_footwork = null
+
+
+## The body leans, breathes and gets tired by parts. After the turn and before the feet.
+func lean_in_parts(on: bool) -> void:
+	if on == (_weight != null) or _skeleton == null or not FootPlant.fits(_skeleton):
+		return
+	if on:
+		_weight = BodyWeight.new()
+		_weight.body = self
+		_skeleton.add_child(_weight)
+		_skeleton.move_child(_weight, _lead.get_index() + 1 if _lead != null else 0)
+	else:
+		_weight.queue_free()
+		_weight = null
+
+
+## In each tick: how the push leans the body, around x and z, how much he runs, and if he only stands.
+func lean(by: Vector2, pace: float, stands: bool) -> void:
+	if _weight == null:
+		rotation.x = by.x
+		rotation.z = by.y
+		return
+	rotation.x = 0.0
+	rotation.z = 0.0
+	_weight.lean = by
+	_weight.pace = pace
+	_weight.stands = stands
 
 
 ## Told in each tick: the metres that the body will still go when it brakes.
@@ -1078,6 +1109,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var was_blended: bool = _stride != null
 	var was_turning: bool = _turns != null
 	var was_starting: bool = _footwork != null
+	var was_leaning: bool = _weight != null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
@@ -1085,6 +1117,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	blend_steps(was_blended)
 	turn_on_foot(was_turning)
 	start_on_foot(was_starting)
+	lean_in_parts(was_leaning)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)
