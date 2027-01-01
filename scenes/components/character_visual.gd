@@ -666,7 +666,7 @@ func stride(goal: Dictionary[StringName, float], speeds: Dictionary[StringName, 
 		return
 	var clock: StringName = _animation.current_animation
 	if not _stride.is_on:
-		if _footwork != null and STANDING.has(clock):
+		if _footwork != null and (STANDING.has(clock) or String(clock).begins_with("attack")):
 			_footwork.start()
 		if STEPS.has(clock):
 			_stride.begin({clock: 1.0} as Dictionary[StringName, float])

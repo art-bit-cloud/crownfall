@@ -66,7 +66,7 @@ func test_the_flat_floor_changes_nothing() -> void:
 
 func test_only_who_was_approved_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.plants_feet == (hero.id in [&"warrior", &"fighter", &"ninja", &"reaper"]), "%s" % hero.id)
+		check(hero.plants_feet == (hero.id in [&"warrior", &"fighter", &"ninja", &"reaper", &"necromancer"]), "%s" % hero.id)
 
 
 ## A target that stands still, ahead.

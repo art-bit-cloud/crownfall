@@ -370,3 +370,21 @@ As mesmas camadas, em `data/classes/reaper.tres`, com `reaper_body.tres`: respir
 - **Resposta:** na curva de 90° chega a 90% da velocidade no quadro 16 (era 18); na meia-volta, 28 (era 33).
 - **Não melhorou:** golpe saindo da corrida, 64 para 86 cm, e esquiva na virada, 556 para 667 (nela ele é fumaça em boa parte do caminho). O salto de 98° do antebraço nesse golpe é antigo.
 - **Testes:** `test_reaper_steps.gd` e outros 23 grupos, 253 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
+
+## Etapa 8, Necromante, 01/01
+
+As mesmas camadas, em `data/classes/necromancer.tres`, com `necromancer_body.tres`: cansa logo e se curva mais, e a pose relaxada, que era parada, agora respira e troca o peso. Sem movimento novo, sem créditos e sem mexer em velocidade ou dano.
+
+| Necromante, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 101 cm | 46 |
+| Parar de correr | 112 cm | 7 |
+| Curva de 90° | 139 cm | 60 |
+| Meia-volta | 181 cm | 81 |
+| Sair parado para trás | 161 cm | 39 |
+| A e D | 217 cm | 88 |
+| Girar parado, mira travada | 111 cm | 5 |
+
+**Golpe saindo da corrida, correção para todos (`CharacterVisual.stride`):** ao voltar do golpe para os passos, o pé de apoio empurra o chão, como na saída de quem está parado. Antes da etapa 8, antes da correção e agora: Ceifador 64, 80 e 48 cm; Ninja 134, 144 e 134; Necromante 114, 194 e 157; Lutador 76, 96 e 97 (não mudou). Guerreiro 48 e 41 com a correção (62 no começo da reforma, 53 na etapa 7). Falta: Lutador e Necromante ainda arrastam mais do que antes nesse golpe.
+
+- **Testes:** 26 grupos, 268 testes, 0 falhas, já com a correção. A bateria completa não rodou depois desta mudança.
