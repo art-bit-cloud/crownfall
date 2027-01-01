@@ -34,7 +34,9 @@ func _back() -> Camera3D:
 
 
 func _everybody() -> void:
-	for i: int in 900:
+	# without a picture the frames run faster than the disk, so the limit is on the clock
+	var limit: int = Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < limit:
 		if _photo._called.is_empty():
 			return
 		await tree.process_frame

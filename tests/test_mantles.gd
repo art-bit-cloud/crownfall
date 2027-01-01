@@ -56,6 +56,9 @@ func _try_all(hero: HeroClass, has_one: bool) -> void:
 		if not has_one:
 			check(_corners(visual) == whole, "%s: nothing of the body is cut" % hero.id)
 			continue
+		for part: MeshInstance3D in visual.meshes():
+			if part.visible and part.skin != null:
+				check(MantleCut.is_measured(part.get_meta(&"whole", part.mesh), (worn[0] as MeshInstance3D).mesh, visual.mantle_place()), "%s %s %s: measured over the clips (tools/mantle_bake.gd)" % [hero.id, mantle.id, part.name])
 		var ties: Skin = (worn[0] as MeshInstance3D).skin
 		var skeleton: Skeleton3D = worn[0].get_parent() as Skeleton3D
 		for i: int in ties.get_bind_count():
@@ -163,4 +166,4 @@ func test_it_is_saved() -> void:
 func test_they_have_names_and_pictures() -> void:
 	for mantle: GearData in _mantles():
 		check(tr(mantle.name_key) != String(mantle.name_key) and tr(mantle.about_key) != String(mantle.about_key), "%s has text" % mantle.id)
-		check(mantle.icon != null and mantle.icon.get_width() == 512, "%s has a picture" % mantle.id)
+		check(mantle.icon != null and mantle.icon.get_width() == 256, "%s has a picture" % mantle.id)

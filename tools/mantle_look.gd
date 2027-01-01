@@ -1,12 +1,12 @@
 extends Node
-## A mantle on the bodies that have one, with the chest of each of the two first sets: front and back at rest, and with an arm up.
+## A mantle on the bodies that have one, with the chest of each of the two first sets: at rest, running and striking, from the front and from behind.
 ## Usage: tools/film.sh -- mantle_look <winter | crow | royal> [class]    Picture: build/captures/mantle_<name>.png
 
-const SIZE: Vector2i = Vector2i(230, 230)
-## Turn of the camera, clip and how far along it.
-const SHOTS: Array[Array] = [[15.0, &"idle", 0.0], [195.0, &"idle", 0.0], [25.0, &"skill_2", 0.45], [215.0, &"skill_2", 0.45]]
+const SIZE: Vector2i = Vector2i(330, 330)
+## Turn of the camera, clip and how far along it. Each clip is played, so that the hair and the capes move too.
+const SHOTS: Array[Array] = [[15.0, &"idle", 0.9], [195.0, &"idle", 0.9], [235.0, &"run", 0.9], [160.0, &"run", 0.5], [25.0, &"attack_2", 0.45], [200.0, &"attack_2", 0.45], [25.0, &"skill_2", 0.45], [200.0, &"skill_2", 0.55]]
 
-var _sheet: Image = Image.create(SIZE.x * SHOTS.size() * 2, SIZE.y * 8, false, Image.FORMAT_RGBA8)
+var _sheet: Image = Image.create(SIZE.x * SHOTS.size(), SIZE.y * 4, false, Image.FORMAT_RGBA8)
 var _cell: int = 0
 
 
@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	get_tree().create_timer(100.0).timeout.connect(get_tree().quit)
+	get_tree().create_timer(160.0).timeout.connect(get_tree().quit)
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	Session.inventory.equipped[ItemData.Slot.MANTLE] = ItemInstance.make(Session.CATALOG.find(StringName("mantle_" + args[1])), 0, 1)
@@ -70,16 +70,20 @@ func _show(hero: HeroClass, chest: int) -> void:
 	for shot: Array in SHOTS:
 		visual.play(shot[1], 0, 0.0)
 		var clip: AnimationPlayer = visual.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-		clip.seek(clip.current_animation_length * shot[2], true)
+		for i: int in 200:
+			if clip.current_animation == "" or clip.current_animation_position >= clip.current_animation_length * shot[2]:
+				break
+			await get_tree().process_frame
 		clip.pause()
-		var middle: Vector3 = Vector3(0.0, 1.38, 0.0)
+		var skeleton: Skeleton3D = visual.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var middle: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"spine")).origin + Vector3.UP * 0.12
 		var from: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(shot[0])) + Vector3.UP * 0.15
 		camera.look_at_from_position(middle + from.normalized() * 0.80 / tan(deg_to_rad(12.0)), middle)
-		for i: int in 8:
+		for i: int in 4:
 			await RenderingServer.frame_post_draw
 		var picture: Image = view.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGBA8)
 		picture.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
-		_sheet.blit_rect(picture, Rect2i(Vector2i.ZERO, SIZE), Vector2i(_cell % (SHOTS.size() * 2), _cell / (SHOTS.size() * 2)) * SIZE)
+		_sheet.blit_rect(picture, Rect2i(Vector2i.ZERO, SIZE), Vector2i(_cell % SHOTS.size(), _cell / SHOTS.size()) * SIZE)
 		_cell += 1
 	view.queue_free()

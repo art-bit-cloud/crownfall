@@ -808,6 +808,7 @@ func wear_mantle(gear: GearData, hero: StringName) -> void:
 		return
 	_mantle = gear
 	if _mantle_mesh != null:
+		_mantle_mesh.get_parent().remove_child(_mantle_mesh)
 		_mantle_mesh.queue_free()
 		_mantle_mesh = null
 	if gear == null or _skeleton == null:
@@ -838,18 +839,35 @@ func _mantle_place(hero: StringName) -> Transform3D:
 	return Transform3D(fit.basis, fit.origin + _skeleton.get_bone_global_rest(_skeleton.find_bone(&"head")).origin)
 
 
-## What would come out through the mantle is not drawn. After the hat, which gives each part its whole mesh back.
+## Where the worn mantle is, for tools/mantle_bake.gd.
+func mantle_place() -> Transform3D:
+	return _mantle_place(_hero_id)
+
+
+## What would come out through the mantle is not drawn.
 func _seat_mantle() -> void:
 	if _skeleton == null or _mantle == null or _mantle_mesh == null:
 		return
 	for part: MeshInstance3D in _meshes:
 		if part.skin == null or not part.visible:
 			continue
-		var cut: Mesh = MantleCut.under(part.mesh, part.skin, _mantle_mesh.mesh, _mantle_place(_hero_id))
-		if cut != part.mesh:
-			if not part.has_meta(&"whole"):
-				part.set_meta(&"whole", part.mesh)
-			part.mesh = cut
+		_draw_less(part, MantleCut.under(part.mesh, part.skin, _mantle_mesh.mesh, _mantle_place(_hero_id)))
+
+
+## Before the mantle and the hat take their parts.
+func _make_whole() -> void:
+	for part: MeshInstance3D in _meshes:
+		if part.has_meta(&"whole"):
+			part.mesh = part.get_meta(&"whole")
+			part.remove_meta(&"whole")
+
+
+func _draw_less(part: MeshInstance3D, cut: Mesh) -> void:
+	if cut == part.mesh:
+		return
+	if not part.has_meta(&"whole"):
+		part.set_meta(&"whole", part.mesh)
+	part.mesh = cut
 
 
 ## The hat rises for the helm that is under it, and what would come out through the hat is not drawn.
@@ -868,14 +886,8 @@ func _seat_hat() -> void:
 		hat = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		place *= hat.transform
 	for part: MeshInstance3D in _meshes:
-		if part.has_meta(&"whole"):
-			part.mesh = part.get_meta(&"whole")
-			part.remove_meta(&"whole")
 		if hat != null and not _hat.is_mask and part.skin != null and part.visible:
-			var cut: Mesh = HatCut.under(part.mesh, hat.mesh, _into_own_body(part).affine_inverse() * place)
-			if cut != part.mesh:
-				part.set_meta(&"whole", part.mesh)
-				part.mesh = cut
+			_draw_less(part, HatCut.under(part.mesh, hat.mesh, _into_own_body(part).affine_inverse() * place))
 
 
 ## A helm cut from another body was made for a head at another height, and the bones of this one move it: from its points to this body.
@@ -1034,8 +1046,10 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look,
 	if has_pieces() and not _look.shows_helm:
 		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
-	_seat_hat()
+	_make_whole()
+	# the mantle first: what it takes was measured on whole bodies
 	_seat_mantle()
+	_seat_hat()
 	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look) if is_covered else [], dyes)
 	_show_covered(_covered.is_empty())
 	# The plates of another set leave another room behind the back.
