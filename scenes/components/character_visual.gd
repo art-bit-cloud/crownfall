@@ -64,6 +64,7 @@ var _head_files: Array[String] = []
 ## Moves the plume of a helm, and the files it came from. Null without plume.
 var _plume: HairChain
 var _coat: CoatGuard
+var _plates: ShoulderPlates
 var _step_clip: StringName = &""
 var _step_half: int = 0
 var _held: Array[Held] = []
@@ -1023,6 +1024,8 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 		var source: Node = (load(file) as PackedScene).instantiate()
 		if files[&"Helm"] == file:
 			_take_plume(source)
+		if files[&"Chest"] == file:
+			_take_plates(source)
 		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
 			if files.get(node.name, "") == file:
 				_set.append(_join(node as MeshInstance3D, "Set"))
@@ -1044,16 +1047,33 @@ func _take_plume(source: Node) -> void:
 	if bone < 0 or _plume != null:
 		return
 	while bone >= 0:
-		var made: int = _skeleton.add_bone(from.get_bone_name(bone))
-		_skeleton.set_bone_parent(made, _skeleton.find_bone(from.get_bone_name(from.get_bone_parent(bone))))
-		_skeleton.set_bone_rest(made, from.get_bone_rest(bone))
-		_skeleton.reset_bone_pose(made)
+		_take_bone(from, bone)
 		bone = from.find_bone("hair_%d" % (from.get_bone_name(bone).to_int() + 1))
 	_plume = HairChain.new()
 	_plume.shape = PLUME_SHAPE.x
 	_plume.pass_on = PLUME_SHAPE.y
 	_tuck_plume()
 	_skeleton.add_child(_plume)
+
+
+func _take_bone(from: Skeleton3D, bone: int) -> void:
+	var made: int = _skeleton.add_bone(from.get_bone_name(bone))
+	_skeleton.set_bone_parent(made, _skeleton.find_bone(from.get_bone_name(from.get_bone_parent(bone))))
+	_skeleton.set_bone_rest(made, from.get_bone_rest(bone))
+	_skeleton.reset_bone_pose(made)
+
+
+## The same for the shoulder plates that are stiff.
+func _take_plates(source: Node) -> void:
+	var from: Skeleton3D = source.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var has_plates: bool = from.find_bone("pad_r") >= 0
+	if has_plates and _plates == null:
+		_take_bone(from, from.find_bone("pad_r"))
+		_take_bone(from, from.find_bone("pad_l"))
+		_plates = ShoulderPlates.new()
+		_skeleton.add_child(_plates)
+	if _plates != null:
+		_plates.active = has_plates
 
 
 func _tuck_plume() -> void:

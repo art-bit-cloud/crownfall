@@ -187,6 +187,17 @@ def parts_of(ob, p):
         best = votes.argmax(1)
         part = np.where((votes.max(1) > 0.6 * votes.sum(1)), best, part)
     part[(part == number["helm"]) & (x < -0.101)] = number["plume"]
+    # a spot of the arm in the middle of a shoulder plate is the plate too: it grows over the spot and comes back
+    for s in "rl":
+        mine = part == number["pad_" + s]
+        grown = mine.copy()
+        for _ in range(7):
+            grown = grown | np.array([any(grown[j] for j in a) for a in near])
+        for _ in range(7):
+            grown = grown & np.array([all(grown[j] for j in a) for a in near])
+        taken = grown & ~mine & ((part == number["arm_" + s]) | (part == number["trunk"]))
+        part[taken] = number["pad_" + s]
+        print("PLATE", s, int(mine.sum()), "and", int(taken.sum()))
     print("PARTS", {name: int((part == i).sum()) for i, name in enumerate(PARTS)})
     return {name: part == i for i, name in enumerate(PARTS)}, cloth, red
 
@@ -390,20 +401,89 @@ def mirror(ob, right, left):
     mesh.free()
 
 
-def neck(ob):
-    """Between the helm and the collar there was nothing, and the sky was seen through it. A dark neck fills it."""
-    names = {g.name: g.index for g in ob.vertex_groups}
-    p = gm.read(image_of(ob, "Color"))
+# How the arm goes in the blows, in degrees around the shoulder: to the side, ahead, across.
+REACHES = (((0, 1, 0), 85), ((0, 1, 0), 140), ((1, 0, 0), 90), ((1, 0, 0), 150), ((0, 0, 1), 70))
+
+
+def free_arms(ob, onto):
+    """The model came in one piece, so some faces tie the arm to the trunk and open as a fan when it is raised. They go, and a dark joint shows there."""
+    names = {g.index: g.name for g in ob.vertex_groups}
+    dark = darkest(ob)
     mesh = bmesh.new()
     mesh.from_mesh(ob.data)
     deform, uv = mesh.verts.layers.deform.active, mesh.loops.layers.uv.active
-    size = p.shape[0]
+    gone = set()
+    for s, sign in (("r", 1), ("l", -1)):
+        joint = Vector(onto["arm_" + s])
+        arm = {v: sum(w for g, w in v[deform].items() if names[g] in ("arm_" + s, "fore_" + s, "hand_" + s)) for v in mesh.verts if v.co.x * sign > 0.05 and v.co.z > 1.15}
+        pad = {v: sum(w for g, w in v[deform].items() if names[g] == "pad_" + s) for v in arm}
+        near = [e for e in mesh.edges if e.verts[0] in arm and e.verts[1] in arm and abs(arm[e.verts[0]] - arm[e.verts[1]]) + abs(pad[e.verts[0]] - pad[e.verts[1]]) > 0.02]
+        for axis, turn in REACHES:
+            for way in (-1, 1):
+                m = Matrix.Rotation(math.radians(turn * way), 3, axis)
+                # the plate goes less, as in scenes/components/shoulder_plates.gd
+                half = Matrix.Rotation(math.radians(min(turn * 0.45, 48) * way), 3, axis)
+                moved = {v: v.co + arm[v] * (m @ (v.co - joint) + joint - v.co) + pad[v] * (half @ (v.co - joint) + joint - v.co) for e in near for v in e.verts}
+                # only the ways an arm goes: its hand ends outside or ahead, never in the trunk
+                hand = joint + m @ (Vector(onto["hand_" + s]) - joint)
+                if hand.x * sign < 0.1 and hand.y > 0:
+                    continue
+                for e in near:
+                    length = (moved[e.verts[0]] - moved[e.verts[1]]).length
+                    if length > 0.030 and length > 2.6 * e.calc_length():
+                        gone.update(e.link_faces)
+    print("FREE ARMS: %d faces" % len(gone))
+    bmesh.ops.delete(mesh, geom=list(gone), context="FACES_ONLY")
+    # splinters that hang from a cut by one or two faces, and the ones left loose
+    for _ in range(4):
+        thin = [f for f in mesh.faces if f.calc_center_median().z > 1.3 and 0.05 < abs(f.calc_center_median().x) < 0.34 and sum(e.is_boundary for e in f.edges) >= 2]
+        bmesh.ops.delete(mesh, geom=thin, context="FACES_ONLY")
+    shells = {s: [v.co.copy() for v in mesh.verts if v.link_faces and sum(w for g, w in v[deform].items() if names[g] == "pad_" + s) > 0.5] for s in "rl"}
+    groups = {name: i for i, name in names.items()}
+    for s, sign in (("r", 1), ("l", -1)):
+        joint = Vector(onto["arm_" + s])
+        # in the middle of the dome of the plate, and small enough to stay under it
+        dome = [v for v in shells[s] if abs(v.x - joint.x) < 0.06]
+        deep = (min(v.y for v in dome) + max(v.y for v in dome)) / 2
+        for bone, at, size in (("arm_" + s, Vector((joint.x, deep, joint.z - 0.02)), (0.055, 0.075, 0.075)), ("spine", Vector((joint.x - 0.055 * sign, deep, joint.z - 0.02)), (0.055, 0.085, 0.085))):
+            room = min(Vector([(v[i] - at[i]) / size[i] for i in range(3)]).length for v in shells[s])
+            size = [k * min(1.0, room * 0.9) for k in size]
+            print("JOINT", bone, [round(k, 3) for k in at], [round(k, 3) for k in size])
+            made = bmesh.ops.create_uvsphere(mesh, u_segments=14, v_segments=9, radius=1.0)["verts"]
+            for v in made:
+                v.co = at + Vector([v.co[i] * size[i] for i in range(3)])
+                v[deform][groups[bone]] = 1.0
+            for face in {f for v in made for f in v.link_faces}:
+                face.smooth = True
+                for l in face.loops:
+                    l[uv].uv = dark
+    mesh.to_mesh(ob.data)
+    mesh.free()
+
+
+def darkest(ob):
+    """Where the paint is darkest."""
+    p = gm.read(image_of(ob, "Color"))
+    mesh = bmesh.new()
+    mesh.from_mesh(ob.data)
+    uv, size = mesh.loops.layers.uv.active, p.shape[0]
     dark, best = None, 9.0
     for f in mesh.faces:
         at = f.loops[0][uv].uv
         tone = float(p[int(at.y * size) % size, int(at.x * size) % size, :3].sum())
         if tone < best and f.calc_center_median().z > 1.0:
             dark, best = at.copy(), tone
+    mesh.free()
+    return dark
+
+
+def neck(ob):
+    """Between the helm and the collar there was nothing, and the sky was seen through it. A dark neck fills it."""
+    names = {g.name: g.index for g in ob.vertex_groups}
+    dark = darkest(ob)
+    mesh = bmesh.new()
+    mesh.from_mesh(ob.data)
+    deform, uv = mesh.verts.layers.deform.active, mesh.loops.layers.uv.active
     rings = []
     for z, wide, deep, share in ((1.50, 0.062, 0.066, 0.0), (1.56, 0.058, 0.062, 0.0), (1.62, 0.056, 0.060, 0.6), (1.69, 0.056, 0.060, 1.0)):
         ring = []
@@ -546,6 +626,13 @@ def main():
             rest = mine * (1 - up)
             for v in np.nonzero(mine)[0]:
                 head.add([int(v)], float(rest[v]), "REPLACE") if rest[v] > 0.01 else head.remove([int(v)])
+    # the shoulder plates are stiff, each with a bone of its own
+    for s in "rl":
+        group = ob.vertex_groups.new(name="pad_" + s)
+        mine = [int(v) for v in np.nonzero(parts["pad_" + s])[0]]
+        for other in ob.vertex_groups:
+            other.remove(mine)
+        group.add(mine, 1.0, "REPLACE")
     cut_apart(ob, parts, gm.coords(ob))
     wing = parts["helm"] & red & (np.abs(p[:, 0]) > 0.055) & (p[:, 2] > 1.66)
     # the points are renumbered by the first mirror, so the marks travel with them
@@ -562,16 +649,19 @@ def main():
         mirror(ob, *sides)
     for name in marks:
         ob.data.attributes.remove(ob.data.attributes[name])
+    free_arms(ob, onto)
     neck(ob)
     stain_map(ob)
     bpy.ops.object.select_all(action="DESELECT")
     gm.PIECES["Helm"] = ("head", "hair_0", "hair_1", "hair_2", "hair_3")
+    gm.PIECES["Chest"] += ("pad_r", "pad_l")
     ob.name = ob.data.name = NAME
     if folder:
         shoot(folder, "fitted", 1.0)
         shoot(folder, "fitted_head", 1.62, 0.9, (0, 45, 90, 180, 225, 300))
     pieces = gm.cut_pieces(ob)
     chain = [(bone, BONES_OF_PLUME[i - 1][1] if i else "head", Vector(spots[i])) for i, (_, bone) in enumerate(BONES_OF_PLUME)]
+    chain += [("pad_" + s, "spine", Vector(onto["arm_" + s])) for s in "rl"]
     mm.rig(*pieces, joints=onto, cape={}, extra=mm.hero_skirt()[1] + chain)
     mm.OUT = os.path.join(HERE, "..", "assets", "models")
     mm.export(NAME, True)
