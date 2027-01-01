@@ -39,7 +39,7 @@ func test_straight_ahead_nothing_is_changed() -> void:
 		check(tracks[0] == tracks[1], "%s: the body, the state and the clip are the same in every tick" % id)
 
 
-## The rest of the turns is asked in test_turns.gd.
+## A hit in the middle of the step.
 func test_a_command_lets_the_feet_go() -> void:
 	for id: StringName in WHO:
 		who = id

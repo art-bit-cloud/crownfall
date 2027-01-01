@@ -10,9 +10,11 @@ enum Mode {FREE, START, STOP, BLOW}
 const LEAVES: float = 0.06
 ## A held foot goes no farther than this from its clip.
 const FARTHEST: float = 0.46
-## Into a blow the steps are shorter in time, and the other foot leaves when this much of the first one has gone.
-const BLOW_STEP: Vector3 = Vector3(0.10, 0.12, 0.17)
+## Into a blow the steps are shorter in time, so that the foot lands with the blow. The other foot leaves when this much of the first one
+## has gone, or at once if its place is this far: a lunge.
+const BLOW_STEP: Vector3 = Vector3(0.08, 0.06, 0.12)
 const FOLLOWS_AT: float = 0.55
+const LUNGE: float = 0.24
 ## A blow that carries the body farther than this, in metres, is no step.
 const FARTHEST_BLOW: float = 0.8
 const MOST_TWIST: float = deg_to_rad(60.0)
@@ -226,7 +228,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 	var first: int = 0 if gaps[0] >= gaps[1] else 1
 	for i: int in [first, 1 - first]:
 		var is_off: bool = gaps[i] > NEAR or absf(_turned(i, yaws[i] + turns[i])) > NEAR_TWIST
-		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= (1.0 if mode == Mode.STOP else FOLLOWS_AT) or (mode == Mode.STOP and gaps[i] > TOO_FAR)):
+		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= (1.0 if mode == Mode.STOP else FOLLOWS_AT) or gaps[i] > (TOO_FAR if mode == Mode.STOP else LUNGE)):
 			_begin_step(i, gaps[i], _turned(i, yaws[i]), true)
 	for i: int in 2:
 		var now: Vector3 = _at[i]
