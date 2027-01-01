@@ -1022,6 +1022,8 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look,
 	var dyes: Dictionary[StringName, Array] = {}
 	if has_pieces():
 		dress(_look.set_path(look), _look.set_path(helm), _look.set_path(gloves))
+	elif is_covered and _is_bare():
+		dyes = _mix(Rarity.RARE, Rarity.RARE, Rarity.RARE)
 	elif is_covered or not BodyKits.has(_hero_id):
 		_stand_whole()
 	else:
@@ -1051,6 +1053,11 @@ func _stand_whole() -> void:
 			mesh.visible = true
 
 
+## Another mantle took the place of the one that is part of this body.
+func _is_bare() -> bool:
+	return _mantle != null and BodyKits.BARE.has(_body_path.get_file().get_basename())
+
+
 ## The chest of this body with the helm and the gloves of any body of the class. Gives the dyes of each mesh.
 ## With the three from the same set it is the body of one piece, which has no cuts.
 func _mix(look: int, helm: int, gloves: int) -> Dictionary[StringName, Array]:
@@ -1059,10 +1066,12 @@ func _mix(look: int, helm: int, gloves: int) -> Dictionary[StringName, Array]:
 	var dyes: Dictionary[StringName, Array] = {}
 	for piece: StringName in looks:
 		files[piece] = BodyKits.pieces_of(_hero_id, looks[piece])
+		if _is_bare():
+			files[piece] = BodyKits.bare_of(files[piece])
 		dyes[StringName("Set" + piece)] = BodyKits.dyes_of(_hero_id, looks[piece])
 	for mesh: StringName in WHOLE:
 		dyes[mesh] = dyes[&"SetChest"]
-	if looks.keys().all(func(piece: StringName) -> bool: return files[piece] == files[&"Chest"] and dyes[StringName("Set" + piece)] == dyes[&"SetChest"]):
+	if not _is_bare() and looks.keys().all(func(piece: StringName) -> bool: return files[piece] == files[&"Chest"] and dyes[StringName("Set" + piece)] == dyes[&"SetChest"]):
 		_stand_whole()
 		return dyes
 	if files != _set_files:

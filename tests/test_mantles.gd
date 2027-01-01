@@ -81,6 +81,26 @@ func test_it_waits_while_the_chest_has_none() -> void:
 	Session.reset()
 
 
+func test_the_pelt_goes_away_for_another_mantle() -> void:
+	Session.reset()
+	var hero: HeroClass = Session.find_class("fighter")
+	var visual: CharacterVisual = _visual(hero)
+	for slot: ItemData.Slot in ItemData.PIECES:
+		Session.inventory.equipped[slot] = ItemInstance.make(Session.CATALOG.piece(1, slot), Rarity.RARE, 1)
+	var sheet: HeroSheet = Session.sheet(hero)
+	for skin: GearSkin in [null, GearSkin.find(&"fighter_v2")] as Array[GearSkin]:
+		sheet.armor_skin = skin
+		for mantle: GearData in [null, _mantles()[0], null] as Array[GearData]:
+			sheet.mantle = mantle
+			visual.show_sheet(sheet, hero)
+			var seen: Array = visual.meshes().filter(func(mesh: MeshInstance3D) -> bool: return mesh.visible).map(func(mesh: MeshInstance3D) -> StringName: return mesh.name)
+			check((&"Body" in seen) == (mantle == null) and (&"SetChest" in seen) == (mantle != null), "the body with the pelt only without another mantle: %s" % [seen])
+			for path: String in sheet.body_files():
+				check(ResourceLoader.exists(path), "%s exists" % path)
+	visual.free()
+	Session.reset()
+
+
 func test_the_kings_open_them() -> void:
 	Session.reset()
 	var open: Callable = func() -> int: return _mantles().filter(Session.is_open).size()

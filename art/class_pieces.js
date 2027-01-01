@@ -20,6 +20,8 @@ const BODIES = {
 	ninja_v2: { hair: { above: 1.15, light: 0.42, color: 0.16, wide: 0.14 } },
 	fighter: {},
 	fighter_v2: { head: { front: 1.56, back: 1.68, wide: 0.13, behind: -0.12, round: 0.125 } },
+	// without the pelt (art/fighter_bare.py), for when another mantle takes its place. It has the paint of the body it comes from.
+	fighter_v2_bare: { head: { front: 1.56, back: 1.68, wide: 0.13, behind: -0.12, round: 0.125 }, file: "art/skins/fighter_v2_bare.glb", paint: "fighter_v2" },
 	reaper: {},
 	reaper_v3: { head: { front: 1.56, back: 1.66, wide: 0.13, behind: -0.3 } },
 	necromancer: { head: { front: 1.60, back: 1.58, wide: 0.17, behind: -0.3 } },
@@ -98,7 +100,7 @@ function places(pos) {
 
 function cut(name) {
 	const rule = BODIES[name];
-	const glb = read(`${MODELS}${name}.glb`);
+	const glb = read(rule.file || `${MODELS}${name}.glb`);
 	const { doc } = glb;
 	const skin = doc.skins[0];
 	const joints = skin.joints.map((n) => doc.nodes[n].name);
@@ -107,7 +109,7 @@ function cut(name) {
 		asset: { version: "2.0", generator: "art/class_pieces.js" }, scene: 0,
 		extensionsUsed: doc.extensionsUsed, extensionsRequired: doc.extensionsRequired,
 		scenes: doc.scenes, nodes: doc.nodes.map((n) => ({ ...n })), materials: doc.materials.map((m) => ({ ...m })),
-		textures: doc.textures, samplers: doc.samplers, images: doc.images.map((i) => image(name, i)),
+		textures: doc.textures, samplers: doc.samplers, images: doc.images.map((i) => image(rule.paint || name, i)),
 		skins: [], meshes: [], accessors: [], bufferViews: [], buffers: [],
 	};
 	const chunks = [];

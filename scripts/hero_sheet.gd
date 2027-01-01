@@ -134,8 +134,11 @@ func body_files() -> Array[String]:
 	var files: Array[String] = [hero.model_path]
 	if body_path() != hero.model_path:
 		files.append(body_path())
-	if BodyKits.has(hero.id) and not (helm_look() == armor_look() and gloves_look() == armor_look()):
+	var is_bare: bool = shown_mantle() != null and BodyKits.BARE.has(body_path().get_file().get_basename())
+	if BodyKits.has(hero.id) and (is_bare or not (helm_look() == armor_look() and gloves_look() == armor_look())):
 		for look: int in [helm_look(), armor_look(), gloves_look()]:
-			if not files.has(BodyKits.pieces_of(hero.id, look)):
-				files.append(BodyKits.pieces_of(hero.id, look))
+			var path: String = BodyKits.pieces_of(hero.id, look)
+			path = BodyKits.bare_of(path) if is_bare else path
+			if not files.has(path):
+				files.append(path)
 	return files

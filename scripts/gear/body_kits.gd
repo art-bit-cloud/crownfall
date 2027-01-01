@@ -20,6 +20,10 @@ const KITS: Dictionary[StringName, Dictionary] = {
 const MANTLED: Array[String] = ["crow_mage", "crow_mage_v2", "reaper_v3", "fighter_v2"]
 
 
+## The pelt of the bear is one with the armor, so another mantle asks for the same armor without it (art/fighter_bare.py).
+const BARE: Dictionary[String, String] = {"fighter_v2": "fighter_v2_bare"}
+
+
 static var _warm: Array[String] = []
 
 
@@ -41,6 +45,12 @@ static func has_mantle(body_path: String) -> bool:
 	return body_path.get_file().get_basename() in MANTLED
 
 
+## The same file, or the one of the body without its own mantle when there is one.
+static func bare_of(pieces: String) -> String:
+	var body: String = pieces.get_file().trim_suffix("_pieces.glb")
+	return MODELS + BARE[body] + "_pieces.glb" if BARE.has(body) else pieces
+
+
 static func dyes_of(hero: StringName, look: int) -> Array:
 	return GearSkin.DYES.get(_kit(hero, look)[1], [])
 
@@ -50,7 +60,7 @@ static func dyes_of(hero: StringName, look: int) -> Array:
 static func warm(hero: StringName) -> void:
 	var wanted: Array[String] = []
 	for look: int in KITS.get(hero, {}):
-		for path: String in [body_of(hero, look), pieces_of(hero, look)]:
+		for path: String in [body_of(hero, look), pieces_of(hero, look), bare_of(pieces_of(hero, look))]:
 			if not wanted.has(path):
 				wanted.append(path)
 	for path: String in _warm.duplicate():
