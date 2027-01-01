@@ -1027,8 +1027,11 @@ func let_go() -> void:
 	_change_state(State.CHASE)
 
 
-## Goes limp and falls, alive. False when there is no place for one more limp body.
+## Goes limp and falls, alive. False when it has no way to get up again or when there is no place for one more limp body.
 func knock_down(hit: Hit) -> bool:
+	# whoever does not know how to get up does not fall
+	if not visual.has_clip(&"get_up_front"):
+		return false
 	_ragdoll = RagdollController.make(visual, data.mass, true)
 	if _ragdoll == null:
 		return false
