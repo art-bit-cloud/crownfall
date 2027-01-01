@@ -1,7 +1,7 @@
 extends Node
-## The places that are not the open world with each proposal of finish, in the same pictures. 0 is the game without them.
-## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- grade_look <tag> <hall|throne|heaven|bishop|duelist|king> [only=0..3 ...]
-## Pictures: build/captures/cor_<tag>_<name>_<proposal>.jpg
+## The places that are not the open world with the finish of the picture of the game, always in the same way.
+## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- grade_look <tag> <hall|throne|heaven|bishop|duelist>
+## Pictures: build/captures/cor_<tag>_<name>.jpg
 
 const SCENES: Dictionary[String, String] = {
 	"hall": "res://scenes/areas/lobby_hall.tscn", "throne": "res://scenes/areas/lobby_throne.tscn", "heaven": "res://scenes/areas/lobby_heaven.tscn",
@@ -77,16 +77,11 @@ func _boss(what: String) -> void:
 
 
 func _all(title: String, kind: StringName) -> void:
-	for which: int in 4:
-		if Array(_words).any(func(word: String) -> bool: return word.begins_with("only=")) and not _words.has("only=%d" % which):
-			continue
-		Grade.choose(which)
-		if which > 0:
-			_snap(kind)
-		for i: int in 30:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg("res://build/captures/cor_%s_%s_%d.jpg" % [_words[1], title, which], 0.93)
+	_snap(kind)
+	for i: int in 30:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://build/captures/cor_%s_%s.jpg" % [_words[1], title], 0.93)
 	Grade.set_process(true)
 
 

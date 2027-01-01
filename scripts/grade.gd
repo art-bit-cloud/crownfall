@@ -2,7 +2,6 @@ extends Node
 ## Finishes the picture of the game with the profile of the place where the hero is, and goes softly from one to the other.
 ## Each place signs its air with mark(). What happens there leans the picture to another profile for a while: lean(), and watch() for a boss.
 ## Nothing is drawn over the screen but the dark of the corners: the colours go in the tone curve of the engine, before the interface.
-## Trial of the proposals: "-- --cor=1", 2 or 3; 0 is the game as it was. F9 goes to the next one.
 
 const SECONDS: float = 2.8
 ## The table is mixed a few pages at each picture, so that no picture waits for it.
@@ -11,18 +10,13 @@ const OVER: Array[StringName] = [&"dungeon", &"night", &"storm", &"cursed", &"bo
 const SIGN: StringName = &"color_profile"
 const LIGHT: StringName = &"color_light"
 const BOSS_SIGHT: float = 48.0
-const TOUCHED: Array[StringName] = [&"tonemap_mode", &"tonemap_exposure", &"tonemap_agx_contrast", &"tonemap_agx_white", &"adjustment_enabled", &"adjustment_contrast", &"adjustment_color_correction",
-	&"glow_enabled", &"glow_intensity", &"glow_bloom", &"glow_hdr_threshold", &"glow_hdr_scale", &"glow_hdr_luminance_cap"]
 
-## Which proposal: 1 to 3, and 0 for none.
-var direction: int = 0
 ## How much the picture leans to each profile over the one of the place, as it is now.
 var leaning: Dictionary[StringName, float] = {}
 
 var _wanted: Dictionary[StringName, float] = {}
 var _air: Environment
 var _base: StringName = &"day"
-var _was: Dictionary[Environment, Dictionary] = {}
 var _profiles: Dictionary[String, ColorProfile] = {}
 var _task: int = -1
 var _boss: Node3D
@@ -34,7 +28,6 @@ var _page: int = -1
 var _shares: PackedFloat32Array
 var _shown: PackedFloat32Array
 var _edge: ColorRect = ColorRect.new()
-var _title: Label = Label.new()
 
 
 func _ready() -> void:
@@ -53,29 +46,16 @@ func _ready() -> void:
 	(_edge.material as ShaderMaterial).shader = preload("res://scripts/grade_edge.gdshader")
 	_edge.hide()
 	layer.add_child(_edge)
-	var words: CanvasLayer = CanvasLayer.new()
-	words.layer = 95
-	add_child(words)
-	_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_title.position.y -= 150.0
-	_title.hide()
-	words.add_child(_title)
-	for word: String in OS.get_cmdline_user_args():
-		if word.begins_with("--cor="):
-			choose(int(word.get_slice("=", 1)))
+	# the tables take a moment to make: not in the middle of a picture
+	for kind: StringName in ColorProfile.KINDS:
+		_profiles[String(kind)] = null
+	_task = WorkerThreadPool.add_task(func() -> void:
+		for kind: StringName in ColorProfile.KINDS:
+			_profiles[String(kind)] = ColorProfile.of(kind))
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.is_pressed() and not event.is_echo() and (event as InputEventKey).keycode == KEY_F9 \
-			and Array(OS.get_cmdline_user_args()).any(func(word: String) -> bool: return word.begins_with("--cor=")):
-		choose((direction + 1) % (ColorProfile.DIRECTIONS.size() + 1))
-		_title.text = "0. Como era antes" if direction == 0 else ColorProfile.DIRECTIONS[direction - 1]["title"]
-		_title.show()
-		var words: String = _title.text
-		await get_tree().create_timer(2.5, true).timeout
-		if _title.text == words:
-			_title.hide()
+func _exit_tree() -> void:
+	_wait()
 
 
 ## With no name, the place keeps its own finish. The air of a place says which profile is its own, and how much light the tone curve asks there.
@@ -97,28 +77,8 @@ func watch(boss: Node3D) -> void:
 	_boss = boss
 
 
-func choose(which: int) -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-	_leave()
-	direction = clampi(which, 0, ColorProfile.DIRECTIONS.size())
-	_profiles.clear()
-	if direction > 0:
-		# a table takes a moment to make: not in the middle of a picture
-		var made: Dictionary[String, ColorProfile] = {}
-		for kind: StringName in ColorProfile.KINDS:
-			made[String(kind)] = null
-		_task = WorkerThreadPool.add_task(func() -> void:
-			for kind: StringName in ColorProfile.KINDS:
-				made[String(kind)] = ColorProfile.of(direction - 1, kind))
-		_profiles = made
-
-
 ## Everything at its end at once, for who arrives behind a curtain and for the pictures of the tools.
 func snap() -> void:
-	if direction == 0:
-		return
 	_wait()
 	_find_air()
 	if _air == null:
@@ -134,8 +94,6 @@ func snap() -> void:
 
 
 func _process(delta: float) -> void:
-	if direction == 0:
-		return
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task):
 			return
@@ -175,21 +133,6 @@ func _find_air() -> void:
 	if air == null:
 		return
 	_base = air.get_meta(SIGN)
-	if not _was.has(air):
-		var was: Dictionary = {}
-		for what: StringName in TOUCHED:
-			was[what] = air.get(what)
-		_was[air] = was
-
-
-## The places take their air with them when they go.
-func _leave() -> void:
-	for air: Environment in _was:
-		for what: StringName in _was[air]:
-			air.set(what, _was[air][what])
-	_was.clear()
-	_air = null
-	_edge.hide()
 
 
 func _ask() -> void:

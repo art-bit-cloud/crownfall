@@ -16,6 +16,8 @@ extends Node
 ##   life     what answers to the hero: his path in the grass, a bush, prints, a puddle, the stream, crows, banners, smoke (only=...)
 ##   lifefilm frames of a walk in the tall grass, of crows that leave and of a rag in the storm (EXTRA="--fixed-fps 30"), and pictures of the smoke
 ##   lifecost the same places with what is alive on and off, turn by turn, so that other programs weigh on both
+##   grades   the finish of the picture in each place and moment (shot=... weigh)
+##   gradefilm frames of a storm that comes and of a walk to a grave, to see one finish go to the other (EXTRA="--fixed-fps 30")
 ##   walk     45 seconds along the road: how even the pictures come
 ##   memory   which folders hold the textures that are loaded, and the biggest ones
 
@@ -127,6 +129,8 @@ func _ready() -> void:
 			await _lights(words)
 		"grades":
 			await _grades(words)
+		"gradefilm":
+			await _grade_film(words.has("only=grave"))
 		"weather":
 			await _weathers()
 		"air":
@@ -304,7 +308,7 @@ const GRADES: Dictionary[String, Array] = {
 }
 
 
-## The same picture with each proposal of finish, and the cost of each one. 0 is the game without them.
+## The finish of the picture in each place and moment.
 func _grades(words: PackedStringArray) -> void:
 	var edge: CanvasLayer = CanvasLayer.new()
 	var dark: ColorRect = Grade._edge.duplicate()
@@ -334,17 +338,98 @@ func _grades(words: PackedStringArray) -> void:
 				await get_tree().process_frame
 		else:
 			await _stand(shot[0])
-		for which: int in 4:
-			if not words.has("only=%d" % which) and Array(words).any(func(word: String) -> bool: return word.begins_with("only=")):
-				continue
-			Grade.choose(which)
-			Grade.snap()
-			dark.visible = which > 0
-			for i: int in 14:
-				await get_tree().process_frame
-			if words.has("weigh"):
-				await _weigh(title, str(which), 60)
-			await _shoot("%s_%d" % [title, which])
+		Grade.snap()
+		dark.show()
+		for i: int in 14:
+			await get_tree().process_frame
+		if words.has("weigh"):
+			await _weigh(title, "cor", 60)
+		await _shoot(title)
+
+
+## One finish going to the other, as who plays sees it: a storm that comes, three times faster, and the hero who walks to a grave and back.
+func _grade_film(only_grave: bool) -> void:
+	DirAccess.make_dir_recursive_absolute("res://build/captures/cor")
+	var edge: CanvasLayer = CanvasLayer.new()
+	var dark: ColorRect = Grade._edge.duplicate()
+	dark.material = Grade._edge.material
+	edge.add_child(dark)
+	_room.add_child(edge)
+	dark.show()
+	_world.weather.be(Weather.Kind.CLEAR)
+	await _stand("camp")
+	Grade.snap()
+	_world.weather._next_bolt = 1000.0
+	var frame: int = 420 if only_grave else 0
+	for i: int in (0 if only_grave else 30):
+		frame = await _keep(frame)
+	_world.weather.turn_to(Weather.Kind.STORM)
+	for i: int in (0 if only_grave else int(Weather.CHANGE_SECONDS * 10.0) + 30):
+		for skip: int in 2:
+			_still_foes()
+			await get_tree().process_frame
+		frame = await _keep(frame)
+	_world.weather.be(Weather.Kind.CLEAR)
+	var site: SecretSite = get_tree().get_nodes_in_group(&"cursed").filter(func(one: Node) -> bool: return one is TombSite)[0]
+	_world.prepare(site.at)
+	for i: int in 30:
+		await get_tree().process_frame
+	# the way with nothing in front of the eye
+	var ahead: Vector2 = Vector2.UP
+	var best: int = 1000
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 2.4
+	var asked: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	asked.shape = ball
+	for turn: int in 32:
+		var way: Vector2 = Vector2.from_angle(TAU * turn / 32.0)
+		var touched: int = 0
+		for far: int in range(8, 42, 3):
+			var spot: Vector2 = site.at - way * far
+			asked.transform.origin = _world.ground_point(spot.x, spot.y) + Vector3.UP * 3.6
+			touched += _world.get_world_3d().direct_space_state.intersect_shape(asked, 8).size()
+		if touched < best:
+			best = touched
+			ahead = way
+	print("COR caminho ", ahead, " toques ", best)
+	var at: Vector2 = site.at - ahead * 34.0
+	_world.prepare(at)
+	_main._put_hero(_world.ground_point(at.x, at.y) + Vector3.UP * 0.05, Vector3(ahead.x, 0.0, ahead.y), false)
+	_main.player.visual.show()
+	_free.fov = 58.0
+	_free.make_current()
+	_world._deep = -1.0
+	for i: int in 60:
+		_still_foes()
+		await get_tree().process_frame
+	Grade.snap()
+	_main.player.process_mode = Node.PROCESS_MODE_DISABLED
+	var steps: AnimationPlayer = _main.player.visual._animation
+	steps.process_mode = Node.PROCESS_MODE_ALWAYS
+	steps.play(&"run")
+	while at.distance_to(site.at) > 7.0:
+		at += ahead * 4.6 / 30.0
+		var here: Vector3 = _world.ground_point(at.x, at.y)
+		_main.player.global_position = here + Vector3.UP * 0.02
+		_main.player.reset_physics_interpolation()
+		_free.look_at_from_position(here + Vector3(-ahead.x * 5.0, 2.6, -ahead.y * 5.0), here + Vector3(ahead.x * 3.0, 1.0, ahead.y * 3.0))
+		_still_foes()
+		frame = await _keep(frame)
+	steps.play(&"idle", 0.2)
+	for i: int in 110:
+		_still_foes()
+		frame = await _keep(frame)
+
+
+func _keep(frame: int) -> int:
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var image: Image = _room.get_texture().get_image()
+	image.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	image.save_jpg("res://build/captures/cor/%04d.jpg" % frame, 0.9)
+	if frame % 15 == 0:
+		print("COR %d tempestade %.2f maldita %.2f" % [frame, Grade.leaning[&"storm"], Grade.leaning[&"cursed"]])
+	return frame + 1
 
 
 func _weathers() -> void:

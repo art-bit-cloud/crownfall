@@ -1,7 +1,8 @@
 class_name ColorProfile
 extends RefCounted
 ## How the picture of a place is finished: light, contrast, the seven colours of the game and what shines. A profile is a mix of numbers, so
-## two of them may be mixed half way. The direction (one of the three proposals) gives the base, and each place only says what it changes.
+## two of them may be mixed half way. The base is the look of the whole game, "Ferro e Musgo": cold, of worn silver and moss, with little colour.
+## Each place only says what it changes.
 ## Colours here are those of the screen, after the tone curve of the engine.
 
 ## Steps on each side of the table of colours.
@@ -11,18 +12,10 @@ const KINDS: Array[StringName] = [&"day", &"night", &"inside", &"dungeon", &"sto
 ## ev: light of the picture, in stops. contrast: 0 is none. sat: all colours. low, mid, high: a push of colour in the darks, middle and lights.
 ## red, gold, green, blue: how much of each colour stays. turn: how far each colour goes to the one of the palette (wine, old gold, moss, grey blue).
 ## black, white: the darkest and the lightest of the picture. glow, glow_from: what shines and from which light on. edge: the dark of the corners.
-const DIRECTIONS: Array[Dictionary] = [
-	{"title": "1. Ouro e Cinza", "ev": 0.0, "contrast": 0.20, "sat": 0.94,
-			"low": Vector3(-0.012, 0.0, 0.020), "mid": Vector3(0.006, 0.002, -0.006), "high": Vector3(0.014, 0.009, -0.030),
-			"red": 0.98, "gold": 0.92, "green": 0.72, "blue": 0.60, "turn": 0.75, "black": 0.010, "white": 0.985, "glow": 0.26, "glow_from": 1.5, "edge": 0.13},
-	{"title": "2. Ferro e Musgo", "ev": 0.05, "contrast": 0.10, "sat": 0.74,
-			"low": Vector3(-0.014, 0.006, 0.016), "mid": Vector3(-0.012, 0.006, 0.004), "high": Vector3(-0.004, 0.004, 0.006),
-			"red": 1.05, "gold": 0.84, "green": 0.84, "blue": 0.66, "turn": 0.90, "black": 0.016, "white": 0.960, "glow": 0.18, "glow_from": 1.8, "edge": 0.10},
-	{"title": "3. Vinho e Carvão", "ev": -0.44, "contrast": 0.42, "sat": 0.90,
-			"low": Vector3(0.016, -0.007, 0.002), "mid": Vector3(0.016, 0.000, -0.016), "high": Vector3(0.022, 0.010, -0.034),
-			"red": 1.24, "gold": 0.78, "green": 0.50, "blue": 0.42, "turn": 1.0, "black": 0.006, "white": 0.985, "glow": 0.34, "glow_from": 1.35, "edge": 0.17},
-]
-## Over the direction. ev, contrast, pushes, black and edge are added; the others multiply.
+const BASE: Dictionary = {"ev": 0.05, "contrast": 0.10, "sat": 0.74,
+		"low": Vector3(-0.014, 0.006, 0.016), "mid": Vector3(-0.012, 0.006, 0.004), "high": Vector3(-0.004, 0.004, 0.006),
+		"red": 1.05, "gold": 0.84, "green": 0.84, "blue": 0.66, "turn": 0.90, "black": 0.016, "white": 0.960, "glow": 0.18, "glow_from": 1.8, "edge": 0.10}
+## Over the base. ev, contrast, pushes, black and edge are added; the others multiply.
 const CHANGES: Dictionary[StringName, Dictionary] = {
 	&"day": {},
 	&"night": {"ev": 0.24, "contrast": -0.14, "sat": 0.88, "low": Vector3(-0.006, 0.0, 0.014), "mid": Vector3(-0.008, 0.0, 0.010), "high": Vector3(-0.008, 0.0, 0.010), "gold": 1.08, "glow": 1.1, "edge": 0.02},
@@ -43,9 +36,9 @@ var numbers: Dictionary
 var table: PackedByteArray
 
 
-static func of(direction: int, kind: StringName) -> ColorProfile:
+static func of(kind: StringName) -> ColorProfile:
 	var made: ColorProfile = ColorProfile.new()
-	made.numbers = DIRECTIONS[direction].duplicate()
+	made.numbers = BASE.duplicate()
 	var change: Dictionary = CHANGES[kind]
 	for what: String in change:
 		if what in ADDED:

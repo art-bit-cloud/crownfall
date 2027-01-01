@@ -250,17 +250,16 @@ Tabela medida com a vegetação. **Com chão e luz novos** (31/12, placa em ms):
 
 **Não medido:** o `.exe` e um PC mais fraco. O número de desenhos subiu, o que pesa mais em processador antigo.
 
-## 10. Cor de cinema (três propostas, esperando a escolha do dono)
+## 10. Cor de cinema: Ferro e Musgo (escolhida pelo dono em 01/01/2027)
 
-Branch `cor-de-cinema`. Sem `--cor`, o jogo fica como era. Ver: `tools/jogar_cor.ps1 -Proposta 1` (F9 troca entre as três e o jogo de hoje; `-Chefes` abre as arenas). Folhas em `docs/visual_mundo/cor/`.
+Fria, prateada, de pouca cor: prata gasta, verde-musgo e azul acinzentado, com o vinho da capa e o fogo como destaques. Vale para o jogo todo. Ver: `tools/jogar_cor.ps1` (`-Tempo tempestade`, `-Chefes`). Folhas em `docs/visual_mundo/cor/`: `ferro_e_musgo.jpg` é a cor de agora; as outras são as três propostas de onde o dono escolheu.
 
-- `scripts/color_profile.gd`: os números. `DIRECTIONS` são as três propostas; `CHANGES`, o que cada um dos sete perfis muda nelas (dia, noite, interior, masmorra, tempestade, terra amaldiçoada, chefe). Cada perfil vira uma tabela de cor de 17 passos.
-- `scripts/grade.gd` (`Grade`, sempre carregado): cada lugar assina o seu ar com `Grade.mark`; o que acontece ali inclina a imagem com `Grade.lean` (tempestade, maldição, masmorra, noite) e `Grade.watch` (chefe com barra de vida). A passagem leva 2,8 s, e a tabela é misturada aos poucos, para não travar.
+- `scripts/color_profile.gd`: os números. `BASE` é a cor do jogo; `CHANGES`, o que cada um dos sete perfis muda nela (dia, noite, interior, masmorra, tempestade, terra amaldiçoada, chefe). Cada perfil vira uma tabela de cor de 17 passos.
+- `scripts/grade.gd` (`Grade`, sempre carregado): cada lugar assina o seu ar com `Grade.mark`; o que acontece ali inclina a imagem com `Grade.lean` (tempestade, maldição, masmorra, noite) e `Grade.watch` (chefe com barra de vida). A passagem leva 2,8 s, e a tabela é misturada aos poucos, para não travar. Lugar sem assinatura fica com a própria cor.
 - Nada é desenhado sobre a tela, a não ser o escurecido dos cantos, que fica atrás da interface.
 - O contraste antigo do mundo aberto (1,14, em volta do cinza médio) cortava as sombras para preto. O novo fica na tabela e deixa as duas pontas abertas; `tests/test_grade.gd` confere.
 - Terra amaldiçoada: perto dos túmulos e dos sinos dos segredos (de 26 a 9 m) e, aos poucos, com os últimos estágios da Fratura. Some quando o segredo é vencido.
 - O mundo aberto não tem noite: o perfil aparece no pátio do trono e na caçada em anel; no mundo, só pela noite simulada do painel da Fratura.
-- O Sky Lobby ficou de fora, porque a cor dele já foi aprovada.
-- Custo medido em 1920x1080, RTX 5070: a diferença entre hoje e as propostas ficou em até 0,16 ms, dentro da variação da medida.
-- Depois da escolha: apagar as outras duas, o modo 0, a tecla F9 e o `--cor`, e ligar o perfil escolhido para todos.
-- Fotos iguais: `tools/world_baseline.sh <nome> grades` e `tools/small.sh -s res://tools/play.gd -- grade_look <nome> <hall|throne|bishop|duelist>`.
+- Ficaram de fora, com a própria cor já aprovada: o Sky Lobby e o circo.
+- Custo medido em 1920x1080, RTX 5070, ainda com as três propostas: até 0,16 ms, dentro da variação da medida.
+- Fotos iguais: `tools/world_baseline.sh <nome> grades` e `tools/small.sh -s res://tools/play.gd -- grade_look <nome> <hall|throne|bishop|duelist>`. Filme da passagem: `EXTRA="--fixed-fps 30" tools/world_baseline.sh <nome> gradefilm`.
