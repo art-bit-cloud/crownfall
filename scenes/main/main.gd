@@ -56,6 +56,7 @@ var board_screen: BoardScreen = BoardScreen.new()
 var begins_in_field: bool = true
 
 var overhead: OverheadView = OverheadView.new()
+var photo: PhotoCamera = PhotoCamera.new()
 
 var _menu_view: Node3D
 var _near: StringName = &""
@@ -124,6 +125,11 @@ func _ready() -> void:
 	overhead.arrived.connect(_on_spot_reached)
 	camera_rig.rise_wanted.connect(_look_from_above)
 	camera_rig.fall_wanted.connect(_look_from_behind)
+	photo.name = "Photo"
+	photo.player = player
+	photo.effects = arena.effects
+	add_child(photo)
+	photo.changed.connect(_on_photo_changed)
 	music.follow(arena)
 	_setup_screens()
 	if Bench.is_wanted():
@@ -178,11 +184,12 @@ func _setup_screens() -> void:
 
 func _physics_process(_delta: float) -> void:
 	HitStop.advance()
-	player.view_yaw = camera_rig.get_view_yaw()
+	player.view_yaw = photo.view_yaw() if photo.is_on else camera_rig.get_view_yaw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_playing:
+	# the camera reads its own buttons
+	if not is_playing or photo.is_on:
 		return
 	# With the left trigger held these buttons are abilities.
 	if event is InputEventJoypadButton and screens.top() == null and player.input.is_casting() \
@@ -199,6 +206,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			screens.open(map_screen.show_map(expedition.map))
 		else:
 			screens.back()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and event.is_action_pressed(&"photo"):
+		_raise_camera()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and event.is_action_pressed(&"pause"):
 		screens.open(pause_menu)
@@ -254,7 +264,7 @@ func _on_screens_changed() -> void:
 		player.hush()
 	get_tree().paused = stops
 	# the bars are there only while a scene is watched
-	hud.visible = is_playing and not stops and _bars.bars == 0.0
+	hud.visible = is_playing and not stops and _bars.bars == 0.0 and not photo.is_on
 	_update_mouse()
 
 
@@ -263,7 +273,28 @@ func _update_mouse() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if is_playing and screens.top() == null and not overhead.is_on else Input.MOUSE_MODE_VISIBLE
 
 
+func _raise_camera() -> void:
+	if _is_moving:
+		return
+	var why: StringName = photo.refusal()
+	if why != &"":
+		hud.say_place(why)
+		return
+	if overhead.is_on:
+		_look_from_behind(true)
+	photo.open(camera)
+
+
+## The game goes on behind the lens, without the bars. After it, the view starts from where the photo looked.
+func _on_photo_changed() -> void:
+	hud.visible = is_playing and not photo.is_on and not get_tree().paused
+	if not photo.is_on:
+		camera_rig.look_to(player.get_facing(), rad_to_deg(camera_rig.rotation.x))
+
+
 func _look_from_above() -> void:
+	if photo.is_on:
+		return
 	if is_in_square and is_playing and not _is_moving and screens.top() == null and overhead.is_drawn():
 		camera_rig.rise()
 		overhead.turn_on()

@@ -6,14 +6,14 @@ Botão esquerdo (segure): atacar
 {interact}: interagir  |  {equip}: equipar o item achado
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 {stance}: entrar ou sair da postura de combate
-{inventory}: inventário  |  {map}: mapa do mundo aberto
+{inventory}: inventário  |  {map}: mapa do mundo aberto  |  {photo}: câmera de fotos
 {lock} ou botão do meio: travar a mira  |  Roda do mouse: aproximar ou afastar a câmera"
 HINT_PAD,"Analógico: andar  |  {attack} (segure): atacar  |  {dodge}: esquivar
 Segure {use_skill} e aperte {pad_skill_1} {pad_skill_2} {pad_skill_3} {pad_skill_4}: habilidades
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
 Seta {next_flask}: trocar de frasco  |  {potion}: beber
 {interact}: interagir  |  {equip}: equipar o item achado  |  {inventory}: inventário
-{stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira
+{stance}: entrar ou sair da postura de combate  |  {lock}: travar a mira  |  Seta {photo}: câmera de fotos
 {pad_shift} + setas {next_amulet} {next_weapon}: afastar ou aproximar a câmera  |  {pad_shift} + seta {map}: mapa do mundo aberto"
 PAUSED,Pausado
 CONTINUE,Continuar

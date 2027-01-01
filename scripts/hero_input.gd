@@ -13,9 +13,14 @@ const PAD_ALONE: Array[StringName] = [&"dodge", &"potion"]
 var is_peaceful: bool = false
 ## Where a click sends the hero, as the stick would (x right, y down). The keys win over it.
 var led: Vector2 = Vector2.ZERO
+## With the camera of the photos in the hand he only walks, slowly, and in front of it he stands still.
+var is_framing: bool = false
+var is_still: bool = false
 
 
 func way() -> Vector2:
+	if is_still:
+		return Vector2.ZERO
 	var by_hand: Vector2 = _by_hand()
 	return by_hand if not by_hand.is_zero_approx() else led
 
@@ -29,10 +34,14 @@ func _by_hand() -> Vector2:
 
 
 func holds(action: StringName) -> bool:
+	if is_framing:
+		return action == &"walk"
 	return _passes(action) and (Input.is_action_pressed(action) or (PAD_SKILLS.has(action) and is_casting() and Input.is_action_pressed(PAD_SKILLS[action])))
 
 
 func asks(action: StringName) -> bool:
+	if is_framing:
+		return false
 	if not _passes(action):
 		return false
 	if is_casting():
