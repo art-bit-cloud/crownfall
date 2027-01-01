@@ -80,6 +80,7 @@ namespace Crownfall
 		void Turn(string page)
 		{
 			_page = page;
+			Find<Grid>("Banner").Height = page == "Create" ? 492 : 456;
 			foreach (string one in Pages) Find<FrameworkElement>(one + "Page").Visibility = one == page ? Visibility.Visible : Visibility.Collapsed;
 			foreach (string one in Pages) Say(one, "", false);
 			foreach (string field in new[] { "EnterPassword", "CreatePassword", "CreateAgain", "RecoverPassword" }) Find<PasswordBox>(field).Clear();

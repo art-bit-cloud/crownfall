@@ -252,7 +252,8 @@ namespace Crownfall
 		void Show(Step step, string button, string status)
 		{
 			_step = step;
-			_go.Content = button;
+			_go.Content = button.ToUpperInvariant();
+			System.Windows.Automation.AutomationProperties.SetName(_go, button);
 			TellDoor();
 			_status.Text = status;
 			_road.Visibility = step == Step.Working ? Visibility.Visible : Visibility.Hidden;
