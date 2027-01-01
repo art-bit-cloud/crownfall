@@ -1,6 +1,7 @@
 class_name Possession
 extends ReaperRite
 ## Possessao: he enters the body of the enemy, that rises and fights against him, and tears his way out of it. Everybody near is marked.
+## The picture of the blow is a SoulBurst, that gathers while he is inside. The blow comes in the tick it always came.
 
 const RISE: float = 1.25
 const GHOSTS: int = 7
@@ -14,6 +15,7 @@ var _centre: Vector3
 var _ghosts: Array[Node3D] = []
 var _material: ShaderMaterial
 var _burst_at: int = -1
+var _picture: SoulBurst
 
 
 func _open(_spot: Vector3) -> void:
@@ -21,6 +23,8 @@ func _open(_spot: Vector3) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_picture):
+		_picture.give_up()
 	_free_victim()
 
 
@@ -48,8 +52,11 @@ func _enter() -> void:
 	effects.play(&"spin")
 	if not is_instance_valid(_victim) or not _victim.is_alive():
 		_victim = null
+	else:
+		_centre = _victim.global_position
+	_picture = SoulBurst.gather(effects, effects.ground(_centre), attack.radius, (attack.startup_ticks - ticks) / 60.0, _way_of(0))
+	if _victim == null:
 		return
-	_centre = _victim.global_position
 	effects.shadow_puff(_centre, 16)
 	effects.glow(WHO, _centre + Vector3.UP, 2.2, 0.4)
 	_victim.visual.flash(Color(0.16, 0.03, 0.34, 0.86), attack.startup_ticks - ticks + 2, true)
@@ -82,9 +89,9 @@ func _burst() -> void:
 	_burst_at = ticks
 	if is_instance_valid(_victim):
 		effects.shade(_victim.visual, VIOLET, 0.9, 0.0)
-	effects.quake(effects.ground(_centre), attack.radius * 0.6, &"king_slam", VIOLET)
-	effects.card(WHO, &"ultimate", effects.ground(_centre), attack.radius * 2.0)
-	effects.glow(WHO, _centre + Vector3.UP * 1.5, 5.0, 0.5)
+	effects.play_at(&"king_slam", _centre)
+	if is_instance_valid(_picture):
+		_picture.open(effects.ground(_centre))
 	effects.shake(0.8)
 	# The one he was in goes first. Held, it is thrown by the blow.
 	if is_instance_valid(_victim) and _victim.is_alive():
@@ -94,7 +101,7 @@ func _burst() -> void:
 	for enemy: Enemy in enemies(_centre, attack.radius + 1.0):
 		if enemy.global_position.distance_to(_centre) <= attack.radius + maxf(enemy.hurtbox.body_radius - 0.4, 0.0):
 			reap(enemy, attack, flat(_centre, enemy.global_position), true)
-	_material = paint(1.9, _centre.y - 0.6)
+	_material = SoulBurst.ghost_paint()
 	for i: int in GHOSTS:
 		var scythe: Node3D = ghost(1.5, _material)
 		add_child(scythe)
@@ -102,11 +109,15 @@ func _burst() -> void:
 	_scatter(0)
 
 
+func _way_of(which: int) -> Vector3:
+	return way.rotated(Vector3.UP, TAU * (which + 0.5) / GHOSTS)
+
+
 ## Seven scythes leave the wound at once, from inside to outside.
 func _scatter(after: int) -> void:
 	var out: float = 1.0 - pow(1.0 - clampf(after / 16.0, 0.0, 1.0), 2.6)
 	for i: int in _ghosts.size():
-		var facing: Vector3 = way.rotated(Vector3.UP, TAU * (i + 0.5) / _ghosts.size())
+		var facing: Vector3 = _way_of(i)
 		_ghosts[i].global_basis = Basis.looking_at(facing) * Basis(Vector3.RIGHT, lerpf(1.25, -0.12, out)) * Basis.from_scale(Vector3.ONE * lerpf(0.7, 1.55, out))
 		_ghosts[i].global_position = _centre + facing * lerpf(0.1, attack.radius - 2.4, out) + Vector3.UP * lerpf(0.6, 1.5, out)
 	_material.set_shader_parameter(&"progress", clampf((after - 14.0) / (GONE - 14.0), 0.0, 1.0))
