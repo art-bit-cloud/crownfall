@@ -15,7 +15,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	get_tree().create_timer(90.0).timeout.connect(get_tree().quit.bind(1))
+	get_tree().create_timer(120.0).timeout.connect(get_tree().quit.bind(1))
 	DirAccess.make_dir_recursive_absolute("res://build/captures")
 	get_window().unfocusable = true
 	Settings.set_process_input(false)
@@ -70,6 +70,10 @@ func _run() -> void:
 		_take(pair.id, "blow")
 		await _frames(50)
 		hero.wing_powers.forget()
+		# again after each pair: another program may weigh on the card in the middle
+		Session.wear_wings(null)
+		await _frames(60)
+		await _measure("none", "after_" + String(pair.id))
 	get_tree().quit()
 
 
