@@ -375,6 +375,38 @@ func test_the_war_cry_helps_the_group_even_without_enemies() -> void:
 	await _close()
 
 
+func test_the_war_cry_strikes_in_its_tick_and_leaves_nothing_behind() -> void:
+	await _open(1)
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, -2.5))
+	var before: int = enemy.health.health
+	var attack: AttackData = _arena.player.hero.skills()[3]
+	await _use(&"skill_4", attack.startup_ticks - 4)
+	check(enemy.health.health == before, "the preparation does not hurt")
+	check(_bursts() == 1, "and it is already seen")
+	await wait_ticks(8)
+	check(enemy.health.health < before, "the blow came")
+	await wait_ticks(300)
+	check(_bursts() == 0, "the picture ended, got %d" % _bursts())
+	await _close()
+
+
+func test_a_war_cry_that_was_stopped_neither_strikes_nor_stays() -> void:
+	await _open(1)
+	var enemy: Enemy = _enemy(Vector3(0.0, 0.05, -2.5))
+	var before: int = enemy.health.health
+	await _use(&"skill_4", 18)
+	check(_bursts() == 1, "it began")
+	_arena.player.respawn(_arena.player.global_position)
+	await wait_ticks(60)
+	check(enemy.health.health == before and _bursts() == 0, "no blow and no picture")
+	check(is_equal_approx(_arena.player.status.power(), 1.0), "nor strength")
+	await _close()
+
+
+func _bursts() -> int:
+	return _arena.effects.get_children().filter(func(node: Node) -> bool: return node is GroundBurst).size()
+
+
 func test_the_broken_ground_of_the_lutador_gives_might_to_who_steps_on_it() -> void:
 	await _open(1)
 	var ally: AllyHero = _ally(Vector3(8.0, 0.1, 5.0))

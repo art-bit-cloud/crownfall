@@ -1062,6 +1062,11 @@ func appear_at(where: Vector3, direction: Vector3) -> void:
 	visual.reset_physics_interpolation()
 
 
+## Ticks of the blow of now until it counts.
+func blow_ticks() -> int:
+	return _startup
+
+
 ## The blow of now starts to count only in that tick of the ability.
 func hold_blow(ticks: int) -> void:
 	_startup = _attack.rite_from + ticks

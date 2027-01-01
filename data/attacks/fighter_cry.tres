@@ -25,3 +25,4 @@ is_radial = true
 poise = 80.0
 breach = 1
 rite = "res://scenes/player/fighter/war_cry.gd"
+rite_from = 6
