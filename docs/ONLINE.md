@@ -73,12 +73,13 @@ Nick de 1 a 16 letras, senha, foto de perfil e progresso guardados na conta. **S
 - Feito: `server/accounts.py` (Python puro, sem instalar nada; SQLite; as portas e respostas estão no começo do arquivo) e o launcher 1.1.0: `Accounts.cs` (conversa com o servidor), `AccountPanel.cs` (telas), `PhotoPicker.cs` (foto), `Window.xaml` (visual).
 - A senha só fica no servidor embaralhada (scrypt). O launcher guarda uma ficha, cifrada pelo Windows, e nunca a senha. Sem certificado, o servidor só atende este computador.
 - Não há email: quem perde a senha usa o código mostrado ao criar a conta. Perdeu os dois? No servidor: `accounts.py --folder=... --new-code=NICK`.
-- Progresso: cada gravação diz de qual revisão partiu. Se outro PC gravou antes, o servidor recusa (409) e devolve a mais nova. Guarda as 10 anteriores.
-- O launcher abre o jogo com `CROWNFALL_CONTAS`, `CROWNFALL_CERT`, `CROWNFALL_FICHA` e `CROWNFALL_FOTO` no ambiente. **O jogo ainda não lê nada disso.**
+- Progresso: cada gravação diz de qual revisão partiu. Se outro PC gravou antes, o servidor recusa (409) e devolve a mais nova. Guarda as 10 anteriores. `GET /conta` traz um resumo do herói (`hero_of`: classe, nível, XP, ouro e Reis), que o launcher mostra no estandarte. A conta do XP está repetida em `Accounts.cs` (`Hero`): mudou `Formulas.xp_to_next`, `MAX_LEVEL` ou uma classe, mude lá também.
+- O launcher abre o jogo com `CROWNFALL_CONTAS`, `CROWNFALL_CERT`, `CROWNFALL_FICHA` e `CROWNFALL_FOTO` no ambiente. O jogo lê em `scripts/account.gd`: **escrito, ainda não testado no Godot** (`tests/test_account.gd`, `tools/account_try.sh`).
 - Endereço e SHA-256 do certificado: `launcher/contas.txt` (fora do Git), embutido ao compilar. Sem ele, o launcher só pede o nick, como antes. Atenção: quem baixar o `.exe` consegue achar o endereço nele.
 - As novidades das versões anteriores vão em `past`, no `manifesto.json`; o empacotador leva sozinho.
 - Testes: `python server/test_accounts.py 1/3` (e 2/3, 3/3, ao mesmo tempo), `launcher/build.ps1` e depois `launcher/test_accounts.ps1 -Python ...`. Fotos de cada tela: `--tela=Create --foto=x.png`.
-- **Falta:** trazer o `main` (9 arquivos em conflito); no jogo, aceitar nick de uma letra (`Net.NICK_MIN`), pôr a foto no HUD e ler e gravar o progresso na conta; a partida conferir a ficha, para ninguém usar o nick de outro; instalar na VPS, com certificado e cópia de segurança do `contas.db`, só com o ok do dono.
+- Fundo: `art/launcher/coroa_acorrentada.png`, encaixado por `launcher/make_background.ps1`. Esboços de layout em `docs/estudos/launcher/`; o escolhido foi o do estandarte.
+- **Falta:** testar a parte do jogo no Godot; lista de amigos com quem está online; entrar na partida do amigo pelo launcher; a partida conferir a ficha, para ninguém usar o nick de outro; instalar na VPS, com certificado e cópia de segurança do `contas.db`, só com o ok do dono.
 
 ## Jogo para os amigos testarem
 

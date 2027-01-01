@@ -10,7 +10,7 @@ POST /entrar       {nick, senha}                  -> {nick, ficha}
 POST /recuperar    {nick, codigo, senha}          -> {nick, ficha, codigo}    every other computer has to come in again
 With "Authorization: Bearer <ficha>":
 POST /sair
-GET  /conta                                       -> {nick, foto, revisao}
+GET  /conta                                       -> {nick, foto, revisao, heroi}    heroi: null, or {classe, nivel, xp, ouro, reis} of the progress
 PUT  /foto         {foto}
 GET  /progresso                                   -> {revisao, progresso}
 PUT  /progresso    {base, progresso}              -> {revisao}, or 409 with the newer one: another computer wrote in between
@@ -41,6 +41,7 @@ BODY_BYTES = 768 * 1024
 TICKET_DAYS = 90
 TICKETS_KEPT = 10
 OLD_SAVES = 10
+KINGS = ["king_%d" % i for i in range(1, 8)]
 # Wrong passwords in a window of seconds, for one nick from one address, and for one address.
 WINDOW = 600
 WRONG_NICK = 8
@@ -61,6 +62,21 @@ CREATE TABLE IF NOT EXISTS old_saves (
 	account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, revision INTEGER NOT NULL, progress TEXT NOT NULL,
 	PRIMARY KEY (account, revision));
 """
+
+
+def hero_of(progress):
+	"""What others may see of a progress. It was written by the computer of the player: nothing in it is trusted to be what it should."""
+	data = json.loads(progress) if progress else None
+	if not isinstance(data, dict) or not isinstance(data.get("class"), str):
+		return None
+
+	def number(name, least):
+		value = data.get(name)
+		return int(min(max(value, least), 10 ** 9)) if type(value) in (int, float) and value == value else least
+	campaign = data.get("campaign")
+	fallen = campaign.get("fallen") if isinstance(campaign, dict) else None
+	return {"classe": data["class"][:32], "nivel": number("level", 1), "xp": number("xp", 0), "ouro": number("gold", 0),
+		"reis": sum(king in fallen for king in KINGS) if isinstance(fallen, list) else 0}
 
 
 class Refused(Exception):
@@ -312,7 +328,8 @@ class Accounts:
 
 	def card(self, account):
 		photo = account["photo"]
-		return {"nick": account["nick"], "foto": base64.b64encode(photo).decode() if photo else None, "revisao": account["revision"]}
+		return {"nick": account["nick"], "foto": base64.b64encode(photo).decode() if photo else None, "revisao": account["revision"],
+			"heroi": hero_of(account["progress"])}
 
 	def change_photo(self, account, asked):
 		photo = read_photo(asked.get("foto"))

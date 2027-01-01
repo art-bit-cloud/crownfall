@@ -19,6 +19,43 @@ namespace Crownfall
 		public AccountTrouble(string kind, string text) : base(text) { Kind = kind; }
 	}
 
+	/// What the server tells of the progress of an account.
+	public class Hero
+	{
+		public const int Kings = 7;
+		const int MostLevel = 30;
+		static readonly Dictionary<string, string> Names = new Dictionary<string, string>
+		{
+			{ "warrior", "Guerreiro" }, { "fighter", "Lutador" }, { "ninja", "Ninja" }, { "reaper", "Ceifador" }, { "necromancer", "Necromante" },
+			{ "algoz", "Algoz" }, { "bellringer", "Sineira" }, { "crow_mage", "Mago dos Corvos" }
+		};
+		public readonly string Class;
+		public readonly int Level, Gold, Fallen;
+		/// Of the way to the next level, from 0 to 1.
+		public readonly double Share;
+
+		Hero(Dictionary<string, object> told)
+		{
+			string id = (string)told["classe"];
+			Class = Names.ContainsKey(id) ? Names[id] : "Herói";
+			Level = Math.Max(1, Math.Min(MostLevel, Convert.ToInt32(told["nivel"])));
+			Gold = Math.Max(0, Convert.ToInt32(told["ouro"]));
+			Fallen = Math.Max(0, Math.Min(Kings, Convert.ToInt32(told["reis"])));
+			// Formulas.xp_to_next of the game.
+			double step = Level - 1, next = Math.Round((40 + 30 * step + 40 * step * step + 1.3 * step * step * step) / 10, MidpointRounding.AwayFromZero) * 10;
+			Share = Level == MostLevel ? 1 : Math.Max(0, Math.Min(1, Convert.ToInt32(told["xp"]) / next));
+		}
+
+		/// Null for who never played, and from a server that does not tell it.
+		public static Hero From(Dictionary<string, object> card)
+		{
+			object told;
+			if (!card.TryGetValue("heroi", out told) || !(told is Dictionary<string, object>)) return null;
+			try { return new Hero((Dictionary<string, object>)told); }
+			catch (Exception e) { if (e is KeyNotFoundException || e is InvalidCastException || e is FormatException || e is OverflowException || e is ArgumentNullException) return null; throw; }
+		}
+	}
+
 	public class Accounts
 	{
 		const int Timeout = 15000;
@@ -33,6 +70,8 @@ namespace Crownfall
 		public string Ticket { get; private set; }
 		/// A JPEG, or null.
 		public byte[] Photo { get; private set; }
+		/// As the server told it the last time. Null before that.
+		public Hero Hero { get; private set; }
 
 		public bool IsIn { get { return Ticket != null; } }
 		public string PhotoPath { get { return Path.Combine(_folder, "foto.jpg"); } }
@@ -86,6 +125,7 @@ namespace Crownfall
 				Dictionary<string, object> card = Ask("GET", "/conta", null, Ticket);
 				Nick = (string)card["nick"];
 				Photo = card["foto"] == null ? null : Convert.FromBase64String((string)card["foto"]);
+				Hero = Hero.From(card);
 				Keep();
 			}
 			catch (AccountTrouble t)
@@ -114,6 +154,7 @@ namespace Crownfall
 			Nick = (string)answer["nick"];
 			Ticket = (string)answer["ficha"];
 			Photo = photo;
+			Hero = null;
 			Keep();
 		}
 
@@ -152,7 +193,7 @@ namespace Crownfall
 
 		void Forget()
 		{
-			Nick = null; Ticket = null; Photo = null;
+			Nick = null; Ticket = null; Photo = null; Hero = null;
 			try { File.Delete(Note); File.Delete(PhotoPath); }
 			catch (IOException) { }
 			catch (UnauthorizedAccessException) { }

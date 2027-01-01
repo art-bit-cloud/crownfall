@@ -230,9 +230,16 @@
 					<TextBlock x:Name="CodeSays" Style="{StaticResource Says}"/>
 				</StackPanel>
 				<StackPanel x:Name="SignedPage" Visibility="Collapsed">
-					<Button x:Name="SignedFace" Style="{StaticResource Medal}" Width="170" Height="170" Padding="6" Margin="0,20,0,16" AutomationProperties.Name="Trocar a foto de perfil" ToolTip="Trocar a foto"><Image x:Name="SignedPhoto"><Image.Clip><EllipseGeometry Center="79,79" RadiusX="79" RadiusY="79"/></Image.Clip></Image></Button>
+					<Button x:Name="SignedFace" Style="{StaticResource Medal}" Width="146" Height="146" Padding="5" Margin="0,2,0,10" AutomationProperties.Name="Trocar a foto de perfil" ToolTip="Trocar a foto"><Image x:Name="SignedPhoto"><Image.Clip><EllipseGeometry Center="68,68" RadiusX="68" RadiusY="68"/></Image.Clip></Image></Button>
 					<TextBlock x:Name="SignedNick" FontFamily="{DynamicResource Carved}" FontSize="28" Foreground="{StaticResource Pale}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-					<Rectangle Height="1" Fill="#55A98449" Margin="0,14"/>
+					<TextBlock x:Name="SignedClass" Foreground="#C9B48A" HorizontalAlignment="Center"/>
+					<StackPanel x:Name="SignedHero" Visibility="Collapsed" TextElement.FontSize="15">
+						<Border Height="8" Margin="0,10,0,4" BorderBrush="#8B6A38" BorderThickness="1" Background="#0A0506" ToolTip="Caminho até o próximo nível"><Rectangle><Rectangle.RenderTransform><ScaleTransform x:Name="SignedXp" ScaleX="0"/></Rectangle.RenderTransform><Rectangle.Fill><LinearGradientBrush EndPoint="1,0"><GradientStop Color="#8D5D20"/><GradientStop Color="#EDC873" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle></Border>
+						<DockPanel Margin="0,5,0,0"><TextBlock x:Name="SignedLevel" DockPanel.Dock="Right" Foreground="#F0DCAE"/><TextBlock Text="Nível" Foreground="#CDBF9F"/></DockPanel>
+						<DockPanel Margin="0,5,0,0"><TextBlock x:Name="SignedGold" DockPanel.Dock="Right" Foreground="#F0DCAE"/><TextBlock Text="Ouro" Foreground="#CDBF9F"/></DockPanel>
+						<DockPanel Margin="0,5,0,0"><TextBlock x:Name="SignedKings" DockPanel.Dock="Right" Foreground="#F0DCAE"/><TextBlock Text="Reis derrotados" Foreground="#CDBF9F"/></DockPanel>
+					</StackPanel>
+					<Rectangle Height="1" Fill="#33A98449" Margin="0,12,0,8"/>
 					<Button x:Name="SignedOut" Style="{StaticResource Quiet}" Content="Sair da conta"/>
 					<TextBlock x:Name="SignedSays" Style="{StaticResource Says}"/>
 				</StackPanel>

@@ -131,6 +131,18 @@ class AccountsTest(unittest.TestCase):
 		self.assertEqual(self.call("PUT", "/progresso", {"base": 0, "progresso": {"level": 4, "nome": "Zé"}}, here)[1], {"revisao": 1})
 		self.assertEqual(self.call("GET", "/progresso", ticket=there)[1], {"revisao": 1, "progresso": {"level": 4, "nome": "Zé"}})
 
+	def test_the_hero_on_the_card(self):
+		ticket = self.make()["ficha"]
+		hero = lambda: self.call("GET", "/conta", ticket=ticket)[1]["heroi"]
+		self.assertIsNone(hero())
+		for base, (progress, seen) in enumerate((
+			({"class": "ninja", "level": 12.0, "xp": 300.0, "gold": 1480.0, "campaign": {"fallen": ["king_1", "king_3", "king_1", "king_99", 7]}}, {"classe": "ninja", "nivel": 12, "xp": 300, "ouro": 1480, "reis": 2}),
+			({"class": "ninja", "level": "x", "xp": True, "gold": -5, "campaign": ["king_1"]}, {"classe": "ninja", "nivel": 1, "xp": 0, "ouro": 0, "reis": 0}),
+			({"class": "ninja", "level": 1e300, "campaign": {"fallen": "king_1"}}, {"classe": "ninja", "nivel": 10 ** 9, "xp": 0, "ouro": 0, "reis": 0}),
+			({"class": 7}, None), ({"level": 4}, None))):
+			self.assertEqual(self.call("PUT", "/progresso", {"base": base, "progresso": progress}, ticket)[0], 200)
+			self.assertEqual(hero(), seen)
+
 	def test_an_old_computer_does_not_erase_the_new_progress(self):
 		ticket = self.make()["ficha"]
 		self.call("PUT", "/progresso", {"base": 0, "progresso": {"level": 9}}, ticket)

@@ -88,6 +88,16 @@ namespace Crownfall
 			if (page == "Signed" && _accounts != null && _accounts.IsIn)
 			{
 				Find<TextBlock>("SignedNick").Text = _accounts.Nick;
+				Hero hero = _accounts.Hero;
+				Find<TextBlock>("SignedClass").Text = hero == null ? "" : hero.Class;
+				Find<StackPanel>("SignedHero").Visibility = hero == null ? Visibility.Collapsed : Visibility.Visible;
+				if (hero != null)
+				{
+					Find<TextBlock>("SignedLevel").Text = hero.Level.ToString();
+					Find<TextBlock>("SignedGold").Text = hero.Gold.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+					Find<TextBlock>("SignedKings").Text = hero.Fallen + " de " + Hero.Kings;
+					Find<ScaleTransform>("SignedXp").ScaleX = hero.Share;
+				}
 				Find<Image>("SignedPhoto").Source = _accounts.Photo == null ? null : Picture(_accounts.Photo);
 			}
 			TellDoor();

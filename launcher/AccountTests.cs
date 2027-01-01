@@ -1,6 +1,7 @@
 // The account side of the launcher against a real server/accounts.py. test_accounts.ps1 opens the servers and calls this.
 // Usage: testes_contas.exe <http address> <https address> <SHA-256 of its certificate> <folder thrown away>
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -50,6 +51,16 @@ namespace Crownfall
 			Check(Fails(() => there.Enter("É", "errada")) == "entrada" && !there.IsIn, "a wrong password");
 			there.Enter("é", "segredo çã\"1");
 			Check(there.IsIn && there.Nick == "É" && there.Photo.SequenceEqual(Jpeg(1)), "another computer gets the photo");
+			Check(there.Hero == null, "no hero before the first match");
+			using (System.Net.WebClient game = new System.Net.WebClient { Encoding = Encoding.UTF8 })
+			{
+				game.Headers["Authorization"] = "Bearer " + there.Ticket;
+				game.Headers["Content-Type"] = "application/json";
+				game.UploadString(plain + "/progresso", "PUT", "{\"base\":0,\"progresso\":{\"class\":\"ninja\",\"level\":2.0,\"xp\":55.0,\"gold\":1480.0,\"campaign\":{\"fallen\":[\"king_1\",\"king_2\"]}}}");
+			}
+			here.Refresh();
+			Check(here.Hero != null && here.Hero.Class == "Ninja" && here.Hero.Level == 2 && here.Hero.Gold == 1480 && here.Hero.Fallen == 2 && here.Hero.Share == 0.5, "the hero of the other computer");
+			Check(Hero.From(new Dictionary<string, object> { { "heroi", new Dictionary<string, object> { { "classe", null } } } }) == null, "a spoiled hero is no hero");
 			there.ChangePhoto(Jpeg(2));
 			here.Refresh();
 			Check(here.Photo.SequenceEqual(Jpeg(2)), "a new photo reaches the first computer");
