@@ -14,6 +14,7 @@ uniform vec3 hot : source_color = vec3(1.0, 0.62, 0.20);
 varying float tone;
 varying float heat;
 varying vec3 own_place;
+varying float root;
 
 vec3 luck(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
@@ -29,7 +30,14 @@ void vertex() {
 	float b = INSTANCE_CUSTOM.y;
 	tone = b;
 	VERTEX += luck(floor(VERTEX * 8.0 + 0.5) + a * 97.0) * vec3(0.44, 0.34, 0.44);
-	own_place = VERTEX + a * 7.0;
+	root = 0.5 - VERTEX.y;
+	if (INSTANCE_CUSTOM.z > 1.5) {
+		// A plate is broken to a point, and leans to one side.
+		float top = clamp(VERTEX.y + 0.5, 0.0, 1.0);
+		VERTEX.xz *= mix(1.15, 0.28 + 0.35 * b, top);
+		VERTEX.x += (a - 0.5) * 0.7 * top;
+	}
+	own_place = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) + a * 7.0;
 	vec3 at = MODEL_MATRIX[3].xyz;
 	vec3 body = mat3(MODEL_MATRIX) * VERTEX;
 	vec3 out_way = normalize(vec3(at.x - heart.x, 0.0, at.z - heart.z) + vec3(0.0001));
@@ -39,7 +47,7 @@ void vertex() {
 		// The weight leaves it, little by little, and the blow throws it out.
 		float t = clamp((age - a * 0.5 * wait) / (wait * (1.0 - a * 0.5)), 0.0, 1.0);
 		float late = max(age - wait, 0.0);
-		at += -out_way * t * t * 0.7 + vec3(0.0, t * t * (0.35 + 1.1 * b), 0.0);
+		at += -out_way * t * t * 0.7 + vec3(0.0, t * t * (0.5 + 1.7 * b), 0.0);
 		at += out_way * (1.0 - exp(-late * 5.0)) * (2.0 + 2.5 * a) + vec3(0.0, late * 2.0 - 9.0 * late * late, 0.0);
 		body = turned(body, axis, age * (3.0 + 5.0 * b)) * smoothstep(0.0, 0.25, t);
 		body *= step(heart.y - 0.3, at.y);
@@ -78,10 +86,12 @@ void fragment() {
 	NORMAL = dot(flat_side, VIEW) < 0.0 ? -flat_side : flat_side;
 	vec3 stone = texture(stone_a, own_place.xz * 0.5 + own_place.y * 0.31).rgb;
 	float grain = dot(stone, vec3(0.333));
-	ALBEDO = stone * (0.55 + 0.6 * tone);
-	// The gold stays in the low places of the stone.
-	float vein = smoothstep(0.42, 0.10, grain);
-	EMISSION = hot * (heat * vein * 2.6 + heat * heat * 0.25);
+	ALBEDO = stone * (0.7 + 0.7 * tone);
+	// The gold stays at the root, where the floor opened, and climbs by the veins.
+	vec3 v = own_place * 2.6;
+	float vein = 1.0 - smoothstep(0.0, 0.10, abs(sin(v.x * 1.7 + sin(v.y * 2.3) * 1.3 + v.z) * 0.6 + sin(v.y * 1.9 - v.x) * 0.4));
+	float low = smoothstep(0.45, 1.0, root);
+	EMISSION = hot * heat * (low * low * 1.5 + vein * (0.25 + low) * 1.6);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 }

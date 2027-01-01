@@ -13,7 +13,7 @@ const GOLD: Color = Color(1.0, 0.68, 0.28)
 const BLUE: Color = Color(0.35, 0.58, 1.0)
 ## Seconds after the blow until nothing is left.
 const LASTS: float = 4.2
-const WAVE_SECONDS: float = 0.42
+const WAVE_SECONDS: float = 0.34
 const NEVER: float = 1000.0
 
 enum Stone { PULLED, THROWN, PLATE }
@@ -164,8 +164,8 @@ func _stones() -> void:
 	slab.rings = 0
 	var poses: Array[Transform3D] = []
 	var custom: Array[Color] = []
-	for i: int in Settings.amount(44):
-		var size: float = randf_range(0.05, 0.13)
+	for i: int in Settings.amount(64):
+		var size: float = randf_range(0.08, 0.24)
 		poses.append(Transform3D(Basis.from_scale(Vector3(size, size * 0.7, size)), _spot(randf() * TAU, randf_range(0.7, radius * 0.55)) + Vector3.UP * 0.05))
 		custom.append(Color(randf(), randf(), Stone.PULLED, 0.0))
 	for i: int in Settings.amount(70):
@@ -174,13 +174,13 @@ func _stones() -> void:
 		poses.append(Transform3D(Basis.from_scale(Vector3(size, size * randf_range(0.45, 0.8), size)), _spot(randf() * TAU, randf_range(0.4, 2.2)) + Vector3.UP * size * 0.25))
 		custom.append(Color(randf(), randf(), Stone.THROWN, 0.0))
 	for ring: int in 2:
-		var amount: int = Settings.amount([11, 17][ring])
+		var amount: int = Settings.amount([10, 19][ring])
 		for i: int in amount:
-			var angle: float = TAU * (i + randf_range(-0.3, 0.3)) / amount
-			var far: float = radius * ([0.42, 0.72][ring] + randf_range(-0.05, 0.06))
-			var wide: float = randf_range(0.55, 1.0) * [1.0, 1.15][ring]
-			var high: float = randf_range(0.7, 1.35) * [0.85, 1.1][ring]
-			var turned: Basis = Basis(Vector3.UP, angle + randf_range(-0.25, 0.25)) * Basis.from_scale(Vector3(wide, high, randf_range(0.22, 0.34)))
+			var angle: float = TAU * (i + randf_range(-0.6, 0.6)) / amount
+			var far: float = radius * ([0.42, 0.72][ring] + randf_range(-0.11, 0.10))
+			var high: float = lerpf(1.0, 2.7, pow(randf(), 1.5)) * [0.75, 1.0][ring]
+			var wide: float = randf_range(0.6, 0.95) * lerpf(0.8, 1.3, high / 2.7)
+			var turned: Basis = Basis(Vector3.UP, angle + randf_range(-0.5, 0.5)) * Basis(Vector3.BACK, randf_range(-0.28, 0.28)) * Basis.from_scale(Vector3(wide, high, randf_range(0.3, 0.55)))
 			poses.append(Transform3D(turned, _spot(angle, far) + Vector3.UP * high * 0.28))
 			custom.append(Color(randf(), randf(), Stone.PLATE, far / radius))
 	var paint: ShaderMaterial = _paint(STONE)
@@ -206,12 +206,12 @@ func _floor() -> void:
 func _puffs() -> void:
 	var poses: Array[Transform3D] = []
 	var custom: Array[Color] = []
-	var kinds: Array[Vector3i] = [Vector3i(Dust.PULLED, 14, 0), Vector3i(Dust.FLOOR, 26, 0), Vector3i(Dust.COLUMN, 7, 0)]
+	var kinds: Array[Vector3i] = [Vector3i(Dust.PULLED, 18, 0), Vector3i(Dust.FLOOR, 34, 0), Vector3i(Dust.COLUMN, 7, 0)]
 	for kind: Vector3i in kinds:
 		var amount: int = Settings.amount(kind.y)
 		for i: int in amount:
 			var angle: float = TAU * (i + randf_range(-0.4, 0.4)) / amount
-			poses.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(1.5, 2.5)), Vector3.FORWARD.rotated(Vector3.UP, angle)))
+			poses.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(1.7, 2.9)), Vector3.FORWARD.rotated(Vector3.UP, angle)))
 			custom.append(Color(randf(), randf(), kind.x, randf()))
 	var paint: ShaderMaterial = _paint(DUST)
 	paint.set_shader_parameter(&"puff", Vfx.SMOKE)
@@ -222,7 +222,7 @@ func _puffs() -> void:
 func _sparks(where: Vector3) -> void:
 	for kind: int in 2:
 		var line: BoxMesh = BoxMesh.new()
-		line.size = Vector3(0.022, 0.34, 0.022)
+		line.size = Vector3(0.03, 0.42, 0.03)
 		var light: StandardMaterial3D = StandardMaterial3D.new()
 		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		light.vertex_color_use_as_albedo = true
@@ -283,16 +283,16 @@ func _tell(since: float) -> void:
 		fist_power = 1.7 * exp(-since * 2.0) * (1.0 - smoothstep(1.0, 1.8, since))
 		var opens: float = clampf(since / WAVE_SECONDS, 0.0, 1.0)
 		_wave.visible = opens < 1.0
-		_wave.scale = Vector3.ONE * radius * 2.3 * (1.0 - pow(1.0 - opens, 3.0)) + Vector3.ONE * 0.5
+		_wave.scale = Vector3(1.0, 0.55, 1.0) * (radius * 2.3 * (1.0 - pow(1.0 - opens, 3.0)) + 0.5)
 		_air.set_shader_parameter(&"strength", pow(1.0 - opens, 1.4))
 		# White for an instant, then gold that leaves slowly.
 		_glow.light_color = Color(1.0, 0.93, 0.80).lerp(GOLD, smoothstep(0.0, 0.12, since))
-		_glow.light_energy = 9.0 * exp(-since * 11.0) + 2.6 * exp(-since * 2.1)
+		_glow.light_energy = 4.0 * exp(-since * 11.0) + 2.0 * exp(-since * 2.1)
 		_dark.light_energy = 0.0
 	else:
 		_glow.light_energy = 1.1 * share * share * fades
 		_glow.position = Vector3.UP * 1.0
-		_dark.light_energy = 0.7 * smoothstep(0.0, 0.7, share) * fades
+		_dark.light_energy = 1.3 * smoothstep(0.0, 0.7, share) * fades
 	_glow.visible = _glow.light_energy > 0.02
 	_dark.visible = _dark.light_energy > 0.02
 	for hand: int in _fists.size():

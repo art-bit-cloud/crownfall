@@ -11,7 +11,7 @@ uniform float wait = 0.5;
 uniform float own = 0.0;
 uniform float fades = 1.0;
 uniform vec3 gold : source_color = vec3(1.0, 0.66, 0.22);
-uniform vec3 blue : source_color = vec3(0.30, 0.55, 1.0);
+uniform vec3 blue : source_color = vec3(0.50, 0.70, 1.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7)) + own * 13.0) * 43758.5453);
@@ -48,20 +48,22 @@ void fragment() {
 	float t = age - wait;
 	// Before the blow a little light already looks for a way out, under his feet.
 	float before = smoothstep(0.35, 1.0, clamp(age / wait, 0.0, 1.0));
-	float front = t < 0.0 ? before * radius * 0.20 : mix(0.20, 1.0, 1.0 - exp(-t * 11.0)) * radius;
+	float front = t < 0.0 ? before * radius * 0.30 : mix(0.30, 1.0, 1.0 - exp(-t * 11.0)) * radius;
 	float lit = smoothstep(front + 0.05, front - 0.5, r);
 	float line = max(branches(p, r, 9.0, 0.13, 0.17), branches(p, r, 17.0, 0.57, 0.075) * smoothstep(0.5, 1.2, r));
 	float halo = max(branches(p, r, 9.0, 0.13, 0.62), 0.0);
 	// The rim cools first.
-	float cool = t < 0.0 ? 0.55 * before : exp(-max(t - 0.12, 0.0) * (1.1 + 1.5 * r / radius));
+	float cool = t < 0.0 ? 0.85 * before : exp(-max(t - 0.12, 0.0) * (1.1 + 1.5 * r / radius));
 	float beat = 0.85 + 0.15 * sin(TIME * 9.0 + noise(p * 2.0) * 9.0);
-	vec3 fire = mix(gold * vec3(0.75, 0.32, 0.10), gold, smoothstep(0.05, 0.5, cool)) * cool * 4.2 * beat;
-	fire = mix(fire, vec3(1.0, 0.93, 0.78) * 5.0, smoothstep(0.72, 1.0, cool) * line);
+	vec3 fire = mix(gold * vec3(0.75, 0.32, 0.10), gold, smoothstep(0.05, 0.5, cool)) * cool * 2.7 * beat;
+	fire = mix(fire, vec3(1.0, 0.90, 0.70) * 3.2, smoothstep(0.80, 1.0, cool) * line * 0.7);
 	// The running edge is blue.
-	float edge = t < 0.0 ? 0.0 : smoothstep(0.9, 0.0, abs(r - front)) * exp(-t * 7.0);
-	fire += blue * edge * 3.0;
+	float edge = t < 0.0 ? 0.0 : smoothstep(0.55, 0.0, abs(r - front)) * exp(-t * 7.0);
 	float burnt = line * 0.85;
-	float glow = halo * (1.0 - line) * 0.30 * cool;
-	ALBEDO = mix(vec3(0.012, 0.010, 0.009), fire, clamp(cool * 1.3, 0.0, 1.0));
-	ALPHA = clamp((burnt + glow) * lit + edge * 0.14, 0.0, 1.0) * fades * smoothstep(0.45, 0.25, high);
+	float glow = halo * (1.0 - line) * 0.22 * cool * smoothstep(0.2, 1.6, r);
+	vec3 body = mix(vec3(0.012, 0.010, 0.009), fire, clamp(cool * 1.3, 0.0, 1.0));
+	float solid = clamp((burnt + glow) * lit, 0.0, 1.0);
+	float ring = edge * edge * 0.16 * (0.6 + 0.8 * noise(p * 3.0)) * (1.0 - solid);
+	ALBEDO = (body * solid + blue * 2.2 * ring) / max(solid + ring, 0.001);
+	ALPHA = clamp(solid + ring, 0.0, 1.0) * fades * smoothstep(0.45, 0.25, high);
 }

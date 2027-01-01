@@ -1,12 +1,13 @@
 extends SceneTree
 ## Films Grito de Guerra through the camera of the game, then from a fixed camera: tools/small.sh --write-movie build/x.avi --fixed-fps 60 -s res://tools/cry_film.gd -- --group
 ## ticks: only says in which tick after the key the first enemy loses life, without and with Pressa.
+## weigh: what it costs to the graphics card (BIG=1, without --write-movie nor --fixed-fps).
 
 var _main: Node
 var _hero: Node3D
 var _trial: Node
 var _eye: Camera3D
-var _wide: bool = false
+var _times: Array[float] = []
 
 
 func _initialize() -> void:
@@ -49,15 +50,33 @@ func _cry(hasted: bool) -> void:
 		if is_pressed:
 			await _go(1)
 	var told: bool = false
-	for tick: int in 260:
+	for tick: int in 230:
 		await _go(1)
 		if not told and _life() < before:
 			told = true
 			print("first damage: tick ", tick, " haste ", hasted, " lost ", before - _life())
 
 
+## What one cry costs to the graphics card, in the picture of the game.
+func _weigh() -> void:
+	Engine.max_fps = 120
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var view: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	await _cry(false)
+	for turn: int in 3:
+		_times.clear()
+		var note: Callable = func() -> void: _times.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+		RenderingServer.frame_post_draw.connect(note)
+		await _cry(false)
+		RenderingServer.frame_post_draw.disconnect(note)
+		_times.sort()
+		print("gpu ms at %s: middle %.2f p95 %.2f p99 %.2f most %.2f frames %d" % [root.size, _times[_times.size() / 2], _times[int(_times.size() * 0.95)], _times[int(_times.size() * 0.99)], _times[-1], _times.size()])
+
+
 func _run() -> void:
 	seed(5)
+	create_timer(60.0).timeout.connect(quit.bind(1))
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	for child: Node in _main.get_children():
@@ -69,6 +88,10 @@ func _run() -> void:
 	_trial.call("take_class", 1)
 	await _go(20)
 	var words: PackedStringArray = OS.get_cmdline_user_args()
+	if words.has("weigh"):
+		await _weigh()
+		quit()
+		return
 	await _cry(false)
 	if words.has("ticks"):
 		await _cry(true)
@@ -77,7 +100,7 @@ func _run() -> void:
 		_eye.fov = 45.0
 		root.add_child(_eye)
 		_eye.look_at_from_position(_hero.global_position + Vector3(-6.0, 7.5, 9.5), _hero.global_position + Vector3(1.0, 0.6, 0.0))
-		(_main.get("hud") as CanvasLayer).hide()
+		(_main.get("hud") as Node).set("visible", false)
 		_eye.make_current()
 		await _cry(false)
 	quit()
