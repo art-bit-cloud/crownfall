@@ -8,7 +8,7 @@ signal was_fooled
 const SELF: String = "res://scenes/enemies/bosses/jester_king.tscn"
 const RED: Color = Color(0.95, 0.24, 0.16)
 ## Ticks after the first one that counts, in the clips with more than one blow.
-const BEATS: Dictionary[StringName, Array] = {&"slash": [0, 32, 66], &"stab": [0, 34], &"spin": [0, 16]}
+const BEATS: Dictionary[StringName, Array] = {&"slash": [0, 32, 66], &"stab": [0, 34], &"spin": [0, 16], &"rush": [0, 40, 80]}
 ## Each of these blows counts for so many ticks.
 const BEAT_TICKS: int = 5
 ## The leap: when he knows where to fall, when the feet leave the floor and when they come back.
@@ -27,6 +27,22 @@ const FUSE: int = 34
 const BLAST: float = 2.7
 const HELLO: int = 230
 const RUN_FROM: float = 6.5
+
+## The fan: how many daggers in each part, and the angle from the first to the last.
+const KNIVES: Array[int] = [5, 7]
+const FAN: float = 1.15
+## The runs: ticks of each one, and how far behind the hero it ends.
+const RUN_TICKS: int = 14
+const RUN_PAST: float = 3.2
+## The balls: ticks between them, and how many in each part.
+const BALL_EVERY: int = 12
+const BALLS: Array[int] = [3, 5]
+## The cannon: when he leaves, when it comes, when it stops looking, and how fast he flies.
+const CANNON_GO: int = 44
+const CANNON_COMES: int = 50
+const CANNON_LOCKS: int = 112
+const FLY_SPEED: float = 30.0
+const CRASHED: int = 420
 
 @export var stab: BossAttack
 
@@ -50,6 +66,8 @@ var _to: Vector3 = Vector3.ZERO
 var _until_copies: int = 40
 var _age: int = 0
 var _fuse: int = -1
+var _cannon: JesterCannon
+var _land_tick: int = 0
 
 
 func _ready() -> void:
@@ -79,6 +97,10 @@ func _clips() -> Dictionary:
 
 func is_copy() -> bool:
 	return mother != null
+
+
+func cannon() -> JesterCannon:
+	return _cannon if is_instance_valid(_cannon) else null
 
 
 func is_gone() -> bool:
@@ -178,7 +200,7 @@ func _wander(distance: float, toward: Vector3, delta: float) -> void:
 func _allows(one: BossAttack) -> bool:
 	if is_copy() or not copies.is_empty():
 		# Among the false ones he does what they do.
-		return one.kind in [&"slash", &"leap"]
+		return one.kind in [&"slash", &"leap", &"throw"]
 	return one.kind != &"box" or get_tree().get_nodes_in_group(&"boxes").is_empty()
 
 
@@ -220,6 +242,23 @@ func _moment(t: int, first: int) -> void:
 			if tick == 0:
 				effects.quake(global_position, _attack.radius, data.sound_slam, Color(0.72, 0.42, 0.30))
 				effects.shake(0.22)
+		&"throw":
+			if t == 30:
+				effects.play_at(data.sound_windup, global_position, 1.3)
+			if tick == 0:
+				_throw_fan()
+		&"rush":
+			if t == 6:
+				cry(&"giggle", global_position + Vector3.UP * 2.0, 0.0, 1.35)
+			if tick in BEATS[&"rush"]:
+				_begin_run()
+		&"juggle":
+			if t == 10:
+				cry(&"music_box", global_position + Vector3.UP, -6.0, 2.0)
+			if tick >= 0 and tick % BALL_EVERY == 0 and tick / BALL_EVERY < BALLS[int(is_second)]:
+				_throw_ball(tick / BALL_EVERY)
+		&"cannon":
+			_cannon_moment(t, tick)
 		&"vanish":
 			if tick == 0:
 				_go()
@@ -235,6 +274,116 @@ func _moment(t: int, first: int) -> void:
 						_put_box(_inside(player.global_position + Vector3.FORWARD.rotated(Vector3.UP, turn + PI * i) * 3.6), true)
 			elif tick == 40:
 				cry(&"giggle", global_position + Vector3.UP * 2.0, 0.0, 1.15)
+
+
+## All of them leave at once. Whoever stands between two is not touched.
+func _throw_fan() -> void:
+	var count: int = KNIVES[int(is_second)]
+	cry(&"knife", global_position + Vector3.UP * 1.4, 3.0)
+	for i: int in count:
+		var knife: JesterKnife = JesterKnife.new()
+		var way: Vector3 = get_facing().rotated(Vector3.UP, FAN * (float(i) / (count - 1) - 0.5))
+		knife.setup(self, damage_of(_attack), way, is_second and not is_copy())
+		knife.position = global_position + Vector3.UP * JesterKnife.HIGH + way * 0.9
+		litter.add_child(knife)
+
+
+## Through the hero and out on the other side.
+func _begin_run() -> void:
+	_struck.clear()
+	var way: Vector3 = _toward()
+	visual.rotation.y = ViewMath.facing_yaw(way)
+	_from = global_position
+	_to = _inside(global_position + way * clampf(_far_from(player) + RUN_PAST, 5.0, 11.0))
+	collision_layer = 0
+	JesterPuff.at(effects, global_position + Vector3.UP * 0.9, 14, 3.0)
+	effects.play_at(data.sound_swing, global_position, 1.3)
+	effects.shade(visual, RED, 0.24)
+
+
+## The first one falls where he is, the others around the place to which he goes.
+func _throw_ball(which: int) -> void:
+	var ball: JesterBomb = JesterBomb.new()
+	var goal: Vector3 = player.global_position
+	if which > 0:
+		var going: Vector3 = Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.5
+		goal += going.limit_length(3.0) + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.8, 2.6)
+	ball.setup(self, damage_of(_attack), global_position + Vector3.UP * 2.3, effects.ground(_inside(goal) + Vector3.UP * 0.5))
+	litter.add_child(ball)
+	cry(&"pop", global_position + Vector3.UP * 2.2, 0.0, 1.0 + 0.12 * which)
+
+
+func _cannon_moment(t: int, tick: int) -> void:
+	if t == CANNON_GO:
+		_go()
+		cry(&"giggle", global_position + Vector3.UP * 2.0, 0.0, 1.2)
+		global_position = _far_side()
+		_was = global_position
+		reset_physics_interpolation()
+	elif t == CANNON_COMES:
+		_cannon = JesterCannon.new()
+		_cannon.setup(player, effects)
+		_cannon.position = effects.ground(global_position + Vector3.UP * 0.5)
+		litter.add_child(_cannon)
+		JesterPuff.at(effects, global_position + Vector3.UP, 30, 4.0)
+		cry(&"clunk", global_position, 3.0, 0.8)
+		cry(&"drum", global_position + Vector3.UP, 5.0)
+	elif t == CANNON_LOCKS and is_instance_valid(_cannon):
+		_cannon.is_locked = true
+		cry(&"creak", global_position, 3.0, 1.9)
+	elif tick == 0:
+		_shoot_himself()
+	elif tick > 0 and tick == _land_tick:
+		# nobody catches him
+		effects.quake(global_position, 2.0, data.sound_slam, Color(0.72, 0.42, 0.30))
+		effects.shake(0.3)
+		cry(&"clunk", global_position, 2.0, 0.7)
+		visual.rotation.y += PI
+		velocity = Vector3.ZERO
+		_kneel(CRASHED)
+
+
+func _shoot_himself() -> void:
+	var way: Vector3 = _toward()
+	if is_instance_valid(_cannon):
+		way = _cannon.way()
+		_cannon.fire()
+	_show_again()
+	collision_layer = 0
+	hurtbox.invulnerable = false
+	_struck.clear()
+	visual.rotation.y = ViewMath.facing_yaw(way)
+	_loop(&"fly", 0.0)
+	_from = global_position + way * 1.2
+	_to = _from + way * _way_across(_from, way)
+	global_position = _from
+	_was = _from
+	reset_physics_interpolation()
+	_land_tick = clampi(roundi(_flat_between(_from, _to) / FLY_SPEED * 60.0), 8, _attack.active_ticks - 1)
+	cry(&"boom", global_position + Vector3.UP, 5.0)
+	effects.shake(0.25)
+
+
+## The place of the ring that is the farthest from the hero.
+func _far_side() -> Vector3:
+	var middle: Vector3 = ring if ring_size > 0.0 else player.global_position
+	var out: Vector3 = middle - player.global_position
+	out.y = 0.0
+	if out.length() < 0.5:
+		out = global_position - player.global_position
+		out.y = 0.0
+	if out.length() < 0.5:
+		out = Vector3.BACK
+	return effects.ground(middle + out.normalized() * (ring_size - 0.6 if ring_size > 0.0 else 9.0) + Vector3.UP) + Vector3.UP * 0.05
+
+
+## From there to the other side of the ring.
+func _way_across(from: Vector3, way: Vector3) -> float:
+	if ring_size <= 0.0:
+		return 17.0
+	var off: Vector3 = Vector3(from.x - ring.x, 0.0, from.z - ring.z)
+	var along: float = off.dot(way)
+	return maxf(-along + sqrt(maxf(along * along - off.length_squared() + ring_size * ring_size, 0.0)), 2.0)
 
 
 func _put_box(where: Vector3, falls: bool) -> void:
@@ -253,6 +402,21 @@ func _travel(t: int, first: int, delta: float) -> void:
 			velocity = Vector3(step.x, velocity.y, step.z)
 		else:
 			_brake(delta, 90.0)
+		return
+	if one == &"rush":
+		for beat: int in BEATS[one]:
+			if t - first >= beat and t - first < beat + RUN_TICKS:
+				var run: Vector3 = (_to - _from) * 60.0 / RUN_TICKS
+				velocity = Vector3(run.x, velocity.y, run.z)
+				return
+		_brake(delta, 120.0)
+		return
+	if one == &"cannon":
+		if t > first and t - first <= _land_tick:
+			var flight: Vector3 = (_to - _from) * 60.0 / _land_tick
+			velocity = Vector3(flight.x, velocity.y, flight.z)
+		else:
+			_brake(delta, 120.0)
 		return
 	var path: Array = _book[_attack.animation]["path"]
 	if path.is_empty() or t < 1 or t > path.size():
@@ -277,7 +441,14 @@ func _hurt_around(tick: int) -> void:
 				elif tick > beat + BEAT_TICKS and tick < beat + 24:
 					# He turns again before the next one.
 					_face(_toward(), turn_rate * 0.5 / 60.0)
-		&"leap":
+		&"rush":
+			for beat: int in BEATS[&"rush"]:
+				if tick >= beat and tick <= beat + RUN_TICKS:
+					for victim: Hurtbox in _find(global_position, _attack.radius):
+						_wound(victim, _away(_from, victim))
+				elif tick > beat + RUN_TICKS + 4 and tick < beat + 40:
+					_face(_toward(), 0.12)
+		&"leap", &"cannon":
 			for victim: Hurtbox in _find(global_position, _attack.radius):
 				_wound(victim, _away(global_position, victim))
 
@@ -353,11 +524,16 @@ func _change_state(new_state: State) -> void:
 	if state == State.DEAD:
 		return
 	_show_again()
+	if state == State.ATTACK and kind() in [&"rush", &"cannon"]:
+		collision_layer = _body_layer
 	super(new_state)
 	match state:
 		State.ATTACK:
 			if kind() == &"vanish":
 				# The bow keeps its own pace: he is not there for the rest of the blow.
+				_once(&"bow", 0, 0.14)
+			elif kind() == &"cannon":
+				_land_tick = 0
 				_once(&"bow", 0, 0.14)
 		State.ROAR:
 			break_copies()

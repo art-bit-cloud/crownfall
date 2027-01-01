@@ -311,6 +311,7 @@ func _play(here: Vector3) -> void:
 		_cry(&"clunk", _spot.global_position, 2.0)
 	if _cue(&"king", show_time >= KING):
 		_king.position = KING_AT
+		_king_does(_king, &"hello")
 		_king.show()
 		_organ.stream_paused = false
 		_cry(&"clunk", _spot.global_position, 4.0)
@@ -326,6 +327,7 @@ func _play(here: Vector3) -> void:
 		for lamp: OmniLight3D in _house:
 			lamp.light_color = ANGER
 		_king.position = BEHIND
+		_king_does(_king, &"laugh")
 		_king.show()
 		_organ.stream_paused = false
 		_organ.pitch_scale = 0.72
@@ -349,6 +351,9 @@ func _shine(here: Vector3) -> void:
 	# Among the false ones the lamp does not tell who he is.
 	if has_fight() and not _foe.is_gone() and _foe.copies.is_empty():
 		aim = _foe.global_position - global_position + Vector3.UP * 1.2
+	elif has_fight() and _foe.cannon() != null:
+		# the lamp finds it, so that the hero does too
+		aim = _foe.cannon().global_position - global_position + Vector3.UP
 	if _king.visible:
 		aim = _king.position + Vector3.UP * 1.4
 	# in the fight his mask has to be read

@@ -63,6 +63,35 @@ func test_the_floor_holds_him_behind_the_curtain() -> void:
 	await _close()
 
 
+## The owner saw him as a statue with open arms.
+func test_the_king_who_looks_is_never_a_statue() -> void:
+	await _open()
+	var trip: CircusTrip = _main.circus
+	await _pass(trip._go_in)
+	for king: Node3D in [trip.land._king, trip.tent._king]:
+		var bones: Skeleton3D = king.find_children("*", "Skeleton3D", true, false)[0]
+		var clips: AnimationPlayer = king.get_meta(&"clips")
+		for clip: StringName in [&"idle", &"hello", &"laugh"]:
+			trip.land._king_does(king, clip)
+			clips.advance(0.2)
+			var was: Vector3 = bones.get_bone_global_pose(bones.find_bone("hand_r")).origin
+			clips.advance(0.5)
+			check(clips.is_playing() and was.distance_to(bones.get_bone_global_pose(bones.find_bone("hand_r")).origin) > 0.01, "he moves in %s" % clip)
+			for i: int in 12:
+				clips.advance(0.5)
+			check(clips.current_animation == "idle", "and after %s he waits" % clip)
+	await _close()
+
+
+func test_a_doll_that_is_thrown_does_not_break() -> void:
+	await _open()
+	var doll: CircusDoll = _doll()
+	doll._rouse()
+	check(not doll.knock_down(Hit.new(1, Vector3.FORWARD, 30.0, true)), "it does not know how to get up, so it does not fall")
+	check(doll.state != Enemy.State.DOWN, "and goes on")
+	await _close()
+
+
 func test_a_doll_gets_up_only_behind_his_back() -> void:
 	await _open()
 	check(_main.circus._dolls.size() == CircusKingdom.SLEEPERS.size(), "all of them sit by the way")

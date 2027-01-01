@@ -14,10 +14,12 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"garland": preload("res://assets/models/circus/garland.glb"), &"carousel": preload("res://assets/models/circus/carousel.glb"),
 	&"wagon": preload("res://assets/models/circus/wagon.glb"), &"horse": preload("res://assets/models/circus/horse.glb"),
 	&"box": preload("res://assets/models/circus/box.glb"), &"cannon": preload("res://assets/models/circus/cannon.glb"),
-	&"dummy": preload("res://assets/models/circus/dummy.glb"), &"king": preload("res://assets/models/circus/king.glb"),
+	&"dummy": preload("res://assets/models/circus/dummy.glb"),
 	&"arena": preload("res://assets/models/circus/arena.glb"), &"throne": preload("res://assets/models/circus/throne.glb"),
 	&"trapeze": preload("res://assets/models/circus/trapeze.glb"),
 }
+## The same body that fights, so that he also moves when he only looks.
+const KING_BODY: PackedScene = preload("res://assets/models/bosses/jester_king.glb")
 const BLOOD: Color = Color(1.0, 0.13, 0.05)
 const WARM: Color = Color(1.0, 0.62, 0.28)
 
@@ -207,17 +209,27 @@ func _give_seat(holder: Node3D) -> void:
 func _stand_king() -> Node3D:
 	var holder: Node3D = Node3D.new()
 	add_child(holder)
-	var body: Node3D = _stand_prop(&"king", Vector3.ZERO, 0.0, 1.0)
-	var tall: float = 0.0
+	var body: Node3D = KING_BODY.instantiate()
+	# the holder looks at +Z
+	body.rotation.y = PI
+	holder.add_child(body)
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
-		tall = maxf(tall, part.get_aabb().size.y * body.scale.y)
 		var paint: BaseMaterial3D = part.mesh.surface_get_material(0).duplicate()
 		paint.albedo_color = Color(0.62, 0.60, 0.62)
 		part.set_surface_override_material(0, paint)
-	body.reparent(holder, false)
-	holder.scale = Vector3.ONE * 2.7 / tall
+	var clips: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
+	clips.get_animation(&"idle").loop_mode = Animation.LOOP_LINEAR
+	holder.set_meta(&"clips", clips)
+	clips.animation_finished.connect(func(_clip: StringName) -> void: clips.play(&"idle", 0.3))
+	_king_does(holder, &"idle")
 	return holder
+
+
+## One gesture, and then he waits as in the fight. He never stands like a statue.
+func _king_does(king: Node3D, clip: StringName) -> void:
+	var clips: AnimationPlayer = king.get_meta(&"clips")
+	clips.play(clip, 0.0)
 
 
 func _cry(sound: StringName, where: Vector3, loud: float) -> void:

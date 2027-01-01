@@ -29,7 +29,8 @@ for chain, bones in CHAINS.items():
     NAMES.update({bone: f"{chain}_{i}" for i, bone in enumerate(bones)})
 # Ours: (clip, does it loop, [(tick of the game, frame of Meshy)]). Between two of them the time runs evenly.
 CLIPS = {
-    "idle": ("idle", True, [(0, 0), (132, 44)]),
+    # two turns of the clip of Meshy: he would look asleep with only one
+    "idle": ("idle", True, [(0, 0), (264, 88)]),
     "walk": ("walk", True, [(0, 0), (52, 24.8)]),
     "run": ("run", True, [(0, 0), (38, 15.2)]),
     "slash": ("slash", False, [(0, 0), (22, 8), (38, 13), (46, 17), (60, 24), (78, 33), (92, 40), (112, 48), (170, 72)]),
@@ -40,14 +41,67 @@ CLIPS = {
     "hello": ("bow", False, [(0, 0), (48, 32), (96, 62), (140, 92), (200, 150), (230, 174)]),
     "box": ("box", False, [(0, 14), (24, 30), (46, 52), (70, 74), (88, 86), (100, 99), (136, 105)]),
     "laugh": ("box", False, [(0, 72), (26, 86), (46, 99), (60, 104), (74, 99), (88, 104), (102, 99), (116, 104), (130, 99), (170, 88)]),
+    # the whole fan leaves the hand at 60
+    "throw": ("slash", False, [(0, 0), (18, 14), (34, 24), (52, 31), (60, 39), (72, 46), (92, 52), (116, 72)]),
+    # three runs, at 40, 80 and 120. He turns in the smoke
+    "rush": ("leap", False, [(0, 0), (26, 11), (40, 15), (54, 30), (72, 38), (80, 15), (94, 30), (112, 38), (120, 15), (134, 30), (156, 38), (190, 45)]),
+    # each raised arm is a ball in the air
+    "juggle": ("box", False, [(0, 64), (22, 76), (40, 88), (52, 99), (64, 104), (76, 99), (88, 104), (100, 99), (112, 104), (130, 88)]),
+    # out of the cannon, head first
+    "fly": ("leap", True, [(0, 54), (40, 54)]),
     "broken": ("spin", True, [(0, 118), (44, 133), (88, 118)]),
     "hurt": ("hurt", False, [(0, 1), (50, 28.8)]),
     "death": ("death", False, [(0, 5), (110, 52.8)]),
 }
 # In these the body really goes, so the clip stays and the physics walks.
-WALKS = {"slash", "stab", "leap", "spin"}
+WALKS = {"slash", "stab", "leap", "spin", "throw", "rush"}
 # Cut from the end of a clip that had walked away: brought back to the middle.
-STILL = {"broken"}
+STILL = {"broken", "fly"}
+# One turn of the idle clip.
+ROUND = {"idle": 44}
+
+
+def wave(t, period, late=0.0):
+    return math.sin(math.tau * (t / period + late))
+
+
+def bump(t, a, b, soft=10.0):
+    """0 outside of a..b and 1 inside, without corners."""
+    step = lambda x: min(max(x, 0.0), 1.0) ** 2 * (3 - 2 * min(max(x, 0.0), 1.0))
+    return step((t - a) / soft) * (1 - step((t - b) / soft))
+
+
+def manner(name, t, last):
+    """What is his own over a clip that anybody could have made: (bone, axis in his space, degrees). X+ brings what hangs to the front, X- bends the trunk."""
+    if name == "idle":
+        # low, always swaying, the head falls to one side and then to the other; near the end he holds a laugh
+        side, laugh = bump(t, 30, 120, 9) - bump(t, 150, 236, 9), bump(t, 176, 222, 8)
+        shake = laugh * wave(t, 11)
+        return [("belly", "X", -9 - 2 * wave(t, 66)), ("spine", "Y", 6 * wave(t, 132)), ("chest", "X", -8 - 2.5 * shake), ("chest", "Z", 11 * wave(t, 132, 0.1)),
+                ("neck", "X", 7), ("head", "Y", 19 * side), ("head", "X", 8 + 5 * shake), ("arm_r", "X", 12 + 9 * wave(t, 88)), ("fore_r", "X", 24 + 16 * wave(t, 88, 0.12)),
+                ("arm_l", "X", 10 + 8 * wave(t, 132, 0.4)), ("fore_l", "X", 26 + 14 * wave(t, 66, 0.3))]
+    if name == "walk":
+        # like somebody who does not want to be heard
+        return [("belly", "X", -12), ("chest", "X", -12 - 4 * wave(t, last / 2)), ("chest", "Z", 9 * wave(t, last)), ("neck", "X", 10), ("head", "X", 12), ("head", "Y", 12 * wave(t, last, 0.15)),
+                ("arm_r", "X", -8), ("fore_r", "X", 62 + 10 * wave(t, last)), ("arm_l", "X", -8), ("fore_l", "X", 62 - 10 * wave(t, last))]
+    if name == "run":
+        return [("belly", "X", -10), ("chest", "X", -10), ("head", "X", 14)]
+    if name == "rush":
+        return [("chest", "X", -10 * bump(t, 10, 40, 14)), ("head", "X", 8 * bump(t, 10, 40, 14))]
+    if name == "fly":
+        return [("hips", "Y", 360 * t / last), ("hips", "X", -72)]
+    return []
+
+
+AXES = {"X": Vector((1, 0, 0)), "Y": Vector((0, 1, 0)), "Z": Vector((0, 0, 1))}
+
+
+def turn_bone(bone, axis, degrees):
+    bpy.context.view_layer.update()
+    middle = Matrix.Translation(bone.head)
+    bone.matrix = middle @ Matrix.Rotation(math.radians(degrees), 4, AXES[axis]) @ middle.inverted() @ bone.matrix
+
+
 
 
 def fetch(path):
@@ -225,9 +279,11 @@ for name, (source, loops, beats) in CLIPS.items():
     action = bpy.data.actions.new(name + "_king")
     action.use_fake_user = True
     wear(rig, action)
-    last, walked, feet, begin = {}, [], [], None
+    last, kept, walked, feet, begin = {}, {}, [], [], None
     for t in range(ticks[-1] + 1):
         f = float(np.interp(t, ticks, frames))
+        if name in ROUND:
+            f %= ROUND[name]
         scene.frame_set(int(f), subframe=f - int(f))
         for bone in moving:
             a, b = src.pose.bones[back[bone]], P[bone]
@@ -236,7 +292,6 @@ for name, (source, loops, beats) in CLIPS.items():
                 q.negate()
             last[bone] = q
             b.rotation_quaternion = q
-            b.keyframe_insert("rotation_quaternion", frame=t)
             if bone == "hips":
                 gone = world @ a.head
                 walked.append(-gone.y)
@@ -246,8 +301,19 @@ for name, (source, loops, beats) in CLIPS.items():
                 elif name in STILL:
                     begin = begin or (gone.x, gone.y)
                     loc = loc - into @ Vector((begin[0], begin[1], 0))
+                if name == "fly":
+                    # at the height of a chest
+                    loc = loc - into @ Vector((0, 0, 0.36))
                 b.location = loc * SCALE * world.to_scale().x
                 b.keyframe_insert("location", frame=t)
+        # the turn of the whole body first, in the order of the list
+        for bone, axis, degrees in reversed(manner(name, t, ticks[-1])) if name == "fly" else manner(name, t, ticks[-1]):
+            turn_bone(P[bone], axis, degrees)
+        for bone in moving:
+            if bone in kept and kept[bone].dot(P[bone].rotation_quaternion) < 0:
+                P[bone].rotation_quaternion.negate()
+            kept[bone] = P[bone].rotation_quaternion.copy()
+            P[bone].keyframe_insert("rotation_quaternion", frame=t)
         feet.append([(world @ src.pose.bones[M_ + s + "ToeBase"].head) for s in ("Left", "Right")])
     done[name] = action
     speed = 0.0
@@ -285,7 +351,7 @@ with open(os.path.join(ROOT, "scenes", "enemies", "bosses", "jester_clips.gd"), 
 
 words = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if words:
-    rows, wide = words[1:] or list(CLIPS), 10
+    rows, wide = words[1:] or list(CLIPS), 12
     less = body.modifiers.new("Less", "DECIMATE")
     less.ratio = 1.0 if len(rows) < 4 else 0.3
     for row, name in enumerate(rows):

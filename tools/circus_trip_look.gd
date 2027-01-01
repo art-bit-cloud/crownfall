@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the circus in the game: the dolls that get up in the street, the portal, the ambush in the dark and the fight.
-## Usage: tools/film.sh -- circus_trip_look <tag> <portal|doll|ambush|fight|home> --film    They go to build/captures.
+## Usage: tools/film.sh -- circus_trip_look <tag> <portal|doll|ambush|fight|home|king|cannon> --film    They go to build/captures.
 
 var _main: Main
 var _tag: String
@@ -53,6 +53,29 @@ func _run() -> void:
 				_look(Vector3(-0.5, 0.0, -1.0).rotated(Vector3.UP, 1.3 * (i + 1)))
 				await _wait(6)
 				await _shot("ambush_%d" % (i + 2))
+		"king":
+			await _enter()
+			await _king_looks(_main.circus.land, _main.circus.land._king, [&"idle", &"hello", &"laugh"])
+			await _main._pass_in_circus(_main.circus._go_in)
+			_main.circus.tent.show_time = CircusTent.KING - 0.1
+			await _wait(8)
+			await _king_looks(_main.circus.tent, _main.circus.tent._king, [&"hello"])
+		"cannon":
+			await _main._pass_in_circus(_main.circus._go_in)
+			_main.circus.tent.skip_show()
+			_main.player.respawn(_main.circus.tent.to_global(CircusTrip.FIGHTER))
+			_main.circus._call_king()
+			var king: JesterKing = _main.circus.king
+			king._hello = 0
+			king.rests = 100000
+			await _wait(30)
+			king.strike_with(load("res://data/attacks/jester_cannon.tres") as BossAttack)
+			king.rests = 100000
+			await _wait(66)
+			_look(king.global_position - _main.player.global_position)
+			for tick: int in [20, 30, 20, 4, 6, 6, 6, 20]:
+				await _wait(tick)
+				await _shot("cannon_%d" % king._state_ticks)
 		"home":
 			_main.arena.ends_in_square = true
 			ResourceLoader.load_threaded_request(_main._square_scene())
@@ -97,6 +120,25 @@ func _enter() -> void:
 	_main.player.has_controls = false
 	await _wait(30)
 	await _shot("street")
+
+
+## From near, in the same light.
+func _king_looks(place: CircusPlace, king: Node3D, clips: Array) -> void:
+	var eye: Camera3D = Camera3D.new()
+	eye.fov = 38.0
+	add_child(eye)
+	king.show()
+	for clip: StringName in clips:
+		place._king_does(king, clip)
+		for i: int in 3:
+			await _wait(34)
+			king.show()
+			var front: Vector3 = king.global_basis.z.normalized()
+			eye.global_position = king.global_position + front.rotated(Vector3.UP, 0.4) * 5.0 + Vector3.UP * 1.6
+			eye.look_at(king.global_position + Vector3.UP * 1.25)
+			eye.make_current()
+			await _shot("king_%s_%s_%d" % ["tent" if place is CircusTent else "town", clip, i])
+	eye.queue_free()
 
 
 func _doll() -> void:

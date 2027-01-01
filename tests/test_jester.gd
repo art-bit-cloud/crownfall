@@ -80,7 +80,7 @@ func test_every_blow_is_announced_and_has_its_clip() -> void:
 		var clip: Dictionary = JesterClips.ALL.get(attack.animation, {})
 		check(not clip.is_empty(), "%s has a clip" % attack.kind)
 		check(attack.startup_ticks >= 35, "%s warns before" % attack.kind)
-		if attack.kind != &"vanish":
+		if attack.kind not in [&"vanish", &"cannon"]:
 			check_equal(attack.total_ticks(), int(clip["ticks"]), "%s keeps the pace of its clip" % attack.kind)
 		if JesterKing.BEATS.has(attack.kind):
 			check(attack.active_ticks >= int(JesterKing.BEATS[attack.kind][-1]) + JesterKing.BEAT_TICKS, "%s: the last beat counts" % attack.kind)
@@ -157,6 +157,94 @@ func test_he_vanishes_and_comes_from_behind() -> void:
 	_strike("vanish")
 	await _finish()
 	check(_inside(_king), "also when the hero has the fence behind him")
+	await _close()
+
+
+func test_the_fan_of_daggers() -> void:
+	await _open()
+	await _place(Vector3(0.0, 0.0, -7.0))
+	_strike("throw")
+	await _finish()
+	check_equal(_took.size(), 1, "one of them reaches who stays in front")
+	await _place(Vector3(7.0, 0.0, -1.0))
+	_king.visual.rotation.y = 0.0
+	_king._attack = null
+	_strike("throw")
+	_king.turn_rate = 0.0
+	await _finish()
+	check_equal(_took.size(), 0, "who is at his side is free")
+	_king.turn_rate = 3.4
+	_king.is_second = true
+	await _place(Vector3(0.0, 0.0, -7.0))
+	_strike("throw")
+	await wait_ticks(64)
+	check_equal(_king.litter.get_children().filter(func(one: Node) -> bool: return one is JesterKnife).size(), JesterKing.KNIVES[1], "more of them in the second part")
+	# they come back by who stands between them and him
+	_took.clear()
+	_hero._hurt_safe = 0
+	for i: int in 160:
+		_hero._hurt_safe = 0
+		_hero.hurtbox.invulnerable = false
+		await wait_ticks(1)
+	check(_took.size() >= 1, "and they go back through the hero")
+	check(_king.litter.get_child_count() == 0, "none stays")
+	await _close()
+
+
+func test_the_run_goes_through_the_hero() -> void:
+	await _open()
+	await _place(Vector3(0.0, 0.0, -6.0))
+	_strike("rush")
+	await wait_ticks(41 + JesterKing.RUN_TICKS + 3)
+	check(_took.size() == 1, "he cuts when he goes by")
+	check(_king.global_position.z < _hero.global_position.z - 1.5, "and he is on the other side")
+	for i: int in 160:
+		_hero._hurt_safe = 0
+		_hero.hurtbox.invulnerable = false
+		await wait_ticks(1)
+		if _king.state == Enemy.State.CHASE:
+			break
+	check_equal(_took.size(), 3, "three times")
+	check(_inside(_king) and _king.collision_layer == _king._body_layer, "inside of the ring, and solid again")
+	await _close()
+
+
+func test_the_balls_burst_and_know_no_friends() -> void:
+	await _open()
+	await _place(Vector3(0.0, 0.0, -8.0))
+	_strike("juggle")
+	await wait_ticks(52 + JesterBomb.FLIGHT)
+	check_equal(_took.size(), 0, "nothing bursts before the fuse ends")
+	await wait_ticks(JesterBomb.FUSE + 4)
+	check(_took.size() >= 1, "it strikes who stays")
+	check(_king.state != Enemy.State.HURT, "he is far from it")
+	await _place(Vector3(0.0, 0.0, -1.6))
+	_strike("juggle")
+	await wait_ticks(52 + JesterBomb.FLIGHT + JesterBomb.FUSE + 6)
+	check(_king.state == Enemy.State.HURT, "brought to him, it makes him fall on his knees")
+	await _close()
+
+
+func test_the_cannon() -> void:
+	await _open()
+	for stays: bool in [true, false]:
+		await _place(Vector3(0.0, 0.0, -9.0))
+		_strike("cannon")
+		await wait_ticks(JesterKing.CANNON_COMES + 4)
+		check(_king.is_gone() and is_instance_valid(_king._cannon), "he is gone, and the cannon is there")
+		check(_king._far_from(_hero) > 12.0, "on the other side")
+		await wait_ticks(JesterKing.CANNON_LOCKS - JesterKing.CANNON_COMES)
+		if not stays:
+			_hero.global_position += Vector3(5.0, 0.0, 0.0)
+		await wait_ticks(20)
+		check(_king.visual.visible and not _king.hurtbox.invulnerable, "he flies, and he may be struck")
+		for i: int in 80:
+			if _king.state == Enemy.State.HURT:
+				break
+			await wait_ticks(1)
+		check_equal(_took.size(), 1 if stays else 0, "it reaches only who stays in the way")
+		check(_king.state == Enemy.State.HURT and _king._hurt_ticks >= 120, "and he falls on his knees at the end")
+		check(_inside(_king) and _king.collision_layer == _king._body_layer, "inside of the ring")
 	await _close()
 
 

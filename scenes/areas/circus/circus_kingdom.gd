@@ -44,6 +44,8 @@ const CROWD: Array[Vector3] = [Vector3(-7.6, -35.0, 3), Vector3(-8.6, -37.2, 4)]
 const POST_OFF: float = 5.0
 ## Where the king stands and looks, one place after the other, and how near one gets before he is gone.
 const KING_SPOTS: Array[Vector3] = [Vector3(0.4, -11.0, 16.0), Vector3(7.6, -42.0, 15.0), Vector3(9.5, -84.0, 19.0), Vector3(12.4, -132.0, 15.0)]
+## What he does when he is seen in each of them.
+const KING_WAYS: Array[StringName] = [&"idle", &"hello", &"idle", &"laugh"]
 const KING_REST: float = 3.0
 ## The blackout at the carousel: when it starts to be dark, when the lamps come back, red.
 const HUSH: float = 1.1
@@ -391,6 +393,7 @@ func _wake_the_dolls() -> void:
 func _go_to_spot(spot: int) -> void:
 	_king_spot = spot
 	_king.position = Vector3(KING_SPOTS[spot].x, 0.0, KING_SPOTS[spot].y)
+	_king_does(_king, KING_WAYS[spot])
 	_king.show()
 
 
