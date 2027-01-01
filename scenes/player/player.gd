@@ -444,7 +444,7 @@ func become(p_hero: HeroClass) -> void:
 	visual.blend_steps(hero.blends_steps)
 	visual.turn_on_foot(hero.turns_on_foot)
 	visual.start_on_foot(hero.starts_on_foot)
-	visual.lean_in_parts(hero.leans_in_parts)
+	visual.lean_in_parts(hero.leans_in_parts, hero.body_style)
 	visual.carries_blows = hero.carries_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":

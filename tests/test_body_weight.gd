@@ -9,7 +9,7 @@ func _weight() -> BodyWeight:
 
 func test_only_the_pilot_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.leans_in_parts == (hero.id == &"warrior"), "%s" % hero.id)
+		check(hero.leans_in_parts == (hero.id in HAVE), "%s" % hero.id)
 
 
 func test_straight_ahead_nothing_is_changed() -> void:
@@ -29,7 +29,7 @@ func test_the_feet_slide_less_in_a_turn() -> void:
 	var ways: PackedFloat32Array = []
 	for on: bool in [false, true]:
 		await _open()
-		_hero.visual.lean_in_parts(on)
+		_hero.visual.lean_in_parts(on, _hero.hero.body_style)
 		await wait_ticks(60)
 		_slid = 0.0
 		await wait_ticks(240)

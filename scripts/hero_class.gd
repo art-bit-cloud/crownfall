@@ -47,6 +47,8 @@ extends Resource
 @export var starts_on_foot: bool = false
 ## A push moves the hips, the back and the head apart, over feet that stay. Standing he breathes, and pants after a run.
 @export var leans_in_parts: bool = false
+## How this body breathes, sways and tires. Empty, as the Guerreiro.
+@export var body_style: BodyStyle
 ## Each foot looks for the ground under it, on slopes and steps.
 @export var plants_feet: bool = false
 ## The weapon goes through a blow and slows down after it, instead of changing speed at once.

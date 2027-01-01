@@ -11,4 +11,4 @@ func _plan() -> Array:
 
 func _turn_on(on: bool) -> void:
 	_hero.hero.leans_in_parts = on
-	_hero.visual.lean_in_parts(on)
+	_hero.visual.lean_in_parts(on, _hero.hero.body_style)

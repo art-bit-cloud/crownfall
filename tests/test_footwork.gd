@@ -9,7 +9,7 @@ func _feet() -> Footwork:
 
 func test_only_the_pilot_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.starts_on_foot == (hero.id == &"warrior"), "%s" % hero.id)
+		check(hero.starts_on_foot == (hero.id in HAVE), "%s" % hero.id)
 
 
 func test_straight_ahead_nothing_is_changed() -> void:

@@ -19,6 +19,9 @@ func _ready() -> void:
 	await arena.ready
 	get_tree().physics_frame.connect(HitStop.advance)
 	_hero = arena.player
+	for word: String in OS.get_cmdline_user_args():
+		if word.begins_with("who="):
+			_hero.become(load("res://data/classes/%s.tres" % word.trim_prefix("who=")) as HeroClass)
 	arena.add_child(LongFloor.new())
 	_eye = Camera3D.new()
 	_eye.fov = 42.0

@@ -3,6 +3,10 @@ extends TestCase
 
 const KEYS: Array[StringName] = [&"move_right", &"move_left", &"move_forward", &"move_back", &"attack", &"dodge"]
 
+## Who has the new steps, and who is tested here.
+const HAVE: Array[StringName] = [&"warrior", &"fighter"]
+
+var who: StringName = &"warrior"
 var _arena: Arena
 var _hero: Player
 var _slid: float = 0.0
@@ -18,6 +22,8 @@ func _open(on: bool = true) -> void:
 	_arena.spawns_waves = false
 	tree.root.add_child(_arena)
 	_hero = _arena.player
+	if who != &"warrior":
+		_hero.become(load("res://data/classes/%s.tres" % who) as HeroClass)
 	_hero.view_yaw = 0.0
 	_arena.add_child(LongFloor.new())
 	_hero.respawn(LongFloor.TOP + Vector3(0.0, 0.05, 0.0))
@@ -63,7 +69,7 @@ func _turns() -> TurnSteps:
 
 func test_only_the_pilot_has_it() -> void:
 	for hero: HeroClass in Session.CLASSES:
-		check(hero.turns_on_foot == (hero.id == &"warrior"), "%s" % hero.id)
+		check(hero.turns_on_foot == (hero.id in HAVE), "%s" % hero.id)
 
 
 func test_straight_ahead_nothing_is_changed() -> void:

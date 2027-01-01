@@ -612,12 +612,14 @@ func start_on_foot(on: bool) -> void:
 
 
 ## The body leans, breathes and gets tired by parts. After the turn and before the feet.
-func lean_in_parts(on: bool) -> void:
+func lean_in_parts(on: bool, style: BodyStyle = null) -> void:
 	if on == (_weight != null) or _skeleton == null or not FootPlant.fits(_skeleton):
 		return
 	if on:
 		_weight = BodyWeight.new()
 		_weight.body = self
+		if style != null:
+			_weight.style = style
 		_skeleton.add_child(_weight)
 		_skeleton.move_child(_weight, _lead.get_index() + 1 if _lead != null else 0)
 	else:
@@ -636,6 +638,7 @@ func lean(by: Vector2, pace: float, stands: bool) -> void:
 	_weight.lean = by
 	_weight.pace = pace
 	_weight.stands = stands and not _is_posing
+	_weight.guards = _animation.current_animation == "idle"
 
 
 ## Told in each tick: the metres that the body will still go when it brakes.
@@ -1163,6 +1166,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	var was_turning: bool = _turns != null
 	var was_starting: bool = _footwork != null
 	var was_leaning: bool = _weight != null
+	var style: BodyStyle = _weight.style if was_leaning else null
 	embody(load(path) as PackedScene)
 	_body_path = path
 	bridge_poses(was_bridged)
@@ -1170,7 +1174,7 @@ func _take_body(path: String, hero: HeroClass) -> void:
 	blend_steps(was_blended)
 	turn_on_foot(was_turning)
 	start_on_foot(was_starting)
-	lean_in_parts(was_leaning)
+	lean_in_parts(was_leaning, style)
 	if clip != "" and has_clip(clip):
 		_animation.play(clip, 0.0, 1.0)
 		_animation.seek(at, true)

@@ -311,3 +311,24 @@ Com o `main` do dia dentro da branch (visual novo do mundo e câmera de fotos).
 - **Poses da câmera de fotos:** nada da camada nova mexe nelas (`test_body_weight.gd`).
 - **Ficam como estão:** tranco de 30° no vaivém rápido de A e D; salto do antebraço no golpe que sai da corrida (98° num quadro), que é do combate e já existia.
 - **Bateria completa em 01/01 (`02a2cdcf`):** 490 testes, 489 passaram, sem `SCRIPT ERROR`. Falhou só `test_the_pack_closes_around_the_player`, falha por acaso já anotada no `main` em 30/12 (cerca de 1 vez em 6); repetido três vezes sozinho, passou nas três. A branch ainda não tinha o Rei do circo nem a luva nova do Lutador.
+
+## Etapa 8, Lutador, 01/01
+
+As cinco camadas do Guerreiro foram ligadas no Lutador (`data/classes/fighter.tres`), sem movimento novo, sem créditos e sem mexer em velocidade, dano ou alcance. O que muda de classe para classe no corpo parado fica em `scripts/body_style.gd`; o dele é `data/classes/fighter_body.tres`: na guarda passa o peso de uma perna para a outra e flexiona os joelhos. Sem arquivo, a classe usa os números do Guerreiro, que não mudaram.
+
+| Lutador, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 116 cm | 45 |
+| Parar de correr | 151 cm | 27 |
+| Curva de 90° | 109 cm | 57 |
+| Meia-volta | 159 cm | 76 |
+| Sair parado para trás | 175 cm | 27 |
+| A e D | 198 cm | 81 |
+| Girar parado, mira travada | 192 cm | 7 |
+
+- **Resposta:** na curva de 90° chega a 90% da velocidade no quadro 16 (era 18); na meia-volta, 28 (era 33). Como no Guerreiro, ele já vai a até 35% da velocidade para o lado pedido enquanto vira.
+- **Correr e andar reto:** os ciclos são os mesmos. Andar reto deu 192 cm nas duas medidas.
+- **Ficou pior:** golpe saindo da corrida, 76 para 97 cm.
+- **Fica de fora:** com a mira travada ele ainda vira o corpo para onde anda. O passo de lado do Guerreiro anda mais devagar (70% a 85%), então ligá-lo muda o equilíbrio: só com o sim do dono.
+- **Testes:** `test_fighter_steps.gd` e os outros 18 grupos que tocam no herói, 0 falhas. A bateria completa não rodou depois desta mudança.
+- **Filmar outra classe:** `tools/film.sh --write-movie build/x.avi -- class_steps_film who=fighter --film`, e o mesmo com `class_spin_film`.
