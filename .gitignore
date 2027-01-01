@@ -11,5 +11,8 @@ art/map/out/
 modelos_chatgpt/*
 !modelos_chatgpt/.gdignore
 
+# Cópia leve, refeita por art/silver_knight.py
+art/meshy/*_low.blend
+
 # Janela pequena dos testes: tools/small.sh cria e apaga
 /override.cfg
