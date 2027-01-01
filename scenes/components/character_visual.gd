@@ -5,6 +5,8 @@ extends Node3D
 
 ## A whole set stands on the skeleton of the hero (art/make_models.py, armor_set) and covers the pieces with the same names.
 const PIECES: Array[StringName] = [&"Helm", &"Chest", &"Arms", &"Belt", &"Legs"]
+## The meshes of a body of one piece.
+const WHOLE: Array[StringName] = [&"Body", &"Hands"]
 ## Share of the loop where the left foot lands. The right one lands half a loop later.
 const STEPS: Dictionary[StringName, float] = {&"run": 0.6, &"walk": 0.38, &"run_relax": 0.6, &"walk_relax": 0.38}
 ## How long after the step of the left foot the back leg leaves the ground, as a share of the loop.
@@ -76,7 +78,6 @@ var _drink: DrinkPose
 var _is_left_busy: bool = false
 ## The class of the body, and what it wears over the colors of the model.
 var _hero_id: StringName = &""
-var _dyes: Array = []
 var _is_limp: bool = false
 ## A pose of a photo holds the body: no clip takes its place until end_pose().
 var _is_posing: bool = false
@@ -106,6 +107,7 @@ func embody(scene: PackedScene) -> void:
 	_meshes.clear()
 	_set.clear()
 	_set_path = ""
+	_set_files = {}
 	_head.clear()
 	_head_files = []
 	_weapon = null
@@ -115,7 +117,6 @@ func embody(scene: PackedScene) -> void:
 	_covered = []
 	_hat = null
 	_hat_holder = null
-	_dyes = []
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -873,7 +874,9 @@ func _drop_weapon() -> void:
 
 func _show_covered(shown: bool) -> void:
 	for mesh: MeshInstance3D in _meshes:
-		if _covered.has(mesh.name):
+		if _covered.has(mesh.name) and not (mesh.name in WHOLE and _set_files.has(mesh.name)):
+			mesh.visible = shown
+		elif String(mesh.name).begins_with("Set") and _covered.has(StringName(String(mesh.name).trim_prefix("Set"))):
 			mesh.visible = shown
 
 
@@ -914,8 +917,13 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
 	wear_hat(sheet.hat, hero.id)
 	take_look(sheet.body_look)
-	_hero_id = hero.id
-	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
+	wear_sheet(sheet)
+
+
+## Only the armor of the sheet, on a body that is already the one of it.
+func wear_sheet(sheet: HeroSheet) -> void:
+	_hero_id = sheet.hero.id
+	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look(), sheet.is_covered())
 
 
 ## A skin can be another body of the same class. The clip goes on from where it was.
@@ -937,12 +945,16 @@ func _take_body(path: String, hero: HeroClass) -> void:
 
 ## The armor changes the body: some rarities have a set or a dye of their own. Without armor, -1.
 ## With a skin over it, the body has the look of another rarity, and the light of the gems is still the one of the armor.
-## The helm and the gloves can be of other sets. Only the warrior is made of pieces, and the others follow the chest.
-func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look) -> void:
+## The helm and the gloves can be of other sets. The body of the warrior is made of pieces; the other classes mix the ones of BodyKits,
+## unless a skin covers everything.
+func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look, is_covered: bool = true) -> void:
+	var dyes: Dictionary[StringName, Array] = {}
 	if has_pieces():
 		dress(_look.set_path(look), _look.set_path(helm), _look.set_path(gloves))
+	elif is_covered or not BodyKits.has(_hero_id):
+		_stand_whole()
 	else:
-		dress("")
+		dyes = _mix(look, helm, gloves)
 	if _rest != null:
 		_rest.fit(_look, look)
 	var files: Array[String] = []
@@ -950,7 +962,8 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look)
 		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
 	_seat_hat()
-	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look))
+	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look) if is_covered else [], dyes)
+	_show_covered(_covered.is_empty())
 	# The plates of another set leave another room behind the back.
 	_wings_room = Vector2.INF
 	RarityGlow.paint(_skeleton, maxi(rarity, 0))
@@ -958,17 +971,51 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look)
 		RarityGlow.paint(_weapon, _weapon_rarity)
 
 
-## Cloth and metal in other colors. Without dyes, the colors of the model come back.
-func _dye(dyes: Array) -> void:
-	if dyes == _dyes:
-		return
-	_dyes = dyes
+## The body of one piece, as the class or a skin has it.
+func _stand_whole() -> void:
+	dress("")
 	for mesh: MeshInstance3D in _meshes:
+		if mesh.name in WHOLE:
+			mesh.visible = true
+
+
+## The chest of this body with the helm and the gloves of any body of the class. Gives the dyes of each mesh.
+## With the three from the same set it is the body of one piece, which has no cuts.
+func _mix(look: int, helm: int, gloves: int) -> Dictionary[StringName, Array]:
+	var looks: Dictionary[StringName, int] = {&"Helm": helm, &"Chest": look, &"Arms": gloves, &"Hands": gloves}
+	var files: Dictionary[StringName, String] = {}
+	var dyes: Dictionary[StringName, Array] = {}
+	for piece: StringName in looks:
+		files[piece] = BodyKits.pieces_of(_hero_id, looks[piece])
+		dyes[StringName("Set" + piece)] = BodyKits.dyes_of(_hero_id, looks[piece])
+	for mesh: StringName in WHOLE:
+		dyes[mesh] = dyes[&"SetChest"]
+	if looks.keys().all(func(piece: StringName) -> bool: return files[piece] == files[&"Chest"] and dyes[StringName("Set" + piece)] == dyes[&"SetChest"]):
+		_stand_whole()
+		return dyes
+	if files != _set_files:
+		dress("")
+		_set_files = files
+		_put_on(files)
+		_set_overlay(_outline)
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.name in WHOLE:
+			mesh.visible = false
+	return dyes
+
+
+## Cloth and metal in other colors, for all or for the meshes that have their own. Without dyes, the colors of the model come back.
+func _dye(dyes: Array, by_mesh: Dictionary[StringName, Array] = {}) -> void:
+	for mesh: MeshInstance3D in _meshes:
+		var mine: Array = by_mesh.get(mesh.name, dyes)
+		if mesh.get_meta(&"dyes", []) == mine:
+			continue
+		mesh.set_meta(&"dyes", mine)
 		for surface: int in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
 			var plain: Material = Ink.twin_of(mesh.mesh.surface_get_material(surface))
 			# Lights keep their color.
 			if plain != null:
-				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1], dyes[2] if dyes.size() > 2 else {}))
+				mesh.set_surface_override_material(surface, plain if mine.is_empty() else Ink.Paint.dyed(plain, mine[0], mine[1], mine[2] if mine.size() > 2 else {}))
 
 
 func has_pieces() -> bool:
@@ -991,6 +1038,17 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 	_set.clear()
 	_set_path = path
 	_set_files = files
+	_put_on(files)
+	for mesh: MeshInstance3D in _meshes:
+		if PIECES.has(mesh.name):
+			mesh.visible = path == ""
+		elif mesh.name == &"Cape":
+			mesh.visible = path == ""
+	_set_overlay(_outline)
+
+
+## Takes from each file the pieces that are asked of it.
+func _put_on(files: Dictionary[StringName, String]) -> void:
 	var sources: Array[String] = []
 	for file: String in files.values():
 		if not sources.has(file):
@@ -1001,12 +1059,6 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 			if files.get(node.name, "") == file:
 				_set.append(_join(node as MeshInstance3D, "Set"))
 		source.free()
-	for mesh: MeshInstance3D in _meshes:
-		if PIECES.has(mesh.name):
-			mesh.visible = path == ""
-		elif mesh.name == &"Cape":
-			mesh.visible = path == ""
-	_set_overlay(_outline)
 
 
 ## A mesh of another file goes to the skeleton of this body.

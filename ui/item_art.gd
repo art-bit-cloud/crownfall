@@ -26,6 +26,9 @@ static func of(item: ItemInstance) -> Texture2D:
 		for skin: GearSkin in GearSkin.of(Session.CLASSES[0], ItemData.Slot.WEAPON):
 			if skin.item_id != &"" and skin.item_scene() == item.data.scene:
 				return _keep(SWORDS % skin.id)
+	var own: String = "%s/%s" % [ItemData.hero_word.to_lower(), item.data.id]
+	if item.data.armor_set >= 0 and ResourceLoader.exists(PIECES % own):
+		return _keep(PIECES % own)
 	if item.data.armor_set >= 0 and ResourceLoader.exists(PIECES % item.data.id):
 		return _keep(PIECES % item.data.id)
 	return KINDS[item.data.slot]

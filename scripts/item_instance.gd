@@ -39,7 +39,8 @@ func is_plain() -> bool:
 
 func name_key() -> StringName:
 	if data.armor_set >= 0:
-		return StringName("ITEM_" + String(data.id).to_upper())
+		var own: StringName = StringName("ITEM_%s_%s" % [ItemData.hero_word, String(data.id).to_upper()])
+		return own if TranslationServer.translate(own) != own else StringName("ITEM_" + String(data.id).to_upper())
 	return "ITEM_%s_%s_%d" % [ItemData.weapon_word if data.slot == ItemData.Slot.WEAPON else ItemData.SLOT_KEYS[data.slot], Rarity.KEYS[rarity], data.look]
 
 

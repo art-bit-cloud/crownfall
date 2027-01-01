@@ -144,6 +144,7 @@ func choose(p_hero: HeroClass) -> void:
 func _become(p_hero: HeroClass) -> void:
 	hero = p_hero
 	ItemData.weapon_word = hero.weapon_word
+	ItemData.hero_word = String(hero.id).to_upper()
 	_kept_drop = hero.drop
 
 
@@ -646,7 +647,9 @@ func collect(item: ItemInstance) -> void:
 
 
 func equip(item: ItemInstance) -> void:
+	var before: Array = _worn_pieces()
 	add_gold(inventory.equip(item))
+	_show_pieces(before)
 	stats_changed.emit()
 
 
@@ -657,5 +660,17 @@ func swap(slot: int) -> void:
 
 
 func equip_best() -> void:
+	var before: Array = _worn_pieces()
 	add_gold(inventory.equip_best())
+	_show_pieces(before)
 	stats_changed.emit()
+
+
+func _worn_pieces() -> Array:
+	return ItemData.PIECES.map(func(slot: ItemData.Slot) -> ItemInstance: return inventory.equipped[slot])
+
+
+## Who puts on another piece wants to see it: the skin that was over the armor comes off.
+func _show_pieces(before: Array) -> void:
+	if _worn_pieces() != before:
+		worn_skins.erase(_place(hero.id, ItemData.Slot.ARMOR))

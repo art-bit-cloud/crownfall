@@ -139,17 +139,17 @@ func _dismiss() -> void:
 
 func _make_ghost(hero: HeroClass) -> void:
 	_ghost = CharacterVisual.new()
-	var empty: Node3D = hero.model.instantiate()
+	var sheet: HeroSheet = Session.sheet(hero)
+	var empty: Node3D = (load(sheet.body_path()) as PackedScene).instantiate()
 	empty.name = "Model"
 	_ghost.add_child(empty)
 	add_child(_ghost)
-	var sheet: HeroSheet = Session.sheet(hero)
 	if sheet.weapon_look != null:
 		_ghost.hold_gear(sheet.weapon_look, hero.id, 0, false, hero.trail_color)
 	else:
 		_ghost.hold(sheet.weapon.data.scene if hero.shows_weapon else null, 0)
 	_ghost.take_look(sheet.body_look)
-	_ghost.wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
+	_ghost.wear_sheet(sheet)
 	_ghost_paint.shader = GHOST
 	_ghost_paint.set_shader_parameter(&"noise", NOISE)
 	_ghost_paint.set_shader_parameter(&"tint", COLD)

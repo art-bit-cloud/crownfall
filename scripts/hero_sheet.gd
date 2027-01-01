@@ -58,9 +58,16 @@ func _look_of(piece: ItemInstance) -> int:
 	return piece.data.body_look() if piece != null else -1
 
 
-## The file of the body: the one of the class, or of a skin that is another body.
+## The file of the body: the one of a skin that is another body, the one of the chest, or the one of the class.
 func body_path() -> String:
-	return armor_skin.body_path if armor_skin != null and armor_skin.body_path != "" else hero.model_path
+	if armor_skin != null:
+		return armor_skin.body_path if armor_skin.body_path != "" else hero.model_path
+	return BodyKits.body_of(hero.id, armor_look()) if BodyKits.has(hero.id) else hero.model_path
+
+
+## Whether a skin hides the pieces.
+func is_covered() -> bool:
+	return armor_skin != null
 
 
 ## The item in the hand, when there is no weapon_look. Null: nothing.

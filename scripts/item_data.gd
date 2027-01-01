@@ -23,6 +23,8 @@ const BLADE_DAMAGE: Array[float] = [1.0, 0.83, 1.18]
 
 ## Weapons change their names with the class of the hero. Session keeps it.
 static var weapon_word: String = "WEAPON"
+## The pieces of the sets have a name, a story and a picture for each class. Session keeps it.
+static var hero_word: String = ""
 
 @export var id: StringName
 @export var slot: Slot

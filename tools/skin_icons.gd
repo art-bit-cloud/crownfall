@@ -1,14 +1,14 @@
 extends Node
 ## Draws the picture of each skin (scripts/gear/gear_skin.gd) from its own model: the bust for an armor and the blade for a sword.
 ## The ones of an equipment use the picture of tools/gear_icons.gd.
-## Also the pieces of the sets, one by one, from the warrior: assets/icons/pieces/.
-## Usage: tools/film.sh -- skin_icons [part of the name | pieces]     Then import the project again.
+## Also the pieces of the sets, one by one: assets/icons/pieces/ has the ones of the warrior, and a folder for each other class.
+## Usage: tools/film.sh -- skin_icons [part of the name | pieces [class | classes]]     Then import the project again.
 
 const SIZE: int = 512
 const FOLDER: String = "res://assets/icons/skins/"
 const PIECES: String = "res://assets/icons/pieces/"
 ## What of the body each slot shows.
-const SHOWN: Dictionary[int, Array] = {ItemData.Slot.HELM: ["SetHelm"], ItemData.Slot.ARMOR: ["SetChest"], ItemData.Slot.GLOVES: ["SetArms"]}
+const SHOWN: Dictionary[int, Array] = {ItemData.Slot.HELM: ["SetHelm"], ItemData.Slot.ARMOR: ["SetChest"], ItemData.Slot.GLOVES: ["SetArms", "SetHands"]}
 
 var _wanted: String = ""
 
@@ -17,10 +17,15 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	_wanted = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	if _wanted == "pieces":
-		DirAccess.make_dir_recursive_absolute(PIECES)
-		for item: ItemData in Session.CATALOG.items:
-			if item.armor_set >= 0:
-				await _draw_piece(item)
+		var asked: String = OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
+		for hero: HeroClass in Session.CLASSES:
+			var is_first: bool = hero == Session.CLASSES[0]
+			if (not is_first and not BodyKits.has(hero.id)) or (asked == "classes" and is_first) or (asked != "classes" and asked != ("" if is_first else String(hero.id))):
+				continue
+			DirAccess.make_dir_recursive_absolute(PIECES + ("" if is_first else String(hero.id)))
+			for item: ItemData in Session.CATALOG.items:
+				if item.armor_set >= 0:
+					await _draw_piece(item, hero)
 		get_tree().quit()
 		return
 	for hero: HeroClass in Session.CLASSES:
@@ -84,16 +89,26 @@ func _draw(hero: HeroClass, skin: GearSkin) -> void:
 	view.queue_free()
 
 
-func _draw_piece(item: ItemData) -> void:
+func _draw_piece(item: ItemData, hero: HeroClass) -> void:
 	var view: SubViewport = _view()
 	var camera: Camera3D = view.get_camera_3d()
 	var visual: CharacterVisual = CharacterVisual.new()
-	var body: Node = Session.CLASSES[0].model.instantiate()
+	var body: Node = hero.model.instantiate()
 	body.name = "Model"
 	visual.add_child(body)
 	view.add_child(visual)
-	visual.wear(item.body_look())
-	visual.play(&"relax")
+	if BodyKits.has(hero.id):
+		# With the others of another set, the body comes in pieces.
+		var sheet: HeroSheet = Session.sheet(hero)
+		sheet.armor_skin = null
+		sheet.helm = _of_set(ItemData.Slot.HELM, item)
+		sheet.armor = _of_set(ItemData.Slot.ARMOR, item)
+		sheet.gloves = _of_set(ItemData.Slot.GLOVES, item)
+		visual.show_sheet(sheet, hero)
+		visual.hold(null)
+	else:
+		visual.wear(item.body_look())
+	visual.play(&"relax" if visual.has_clip(&"relax") else &"idle")
 	visual.rotation.y = PI + 0.35
 	camera.size = 2.2
 	camera.position = Vector3(0.0, 1.0, 5.0)
@@ -112,8 +127,12 @@ func _draw_piece(item: ItemData) -> void:
 	var square: Image = Image.create(side, side, false, image.get_format())
 	square.blit_rect(image, used, (Vector2i.ONE * side - used.size) / 2)
 	square.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-	square.save_png("%s%s.png" % [PIECES, item.id])
+	square.save_png("%s%s%s.png" % [PIECES, String(hero.id) + "/" if BodyKits.has(hero.id) else "", item.id])
 	view.queue_free()
+
+
+func _of_set(slot: ItemData.Slot, item: ItemData) -> ItemInstance:
+	return ItemInstance.make(Session.CATALOG.piece(item.armor_set if slot == item.slot else (item.armor_set + 1) % 3, slot), Rarity.RARE, 1)
 
 
 ## An empty picture with its camera and its lights.
