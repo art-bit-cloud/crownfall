@@ -8,6 +8,8 @@ const SPEEDS: Dictionary[String, float] = {"run": 6.0, "run_relax": 6.0, "dodge"
 var _visual: CharacterVisual
 var _bytes: PackedByteArray = PackedByteArray()
 var _index: Array = []
+## The bones as they are drawn: what the plume and the coat add is there only while the skeleton updates.
+var _drawn: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -55,6 +57,11 @@ func _run() -> void:
 		if String(pair.get("id")) == words[5]:
 			_visual.wear_wings(pair, hero.get("id"), false)
 	await _wait(3)
+	_visual.skeleton().skeleton_updated.connect(func() -> void:
+		_drawn.clear()
+		for bone: int in _visual.skeleton().get_bone_count():
+			_drawn.append(_visual.skeleton().get_bone_global_pose(bone)))
+	await _wait(2)
 	var is_headless: bool = DisplayServer.get_name() == "headless"
 	for word: String in words.slice(6):
 		var clip: String = word.get_slice(":", 0).trim_suffix("+")
@@ -134,7 +141,7 @@ func _dump(moment: String) -> void:
 		if body != null and mesh.skin != null:
 			for i: int in mesh.skin.get_bind_count():
 				var bone: int = body.find_bone(mesh.skin.get_bind_name(i)) if mesh.skin.get_bind_name(i) != &"" else mesh.skin.get_bind_bone(i)
-				moves.append(home * body.global_transform * body.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(i))
+				moves.append(home * body.global_transform * (_drawn[bone] if body == _visual.skeleton() and bone < _drawn.size() else body.get_bone_global_pose(bone)) * mesh.skin.get_bind_pose(i))
 		var points: PackedVector3Array = PackedVector3Array()
 		for surface: int in mesh.mesh.get_surface_count():
 			var parts: Array = mesh.mesh.surface_get_arrays(surface)

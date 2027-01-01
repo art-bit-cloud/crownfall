@@ -18,13 +18,14 @@ size = 1.120
 rooms = Dictionary[String, Vector2]({
 "set_eagle_male": Vector2(0.06, -0.087),
 "set_steel_male": Vector2(-0.12, -0.099),
-"set_silver_male": Vector2(-0.12, -0.045),
+"set_silver_male": Vector2(-0.12, -0.085),
 "set_lava_male": Vector2(-0.2, -0.076),
 "set_eagle_female": Vector2(0.06, -0.093),
 "set_steel_female": Vector2(-0.16, -0.133),
 "set_lava_female": Vector2(-0.18, -0.077)
 })
 rest_room = Vector2(0, 0.005)
+rest_rooms = Dictionary[String, Vector2]({"set_silver_male": Vector2(0.02, -0.035)})
 
 [sub_resource type="Resource" id="fit_1"]
 script = ExtResource("3")

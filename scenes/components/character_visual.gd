@@ -26,8 +26,9 @@ const SWAPPED: float = 0.14
 
 ## The plume comes back behind the helm by itself, or it would stay caught on the sword that rests over the left shoulder.
 const PLUME_SHAPE: Vector2 = Vector2(150.0, 0.65)
-## And it lies on the back when there are wings behind it: how much it turns in, and the share of the body it stays out of.
-const PLUME_TUCK: Vector2 = Vector2(0.36, 0.72)
+## And it lies on the back when there are wings behind it: how much it turns in, the share of the body it stays out of
+## and the share of its length, which ends over the root of the wings.
+const PLUME_TUCK: Vector3 = Vector3(0.66, 0.55, 0.45)
 ## Sets with a coat down to the shins, that has to give way to the legs.
 const LONG_COATS: Array[String] = ["set_silver"]
 
@@ -843,9 +844,10 @@ func _seat_hat() -> void:
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
 ## on the weapon instead.
 func _seat_wings(over_weapon: bool, delta: float) -> void:
-	var room: Vector2 = _wings_fit.rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+	var worn: String = _set_path.get_file().get_basename()
+	var room: Vector2 = _wings_fit.rooms.get(worn, Vector2.ZERO)
 	if over_weapon and not _held.is_empty() and _wings_fit.rest_room != Vector2.ZERO:
-		room = _wings_fit.rest_room
+		room = _wings_fit.rest_rooms.get(worn, _wings_fit.rest_room)
 	_wings_room = room if _wings_room == Vector2.INF else _wings_room.move_toward(room, WINGS_SLIDE * delta)
 	var bone: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("spine"))
 	(_wings.get_parent() as Node3D).transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, _wings_room.x, _wings_room.y)) * _wings_fit.to_transform()
@@ -1058,6 +1060,7 @@ func _tuck_plume() -> void:
 	if _plume != null:
 		_plume.tuck = PLUME_TUCK.x if _wings != null else 0.0
 		_plume.body_share = PLUME_TUCK.y if _wings != null else 1.0
+		_plume.share = PLUME_TUCK.z if _wings != null else 1.0
 
 
 func _guard_coat(on: bool) -> void:

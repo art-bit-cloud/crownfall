@@ -25,10 +25,19 @@ var pass_on: float = PASS_ON
 ## Nearer to the back, as who has wings needs: radians that its own shape turns in, and how thick the body is taken to be.
 var tuck: float = 0.0
 var body_share: float = 1.0
+## How long and thick it is after its first part.
+var share: float = 1.0:
+	set(value):
+		if share == value:
+			return
+		share = value
+		if not _bones.is_empty():
+			_measure()
 
 var _bones: PackedInt32Array = PackedInt32Array()
 ## Joints in the rest pose. The last one is the point of the hair, which has no bone.
 var _rest: PackedVector3Array = PackedVector3Array()
+var _whole: PackedVector3Array = PackedVector3Array()
 var _points: PackedVector3Array = PackedVector3Array()
 var _speeds: PackedVector3Array = PackedVector3Array()
 var _lengths: PackedFloat32Array = PackedFloat32Array()
@@ -43,14 +52,21 @@ func _ready() -> void:
 	var bone: int = skeleton.find_bone(&"hair_0")
 	while bone >= 0:
 		_bones.append(bone)
-		_rest.append(skeleton.get_bone_global_rest(bone).origin)
+		_whole.append(skeleton.get_bone_global_rest(bone).origin)
 		bone = skeleton.find_bone("hair_%d" % _bones.size())
-	var last: int = _rest.size() - 1
-	_rest.append(_rest[last] * 2.0 - _rest[last - 1])
-	for i: int in _rest.size() - 1:
-		_lengths.append(_rest[i].distance_to(_rest[i + 1]))
+	var last: int = _whole.size() - 1
+	_whole.append(_whole[last] * 2.0 - _whole[last - 1])
+	_measure()
 	for part: Array in BODY:
 		_body.append(PackedInt32Array([skeleton.find_bone(part[0]), skeleton.find_bone(part[1])]))
+
+
+func _measure() -> void:
+	_rest = _whole.duplicate()
+	_lengths.clear()
+	for i: int in _rest.size() - 1:
+		_rest[i + 1] = _rest[i] + (_whole[i + 1] - _whole[i]) * (share if i > 0 else 1.0)
+		_lengths.append(_rest[i].distance_to(_rest[i + 1]))
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -82,7 +98,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var now: Vector3 = (places[i + 1] - places[i]).normalized()
 		if before.dot(now) > -0.999:
 			turn = Basis(Quaternion(before, now)) * turn
-		skeleton.set_bone_global_pose(_bones[i], Transform3D(turn * skeleton.get_bone_global_rest(_bones[i]).basis, places[i]))
+		skeleton.set_bone_global_pose(_bones[i], Transform3D((turn * skeleton.get_bone_global_rest(_bones[i]).basis).scaled_local(Vector3.ONE * (share if i > 0 else 1.0)), places[i]))
 
 
 func _step(head: Transform3D, from: PackedVector3Array, to: PackedVector3Array, floor_height: float) -> void:
