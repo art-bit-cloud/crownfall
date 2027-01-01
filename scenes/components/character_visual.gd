@@ -77,6 +77,8 @@ var _is_left_busy: bool = false
 ## The class of the body, and what it wears over the colors of the model.
 var _hero_id: StringName = &""
 var _dyes: Array = []
+## When the whole body is made of shadow.
+var _shadow: LivingShadow
 var _is_limp: bool = false
 ## A pose of a photo holds the body: no clip takes its place until end_pose().
 var _is_posing: bool = false
@@ -116,6 +118,9 @@ func embody(scene: PackedScene) -> void:
 	_hat = null
 	_hat_holder = null
 	_dyes = []
+	if _shadow != null:
+		_shadow.queue_free()
+		_shadow = null
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -923,6 +928,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	take_look(sheet.body_look)
 	_hero_id = hero.id
 	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
+	_turn_to_shadow(sheet.armor_skin != null and sheet.armor_skin.is_shadow())
 
 
 ## A skin can be another body of the same class. The clip goes on from where it was.
@@ -976,6 +982,29 @@ func _dye(dyes: Array) -> void:
 			# Lights keep their color.
 			if plain != null:
 				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1], dyes[2] if dyes.size() > 2 else {}))
+
+
+## The whole body made of shadow, or back to its own paint.
+func _turn_to_shadow(on: bool) -> void:
+	if on == (_shadow != null):
+		return
+	for mesh: MeshInstance3D in _meshes:
+		for surface: int in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
+			var source: Material = mesh.mesh.surface_get_material(surface)
+			var paint: Material = LivingShadow.paint(source) if on else Ink.twin_of(source)
+			if paint != null:
+				mesh.set_surface_override_material(surface, paint)
+	if on:
+		_shadow = LivingShadow.new()
+		add_child(_shadow)
+		_shadow.rise_from(_skeleton)
+	else:
+		_shadow.queue_free()
+		_shadow = null
+		# The dyes of the armor that is under it come back.
+		var dyes: Array = _dyes
+		_dyes = []
+		_dye(dyes)
 
 
 func has_pieces() -> bool:

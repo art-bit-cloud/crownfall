@@ -40,8 +40,11 @@ const BODIES: Dictionary[StringName, Array] = {
 	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
 	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
 	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],
+	&"algoz_wraith": [&"algoz", "res://assets/models/algoz.glb"],
 	&"bellringer_halo": [&"bellringer", "res://assets/models/bellringer_v2.glb"],
 }
+## Bodies that are made of shadow (LivingShadow).
+const SHADOWS: Array[StringName] = [&"algoz_wraith"]
 ## Weapons: the class, then the equipment or the item that is seen in the hand. Neither of them: bare hands.
 const WEAPONS: Dictionary[StringName, Array] = {
 	&"ruin": [&"warrior", &"ruin", &""],
@@ -153,6 +156,10 @@ static func _make(name: StringName, p_hero: StringName, p_slot: ItemData.Slot) -
 ## The look that the class is born with, and the ones of nobody's loot.
 func is_free() -> bool:
 	return id in FREE or rarity == Rarity.COMMON
+
+
+func is_shadow() -> bool:
+	return id in SHADOWS
 
 
 func gear() -> GearData:

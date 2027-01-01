@@ -118,6 +118,9 @@ static func dyed(paint: Material, cloth: Color, metal: Color, finish: Dictionary
 
 ## The same paint going away. Null for who is not painted here.
 static func ending(paint: Material) -> ShaderMaterial:
+	# The living shadow knows how to go away by itself.
+	if paint is ShaderMaterial and (paint as ShaderMaterial).shader == LivingShadow.BODY:
+		return paint as ShaderMaterial
 	if not is_ours(paint):
 		return null
 	var end: ShaderMaterial = paint.duplicate() as ShaderMaterial

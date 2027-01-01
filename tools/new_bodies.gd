@@ -1,6 +1,6 @@
 extends Node
 ## The skins that are another body (GearSkin.BODIES), worn by who plays, in the small arena: on guard, from behind, running, in a blow and in
-## each ability. Usage: tools/film.sh -- new_bodies <class>     Pictures: build/captures/body_<class>.png, and one by one with _<n>
+## each ability. Usage: tools/film.sh -- new_bodies <class or skin>     Pictures: build/captures/body_<class>.png, and one by one with _<n>
 
 var _main: Main
 var _camera: Camera3D
@@ -31,7 +31,7 @@ func _ready() -> void:
 	var home: Vector3 = _main.player.global_position
 	for name: StringName in GearSkin.BODIES:
 		var skin: GearSkin = GearSkin.find(name)
-		if OS.get_cmdline_user_args().size() > 1 and String(skin.hero) != OS.get_cmdline_user_args()[1]:
+		if OS.get_cmdline_user_args().size() > 1 and not OS.get_cmdline_user_args()[1] in [String(skin.hero), String(name)]:
 			continue
 		await _play_as(skin, home)
 		_sheet(skin)
