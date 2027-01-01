@@ -20,6 +20,8 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 @export var mist: Mist
 ## A staff throws magic: it leaves no light of a cut behind.
 @export var casts: bool
+## A hat that lies over the face: nothing of the head is cut under it.
+@export var is_mask: bool
 ## What opens it (Session.gifts). Empty: it is always open.
 @export var gift: StringName
 

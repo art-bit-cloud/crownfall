@@ -2,6 +2,7 @@ extends Node
 ## Writes a saved match that waits in the lobby with the first contract of the bishop on the board: the first king fell, level 4, and what he and the road give.
 ## Only for tools/jogar_bispo.ps1, which gives it a folder of its own. It refuses to write over a match.
 ## Usage: godot --headless --path . -s res://tools/play.gd -- quest_seed   (with another APPDATA)
+## With "circus" after it, the match is after the bishop: level 14, with his part of the crown lit and the circus on the portal (tools/jogar_circo_no_jogo.ps1).
 ## With "check" after it, opens that match, takes two pictures (build/captures/seed_menu.jpg, seed_lobby.jpg) and quits.
 
 
@@ -19,6 +20,16 @@ func _ready() -> void:
 	Session.campaign = Campaign.from_before()
 	for gift: ItemInstance in [ItemInstance.make(Session.CATALOG.find(&"sword_light"), Rarity.UNCOMMON, 4), ItemInstance.make(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 6)]:
 		Session.inventory.equipped[gift.data.slot] = gift
+	if OS.get_cmdline_user_args().has("circus"):
+		Session.level = 14
+		Session.gold = 1500
+		Session.spare_potions = 2
+		Session.campaign.fell(Campaign.BISHOP)
+		Session.campaign.light(Campaign.BISHOP)
+		Session.quest.step = QuestLine.STEPS.size()
+		for id: StringName in [&"sword_light", &"chest_steel"]:
+			var item: ItemInstance = ItemInstance.make(Session.CATALOG.find(id), Rarity.RARE, 14)
+			Session.inventory.equipped[item.data.slot] = item
 	Session.is_saving = true
 	Session.save_now()
 	Session.finish_saving()

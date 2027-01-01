@@ -336,7 +336,7 @@ func pose() -> Dictionary[int, Transform3D]:
 		var part: PhysicalBone3D = _bodies[bone]
 		whole[index] = inverse * part.global_transform * part.body_offset.affine_inverse()
 		var parent: int = _skeleton.get_bone_parent(index)
-		var base: Transform3D = whole[parent] if whole.has(parent) else _skeleton.get_bone_global_pose(parent)
+		var base: Transform3D = whole[parent] if whole.has(parent) else _skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
 		var turned: Transform3D = (base.affine_inverse() * whole[index]).orthonormalized()
 		# Only the hips travel; the others stay in their joints.
 		local[index] = turned if bone == &"hips" else Transform3D(turned.basis, _skeleton.get_bone_pose_position(index))
