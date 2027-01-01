@@ -79,7 +79,7 @@ func _thin_out() -> void:
 func settle() -> void:
 	position = AWAY
 	var world: WorldEnvironment = $WorldEnvironment
-	_air = world.environment
+	_air = Grade.mark(world.environment, &"day", 1.25)
 	remove_child(world)
 	world.queue_free()
 	_tell_place()

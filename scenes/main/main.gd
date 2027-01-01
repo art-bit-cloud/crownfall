@@ -8,6 +8,11 @@ const MENU_FACING: Vector3 = Vector3.BACK
 const MENU_TURN: float = -0.22
 ## From the start of the road the mountains are far.
 const FIELD_SIGHT: float = 6000.0
+const CIRCUS_SIGHT: float = 700.0
+## At level 1, and more with each level as the contracts (Missions.GROWTH).
+const JESTER_XP: int = 500
+## Whose part of the crown takes fire when the hero comes back, and what is said then.
+const CROWN_WORDS: Dictionary[StringName, StringName] = {Campaign.BISHOP: &"CROWN_SECOND", Campaign.JESTER: &"CROWN_THIRD"}
 const FIELD: String = "res://scenes/areas/field.tscn"
 const WORLD: String = "res://scenes/areas/world/world.tscn"
 const FADE_SECONDS: float = 0.35
@@ -49,6 +54,7 @@ var crown_scene: CrownScene
 var expedition: Expedition
 ## The terrace of the Bispo de Cera. Null in the rest of the game.
 var bishop_fight: BishopFight
+var circus: CircusTrip
 var forge_screen: ForgeScreen = ForgeScreen.new()
 var market_screen: MarketScreen = MarketScreen.new()
 var board_screen: BoardScreen = BoardScreen.new()
@@ -101,6 +107,9 @@ func _ready() -> void:
 		return
 	if BossLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/boss_lab.tscn")
+		return
+	if CircusLab.is_wanted():
+		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/circus_lab.tscn")
 		return
 	if ClassLab.is_wanted():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/class_lab.tscn")
@@ -228,6 +237,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
+	elif screens.top() == null and circus != null and circus.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
+		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.errands.near != &"" and event.is_action_pressed(&"interact"):
 		expedition.errands.use()
 		get_viewport().set_input_as_handled()
@@ -737,10 +749,16 @@ func _enter_square() -> void:
 ## Through the portal, with the same hero, to the open world.
 ## At the portal: with a free fort there is a choice.
 func _ask_hunting() -> void:
-	if Session.forts.has(Fort.ID) and not OS.get_cmdline_user_args().has("--anel"):
-		screens.open(travel_screen.ask([[&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))], [&"TRAVEL_GATE", _go_hunting]] as Array[Array]))
-	else:
+	var ways: Array[Array] = []
+	if Session.campaign.hears_circus():
+		ways.append([&"TRAVEL_CIRCUS", _go_to_circus])
+	if Session.forts.has(Fort.ID):
+		ways.append([&"TRAVEL_FORT", _go_hunting.bind(FortPlan.spot(Fort.RISE_AT))])
+	if ways.is_empty() or OS.get_cmdline_user_args().has("--anel"):
 		_go_hunting()
+		return
+	ways.append([&"TRAVEL_GATE", _go_hunting])
+	screens.open(travel_screen.ask(ways))
 
 
 ## At the fire of the fort.
@@ -804,6 +822,8 @@ func _go_home() -> void:
 	await _fade(1.0)
 	if bishop_fight != null:
 		_leave_bishop()
+	elif circus != null:
+		_leave_circus()
 	else:
 		_leave_field()
 	_enter_square()
@@ -865,15 +885,85 @@ func _leave_bishop() -> void:
 	camera.far = _sight
 
 
-## Opens the curtain. The first time in the lobby after the bishop, the hero stands before the crown and the second part takes fire.
+## Through the portal to the kingdom of the third king.
+func _go_to_circus() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(square.gate_sound)
+	Session.save_now()
+	await _fade(1.0)
+	_leave_square()
+	enter_circus()
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Behind the curtain.
+func enter_circus() -> void:
+	arena.set_away(true)
+	camera.far = CIRCUS_SIGHT
+	pause_menu.calm_place = &"PLACE_CIRCUS"
+	player.input.is_peaceful = false
+	_put_hero(CircusTrip.hero_place(), Vector3.FORWARD, true)
+	hud.set_calm(false, false)
+	circus = CircusTrip.new()
+	$World.add_child(circus)
+	circus.begin(player, arena, hud, camera_rig, music, arena.get_node_or_null(^"WorldEnvironment"))
+	circus.king_fell.connect(_on_jester_fell)
+	circus.darkens.connect(_pass_in_circus)
+	camera_rig.look_to(Vector3.FORWARD, CircusTrip.VIEW)
+	# the circus has its own tunes
+	music.hush()
+	hud.say_place(&"PLACE_CIRCUS")
+
+
+## Between the street and the great tent.
+func _pass_in_circus(change: Callable) -> void:
+	_is_moving = true
+	player.has_controls = false
+	arena.collect_all()
+	await _fade(1.0)
+	change.call()
+	# the camera follows only who has the controls
+	player.has_controls = true
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+func _on_jester_fell() -> void:
+	Session.campaign.fell(Campaign.JESTER)
+	Session.add_xp(roundi(JESTER_XP * (1.0 + Missions.GROWTH * (Session.level - 1))))
+	Session.win_gift(Campaign.MASK)
+	Session.win_gift(Campaign.DAGGERS)
+	Session.save_now()
+	await get_tree().create_timer(4.0).timeout
+	hud.say_text(tr(&"GIFTS_WON"), 5.0)
+
+
+func _leave_circus() -> void:
+	arena.clear_enemies()
+	circus.process_mode = Node.PROCESS_MODE_DISABLED
+	circus.queue_free()
+	circus = null
+	camera.far = _sight
+
+
+## Opens the curtain. The first time in the lobby after the bishop or a later king, the hero stands before the crown and his part takes fire.
 ## Who closes the game before it sees it the next time.
 func _show_bishop_part() -> void:
-	var king: StringName = Campaign.BISHOP
-	if not square is LobbyHeaven or not Session.campaign.has_fallen(king) or king in Session.campaign.crown:
+	var king: StringName = &""
+	for one: StringName in CROWN_WORDS:
+		if king == &"" and Session.campaign.has_fallen(one) and one not in Session.campaign.crown:
+			king = one
+	if not square is LobbyHeaven or king == &"":
 		await _open_curtain()
 		return
 	var parts: CrownParts = (square as LobbyHeaven).parts
-	var part: Vector3 = parts.middle_of(1)
+	var part: Vector3 = parts.middle_of(int(String(king).trim_prefix("king_")) - 1)
 	var out: Vector3 = part - square.global_position
 	out.y = 0.0
 	out = out.normalized()
@@ -889,7 +979,7 @@ func _show_bishop_part() -> void:
 	parts.light_up(king, arena.effects)
 	Session.campaign.light(king)
 	Session.save_now()
-	hud.say_place(&"CROWN_SECOND")
+	hud.say_place(CROWN_WORDS[king])
 	await get_tree().create_timer(CrownParts.BIRTH_SECONDS).timeout
 	player.has_controls = true
 
@@ -947,12 +1037,16 @@ func _rehearse() -> void:
 	# his floor is part of his story, so only he stands still
 	if bishop_fight != null:
 		stories.append(bishop_fight.bishop)
+	if circus != null:
+		stories.append(circus)
 	for story: Node in stories:
 		story.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_in_square:
 		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
 	elif bishop_fight != null:
 		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
+	elif circus != null:
+		await Rehearsal.play(arena, &"circus_tent" if circus.is_inside() else &"circus", [CircusTrip.KING if circus.is_inside() else CircusTrip.DOLL] as Array[PackedScene], circus.here())
 	elif expedition != null:
 		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:

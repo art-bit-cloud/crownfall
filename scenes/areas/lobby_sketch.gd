@@ -79,7 +79,7 @@ func _feed(heart: Node3D) -> void:
 func settle() -> void:
 	position = AWAY
 	var world: WorldEnvironment = $WorldEnvironment
-	_air = world.environment
+	_air = Grade.mark(world.environment, profile, profile_light)
 	remove_child(world)
 	world.queue_free()
 	Settings.graphics_changed.connect(_apply_quality)

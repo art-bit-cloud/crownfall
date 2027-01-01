@@ -656,6 +656,7 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 - **Corvos (decidido; falta fazer):** depois da primeira parte, saem do castelo e espalham a notícia da morte.
 - **Reação dos Reis (decidida; falta fazer):** os outros seis passam a ver o jogador como ameaça e reforçam defesas, exércitos e territórios. A progressão deve deixar espaço para isso.
 - **Dois dos sete já existem (decidido pelo dono):** o Bispo de Cera e a Duelista de Espelhos. Hoje só na arena de teste (`--chefes`); os nomes atuais ficam até o dono dizer outra coisa. O **Vharog não é um dos sete**: é um chefe comum.
+- **O terceiro Rei (decidido pelo dono em 31/12/2026):** o Bobo Coroado, Rei do circo. O portal do Sky Lobby mostra "O circo na névoa" depois do Bispo de Cera, até ele cair (`Campaign.hears_circus`). Os bonecos da rua são do nível da área (14) e só andam quando o herói dá as costas. Rei: 32 mil de vida × força da área × 0,75; dano × 0,85 (`CircusTrip`). Prêmio: máscara (todas as classes), adagas (Ninja), 420 de ouro, 500 de XP mais 20% por nível, e itens de chefe. Ficha: `docs/REI_DO_CIRCO.md`.
 - **Sem definição:** o que é a maldição e se o jogador escolhe algo no final; nomes, histórias, territórios e ordem dos outros Reis, e o lugar, a ordem e o prêmio do Bispo e da Duelista; funções do mercador, da forja e do quadro.
 - **Substitui** a história da coroa que caiu do céu. O começo desta seção (Cobrador, cofres, Quitéria) também é texto antigo.
 

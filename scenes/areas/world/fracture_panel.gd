@@ -88,6 +88,7 @@ func be_night(is_night: bool) -> void:
 	_fracture.look.night_power = FractureLook.new().night_power / (NIGHT_LIGHT if is_night else 1.0)
 	_fracture.paint()
 	_world._deep = -1.0
+	Grade.lean(&"night", 1.0 if is_night else 0.0)
 
 
 func _darken() -> void:

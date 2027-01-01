@@ -153,6 +153,11 @@ func moves_light() -> bool:
 	return not is_equal_approx(_dim, _told_dim)
 
 
+## How much the sky is ill, from 0 to 1.
+func ill() -> float:
+	return clampf(_of(look.gloom, _way()), 0.0, 1.0) if is_on else 0.0
+
+
 ## Over the air that the place and the weather already have. The world never turns yellow: it only loses some of its light.
 func tint(air: Environment, sun: DirectionalLight3D) -> void:
 	_told_dim = _dim

@@ -47,6 +47,9 @@ var _player: Player
 var _effects: Effects
 var _near: StringName = &""
 var _air: Environment
+## The finish of the picture here, and the light that the tone curve asks.
+var profile: StringName = &"night"
+var profile_light: float = 1.25
 
 
 func _ready() -> void:
@@ -81,7 +84,7 @@ func _ready() -> void:
 func settle() -> void:
 	position = AWAY
 	var world: WorldEnvironment = $WorldEnvironment
-	_air = world.environment
+	_air = Grade.mark(world.environment, profile, profile_light)
 	remove_child(world)
 	world.queue_free()
 	Settings.graphics_changed.connect(_apply_quality)
