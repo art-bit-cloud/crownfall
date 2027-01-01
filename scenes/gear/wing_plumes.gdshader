@@ -15,10 +15,9 @@ void fragment() {
 	float across = clamp(abs(UV.x * 2.0 - 1.0), 0.0, 1.0);
 	float along = clamp(UV.y, 0.0, 1.0);
 	float cloud = texture(noise, vec2(UV.x * 0.35 + UV2.x * 0.37, along * 0.8 - TIME * 0.35)).r;
-	// the hairs of the feather leave the quill up and out
-	float hairs = 0.62 + 0.38 * sin((along * 9.0 - across * 1.1) * 26.0 + cloud * 5.0);
-	float body = smoothstep(1.0, 0.45, across) * (0.20 + 0.34 * hairs * (0.4 + 0.6 * across));
-	float quill = exp(-across * across * 220.0) * 0.28;
+	// light without lines: fine hairs became a hatch on the screen, and the owner found them ugly
+	float body = smoothstep(1.0, 0.45, across) * 0.34;
+	float quill = exp(-across * across * 14.0) * 0.12;
 	float ends = smoothstep(0.0, 0.22, along) * pow(1.0 - along, 0.8);
 	float grown = 1.0 - smoothstep(opened * 1.25 - 0.25, opened * 1.25, along);
 	float light = (body * mix(0.45, 1.25, cloud) + quill) * ends * grown;
