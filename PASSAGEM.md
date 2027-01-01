@@ -170,6 +170,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 As dez etapas mais recentes, a mais nova em cima.
 
 - **31/12:** visual novo do mundo aberto no `main` (8b9088d5): relevo, vegetação, chão, luz, clima e mundo vivo (vento, trilha na grama, pegadas, respingos, corvos, panos, fumaça). Quem tem branch aberta traz o `main`.
+- **01/01:** dono aprovou o Rei do circo ("Ficou bom, segue"). Trazendo o `main` para a `rei-do-circo`, bateria completa e depois a junção.
 - **31/12:** Rei do circo sem T pose e com quatro golpes novos, na branch `rei-do-circo`.
 - **31/12:** circo ligado ao jogo na branch `rei-do-circo`: portal, bonecos que acordam, prêmio e terceira parte da Coroa. Espera o dono jogar.
 - **31/12:** luta com o Rei do circo na branch `rei-do-circo`: duas partes, 32 testes dos três grupos sem falha. Espera o dono jogar.
