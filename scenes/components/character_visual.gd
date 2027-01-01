@@ -26,6 +26,8 @@ const SWAPPED: float = 0.14
 
 ## The plume comes back behind the helm by itself, or it would stay caught on the sword that rests over the left shoulder.
 const PLUME_SHAPE: Vector2 = Vector2(150.0, 0.65)
+## Sets with a coat down to the shins, that has to give way to the legs.
+const LONG_COATS: Array[String] = ["set_silver"]
 
 ## To go from one pose of a photo to the next one.
 const POSE_SECONDS: float = 0.42
@@ -58,6 +60,7 @@ var _head: Array[MeshInstance3D] = []
 var _head_files: Array[String] = []
 ## Moves the plume of a helm, and the files it came from. Null without plume.
 var _plume: HairChain
+var _coat: CoatGuard
 var _step_clip: StringName = &""
 var _step_half: int = 0
 var _held: Array[Held] = []
@@ -114,6 +117,7 @@ func embody(scene: PackedScene) -> void:
 	_head.clear()
 	_head_files = []
 	_plume = null
+	_coat = null
 	_weapon = null
 	_held.clear()
 	_drop_trails()
@@ -1004,6 +1008,7 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 	_set.clear()
 	_set_path = path
 	_set_files = files
+	_guard_coat(LONG_COATS.any(func(coat: String) -> bool: return path.get_file().begins_with(coat)))
 	var sources: Array[String] = []
 	for file: String in files.values():
 		if not sources.has(file):
@@ -1042,6 +1047,14 @@ func _take_plume(source: Node) -> void:
 	_plume.shape = PLUME_SHAPE.x
 	_plume.pass_on = PLUME_SHAPE.y
 	_skeleton.add_child(_plume)
+
+
+func _guard_coat(on: bool) -> void:
+	if on and _coat == null:
+		_coat = CoatGuard.new()
+		_skeleton.add_child(_coat)
+	if _coat != null:
+		_coat.active = on
 
 
 ## A mesh of another file goes to the skeleton of this body.
