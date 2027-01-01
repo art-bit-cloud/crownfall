@@ -246,6 +246,12 @@ func test_the_look_changes_on_the_stage() -> void:
 	await wait_ticks(2)
 	check(Session.wings == wings and screen._stage._visual._wings != null, "he wears them")
 	check(_focus() != null and _focus().name == String(wings.id), "the focus stays")
+	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
+		screen._tell_look(pair)
+		await wait_ticks(1)
+		var bonus: Label = screen._details.get_node(^"Bonus")
+		var awake: Label = screen._details.get_node(^"Awake")
+		check(bonus.position.y + bonus.get_minimum_size().y <= awake.position.y and awake.position.y + awake.get_minimum_size().y <= 972.0, "%s: the text fits" % pair.id)
 	(screen._looks.get_node(^"Hide") as Button).pressed.emit()
 	await wait_ticks(2)
 	check(Session.hides_wings and screen._stage._visual._wings == null, "hidden")

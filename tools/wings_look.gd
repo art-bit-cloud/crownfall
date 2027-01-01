@@ -1,6 +1,6 @@
 extends "res://tools/square_film.gd"
 ## The three pairs of wings in the Sky Lobby: calm, running and awake, from behind, and as the camera of the game sees them awake.
-## Usage: tools/film.sh -- wings_look <tag> [class] [wings_fallen]
+## Usage: tools/film.sh -- wings_look <tag> [class] [wings_fallen|all] [bag] (bag: with one pair only, for it stays open)
 ## Pictures: build/captures/square_<tag>_<number>_<class>_<wings>_<moment>.jpg
 
 
@@ -29,7 +29,7 @@ func _run() -> void:
 	# without a type: an older game has no wing_powers
 	var hero: Variant = _main.player
 	for pair: GearData in Session.GEAR.of_kind(GearData.Kind.WINGS):
-		if args.size() > 3 and args[3] != String(pair.id):
+		if args.size() > 3 and args[3] != "all" and args[3] != String(pair.id):
 			continue
 		var title: String = "%s_%s_" % [who, pair.id]
 		_main.hud.hide()
@@ -57,7 +57,29 @@ func _run() -> void:
 		await _take(title + "run")
 		Input.action_release(&"move_forward")
 		await _wait(0.3)
+		if args.has("bag"):
+			await _bag(pair, title)
 	get_tree().quit()
+
+
+## What the inventory says about them.
+func _bag(pair: GearData, title: String) -> void:
+	var key: InputEventAction = InputEventAction.new()
+	key.action = &"inventory"
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _wait(0.6)
+	(_main.inventory_screen._looks.get_node(NodePath(String(pair.id))) as Button).grab_focus()
+	await _wait(0.5)
+	await _take(title + "bag")
+	var up: InputEventAction = key.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _wait(0.1)
+	Input.parse_input_event(key.duplicate())
+	await _wait(0.1)
+	Input.parse_input_event(up.duplicate())
+	await _wait(0.5)
 
 
 func _watch(eye: Camera3D) -> void:
