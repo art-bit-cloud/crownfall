@@ -118,14 +118,14 @@ func _stick(axis: JoyAxis, value: float) -> void:
 
 func test_without_a_match_there_is_nothing_to_continue() -> void:
 	await _begin(false)
-	check(_names() == [&"NEW_GAME", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName], "words: %s" % [_names()])
+	check(_names() == ([&"NEW_GAME", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
 	check(_chosen() == &"NEW_GAME", "the new match burns first")
 	await _end()
 
 
 func test_the_sword_turns_to_the_pages_and_back() -> void:
 	await _begin(true)
-	check(_names() == [&"CONTINUE", &"NEW_GAME", &"TITLE_HERO", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName], "words: %s" % [_names()])
+	check(_names() == ([&"CONTINUE", &"NEW_GAME", &"TITLE_HERO", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
 	check(_chosen() == &"CONTINUE" and "6" in _menu()._say.text, "the match that waits is told: %s" % _menu()._say.text)
 	await _key(KEY_LEFT)
 	check(_chosen() == &"QUIT_SHORT", "before the first comes the last")
