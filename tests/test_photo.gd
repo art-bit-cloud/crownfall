@@ -161,3 +161,19 @@ func test_the_photo_goes_to_the_disk() -> void:
 		DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(FOLDER))
 	await _close_arena()
+
+
+func test_no_body_stays_in_the_memory() -> void:
+	await _open_arena()
+	Session.has_camera = true
+	_photo.open(_back())
+	_photo.call_group()
+	# sent away while they are still coming, and then the whole way
+	_photo._send_away()
+	_photo.call_group()
+	await _everybody()
+	check(_photo._asked.is_empty() and _photo.friends().size() == Session.CLASSES.size() - 1, "every body was taken")
+	_photo.call_group()
+	await _close_arena()
+	for hero: HeroClass in Session.CLASSES:
+		check(ResourceLoader.load_threaded_get_status(hero.model_path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "nobody waits for %s" % hero.id)

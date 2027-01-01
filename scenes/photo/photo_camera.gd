@@ -60,6 +60,9 @@ var _face: Vector3 = FACE
 var _friends: Array[PhotoFriend] = []
 ## Who is still on the way.
 var _called: Array[Array] = []
+## Bodies asked from the disk and not yet taken, and the ones in use. One that is never taken stays in the memory for ever.
+var _asked: Array[String] = []
+var _bodies: Dictionary[String, PackedScene] = {}
 var _call_wait: float = 0.0
 var _own_pose: int = 0
 var _own_gaze: PhotoGaze
@@ -97,6 +100,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_called.clear()
+	_take_bodies(true)
 	finish_saving()
 
 
@@ -179,6 +184,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_take_bodies()
 	if not is_on:
 		return
 	if not player.has_controls or player.is_dead() or player.state != Player.State.MOVE:
@@ -329,7 +335,9 @@ func call_group() -> void:
 		if spot == Vector3.INF:
 			continue
 		var who: HeroClass = others.pop_front()
-		ResourceLoader.load_threaded_request(who.model_path)
+		if who.model_path not in _asked and not _bodies.has(who.model_path):
+			ResourceLoader.load_threaded_request(who.model_path)
+			_asked.append(who.model_path)
 		_called.append([who, spot, _own_pose + i])
 	_call_wait = 0.0
 	if _called.is_empty():
@@ -370,7 +378,7 @@ func _come(delta: float) -> void:
 	if _called.is_empty() or _call_wait > 0.0:
 		return
 	var who: HeroClass = _called[0][0]
-	if ResourceLoader.load_threaded_get_status(who.model_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	if who.model_path in _asked:
 		return
 	var one: Array = _called.pop_front()
 	var friend: PhotoFriend = PhotoFriend.make(who, one[2])
@@ -389,6 +397,18 @@ func _send_away() -> void:
 		effects.shadow_puff(friend.global_position + Vector3.UP * 0.6, 6)
 		friend.queue_free()
 	_friends.clear()
+	_bodies.clear()
+
+
+## all: waits for the ones that are still coming.
+func _take_bodies(all: bool = false) -> void:
+	for path: String in _asked.duplicate():
+		if not all and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		var body: PackedScene = ResourceLoader.load_threaded_get(path) as PackedScene
+		_asked.erase(path)
+		if body != null and _called.any(func(one: Array) -> bool: return (one[0] as HeroClass).model_path == path):
+			_bodies[path] = body
 
 
 ## The smith and the merchant stop their work and look, when they are near.
