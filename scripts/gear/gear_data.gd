@@ -3,7 +3,7 @@ extends Resource
 ## An equipment that is seen on the body. It changes the look and never the numbers.
 ## A new one is a scene, one of these files and a line in data/gear/catalog.tres.
 
-enum Kind { WEAPON, WINGS, HAT }
+enum Kind { WEAPON, WINGS, HAT, MANTLE }
 enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 
 @export var id: StringName
@@ -24,6 +24,8 @@ enum Mist { NONE, FEATHERS, SPIRIT, GLINTS, NECROTIC, SMOKE }
 @export var is_mask: bool
 ## What opens it (Session.gifts). Empty: it is always open.
 @export var gift: StringName
+## The king that has to fall before it is open (Campaign.fallen). Empty: none.
+@export var king: StringName
 
 
 func fit_for(hero: StringName) -> Transform3D:

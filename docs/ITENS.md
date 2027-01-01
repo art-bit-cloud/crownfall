@@ -113,7 +113,8 @@ Escolhas feitas no caminho:
 Os itens são os mesmos para todos: Águia, Aço e Ouro, Dragão. Cada classe mostra a sua versão, com nome, história e figura próprios (`ITEM_<CLASSE>_<PEÇA>` em `ui/text.csv`).
 
 - O **peitoral** traz o corpo inteiro: esqueleto, pernas, saia e capa. O **elmo** e as **manoplas** são cortados de qualquer corpo da mesma classe. Três peças do mesmo set mostram o corpo aprovado, sem corte.
-- Lutador, Ninja, Ceifador, Necromante, Algoz e Sineira têm dois corpos: um na Águia e outro no Aço. O Dragão é o corpo da Águia tingido. O Mago dos Corvos só tem um corpo: nele, Aço e Dragão são tintas.
+- Cada classe tem dois corpos: um na Águia e outro no Aço. O Dragão é o corpo da Águia tingido. O segundo corpo do Mago dos Corvos, com elmo de bico e garras de aço, é `crow_mage_v2`, feito por `art/crow_mage_storm.py`; rode de novo se os movimentos de `crow_mage.glb` mudarem.
+- **Manta**: só aparência, para todas as classes, ao lado do chapéu no inventário. Pele do Inverno já vem aberta, Plumas do Corvo abre com o primeiro Rei e Trapo Real com o Bispo de Cera (`king` em `data/gear/mantle_*.tres`). Ela acompanha o tronco e os braços, e o que furaria o pano não é desenhado (`scripts/gear/mantle_cut.gd`). Fazer de novo: `art/mantles.py`. Ver: `tools/film.sh -- mantle_look winter`. Testes: `tests/test_mantles.gd`.
 - Aparência de armadura continua cobrindo as três peças. Equipar uma peça nova tira essa aparência, para a troca ser vista. Vale também para o Guerreiro.
 - Tabela: `scripts/gear/body_kits.gd`. Cortar de novo: `node art/class_pieces.js`, e importar. Ver: `tools/film.sh -- kit_look <classe> [movimento] [parte dele] [elmo,peito,manoplas]`. Figuras: `tools/film.sh -- skin_icons pieces classes`. Testes: `tests/test_pieces.gd`.
-- Falta: a manta como peça, um segundo corpo para o Mago dos Corvos e um corpo próprio para o Dragão. Os três dependem de créditos.
+- Falta: um corpo próprio para o Dragão. Depende de créditos.

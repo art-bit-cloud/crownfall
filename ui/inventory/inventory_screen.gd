@@ -240,14 +240,14 @@ func _refresh_looks() -> void:
 	_text(_looks, Session.wings.name_key if Session.wings != null else &"WINGS_NONE", Rect2(244, 777, 282, 36), 25, Color(0.76, 0.87, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 	var choices: Array[GearData] = [null]
 	choices.append_array(Session.GEAR.of_kind(GearData.Kind.WINGS))
-	# the hat takes the end of the row only when there is one to wear
+	# the mantle ends the row, and the hat comes before it only when there is one to wear
 	var hats: Array = Session.GEAR.of_kind(GearData.Kind.HAT).filter(Session.is_open)
 	for i: int in choices.size():
 		var wings: GearData = choices[i]
 		var tile: ItemTile = ItemTile.new()
 		tile.name = String(wings.id) if wings != null else "NoWings"
-		tile.size = Vector2(88, 88)
-		tile.position = Vector2(73 + (121 if hats.is_empty() else 92) * i, 822)
+		tile.size = Vector2.ONE * (88 if hats.is_empty() else 74)
+		tile.position = Vector2(73 + (95 if hats.is_empty() else 79) * i, 822)
 		tile.picture = wings.icon if wings != null else load(ART + "none.png") as Texture2D
 		tile.fills = true
 		tile.has_frame = wings != null
@@ -257,23 +257,25 @@ func _refresh_looks() -> void:
 			_tell_when_seen(tile, _tell_look.bind(wings))
 		_looks.add_child(tile)
 	if not hats.is_empty():
-		_add_hat(hats[0] if Session.hat == null else Session.hat)
+		_add_over(hats[0] if Session.hat == null else Session.hat, "Hat", Session.hat != null, Session.change_hat, Rect2(389, 822, 74, 74))
+	var mantles: Array = Session.GEAR.of_kind(GearData.Kind.MANTLE).filter(Session.is_open)
+	_add_over(mantles[0] if Session.mantle == null else Session.mantle, "Mantle", Session.mantle != null, Session.change_mantle, Rect2(453, 822, 88, 88) if hats.is_empty() else Rect2(468, 822, 74, 74))
 	var show_button: Button = _switch(&"WINGS_SHOW", Vector2(74, 926), 230.0, Session.wings != null and not Session.hides_wings, func(on: bool) -> void: Session.hide_wings(not on), "Hide")
 	show_button.disabled = Session.wings == null
 	show_button.modulate.a = 0.45 if show_button.disabled else 1.0
 	_switch(&"GEAR_EFFECTS", Vector2(317, 926), 227.0, Session.shows_gear_effects, Session.show_gear_effects, "Effects")
 
 
-## At the end of the row of the wings.
-func _add_hat(hat: GearData) -> void:
+## A hat or a mantle, in the row of the wings. Each press brings the next one that he has.
+func _add_over(gear: GearData, word: String, is_on: bool, change: Callable, place: Rect2) -> void:
 	var tile: ItemTile = ItemTile.new()
-	tile.name = "Hat"
-	tile.size = Vector2(88, 88)
-	tile.position = Vector2(456, 822)
-	tile.picture = hat.icon
-	tile.is_on = Session.hat != null
-	tile.pressed.connect(_change.bind(Session.change_hat, "Hat"))
-	_tell_when_seen(tile, _tell_look.bind(hat))
+	tile.name = word
+	tile.size = place.size
+	tile.position = place.position
+	tile.picture = gear.icon
+	tile.is_on = is_on
+	tile.pressed.connect(_change.bind(change, word))
+	_tell_when_seen(tile, _tell_look.bind(gear))
 	_looks.add_child(tile)
 
 

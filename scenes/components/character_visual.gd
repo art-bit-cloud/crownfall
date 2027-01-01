@@ -62,6 +62,8 @@ var _gear_asked: Array = []
 var _covered: Array[StringName] = []
 var _hat: GearData
 var _hat_holder: BoneAttachment3D
+var _mantle: GearData
+var _mantle_mesh: MeshInstance3D
 var _wings: Wings
 var _wings_asked: Array = []
 var _wings_fit: GearFit
@@ -121,6 +123,8 @@ func embody(scene: PackedScene) -> void:
 	_covered = []
 	_hat = null
 	_hat_holder = null
+	_mantle = null
+	_mantle_mesh = null
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -798,6 +802,56 @@ func wear_hat(gear: GearData, hero: StringName) -> void:
 	hat.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone(gear.mounts[0].bone)).affine_inverse() * gear.fit_for(hero)
 
 
+## A mantle over the shoulders. It is tied to the trunk and to the arms of this body, so its sides rise with them. Null: none.
+func wear_mantle(gear: GearData, hero: StringName) -> void:
+	if gear == _mantle:
+		return
+	_mantle = gear
+	if _mantle_mesh != null:
+		_mantle_mesh.queue_free()
+		_mantle_mesh = null
+	if gear == null or _skeleton == null:
+		return
+	var scene: Node3D = gear.make()
+	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mesh.owner = null
+	mesh.get_parent().remove_child(mesh)
+	scene.free()
+	var place: Transform3D = _mantle_place(hero)
+	var ties: Skin = Skin.new()
+	for i: int in mesh.skin.get_bind_count():
+		var bone: StringName = mesh.skin.get_bind_name(i)
+		ties.add_named_bind(bone, _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).affine_inverse() * place)
+	mesh.skin = ties
+	mesh.transform = Transform3D.IDENTITY
+	mesh.name = "Mantle"
+	_skeleton.add_child(mesh)
+	mesh.skeleton = ^".."
+	_off_the_ground(mesh)
+	Ink.draw(mesh)
+	_mantle_mesh = mesh
+
+
+## From the points of the mantle, whose origin is the base of the neck, to the ones of this body.
+func _mantle_place(hero: StringName) -> Transform3D:
+	var fit: Transform3D = _mantle.fit_for(hero)
+	return Transform3D(fit.basis, fit.origin + _skeleton.get_bone_global_rest(_skeleton.find_bone(&"head")).origin)
+
+
+## What would come out through the mantle is not drawn. After the hat, which gives each part its whole mesh back.
+func _seat_mantle() -> void:
+	if _skeleton == null or _mantle == null or _mantle_mesh == null:
+		return
+	for part: MeshInstance3D in _meshes:
+		if part.skin == null or not part.visible:
+			continue
+		var cut: Mesh = MantleCut.under(part.mesh, part.skin, _mantle_mesh.mesh, _mantle_place(_hero_id))
+		if cut != part.mesh:
+			if not part.has_meta(&"whole"):
+				part.set_meta(&"whole", part.mesh)
+			part.mesh = cut
+
+
 ## The hat rises for the helm that is under it, and what would come out through the hat is not drawn.
 func _seat_hat() -> void:
 	if _skeleton == null:
@@ -930,6 +984,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 		hold(sheet.weapon_scene(), sheet.weapon.rarity)
 	wear_wings(sheet.wings, hero.id, sheet.shows_gear_effects)
 	wear_hat(sheet.hat, hero.id)
+	wear_mantle(sheet.mantle, hero.id)
 	take_look(sheet.body_look)
 	wear_sheet(sheet)
 
@@ -978,6 +1033,7 @@ func wear(rarity: int, look: int = rarity, helm: int = look, gloves: int = look,
 		files.assign([_look.head_path(), _look.hair_path(look, _hat != null), _look.mask_path()])
 	bare_head(files)
 	_seat_hat()
+	_seat_mantle()
 	_dye([] if has_pieces() else GearSkin.dyes_of(_hero_id, look) if is_covered else [], dyes)
 	_show_covered(_covered.is_empty())
 	# The plates of another set leave another room behind the back.

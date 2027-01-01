@@ -20,6 +20,7 @@ var armor_skin: GearSkin
 ## The wings that are seen.
 var wings: GearData
 var hat: GearData
+var mantle: GearData
 var shows_gear_effects: bool = true
 
 
@@ -83,7 +84,7 @@ func to_data() -> Dictionary:
 		"weapon": weapon.to_data() if weapon != null else null, "armor": armor.to_data() if armor != null else null,
 		"helm": helm.to_data() if helm != null else null, "gloves": gloves.to_data() if gloves != null else null,
 		"weapon_look": String(weapon_look.id) if weapon_look != null else "", "wings": String(wings.id) if wings != null else "",
-		"hat": String(hat.id) if hat != null else "",
+		"hat": String(hat.id) if hat != null else "", "mantle": String(mantle.id) if mantle != null else "",
 		"weapon_skin": String(weapon_skin.id) if weapon_skin != null else "", "armor_skin": String(armor_skin.id) if armor_skin != null else "",
 		"gear_effects": shows_gear_effects,
 	}
@@ -107,6 +108,9 @@ static func from_data(data: Dictionary) -> HeroSheet:
 	sheet.hat = Session.GEAR.find(StringName(str(data.get("hat", ""))))
 	if sheet.hat != null and sheet.hat.kind != GearData.Kind.HAT:
 		sheet.hat = null
+	sheet.mantle = Session.GEAR.find(StringName(str(data.get("mantle", ""))))
+	if sheet.mantle != null and sheet.mantle.kind != GearData.Kind.MANTLE:
+		sheet.mantle = null
 	sheet.shows_gear_effects = data.get("gear_effects", true) == true
 	return sheet
 

@@ -29,6 +29,7 @@ const BODIES = {
 	bellringer: { hem: 1.50 },
 	bellringer_v2: { head: { front: 1.50, back: 1.56, wide: 0.16, behind: -0.3 }, bones: { hair_2: "hair_1" } },
 	crow_mage: { head: { front: 1.66, back: 1.64, wide: 0.16, behind: -0.3 }, whole_scraps: true },
+	crow_mage_v2: { head: { front: 1.60, back: 1.64, wide: 0.16, behind: -0.3 }, whole_scraps: true },
 };
 // A face stays in every piece that has at least this much of one of its corners: both sides of a cut keep the faces next to it.
 const SHARE = 0.12;

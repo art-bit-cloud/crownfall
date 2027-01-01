@@ -13,7 +13,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	&"necromancer": {Rarity.COMMON: ["necromancer", &""], Rarity.RARE: ["necromancer_v2", &""], Rarity.EPIC: ["necromancer", &"necromancer_king"]},
 	&"algoz": {Rarity.COMMON: ["algoz", &""], Rarity.RARE: ["algoz_v3", &""], Rarity.EPIC: ["algoz", &"algoz_scaffold"]},
 	&"bellringer": {Rarity.COMMON: ["bellringer", &""], Rarity.RARE: ["bellringer_v2", &""], Rarity.EPIC: ["bellringer", &"bellringer_dawn"]},
-	&"crow_mage": {Rarity.COMMON: ["crow_mage", &""], Rarity.RARE: ["crow_mage", &"crow_mage_storm"], Rarity.EPIC: ["crow_mage", &"crow_mage_ember"]},
+	&"crow_mage": {Rarity.COMMON: ["crow_mage", &""], Rarity.RARE: ["crow_mage_v2", &""], Rarity.EPIC: ["crow_mage", &"crow_mage_ember"]},
 }
 
 

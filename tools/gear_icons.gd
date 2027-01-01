@@ -34,6 +34,8 @@ func _draw(id: String) -> void:
 		pivot.rotation_degrees = Vector3(6.0, 14.0, 0.0)
 	elif id == "mage_hat":
 		pivot.rotation_degrees = Vector3(14.0, 200.0, 0.0)
+	elif id.begins_with("mantle"):
+		pivot.rotation_degrees = Vector3(12.0, 200.0, 0.0)
 	elif id == "jester_mask":
 		pivot.rotation_degrees = Vector3(4.0, 200.0, 0.0)
 	elif id.ends_with("fists"):

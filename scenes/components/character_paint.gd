@@ -22,6 +22,7 @@ const WORN: Dictionary[String, Dictionary] = {
 	"necromancer_v2_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.7, &"shade": Vector3(0.46, 0.44, 0.38)},
 	"algoz_v3_": {&"own_cloth": 1.0, &"gold_share": 1.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.92, &"dull_cloth": 1.0, &"shade": Vector3(0.24, 0.22, 0.24)},
 	"bellringer_v2_": {&"own_cloth": 1.0, &"gold_share": 1.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.85, &"shade": Vector3(1.0, 0.95, 0.88)},
+	"crow_mage_v2_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.6, &"shade": Vector3(0.66, 0.68, 0.76)},
 	"fighter_": {&"own_cloth": 1.0, &"skin": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.7, &"asks_metal": 1.0, &"shade": Vector3(0.52, 0.42, 0.34)},
 	"ninja_": {&"own_cloth": 1.0, &"skin": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 1.0, &"asks_metal": 0.75, &"blackened": 0.8, &"shade": Vector3(0.62, 0.60, 0.64)},
 	"necromancer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.8, &"asks_metal": 1.0, &"shade": Vector3(0.40, 0.35, 0.38)},
