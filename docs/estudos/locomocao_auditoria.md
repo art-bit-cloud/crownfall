@@ -448,3 +448,18 @@ O modelo foi refeito por `art/crow_mage_class.py`, para corrigir o movimento na 
 - **A conferir:** ao parar de andar, a canela esquerda gira até 31,5° num quadro (eram 9,6°). Não apareceu como defeito nas folhas de imagens, mas esse instante não foi olhado de perto.
 - **Vídeo:** o lado "antes" usa o modelo já corrigido com as camadas desligadas; não mostra os pés flutuando nem o pulo antigo.
 - **Testes:** 30 grupos, 312 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
+
+## Golpe saindo da corrida, Lutador, Necromante e Algoz, 01/01
+
+O arrasto vinha dos primeiros 8 quadros: o corpo ainda desliza com o embalo da corrida e os pés iam junto. Agora cada pé dá um passo até o lugar dele no golpe e pousa junto com o impacto (`Footwork.Mode.BLOW`, ligado por `steps_into_blows` na classe). Só vale para golpe comum que sai da corrida.
+
+| Pé arrastado | Antes da reforma | Antes desta correção | Agora |
+|---|---|---|---|
+| Lutador | 76 cm | 97 | 61 |
+| Necromante | 114 cm | 161 | 73 |
+| Algoz | 64 cm | 96 | 49 |
+
+- **Nada muda na luta:** em `test_blow_steps.gd`, posição, estado e andamento do golpe são iguais em todos os quadros, com e sem o passo.
+- **Mudou um teste:** em `test_footwork.gd`, o pé dessas três classes agora entra no modo `BLOW` ao atacar na largada; o golpe continua tendo de sair na hora.
+- **Tentativa descartada:** um pé de cada vez, mais devagar. Arrastava um pouco menos, mas o soco acertava com o pé da frente ainda embaixo do corpo.
+- **Para ver onde o pé arrasta:** `loco_probe where only=golpe <classe>`. Filme: `tools/blow_steps_film.gd`.
