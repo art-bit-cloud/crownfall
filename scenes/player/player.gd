@@ -405,6 +405,7 @@ func become(p_hero: HeroClass) -> void:
 		visual.sheathe(not is_armed)
 		visual.play(_clip(&"idle"))
 	visual.bridge_poses(true)
+	BodyKits.warm(hero.id)
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)

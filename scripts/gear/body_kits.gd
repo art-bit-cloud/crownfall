@@ -17,6 +17,9 @@ const KITS: Dictionary[StringName, Dictionary] = {
 }
 
 
+static var _warm: Array[String] = []
+
+
 static func has(hero: StringName) -> bool:
 	return KITS.has(hero)
 
@@ -33,6 +36,23 @@ static func pieces_of(hero: StringName, look: int) -> String:
 
 static func dyes_of(hero: StringName, look: int) -> Array:
 	return GearSkin.DYES.get(_kit(hero, look)[1], [])
+
+
+## Loads behind the game what the class may put on, so that a new chest does not stop the picture.
+## It stays in memory until another class comes. What is still loading then is let go in the next change, without waiting for it.
+static func warm(hero: StringName) -> void:
+	var wanted: Array[String] = []
+	for look: int in KITS.get(hero, {}):
+		for path: String in [body_of(hero, look), pieces_of(hero, look)]:
+			if not wanted.has(path):
+				wanted.append(path)
+	for path: String in _warm.duplicate():
+		if not wanted.has(path) and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			ResourceLoader.load_threaded_get(path)
+			_warm.erase(path)
+	for path: String in wanted:
+		if not _warm.has(path) and ResourceLoader.load_threaded_request(path) == OK:
+			_warm.append(path)
 
 
 static func _kit(hero: StringName, look: int) -> Array:
