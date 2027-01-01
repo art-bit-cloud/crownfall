@@ -4,7 +4,7 @@ extends TestCase
 const KEYS: Array[StringName] = [&"move_right", &"move_left", &"move_forward", &"move_back", &"attack", &"dodge"]
 
 ## Who has the new steps, and who is tested here.
-const HAVE: Array[StringName] = [&"warrior", &"fighter", &"ninja", &"reaper", &"necromancer", &"algoz", &"bellringer"]
+const HAVE: Array[StringName] = [&"warrior", &"fighter", &"ninja", &"reaper", &"necromancer", &"algoz", &"bellringer", &"crow_mage"]
 
 var who: StringName = &"warrior"
 var _arena: Arena

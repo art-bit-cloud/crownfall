@@ -266,9 +266,58 @@ def pace_of(action):
     return float(np.median(speeds))
 
 
+def closed(pose, count):
+    """The paid steps do not end where they begin: what is missing is given little by little along the whole turn."""
+    a, b = pose(0), pose(count)
+    gaps = {bone: a[0][bone] @ b[0][bone].inverted() for bone in a[0]}
+    for q in gaps.values():
+        if q.w < 0:
+            q.negate()
+
+    def whole(i):
+        spun, placed = pose(i)
+        share = i / count
+        return ({bone: Quaternion().slerp(gaps[bone], share) @ q for bone, q in spun.items()},
+                {bone: at + (a[1][bone] - b[1][bone]) * share for bone, at in placed.items()})
+    return whole
+
+
+def lowered(pose, by):
+    def low(i):
+        spun, placed = pose(i)
+        return spun, {bone: at - Vector((0, 0, by)) for bone, at in placed.items()}
+    return low
+
+
+def hovers(action, count):
+    """How far from the ground the lowest foot is, from where it stands at rest."""
+    wear(rig, action)
+    least = 1.0
+    for i in range(count + 1):
+        scene.frame_set(i)
+        least = min(least, *(P[foot].matrix.translation.z - heads[foot].z for foot in ("foot_l", "foot_r")))
+    return least
+
+
+def into(pose, count, end):
+    """A lent stop ends in the stance of the Necromante, with the other foot ahead: here it goes into his own."""
+    def blend(i):
+        (spun, placed), (last, there) = pose(i), end
+        t = i / count
+        t = t * t * (3 - 2 * t)
+        hips = placed["hips"].lerp(there["hips"], t)
+        return {bone: q.slerp(last.get(bone, q), t) for bone, q in spun.items()}, {"hips": hips}
+    return blend
+
+
 made = {}
+stance = from_mage(paid["idle"], lambda i: 0)(0)
 for name, source in LENT.items():
-    made[name] = write(name, int(lent[source].frame_range[1]), from_teacher(lent[source]))
+    count = int(lent[source].frame_range[1])
+    if name == "stop":
+        made[name] = write(name, count, into(from_teacher(lent[source]), count, stance))
+        continue
+    made[name] = write(name, count, from_teacher(lent[source]))
 made["idle"] = write("idle", int(paid["idle"].frame_range[1]), from_mage(paid["idle"], lambda i: min(i, paid["idle"].frame_range[1])))
 for name, wanted in (("walk", 1.6), ("run", 6.0)):
     long, pace = paid[name].frame_range[1], pace_of(paid[name])
@@ -276,7 +325,10 @@ for name, wanted in (("walk", 1.6), ("run", 6.0)):
     rate = min(max(wanted / pace, 0.6), 1.45)
     count = round(long / rate)
     print("PACE", name, round(pace, 2), "rate", round(rate, 2), "ticks", count)
-    made[name] = write(name, count, from_mage(paid[name], lambda i: long * i / count))
+    steps = closed(from_mage(paid[name], lambda i: long * i / count), count)
+    high = hovers(write(name + "_high", count, steps), count)
+    print("HOVERS", name, round(high, 3))
+    made[name] = write(name, count, lowered(steps, high))
 for name, (source, beats) in SPELLS.items():
     ticks, frames = zip(*beats)
     made[name] = write(name, ticks[-1], from_mage(paid[source], lambda i: float(np.interp(i, ticks, frames)) * FPS / 24))
