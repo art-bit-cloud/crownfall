@@ -351,3 +351,22 @@ As mesmas camadas, em `data/classes/ninja.tres`, com estilo próprio em `ninja_b
 - **A e D:** a perna gira até 45° num quadro em relação ao quadril, porque o corpo gira 21° por quadro com o pé no chão. Nos quadros do filme não se vê salto.
 - **Correção para todos (`footwork.gd`, `CARRIES`):** o pé que já estava no ar na parada voltava raspando o chão. Parar de correr: Guerreiro 19 para 9 cm, Lutador 27 para 14.
 - **Testes:** `test_ninja_steps.gd` e outros 21 grupos que tocam no herói, 231 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
+
+## Etapa 8, Ceifador, 01/01
+
+As mesmas camadas, em `data/classes/reaper.tres`, com `reaper_body.tres`: respira fundo e devagar, balança como pêndulo e quase não cansa. Os ciclos de andar e correr e a foice no ombro são os mesmos. Sem movimento novo, sem créditos e sem mexer em velocidade ou dano.
+
+| Ceifador, pé arrastado | Antes | Depois |
+|---|---|---|
+| Começar a correr | 95 cm | 45 |
+| Parar de correr | 139 cm | 9 |
+| Parar de andar | 61 cm | 11 |
+| Curva de 90° | 112 cm | 55 |
+| Meia-volta | 159 cm | 79 |
+| Sair parado para trás | 170 cm | 44 |
+| A e D | 197 cm | 93 |
+| Girar parado, mira travada | 117 cm | 3 |
+
+- **Resposta:** na curva de 90° chega a 90% da velocidade no quadro 16 (era 18); na meia-volta, 28 (era 33).
+- **Não melhorou:** golpe saindo da corrida, 64 para 86 cm, e esquiva na virada, 556 para 667 (nela ele é fumaça em boa parte do caminho). O salto de 98° do antebraço nesse golpe é antigo.
+- **Testes:** `test_reaper_steps.gd` e outros 23 grupos, 253 testes, 0 falhas. A bateria completa não rodou depois desta mudança.
