@@ -4,12 +4,17 @@ extends SkeletonModifier3D
 ## each foot steps to its place, one after the other, instead of sliding there. It comes after the bridge, because it has to know where
 ## the feet really are, and it changes no rule: any command lets it go in the same tick.
 
-enum Mode {FREE, START, STOP}
+enum Mode {FREE, START, STOP, BLOW}
 
 ## A foot of the clip higher than this over its place at rest has left the ground (metres).
 const LEAVES: float = 0.06
 ## A held foot goes no farther than this from its clip.
 const FARTHEST: float = 0.46
+## Into a blow the steps are shorter in time, and the other foot leaves when this much of the first one has gone.
+const BLOW_STEP: Vector3 = Vector3(0.10, 0.12, 0.17)
+const FOLLOWS_AT: float = 0.55
+## A blow that carries the body farther than this, in metres, is no step.
+const FARTHEST_BLOW: float = 0.8
 const MOST_TWIST: float = deg_to_rad(60.0)
 ## How far from its place a standing foot may stay, in metres and radians. More than that is a step.
 const NEAR: float = 0.07
@@ -72,6 +77,11 @@ func stop() -> void:
 	_go(Mode.STOP)
 
 
+## A blow out of the run: each foot steps to where the blow will have it when the body arrives. The blow does not wait.
+func strike() -> void:
+	_go(Mode.BLOW)
+
+
 ## A blow, a roll or a hit: the legs go to their clip.
 func release() -> void:
 	if mode != Mode.FREE:
@@ -121,8 +131,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			_at[i].y += climbs
 			_from[i].y += climbs
 		match mode:
-			Mode.STOP:
+			Mode.STOP, Mode.BLOW:
 				_step_to_stand(skeleton, clip, yaws, delta)
+				if mode == Mode.BLOW and (_has_arrived(clip) or to_go.length() > FARTHEST_BLOW):
+					_go(Mode.FREE)
 			Mode.START:
 				_push(skeleton, clip, yaws, delta)
 			_:
@@ -151,6 +163,11 @@ func _know(skeleton: Skeleton3D) -> bool:
 		_rest[_legs.size() - 1] = rest.origin.y
 		_toes[_legs.size() - 1] = (rest.basis.orthonormalized().inverse() * Vector3.FORWARD).normalized()
 	return true
+
+
+## Both feet are where the blow has them: from there on the legs are of the clip.
+func _has_arrived(clip: PackedVector3Array) -> bool:
+	return to_go.length() < 0.02 and range(2).all(func(i: int) -> bool: return _gone[i] >= 1.0 and Vector2(_off[i].x, _off[i].z).length() <= NEAR)
 
 
 ## How much the foot is turned from its clip, when it stays as it was.
@@ -197,7 +214,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 		var lasts: float = (1.0 - _gone[i]) * _long[i] if _gone[i] < 1.0 else STEP.x + STEP.y * 0.3
 		turns.append(clampf(to_turn, -turn_speed * lasts, turn_speed * lasts))
 		var goal: Vector3 = skeleton.global_position + (clip[i] - skeleton.global_position).rotated(Vector3.UP, turns[i]) + to_go
-		goal.y = ground + _rest[i] + clampf(clip[i].y - ground - _rest[i], 0.0, 0.03)
+		goal.y = ground + _rest[i] + clampf(clip[i].y - ground - _rest[i], 0.0, 0.03) if mode == Mode.STOP else clip[i].y
 		goals.append(goal)
 		gaps.append(Vector2(goal.x - _at[i].x, goal.z - _at[i].z).length())
 	if _begins:
@@ -209,7 +226,7 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 	var first: int = 0 if gaps[0] >= gaps[1] else 1
 	for i: int in [first, 1 - first]:
 		var is_off: bool = gaps[i] > NEAR or absf(_turned(i, yaws[i] + turns[i])) > NEAR_TWIST
-		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= 1.0 or gaps[i] > TOO_FAR):
+		if _gone[i] >= 1.0 and is_off and (_gone[1 - i] >= (1.0 if mode == Mode.STOP else FOLLOWS_AT) or (mode == Mode.STOP and gaps[i] > TOO_FAR)):
 			_begin_step(i, gaps[i], _turned(i, yaws[i]), true)
 	for i: int in 2:
 		var now: Vector3 = _at[i]
@@ -229,7 +246,8 @@ func _step_to_stand(skeleton: Skeleton3D, clip: PackedVector3Array, yaws: Packed
 
 func _begin_step(i: int, far: float, twist: float, is_from_ground: bool) -> void:
 	_gone[i] = 0.0
-	_long[i] = minf(STEP.x + STEP.y * far, STEP.z)
+	var pace: Vector3 = BLOW_STEP if mode == Mode.BLOW else STEP
+	_long[i] = minf(pace.x + pace.y * far, pace.z)
 	_lift[i] = minf(LIFT.x + LIFT.y * far, LIFT.z) if is_from_ground else minf(CARRIES * far, LIFT.x * 2.0)
 	_from[i] = _at[i]
 	_from_speed[i] = Vector3.ZERO if is_from_ground else _speed[i]
@@ -243,7 +261,7 @@ func _pose(skeleton: Skeleton3D, clip: PackedVector3Array, soles: Array[Basis], 
 	if delta > 0.0:
 		var wanted: float = 0.0
 		for i: int in 2:
-			if (mode == Mode.START and _is_held[i]) or (mode == Mode.STOP and _gone[i] >= 1.0):
+			if (mode == Mode.START and _is_held[i]) or (mode in [Mode.STOP, Mode.BLOW] and _gone[i] >= 1.0):
 				wanted = maxf(wanted, FootPlant.too_far(skeleton, _legs[i], goals[i], up))
 		_sunk = lerpf(_sunk, minf(wanted, DEEPEST), 1.0 - exp(-16.0 * delta))
 	var hips: Transform3D = skeleton.get_bone_global_pose(_hips)

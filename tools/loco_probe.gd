@@ -3,6 +3,7 @@ extends Node
 ## Usage: godot --headless --fixed-fps 60 --path . -s res://tools/play.gd -- loco_probe [before] [flat] [loose] [stiff] [only=curva,volta] [class ...]
 ## stiff: the whole body leans as a board, and does not breathe.
 ## loose: without the feet that push to start and step to stop.
+## where: also tells, for each 4 ticks, the clip, the speed of the body and how far and how high each foot goes.
 ## flat: without the feet that hold the ground in the turns. only: the parts with one of these words in the name.
 ## before: without the mix of the steps. Each part is done TIMES times, from another moment of the step, or else luck would decide.
 
@@ -51,6 +52,7 @@ var _held: int = 0
 var _worst: float = 0.0
 var _jump: float = 0.0
 var _where: String = ""
+var _tells_where: bool = false
 
 
 func _ready() -> void:
@@ -73,6 +75,9 @@ func _ready() -> void:
 	var is_stiff: bool = names.has("stiff")
 	if is_stiff:
 		names.remove_at(names.find("stiff"))
+	_tells_where = names.has("where")
+	if _tells_where:
+		names.remove_at(names.find("where"))
 	var is_flat: bool = names.has("flat")
 	if is_flat:
 		names.remove_at(names.find("flat"))
@@ -247,7 +252,22 @@ func _tell(title: String, last: String, is_last: bool = true) -> void:
 				full = t
 			if turned < 0 and absf(angle_difference(row.yaw, ViewMath.facing_yaw(goal))) < 0.09:
 				turned = t
+	if _tells_where:
+		_tell_where(from)
 	if not is_last:
 		return
 	var parts: int = TIMES if not title.begins_with("mira") else 1
 	print("%-28s pe no chao desliza %4.0f cm/s (pior %4.0f, total %3.0f cm) | maior giro num tique %5.1f g (%s) | giro do corpo %4.0f g/s | anda na direcao t%d, 90%% t%d, de frente t%d | pe mais fundo %.0f cm | %s" % [title, _slid / maxi(_held, 1) * 6000.0, _worst * 100.0, _slid * 100.0 / parts, _jump, _where, spin, starts, full, turned, deep * 100.0, " ".join(clips)])
+
+
+func _tell_where(from: int) -> void:
+	for i: int in range(maxi(from, 1), _rows.size(), 4):
+		var line: String = "  t%02d %-14s v %4.1f |" % [i - from, _rows[i].clip, (_rows[i].v as Vector3).length()]
+		for f: int in 2:
+			var slid: float = 0.0
+			for j: int in range(i, mini(i + 4, _rows.size())):
+				if _rows[j].low[f] < 0.035 and _rows[j - 1].low[f] < 0.035:
+					var way: Vector3 = _rows[j].feet[f] - _rows[j - 1].feet[f]
+					slid += Vector2(way.x, way.z).length()
+			line += "  %s %4.1f cm alto %4.1f" % ["le"[f], slid * 100.0, _rows[i].low[f] * 100.0]
+		print(line)

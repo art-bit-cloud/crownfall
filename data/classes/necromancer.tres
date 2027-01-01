@@ -43,5 +43,6 @@ plants_feet = true
 blends_steps = true
 turns_on_foot = true
 starts_on_foot = true
+steps_into_blows = true
 leans_in_parts = true
 body_style = ExtResource("body")

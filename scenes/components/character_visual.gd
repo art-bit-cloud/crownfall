@@ -43,6 +43,8 @@ signal stepped(is_running: bool)
 
 ## The weapon goes through the blow and slows down, instead of changing speed in one tick. The blow takes the same time.
 var carries_blows: bool = false
+## Out of the run into a blow, each foot steps to its place.
+var steps_into_blows: bool = false
 
 var _animation: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -808,7 +810,9 @@ func play(clip: StringName, ticks: int = 0, blend: float = 0.08, pace: float = 1
 		return
 	var was_striding: bool = _end_stride()
 	if _footwork != null:
-		if not STANDING.has(clip):
+		if was_striding and steps_into_blows and ticks > 0 and String(clip).begins_with("attack"):
+			_footwork.strike()
+		elif not STANDING.has(clip):
 			_footwork.release()
 		elif was_striding:
 			_footwork.stop()

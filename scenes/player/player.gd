@@ -387,7 +387,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	visual.stands_on_ground(is_on_floor() and state in [State.MOVE, State.ATTACK, State.KNOCKDOWN] and not _is_gone)
 	var ground: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	visual.coast(ground * ground.length() / (2.0 * (HEAVY_BRAKE if hero.is_heavy else acceleration)))
+	visual.coast(_direction * _blow_left() if state == State.ATTACK else ground * ground.length() / (2.0 * (HEAVY_BRAKE if hero.is_heavy else acceleration)))
 	_turn_to_blow(delta)
 	_lean(delta)
 	_update_ring(direction)
@@ -447,6 +447,7 @@ func become(p_hero: HeroClass) -> void:
 	visual.lean_in_parts(hero.leans_in_parts, hero.body_style)
 	visual.open_skirt(hero.body_style.skirt_room if hero.body_style != null else 0.0)
 	visual.carries_blows = hero.carries_blows
+	visual.steps_into_blows = hero.steps_into_blows
 	for path: String in hero.skills().map(func(attack: AttackData) -> String: return attack.rite) + [hero.step]:
 		if path != "":
 			_own_script(path)
@@ -988,6 +989,23 @@ func _attack_tick(direction: Vector3, delta: float) -> void:
 func _drive_way(tick: int) -> float:
 	var s: float = float(tick) / _startup
 	return _drive * s * s * (3.0 - 2.0 * s) + _drive_in * s * (1.0 - s) * (1.0 - s)
+
+
+## Metres that the body still goes in this blow.
+func _blow_left() -> float:
+	var speed_now: float = Vector2(velocity.x, velocity.z).length()
+	if _state_ticks >= _startup:
+		return speed_now * speed_now / (2.0 * acceleration)
+	if _is_driven:
+		return _drive - _drive_way(_state_ticks)
+	if _travel_speed > 0.0:
+		return _travel_speed * (_startup - maxi(_state_ticks, _attack.travel_from)) / 60.0
+	var left: float = 0.0
+	var last: float = 0.0
+	for tick: int in range(_state_ticks + 1, _startup + 1):
+		last = maxf(_lunge_speed, _carry_speed * (1.0 - float(tick) / CARRY_TICKS))
+		left += last / 60.0
+	return left + last * last / (2.0 * acceleration)
 
 
 func _track_target(delta: float) -> void:

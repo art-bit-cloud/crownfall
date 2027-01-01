@@ -45,6 +45,8 @@ extends Resource
 @export var turns_on_foot: bool = false
 ## To start he pushes from the foot on the ground, and to stop each foot steps to its place.
 @export var starts_on_foot: bool = false
+## A blow out of the run: each foot steps to its place in the blow, instead of sliding there with the body.
+@export var steps_into_blows: bool = false
 ## A push moves the hips, the back and the head apart, over feet that stay. Standing he breathes, and pants after a run.
 @export var leans_in_parts: bool = false
 ## How this body breathes, sways and tires. Empty, as the Guerreiro.

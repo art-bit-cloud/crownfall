@@ -56,5 +56,6 @@ func test_he_goes_back_at_once_and_blows_do_not_wait() -> void:
 			check(_feet().mode == (Footwork.Mode.STOP if stops else Footwork.Mode.START), "the feet are at work")
 			Input.action_press(command[0])
 			await wait_ticks(2)
-			check(_hero.state == command[1] and _feet().mode == Footwork.Mode.FREE, "%s, %s, begins at once" % [command[0], "stopping" if stops else "starting"])
+			var into: Footwork.Mode = Footwork.Mode.BLOW if command[0] == &"attack" and not stops and _hero.hero.steps_into_blows else Footwork.Mode.FREE
+			check(_hero.state == command[1] and _feet().mode == into, "%s, %s, begins at once" % [command[0], "stopping" if stops else "starting"])
 			await _close()
