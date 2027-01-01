@@ -46,7 +46,7 @@ func air() -> Environment:
 	air.fog_sky_affect = 0.0
 	air.fog_height = -7.0
 	air.fog_height_density = 0.03
-	return air
+	return Grade.mark(air, &"boss", 1.25)
 
 
 func lights(key: DirectionalLight3D, rim: DirectionalLight3D) -> void:

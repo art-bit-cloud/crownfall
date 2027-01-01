@@ -33,6 +33,8 @@ var _trader: LobbyFolk = LobbyFolk.trader()
 
 
 func _ready() -> void:
+	# its colours were approved as they are
+	profile = &""
 	place = &"PLACE_HEAVEN"
 	ambience = &"amb_heaven"
 	gate_sound = &"heaven_gate"

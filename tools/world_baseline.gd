@@ -125,6 +125,8 @@ func _ready() -> void:
 			await _pieces()
 		"light":
 			await _lights(words)
+		"grades":
+			await _grades(words)
 		"weather":
 			await _weathers()
 		"air":
@@ -291,6 +293,58 @@ func _lights(words: PackedStringArray) -> void:
 			RenderingServer.global_shader_parameter_set(&"field_shade", Weather.CLOUD_SHADE)
 			for word: String in before:
 				(_world.get_node(^"Sun") if word.begins_with("sun:") else air).set(word.trim_prefix("sun:"), before[word])
+
+
+## Name of the picture, where, the weather, whether it is night and the stage of the Fracture. "tomb": some steps before a grave of the secrets.
+const GRADES: Dictionary[String, Array] = {
+	"dia_vale": ["start", 0, false, 0], "dia_campo": ["camp", 0, false, 0], "dia_bosque": ["wood", 0, false, 0],
+	"noite_vale": ["start", 0, true, 0], "noite_campo": ["camp", 0, true, 0],
+	"tempestade_campo": ["camp", 3, false, 0], "tempestade_vau": ["ford", 3, false, 0],
+	"maldita_tumulo": ["tomb", 0, false, 0], "maldita_fratura": ["start", 0, false, 7],
+}
+
+
+## The same picture with each proposal of finish, and the cost of each one. 0 is the game without them.
+func _grades(words: PackedStringArray) -> void:
+	var edge: CanvasLayer = CanvasLayer.new()
+	var dark: ColorRect = Grade._edge.duplicate()
+	dark.material = Grade._edge.material
+	edge.add_child(dark)
+	_room.add_child(edge)
+	var panel: FracturePanel = FracturePanel.new()
+	_world.fracture.add_child(panel)
+	for title: String in GRADES:
+		if not Array(words).filter(func(word: String) -> bool: return word.begins_with("shot=")).is_empty() and not words.has("shot=" + title):
+			continue
+		var shot: Array = GRADES[title]
+		_world.weather.be(shot[1] as Weather.Kind)
+		_world.weather._next_bolt = 1000.0
+		_world.weather._next_glimmer = 1000.0
+		_world.fracture.hold(shot[3])
+		panel.be_night(shot[2])
+		if shot[0] == "tomb":
+			var site: SecretSite = get_tree().get_nodes_in_group(&"cursed").filter(func(one: Node) -> bool: return one is TombSite)[0]
+			var from: Vector2 = site.at + Vector2(1.5, -5.0)
+			_world.prepare(from)
+			_main._put_hero(_world.ground_point(from.x, from.y) + Vector3.UP * 0.05, Vector3(-1.5, 0.0, 6.5).normalized(), false)
+			_main.player.visual.show()
+			_main.camera.make_current()
+			_world._deep = -1.0
+			for i: int in 90:
+				await get_tree().process_frame
+		else:
+			await _stand(shot[0])
+		for which: int in 4:
+			if not words.has("only=%d" % which) and Array(words).any(func(word: String) -> bool: return word.begins_with("only=")):
+				continue
+			Grade.choose(which)
+			Grade.snap()
+			dark.visible = which > 0
+			for i: int in 14:
+				await get_tree().process_frame
+			if words.has("weigh"):
+				await _weigh(title, str(which), 60)
+			await _shoot("%s_%d" % [title, which])
 
 
 func _weathers() -> void:

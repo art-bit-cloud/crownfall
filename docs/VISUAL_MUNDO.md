@@ -249,3 +249,18 @@ Tabela medida com a vegetação. **Com chão e luz novos** (31/12, placa em ms):
 **Andando 45 s pela estrada:** meio 8,4 ms, 99% até 11,4, pior quadro 19 (jogo antigo: 7,8, 11,9 e 16,2). Com as peças do Meshy tinha subido para 99% até 15,2 e pior de 28. Causa: a suavização de movimento do Godot, ligada nas plantas paradas, fazia o processador esperar a placa a cada grupo que entrava. Desligada em `_made`, em `world.gd`.
 
 **Não medido:** o `.exe` e um PC mais fraco. O número de desenhos subiu, o que pesa mais em processador antigo.
+
+## 10. Cor de cinema (três propostas, esperando a escolha do dono)
+
+Branch `cor-de-cinema`. Sem `--cor`, o jogo fica como era. Ver: `tools/jogar_cor.ps1 -Proposta 1` (F9 troca entre as três e o jogo de hoje; `-Chefes` abre as arenas). Folhas em `docs/visual_mundo/cor/`.
+
+- `scripts/color_profile.gd`: os números. `DIRECTIONS` são as três propostas; `CHANGES`, o que cada um dos sete perfis muda nelas (dia, noite, interior, masmorra, tempestade, terra amaldiçoada, chefe). Cada perfil vira uma tabela de cor de 17 passos.
+- `scripts/grade.gd` (`Grade`, sempre carregado): cada lugar assina o seu ar com `Grade.mark`; o que acontece ali inclina a imagem com `Grade.lean` (tempestade, maldição, masmorra, noite) e `Grade.watch` (chefe com barra de vida). A passagem leva 2,8 s, e a tabela é misturada aos poucos, para não travar.
+- Nada é desenhado sobre a tela, a não ser o escurecido dos cantos, que fica atrás da interface.
+- O contraste antigo do mundo aberto (1,14, em volta do cinza médio) cortava as sombras para preto. O novo fica na tabela e deixa as duas pontas abertas; `tests/test_grade.gd` confere.
+- Terra amaldiçoada: perto dos túmulos e dos sinos dos segredos (de 26 a 9 m) e, aos poucos, com os últimos estágios da Fratura. Some quando o segredo é vencido.
+- O mundo aberto não tem noite: o perfil aparece no pátio do trono e na caçada em anel; no mundo, só pela noite simulada do painel da Fratura.
+- O Sky Lobby ficou de fora, porque a cor dele já foi aprovada.
+- Custo medido em 1920x1080, RTX 5070: a diferença entre hoje e as propostas ficou em até 0,16 ms, dentro da variação da medida.
+- Depois da escolha: apagar as outras duas, o modo 0, a tecla F9 e o `--cor`, e ligar o perfil escolhido para todos.
+- Fotos iguais: `tools/world_baseline.sh <nome> grades` e `tools/small.sh -s res://tools/play.gd -- grade_look <nome> <hall|throne|bishop|duelist>`.
