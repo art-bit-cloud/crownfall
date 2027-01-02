@@ -62,6 +62,8 @@ func _ready() -> void:
 
 func opened() -> void:
 	_thrones.visible = is_rematch
+	# one line more would fall over the keys at the foot of the screen
+	_mist.visible = not is_rematch
 	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level] if calm_place == &"" else tr(&"PAUSE_CALM") % [tr(calm_place), Session.level]
 	_write_options()
 	_write_keys()
