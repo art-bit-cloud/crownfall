@@ -17,18 +17,23 @@ const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
 ## Where its middle is, how near the hero wakes it, and who is in it. The places come from tools/pack_places.gd: flat, dry, without trunks and
-## away from the clearings of the battles. The weak ones are near the gate, and the last one is deep in the wood, away from the road.
+## away from the clearings of the battles. Each part of the valley has its own people (docs/INIMIGOS.md): the fallen soldiers near the gate, the
+## Cepos in the thick wood, the Penitentes in the lands of the wax, and who shoots from the slopes.
 const PACKS: Array[Array] = [
-	[Vector2(-20.0, 790.0), 25.0, [Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.EMBER]],
-	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE]],
+	[Vector2(-20.0, 790.0), 25.0, [Arena.PENITENT, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.PENITENT, Arena.PENITENT, Arena.THIEF]],
 	[Vector2(27.0, 529.0), 23.0, [Arena.THIEF, Arena.THIEF, Arena.THIEF]],
 	[Vector2(92.0, 559.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
 	[Vector2(0.0, 614.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
-	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.STUMP, Arena.THIEF, Arena.THIEF]],
 	[Vector2(115.0, 516.0), 21.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
-	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.EMBER]],
-	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
-	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],
+	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.CROSSBOW]],
+	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.CROSSBOW]],
+	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.PENITENT]],
+	[Vector2(12.0, 742.0), 23.0, [Arena.STUMP, Arena.THIEF, Arena.THIEF]],
+	[Vector2(-178.0, 682.0), 23.0, [Arena.STUMP, Arena.STUMP, Arena.ZOMBIE]],
+	[Vector2(220.0, 795.0), 25.0, [Arena.CROSSBOW, Arena.CROSSBOW, Arena.THIEF, Arena.THIEF]],
+	[Vector2(205.0, 855.0), 23.0, [Arena.MINOTAUR, Arena.CROSSBOW]],
 ]
 const LEADERS: Array[PackedScene] = [Arena.OVERSEER, Arena.GUARDIAN, Arena.CHAINER]
 const RUIN_PACK: int = 1

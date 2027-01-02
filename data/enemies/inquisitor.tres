@@ -19,6 +19,7 @@ xp = 30
 varies = true
 stagger = 1
 is_elite = true
+has_gold_rim = false
 height = 2.6
 mass = 2.6
 voice = "INQUISITOR"

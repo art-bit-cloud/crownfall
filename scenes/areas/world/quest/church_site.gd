@@ -3,7 +3,7 @@ extends QuestSite
 ## "A igreja invadida": three packs come to burn it. The fires eat the church while they are lit, and the hero puts one out by standing
 ## beside it. It is saved when nobody is left and nothing burns. If the fire wins, they laugh, leave, and come back.
 
-const WAVES: Array[Array] = [[Arena.THIEF, Arena.THIEF, Arena.ZOMBIE], [Arena.EMBER, Arena.THIEF, Arena.THIEF], [Arena.OVERSEER, Arena.EMBER, Arena.THIEF]]
+const WAVES: Array[Array] = [[Arena.THIEF, Arena.THIEF, Arena.PENITENT], [Arena.EMBER, Arena.THIEF, Arena.THIEF], [Arena.OVERSEER, Arena.PENITENT, Arena.PENITENT]]
 ## How many fires each pack lights.
 const LIT: Array[int] = [2, 2, 3]
 ## Ticks that one fire alone takes to eat everything.

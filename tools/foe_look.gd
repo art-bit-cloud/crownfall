@@ -7,6 +7,8 @@ const AT: Vector2 = Vector2(4.0, 520.0)
 ## When the blow lands, in seconds, for the ones that are not near 0.75.
 const MOMENTS: Dictionary[String, float] = {"attack_slam_0": 0.72, "attack_bite_0": 0.9, "attack_vomit_0": 1.1, "attack_spit_0": 1.1, "attack_root_0": 0.95, "attack_hand_0": 0.62, "attack_rake_0": 0.68, "attack_fall_0": 0.85, "attack_bash_0": 0.5}
 
+const PATHS: Array[String] = ["res://scenes/enemies/%s.tscn", "res://scenes/enemies/%s/%s.tscn"]
+
 var _main: Main
 var _eye: Camera3D = Camera3D.new()
 var _kind: String
@@ -68,7 +70,7 @@ func _ready() -> void:
 
 ## Looking to the camera, without mind of its own.
 func _stand(x: float, body: PackedScene = null) -> Enemy:
-	var foe: Enemy = (load("res://scenes/enemies/%s.tscn" % _kind) as PackedScene).instantiate()
+	var foe: Enemy = (load(PATHS[0 if ResourceLoader.exists(PATHS[0] % _kind) else 1].replace("%s", _kind)) as PackedScene).instantiate()
 	if body != null:
 		var old: Node = foe.get_node(^"Visual/Model")
 		old.name = "Gone"

@@ -4,7 +4,7 @@ extends Enemy
 ## a pool that holds the feet. An ability or a heavy blow puts them out: then there is no wax at all.
 
 ## The points of the flames from the bone of the spine, as art/valley.py found them: right, ahead and up in metres.
-const WICKS: PackedVector3Array = [Vector3(0.282, -0.065, 0.653), Vector3(0.188, -0.499, 0.377), Vector3(0.069, -0.565, 0.361), Vector3(0.046, -0.301, 0.762), Vector3(0.045, -0.429, 0.552), Vector3(-0.011, -0.549, 0.414), Vector3(-0.109, -0.461, 0.282), Vector3(-0.183, -0.338, 0.226)]
+const WICKS: PackedVector3Array = [Vector3(0.311, -0.013, 0.506), Vector3(0.294, -0.037, 0.616), Vector3(0.191, -0.353, 0.414), Vector3(0.204, -0.464, 0.333), Vector3(0.155, -0.343, 0.451), Vector3(0.223, 0.036, 0.633), Vector3(0.068, -0.53, 0.345), Vector3(0.058, -0.248, 0.721), Vector3(0.073, -0.405, 0.504), Vector3(0.0, -0.539, 0.347), Vector3(-0.061, -0.11, 0.622), Vector3(-0.095, -0.421, 0.25), Vector3(-0.146, -0.326, 0.186), Vector3(-0.258, -0.158, 0.184), Vector3(-0.288, -0.262, 0.019)]
 const SPIT: StringName = &"attack_spit"
 const WAX: Color = Color(0.80, 0.62, 0.36)
 const WAX_LIGHT: Color = Color(0.42, 0.20, 0.04)
@@ -28,9 +28,9 @@ func _ready() -> void:
 	bones.add_child(back)
 	var rest: Transform3D = bones.get_bone_global_rest(spine)
 	for wick: Vector3 in WICKS:
-		var flame: WickFlame = WickFlame.new(0.15)
+		var flame: WickFlame = WickFlame.new(0.13)
 		back.add_child(flame)
-		flame.position = rest.affine_inverse() * (rest.origin + Vector3(wick.x, wick.z - 0.02, -wick.y))
+		flame.position = rest.affine_inverse() * (rest.origin + Vector3(wick.x, wick.z - 0.01, -wick.y))
 		_flames.append(flame)
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(1.0, 0.62, 0.28)

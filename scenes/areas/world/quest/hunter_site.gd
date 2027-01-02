@@ -128,7 +128,7 @@ func _wake() -> void:
 	hunter.health.changed.emit(hunter.health.health, most)
 	match turn:
 		0:
-			call_foes([Arena.THIEF, Arena.THIEF])
+			call_foes([Arena.PENITENT, Arena.PENITENT])
 		1:
 			_light_candles(3, 7.0)
 

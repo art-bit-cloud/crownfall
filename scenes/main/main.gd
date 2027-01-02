@@ -1156,7 +1156,7 @@ func _rehearse() -> void:
 	elif catacomb != null:
 		await Rehearsal.play(arena, &"catacomb", [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER, Arena.GUARDIAN] as Array[PackedScene], catacomb)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER, Arena.INQUISITOR]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:

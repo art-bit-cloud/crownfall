@@ -101,6 +101,9 @@ def build(mm, name):
     body.data.transform(Matrix.Translation((aside * k, 0, 0)))
     body.name = body.data.name = name.capitalize()
     tips = flames(body, kit, k) if name == "penitent" else []
+    for n, i in enumerate(tips):
+        # the cutting of stand() changes the numbers of the points
+        body.vertex_groups.new(name="wick_%d" % n).add([i], 1.0, "REPLACE")
     joints = kit["stand"](body, measured, **STANDS[name])
     joints.pop("tabard")
     if ahead:
@@ -115,6 +118,9 @@ def build(mm, name):
         parts.append(gear.build())
     if tips:
         points = np.array([v.co for v in body.data.vertices])
+        tips = [next(v.index for v in body.data.vertices if any(g.group == body.vertex_groups["wick_%d" % n].index for g in v.groups)) for n in range(len(tips))]
+        for n in range(len(tips)):
+            body.vertex_groups.remove(body.vertex_groups["wick_%d" % n])
         print("FLAMES from spine", [tuple(round(float(c), 3) for c in points[i] - np.array(joints["spine"])) for i in tips])
     print("JOINTS", {n: tuple(round(c, 3) for c in v) for n, v in joints.items() if n in ("spine", "head", "hand_r", "foot_r")})
     arm = mm.rig(*parts, joints=joints)
@@ -123,23 +129,42 @@ def build(mm, name):
 
 
 def flames(body, kit, k):
-    """The little flames of stone on top of the candles: the highest point of each one. The game lights its own there."""
+    """Takes away the little flames of stone that float over the candles, and returns a point of the wax right under each one: the game lights its own there."""
     import bmesh
     mesh = bmesh.new()
     mesh.from_mesh(body.data)
     mesh.verts.ensure_lookup_table()
-    found = []
-    for v in mesh.verts:
-        if v.co.z < 1.2 * k:
+    seen, small, big = set(), [], []
+    for start in mesh.verts:
+        if start in seen:
             continue
-        near = [o for o in mesh.verts if (o.co - v.co).length_squared < (0.05 * k) ** 2 and o is not v]
-        if near and all(o.co.z <= v.co.z for o in near) and max(o.co.z for o in near) < v.co.z and min((o.co.xy - v.co.xy).length for o in near) < 0.02 * k:
-            # thin under the point: a flame, not the back or the head
-            under = [o for o in near if v.co.z - o.co.z < 0.03 * k]
-            if all((o.co.xy - v.co.xy).length < 0.016 * k for o in under):
-                found.append(v.index)
+        island, queue = [start], [start]
+        seen.add(start)
+        while queue:
+            for edge in queue.pop().link_edges:
+                for v in edge.verts:
+                    if v not in seen:
+                        seen.add(v)
+                        island.append(v)
+                        queue.append(v)
+        (small if len(island) < 60 else big).append(island)
+    wax = [v for island in big for v in island]
+    found, gone = [], []
+    for island in small:
+        low = min(island, key=lambda v: v.co.z).co
+        if low.z < 1.1 * k or len(island) < 5:
+            continue
+        under = [v for v in wax if (v.co.xy - low.xy).length < 0.05 * k and -0.12 * k < v.co.z - low.z < 0.06 * k]
+        if under:
+            top = max(under, key=lambda v: v.co.z).co.copy()
+            if all((top - o).length > 0.04 * k for o in found):
+                found.append(top)
+        gone += island
+    bmesh.ops.delete(mesh, geom=gone, context="VERTS")
+    mesh.to_mesh(body.data)
     mesh.free()
-    return found
+    points = np.array([v.co for v in body.data.vertices])
+    return [int(np.argmin(np.linalg.norm(points - np.array(at), axis=1))) for at in found]
 
 
 def begin(arm, heel=-0.08, ball=0.20):

@@ -212,7 +212,7 @@ func _ready() -> void:
 		visual.outline(_rest_outline())
 	elif data.is_elite:
 		# The colossal ones are known by the size; the outline would hide their armor.
-		if not data.is_colossal:
+		if not data.is_colossal and data.has_gold_rim:
 			visual.outline(Color(1.0, 0.78, 0.25))
 	# The bosses have theirs on the screen.
 	if not (self is King or self is GrandBoss):
@@ -228,7 +228,7 @@ func _rest_outline() -> Color:
 	if level > 0 and rank > MobRank.COMMON:
 		# a light on the edges, not a paint over the body
 		return MobRank.COLORS[rank].darkened(0.6)
-	return Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal else Color.TRANSPARENT
+	return Color(1.0, 0.78, 0.25) if data.is_elite and not data.is_colossal and data.has_gold_rim else Color.TRANSPARENT
 
 
 func _exit_tree() -> void:
