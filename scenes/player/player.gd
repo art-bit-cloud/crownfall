@@ -60,6 +60,8 @@ const KNOCKDOWN_TICKS: int = 36
 ## How much the body gives way to a blow that does not stop it, and the height of who is struck.
 const LIGHT_FLINCH: float = 0.7
 const HEIGHT: float = 1.9
+## And how much the whole body bends away from it, in radians. The legs and the command stay with the player.
+const LIGHT_BEND: float = 0.16
 ## Share of the brakes that is left while falling back.
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200
@@ -484,6 +486,7 @@ func parried(from: Vector3, push: float) -> void:
 	var away: Vector3 = global_position - from
 	away.y = 0.0
 	velocity = away.normalized() * push + Vector3.UP * velocity.y
+	Rumble.play(Rumble.Kind.PARRIED)
 
 
 ## Held from behind by who grabbed him: he looks to `facing` and can do nothing. False when he slipped away.
@@ -1427,6 +1430,7 @@ func _land(target: Hurtbox, attack: AttackData, push: Vector3, share: float, ord
 			if critical or attack.hit_stop > 2:
 				effects.play(&"hit_heavy")
 			landed_hit.emit(critical or attack.hit_stop > 2)
+			Rumble.play(Rumble.Kind.HEAVY if critical or attack.hit_stop > 2 else Rumble.Kind.LIGHT)
 
 
 ## A breach that an item opens. False when the enemy does not accept one now.
@@ -2011,13 +2015,17 @@ func _on_hit_taken(hit: Hit) -> void:
 	if hit.heavy and not stands:
 		_change_state(State.KNOCKDOWN)
 		velocity = hit.direction * hit.knockback
-	elif hero.hurt_path != "":
+		Rumble.play(Rumble.Kind.KNOCKED)
+	else:
 		# a light blow does not stop him, but the body feels it
 		visual.flinch(hit.point(global_position, HEIGHT), hit.direction, LIGHT_FLINCH)
+		visual.jolt(hit.direction, LIGHT_BEND)
+		Rumble.play(Rumble.Kind.HURT)
 
 
 func _on_died() -> void:
 	_change_state(State.DEAD)
+	Rumble.play(Rumble.Kind.FALL)
 	died.emit()
 
 

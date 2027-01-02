@@ -5,6 +5,8 @@ extends PhysicalBoneSimulator3D
 
 ## speed: how much was lost against the floor or a wall.
 signal landed(where: Vector3, speed: float)
+## Only for a wall, once for each fall. out: away from it.
+signal hit_wall(where: Vector3, out: Vector3, speed: float)
 
 enum Kind { ROOT, CONE, HINGE }
 
@@ -56,6 +58,7 @@ var _cloth: LimpCloth = LimpCloth.new()
 var _still_ticks: int = 0
 var _quiet_ticks: int = 0
 var _size: float = 1.0
+var _met_wall: bool = false
 
 
 ## Null when the skeleton is another or there is no place for one more.
@@ -308,7 +311,10 @@ func _physics_process(_delta: float) -> void:
 	for bone: StringName in LOUD:
 		var now: Vector3 = _bodies[bone].linear_velocity
 		var lost: float = _speeds[bone].length() - now.length() if (now - _speeds[bone]).length() > GameFeel.now().fall_speed else 0.0
+		var before: Vector3 = _speeds[bone]
 		_speeds[bone] = now
+		if lost > GameFeel.now().fall_speed and not _met_wall and age > 1:
+			_look_for_wall(_bodies[bone].global_position, before, lost)
 		if lost > GameFeel.now().fall_speed and _quiet_ticks == 0 and age > 3:
 			_quiet_ticks = 14
 			landed.emit(_bodies[bone].global_position, lost)
@@ -318,6 +324,18 @@ func _physics_process(_delta: float) -> void:
 	is_still = _still_ticks >= STILL_TICKS or age >= LONGEST_TICKS
 	if is_still and is_corpse:
 		rest()
+
+
+func _look_for_wall(where: Vector3, speed: Vector3, lost: float) -> void:
+	var flat: Vector3 = Vector3(speed.x, 0.0, speed.z)
+	if flat.length() < GameFeel.now().fall_speed:
+		return
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(where - flat.normalized() * 0.2, where + flat.normalized() * 0.6 * _size, HitQuery.WORLD_MASK)
+	var found: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if found.is_empty() or absf((found["normal"] as Vector3).y) > 0.5:
+		return
+	_met_wall = true
+	hit_wall.emit(found["position"], found["normal"], lost)
 
 
 func _floor_below() -> float:

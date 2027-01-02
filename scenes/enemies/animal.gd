@@ -337,3 +337,7 @@ func _lean_on_the_slope(delta: float) -> void:
 
 func _flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
+
+
+func _strikes_walls() -> bool:
+	return false

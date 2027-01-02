@@ -237,6 +237,20 @@ func back_blow(where: Vector3, color: Color, is_ambush: bool) -> void:
 		_number(where + Vector3.UP * 1.0, tr(&"HIT_AMBUSH"), Color(1.0, 0.22, 0.25), 40)
 
 
+## A body driven against a wall. out: away from the wall.
+func wall_crash(where: Vector3, out: Vector3, speed: float, size: float) -> void:
+	var strength: float = clampf(speed / 9.0, 0.4, 1.0)
+	play_at(&"brute_step", where, 1.25 / sqrt(maxf(size, 0.5)))
+	play_at(&"footstep_stone", where, 0.7)
+	_burst(where, out, roundi(14.0 * strength), Color(0.62, 0.59, 0.55), 5.0, 60.0)
+	if GameFeel.now().has_dust:
+		var along: Vector3 = out.cross(Vector3.UP)
+		for way: Vector3 in [out, along + out * 0.4, -along + out * 0.4] as Array[Vector3]:
+			_vfx.dust(where, way, Settings.amount(roundi(5.0 * strength)), 0.9)
+		_vfx.dust(ground(where) + out * 0.2, out, Settings.amount(4))
+	shake(0.16 * strength * _felt(where))
+
+
 func punch(where: Vector3, direction: Vector3, heavy: bool, color: Color = Vfx.ICE) -> void:
 	_vfx.punch(where, direction, heavy, color)
 

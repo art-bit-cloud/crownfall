@@ -589,6 +589,7 @@ OPTION_EFFECTS,Efeitos: %s
 OPTION_GRAPHICS,Gráficos: %s
 OPTION_MIST,Névoa: %d%%
 OPTION_SHAKE,Tremor da câmera: %d%%
+OPTION_RUMBLE,Vibração do controle: %d%%
 OPTION_SOUND,Som
 QUALITY_0,Baixa
 QUALITY_1,Média
@@ -963,6 +964,8 @@ TITLE_MIST,Névoa
 TITLE_MIST_ABOUT,Névoa do mundo aberto.
 TITLE_SHAKE,Tremor
 TITLE_SHAKE_ABOUT,Tremor da câmera nos golpes.
+TITLE_RUMBLE,Vibração
+TITLE_RUMBLE_ABOUT,Vibração do controle nos golpes.
 TITLE_STAY,Ficar
 TITLE_QUIT,Sair do jogo
 TITLE_KEY_CHANGE,Mudar

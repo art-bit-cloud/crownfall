@@ -428,3 +428,7 @@ func _on_died() -> void:
 	_wants_change = false
 	velocity = Vector3.ZERO
 	effects.slow_time(0.35, 0.5)
+
+
+func _strikes_walls() -> bool:
+	return false

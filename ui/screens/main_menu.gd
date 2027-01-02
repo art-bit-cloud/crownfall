@@ -136,6 +136,7 @@ func _words_of(page_name: StringName) -> Array[BladeWord]:
 			list.append(_option(&"TITLE_EFFECTS", &"TITLE_EFFECTS_ABOUT", _change_effects, _effects_text))
 			list.append(_option(&"TITLE_MIST", &"TITLE_MIST_ABOUT", _change_mist, _mist_text))
 			list.append(_option(&"TITLE_SHAKE", &"TITLE_SHAKE_ABOUT", _change_shake, _shake_text))
+			list.append(_option(&"TITLE_RUMBLE", &"TITLE_RUMBLE_ABOUT", _change_rumble, _rumble_text))
 			list.append(_back_word())
 		&"quit":
 			list.append(_word(&"TITLE_STAY", tr(&"QUIT_TITLE"), go_back))
@@ -200,6 +201,12 @@ func _change_shake(way: int, _goes_round: bool) -> void:
 	_save_soon()
 
 
+func _change_rumble(way: int, _goes_round: bool) -> void:
+	Settings.rumble = posmod(roundi(Settings.rumble * 2.0) + way, 3) * 0.5
+	Rumble.play(Rumble.Kind.HEAVY)
+	_save_soon()
+
+
 func _sound_text() -> String:
 	return str(Settings.volume)
 
@@ -218,6 +225,10 @@ func _mist_text() -> String:
 
 func _shake_text() -> String:
 	return "%d%%" % roundi(Settings.shake * 100.0)
+
+
+func _rumble_text() -> String:
+	return "%d%%" % roundi(Settings.rumble * 100.0)
 
 
 ## A button held down changes many times, and the disk is written once.

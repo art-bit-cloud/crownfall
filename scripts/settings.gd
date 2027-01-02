@@ -26,6 +26,10 @@ var effects_power: float = 1.0
 var shows_effects: bool = true
 ## Share of the shake of the camera. Zero stands still.
 var shake: float = 1.0
+## Share of the vibration of the controller. Zero never vibrates.
+var rumble: float = 1.0
+## The controller used last.
+var pad: int = 0
 ## Metres that the player adds to the distance of the camera.
 var zoom: float = -0.5
 ## Of the whole game, from 0 to 100. Music, blows and ambience keep their places in the mix.
@@ -47,6 +51,7 @@ func _ready() -> void:
 		graphics_quality = clampi(int(saved.get_value("video", "graphics", graphics_quality)), 0, 3)
 		mist = clampf(float(saved.get_value("video", "mist", mist)), 0.0, 1.0)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
+		rumble = clampf(float(saved.get_value("controller", "rumble", rumble)), 0.0, 1.0)
 		zoom = clampf(float(saved.get_value("video", "zoom", zoom)), ZOOM_NEAR, ZOOM_FAR)
 		volume = int(saved.get_value("audio", "volume", volume))
 	_apply_volume()
@@ -59,6 +64,7 @@ func save() -> void:
 	saved.set_value("video", "mist", mist)
 	saved.set_value("video", "shake", shake)
 	saved.set_value("video", "zoom", zoom)
+	saved.set_value("controller", "rumble", rumble)
 	saved.set_value("audio", "volume", volume)
 	saved.save(file)
 
@@ -95,10 +101,12 @@ func notice_device(event: InputEvent) -> void:
 	var sony: bool = is_playstation
 	if event is InputEventJoypadButton:
 		controller = true
+		pad = event.device
 		sony = _is_sony(event.device)
 	elif event is InputEventJoypadMotion:
 		if absf((event as InputEventJoypadMotion).axis_value) > 0.5:
 			controller = true
+			pad = event.device
 			sony = _is_sony(event.device)
 	elif event is InputEventKey or event is InputEventMouse:
 		controller = false

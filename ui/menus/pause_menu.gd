@@ -18,6 +18,7 @@ var _quality: MenuOption
 var _graphics: MenuOption
 var _mist: MenuOption
 var _shake: MenuOption
+var _rumble: MenuOption
 
 
 func _ready() -> void:
@@ -46,10 +47,11 @@ func _ready() -> void:
 	_graphics = make_option(&"OPTION_GRAPHICS", _change_graphics)
 	_mist = make_option(&"OPTION_MIST", _change_mist)
 	_shake = make_option(&"OPTION_SHAKE", _change_shake)
+	_rumble = make_option(&"OPTION_RUMBLE", _change_rumble)
 	_continue = make_option(&"CONTINUE", resumed.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
-			_graphics, _quality, _mist, _shake, VolumeOption.new(),
+			_graphics, _quality, _mist, _shake, _rumble, VolumeOption.new(),
 			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 
@@ -69,6 +71,7 @@ func _write_options() -> void:
 	_graphics.text = tr(&"OPTION_GRAPHICS") % tr(StringName("QUALITY_%d" % Settings.graphics_quality))
 	_mist.text = tr(&"OPTION_MIST") % roundi(Settings.mist * 100.0)
 	_shake.text = tr(&"OPTION_SHAKE") % roundi(Settings.shake * 100.0)
+	_rumble.text = tr(&"OPTION_RUMBLE") % roundi(Settings.rumble * 100.0)
 
 
 func _change_quality() -> void:
@@ -93,6 +96,14 @@ func _change_mist() -> void:
 
 func _change_shake() -> void:
 	Settings.shake = fmod(Settings.shake + 0.5, 1.5)
+	Settings.save()
+	_write_options()
+
+
+## It vibrates at once, to be felt.
+func _change_rumble() -> void:
+	Settings.rumble = fmod(Settings.rumble + 0.5, 1.5)
+	Rumble.play(Rumble.Kind.HEAVY)
 	Settings.save()
 	_write_options()
 

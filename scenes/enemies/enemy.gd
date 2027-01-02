@@ -47,6 +47,14 @@ const SPEW_LEAD: int = 12
 const GUARD_LIGHT: Color = Color(0.62, 0.86, 1.0)
 const PARRY_PUSH: float = 5.5
 const PARRY_STOP: int = 5
+## Driven by a blow of the hero at least this fast, in metres per second, and still with this much at the wall, it strikes it.
+const DRIVEN_FROM: float = 5.0
+const WALL_SPEED: float = 3.0
+## Open against the wall for this long. A leader gives less, and the same wall does not hold one forever.
+const WALL_TICKS: int = 48
+const ELITE_WALL_TICKS: int = 30
+const WALL_WAIT: int = 240
+const WALL_STOP: int = 3
 ## Rolls away from the player, more to a side than back.
 const ROLL_SIDE: float = 0.9
 ## Neighbours closer than this around the player, in radians, make room for each other.
@@ -99,6 +107,10 @@ var _ragdoll_began: bool = false
 var _corpse_ticks: int = 0
 var _dissolve: DeathDissolve
 var _hurt_ticks: int = HURT_TICKS
+## A blow drives it back.
+var _is_driven: bool = false
+var _open_ticks: int = 0
+var _wall_wait: int = 0
 var _is_dizzy: bool = false
 var _still_ticks: int = 0
 var _rise_clip: StringName = &"get_up_back"
@@ -244,6 +256,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_ticks += 1
 	_blind_ticks = maxi(_blind_ticks - 1, 0)
+	_open_ticks = maxi(_open_ticks - 1, 0)
+	_wall_wait = maxi(_wall_wait - 1, 0)
 	for attack: AttackData in _cooldowns:
 		_cooldowns[attack] = maxi(_cooldowns[attack] - 1, 0)
 	if _wits != null and side == 0:
@@ -300,8 +314,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	velocity += _slide
+	var before: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	move_and_slide()
 	velocity -= _slide
+	if _is_driven and state == State.HURT:
+		_meet_wall(before)
 	_slide = Vector3.ZERO if is_on_wall() else _slide.move_toward(Vector3.ZERO, Impact.SHOVE_BRAKE * delta)
 	if side != 0:
 		_elbow(delta)
@@ -344,6 +361,7 @@ func _change_state(new_state: State) -> void:
 	state = new_state
 	_state_ticks = 0
 	_slide = Vector3.ZERO
+	_is_driven = false
 	match state:
 		State.CHASE:
 			visual.position.y = 0.0
@@ -833,13 +851,13 @@ func _on_hit_taken(hit: Hit) -> void:
 		if _is_committed() and not hit.skill:
 			_give_ground(hit)
 			return
-	if _wits != null and side == 0 and not breaks and _wits.learns(hit):
+	if _wits != null and side == 0 and not breaks and _open_ticks == 0 and _wits.learns(hit):
 		_face(-hit.direction, TAU)
 		_change_state(State.GUARD)
 		return
 	effects.play_at(data.sound_hurt, global_position)
 	_face(-hit.direction, TAU)
-	_hurt_ticks = data.impact.broken_ticks if breaks else HURT_TICKS
+	_hurt_ticks = maxi(data.impact.broken_ticks if breaks else HURT_TICKS, _open_ticks)
 	_change_state(State.HURT)
 	_shove(hit)
 
@@ -857,13 +875,45 @@ func _give_ground(hit: Hit) -> void:
 func _shove(hit: Hit) -> void:
 	var speed: float = Impact.shove_of(hit, data.mass)
 	velocity = Vector3(hit.direction.x, 0.0, hit.direction.z).normalized() * speed
+	_is_driven = hit.source == null and speed >= DRIVEN_FROM and _strikes_walls()
 	if hit.shoves and speed > 8.0:
 		effects.dust(global_position, hit.direction, 8)
 
 
+## The bosses have their own moments of being open.
+func _strikes_walls() -> bool:
+	return side == 0 and not self is King
+
+
+func _meet_wall(speed: Vector3) -> void:
+	if _wall_wait > 0:
+		return
+	for i: int in get_slide_collision_count():
+		var touch: KinematicCollision3D = get_slide_collision(i)
+		var out: Vector3 = touch.get_normal()
+		if touch.get_collider() is CharacterBody3D or absf(out.y) > 0.5 or speed.dot(-out) < WALL_SPEED:
+			continue
+		_strike_wall(Vector3(out.x, 0.0, out.z).normalized(), speed.dot(-out))
+		return
+
+
+## Its back finds the wall: dust, and it stays open for a moment.
+func _strike_wall(out: Vector3, speed: float) -> void:
+	_wall_wait = WALL_WAIT
+	_open_ticks = ELITE_WALL_TICKS if data.is_elite else WALL_TICKS
+	if not _is_dizzy and _hurt_ticks - _state_ticks < _open_ticks:
+		_hurt_ticks = _open_ticks
+		_change_state(State.HURT)
+	velocity = Vector3(0.0, velocity.y, 0.0)
+	visual.jolt(out, 0.22 / maxf(sqrt(data.mass), 0.6))
+	HitStop.request(WALL_STOP)
+	effects.wall_crash(global_position - out * BODY_ROOM + Vector3.UP * data.height * 0.6, out, speed, data.mass)
+	Rumble.play(Rumble.Kind.WALL)
+
+
 func _answer(answer: EnemyWits.Answer) -> void:
 	# Who already strikes goes on: the warning on the floor never lies.
-	if answer == EnemyWits.Answer.NOTHING or state not in [State.CHASE, State.WAIT, State.HURT] or _is_dizzy:
+	if answer == EnemyWits.Answer.NOTHING or _open_ticks > 0 or state not in [State.CHASE, State.WAIT, State.HURT] or _is_dizzy:
 		return
 	if answer == EnemyWits.Answer.GUARD:
 		if state != State.HURT:
@@ -1054,6 +1104,10 @@ func knock_down(hit: Hit) -> bool:
 
 func _fling(hit: Hit) -> void:
 	_ragdoll.landed.connect(func(where: Vector3, speed: float) -> void: effects.body_fall(where, speed, data.mass))
+	if side == 0 and hit.source == null:
+		_ragdoll.hit_wall.connect(func(where: Vector3, out: Vector3, lost: float) -> void:
+			effects.wall_crash(where, out, lost, data.mass)
+			Rumble.play(Rumble.Kind.WALL))
 	var speed: Vector3 = Impact.throw_of(hit, global_position, data.mass, data.impact)
 	var struck: StringName = RagdollController.struck_bone(visual.skeleton(), hit.point(global_position, data.height))
 	_ragdoll.throw(speed, Impact.turn_of(hit, global_position, data.mass, data.impact), struck, speed * 0.5)
