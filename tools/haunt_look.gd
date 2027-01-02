@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the haunted wood, to build/captures/haunt_*.jpg.
-## Usage: tools/small.sh -s res://tools/play.gd -- haunt_look <gate|walk|dolls|above|all> --film
+## Usage: tools/small.sh -s res://tools/play.gd -- haunt_look <gate|trip|walk|dolls|above|all> --film
 
 var _main: Main
 
@@ -29,6 +29,10 @@ func _run() -> void:
 	_main.is_playing = true
 	if what == "gate":
 		await _gate()
+		get_tree().quit()
+		return
+	if what == "trip":
+		await _trip()
 		get_tree().quit()
 		return
 	_main.enter_haunt()
@@ -60,6 +64,36 @@ func _gate() -> void:
 	_look(-Vector3(Expedition.HAUNT_WAY.x, 0.0, Expedition.HAUNT_WAY.y))
 	await _wait(40)
 	await _shot("gate_open")
+
+
+## As in a match: in by the fog, one pack beaten, and back to the valley.
+func _trip() -> void:
+	var at: Vector2 = Expedition.HAUNT + Expedition.HAUNT_WAY * 3.0
+	_main._enter_world(true, at)
+	_main.expedition.arrive(at)
+	_look(-Vector3(Expedition.HAUNT_WAY.x, 0.0, Expedition.HAUNT_WAY.y))
+	await _wait(50)
+	await _shot("trip_1_gate")
+	await _main._go_to_haunt()
+	await _wait(20)
+	await _shot("trip_2_in")
+	_look(-HauntWalk.ahead_of(HauntPlan.START))
+	await _wait(50)
+	await _shot("trip_3_back")
+	var spot: Vector2 = HauntPlan.glade(3) + Vector2(1.0, -4.0)
+	_main.haunt_walk._before = spot
+	_main.player.respawn(_main.field.ground_point(spot.x, spot.y) + Vector3.UP * 0.05)
+	_look(Vector3(-0.1, 0.0, 1.0))
+	await _wait(240)
+	await _shot("trip_4_ring")
+	for one: Array in _main.haunt_walk.packs[3]:
+		(one[0] as CircusDoll).hurtbox.take(Hit.new(one[0].health.max_health, Vector3.BACK, 1.0, false))
+	await _wait(40)
+	await _shot("trip_5_quiet")
+	await _main._leave_haunt()
+	await _wait(30)
+	await _shot("trip_6_valley")
+	print("HAUNT_TRIP field ", _main.field is OpenWorld, " quiet ", HauntWalk.quiet_packs())
 
 
 func _walk() -> void:

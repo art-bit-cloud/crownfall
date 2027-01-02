@@ -30,6 +30,7 @@ void fragment() {
 	ALBEDO = mix(color * mix(0.72, 1.05, cloud), vec3(0.004, 0.008, 0.010), night);
 	// a lamp far inside
 	EMISSION = color * 0.030 * (1.0 - night) + glow * night * exp(-dot((UV - vec2(0.5, 0.70)) * vec2(13.0, 9.0), (UV - vec2(0.5, 0.70)) * vec2(13.0, 9.0))) * (0.10 + cloud * 0.24);
-	ALPHA = clamp(shape * thick, 0.0, 1.0) * smoothstep(0.0, 1.1, gap) * smoothstep(0.35, 1.6, -VERTEX.z) * 0.80;
+	// it never stands between the camera and the hero
+	ALPHA = clamp(shape * thick, 0.0, 1.0) * smoothstep(0.0, 1.1, gap) * smoothstep(3.0, 7.5, -VERTEX.z) * 0.80;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz + vec3(0.0, 0.0, 0.8));
 }

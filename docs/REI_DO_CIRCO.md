@@ -190,3 +190,15 @@ O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos 
 **A filha (aprovado em 02/01):** uma boneca de porcelana, adulta, feita pelo Rei, a única que não congela quando o herói olha.
 
 **Ordem sugerida:** (1) área e bandos de bonecos; (2) missão, resgate e caminhada, com corpo provisório; (3) a cena no picadeiro; (4) corpo próprio da filha no Meshy, só com lista e ok do dono.
+
+### Etapa 1 pronta para o dono ver (02/01/2027): a Mata dos Bonecos
+
+- **Jogar:** `tools/jogar_mata.ps1` e, no menu, Continuar. Começa no nível 16, na última fogueira do vale, ao lado da névoa (progresso próprio; `-Novo` recomeça).
+- **A névoa** (`FogGate`): no fundo do vale, em `Expedition.HAUNT`, a 10 metros da fogueira. Aparece quando o Bispo cai. Abaixo do nível 16 é uma parede branca e diz "A névoa pede nível 16"; no 16 rasga sozinha e avisa. Tem marca no mapa.
+- **A mata** (`HauntedWood`): terreno próprio, à parte do vale, para não mexer no que já foi aprovado. A passagem é atrás da cortina curta, como a das catacumbas. Noite, neblina, árvores mortas e o que caiu das carroças do circo. Caminho único com quatro clareiras.
+- **Os bandos** (`HauntPlan.PACKS`, `HauntWalk`), 25 bonecos em roda, um nível acima do herói: (1) cinco em volta de uma carroça; (2) seis entre uma plateia de bonecos que só olham; (3) seis em duas filas, entre cavalos do carrossel; (4) oito em círculo, em volta da caixinha de música. Quando um levanta, os outros passam a ouvir de longe e só esperam o herói dar as costas.
+- **Não é lugar de farm:** bando vencido não volta nunca (`Campaign.seen`, `haunt_0` a `haunt_3`). A lanterna vermelha da clareira fica amarela. Queda custa só o bando da vez. Fugir para longe faz o bando sentar de novo, inteiro.
+- **O portal do circo continua como estava**, até existirem a missão e a filha.
+- **Código:** `scenes/areas/haunt/`. O terreno sai de `tools/build_haunt.gd`: mudou o caminho ou uma clareira em `haunt_plan.gd`, rode de novo, **com janela** (`tools/small.sh -s res://tools/build_haunt.gd`); com `--headless` as árvores somem. Testes: `tests/test_haunt.gd`. Fotos: `tools/small.sh -s res://tools/play.gd -- haunt_look <gate|trip|walk|dolls|above> --film`.
+- **Falta:** o dono jogar e dizer da dificuldade; medir em PC fraco; a bateria completa, com o ok dele.
+- Fotos: `docs/estudos/circo/mata_cavalos.jpg` e `mata_nevoa.jpg`.
