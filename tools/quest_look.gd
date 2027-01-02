@@ -34,7 +34,7 @@ func _ready() -> void:
 	_main.screens.close_all()
 	Session.quest.done = 0
 	for step: Array in [[0, 4, "bells", 3.6], [1, 8, "candles", 3.0], [2, 0, "wax", 5.0], [3, 9, "guard", 3.2]]:
-		Session.quest.step = step[0]
+		Session.quest.step = QuestLine.index_of(StringName(step[2]))
 		_main._go_hunting()
 		await _until(func() -> bool: return not _main._is_moving)
 		var home: Vector2 = Expedition.PACKS[step[1]][0]

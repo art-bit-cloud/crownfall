@@ -13,7 +13,8 @@ const SIDE: Vector2 = Vector2(92.0, 112.0)
 const SMALL: Vector2 = Vector2(42.0, 50.0)
 const ROW: Vector2 = Vector2(68.0, 80.0)
 const FRONT: Array[Vector2] = [Vector2(38.0, 8.0), Vector2(116.0, -54.0), Vector2(194.0, 8.0), Vector2(116.0, 72.0)]
-const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME", "MAGE": &"MAGE_NAME"}
+const MESSAGE_SIZE: int = 60
+const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER": &"OVERSEER_NAME", "PILGRIM": &"PILGRIM_NAME", "MAGE": &"MAGE_NAME", "INQUISITOR": &"INQUISITOR_NAME"}
 
 var _player: Player
 var _arena: Arena
@@ -479,6 +480,11 @@ func _on_leveled_up(level: int) -> void:
 	_notice_time = 4.0
 
 
+## Under the coins and the items that come.
+func say_notice(text: String) -> void:
+	_show_notice(text, Color(0.95, 0.80, 0.45))
+
+
 func _show_notice(text: String, color: Color) -> void:
 	_notice.text = text
 	_notice.modulate = color
@@ -487,4 +493,7 @@ func _show_notice(text: String, color: Color) -> void:
 
 func _say(text: String, seconds: float = 1.8) -> void:
 	_message.text = text
+	# a long one is written smaller, and never cut
+	var wide: float = _message.get_theme_font(&"font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, MESSAGE_SIZE).x
+	_message.add_theme_font_size_override(&"font_size", floori(MESSAGE_SIZE * minf(1.0, _message.size.x * 0.94 / maxf(wide, 1.0))))
 	_message_time = seconds

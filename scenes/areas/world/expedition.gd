@@ -9,6 +9,8 @@ extends Node3D
 signal fell
 ## He stood up again without leaving the valley.
 signal rose
+## The guard of the procession fell: the bells ring before the way opens.
+signal bells_rang
 
 const CAMP: Vector2 = WorldFires.FIRES[0]
 const CHEST: Vector2 = Vector2(41.5, 868.5)
@@ -53,6 +55,9 @@ const GATE_REACH: float = Passage.REACH
 ## Which packs give their places to each quest of the bishop.
 const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 2, 3], &"candles": [8], &"wax": [0], &"guard": [9]}
 const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
+## The way down opens where the pilgrim was held, and its pack does not come back while it is open.
+const CATACOMB_PACK: int = 0
+const CATACOMB: Vector2 = Vector2(-20.0, 794.0)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
 ## No battle this near to the fort while it is taken.
@@ -70,6 +75,12 @@ var fire: int = -1
 ## He was at the first fire: from the fort he may go back to it.
 var has_camped: bool = false
 var is_at_passage: bool = false
+var is_at_catacomb: bool = false
+## The way down to the catacombs, while they are what the story asks.
+var descent: Passage
+var church: Church = Church.new()
+## What happens by itself between two contracts, when it has a place or a body in the valley.
+var event: QuestSite
 ## The way to the bishop. Null until his guard falls.
 var passage: Passage
 ## By the pack whose place they took.
@@ -149,6 +160,12 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	Session.missions_changed.connect(_tell_missions)
 	told_level = WorldLevel.now()
 	Session.leveled_up.connect(_on_leveled_up)
+	add_child(church)
+	church.stand(world)
+	map.add_mark(Church.AT, &"MAP_CHURCH", MiniMap.Kind.PLACE)
+	# a match of before the events may have a contract that waits for its prize
+	if Session.quest.calls_event():
+		Session.claim_quest()
 	_place_quest()
 	arena.most = MOST_ACTIVE
 	arena.enemy_fell.connect(_on_enemy_fell)
@@ -176,7 +193,7 @@ func _exit_tree() -> void:
 		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate or is_at_passage or fire >= 0 or fort.near != &"":
+	if is_at_gate or is_at_passage or is_at_catacomb or fire >= 0 or fort.near != &"":
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -218,6 +235,9 @@ func _physics_process(delta: float) -> void:
 	if passage != null and is_at_passage != (at.distance_to(PASSAGE) < GATE_REACH):
 		is_at_passage = not is_at_passage
 		_hud.show_near(&"BISHOP_GATE" if is_at_passage else &"", true)
+	if descent != null and is_at_catacomb != (at.distance_to(CATACOMB) < GATE_REACH):
+		is_at_catacomb = not is_at_catacomb
+		_hud.show_near(&"CATACOMB_GATE" if is_at_catacomb else &"", true)
 	_watch_packs(at, delta)
 	_watch_fort(at)
 	_look_in -= delta
@@ -275,6 +295,9 @@ func rest() -> void:
 
 
 func _watch_fort(at: Vector2) -> void:
+	# the hero who saves the church hears of the fort later
+	if event is ChurchSite and event.is_awake and at.distance_to(FortPlan.AT) > Fort.WAKES + 4.0:
+		return
 	var before: StringName = fort.near
 	fort.watch(at.distance_to(FortPlan.AT))
 	if fort.near != before:
@@ -343,6 +366,12 @@ func _told_quest() -> Dictionary:
 		text += "  %d/%d" % [quest.done, step["need"]]
 	if passage != null and not quest.is_done():
 		at = PASSAGE
+	if descent != null:
+		at = CATACOMB
+	if event != null:
+		text += "  " + event.words() if event.words() != "" else ""
+		if event is ChurchSite:
+			at = Church.AT
 	for index: int in sites:
 		var words: String = sites[index].words()
 		if words != "":
@@ -373,7 +402,7 @@ func _place_of(id: StringName) -> Vector2:
 func _nearest(among: Array) -> Vector2:
 	var best: Vector2 = Vector2.INF
 	for i: int in among:
-		if not beaten[i] and (best == Vector2.INF or _before.distance_squared_to(PACKS[i][0]) < _before.distance_squared_to(best)):
+		if not beaten[i] and not (i == CATACOMB_PACK and descent != null) and (best == Vector2.INF or _before.distance_squared_to(PACKS[i][0]) < _before.distance_squared_to(best)):
 			best = PACKS[i][0]
 	return best
 
@@ -419,6 +448,50 @@ func _place_quest() -> void:
 		site.begin(_player, _arena, _hud)
 		site.finished.connect(_on_quest_done.bind(index, id))
 	_open_passage()
+	_place_event()
+
+
+## What came after the last contract.
+func _place_event() -> void:
+	if event != null:
+		event.queue_free()
+		event = null
+	if descent != null:
+		descent.queue_free()
+		descent = null
+	church.show_state(Church.state_now())
+	if Session.quest.is_done():
+		return
+	match Session.quest.id():
+		&"church":
+			event = ChurchSite.new()
+			(event as ChurchSite).church = church
+		&"inquisitor":
+			event = HunterSite.new()
+			(event as HunterSite).world = world
+		&"catacomb":
+			descent = Passage.new(QuestSite.AMBER)
+			add_child(descent)
+			descent.global_position = world.ground_point(CATACOMB.x, CATACOMB.y)
+			descent.rotation.y = PI
+			return
+		_:
+			return
+	add_child(event)
+	event.global_position = church.yard()
+	event.begin(_player, _arena, _hud)
+	event.finished.connect(_on_event_done)
+
+
+func _on_event_done() -> void:
+	Session.note_quest(Session.quest.id())
+	Session.save_now()
+	event.queue_free()
+	event = null
+	church.show_state(Church.state_now())
+	_arena.effects.play(&"wave_clear")
+	_hud.say_text(tr(&"EVENT_DONE"), 4.5)
+	_tell_missions()
 
 
 func _on_quest_done(index: int, id: StringName) -> void:
@@ -431,9 +504,25 @@ func _on_quest_done(index: int, id: StringName) -> void:
 			sites[other].queue_free()
 		sites.clear()
 		told_level = WorldLevel.now()
-		_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % told_level))
+		if Session.quest.calls_event():
+			_call_event()
+		else:
+			_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % told_level))
 	_open_passage()
+	if id == &"guard" and Session.quest.is_done():
+		bells_rang.emit()
 	_tell_missions()
+
+
+## The contract is paid here, and the valley answers at once.
+func _call_event() -> void:
+	var prize: Dictionary = Session.claim_quest()
+	_place_event()
+	_arena.effects.play(&"coin_pile")
+	_hud.say_text(tr(&"%s_CALL" % Session.quest.now()["title"]), 6.0)
+	_hud.say_notice(tr(&"CONTRACT_PAID") % [prize["gold"], prize["xp"]])
+	if descent != null:
+		_arena.effects.quake(descent.global_position, 2.6, &"gate_open", QuestSite.AMBER)
 
 
 ## The guard fell: behind him is the way to the bishop.
@@ -454,7 +543,7 @@ func _watch_packs(at: Vector2, delta: float) -> void:
 		if not beaten[i]:
 			herds.taken.append(PACKS[i][0])
 	for i: int in PACKS.size():
-		if sites.has(i):
+		if sites.has(i) or i == CATACOMB_PACK and descent != null:
 			continue
 		var home: Vector2 = PACKS[i][0]
 		if beaten[i]:
@@ -525,6 +614,8 @@ func _stand_up() -> void:
 	_arena.clear_enemies()
 	for index: int in sites:
 		sites[index].rest()
+	if event != null:
+		event.rest()
 	for i: int in packs.size():
 		packs[i] = []
 	world.prepare(_safe)

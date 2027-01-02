@@ -181,7 +181,7 @@ func test_the_match_keeps_it() -> void:
 
 func test_who_holds_it_grows_with_the_contracts() -> void:
 	var lives: Array[int] = []
-	for step: int in [0, 3]:
+	for step: int in [0, QuestLine.index_of(&"guard")]:
 		var main: Main = await _open()
 		Session.quest.step = step
 		_stand(main, Vector2(0.0, 22.0))

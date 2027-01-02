@@ -28,7 +28,7 @@ func follow(player: Player, world: OpenWorld) -> void:
 	offset_right = -MiniMap.MARGIN.x
 	offset_left = offset_right - MiniMap.SIZE.x
 	# without a world there is no small map over it
-	offset_top = MiniMap.MARGIN.y + (MiniMap.SIZE.y + 20.0 if world != null else 0.0)
+	offset_top = MiniMap.MARGIN.y + (MiniMap.SIZE.y + 34.0 if world != null else 0.0)
 
 
 ## chapter: its name goes over the first line.

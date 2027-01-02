@@ -988,3 +988,42 @@ GOAL_PRIZE,Receba o prêmio no quadro
 GOAL_BISHOP,Enfrente o Bispo de Cera no fundo da mata
 GOAL_CIRCUS,Entre no circo pelo portal do Sky Lobby
 GOAL_WAIT,"O próximo Rei ainda se esconde. Mundo no nível %d"
+GOAL_EVENT,%s
+QUEST_EVENT,No vale
+QUEST_CHURCH,A igreja invadida
+QUEST_CHURCH_ABOUT,"Puseram fogo na igreja do vale. Fique junto das chamas para apagá-las e derrube quem vier."
+QUEST_CHURCH_CALL,Fumaça no vale: a igreja foi invadida!
+QUEST_INQUISITOR,O Inquisidor
+QUEST_INQUISITOR_ABOUT,"Alguém contou ao Inquisidor quem apagou as velas. Ele acha você onde você estiver, e foge para voltar pior."
+QUEST_INQUISITOR_CALL,Um sino ao longe. O Inquisidor está caçando você.
+QUEST_CATACOMB,As catacumbas de cera
+QUEST_CATACOMB_ABOUT,"O chão se abriu onde o peregrino estava preso. Desça e acabe com quem guarda os mortos."
+QUEST_CATACOMB_CALL,O chão cedeu: há catacumbas sob o vale!
+CONTRACT_PAID,"Contrato pago  +%d de ouro  +%d XP"
+EVENT_DONE,Feito. O prêmio espera no quadro do Sky Lobby
+MAP_CHURCH,Igreja do vale
+CHURCH_FAITH,(igreja: %d%%)
+CHURCH_SAY,Apague o fogo: fique junto das chamas
+CHURCH_WAVE,Mais invasores  %d/%d
+CHURCH_LOST,A igreja queimou. Eles vão voltar; volte também.
+CHURCH_THANKS,Você salvou a casa. Nós ficamos. Alguém tem de rezar por você.
+HUNTER_COMES,(à espreita)
+HUNTER_LEFT,O Inquisidor fugiu. Ele vai voltar.
+INQUISITOR_NAME,Inquisidor
+SAY_INQUISITOR_ENTRANCE_1,"Você apagou as velas. Agora eu apago você."
+SAY_INQUISITOR_ENTRANCE_2,"Confesse. Rápido, de preferência."
+SAY_INQUISITOR_ENTRANCE_3,"Foi fácil achar você. O herege sempre deixa rastro."
+SAY_INQUISITOR_ENTRANCE_4,"O Bispo perguntou seu nome. Eu disse que não ia precisar."
+SAY_INQUISITOR_DEATH_1,O sino... não tocou por mim.
+SAY_INQUISITOR_DEATH_2,Ele sabe... que você vem.
+SAY_INQUISITOR_DEATH_3,A cera... está fria.
+SAY_INQUISITOR_DEATH_4,Quem julga... agora?
+SAY_INQUISITOR_LEAVES_1,Ainda não. Falta a sua penitência.
+SAY_INQUISITOR_LEAVES_2,Da próxima vez eu não saio. Nem você.
+PLACE_CATACOMB,Catacumbas de Cera
+CATACOMB_GATE,Descer às catacumbas
+CATACOMB_DEAD,Os mortos ainda rezam
+CATACOMB_DONE,As catacumbas se calaram. Há um baú e um caminho de volta.
+KEEPER_NAME,Guardião das Catacumbas
+BELLS_TITLE,O Bispo de Cera
+BELLS_LINE,Os sinos dizem o seu nome

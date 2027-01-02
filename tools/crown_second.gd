@@ -25,7 +25,7 @@ func _ready() -> void:
 	_tell("lobby")
 	_main._go_hunting()
 	await _until(func() -> bool: return not _main._is_moving)
-	Session.quest.step = 4
+	Session.quest.step = QuestLine.index_of(&"bishop")
 	_main._go_to_bishop()
 	await _until(func() -> bool: return not _main._is_moving)
 	Session.campaign.fell(Campaign.BISHOP)

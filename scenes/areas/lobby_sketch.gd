@@ -11,6 +11,7 @@ const SKETCHES: Dictionary[String, String] = {
 	"court": "res://scenes/areas/lobby_court.tscn",
 	"hall": "res://scenes/areas/lobby_hall.tscn",
 	"throne": "res://scenes/areas/lobby_throne.tscn",
+	"catacomb": "res://scenes/areas/lobby_catacomb.tscn",
 	"heaven": "res://scenes/areas/lobby_heaven.tscn",
 }
 const SPAWN_APART: Array[Vector3] = [Vector3.ZERO, Vector3(-1.9, 0.0, 0.4), Vector3(1.9, 0.0, 0.4), Vector3(-3.8, 0.0, 1.0), Vector3(3.8, 0.0, 1.0)]
