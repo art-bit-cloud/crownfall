@@ -40,6 +40,10 @@ func show_all(missions: Array[Dictionary], chapter: StringName = &"") -> void:
 	if chapter != &"":
 		var title: Label = _label(tr(chapter), CHAPTER)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		# without a glass under it, the letters need more dark around them against the sky
+		title.add_theme_font_size_override(&"font_size", 18)
+		title.add_theme_constant_override(&"outline_size", 7)
+		title.add_theme_color_override(&"font_outline_color", Color(0.04, 0.035, 0.03, 0.92))
 		add_child(title)
 	var lines: int = 0
 	for mission: Dictionary in missions:
@@ -60,6 +64,8 @@ func _line(text: String, color: Color) -> PanelContainer:
 	glass.set_corner_radius_all(12)
 	glass.content_margin_left = 12.0
 	glass.content_margin_right = 12.0
+	glass.content_margin_top = 7.0
+	glass.content_margin_bottom = 7.0
 	var line: PanelContainer = PanelContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = HIGH

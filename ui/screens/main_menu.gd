@@ -55,6 +55,8 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	# The field is hidden by this picture, so the card does not draw it. Behind the curtain it does, to have it ready.
 	get_tree().root.disable_3d = not get_viewport().gui_disable_input
+	# a question over the menu writes its keys in this corner
+	_say.modulate.a = 1.0 if stack == null or stack.top() == self else 0.0
 
 
 func opened() -> void:
