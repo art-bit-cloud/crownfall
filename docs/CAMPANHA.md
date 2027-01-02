@@ -101,7 +101,7 @@ Cada etapa sai em branch própria, com testes e imagem, e só entra no `main` co
 
 **Créditos:** as etapas 1 e 2 não gastam nada, com corpos provisórios. Gasto só com lista e ok do dono.
 
-## 8. Etapa 1: como ficou (branch `campanha`, à espera do dono)
+## 8. Etapa 1: como ficou (no `main` desde 02/01)
 
 Ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film` (fotos em `build/captures`). Farm nível a nível: `tests/sim_levels.gd`.
 
@@ -127,7 +127,22 @@ Ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film` (fotos e
 
 **Ao juntar com a `balanceamento`:** as funções `spoil_level`, `revive`, `roll_drops` e `piece_chance` são as mesmas dela. O preço da forja é o daqui. A Caçada Sombria soma ao piso da história em `QuestLine.enemy_level`.
 
-## 9. A decidir
+## 9. Etapa 2, capítulo II: como ficou (branch `campanha-capitulo-2`, à espera do dono)
+
+Jogar: `tools/jogar_capitulo2.ps1 -Parte igreja` (ou `comeco`, `inquisidor`, `catacumbas`, `sinos`; `-Novo` recomeça a parte). Fotos: `tools/small.sh -s res://tools/play.gd -- chapter_two --film`.
+
+**Ritmo:** contrato cumprido é pago ali mesmo, no vale, e o acontecimento começa na hora. O prêmio do acontecimento sai no quadro do Sky Lobby, junto com o próximo contrato. Save antigo continua no mesmo contrato. Acontecimento não soma nível ao piso da história; só contrato soma.
+
+| Parte | O que acontece | Código |
+|---|---|---|
+| Igreja invadida | A igreja fica sempre no vale, perto do portão do castelo. Três ondas; o fogo come a igreja, e o herói apaga as chamas ficando junto delas. Se queimar, dá para tentar de novo. Salva, ganha fiéis na porta. Quanto mais sobra dela, mais ouro | `quest/church.gd`, `church_site.gd` |
+| Inquisidor | Acha o herói em qualquer lugar do vale, três vezes, e foge ferido nas duas primeiras. A vida perdida não volta. 1: com dois ladrões; 2: velas que o curam; 3: mãos de cera. Não aparece junto de fogueira, igreja, fortaleza, portal nem no meio de outra luta | `hunter_site.gd` |
+| Catacumbas | O chão se abre onde o peregrino estava preso. Três salas (mortos, sino, Guardião), porta que só sobe com a sala vencida, baú raro e volta ao lobby. Quem cai levanta antes da sala que falta | `scenes/areas/catacomb/`, montadas por `tools/build_catacomb.gd` |
+| Sinos | Cai o guarda, tocam três sinos, um por vez, e no terceiro a passagem do Bispo se abre | `quest/bells_scene.gd` |
+
+**Provisório, sem gastar crédito:** o Inquisidor usa o corpo do Capataz e o Guardião usa o do Minotauro, os dois cobertos de cera escorrida. A igreja é a catedral de cera do cenário do Bispo.
+
+## 10. A decidir
 
 1. **Senhor do Pântano:** decidido em 02/01: o Vharog é Rei, o do capítulo V.
 2. **Escolhas do capítulo VII:** para haver consequência no fim, as escolhas têm de ser plantadas antes. Sugestão: uma por capítulo, a partir do II, salva desde já.

@@ -102,6 +102,8 @@ func _catacomb() -> void:
 	await _ready_to_play()
 	await _wait(0.8)
 	await _shot("cata_enter")
+	await _wait(2.5)
+	await _shot("cata_enter_2")
 	var walk: CatacombWalk = _main.catacomb_walk
 	for room: int in 3:
 		_main.player.respawn(_main.catacomb.to_global(Vector3(0.0, 0.1, Catacomb.ROOMS[room].x + 8.4)))
@@ -125,8 +127,9 @@ func _catacomb() -> void:
 
 func _bells() -> void:
 	await _enter(&"guard", Expedition.PACKS[9][0] + Vector2(3.0, -3.0), Vector3.BACK)
+	# his pack is down, as when the hero beats it
+	(_main.expedition.sites[9] as QuestSite)._finish()
 	_main.arena.clear_enemies()
-	_main.expedition._on_quest_done(9, &"guard")
 	for i: int in 4:
 		await _wait([1.9, 2.6, 2.6, 1.6][i])
 		await _shot("bells_%d" % (i + 1))
