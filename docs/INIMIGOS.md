@@ -1,0 +1,48 @@
+# Inimigos: modelos melhores e variedade por área
+
+Pedido do dono em 02/01/2027. **Proposta: nada gerado, nenhum crédito gasto.** Os nomes novos são sugestão.
+
+## 1. Como está hoje
+
+Nove dos dez bandos do mundo aberto misturam os mesmos três corpos (Ossada Ladra, Zumbi e Lança-Brasa), do portão até o fundo do vale. O Zumbi é o modelo mais fraco. O Inquisidor ainda usa o corpo do Capataz. `scripts/world_areas.gd` só conhece uma área.
+
+## 2. As cinco áreas do vale
+
+Cada área tem um tema, um inimigo que só existe nela e um bando com a cara dela.
+
+| Área | Onde | Quem vive nela | Novo |
+|---|---|---|---|
+| Campo dos Caídos | Da entrada até z 620 | Soldados mortos na tomada do castelo: Ossada, Zumbi | Zumbi refeito; Porta-Estandarte |
+| Mata Fechada | z 620 a 780 | Gente que a mata engoliu, lobos e javalis | Cepo |
+| Terras da Cera | Igreja, ruína e passagem do Bispo, z 780 a 880 | Devotos do Bispo, Lança-Brasa | Penitente; Inquisidor com corpo próprio |
+| Encostas | Dos dois lados, a mais de 180 m do meio | Ciclope, Minotauro | Besteira |
+| Fundo do Vale | Depois de z 880 | Guardião, Devorador, Correntes | Misturas mais duras |
+
+Circo, pântano (capítulo V) e guerra (capítulo VI) ganham os seus quando a vez deles chegar.
+
+## 3. Corpos novos, com crédito
+
+| # | Inimigo | Desenho | O que faz de diferente |
+|---|---|---|---|
+| 1 | Zumbi refeito | Soldado de Midland morto há semanas: cota rasgada, elmo amassado, uma flecha no peito | Os golpes de hoje; só o corpo muda |
+| 2 | Inquisidor | Alto e magro, batina negra com ferro, máscara lisa de cera, gaiola de velas nas costas | A luta de hoje, com corpo próprio |
+| 3 | Cepo | Lenhador tomado por raiz: um braço virou tronco, e o machado ficou preso nele | Lento. O braço bate no chão e a raiz sai adiante, em linha |
+| 4 | Penitente | Devoto curvado, capuz de cera, velas acesas crescendo nas costas | Ao cair, derrete numa poça quente. Apagar as velas antes evita a poça |
+| 5 | Besteira | Caçadora de máscara de corvo, capa de penas, besta pesada | Atira de longe e recua. Perto, luta mal |
+
+Custo no Meshy, pela tabela de 02/01: esboço 9, modelo com textura 20, conferência 1, esqueleto 5. **São 35 por inimigo, 175 pelos cinco; saldo de 225.** Sobram 50 para refazer o que não agradar. Os movimentos saem da nossa biblioteca, sem crédito. O braço do Cepo pode recusar o esqueleto pronto; aí ele é feito no Blender.
+
+## 4. Variedade sem crédito
+
+- **Porta-Estandarte:** a Ossada com estandarte nas costas e lança. Com ele de pé, o bando bate mais forte: é para derrubar primeiro.
+- **Peças e tamanho:** Ossada e Zumbi com três conjuntos cada (elmo, escudo, ombreira, capuz) e altura um pouco diferente, sorteados, para não haver dois iguais lado a lado.
+- **Marca da área:** musgo e raiz na mata, cera nas Terras da Cera, cinza no fundo.
+
+## 5. Ordem
+
+1. Esboços dos cinco (45 créditos). O dono aprova, troca ou reprova cada um.
+2. Variedade sem crédito e as cinco áreas no código.
+3. Um modelo por vez: gerar, montar, ver no jogo e só então o próximo. O Zumbi primeiro, porque é quem mais aparece.
+4. Cada inimigo entra no ensaio (`rehearsal.gd`), para não travar, e o peso é medido com o bando cheio.
+
+Cuidado: nada de peça atravessando outra. Material e luz dos inimigos atuais já foram aprovados: não mudar.
