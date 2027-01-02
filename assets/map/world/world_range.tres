@@ -19,5 +19,6 @@ shader_parameter/rock_b = ExtResource("5_7lib4")
 shader_parameter/haze = Vector3(0.3, 0.36, 0.42)
 shader_parameter/thick = 0.0009
 shader_parameter/least = 0.2
+shader_parameter/bank = 0.0
 shader_parameter/to_sun = Vector3(0, 1, 0)
 shader_parameter/glow = Vector3(0, 0, 0)

@@ -150,6 +150,7 @@ func _measure() -> void:
 			var p: Vector2 = Vector2(LAND.position) + Vector2(x, z) * STEP
 			_heights[z * WIDE + x] = land[_at_strip((x - 128), z - 512)] if absf(p.x) <= 256.0 else _lay_of(p)
 	_before = _heights.duplicate()
+	_spikes("before the relief")
 	_raise()
 
 
@@ -172,13 +173,65 @@ func _raise() -> void:
 	for z: int in SIDE:
 		for x: int in SIDE:
 			land[_at_strip(x, z)] = _heights[(z + 512) * WIDE + 128 + x]
+	_spikes("relief")
 	_rain(land)
 	for z: int in range(1, SIDE):
 		for x: int in SIDE:
 			var i: int = (z + 512) * WIDE + 128 + x
 			var far: float = _relief.kept[z * WIDE + 128 + x]
 			_heights[i] = lerpf(_heights[i], land[_at_strip(x, z)], smoothstep(0.0, 10.0, far) * smoothstep(514.0, 530.0, 512.0 + z * STEP))
+	_spikes("rain")
+	_blunt()
 	_open_traps()
+	_blunt()
+	print("RELIEF places without a way out at the end: ", _relief.traps(_heights, 512).size())
+	_spikes("done")
+
+
+## The drops of _rain leave their earth on single samples, and with one each 2 m that is a pyramid. Here no sample stands much over the ones
+## around it, so that the tops become round; the pits are filled less. Of what is kept only the needles
+## come down, and never the road, the ruin, the fort or where somebody stands.
+func _blunt() -> void:
+	const TOP: float = 0.5
+	const PIT: float = 0.9
+	var hold: PackedFloat32Array = []
+	hold.resize(SIDE * SIDE)
+	for z: int in range(1, SIDE - 1):
+		for x: int in SIDE:
+			hold[z * SIDE + x] = smoothstep(0.0, 5.0, _relief.kept[z * WIDE + 128 + x]) * smoothstep(514.0, 530.0, 512.0 + z * STEP)
+	# 1 where a needle of what is kept may come down
+	var near: PackedFloat32Array = []
+	near.resize(SIDE * SIDE)
+	var places: Array[Vector3] = _relief.places()
+	for z: int in range(1, SIDE - 1):
+		for x: int in SIDE:
+			if hold[z * SIDE + x] >= 1.0:
+				continue
+			var p: Vector2 = Vector2(STRIP.position) + Vector2(x, z) * STEP
+			var free: float = smoothstep(514.0, 530.0, p.y) * smoothstep(5.0, 9.0, minf(_near(_road_at, p).x, _near(_stream_at, p).x))
+			for place: Vector3 in places:
+				var clear: float = place.z if place.z > 20.0 else 6.0
+				free *= smoothstep(clear, clear + 3.0, p.distance_to(Vector2(place.x, place.y)))
+			near[z * SIDE + x] = free
+	for turn: int in 90:
+		var moved: int = 0
+		for z: int in range(1, SIDE - 1):
+			for x: int in SIDE:
+				if hold[z * SIDE + x] <= 0.0 and near[z * SIDE + x] <= 0.0:
+					continue
+				var i: int = (z + 512) * WIDE + 128 + x
+				var over: float = _heights[i] - (_heights[i - 1] + _heights[i + 1] + _heights[i - WIDE] + _heights[i + WIDE] + _heights[i - WIDE - 1] + _heights[i - WIDE + 1] + _heights[i + WIDE - 1] + _heights[i + WIDE + 1]) * 0.125
+				var much: float = maxf(over - TOP, 0.0) + minf(over + PIT, 0.0)
+				much = lerpf(maxf(over - TOP * 1.6, 0.0) * near[z * SIDE + x], much, hold[z * SIDE + x])
+				if absf(much) > 0.02:
+					_heights[i] -= much
+					moved += 1
+		if moved < 20:
+			break
+
+
+func _spikes(title: String) -> void:
+	(load("res://tools/relief_spikes.gd") as GDScript).report(title, _heights)
 
 
 ## Wherever the hero could fall and not walk out, the ground goes back to what it was, a little more each time.

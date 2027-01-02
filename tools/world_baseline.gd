@@ -55,6 +55,10 @@ const FREE: Dictionary[String, Array] = {
 	"track": [Vector3(5, 1.6, 746), Vector3(-6, 0.0, 758)],
 	"fort": [Vector3(-80, 3.0, 556), Vector3(-104, 5.0, 537)],
 	"bank": [Vector3(20, 1.7, 706), Vector3(28, 0.0, 716)],
+	"firea": [Vector3(33, 2.2, 992), Vector3(24, 4, 960)],
+	"fireb": [Vector3(112, 2.2, 796), Vector3(92, 6, 760)],
+	"firec": [Vector3(-226, 2.2, 620), Vector3(-196, 6, 598)],
+	"peaks": [Vector3(60, 20, 590), Vector3(110, 8, 640)],
 	"roots": [Vector3(-97, 1.6, 779), Vector3(-106, 0.4, 771)],
 }
 const MOMENTS: Array[String] = ["limpo", "nevoa", "antes", "chuva", "tempestade", "depois"]

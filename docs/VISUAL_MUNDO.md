@@ -154,6 +154,7 @@ Os custos por etapa são metas, não medidas.
 ### Relevo
 - `tools/world_relief.gd`: colinas, depressões, degraus de rocha, paredes do vale, serra do meio e cordilheira ao longe. Protege estrada, riacho, acessos e todos os lugares fixos (`places()`).
 - Lugares em que o herói cairia sem conseguir sair: 345 antes, 37 depois.
+- **Sem pontas (02/01/2027):** a erosão deixava terra em pontos isolados da malha, e cada um virava uma pirâmide (497 acima de 1,5 m). `_blunt`, em `build_world.gd`, arredonda os topos; sobrou 1, e nenhum lugar prende mais o herói. Medir com `tools/relief_spikes.gd`.
 - Cinco fogueiras altas não têm caminho para os inimigos. **Já era assim no mapa aprovado**; o herói sobe andando.
 
 ### Vegetação
