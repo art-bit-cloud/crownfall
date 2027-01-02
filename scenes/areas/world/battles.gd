@@ -53,6 +53,8 @@ const NOISE_REACH: float = 190.0
 
 ## Places that are kept for something else.
 var reserved: Array[Vector2] = []
+## The same for something of the story: x and z of its middle, and how far it reaches.
+var story: Vector3 = Vector3.ZERO
 ## No battle this near to a place: x, z and how far. Zero turns it off.
 var quiet: Vector3 = Vector3.ZERO
 ## No new battle comes.
@@ -171,7 +173,7 @@ func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
 	for spot: Vector2 in PLACES:
 		var far: float = spot.distance_to(hero)
-		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and far > NEAREST and far < FARTHEST:
+		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and spot.distance_to(Vector2(story.x, story.y)) >= story.z and far > NEAREST and far < FARTHEST:
 			fit.append(spot)
 	return Vector2.INF if fit.is_empty() else fit.pick_random()
 

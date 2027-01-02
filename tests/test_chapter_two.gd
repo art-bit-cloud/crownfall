@@ -75,6 +75,13 @@ func test_a_contract_pays_in_the_field_and_the_church_burns() -> void:
 	await _close(main)
 
 
+func test_the_story_is_far_from_the_way_in() -> void:
+	check(Church.AT.distance_to(OpenWorld.START) > 300.0 and Expedition.CATACOMB.distance_to(OpenWorld.START) > 250.0, "church and catacombs")
+	for id: StringName in Expedition.QUEST_PACKS:
+		for index: int in Expedition.QUEST_PACKS[id]:
+			check(Expedition.PACKS[index][0].distance_to(OpenWorld.START) > 110.0, "%s, place %d" % [id, index])
+
+
 func test_the_church_is_saved() -> void:
 	var main: Main = await _open(&"church")
 	var site: ChurchSite = main.expedition.event
@@ -120,6 +127,12 @@ func test_the_inquisitor_finds_the_hero_three_times() -> void:
 	var main: Main = await _open(&"inquisitor")
 	var site: HunterSite = main.expedition.event
 	await _put(main, Vector2(2.0, 560.0))
+	main.player.has_controls = true
+	site._left = 2
+	await wait_ticks(60)
+	check(not site.is_awake and main.expedition._told_quest()["at"] == Expedition.FORD, "not near the way in, and the map calls him farther")
+	main.player.has_controls = false
+	await _put(main, Vector2(-14.0, 745.0))
 	check(not site.is_awake, "nobody at first")
 	var last: int = 0
 	for meeting: int in 3:

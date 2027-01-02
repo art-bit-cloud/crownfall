@@ -135,10 +135,12 @@ Jogar: `tools/jogar_capitulo2.ps1 -Parte igreja` (ou `comeco`, `inquisidor`, `ca
 
 | Parte | O que acontece | Código |
 |---|---|---|
-| Igreja invadida | A igreja fica sempre no vale, perto do portão do castelo. Três ondas; o fogo come a igreja, e o herói apaga as chamas ficando junto delas. Se queimar, dá para tentar de novo. Salva, ganha fiéis na porta. Quanto mais sobra dela, mais ouro | `quest/church.gd`, `church_site.gd` |
-| Inquisidor | Acha o herói em qualquer lugar do vale, três vezes, e foge ferido nas duas primeiras. A vida perdida não volta. 1: com dois ladrões; 2: velas que o curam; 3: mãos de cera. Não aparece junto de fogueira, igreja, fortaleza, portal nem no meio de outra luta | `hunter_site.gd` |
+| Igreja invadida | A igreja fica sempre no fundo do vale, a 340 m da entrada, perto da ruína. Três ondas; o fogo come a igreja, e o herói apaga as chamas ficando junto delas. Se queimar, dá para tentar de novo. Salva, ganha fiéis na porta. Quanto mais sobra dela, mais ouro | `quest/church.gd`, `church_site.gd` |
+| Inquisidor | Acha o herói em qualquer lugar do vale, três vezes, e foge ferido nas duas primeiras. A vida perdida não volta. 1: com dois ladrões; 2: velas que o curam; 3: mãos de cera. Não aparece a menos de 170 m da entrada (o mapa leva o herói ao vau), nem junto de fogueira, igreja, fortaleza, portal nem no meio de outra luta | `hunter_site.gd` |
 | Catacumbas | O chão se abre onde o peregrino estava preso. Três salas (mortos, sino, Guardião), porta que só sobe com a sala vencida, baú raro e volta ao lobby. Quem cai levanta antes da sala que falta | `scenes/areas/catacomb/`, montadas por `tools/build_catacomb.gd` |
 | Sinos | Cai o guarda, tocam três sinos, um por vez, e no terceiro a passagem do Bispo se abre | `quest/bells_scene.gd` |
+
+**Distância (pedido do dono, 02/01):** os três sinos ficam a 117, 219 e 294 m da entrada, um mais fundo que o outro; igreja, catacumbas e guarda passam de 290 m.
 
 **Provisório, sem gastar crédito:** o Inquisidor usa o corpo do Capataz e o Guardião usa o do Minotauro, os dois cobertos de cera escorrida. A igreja é a catedral de cera do cenário do Bispo.
 

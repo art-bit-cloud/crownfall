@@ -53,7 +53,11 @@ const FALL_SECONDS: float = 2.6
 const GATE: Vector2 = Vector2(4.0, 489.5)
 const GATE_REACH: float = Passage.REACH
 ## Which packs give their places to each quest of the bishop.
-const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 2, 3], &"candles": [8], &"wax": [0], &"guard": [9]}
+const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 5, 0], &"candles": [8], &"wax": [0], &"guard": [9]}
+## Who comes when the bell rings: the first contract has nobody of the strong ones, wherever it is.
+const BELL_FOES: Array[PackedScene] = [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]
+## No battle this near to the church while it is invaded.
+const CHURCH_QUIET: float = 60.0
 const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
 ## The way down opens where the pilgrim was held, and its pack does not come back while it is open.
 const CATACOMB_PACK: int = 0
@@ -372,6 +376,9 @@ func _told_quest() -> Dictionary:
 		text += "  " + event.words() if event.words() != "" else ""
 		if event is ChurchSite:
 			at = Church.AT
+		elif event is HunterSite and not HunterSite.is_deep(_before):
+			# he waits farther on
+			at = FORD
 	for index: int in sites:
 		var words: String = sites[index].words()
 		if words != "":
@@ -435,7 +442,7 @@ func _place_quest() -> void:
 		match id:
 			&"bells":
 				site = QuestBellSite.new()
-				(site as QuestBellSite).pack = PACKS[index][2]
+				(site as QuestBellSite).pack = BELL_FOES if is_led(index) else PACKS[index][2]
 			&"candles":
 				site = CandleSite.new()
 			&"wax":
@@ -460,6 +467,7 @@ func _place_event() -> void:
 		descent.queue_free()
 		descent = null
 	church.show_state(Church.state_now())
+	battles.story = Vector3(Church.AT.x, Church.AT.y, CHURCH_QUIET) if Session.quest.id() == &"church" and not Session.quest.is_done() else Vector3.ZERO
 	if Session.quest.is_done():
 		return
 	match Session.quest.id():
@@ -488,6 +496,7 @@ func _on_event_done() -> void:
 	Session.save_now()
 	event.queue_free()
 	event = null
+	battles.story = Vector3.ZERO
 	church.show_state(Church.state_now())
 	_arena.effects.play(&"wave_clear")
 	_hud.say_text(tr(&"EVENT_DONE"), 4.5)

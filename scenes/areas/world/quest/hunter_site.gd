@@ -17,6 +17,8 @@ const AHEAD: float = 13.0
 ## No meeting with somebody else this near, nor beside a place of rest.
 const CLEAR: float = 26.0
 const QUIET: float = 24.0
+## He hunts deep in the valley, never near the way in.
+const DEEP: float = 170.0
 const SHARE: float = 0.022
 const TOLLS: int = 210
 
@@ -82,9 +84,13 @@ func _at() -> Vector2:
 	return Vector2(here.x, here.z)
 
 
+static func is_deep(at: Vector2) -> bool:
+	return at.distance_to(OpenWorld.START) >= DEEP
+
+
 func _is_alone() -> bool:
 	var at: Vector2 = _at()
-	if WorldFires.near(at, QUIET) >= 0 or at.distance_to(Expedition.GATE) < QUIET or at.distance_to(FortPlan.AT) < 60.0 or at.distance_to(Church.AT) < 40.0:
+	if WorldFires.near(at, QUIET) >= 0 or not is_deep(at) or at.distance_to(FortPlan.AT) < 60.0 or at.distance_to(Church.AT) < 40.0:
 		return false
 	for one: Node in get_tree().get_nodes_in_group(&"enemies"):
 		if not one is Animal and (one as Enemy).is_alive() and (one as Node3D).global_position.distance_to(_player.global_position) < CLEAR:

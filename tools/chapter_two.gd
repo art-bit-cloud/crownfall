@@ -76,7 +76,7 @@ func _church() -> void:
 
 func _hunter() -> void:
 	for meeting: int in 3:
-		await _enter(&"inquisitor", Vector2(2.0, 560.0), Vector3.BACK)
+		await _enter(&"inquisitor", Vector2(-14.0, 745.0), Vector3.BACK)
 		Session.quest.done = meeting
 		_main.player.has_controls = true
 		await _wait(0.5)

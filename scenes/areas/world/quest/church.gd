@@ -7,7 +7,8 @@ enum State { QUIET, INVADED, SAVED }
 
 const BODY: PackedScene = preload("res://assets/models/bosses/place/cathedral.glb")
 const PILGRIM: PackedScene = preload("res://assets/models/bosses/place/pilgrim.glb")
-const AT: Vector2 = Vector2(-64.0, 557.0)
+## Deep in the valley, far from where he comes in: tools/story_places.gd found the room.
+const AT: Vector2 = Vector2(47.0, 830.0)
 ## Where its door looks, in the plane of the world.
 const YAW: float = PI * 0.5
 const SIZE: float = 15.0
