@@ -71,6 +71,16 @@ O número de Reis caídos é calculado do save, nunca guardado à parte, como a 
 - **Antes de construir:** esboço para o dono aprovar.
 - **Reconstruir e derrubar (sugestão):** pela história, é o jogador quem derruba a Coroa. Ela pode ficar inteira no sétimo Rei e cair no capítulo VII.
 
+### Esboço de 02/01/2027 (à espera do ok do dono)
+
+Fotos em `docs/estudos/tronos/`: `sala.jpg` (agora e com os sete caídos), `situacoes.jpg` (os quatro estados) e `tronos.jpg` (os sete). Código do esboço em `scenes/areas/thrones/`; fotografar com `BIG=1 tools/small.sh -s res://tools/play.gd -- thrones_look`. Nada no jogo leva até ela ainda.
+
+- **Ideia:** a sala é o lado de dentro da Coroa. No Sky Lobby, o herói toca a Coroa do centro e entra nela. O lobby não muda e não precisa de porta nova.
+- **Paredes:** sete pedaços da Coroa, um atrás de cada trono. O do Rei vivo fica frio, torto e solto; o do Rei caído volta ao lugar e acende.
+- **Chão:** uma rachadura de ouro vai de cada trono ao centro e só corre quando o Rei cai. No alto do centro, a Coroa pequena se junta pedaço por pedaço.
+- **Tronos:** I ouro e caveiras; II igreja coberta de cera; III circo; IV leque de espelhos; V raízes e lama; VI espadas e escudos; VII o maior, de frente para quem entra.
+- **Limites do esboço:** o VII usa o modelo do I, maior, e precisa de forma própria quando o último Rei for definido; o VI depende do Rei VI; os textos são de exemplo; desempenho não medido.
+
 ## 6. Continuidade
 
 | Pedido | Hoje | Falta |
