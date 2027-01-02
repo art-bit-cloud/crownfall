@@ -1,6 +1,7 @@
 class_name MainMenu
 extends GameScreen
-## The first screen: the hero in the dark and the great sword across it, with the choices cut in the blade (docs/estudos/menu). The field waits behind, unseen.
+## The first screen: the ruin over the valley with the hero of the saved match, and the choices on the dark stone at the left (docs/estudos/menu_cinema).
+## The scene is a view of its own (TitleView), that stays behind the screens of class and looks too.
 
 signal continued
 signal new_game
@@ -8,27 +9,31 @@ signal class_wanted
 signal body_wanted
 signal quit_wanted
 
-const NIGHT: Color = Color(0.016, 0.02, 0.027)
 const STAGE: Vector2 = Vector2(1920.0, 1080.0)
-const SWORD_AT: Vector2 = Vector2(-138.0, 552.0)
-const SAY_LEFT: float = 72.0
-const NAME_AT: Vector2 = Vector2(590.0, 186.0)
+const NAME_AT: Vector2 = Vector2(444.0, 158.0)
+const NAME_SIZE: float = 0.88
+const LIST_AT: Vector2 = Vector2(204.0, 376.0)
+## From the foot of the list to the small line, and from there to what is said.
+const SAY_DROP: float = 36.0
 const SOUND_STEP: int = 5
 const SAVE_SECONDS: float = 0.4
-## The words above this count are cut smaller.
-const WIDE_PAGE: int = 5
-const SMALL_LETTERS: int = 25
-const EMBERS: int = 75
-const EMBER_SECONDS: float = 20.0
+## Pictures by second of the menu alone. 0: as many as the card gives.
+const MENU_RATES: Array[int] = [30, 60, 120, 0]
+## How much light stays in the scene while the options are read.
+const READING: float = 0.62
 
 var _page: StringName = &"main"
 ## Which word of the page burns.
 var _index: int = 0
-var _hero: TitleHero = TitleHero.new()
-var _blade: TitleBlade = TitleBlade.new()
-var _smoke: ShaderMaterial = ShaderMaterial.new()
+var view: TitleView
+var _list: TitleList = TitleList.new()
 var _stage: Control = Control.new()
-var _embers: CPUParticles2D = CPUParticles2D.new()
+var _left: Control = Control.new()
+var _ornament: TextureRect = TextureRect.new()
+var _shade: TextureRect
+var _sounds: TitleSounds
+var _rate_before: int = -1
+var _calming: Tween
 var _say: Label = make_label("", &"BodyLabel")
 var _keys: HBoxContainer = HBoxContainer.new()
 var _save_rest: Timer = Timer.new()
@@ -36,12 +41,14 @@ var _save_rest: Timer = Timer.new()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_back()
+	_shade = _shade_left(0.56)
+	_shade.modulate.a = 0.0
+	add_child(_shade)
 	_build_stage()
 	_save_rest.one_shot = true
 	_save_rest.timeout.connect(Settings.save)
 	add_child(_save_rest)
-	_blade.chosen.connect(_on_chosen)
+	_list.chosen.connect(_on_chosen)
 	Settings.device_changed.connect(_write_keys)
 	visibility_changed.connect(_rest)
 	_rest()
@@ -49,12 +56,51 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_save_now()
-	get_tree().root.disable_3d = false
+	close_view()
 
 
 func _process(_delta: float) -> void:
-	# The field is hidden by this picture, so the card does not draw it. Behind the curtain it does, to have it ready.
-	get_tree().root.disable_3d = not get_viewport().gui_disable_input
+	# the field of the game is not drawn behind the title; behind the curtain it is, to have it ready
+	if view != null:
+		get_tree().root.disable_3d = not get_viewport().gui_disable_input
+
+
+## Puts the scene behind all the screens. It lives until the match begins.
+func open_view() -> void:
+	if view != null:
+		return
+	view = TitleView.new()
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_parent().add_child(view)
+	get_parent().move_child(view, 0)
+	_sounds = TitleSounds.new()
+	_sounds.world = view.world
+	view.add_child(_sounds)
+	_set_rate(true)
+
+
+func close_view() -> void:
+	if view == null:
+		return
+	view.queue_free()
+	view = null
+	_sounds = null
+	_set_rate(false)
+	if is_inside_tree():
+		get_tree().root.disable_3d = false
+
+
+## The scene shows this class or this face while it is being chosen, near and from the front.
+func try_class(hero: HeroClass) -> void:
+	view.world.show_hero(hero)
+	view.world.come_near(true)
+	view.world.face(0)
+
+
+func try_look(look: BodyLook, rarity: int) -> void:
+	view.world.visual.take_look(look)
+	view.world.visual.wear(rarity)
+	view.world.come_near(true)
 
 
 func opened() -> void:
@@ -68,11 +114,14 @@ func returned() -> void:
 
 
 func first_focus() -> Control:
-	var words: Array[BladeWord] = _blade.words()
-	return words[clampi(_index, 0, words.size() - 1)]
+	var words: Array[TitleWord] = _list.words()
+	_index = clampi(_index, 0, words.size() - 1)
+	while words[_index].disabled:
+		_index += 1
+	return words[_index]
 
 
-## They stand on the other side, under the point of the sword.
+## They stand on the other side.
 func hints() -> Array[Array]:
 	return []
 
@@ -86,8 +135,8 @@ func page() -> StringName:
 
 
 ## The word of the page with this text.
-func word(text: StringName) -> BladeWord:
-	for one: BladeWord in _blade.words():
+func word(text: StringName) -> TitleWord:
+	for one: TitleWord in _list.words():
 		if one.text == text:
 			return one
 	return null
@@ -96,35 +145,53 @@ func word(text: StringName) -> BladeWord:
 func _refresh() -> void:
 	# The words are made again, and the stack must not look for the old ones.
 	last_focus = null
-	_hero.show_hero()
-	_blade.set_kings(Session.campaign.fallen.size() if Session.has_save() else 0)
-	_blade.cut(_words_of(_page), false, _index)
-	_write_keys()
+	if view != null:
+		view.world.show_hero()
+		view.world.set_kings(Session.campaign.fallen.size() if Session.has_save() else 0)
+		view.world.face(-1)
+	_list.cut(_words_of(_page), false, _index)
+	first_focus()
+	_settle()
 
 
 func _turn_to(page_name: StringName, index: int = 0) -> void:
-	if _blade.is_turning():
+	if _list.is_turning():
 		return
 	_page = page_name
 	_index = index
-	if stack != null and stack.effects != null:
-		stack.effects.play(&"sword_draw")
-	_blade.cut(_words_of(_page), true, index)
+	_list.cut(_words_of(_page), true, index)
+	_settle()
+
+
+## The lens, the light and the texts of this page.
+func _settle() -> void:
 	_write_keys()
+	_place_say()
+	var is_read: bool = _page == &"options"
+	if view != null:
+		view.world.come_near(_page == &"hero")
+	if _calming != null:
+		_calming.kill()
+	_calming = create_tween().set_parallel()
+	var seconds: float = 0.01 if Settings.reduced_motion else 0.5
+	_calming.tween_property(_shade, ^"modulate:a", 0.75 if _page != &"main" else 0.0, seconds)
+	if view != null:
+		_calming.tween_property(view.world, ^"calm", READING if is_read else 1.0, seconds)
 
 
-func _words_of(page_name: StringName) -> Array[BladeWord]:
-	var list: Array[BladeWord] = []
+func _words_of(page_name: StringName) -> Array[TitleWord]:
+	var list: Array[TitleWord] = []
 	var has_save: bool = Session.has_save()
 	match page_name:
 		&"main":
-			if has_save:
-				list.append(_word(&"CONTINUE", tr(&"TITLE_SAVED") % [tr(Session.hero.name_key), Session.level, Session.campaign.fallen.size(), Campaign.KINGS], continued.emit))
-			list.append(_word(&"NEW_GAME", tr(&"TITLE_NEW_ABOUT"), new_game.emit))
-			if has_save:
-				list.append(_word(&"TITLE_HERO", tr(&"TITLE_HERO_ABOUT"), _turn_to.bind(&"hero")))
-			list.append(_word(&"TITLE_OPTIONS", tr(&"TITLE_OPTIONS_ABOUT"), _turn_to.bind(&"options")))
-			list.append(_word(&"QUIT_SHORT", tr(&"TITLE_QUIT_ABOUT"), _turn_to.bind(&"quit")))
+			list.append(_word(&"CONTINUE", "", continued.emit))
+			list.append(_word(&"NEW_GAME", "", new_game.emit))
+			list.append(_word(&"TITLE_HERO", "", _turn_to.bind(&"hero")))
+			# without a match there is nothing to go on with, nor a hero to change
+			list[0].disabled = not has_save
+			list[2].disabled = not has_save
+			list.append(_word(&"TITLE_OPTIONS", "", _turn_to.bind(&"options")))
+			list.append(_word(&"QUIT_SHORT", "", _turn_to.bind(&"quit")))
 		&"hero":
 			list.append(_word(&"TITLE_CLASS", tr(&"TITLE_CLASS_ABOUT"), class_wanted.emit, tr(Session.hero.name_key)))
 			if Session.hero.has_body_choice:
@@ -136,35 +203,33 @@ func _words_of(page_name: StringName) -> Array[BladeWord]:
 			list.append(_option(&"TITLE_EFFECTS", &"TITLE_EFFECTS_ABOUT", _change_effects, _effects_text))
 			list.append(_option(&"TITLE_MIST", &"TITLE_MIST_ABOUT", _change_mist, _mist_text))
 			list.append(_option(&"TITLE_SHAKE", &"TITLE_SHAKE_ABOUT", _change_shake, _shake_text))
+			list.append(_option(&"TITLE_RATE", &"TITLE_RATE_ABOUT", _change_rate, _rate_text))
 			list.append(_back_word())
 		&"quit":
 			list.append(_word(&"TITLE_STAY", tr(&"QUIT_TITLE"), go_back))
 			list.append(_word(&"TITLE_QUIT", tr(&"QUIT_BODY_MENU"), quit_wanted.emit))
-	if list.size() > WIDE_PAGE:
-		for one: BladeWord in list:
-			one.size_of_letters = SMALL_LETTERS
 	return list
 
 
-func _word(text: StringName, about: String, action: Callable, value: String = "") -> BladeWord:
-	var one: BladeWord = BladeWord.new()
+func _word(text: StringName, about: String, action: Callable, value: String = "") -> TitleWord:
+	var one: TitleWord = TitleWord.new()
 	one.text = text
 	one.about = about
 	one.value = value
-	# While the sword turns, the words that are leaving answer nothing.
+	# While the page changes, the words that are leaving answer nothing.
 	one.pressed.connect(func() -> void:
-		if not _blade.is_turning():
+		if not _list.is_turning():
 			action.call())
 	return one
 
 
-func _back_word() -> BladeWord:
-	return _word(&"HINT_BACK", tr(&"TITLE_BACK_ABOUT"), go_back)
+func _back_word() -> TitleWord:
+	return _word(&"HINT_BACK", "", go_back)
 
 
 ## The change gets +1 or -1. Pressed, it goes up and starts again after the last one.
-func _option(text: StringName, about: StringName, change: Callable, read: Callable) -> BladeWord:
-	var one: BladeWord = _word(text, tr(about), change.bind(1, true), read.call())
+func _option(text: StringName, about: StringName, change: Callable, read: Callable) -> TitleWord:
+	var one: TitleWord = _word(text, tr(about), change.bind(1, true), read.call())
 	one.can_turn = true
 	one.turned.connect(change.bind(false))
 	for reader: Signal in [one.pressed, one.turned]:
@@ -200,6 +265,27 @@ func _change_shake(way: int, _goes_round: bool) -> void:
 	_save_soon()
 
 
+func _change_rate(way: int, _goes_round: bool) -> void:
+	Settings.menu_fps = MENU_RATES[posmod(MENU_RATES.find(Settings.menu_fps) + way, MENU_RATES.size())]
+	_set_rate(view != null)
+	_save_soon()
+
+
+## The limit is only of the title. The match gets back the one it had.
+func _set_rate(is_here: bool) -> void:
+	if is_here:
+		if _rate_before < 0:
+			_rate_before = Engine.max_fps
+		Engine.max_fps = Settings.menu_fps
+	elif _rate_before >= 0:
+		Engine.max_fps = _rate_before
+		_rate_before = -1
+
+
+func _rate_text() -> String:
+	return str(Settings.menu_fps) if Settings.menu_fps > 0 else tr(&"TITLE_RATE_FREE")
+
+
 func _sound_text() -> String:
 	return str(Settings.volume)
 
@@ -231,9 +317,26 @@ func _save_now() -> void:
 		Settings.save()
 
 
-func _on_chosen(one: BladeWord) -> void:
-	_index = _blade.words().find(one)
-	_say.text = one.about
+func _on_chosen(one: TitleWord) -> void:
+	_index = _list.words().find(one)
+	if _page == &"main":
+		_say.text = _about_save()
+	else:
+		_say.text = one.about
+	_ornament.visible = _say.text != ""
+
+
+## Who waits in the saved match and how many kings fell to him. Nothing without one.
+func _about_save() -> String:
+	if not Session.has_save():
+		return ""
+	return "%s\n%s" % [tr(&"TITLE_SAVE_HERO") % [tr(Session.hero.name_key), Session.level], tr(&"TITLE_SAVE_KINGS") % [Session.campaign.fallen.size(), Campaign.KINGS]]
+
+
+func _place_say() -> void:
+	var foot: float = LIST_AT.y + _list.tall() + SAY_DROP
+	_ornament.position = Vector2(LIST_AT.x - 4.0, foot)
+	_say.position = Vector2(LIST_AT.x - 4.0, foot + 18.0)
 
 
 func _write_keys() -> void:
@@ -241,8 +344,8 @@ func _write_keys() -> void:
 		_keys.remove_child(child)
 		child.queue_free()
 	if _page == &"options":
-		_keys.add_child(_arrows(true, &"TITLE_KEY_CHANGE"))
-	_keys.add_child(_arrows(false, &"TITLE_KEY_CHOOSE"))
+		_keys.add_child(_arrows(false, &"TITLE_KEY_CHANGE"))
+	_keys.add_child(_arrows(true, &"TITLE_KEY_CHOOSE"))
 	_keys.add_child(KeyHints.make_hint(Settings.prompt(&"ui_accept"), &"HINT_SELECT"))
 	if _page != &"main":
 		_keys.add_child(KeyHints.make_hint(Settings.prompt(&"ui_cancel"), &"HINT_BACK"))
@@ -257,43 +360,18 @@ func _arrows(is_upright: bool, text: StringName) -> HBoxContainer:
 	return hint
 
 
-## Out of sight, nobody breathes, nothing is drawn, and the field comes back.
+## Out of sight, its words do nothing.
 func _rest() -> void:
 	var is_seen: bool = is_visible_in_tree()
 	process_mode = Node.PROCESS_MODE_INHERIT if is_seen else Node.PROCESS_MODE_DISABLED
-	_embers.emitting = is_seen and not Settings.reduced_motion
-	_smoke.set_shader_parameter(&"speed", 0.0 if Settings.reduced_motion else 1.0)
 	if not is_seen:
 		_save_now()
-		if is_inside_tree():
-			get_tree().root.disable_3d = false
-
-
-func _build_back() -> void:
-	var back: ColorRect = ColorRect.new()
-	back.color = NIGHT
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = 8
-	noise.frequency = 0.006
-	noise.fractal_octaves = 4
-	var clouds: NoiseTexture2D = NoiseTexture2D.new()
-	clouds.width = 512
-	clouds.height = 512
-	clouds.seamless = true
-	clouds.generate_mipmaps = true
-	clouds.noise = noise
-	_smoke.shader = preload("res://ui/title/title_smoke.gdshader")
-	_smoke.set_shader_parameter(&"clouds", clouds)
-	_smoke.set_shader_parameter(&"ruins", preload("res://assets/ui/title/ruins.png"))
-	resized.connect(_fit_back)
-	_fit_back()
-	back.material = _smoke
-	add_child(back)
+		if view != null:
+			view.world.calm = 1.0
 
 
 func _build_stage() -> void:
-	# The picture was drawn for 1920x1080. On other shapes it stays in the middle, and the dark goes on.
+	# Places come from a picture of 1920x1080, in the middle of any other shape.
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
 	_stage.offset_right = STAGE.x * 0.5
@@ -301,96 +379,45 @@ func _build_stage() -> void:
 	_stage.offset_bottom = STAGE.y * 0.5
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
-	_stage.add_child(_hero)
+	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_left)
+	var title: TitleLogo = TitleLogo.new()
+	title.position = NAME_AT
+	title.scale = Vector2.ONE * NAME_SIZE
+	_left.add_child(title)
+	_list.position = LIST_AT
+	_left.add_child(_list)
+	var gold: Gradient = Gradient.new()
+	gold.colors = PackedColorArray([Color(0.86, 0.66, 0.36, 0.9), Color(0.86, 0.66, 0.36, 0.0)])
+	gold.offsets = PackedFloat32Array([0.45, 1.0])
+	var line: GradientTexture2D = GradientTexture2D.new()
+	line.gradient = gold
+	line.height = 2
+	_ornament.texture = line
+	_ornament.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ornament.size = Vector2(150.0, 2.0)
+	_ornament.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_child(_ornament)
+	_say.add_theme_font_size_override(&"font_size", 27)
+	_say.add_theme_color_override(&"font_color", Color(0.84, 0.79, 0.68))
+	_say.add_theme_constant_override(&"line_spacing", 0)
+	_say.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.45))
+	_say.add_theme_constant_override(&"outline_size", 6)
+	_say.size = Vector2(620.0, 80.0)
+	_say.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_child(_say)
+	_keys.add_theme_constant_override(&"separation", 28)
+	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys.offset_right = -58.0
+	_keys.offset_bottom = -42.0
+	_keys.modulate.a = 0.85
+	add_child(_keys)
 	resized.connect(_widen)
 	_widen()
-	_build_floor()
-	var title: TitleCrown = TitleCrown.new()
-	title.position = NAME_AT
-	_stage.add_child(title)
-	_blade.position = SWORD_AT
-	_stage.add_child(_blade)
-	_build_embers()
-	var line: HBoxContainer = HBoxContainer.new()
-	line.position = Vector2(SAY_LEFT, 1006.0)
-	line.size = Vector2(STAGE.x - SAY_LEFT - 70.0, 46.0)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(line)
-	_say.add_theme_font_size_override(&"font_size", 28)
-	_say.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_say.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	line.add_child(_say)
-	_keys.add_theme_constant_override(&"separation", 24)
-	line.add_child(_keys)
 
 
-## His wings may go as far as the sides of a wide screen.
+## On a wide screen the dark wall goes on to the left, and the words go half of the way with it.
 func _widen() -> void:
-	var wide: float = maxf(size.x, STAGE.x)
-	_hero.position = Vector2((STAGE.x - wide) * 0.5, 0.0)
-	_hero.size = Vector2(wide, STAGE.y)
-
-
-func _fit_back() -> void:
-	_smoke.set_shader_parameter(&"shape", size.x / maxf(size.y, 1.0))
-
-
-## The hero goes down into the dark under the sword, and so do the sides of a wide screen.
-func _build_floor() -> void:
-	var gradient: Gradient = Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 0.54, 0.88])
-	gradient.colors = PackedColorArray([Color(NIGHT, 0.0), Color(NIGHT, 0.85), NIGHT])
-	var texture: GradientTexture2D = GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_to = Vector2(0.0, 1.0)
-	texture.width = 4
-	texture.height = 256
-	var shade: TextureRect = TextureRect.new()
-	shade.texture = texture
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.position = Vector2(-STAGE.x, 518.0)
-	shade.size = Vector2(STAGE.x * 3.0, 562.0)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(shade)
-	var under: ColorRect = ColorRect.new()
-	under.color = NIGHT
-	under.position = Vector2(-STAGE.x, STAGE.y)
-	under.size = Vector2(STAGE.x * 3.0, STAGE.y)
-	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(under)
-
-
-func _build_embers() -> void:
-	var fade: Gradient = Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.16, 0.34, 1.0])
-	fade.colors = PackedColorArray([Color(1.0, 0.86, 0.55), Color(1.0, 0.55, 0.18, 0.95), Color(1.0, 0.3, 0.05, 0.22), Color(1.0, 0.25, 0.03, 0.0)])
-	var spark: GradientTexture2D = GradientTexture2D.new()
-	spark.gradient = fade
-	spark.fill = GradientTexture2D.FILL_RADIAL
-	spark.fill_from = Vector2(0.5, 0.5)
-	spark.fill_to = Vector2(1.0, 0.5)
-	spark.width = 32
-	spark.height = 32
-	var light: CanvasItemMaterial = CanvasItemMaterial.new()
-	light.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var life: Curve = Curve.new()
-	life.add_point(Vector2(0.0, 1.0))
-	life.add_point(Vector2(0.6, 0.8))
-	life.add_point(Vector2(1.0, 0.0))
-	_embers.texture = spark
-	_embers.material = light
-	_embers.amount = Settings.amount(EMBERS)
-	_embers.lifetime = EMBER_SECONDS
-	_embers.preprocess = EMBER_SECONDS
-	_embers.position = Vector2(STAGE.x * 0.5, STAGE.y + 10.0)
-	_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_embers.emission_rect_extents = Vector2(STAGE.x * 0.55, 2.0)
-	_embers.direction = Vector2.UP
-	_embers.spread = 9.0
-	_embers.gravity = Vector2.ZERO
-	_embers.initial_velocity_min = 22.0
-	_embers.initial_velocity_max = 82.0
-	_embers.scale_amount_min = 0.22
-	_embers.scale_amount_max = 0.75
-	_embers.scale_amount_curve = life
-	_stage.add_child(_embers)
+	_left.position.x = -maxf(size.x - STAGE.x, 0.0) * 0.25

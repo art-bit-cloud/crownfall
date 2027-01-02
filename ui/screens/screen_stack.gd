@@ -88,6 +88,9 @@ func _step(way: Vector2i) -> void:
 	if focus is BladeWord and way.y != 0:
 		(focus as BladeWord).turn(-way.y)
 		return
+	if focus is TitleWord and way.x != 0:
+		(focus as TitleWord).turn(way.x)
+		return
 	var next: Control = focus.find_valid_focus_neighbor(SIDES[way])
 	if next != null:
 		next.grab_focus()

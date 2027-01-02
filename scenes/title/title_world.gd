@@ -35,6 +35,10 @@ const STORM: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0]
 ## Each picture of the valley a little darker than it was made, the near ones more.
 const GAIN: Dictionary[StringName, Vector3] = {&"range": Vector3(0.62, 0.68, 0.78), &"fort": Vector3(0.74, 0.78, 0.86), &"bridge": Vector3(0.68, 0.72, 0.80), &"near": Vector3(0.60, 0.65, 0.74)}
 
+## When the crows leave, and when the storm shows itself: for the sounds.
+signal crows_flew
+signal struck
+
 ## Light of the sky and of the fire for who has to read over the picture: 1 whole.
 var calm: float = 1.0
 var visual: CharacterVisual
@@ -63,7 +67,9 @@ var _flash: float = 0.0
 var _next_flash: float = 9.0
 ## Where the lens is between the whole picture (0) and the hero (1), where the mouse pulls it, and that place now.
 var _near: float = 0.0
+var _goes_near: bool = false
 var _closing: Tween
+var _turning: Tween
 var _pull: Vector2 = Vector2.ZERO
 var _pulled: Vector2 = Vector2.ZERO
 
@@ -107,22 +113,36 @@ func tune() -> void:
 	_sky.set_shader_parameter(&"pace", still)
 
 
-## The hero with all that he wears, as the match left him.
-func show_hero() -> void:
+## The hero with all that he wears, as the match left him. Another class may be tried, with the same things.
+func show_hero(hero: HeroClass = Session.hero) -> void:
 	if visual == null:
 		visual = CharacterVisual.new()
 		visual.name = "Visual"
-		var body: Node = Session.hero.model.instantiate()
+		var body: Node = hero.model.instantiate()
 		body.name = "Model"
 		visual.add_child(body)
 		visual.position = HERO_AT
 		visual.rotation.y = HERO_TURN
 		add_child(visual)
-	elif _hero != Session.hero:
-		visual.embody(Session.hero.model)
-	_hero = Session.hero
-	visual.show_sheet(Session.sheet(), _hero)
-	TitlePose.take(visual, _hero.id)
+	elif _hero != hero:
+		visual.embody(hero.model)
+	_hero = hero
+	visual.show_sheet(Session.sheet(), hero)
+	TitlePose.take(visual, hero.id)
+
+
+## Turns him: his face to the lens with 0, and a quarter more with each one. With -1 he looks to the fortress again.
+func face(quarters: int) -> void:
+	if visual == null:
+		return
+	var to: float = HERO_TURN if quarters < 0 else HERO_TURN + PI + 0.35 + quarters * PI * 0.5
+	if _turning != null:
+		_turning.kill()
+	if Settings.reduced_motion or not is_inside_tree():
+		visual.rotation.y = to
+		return
+	_turning = create_tween()
+	_turning.tween_property(visual, ^"rotation:y", visual.rotation.y + angle_difference(visual.rotation.y, to), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## The picture of this many kings: the fortress, the crack in the sky, the ash and the storm.
@@ -149,6 +169,9 @@ func set_kings(count: int) -> void:
 
 ## Goes to the hero, or back to exactly where it was.
 func come_near(on: bool, seconds: float = 1.5) -> void:
+	if on == _goes_near:
+		return
+	_goes_near = on
 	if _closing != null:
 		_closing.kill()
 	if Settings.reduced_motion or not is_inside_tree():
@@ -171,6 +194,7 @@ func _process(delta: float) -> void:
 		beat = 1.0 + 0.09 * sin(_age * 8.3) + 0.07 * sin(_age * 13.7 + 1.3) + 0.08 * sin(_age * 2.9) + 0.05 * sin(_age * 0.71)
 	_fire.light_energy = 2.7 * beat * lerpf(0.55, 1.0, calm)
 	_fire.position = FIRE_AT + Vector3(0.05 * sin(_age * 6.1), 0.85 + 0.05 * sin(_age * 7.7), 0.25)
+	_edge.light_energy = lerpf(0.45, 1.5, _near)
 	_air.adjustment_brightness = lerpf(0.62, 1.0, calm)
 	_shards.rotation.y = sin(_age * 0.021) * 0.02
 	for i: int in _shards.get_child_count():
@@ -209,6 +233,8 @@ func _fly(delta: float) -> void:
 	_birds.visible = share > 0.0 and share < 1.0
 	if share >= 1.0:
 		_flight = -18.0 - fposmod(_age * 7.3, 20.0)
+	elif share > 0.0 and share < delta / 34.0 * 1.5:
+		crows_flew.emit()
 	_birds.position = at(0.36, 0.33, 150.0).lerp(at(1.12, 0.20, 190.0), clampf(share, 0.0, 1.0)) + Vector3(0.0, sin(share * 9.0) * 3.0, 0.0)
 
 
@@ -219,6 +245,7 @@ func _strike(delta: float) -> void:
 		if _next_flash <= 0.0:
 			_next_flash = 11.0 + fposmod(_age * 3.7, 14.0)
 			_flash = 0.8
+			struck.emit()
 	_sky.set_shader_parameter(&"flash", _flash * _flash)
 
 

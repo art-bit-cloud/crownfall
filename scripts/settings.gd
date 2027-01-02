@@ -28,6 +28,8 @@ var shows_effects: bool = true
 var shake: float = 1.0
 ## Metres that the player adds to the distance of the camera.
 var zoom: float = -0.5
+## Pictures by second of the title, apart from the match. 0: no limit.
+var menu_fps: int = 60
 ## Of the whole game, from 0 to 100. Music, blows and ambience keep their places in the mix.
 var volume: int = 40:
 	set(value):
@@ -48,6 +50,7 @@ func _ready() -> void:
 		mist = clampf(float(saved.get_value("video", "mist", mist)), 0.0, 1.0)
 		shake = clampf(float(saved.get_value("video", "shake", shake)), 0.0, 1.0)
 		zoom = clampf(float(saved.get_value("video", "zoom", zoom)), ZOOM_NEAR, ZOOM_FAR)
+		menu_fps = maxi(int(saved.get_value("video", "menu_fps", menu_fps)), 0)
 		volume = int(saved.get_value("audio", "volume", volume))
 	_apply_volume()
 
@@ -59,6 +62,7 @@ func save() -> void:
 	saved.set_value("video", "mist", mist)
 	saved.set_value("video", "shake", shake)
 	saved.set_value("video", "zoom", zoom)
+	saved.set_value("video", "menu_fps", menu_fps)
 	saved.set_value("audio", "volume", volume)
 	saved.save(file)
 

@@ -178,8 +178,8 @@ func _setup_screens() -> void:
 	main_menu.class_wanted.connect(_ask_other_class)
 	main_menu.body_wanted.connect(_ask_other_body)
 	main_menu.quit_wanted.connect(_quit)
-	class_screen.previewed.connect(player.become)
-	body_screen.previewed.connect(player.try_look)
+	class_screen.previewed.connect(_try_class)
+	body_screen.previewed.connect(_try_look)
 	body_screen.turned.connect(_turn_hero)
 	body_screen.left.connect(_end_body_choice)
 	pause_menu.confirm = confirm
@@ -335,6 +335,8 @@ func _enter_menu() -> void:
 	_menu_view = _make_title_view()
 	add_child(_menu_view)
 	(_menu_view.get_child(0) as Camera3D).make_current()
+	main_menu.open_view()
+	music.play(&"music_menu", 4.0)
 	screens.has_root = true
 	screens.open(main_menu)
 	_unveil_title()
@@ -469,8 +471,23 @@ func _end_body_choice() -> void:
 		_end_mirror()
 
 
+## In the title the hero of its scene tries the class and the face. At the mirror it is the one of the match.
+func _try_class(hero: HeroClass) -> void:
+	player.become(hero)
+	if main_menu.view != null:
+		main_menu.try_class(hero)
+
+
+func _try_look(look: BodyLook, rarity: int) -> void:
+	player.try_look(look, rarity)
+	if main_menu.view != null:
+		main_menu.try_look(look, rarity)
+
+
 ## Shows the sides and the back of the hero in the hall, or at the mirror.
 func _turn_hero(quarters: int) -> void:
+	if main_menu.view != null:
+		main_menu.view.world.face(quarters)
 	var facing: Vector3 = square.spot_view(&"mirror") if _is_dressing else MENU_FACING
 	player.visual.rotation.y = ViewMath.facing_yaw(facing) + (-0.25 if _is_dressing else MENU_TURN) + quarters * PI * 0.5
 
@@ -506,6 +523,8 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	get_viewport().gui_disable_input = false
 	screens.has_root = false
 	screens.close_all()
+	main_menu.close_view()
+	music.play(&"music_camp")
 	_menu_view.queue_free()
 	camera.current = true
 	arena.ends_in_square = true

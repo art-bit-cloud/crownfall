@@ -971,3 +971,8 @@ TITLE_STAY,Ficar
 TITLE_QUIT,Sair do jogo
 TITLE_KEY_CHANGE,Mudar
 TITLE_KEY_CHOOSE,Navegar
+TITLE_SAVE_HERO,%s  •  Nível %d
+TITLE_SAVE_KINGS,%d de %d Reis derrotados
+TITLE_RATE,Quadros
+TITLE_RATE_ABOUT,Quadros por segundo só deste menu.
+TITLE_RATE_FREE,Livre
