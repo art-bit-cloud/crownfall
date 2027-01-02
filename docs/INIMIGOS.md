@@ -66,7 +66,7 @@ Cuidado: nada de peça atravessando outra. Material e luz dos inimigos atuais j�
 - O corpo antigo (`zombie.glb`) ficou guardado, sem uso no jogo.
 - Fotos de qualquer inimigo, com o corpo antigo ao lado: `tools/small.sh -s res://tools/play.gd -- foe_look zombie zombie.glb`.
 
-## 8. Inquisidor, Penitente, Cepo e Besteira: como ficaram (02/01, branch `inimigos`, à espera do dono)
+## 8. Inquisidor, Penitente, Cepo e Besteira: como ficaram (aprovados pelo dono em 02/01)
 
 | Inimigo | Tarefa do modelo no Meshy | Vida | Luta |
 |---|---|---|---|

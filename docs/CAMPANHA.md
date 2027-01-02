@@ -127,7 +127,7 @@ Ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film` (fotos e
 
 **Ao juntar com a `balanceamento`:** as funções `spoil_level`, `revive`, `roll_drops` e `piece_chance` são as mesmas dela. O preço da forja é o daqui. A Caçada Sombria soma ao piso da história em `QuestLine.enemy_level`.
 
-## 9. Etapa 2, capítulo II: como ficou (branch `campanha-capitulo-2`, à espera do dono)
+## 9. Etapa 2, capítulo II: como ficou (aprovado pelo dono em 02/01)
 
 Jogar: `tools/jogar_capitulo2.ps1 -Parte igreja` (ou `comeco`, `inquisidor`, `catacumbas`, `sinos`; `-Novo` recomeça a parte). Fotos: `tools/small.sh -s res://tools/play.gd -- chapter_two --film`.
 
