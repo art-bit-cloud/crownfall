@@ -4,7 +4,7 @@ Pedido do dono em 02/01/2027. **Proposta: nada gerado, nenhum crédito gasto.** 
 
 ## 1. Como está hoje
 
-Nove dos dez bandos do mundo aberto misturam os mesmos três corpos (Ossada Ladra, Zumbi e Lança-Brasa), do portão até o fundo do vale. O Zumbi é o modelo mais fraco. O Inquisidor ainda usa o corpo do Capataz. `scripts/world_areas.gd` só conhece uma área.
+Os dez bandos do mundo aberto repetem os mesmos três corpos (Ossada Ladra, Zumbi e Lança-Brasa), do portão até o fundo do vale. O Zumbi é o modelo mais fraco. O Inquisidor ainda usa o corpo do Capataz. `scripts/world_areas.gd` só conhece uma área.
 
 ## 2. As cinco áreas do vale
 
