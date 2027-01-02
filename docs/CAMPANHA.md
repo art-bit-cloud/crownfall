@@ -1,0 +1,109 @@
+# Campanha em sete capítulos
+
+Pedido do dono em 02/01/2027. **Plano aprovado por ele no mesmo dia; etapa 1 em andamento na branch `campanha`.** A história continua valendo por `docs/HISTORIA.md`, e os números por `docs/GDD.md`.
+
+"Decidido" é o que o dono pediu. "Sugestão" é ideia do Claude para fechar um buraco: só vale com o sim dele.
+
+## 1. Os capítulos
+
+| # | Capítulo | Rei | Mecânica própria | O que já existe | Situação |
+|---|---|---|---|---|---|
+| I | O Trono Abandonado | Primeiro Rei | Tutorial, invasão, descoberta | Tudo | Pronto |
+| II | A Fé Corrompida | Bispo de Cera | Contratos e investigação | Quatro contratos e a luta | Trocar a espera por acontecimentos |
+| III | O Circo dos Condenados | Bobo Coroado | Ilusões, armadilhas, desafios | Rua, bonecos, tenda e luta | Falta uma jornada até o circo |
+| IV | A Última Honra | Duelista de Espelhos | Duelos e provas de habilidade | Luta e mapa, só na arena de teste | Proposta do dono, já detalhada |
+| V | O Reino Apodrecido | Senhor do Pântano | Exploração e sobrevivência | Arena e luta, na branch `vharog` | Vharog é Rei (decidido em 02/01); jornada a detalhar |
+| VI | A Guerra Eterna | A definir | Guerra territorial e invasões | Batalhas do mundo aberto e a Fortaleza servem de base | Proposta |
+| VII | A Queda da Coroa | Rei final | Consequências das escolhas | Nada: o jogo ainda não tem escolhas | Proposta |
+
+**Regra para todo capítulo (sugestão):** um sinal no mundo, alguém que explica, uma prova com mecânica própria, o Rei, e uma mudança que fica no mundo. Se um capítulo só tem contrato e chefe, não está pronto.
+
+## 2. Capítulo II: acontecimentos no lugar da espera
+
+Sai a espera de 5 minutos (`QuestLine.REST`), pedida em 31/12 e cancelada pelo dono em 02/01.
+
+| Contrato cumprido | Acontece (decidido) | Com o que fazer |
+|---|---|---|
+| 1. Sinos na mata | Uma igreja é invadida | Lugar novo no vale; ainda não há igreja no mapa. Inimigos atuais |
+| 2. As velas acesas | Um inquisidor persegue o herói | Inimigo que aparece na estrada, foge ferido e volta. Corpo provisório de um inimigo atual |
+| 3. Terceiro contrato | Uma dungeon é revelada | A parte mais cara. Primeira versão com as peças dos salões do castelo |
+| 4. O guarda da procissão | Os sinos anunciam o Bispo | O guarda já abre a passagem; falta a cena dos sinos |
+
+O acontecimento começa na hora e fica marcado na lista. O jogador segue no ritmo dele.
+
+## 3. Capítulo IV: a jornada da Duelista
+
+1. Depois do Bobo Coroado, o herói encontra uma espada quebrada.
+2. Dornak reconhece a arma e conta a origem dela. Premissa: Dornak passa a ser o nome do ferreiro do Sky Lobby, que hoje não tem nome. O Dornak original é da abertura pausada.
+3. Uma região nova se abre no mundo aberto.
+4. Três discípulos, um estilo cada. Sugestão: um que apara e responde, um rápido que nunca fica parado, um que luta de longe. O duelo do túmulo, nos segredos, serve de base.
+5. Vencidos os três, chega o convite.
+6. A Duelista luta na arena que já existe.
+7. A derrota dela abre uma evolução nova de equipamento. Qual é: a decidir, porque mexe no `balanceamento`.
+
+## 4. O mundo reage
+
+| Reis caídos | Consequência (decidido) | Base que já existe |
+|---|---|---|
+| 1 | Sky Lobby e mundo aberto | Pronto |
+| 2 | Caçada Sombria | Pronta na branch `balanceamento`, fora do `main`. Não refazer |
+| 3 | Caçadores enviados pelos Reis | O mesmo sistema do inquisidor |
+| 4 | Invasões de territórios | Batalhas e Fortaleza |
+| 5 | Eventos sobrenaturais frequentes | Segredos, clima e Fratura da Coroa |
+| 6 | O último Rei mobiliza o exército | Batalhas |
+| 7 | Desfecho e pós-jogo | Nada |
+
+Cada degrau traz pelo menos um inimigo, golpe ou comportamento novo. Só aumentar vida e dano não conta.
+
+O número de Reis caídos é calculado do save, nunca guardado à parte, como a Fratura já faz.
+
+## 5. Sala dos Sete Tronos
+
+| Situação do Rei | Trono |
+|---|---|
+| Desconhecido | Coberto por sombras |
+| Descoberto | Aparição fantasmagórica |
+| Disponível | Iluminado; interagir leva à jornada |
+| Derrotado | A coroa dele sobre o assento; interagir abre a revanche |
+
+- **Centro:** a Coroa flutuante se reconstrói. Hoje as sete partes já acendem no centro do Sky Lobby (`crown_parts.gd`).
+- **Lugar (sugestão):** sala própria, ligada ao Sky Lobby por uma passagem. O visual do lobby é aprovado e fica como está. Sem colunas nem pilares.
+- **Antes de construir:** esboço para o dono aprovar.
+- **Reconstruir e derrubar (sugestão):** pela história, é o jogador quem derruba a Coroa. Ela pode ficar inteira no sétimo Rei e cair no capítulo VII.
+
+## 6. Continuidade
+
+| Pedido | Hoje | Falta |
+|---|---|---|
+| Voltar ao último ponto seguro | Continuar leva sempre ao Sky Lobby depois do primeiro Rei | Guardar a última fogueira e voltar nela |
+| Missões em andamento | Contratos do Bispo, quadro e missão dos magos já ficam salvos | Guardar o acontecimento aberto |
+| Mudanças do mundo | Fortaleza livre fica salva | Igreja, região, discípulos, invasões |
+| Histórico dos Reis | Quem caiu e quais partes acenderam | Tentativas e melhor tempo (sugestão) |
+| Revanche | Não existe | Luta pela memória do Rei: paga ouro e XP, nunca o prêmio único, nem conta na campanha |
+
+Save antigo continua abrindo. Quem já passou de um trecho não é mandado de volta.
+
+## 7. Ordem do trabalho
+
+Cada etapa sai em branch própria, com testes e imagem, e só entra no `main` com o ok do dono.
+
+| # | Etapa | Pronto quando |
+|---|---|---|
+| 1 | **Base:** capítulos e situação de cada Rei, objetivo atual sempre na tela, fim da espera de 5 minutos, Continuar no último ponto seguro | Fechar em cada trecho e voltar nele; save antigo abre |
+| 2 | **Capítulo II:** igreja, inquisidor, dungeon e sinos | Do primeiro contrato ao Bispo sem espera e sem buraco |
+| 3 | **Sala dos Sete Tronos e revanche** | Esboço aprovado; os quatro estados vistos; revanche não repete prêmio |
+| 4 | **Capítulo IV:** a jornada da Duelista | Da espada quebrada à quarta parte da Coroa |
+| 5 | **Reação do mundo:** Caçada Sombria, caçadores e invasões | Cada degrau muda algo que se vê jogando |
+| 6 | **Capítulo III:** jornada até o circo | O circo deixa de surgir só no portal |
+| 7 | **Capítulos V, VI e VII** | Depois das decisões abaixo |
+
+**Cuidado com outras branches:** `balanceamento` (que sai da `fogueira`) muda `quest_line.gd`, `session.gd`, `main.gd` e `expedition.gd`, os mesmos arquivos da etapa 1, e está bem atrás do `main`. A `online` também mexe em `main.gd`, `session.gd` e `save_store.gd`. A etapa 1 mexe o mínimo neles e deixa o resto em arquivo novo. A Caçada Sombria só entra quando a `balanceamento` for aprovada.
+
+**Créditos:** as etapas 1 e 2 não gastam nada, com corpos provisórios. Gasto só com lista e ok do dono.
+
+## 8. A decidir
+
+1. **Senhor do Pântano:** decidido em 02/01: o Vharog é Rei, o do capítulo V.
+2. **Escolhas do capítulo VII:** para haver consequência no fim, as escolhas têm de ser plantadas antes. Sugestão: uma por capítulo, a partir do II, salva desde já.
+3. Quem é o Rei do capítulo VI e quem é o Rei final.
+4. Qual evolução de equipamento a Duelista libera.
