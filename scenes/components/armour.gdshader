@@ -12,7 +12,7 @@ void fragment() {
 	float open;
 	float down;
 	vec3 shine;
-	armour(UV, ALBEDO, METALLIC, ROUGHNESS, bend, open, down, shine);
+	armour(UV, UV2, ALBEDO, METALLIC, ROUGHNESS, bend, open, down, shine);
 	NORMAL_MAP = bend;
 	NORMAL_MAP_DEPTH = 1.6;
 	AO = open;

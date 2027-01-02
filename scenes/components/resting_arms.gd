@@ -14,6 +14,7 @@ const SETS: Dictionary[String, Vector4] = {
 	"set_eagle_male": Vector4(0.0, 0.0, 0.0, 10.0),
 	"set_steel_male": Vector4(-4.0, 0.0, 4.0, 10.0),
 	"set_lava_male": Vector4(-8.0, 3.0, 4.0, 10.0),
+	"set_silver_male": Vector4(-4.0, 0.0, 4.0, 10.0),
 }
 ## Degrees that the left and the right elbow open around the line from the shoulder to the fist (art/guard_elbows.py measures it).
 const GUARD: Dictionary[String, Vector2] = {
@@ -23,6 +24,7 @@ const GUARD: Dictionary[String, Vector2] = {
 	"set_eagle_male": Vector2(20.0, 0.0),
 	"set_steel_male": Vector2(0.0, 0.0),
 	"set_lava_male": Vector2(60.0, 6.0),
+	"set_silver_male": Vector2(20.0, 0.0),
 }
 const SECONDS: float = 0.22
 

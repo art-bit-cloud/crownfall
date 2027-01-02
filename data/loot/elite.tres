@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 item_chance = 0.25
+piece_chance = 0.15
 weights = PackedFloat32Array(55, 33, 10, 2)
 orb_chance = 0.3
 gold = 15

@@ -39,6 +39,10 @@ func test_the_parts_of_the_world() -> void:
 		for i: int in 40:
 			var level: int = WorldAreas.roll_level(pack[0], rng)
 			check(level >= base and level <= base + WorldAreas.SPREAD, "a level of its part")
+	check(WorldAreas.roll_level(Vector2(0.0, 600.0), rng, 0, 20) >= 19, "never far behind the hero")
+	check(WorldAreas.roll_level(Vector2(0.0, 600.0), rng, 10, 5) >= 13, "nor below what the story asks")
+	check(WorldAreas.roll_level(Vector2(0.0, 600.0), rng, 0, 30) <= 30, "and never beyond the last level")
+	check(WorldLevel.of(6, 4) == 6 and WorldLevel.of(6, 9) == 9 and WorldLevel.of(44, 9) == 30, "the world follows the one that is higher")
 
 
 func test_a_wild_one_gives_experience_and_coins_only() -> void:

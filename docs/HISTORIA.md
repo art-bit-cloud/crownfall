@@ -51,7 +51,7 @@ Os momentos 1 a 13 acontecem uma vez por partida. Do 14 em diante o jogador repe
 | Duelista de Espelhos | Um dos sete Reis |
 | Bobo Coroado, o Rei do circo | Um dos sete Reis; o terceiro, depois do Bispo de Cera. Chega-se ao reino dele pelo portal do Sky Lobby |
 | Os demais Reis | Não definidos |
-| Vharog, Senhor do Pântano | Chefe comum, não é Rei |
+| Vharog, Senhor do Pântano | Um dos sete Reis, o do capítulo V (decidido em 02/01/2027; antes era chefe comum) |
 | Capataz das Correntes | Guarda do portão, não é Rei |
 
 ## Em aberto
@@ -63,7 +63,7 @@ Os momentos 1 a 13 acontecem uma vez por partida. Do 14 em diante o jogador repe
 - Nome e história do primeiro Rei; quem são os Reis que faltam; território e ordem de cada um.
 - O que muda, na prática, num território reforçado.
 - O que é a maldição e se o jogador escolhe algo no final.
-- Lugar e prêmio do Vharog.
+- Lugar e prêmio do Vharog, agora Rei.
 - Função do mercador, da forja e do quadro no Sky Lobby.
 
 ## O que deixou de valer

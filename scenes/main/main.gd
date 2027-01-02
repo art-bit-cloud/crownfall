@@ -30,6 +30,7 @@ const POINTER_USE: Texture2D = preload("res://assets/ui/cursor/use.svg")
 const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
 ## How far from the middle he stands to see a new part of the crown take fire.
 const CROWN_VIEW: float = 10.0
+const CATACOMB: String = "res://scenes/areas/lobby_catacomb.tscn"
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
@@ -55,12 +56,17 @@ var expedition: Expedition
 ## The terrace of the Bispo de Cera. Null in the rest of the game.
 var bishop_fight: BishopFight
 var circus: CircusTrip
+## The catacombs of wax and what happens in them. Null in the rest of the game.
+var catacomb: Catacomb
+var catacomb_walk: CatacombWalk
 var forge_screen: ForgeScreen = ForgeScreen.new()
 var market_screen: MarketScreen = MarketScreen.new()
 var board_screen: BoardScreen = BoardScreen.new()
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
+## What the story asks, in the Sky Lobby. In the open world the list of the missions tells it.
+var goals: MissionList = MissionList.new()
 var overhead: OverheadView = OverheadView.new()
 var photo: PhotoCamera = PhotoCamera.new()
 
@@ -126,8 +132,11 @@ func _ready() -> void:
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
-	Session.quest_came.connect(func() -> void: hud.say_place(&"QUEST_CAME"))
 	hud.setup(player, arena)
+	hud.add_child(goals)
+	goals.follow(player, null)
+	goals.hide()
+	Session.missions_changed.connect(_tell_goal)
 	overhead.name = "Overhead"
 	add_child(overhead)
 	overhead.changed.connect(_update_mouse)
@@ -173,7 +182,6 @@ func _setup_screens() -> void:
 		screen.effects = arena.effects
 		screen.hide()
 		screens.add_child(screen)
-	main_menu.confirm = confirm
 	main_menu.continued.connect(_continue)
 	main_menu.new_game.connect(_ask_new_game)
 	main_menu.class_wanted.connect(_ask_other_class)
@@ -234,6 +242,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.is_at_passage and event.is_action_pressed(&"interact"):
 		_go_to_bishop()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_catacomb and event.is_action_pressed(&"interact"):
+		_go_to_catacomb()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and catacomb_walk != null and catacomb_walk.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
@@ -388,6 +402,7 @@ func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 	$World.add_child(expedition)
 	expedition.fell.connect(_go_home)
 	expedition.rose.connect(music.play.bind(&"music_camp"))
+	expedition.bells_rang.connect(_ring_bells)
 	expedition.begin(world, player, arena, hud, has_home)
 	expedition.fort.travel_wanted.connect(_ask_way.bind(has_home))
 
@@ -496,14 +511,20 @@ func _continue() -> void:
 		&"hall", &"throne", &"dungeon":
 			_begin(false, true)
 		_:
-			_begin()
+			# what the crown still owes is seen in the lobby
+			var at: Vector2 = Session.campaign.rest_at
+			_begin(false, false, at if Expedition.is_safe(at) and not Session.campaign.owes_light() else Vector2.INF)
 
 
 ## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
-func _begin(in_field: bool = false, at_throne: bool = false) -> void:
+## rest_at: the fire of the open world where the saved match goes on.
+func _begin(in_field: bool = false, at_throne: bool = false, rest_at: Vector2 = Vector2.INF) -> void:
+	# What is on the screen goes dark as it is, and nothing is pressed meanwhile.
+	get_viewport().gui_disable_input = true
+	await _fade(1.0)
+	get_viewport().gui_disable_input = false
 	screens.has_root = false
 	screens.close_all()
-	await _fade(1.0)
 	_menu_view.queue_free()
 	camera.current = true
 	arena.ends_in_square = true
@@ -515,6 +536,10 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 			_enter_hall()
 		else:
 			_enter_throne()
+	elif rest_at.is_finite():
+		_leave_field()
+		_enter_world(true, rest_at)
+		expedition.wake_at(rest_at)
 	else:
 		_leave_field()
 		_enter_square()
@@ -628,7 +653,7 @@ func _enter_throne() -> void:
 
 
 func _on_first_king_fell() -> void:
-	Session.campaign.fell(Campaign.FIRST_KING)
+	Session.campaign.fell(Campaign.FIRST_KING, Session.level)
 	Session.campaign.go_to(&"dungeon")
 	Session.save_now()
 	ResourceLoader.load_threaded_request(FIELD)
@@ -686,6 +711,8 @@ func _leave_throne() -> void:
 
 func _leave_field() -> void:
 	arena.clear_enemies()
+	# the broken ground holds on to pieces of this place
+	arena.effects.scars.clear()
 	# they are freed only at the end of the frame, and until then their borders would pull the hero back
 	for place: Node in [journey, expedition]:
 		if place != null:
@@ -729,6 +756,9 @@ func _enter_square() -> void:
 	is_in_square = true
 	Session.campaign.go_to(&"hunt")
 	Session.campaign.open(&"world")
+	Session.campaign.rest_at = Vector2.INF
+	goals.show()
+	_tell_goal()
 	if square is LobbyHeaven:
 		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
@@ -815,8 +845,10 @@ func _go_home() -> void:
 	_is_moving = true
 	player.has_controls = false
 	if not player.is_dead():
-		arena.effects.play(square.gate_sound)
+		# a saved match that went on beside a fire has not seen the lobby yet
+		arena.effects.play(square.gate_sound if square != null else &"gate_open")
 	arena.collect_all()
+	Session.campaign.rest_at = Vector2.INF
 	Session.end_way_out()
 	Session.save_now()
 	await _fade(1.0)
@@ -824,6 +856,8 @@ func _go_home() -> void:
 		_leave_bishop()
 	elif circus != null:
 		_leave_circus()
+	elif catacomb != null:
+		_leave_catacomb()
 	else:
 		_leave_field()
 	_enter_square()
@@ -873,7 +907,7 @@ func enter_bishop() -> void:
 
 
 func _on_bishop_fell() -> void:
-	Session.campaign.fell(Campaign.BISHOP)
+	Session.campaign.fell(Campaign.BISHOP, Session.level)
 	Session.note_quest(&"bishop")
 	Session.save_now()
 
@@ -883,6 +917,68 @@ func _leave_bishop() -> void:
 	bishop_fight.queue_free()
 	bishop_fight = null
 	camera.far = _sight
+
+
+## The guard fell. The person watches the three bells, and the way opens at the last one.
+func _ring_bells() -> void:
+	if _is_moving or expedition == null or expedition.passage == null:
+		return
+	_is_moving = true
+	hud.hide()
+	# nobody strikes him while he watches
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	var story: BellsScene = BellsScene.new()
+	story.setup(field as OpenWorld, Expedition.PASSAGE, expedition.passage, player, arena.effects, camera_rig, _bars)
+	$World.add_child(story)
+	story.ended.connect(func() -> void:
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+		_is_moving = false
+		hud.show()
+		hud.say_text(tr(&"GOAL_BISHOP"), 4.0)
+		story.queue_free())
+	await story.play()
+
+
+## Down to the catacombs, still in the same way out.
+func _go_to_catacomb() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_leave_field()
+	enter_catacomb()
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Behind the curtain.
+func enter_catacomb() -> void:
+	catacomb = (load(CATACOMB) as PackedScene).instantiate()
+	_go_inside(catacomb)
+	_put_hero(catacomb.spawn_point(), Vector3.FORWARD, true)
+	camera_rig.look_to_open(Vector3.FORWARD, CatacombWalk.VIEW)
+	hud.say_place(&"PLACE_CATACOMB")
+	catacomb_walk = CatacombWalk.new()
+	$World.add_child(catacomb_walk)
+	catacomb_walk.beaten.connect(func() -> void:
+		Session.note_quest(&"catacomb")
+		Session.save_now())
+	catacomb_walk.begin(catacomb, player, arena, hud, camera_rig)
+
+
+func _leave_catacomb() -> void:
+	arena.clear_enemies()
+	catacomb_walk.process_mode = Node.PROCESS_MODE_DISABLED
+	catacomb_walk.queue_free()
+	catacomb_walk = null
+	catacomb.sleep()
+	catacomb.queue_free()
+	catacomb = null
 
 
 ## Through the portal to the kingdom of the third king.
@@ -935,7 +1031,7 @@ func _pass_in_circus(change: Callable) -> void:
 
 
 func _on_jester_fell() -> void:
-	Session.campaign.fell(Campaign.JESTER)
+	Session.campaign.fell(Campaign.JESTER, Session.level)
 	Session.add_xp(roundi(JESTER_XP * (1.0 + Missions.GROWTH * (Session.level - 1))))
 	Session.win_gift(Campaign.MASK)
 	Session.win_gift(Campaign.DAGGERS)
@@ -984,7 +1080,17 @@ func _show_bishop_part() -> void:
 	player.has_controls = true
 
 
+## What the story asks now, on the side of the screen of the lobby.
+func _tell_goal() -> void:
+	var text: String = StoryGoal.at_home()
+	var all: Array[Dictionary] = []
+	if text != "":
+		all.append({"text": text, "at": Vector2.INF, "is_done": false, "is_quest": true})
+	goals.show_all(all, StoryGoal.chapter())
+
+
 func _leave_square() -> void:
+	goals.hide()
 	_look_from_behind(true)
 	camera_rig.can_rise = false
 	square.sleep()
@@ -1033,7 +1139,7 @@ func _rehearse() -> void:
 	player.has_controls = false
 	_waiting.show()
 	# no lesson counts and nobody wakes up with what the hero shows here
-	var stories: Array = [expedition, journey, hall_walk, throne].filter(func(story: Node) -> bool: return story != null)
+	var stories: Array = [expedition, journey, hall_walk, throne, catacomb_walk].filter(func(story: Node) -> bool: return story != null)
 	# his floor is part of his story, so only he stands still
 	if bishop_fight != null:
 		stories.append(bishop_fight.bishop)
@@ -1047,8 +1153,10 @@ func _rehearse() -> void:
 		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
 	elif circus != null:
 		await Rehearsal.play(arena, &"circus_tent" if circus.is_inside() else &"circus", [CircusTrip.KING if circus.is_inside() else CircusTrip.DOLL] as Array[PackedScene], circus.here())
+	elif catacomb != null:
+		await Rehearsal.play(arena, &"catacomb", [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER, Arena.GUARDIAN] as Array[PackedScene], catacomb)
 	elif expedition != null:
-		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
+		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER, Arena.INQUISITOR]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:
 		await Rehearsal.play(arena, &"field", _troop(Journey.PACKS, 1) + ([Arena.CHAINER] as Array[PackedScene]), field)
 	elif hall != null:

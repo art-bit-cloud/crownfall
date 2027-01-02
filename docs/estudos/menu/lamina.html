@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Crownfall: menu na lâmina</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../../assets/fonts/cinzel.ttf);font-weight:400 900}
+@font-face{font-family:Alegreya;src:url(../../../assets/fonts/alegreya.ttf);font-weight:400 900}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#040507;color:#e9e2d0;font-family:Alegreya,serif;font-variant-numeric:lining-nums;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus{outline:none}
+#bar{height:46px;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px;color:#a69d89}
+#bar button{padding:4px 12px;border:1px solid #3a3326}#bar button.on{border-color:#c9ab6c;color:#f0e6cc}#bar button:focus-visible{border-color:#fff}
+#bar .gap{flex:1}#bar input{accent-color:#d9742b;width:120px}
+#room{position:absolute;inset:46px 0 0 0;overflow:hidden}
+#stage{position:absolute;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse 900px 620px at 50% 46%,#33160b 0,#150b0a 45%,#050608 100%)}
+#smoke{position:absolute;inset:-60px;opacity:.3;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(50px) scale(1.06)}}
+.hero{position:absolute;inset:0;width:1920px;height:1080px;opacity:0;transition:opacity .6s;animation:breathe 7s ease-in-out infinite;transform-origin:50% 100%}
+.hero.on{opacity:1}
+@keyframes breathe{50%{transform:scale(1.006)}}
+#under{position:absolute;inset:0;background:linear-gradient(0deg,#040507 6%,#040507b0 24%,#04050700 52%)}
+.half{position:absolute;top:262px;font-family:Cinzel,serif;font-weight:600;font-size:108px;line-height:1;letter-spacing:.05em;color:#d9d3c6;background:linear-gradient(180deg,#f4efe2 12%,#a59c8b 48%,#6b5a4b 56%,#c98a52 92%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 14px #000)}
+#left{right:1392px}#right{left:1440px}
+#embers{position:absolute;inset:0;pointer-events:none}
+/* a espada */
+#swing{position:absolute;left:-196px;top:580px;width:2200px;height:520px;transform:rotate(-2.2deg);perspective:2600px}
+#sword{position:absolute;inset:0;transition:transform .2s ease-in}
+#sword.turn{transform:rotateX(90deg)}
+#sword img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 26px 30px #000c)}
+#heat{position:absolute;inset:0;-webkit-mask:url(espada.png) 0 0/100% 100%;mask:url(espada.png) 0 0/100% 100%;mix-blend-mode:screen;pointer-events:none}
+#heat i{position:absolute;top:0;left:var(--x,1000px);width:var(--w,500px);height:100%;transform:translateX(-50%);background:radial-gradient(ellipse 50% 40% at 50% 55%,#ff6a1ccc,#d23c0a66 45%,#0000 75%);transition:left .28s cubic-bezier(.3,.9,.4,1),width .28s;animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{50%{opacity:.72}}
+/* o sulco: um sétimo por Rei */
+#groove{position:absolute;left:1108px;top:170px;width:756px;height:13px;display:flex;gap:7px}
+#groove i{flex:1;transition:background .5s,box-shadow .5s}
+#groove i.on{background:linear-gradient(180deg,#ffdf94,#ff8a2b);box-shadow:0 0 16px #ff6a1c,0 0 4px #ffd27a}
+#words{position:absolute;left:912px;top:200px;width:968px;height:126px;display:flex;align-items:center;justify-content:space-between}
+.w{position:relative;padding:20px 2px;text-align:center;white-space:nowrap;font-family:Cinzel,serif;font-weight:600;font-size:33px;line-height:1.15;color:#d8c6a4;text-shadow:0 -2px 1px #0a0604,0 2px 1px #0a0604,0 0 7px #0a0604;transition:color .2s,text-shadow .2s}
+.w b{display:block;font-family:Alegreya,serif;font-weight:500;font-size:29px;color:#efe3c8}
+.small .w{font-size:28px;padding:8px 2px}
+.w.on,.w.on b{color:#fff3cd;text-shadow:0 0 5px #ffb04a,0 0 18px #ff6a1c,0 0 38px #ff4a0a}
+#say{position:absolute;left:0;right:0;bottom:30px;padding:0 70px 0 634px;display:flex;justify-content:space-between;align-items:baseline;font-size:28px;color:#d9ceb6;text-shadow:0 2px 8px #000}
+#keys{font-size:24px;color:#b8ad97}
+#keys kbd{font-family:Alegreya,serif;border:1px solid #8d7847;padding:1px 10px;margin:0 8px 0 22px;background:#0b0c0f}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.still *{animation:none!important;transition:none!important}
+</style></head><body>
+<div id="bar"><span>Herói:</span><button data-h="0">Guerreiro</button><button data-h="1">Ninja</button><button data-h="2">Mago dos Corvos</button>
+<span class="gap"></span><label>Reis derrotados <input id="n" type="range" min="0" max="7" value="3"></label><button id="save">Ver sem partida salva</button></div>
+<div id="room"><div id="stage">
+<svg id="smoke" width="2040" height="1200"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency=".0034 .0046" numOctaves="4" seed="8"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .24  0 0 0 0 .13  1.9 0 0 0 -.75"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>
+<div class="half" id="left">CROWN</div><div class="half" id="right">FALL</div>
+<img class="hero" src="heroi_guerreiro.png" alt=""><img class="hero" src="heroi_ninja.png" alt=""><img class="hero" src="heroi_corvos.png" alt="">
+<div id="under"></div>
+<div id="swing"><div id="sword"><img src="espada.png" alt=""><div id="heat"><i></i></div><div id="groove"></div><div id="words"></div></div></div>
+<canvas id="embers" width="1920" height="1080"></canvas>
+<div id="say"><span id="text" aria-live="polite"></span><span id="keys"></span></div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),names=['Guerreiro','Ninja','Mago dos Corvos'];
+let hero=+(q.get('h')||0),saved=q.get('save')!=='0',kings=+(q.get('n')??3),page=q.get('p')||'main',busy=false,sound=40;
+const lv=['Baixo','Médio','Alto','Máximo'],mist=[100,50,0];let gfx=2,fx=2,fog=0,shake=0;
+const still=q.has('shot')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const go=p=>()=>flip(p),no=()=>{};
+const cyc=(v,d,n)=>(v+(d||1)+n)%n;
+const pages={
+ main:()=>[...(saved?[['Continuar',no,`${names[hero]}, nível 14. ${kings} de 7 Reis derrotados.`]]:[]),['Novo jogo',saved?go('new'):no,'Começar a caça aos Reis do início.'],...(saved?[['Personagem',go('hero'),'Trocar de classe ou mudar a aparência.']]:[]),['Opções',go('options'),'Som, gráficos e câmera.'],['Sair',go('quit'),'Fechar o jogo.']],
+ hero:()=>[['Classe',()=>{hero=cyc(hero,1,3);draw()},'Mantém nível, ouro e itens.',names[hero]],['Aparência',no,'Corpo, cabelo, máscara e armaduras.'],['Voltar',go('main'),'Virar a lâmina.']],
+ options:()=>[['Som',d=>sound=Math.max(0,Math.min(100,sound+(d||1)*5)),'Volume geral.',sound],['Gráficos',d=>gfx=cyc(gfx,d,4),'Qualidade da imagem.',lv[gfx]],['Efeitos',d=>fx=cyc(fx,d,4),'Brilhos, faíscas e fumaça dos golpes.',lv[fx]],['Névoa',d=>fog=cyc(fog,d,3),'Névoa do mundo aberto.',mist[fog]+'%'],['Tremor',d=>shake=cyc(shake,d,3),'Tremor da câmera nos golpes.',mist[shake]+'%'],['Voltar',go('main'),'Virar a lâmina.']],
+ new:()=>[['Cancelar',go('main'),'Começar de novo? Nível, ouro e itens serão perdidos.'],['Apagar e começar',no,'O nível, o ouro e os itens serão perdidos.']],
+ quit:()=>[['Ficar',go('main'),'Sair do jogo?'],['Sair do jogo',no,'O progresso já está salvo.']]};
+function flip(p){if(busy)return;if(still){page=p;draw();return}busy=true;$('sword').classList.add('turn');setTimeout(()=>{page=p;draw();$('sword').classList.remove('turn');setTimeout(()=>busy=false,200)},200)}
+function draw(at=0){
+ document.querySelectorAll('.hero').forEach((m,i)=>m.classList.toggle('on',i===hero));
+ document.querySelectorAll('[data-h]').forEach((b,i)=>b.classList.toggle('on',i===hero));
+ $('n').value=kings;$('save').textContent=saved?'Ver sem partida salva':'Ver com partida salva';
+ $('groove').innerHTML=Array.from({length:7},(_,i)=>`<i class="${saved&&i<kings?'on':''}"></i>`).join('');
+ const list=pages[page]();$('words').className=list.length>5?'small':'';$('words').style.justifyContent=list.length<4?'space-evenly':'';$('words').innerHTML='';
+ list.forEach(([name,act,say,value],i)=>{const b=document.createElement('button');b.className='w';b.innerHTML=name+(value!==undefined?`<b>${value}</b>`:'');
+  const turn=value!==undefined&&page==='options';b.onclick=()=>{act(1);if(turn)draw(i)};b.turn=turn?d=>{act(d);draw(i)}:null;
+  b.onmouseenter=()=>b.pick();b.onfocus=()=>b.pick();b.pick=()=>{if(document.activeElement!==b){b.focus({preventScroll:true})}for(const x of $('words').children)x.classList.toggle('on',x===b);$('text').textContent=say;$('heat').style.setProperty('--x',912+b.offsetLeft+b.offsetWidth/2+'px');$('heat').style.setProperty('--w',b.offsetWidth+330+'px')};$('words').append(b)});
+ $('keys').innerHTML=(page==='options'?'<kbd>↑ ↓</kbd>Mudar':'')+'<kbd>← →</kbd>Escolher<kbd>Enter</kbd>Confirmar'+(page!=='main'?'<kbd>Esc</kbd>Voltar':'');
+ const o=$('words').children;o[Math.min(at,o.length-1)].pick();
+}
+document.querySelectorAll('[data-h]').forEach((b,i)=>b.onclick=()=>{hero=i;draw()});
+$('n').oninput=e=>{kings=+e.target.value;saved=true;page='main';draw();$('n').focus()};
+$('save').onclick=()=>{saved=!saved;page='main';draw()};
+addEventListener('keydown',e=>{if(e.target===$('n')||busy)return;const o=[...$('words').children],i=o.findIndex(x=>x.classList.contains('on')),r=e.key==='ArrowRight',l=e.key==='ArrowLeft';
+ if(r||l){e.preventDefault();o[(i+(r?1:-1)+o.length)%o.length].pick()}
+ if((e.key==='ArrowUp'||e.key==='ArrowDown')&&o[i]?.turn){e.preventDefault();o[i].turn(e.key==='ArrowUp'?1:-1)}
+ if(e.key==='Escape')flip(page==='main'?'quit':'main')});
+// brasas
+const c=$('embers').getContext('2d'),E=Array.from({length:75},()=>born({},true));
+function born(p,any){p.x=Math.random()*1920;p.y=any?Math.random()*1080:1090;p.v=22+Math.random()*60;p.r=.8+Math.random()*2.3;p.s=Math.random()*9;return p}
+let last=0;function fire(t){const d=Math.min(.05,(t-last)/1000);last=t;c.clearRect(0,0,1920,1080);for(const p of E){p.y-=p.v*d;p.x+=Math.sin(t/900+p.s)*16*d;if(p.y<-10)born(p);c.globalAlpha=Math.min(1,p.y/700)*(.55+.45*Math.sin(t/190+p.s*5));c.fillStyle='#ff9a3d';c.shadowColor='#ff5a10';c.shadowBlur=12;c.beginPath();c.ellipse(p.x,p.y,p.r,p.r*1.5,.3,0,7);c.fill()}if(!still)requestAnimationFrame(fire)}
+function fit(){const r=$('room').getBoundingClientRect(),s=Math.min(r.width/1920,r.height/1080);$('stage').style.transform=`translate(${(r.width-1920*s)/2}px,${(r.height-1080*s)/2}px) scale(${s})`}
+if(q.has('shot')){$('bar').style.display='none';$('room').style.inset='0';$('stage').classList.add('still')}
+addEventListener('resize',fit);fit();draw();fire(700);document.fonts.ready.then(()=>draw());
+</script></body></html>

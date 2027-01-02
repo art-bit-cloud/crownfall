@@ -89,7 +89,7 @@ func _bring_next() -> void:
 	var next: Array = _to_come[0]
 	var spot: Vector2 = next[1]
 	var body: Enemy = arena.spawn_enemy(arena.to_local(world.ground_point(spot.x, spot.y)) + Vector3.UP * 0.05, next[0],
-			next[2] * Session.quest.enemy_health(), next[3] * Session.quest.enemy_harm())
+			next[2] * WorldLevel.health(), next[3] * WorldLevel.harm())
 	if body == null:
 		return
 	_to_come.pop_front()
@@ -141,6 +141,7 @@ func _lamp(color: Color, power: float, reach: float, height: float) -> OmniLight
 
 ## Gold in a few piles, and the items of a table.
 func _pay(where: Vector3, gold: int, table: DropTable = null) -> void:
+	gold = WorldLevel.gold(gold)
 	var piles: int = clampi(gold / 8, 1, 12) if gold > 0 else 0
 	for i: int in piles:
 		arena.drop(Pickup.Kind.GOLD, where, gold / piles + (1 if i < gold % piles else 0))

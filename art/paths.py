@@ -9,6 +9,10 @@ GOES = {"thief": {"attack_chop": "attacks/thief_chop", "attack_sweep": "attacks/
                   "attack_spin": "attacks/thief_spin", "riposte": "attacks/thief_counter", "roll": "tempers/skeleton"},
         "ember": {"roll": "tempers/ember"},
         "zombie": {"attack_" + n: "attacks/zombie_" + n for n in ("claw", "slam", "bite", "vomit", "grab")},
+        "inquisitor": {"attack_" + n: "attacks/inquisitor_" + n for n in ("hand", "rake")},
+        "penitent": {"attack_" + n: "attacks/penitent_" + n for n in ("claw", "slam", "spit")},
+        "stump": {"attack_" + n: "attacks/stump_" + n for n in ("root", "sweep", "stomp")},
+        "crossbow": {"roll": "tempers/crossbow"},
         "minotaur": {**{"attack_" + n: "attacks/minotaur_" + n for n in ("gore", "punch", "backhand", "stomp")}, "roll": "tempers/minotaur"},
         "cyclops": {"attack_" + n: "attacks/cyclops_" + n for n in ("punch", "backhand", "slam", "stomp")}}
 # who grew after the clips were made

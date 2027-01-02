@@ -481,6 +481,8 @@ SKIN_WARRIOR_STEEL,Aço e ouro
 SKIN_WARRIOR_STEEL_ABOUT,Placas de aço com frisos dourados.
 SKIN_WARRIOR_DRAGON,Dragão
 SKIN_WARRIOR_DRAGON_ABOUT,Escamas negras com brasa por dentro.
+SKIN_WARRIOR_SILVER,Cavaleiro de Prata
+SKIN_WARRIOR_SILVER_ABOUT,"Prata lavrada, penacho vermelho e casaca de estrada."
 SKIN_FIGHTER_ROAD,Couro da Estrada
 SKIN_FIGHTER_ROAD_ABOUT,O couro gasto de sempre.
 SKIN_FIGHTER_WOLF,Lobo Cinzento
@@ -527,11 +529,17 @@ SKIN_NECROMANCER_BURIED,Rei Enterrado
 SKIN_NECROMANCER_BURIED_ABOUT,Os mortos lhe devolveram a coroa.
 SKIN_ALGOZ_JUDGE,Juiz Negro
 SKIN_ALGOZ_JUDGE_ABOUT,A balança no peito já escolheu um lado.
+SKIN_ALGOZ_WRAITH,Vulto
+SKIN_ALGOZ_WRAITH_ABOUT,"Do homem ficou só o contorno. O resto é sombra."
 SKIN_BELLRINGER_HALO,Auréola Quebrada
 SKIN_BELLRINGER_HALO_ABOUT,"A luz partiu, e ela continuou tocando."
 SLOT_WINGS,Asas
 WINGS_NONE,Sem asas
 WINGS_SHOW,Exibir asas
+WINGS_MIGHT,"+%d%% de dano"
+WINGS_GUARD,"-%d%% de dano recebido"
+WINGS_HASTE,"Habilidades, menos a suprema, recarregam %d%% mais rápido"
+WINGS_AWAKE,"Acertar golpes carrega as asas. Cheias, elas despertam por %d s e o bônus dobra. Vale também com elas ocultas."
 GEAR_EFFECTS,Efeitos
 YES,sim
 NO,não
@@ -850,10 +858,6 @@ QUEST_WAX_HELD,(afaste os inimigos)
 QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
 QUEST_GUARD_NAME,Guarda da Procissão
 QUEST_DONE_LEVEL,"Contrato cumprido. Inimigos no nível %d"
-QUEST_REST,Próximo contrato do Bispo em %s
-QUEST_CAME,Novo contrato do Bispo no quadro
-QUEST_NEXT,O próximo contrato
-QUEST_NEXT_ABOUT,"O Bispo soube do que você fez e reforçou os bandos. O próximo contrato está a caminho."
 BOARD_LEVEL,Inimigos no nível %d
 PILGRIM_NAME,Peregrino
 MAP_BISHOP,Passagem do Bispo
@@ -938,3 +942,88 @@ GEAR_JESTER_MASK,Máscara do Bobo Coroado
 GEAR_JESTER_MASK_ABOUT,Ainda sorri. Ninguém sabe para quem.
 GEAR_JESTER_DAGGERS,Adagas do Bobo Coroado
 GEAR_JESTER_DAGGERS_ABOUT,O último truque dele agora é seu.
+TITLE_SAVED,%s  •  Nível %d  •  %d de %d Reis derrotados
+TITLE_NEW_ABOUT,Começar a caça aos Reis do início.
+TITLE_HERO,Personagem
+TITLE_HERO_ABOUT,Trocar de classe ou mudar a aparência.
+TITLE_OPTIONS,Opções
+TITLE_OPTIONS_ABOUT,"Som, gráficos e câmera."
+TITLE_QUIT_ABOUT,Fechar o jogo.
+TITLE_CLASS,Classe
+TITLE_CLASS_ABOUT,"Mantém nível, ouro e itens."
+TITLE_BODY,Aparência
+TITLE_BODY_ABOUT,"Corpo, cabelo, máscara e armaduras."
+TITLE_BACK_ABOUT,Virar a lâmina.
+TITLE_SOUND_ABOUT,Volume geral.
+TITLE_GRAPHICS,Gráficos
+TITLE_GRAPHICS_ABOUT,Qualidade da imagem.
+TITLE_EFFECTS,Efeitos
+TITLE_EFFECTS_ABOUT,"Brilhos, faíscas e fumaça dos golpes."
+TITLE_MIST,Névoa
+TITLE_MIST_ABOUT,Névoa do mundo aberto.
+TITLE_SHAKE,Tremor
+TITLE_SHAKE_ABOUT,Tremor da câmera nos golpes.
+TITLE_STAY,Ficar
+TITLE_QUIT,Sair do jogo
+TITLE_KEY_CHANGE,Mudar
+TITLE_KEY_CHOOSE,Navegar
+WORLD_ROSE,O mundo subiu com você: nível %d
+LEVEL_GAVE,Nível %d  ·  +%d de Ataque  ·  +%d de Vida
+FORGE_REVIVE,Trazer ao seu nível: Poder %d
+WARE_RELIC,Relíquia lacrada
+WARE_RELIC_SHORT,"Arma, amuleto ou peça de armadura"
+WARE_RELIC_ABOUT,"O mercador não abre antes de receber. Pode ser qualquer coisa, até uma peça épica."
+WARE_RELIC_LEVEL,Sempre do seu nível: %d
+WARE_RELIC_KEPT,Guardada na bolsa
+WARE_RELIC_MELTED,Você já tem melhor: virou ouro
+CHAPTER_1,I  ·  O Trono Abandonado
+CHAPTER_2,II  ·  A Fé Corrompida
+CHAPTER_3,III  ·  O Circo dos Condenados
+CHAPTER_4,IV  ·  A Última Honra
+CHAPTER_5,V  ·  O Reino Apodrecido
+CHAPTER_6,VI  ·  A Guerra Eterna
+CHAPTER_7,VII  ·  A Queda da Coroa
+GOAL_CONTRACT,Contrato: %s
+GOAL_PRIZE,Receba o prêmio no quadro
+GOAL_BISHOP,Enfrente o Bispo de Cera no fundo da mata
+GOAL_CIRCUS,Entre no circo pelo portal do Sky Lobby
+GOAL_WAIT,"O próximo Rei ainda se esconde. Mundo no nível %d"
+GOAL_EVENT,%s
+QUEST_EVENT,No vale
+QUEST_CHURCH,A igreja invadida
+QUEST_CHURCH_ABOUT,"Puseram fogo na igreja do vale. Fique junto das chamas para apagá-las e derrube quem vier."
+QUEST_CHURCH_CALL,Fumaça no vale: a igreja foi invadida!
+QUEST_INQUISITOR,O Inquisidor
+QUEST_INQUISITOR_ABOUT,"Alguém contou ao Inquisidor quem apagou as velas. Ele acha você onde você estiver, e foge para voltar pior."
+QUEST_INQUISITOR_CALL,Um sino ao longe. O Inquisidor está caçando você.
+QUEST_CATACOMB,As catacumbas de cera
+QUEST_CATACOMB_ABOUT,"O chão se abriu onde o peregrino estava preso. Desça e acabe com quem guarda os mortos."
+QUEST_CATACOMB_CALL,O chão cedeu: há catacumbas sob o vale!
+CONTRACT_PAID,"Contrato pago  +%d de ouro  +%d XP"
+EVENT_DONE,Feito. O prêmio espera no quadro do Sky Lobby
+MAP_CHURCH,Igreja do vale
+CHURCH_FAITH,(igreja: %d%%)
+CHURCH_SAY,Apague o fogo: fique junto das chamas
+CHURCH_WAVE,Mais invasores  %d/%d
+CHURCH_LOST,A igreja queimou. Eles vão voltar; volte também.
+CHURCH_THANKS,Você salvou a casa. Nós ficamos. Alguém tem de rezar por você.
+HUNTER_COMES,(à espreita)
+HUNTER_LEFT,O Inquisidor fugiu. Ele vai voltar.
+INQUISITOR_NAME,Inquisidor
+SAY_INQUISITOR_ENTRANCE_1,"Você apagou as velas. Agora eu apago você."
+SAY_INQUISITOR_ENTRANCE_2,"Confesse. Rápido, de preferência."
+SAY_INQUISITOR_ENTRANCE_3,"Foi fácil achar você. O herege sempre deixa rastro."
+SAY_INQUISITOR_ENTRANCE_4,"O Bispo perguntou seu nome. Eu disse que não ia precisar."
+SAY_INQUISITOR_DEATH_1,O sino... não tocou por mim.
+SAY_INQUISITOR_DEATH_2,Ele sabe... que você vem.
+SAY_INQUISITOR_DEATH_3,A cera... está fria.
+SAY_INQUISITOR_DEATH_4,Quem julga... agora?
+SAY_INQUISITOR_LEAVES_1,Ainda não. Falta a sua penitência.
+SAY_INQUISITOR_LEAVES_2,Da próxima vez eu não saio. Nem você.
+PLACE_CATACOMB,Catacumbas de Cera
+CATACOMB_GATE,Descer às catacumbas
+CATACOMB_DEAD,Os mortos ainda rezam
+CATACOMB_DONE,As catacumbas se calaram. Há um baú e um caminho de volta.
+KEEPER_NAME,Guardião das Catacumbas
+BELLS_TITLE,O Bispo de Cera
+BELLS_LINE,Os sinos dizem o seu nome

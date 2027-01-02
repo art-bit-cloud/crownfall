@@ -14,6 +14,7 @@ const THREADS: Texture2D = preload("res://assets/models/hero_cloth_normal.png")
 const WORN: Dictionary[String, Dictionary] = {
 	"hero_Color": {},
 	"set_eagle": {},
+	"set_silver": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.45, &"wear_apart": 1.0, &"steel": Color(0.66, 0.68, 0.72), &"shade": Vector3(1.0, 0.86, 0.74)},
 	"ruin_": {},
 	# The bodies of the skins (GearSkin.BODIES) come before the ones of their class, whose names begin in the same way.
 	"fighter_v2_": {&"own_cloth": 1.0, &"gold_share": 1.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.80, &"dull_cloth": 1.0, &"shade": Vector3(0.62, 0.55, 0.50)},
@@ -28,6 +29,11 @@ const WORN: Dictionary[String, Dictionary] = {
 	"algoz_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 0.85, &"blackened": 0.95, &"shade": Vector3(0.36, 0.34, 0.39)},
 	"bellringer_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.66, 0.60, 0.50)},
 	"crow_mage_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.62, 0.60, 0.62)},
+	"zombie_v2_": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.35, &"steel": Color(0.50, 0.49, 0.48), &"shade": Vector3(0.95, 0.92, 0.84)},
+	"inquisitor_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.6, &"shade": Vector3(0.95, 0.92, 0.88)},
+	"penitent_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.64, 0.55, 0.43)},
+	"stump_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"steel_share": 0.0, &"shade": Vector3(0.62, 0.64, 0.52)},
+	"crossbow_Color": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.5, &"shade": Vector3(0.95, 0.93, 0.95)},
 	"king_Color": {&"own_cloth": 1.0, &"gilded": 0.4, &"shade": Vector3(0.75, 0.72, 0.70)},
 	"overseer_Color": {&"own_cloth": 1.0, &"gilded": 0.3, &"shade": Vector3(0.80, 0.76, 0.70)},
 	"guardian_": {&"own_cloth": 1.0, &"gilded": 0.35, &"shade": Vector3(0.72, 0.70, 0.68)},
@@ -118,6 +124,9 @@ static func dyed(paint: Material, cloth: Color, metal: Color, finish: Dictionary
 
 ## The same paint going away. Null for who is not painted here.
 static func ending(paint: Material) -> ShaderMaterial:
+	# The living shadow knows how to go away by itself.
+	if paint is ShaderMaterial and (paint as ShaderMaterial).shader == LivingShadow.BODY:
+		return paint as ShaderMaterial
 	if not is_ours(paint):
 		return null
 	var end: ShaderMaterial = paint.duplicate() as ShaderMaterial

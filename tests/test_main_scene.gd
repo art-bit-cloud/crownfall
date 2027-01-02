@@ -294,7 +294,7 @@ func test_a_set_of_armor_covers_the_body_and_comes_off() -> void:
 	await wait_ticks(2)
 	var visual: CharacterVisual = player.visual
 	check(visual.has_pieces(), "the body of the hero is not cut in pieces")
-	for path: String in ["set_eagle_male", "set_eagle_female", "set_steel_male", "set_steel_female", "set_lava_male", "set_lava_female"].map(func(set_name: String) -> String: return BodyLook.MODELS + set_name + ".glb"):
+	for path: String in ["set_eagle_male", "set_eagle_female", "set_steel_male", "set_steel_female", "set_lava_male", "set_lava_female", "set_silver_male"].map(func(set_name: String) -> String: return BodyLook.MODELS + set_name + ".glb"):
 		visual.dress(path)
 		var worn: Array[Node] = visual.find_children("Set*", "MeshInstance3D", true, false)
 		check(worn.size() == CharacterVisual.PIECES.size(), "%s has %d pieces" % [path, worn.size()])

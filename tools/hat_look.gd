@@ -5,7 +5,7 @@ extends Node
 const SIZE: Vector2i = Vector2i(230, 230)
 const TURNS: Array[float] = [15.0, 95.0, 200.0]
 
-var _sheet: Image = Image.create(SIZE.x * 9, SIZE.y * 5, false, Image.FORMAT_RGBA8)
+var _sheet: Image = Image.create(SIZE.x * 9, SIZE.y * 6, false, Image.FORMAT_RGBA8)
 var _cell: int = 0
 
 
@@ -23,6 +23,7 @@ func _run() -> void:
 	for look: int in [-1, Rarity.RARE, Rarity.EPIC]:
 		for sex: StringName in [&"male", &"female"]:
 			await _show(warrior, look, sex, true)
+	await _show(warrior, BodyLook.SILVER, &"male", true)
 	for sex: StringName in [&"male", &"female"]:
 		await _show(warrior, -1, sex, false)
 	for hero: HeroClass in Session.CLASSES:
@@ -68,7 +69,7 @@ func _show(hero: HeroClass, look: int, sex: StringName, helm: bool) -> void:
 	sheet.body_look.sex = sex
 	sheet.body_look.shows_helm = helm
 	visual.show_sheet(sheet, hero)
-	visual.wear(look)
+	visual.wear(mini(look, Rarity.EPIC), look)
 	visual.play(&"idle", 0, 0.0)
 	for turn: float in TURNS:
 		var middle: Vector3 = Vector3(0.0, 1.68, 0.0) if Session.hat.is_mask else Vector3(0.0, 1.78, 0.0)

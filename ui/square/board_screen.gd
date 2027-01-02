@@ -21,20 +21,6 @@ const PICTURES: Dictionary[StringName, String] = {
 }
 
 
-## The count of the contract of the bishop, while the next one does not come.
-var _clock: Label
-
-
-func _process(_delta: float) -> void:
-	if _clock == null or not is_visible_in_tree():
-		return
-	if Session.quest.is_resting():
-		_clock.text = Session.quest.clock()
-		return
-	var held: int = maxi(rows.find(get_viewport().gui_get_focus_owner()), 0)
-	_write()
-	rows[mini(held, rows.size() - 1)].grab_focus()
-
 
 func _name() -> StringName:
 	return &"SQUARE_BOARD"
@@ -65,13 +51,8 @@ func _do(index: int) -> StringName:
 
 func _fill() -> void:
 	var quest: QuestLine = Session.quest
-	_clock = null
-	_text(_drawn, tr(&"BOARD_LEVEL") % quest.enemy_level(), Rect2(900, 70, 620, 44), 26, SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-	if quest.is_resting():
-		var next: Dictionary = {"title": &"QUEST_NEXT", "about": &"QUEST_NEXT_ABOUT", "need": 1}
-		rows.append(_contract(next, load("res://assets/ui/quest/bishop.png"), quest.prize(Session.level), 0, QUEST_AT, QUEST_SIZE, 0, true))
-		_clock.text = quest.clock()
-	elif not quest.is_over():
+	_text(_drawn, tr(&"BOARD_LEVEL") % WorldLevel.now(), Rect2(900, 70, 620, 44), 26, SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	if not quest.is_over():
 		var picture: Texture2D = load("res://assets/ui/quest/%s.png" % quest.id())
 		rows.append(_contract(quest.now(), picture, quest.prize(Session.level), quest.done, QUEST_AT, QUEST_SIZE, 0, true))
 	for i: int in Missions.OPEN:
@@ -102,7 +83,7 @@ func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done:
 	paper.material = paint
 	sheet.add_child(paper)
 	var inside: float = SHEET.x - 96.0
-	_text(sheet, &"QUEST_TASK" if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(sheet, (&"QUEST_EVENT" if mission.get("is_event", false) else &"QUEST_TASK") if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	sheet.add_child(_picture(picture, Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
 	# what the bishop asks takes four lines, so everything above it goes up a little
 	var up: float = 26.0 if is_quest else 0.0
@@ -115,9 +96,7 @@ func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done:
 	if is_done:
 		_text(sheet, &"BOARD_DONE", Rect2(48, 462, inside, 44), 28, BLOOD, HORIZONTAL_ALIGNMENT_CENTER, true)
 	else:
-		var count: Label = _text(sheet, "%d / %d" % [done, mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
-		if is_quest and Session.quest.is_resting():
-			_clock = count
+		_text(sheet, "%d / %d" % [done, mission["need"]], Rect2(48, 462, inside, 44), 32, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	sheet.add_child(_picture(COIN, Rect2(74, 514, 58, 58)))
 	_text(sheet, Hud.thousands(prize["gold"]), Rect2(138, 520, 90, 46), 30, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(sheet, tr(&"BOARD_XP") % prize["xp"], Rect2(222, 520, 144, 46), 30, INK, HORIZONTAL_ALIGNMENT_RIGHT, true)

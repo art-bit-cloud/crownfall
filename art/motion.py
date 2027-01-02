@@ -345,6 +345,8 @@ def stand(mover, name, frames, breaths, stance, arms, breath, hang):
             elif bone.startswith("blade"):
                 around, far, high, yaw, pitch, roll = value
                 body[bone] = (around, far, high + 0.007 * late, yaw + 0.8 * slow, pitch + 1.2 * wave(t, 0.42, breaths), roll)
+            elif bone == "shaft":
+                body[bone] = value
             elif bone == "grip_r":
                 body[bone] = (x + 2.0 * wave(t, 0.42, breaths), y, z + 1.0 * slow)
             else:

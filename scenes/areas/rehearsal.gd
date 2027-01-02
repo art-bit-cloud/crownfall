@@ -6,6 +6,7 @@ extends RefCounted
 
 const HUNT: Array[PackedScene] = [Arena.THIEF, Arena.EMBER, Arena.ZOMBIE, Arena.MINOTAUR, Arena.DEVOURER, Arena.OVERSEER, Arena.CHAINER, Arena.GUARDIAN, Arena.KING]
 const FRAMES: int = 2
+const CARD_SECONDS: float = 0.5
 ## Of the scenery, in each picture.
 const PARTS: int = 12
 ## What the hero does, so that his own blows and abilities are ready too. Faster than in the game, and only once in each computer.
@@ -54,6 +55,7 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	await unveil(land, tree)
 	# the camera takes its new place first
 	await _draw(tree)
+	await _show_shadow(arena.player, tree)
 	# where nobody fights, the place is enough
 	if troop.is_empty():
 		return
@@ -101,14 +103,23 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_smoke(arena, where, props)
 	if Arena.DRAGON in troop:
 		_show_fire(where, props)
-	if place == &"bishop" or place == &"world" and not Session.quest.is_over():
+	if place in [&"bishop", &"catacomb"] or place == &"world" and (Arena.PENITENT in troop or not Session.quest.is_over()):
 		_show_wax(arena, props)
+	if Arena.STUMP in troop:
+		props.add_child(RootLine.SPIKE.instantiate())
+	if Arena.CROSSBOW in troop:
+		var bolt: BoltShot = BoltShot.new()
+		bolt.setup(arena.player, arena.effects, Vector3.FORWARD, preload("res://data/attacks/crossbow_shot.tres"), 0)
+		bolt.process_mode = Node.PROCESS_MODE_DISABLED
+		props.add_child(bolt)
+		bolt.remove_from_group(&"shots")
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
 	if place == &"circus_tent":
 		_show_tricks(props)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
+	_show_wings(props)
 	arena.player.visual.flash(Color.WHITE)
 	await _show_buffs(arena.player, tree)
 	for i: int in 12:
@@ -120,6 +131,19 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	arena.effects.scars.clear()
 	AudioServer.set_bus_mute(sounds, was_mute)
 	arena.spawns_waves = spawns
+
+
+## The body made of shadow of this class, even when it is not worn: it can be put on in any place, from the inventory.
+static func _show_shadow(player: Player, tree: SceneTree) -> void:
+	for skin: GearSkin in GearSkin.of(player.hero, ItemData.Slot.ARMOR):
+		if not skin.is_shadow():
+			continue
+		var sheet: HeroSheet = Session.sheet()
+		sheet.put_on(ItemData.Slot.ARMOR, skin)
+		player.visual.show_sheet(sheet, player.hero)
+		for i: int in 3:
+			await _draw(tree)
+		player.show_sheet(Session.sheet())
 
 
 ## The stone that he tears from the ground. It goes away with him.
@@ -163,6 +187,14 @@ static func _show_wax(arena: Arena, props: Node3D) -> void:
 	pool.setup(source, 1.0, 60, 0)
 	pool.process_mode = Node.PROCESS_MODE_DISABLED
 	props.add_child(pool)
+	# the crust of wax over a body, and a fire at the foot of the church
+	var praying: Node3D = PilgrimSite.PILGRIM.instantiate()
+	HunterSite.wax(praying)
+	props.add_child(praying)
+	var blaze: ChurchSite.Blaze = ChurchSite.Blaze.new()
+	props.add_child(blaze)
+	blaze.burn(true)
+	props.add_child(WickFlame.new(0.3))
 	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
 		props.add_child(scene.instantiate())
 
@@ -269,6 +301,15 @@ static func _know(key: StringName) -> void:
 	saved.save(FILE)
 
 
+## A pair of wings that is awake: its power, the feathers of light and the sparks. The three pairs are painted the same way.
+static func _show_wings(props: Node3D) -> void:
+	var pair: GearData = Session.wings if Session.wings != null else Session.GEAR.of_kind(GearData.Kind.WINGS)[0]
+	var wings: Wings = Wings.new()
+	wings.setup(pair.make(), pair, true)
+	props.add_child(wings)
+	wings.position.y = 1.2
+	wings.is_awake = true
+
 ## The ones that come from a breach. They leave with the curtain.
 static func _show_buffs(player: Player, tree: SceneTree) -> void:
 	for buff: BuffData in BUFFS:
@@ -305,7 +346,8 @@ static func _show_effects(arena: Arena, where: Vector3) -> void:
 	var chest: Vector3 = where + Vector3.UP
 	var way: Vector3 = arena.player.get_facing()
 	for sheet: StringName in FxCatalog.SHEETS.get(hero.id, {}):
-		effects.card(hero.id, sheet, chest, 1.5)
+		# with a time of its own: some of them repeat until somebody stops them, and would be there when the curtain opens
+		effects.card(hero.id, sheet, chest, 1.5, 0.0, null, CARD_SECONDS)
 	effects.slash(chest, way, 2.0, 120.0, true, true, hero.trail_color)
 	effects.reap(chest, way, 2.0, 120.0, true, hero.trail_color)
 	effects.razor(chest, way, 2.0, 120.0, true, 0.4, hero.trail_color)

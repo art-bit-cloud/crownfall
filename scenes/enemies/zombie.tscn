@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scenes/components/health_component.gd" id="3"]
 [ext_resource type="Script" path="res://scenes/components/hurtbox.gd" id="4"]
 [ext_resource type="Script" path="res://scenes/components/character_visual.gd" id="5"]
-[ext_resource type="PackedScene" path="res://assets/models/zombie.glb" id="6"]
+[ext_resource type="PackedScene" path="res://assets/models/zombie_v2.glb" id="6"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.42

@@ -36,6 +36,14 @@ const STANDING: Array[StringName] = [&"idle", &"shoulder", &"relax", &"hoist", &
 ## Ticks in which the speed of a blow goes from the one before the contact to the one after it, for who carries_blows.
 const CARRIED: int = 8
 
+## The plume comes back behind the helm by itself, or it would stay caught on the sword that rests over the left shoulder.
+const PLUME_SHAPE: Vector2 = Vector2(150.0, 0.65)
+## And it lies on the back when there are wings behind it: how much it turns in, the share of the body it stays out of
+## and the share of its length, which ends over the root of the wings.
+const PLUME_TUCK: Vector3 = Vector3(0.66, 0.55, 0.45)
+## Sets with a coat down to the shins, that has to give way to the legs.
+const LONG_COATS: Array[String] = ["set_silver"]
+
 ## To go from one pose of a photo to the next one.
 const POSE_SECONDS: float = 0.42
 
@@ -72,6 +80,10 @@ var _look: BodyLook = BodyLook.new()
 ## The bare head and the hair, when the helm is not seen.
 var _head: Array[MeshInstance3D] = []
 var _head_files: Array[String] = []
+## Moves the plume of a helm, and the files it came from. Null without plume.
+var _plume: HairChain
+var _coat: CoatGuard
+var _plates: ShoulderPlates
 var _step_clip: StringName = &""
 var _step_half: int = 0
 var _held: Array[Held] = []
@@ -89,6 +101,7 @@ var _jolt: Vector3 = Vector3.ZERO
 var _jolt_speed: Vector3 = Vector3.ZERO
 var _reaction: HitReactionController
 var _rest: RestingArms
+var _hilt: HiltHand
 var _bridge: PoseBridge
 var _feet: FootPlant
 var _stride: StrideBlend
@@ -102,6 +115,8 @@ var _is_left_busy: bool = false
 ## The class of the body, and what it wears over the colors of the model.
 var _hero_id: StringName = &""
 var _dyes: Array = []
+## When the whole body is made of shadow.
+var _shadow: LivingShadow
 var _is_limp: bool = false
 ## A pose of a photo holds the body: no clip takes its place until end_pose().
 var _is_posing: bool = false
@@ -133,6 +148,9 @@ func embody(scene: PackedScene) -> void:
 	_set_path = ""
 	_head.clear()
 	_head_files = []
+	_plume = null
+	_coat = null
+	_plates = null
 	_weapon = null
 	_held.clear()
 	_drop_trails()
@@ -141,6 +159,9 @@ func embody(scene: PackedScene) -> void:
 	_hat = null
 	_hat_holder = null
 	_dyes = []
+	if _shadow != null:
+		_shadow.queue_free()
+		_shadow = null
 	_wings = null
 	_wings_asked = []
 	_cape = null
@@ -148,6 +169,7 @@ func embody(scene: PackedScene) -> void:
 	_reaction = null
 	_rest = null
 	_feet = null
+	_hilt = null
 	_bridge = null
 	_lead = null
 	_stride = null
@@ -177,6 +199,8 @@ func _know_model() -> void:
 		_rest = RestingArms.new()
 		_rest.active = false
 		_skeleton.add_child(_rest)
+		_hilt = HiltHand.new()
+		_skeleton.add_child(_hilt)
 	if _skeleton != null and _skeleton.find_bone("cape_0_0") >= 0:
 		_cape = CapeCloth.new()
 		_skeleton.add_child(_cape)
@@ -222,6 +246,8 @@ func _physics_process(_delta: float) -> void:
 	if _is_posing:
 		# the chest goes and comes a little around the moment that is held
 		_animation.speed_scale = cos(Time.get_ticks_msec() * 0.0021) * 0.02
+	if _hilt != null:
+		_hilt.is_holding = _animation != null and HiltHand.CLIPS.has(StringName(_animation.current_animation)) and not (_held.is_empty() or _is_sheathed or _is_limp or _is_posing or (_drink != null and _drink.is_drinking()))
 	_bend(_delta)
 	if _animation != null:
 		_count_steps()
@@ -1023,19 +1049,28 @@ func wear_wings(gear: GearData, hero: StringName, effects: bool = true) -> void:
 	if _wings != null:
 		_wings.get_parent().queue_free()
 		_wings = null
+	_tuck_plume()
 	if gear == null or _skeleton == null:
 		return
 	_wings = Wings.new()
-	_wings.setup(gear.make())
+	_wings.setup(gear.make(), gear, effects)
 	var bone: StringName = gear.mounts[0].bone
 	var holder: Node3D = Node3D.new()
 	holder.add_child(_wings)
 	attach(bone, holder)
+	_tuck_plume()
 	_wings_fit = gear.place_for(hero)
 	_wings_room = Vector2.INF
 	_seat_wings(_is_sheathed, 0.0)
 	if effects and gear.mist != GearData.Mist.NONE:
 		_wings.add_child(GearMist.make(gear.mist))
+
+
+## How full the wings are, and if they are awake (WingPowers).
+func power_wings(charge: float, is_awake: bool) -> void:
+	if _wings != null:
+		_wings.charge = charge
+		_wings.is_awake = is_awake
 
 
 ## A hat over the head of the body, or over the helm, which it covers at the next wear(). Null: none.
@@ -1082,9 +1117,10 @@ func _seat_hat() -> void:
 ## The root of the wings lies on the plates, between the shoulder blades, and turns with the trunk. With the weapon on the back it lies
 ## on the weapon instead.
 func _seat_wings(over_weapon: bool, delta: float) -> void:
-	var room: Vector2 = _wings_fit.rooms.get(_set_path.get_file().get_basename(), Vector2.ZERO)
+	var worn: String = _set_path.get_file().get_basename()
+	var room: Vector2 = _wings_fit.rooms.get(worn, Vector2.ZERO)
 	if over_weapon and not _held.is_empty() and _wings_fit.rest_room != Vector2.ZERO:
-		room = _wings_fit.rest_room
+		room = _wings_fit.rest_rooms.get(worn, _wings_fit.rest_room)
 	_wings_room = room if _wings_room == Vector2.INF else _wings_room.move_toward(room, WINGS_SLIDE * delta)
 	var bone: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("spine"))
 	(_wings.get_parent() as Node3D).transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, _wings_room.x, _wings_room.y)) * _wings_fit.to_transform()
@@ -1115,6 +1151,8 @@ func _hold_part(part: Node3D, mount: GearMount, fit: Transform3D) -> void:
 	held.bone = bone
 	held.mount = mount
 	held.fit = fit
+	if _hilt != null:
+		_hilt.reach = mount.hilt
 	_held.append(held)
 	if _weapon == null:
 		_weapon = held.holder
@@ -1176,6 +1214,7 @@ func show_sheet(sheet: HeroSheet, hero: HeroClass) -> void:
 	take_look(sheet.body_look)
 	_hero_id = hero.id
 	wear(sheet.armor_rarity(), sheet.armor_look(), sheet.helm_look(), sheet.gloves_look())
+	_turn_to_shadow(sheet.armor_skin != null and sheet.armor_skin.is_shadow())
 
 
 ## A skin can be another body of the same class. The clip goes on from where it was.
@@ -1243,6 +1282,29 @@ func _dye(dyes: Array) -> void:
 				mesh.set_surface_override_material(surface, plain if dyes.is_empty() else Ink.Paint.dyed(plain, dyes[0], dyes[1], dyes[2] if dyes.size() > 2 else {}))
 
 
+## The whole body made of shadow, or back to its own paint.
+func _turn_to_shadow(on: bool) -> void:
+	if on == (_shadow != null):
+		return
+	for mesh: MeshInstance3D in _meshes:
+		for surface: int in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
+			var source: Material = mesh.mesh.surface_get_material(surface)
+			var paint: Material = LivingShadow.paint(source) if on else Ink.twin_of(source)
+			if paint != null:
+				mesh.set_surface_override_material(surface, paint)
+	if on:
+		_shadow = LivingShadow.new()
+		add_child(_shadow)
+		_shadow.rise_from(_skeleton)
+	else:
+		_shadow.queue_free()
+		_shadow = null
+		# The dyes of the armor that is under it come back.
+		var dyes: Array = _dyes
+		_dyes = []
+		_dye(dyes)
+
+
 func has_pieces() -> bool:
 	return _skeleton != null and _skeleton.has_node(NodePath(PIECES[0]))
 
@@ -1263,12 +1325,17 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 	_set.clear()
 	_set_path = path
 	_set_files = files
+	_guard_coat(LONG_COATS.any(func(coat: String) -> bool: return path.get_file().begins_with(coat)))
 	var sources: Array[String] = []
 	for file: String in files.values():
 		if not sources.has(file):
 			sources.append(file)
 	for file: String in sources:
 		var source: Node = (load(file) as PackedScene).instantiate()
+		if files[&"Helm"] == file:
+			_take_plume(source)
+		if files[&"Chest"] == file:
+			_take_plates(source)
 		for node: Node in source.find_children("*", "MeshInstance3D", true, false):
 			if files.get(node.name, "") == file:
 				_set.append(_join(node as MeshInstance3D, "Set"))
@@ -1279,6 +1346,59 @@ func dress(path: String, helm: String = path, gloves: String = path) -> void:
 		elif mesh.name == &"Cape":
 			mesh.visible = path == ""
 	_set_overlay(_outline)
+
+
+## The plume of a helm hangs from bones that the hero does not have. They come with the helm, and stay for the next time.
+func _take_plume(source: Node) -> void:
+	var from: Skeleton3D = source.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var bone: int = from.find_bone("hair_0")
+	if _plume != null:
+		_plume.active = bone >= 0
+	if bone < 0 or _plume != null:
+		return
+	while bone >= 0:
+		_take_bone(from, bone)
+		bone = from.find_bone("hair_%d" % (from.get_bone_name(bone).to_int() + 1))
+	_plume = HairChain.new()
+	_plume.shape = PLUME_SHAPE.x
+	_plume.pass_on = PLUME_SHAPE.y
+	_tuck_plume()
+	_skeleton.add_child(_plume)
+
+
+func _take_bone(from: Skeleton3D, bone: int) -> void:
+	var made: int = _skeleton.add_bone(from.get_bone_name(bone))
+	_skeleton.set_bone_parent(made, _skeleton.find_bone(from.get_bone_name(from.get_bone_parent(bone))))
+	_skeleton.set_bone_rest(made, from.get_bone_rest(bone))
+	_skeleton.reset_bone_pose(made)
+
+
+## The same for the shoulder plates that are stiff.
+func _take_plates(source: Node) -> void:
+	var from: Skeleton3D = source.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var has_plates: bool = from.find_bone("pad_r") >= 0
+	if has_plates and _plates == null:
+		_take_bone(from, from.find_bone("pad_r"))
+		_take_bone(from, from.find_bone("pad_l"))
+		_plates = ShoulderPlates.new()
+		_skeleton.add_child(_plates)
+	if _plates != null:
+		_plates.active = has_plates
+
+
+func _tuck_plume() -> void:
+	if _plume != null:
+		_plume.tuck = PLUME_TUCK.x if _wings != null else 0.0
+		_plume.body_share = PLUME_TUCK.y if _wings != null else 1.0
+		_plume.share = PLUME_TUCK.z if _wings != null else 1.0
+
+
+func _guard_coat(on: bool) -> void:
+	if on and _coat == null:
+		_coat = CoatGuard.new()
+		_skeleton.add_child(_coat)
+	if _coat != null:
+		_coat.active = on
 
 
 ## A mesh of another file goes to the skeleton of this body.

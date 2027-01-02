@@ -68,6 +68,8 @@ WASD anda, mouse olha, botão esquerdo ataca, Q/E/F/R habilidades (R é a suprem
 
 Tela inicial e o começo da Caça aos Reis: Midland, campo aberto com tutorial, Capataz das Correntes no portão, salões do castelo, sala do trono e primeiro Rei, cena da Coroa e dos corvos. Sky Lobby (antes O Céu Cativo; o Pátio da Coroa ficou guardado e abre com `-- --square=court`), com ferreiro e mercador. O portal leva ao mundo aberto: minimapa, dois bandos, baú, animais e batalhas espontâneas com magos, Ciclope e o Dragão das Cinzas (`-- --mundo --dragao` ou `tools/jogar_dragao.ps1`), que a câmera acompanha no ar e as habilidades de longe acertam. A caçada em anel com o Rei Migalha ficou guardada e abre com `-- --anel`. Skins, loot, inventário, nível, save. Oito classes: Guerreiro, Lutador, Ninja, Ceifador, Necromante, Algoz, Sineira (curandeira) e Mago dos Corvos (magia negra e do céu; ver com `tools/film.sh -- crow_film`). Combate em grupo (Brecha e buffs), poção animada, habilidades que emendam, golpes com peso, zoom do jogador, inventário com o herói girando, zumbis, Minotauros e esqueletos que aparam e variam golpes. A Duelista, com o mapa aberto já aprovado, existe só na arena de teste (`--chefes`): falta escolher o lugar dela na caçada e o prêmio.
 
+Menu na lâmina, a tela inicial (`docs/estudos/menu/LEIA.md`; ver com `tools/jogar_menu.ps1`): as opções gravadas na espada, o herói da partida atrás, ruínas na névoa e uma coroa acesa por Rei derrotado.
+
 Segredos do mundo aberto (ver com `tools/jogar_segredos.ps1`): cinco por saída, sem marca no mapa, com corvos, fumaça ou sangue como sinal; levam a túmulo com duelo, sino amaldiçoado, Carniceiro que rouba ouro, baú ou emboscada.
 
 Fortaleza do vale (ver com `tools/jogar_fortaleza.ps1`): um forte tomado que o herói liberta em três lutas, a última contra o Capitão; livre, vira lugar de descanso e de viagem, também pelo portal do Sky Lobby.
@@ -76,15 +78,27 @@ Itens do Guerreiro (`docs/ITENS.md`): elmo, peitoral e manoplas separados, que a
 
 Seis armaduras novas, uma por classe (menos o Guerreiro), como aparência a mais no inventário; a da Ninja é o visual padrão dela e a antiga virou opção (`docs/ESBOCOS.md`; ver com `tools/film.sh -- new_bodies <classe>`).
 
+Cavaleiro de Prata, aparência a mais do Guerreiro, livre desde o começo (`art/silver_knight.py`; ver com `BIG=1 tools/small.sh -s res://tools/play.gd -- new_bodies warrior_silver`): penacho, casaca e ombreiras com movimento próprio. A mão esquerda do Guerreiro fica presa ao cabo (`scenes/components/hilt_hand.gd`): espada nova com cabo comprido diz até onde ele vai em `GearMount.hilt`.
+
+Vulto, aparência a mais do Algoz, livre desde o começo (`scenes/components/living_shadow.gd`; ver com `tools/film.sh -- new_bodies algoz_wraith`): o corpo inteiro é sombra viva, com fumaça negra e olhos acesos. Outra aparência de sombra entra em `GearSkin.SHADOWS`.
+
+Asas com poder: cada par dá um bônus (Anjo Caído, dano; Esqueléticas, defesa; Cristal, habilidades mais rápidas) e, acertando golpes, desperta por 8 segundos, com plumas de luz e bônus em dobro (ver com `tools/film.sh -- wings_look <nome>` e, na luta, `tools/film.sh -- wings_fight warrior --mundo --film`).
+
 Visual novo do mundo aberto (`docs/VISUAL_MUNDO.md`, seção 9): relevo, vegetação, chão, luz, clima com névoa e nuvens, e mundo vivo: um vento só, trilha na grama, pegadas, respingos, corvos que fogem, panos e fumaça distante (`scenes/areas/world/world_life.gd`). Fotos e medidas sempre iguais com `tools/world_baseline.sh`.
 
 Cor do jogo, "Ferro e Musgo" (`docs/VISUAL_MUNDO.md`, seção 10; ver com `tools/jogar_cor.ps1`): fria e prateada, com sete perfis (dia, noite, interior, masmorra, tempestade, terra amaldiçoada, chefe) que trocam devagar. Lugar novo escolhe o seu com `Grade.mark`. Sky Lobby e circo têm cor própria.
 
 Minimapa em relevo que gira com a câmera, com a rota dourada até a missão, e mapa grande. Clima do mundo aberto: limpo, névoa, chuva e tempestade, só visual e som (ver com `-- --mundo --tempo=chuva`).
 
+Campanha continuada (`docs/CAMPANHA.md`; ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film`): o nível do mundo sobe com o do herói até o 30 (`scripts/world_level.gd`), o ouro tem uso até o fim (forja, ferreiro que atualiza peça antiga, Relíquia lacrada no mercador), capítulo e objetivo ficam na tela, e Continuar volta à última fogueira.
+
+Capítulo II da campanha (`docs/CAMPANHA.md`, seção 9; ver com `tools/jogar_capitulo2.ps1 -Parte igreja`, `inquisidor`, `catacumbas` ou `sinos`): igreja invadida, Inquisidor que persegue, catacumbas e sinos entre os contratos do Bispo.
+
+Inimigos do vale (`docs/INIMIGOS.md`; lutar com `tools/jogar_inimigos.ps1`): Zumbi soldado, Inquisidor, Penitente (cera quente; habilidade apaga as velas), Cepo (raiz em linha) e Besteira (atira e recua), cada área com a sua gente. Corpo novo entra em `art/valley.py`.
+
 A Fratura da Coroa (`docs/FRATURA.md`; ver com `tools/jogar_fratura.ps1 -Estagio 5`, F8 abre o painel): o céu do mundo aberto racha em ouro a cada Rei derrotado, em oito estágios, com um evento de 11 segundos por Rei. Faltam os quatro sons próprios; hoje tocam substitutos.
 
-Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; dez bandos que voltam depois de 5 minutos; quatro contratos que levam à luta contra o Bispo de Cera. A cada contrato os inimigos sobem 2 níveis.
+Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; onze bandos que voltam depois de 5 minutos; quatro contratos, sem espera entre eles, que levam à luta contra o Bispo de Cera.
 
 Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
 
@@ -119,9 +133,11 @@ Também falta: jogar para sentir a dificuldade, principalmente dos inimigos novo
 - Habilidade tem de ter ideia própria, "nada de giradinha e stunadinha".
 - Só câmera em terceira pessoa. Duas exceções: aprovada em 30/12, no lobby, rolar a roda além do zoom máximo abre a visão de cima, com clique para andar. Aprovada em 31/12, a câmera de fotos do mercador, em primeira pessoa. Habilidades em Q, E, F e R, como no LoL.
 - Inimigos espertos, que aparam e variam golpes. O combate fácil demais foi reprovado.
-- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; luz de recorte dos personagens; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa); relevo, vegetação, chão, estradas, iluminação, clima e mundo vivo novos do mundo aberto; a cor Ferro e Musgo (escolhida entre três em 01/01/2027); as seis armaduras novas das classes; a Fratura da Coroa (os oito estágios e o evento); fotos em grupo, selfie e poses da câmera; o circo e a luta com o Bobo Coroado, o Rei do circo; o visual da tela da fogueira (`docs/estudos/fogueira_proposta.png`).
+- Já aprovado, não mexer sem pedido: andar, correr e guarda do Guerreiro; Ceifador; kit do Necromante; Dança das Lâminas da Ninja; Escudo, Força e Escudo de sombras; luz e cor da caçada; luz de recorte dos personagens; material das classes, dos inimigos e dos chefes; luz da coleta (XP, itens, ouro e cura); brilho do item no chão (símbolo, feixe e item flutuando); chão que se rasga na chegada dos inimigos; lobby; relevo do campo aberto; mundo aberto (visual e mapa); relevo, vegetação, chão, estradas, iluminação, clima e mundo vivo novos do mundo aberto; a cor Ferro e Musgo (escolhida entre três em 01/01/2027); as seis armaduras novas das classes; a Fratura da Coroa (os oito estágios e o evento); fotos em grupo, selfie e poses da câmera; o circo e a luta com o Bobo Coroado, o Rei do circo; as três asas, com o brilho e o despertar (plumas de luz lisa, sem riscos finos, que ele achou feios); o visual da tela da fogueira (`docs/estudos/fogueira_proposta.png`); o menu na lâmina (tela inicial); o Cavaleiro de Prata; o Vulto do Algoz; Zumbi soldado, Inquisidor, Penitente, Cepo e Besteira; o capítulo II.
 - Nível, aprovado em 31/12: sobe só na fogueira, com 3 melhorias por nível em Vida, Força, Magia e Status (perks em 10, 20, 30 e 40). Mana só em Ninja, Ceifador, Necromante, Sineira e Mago dos Corvos; Guerreiro, Lutador e Algoz não usam, e a barra deles fica preta. Números na linha da fogueira, em `PASSAGEM.md`. Ainda não está no jogo.
 - Interface de jogo de PC, não de celular: painel baixo e escuro, fino, sem placas douradas, brilho nem botões grandes. Em 31/12/2026 o dono pediu controle e HUD "2000%" inspirados no Elden Ring e mandou juntar: barras em cima à esquerda, cruz embaixo à esquerda. Substituiu o HUD sóbrio de 30/12.
+- Asas encostadas nas costas: asa afastada do corpo o irrita. Mão sempre fechada no cabo da arma.
+- Nenhum item atravessa outro: manta, capa, pele, ombreira, cabelo, elmo, arma e asas. Peça que troca entra no lugar da antiga, nunca por cima. Olhe de frente, de costas e de lado, parado e em movimento, antes de mostrar; se atravessa, não está pronto.
 - Cenário: chega de pilares e colunas.
 - Nada de reescrever do zero quando o pedido é um ajuste. Não mostre como pronto o que não foi visto rodando.
 

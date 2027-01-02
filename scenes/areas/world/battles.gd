@@ -53,6 +53,8 @@ const NOISE_REACH: float = 190.0
 
 ## Places that are kept for something else.
 var reserved: Array[Vector2] = []
+## The same for something of the story: x and z of its middle, and how far it reaches.
+var story: Vector3 = Vector3.ZERO
 ## No battle this near to a place: x, z and how far. Zero turns it off.
 var quiet: Vector3 = Vector3.ZERO
 ## No new battle comes.
@@ -171,7 +173,7 @@ func pick_place(hero: Vector2) -> Vector2:
 	var fit: Array[Vector2] = []
 	for spot: Vector2 in PLACES:
 		var far: float = spot.distance_to(hero)
-		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and far > NEAREST and far < FARTHEST:
+		if spot != place and not reserved.has(spot) and spot.distance_to(Vector2(quiet.x, quiet.y)) >= quiet.z and spot.distance_to(Vector2(story.x, story.y)) >= story.z and far > NEAREST and far < FARTHEST:
 			fit.append(spot)
 	return Vector2.INF if fit.is_empty() else fit.pick_random()
 
@@ -273,7 +275,7 @@ func _bring_next() -> void:
 	var row: float = friends.find(one) - (friends.size() - 1) * 0.5
 	var at: Vector2 = place + Vector2(APART * 0.5 * (1.0 if one.side == 1 else -1.0), row * 2.6)
 	var body: Enemy = _arena.spawn_enemy(_arena.to_local(_world.ground_point(at.x, at.y)) + Vector3.UP * 0.05, one.scene,
-			Session.quest.enemy_health(), Session.quest.enemy_harm(), false)
+			WorldLevel.health(), WorldLevel.harm(), false)
 	if body == null:
 		return
 	_to_come.pop_front()
@@ -283,7 +285,7 @@ func _bring_next() -> void:
 	if body is SmokeMage:
 		(body as SmokeMage).befriend()
 	# all of them have more life as the contracts go on: the battle lasts the same
-	body.rival_harm = _harm(one.scene, one.side) * Session.quest.enemy_health()
+	body.rival_harm = _harm(one.scene, one.side) * WorldLevel.health()
 	body.health.health = maxi(roundi(body.health.max_health * one.life), 1)
 	body.visual.rotation.y = ViewMath.facing_yaw(Vector3(-signf(at.x - place.x), 0.0, 0.0))
 	body.hurtbox.hit_taken.connect(_on_hit.bind(body))

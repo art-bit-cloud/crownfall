@@ -10,6 +10,8 @@ extends Resource
 ## Where it rests out of combat. Empty: it never leaves the first bone.
 @export var rest_bone: StringName
 @export var rest_grip: Vector3
+## How far behind the right hand the left one may hold, in metres (tools/hilt_look.gd measures the hilts). Only the warrior uses it.
+@export var hilt: float = 0.088
 ## Where the point looks to while it rests, and the edge.
 @export var rest_way: Vector3 = Vector3.DOWN
 @export var rest_edge: Vector3 = Vector3.LEFT

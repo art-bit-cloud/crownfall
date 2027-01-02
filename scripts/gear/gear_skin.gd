@@ -10,6 +10,7 @@ const ARMORS: Dictionary[StringName, Array] = {
 	&"warrior_eagle": [&"warrior", Rarity.COMMON],
 	&"warrior_steel": [&"warrior", Rarity.RARE],
 	&"warrior_dragon": [&"warrior", Rarity.EPIC],
+	&"warrior_silver": [&"warrior", BodyLook.SILVER],
 	&"fighter_road": [&"fighter", Rarity.COMMON],
 	&"fighter_wolf": [&"fighter", Rarity.RARE],
 	&"fighter_lion": [&"fighter", Rarity.EPIC],
@@ -40,8 +41,11 @@ const BODIES: Dictionary[StringName, Array] = {
 	&"reaper_faceless": [&"reaper", "res://assets/models/reaper_v3.glb"],
 	&"necromancer_buried": [&"necromancer", "res://assets/models/necromancer_v2.glb"],
 	&"algoz_judge": [&"algoz", "res://assets/models/algoz_v3.glb"],
+	&"algoz_wraith": [&"algoz", "res://assets/models/algoz.glb"],
 	&"bellringer_halo": [&"bellringer", "res://assets/models/bellringer_v2.glb"],
 }
+## Bodies that are made of shadow (LivingShadow).
+const SHADOWS: Array[StringName] = [&"algoz_wraith"]
 ## Weapons: the class, then the equipment or the item that is seen in the hand. Neither of them: bare hands.
 const WEAPONS: Dictionary[StringName, Array] = {
 	&"ruin": [&"warrior", &"ruin", &""],
@@ -63,7 +67,7 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.
-const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
+const FREE: Array[StringName] = [&"ruin", &"fighter_bare", &"warrior_silver"]
 ## Cloth and leather, then metal, then what else changes in the paint (armour.gdshaderinc), if anything. Who is not here wears the colors of the model.
 const DYES: Dictionary[StringName, Array] = {
 	&"fighter_wolf": [Color(0.50, 0.58, 0.70), Color(0.62, 0.72, 0.86)],
@@ -153,6 +157,10 @@ static func _make(name: StringName, p_hero: StringName, p_slot: ItemData.Slot) -
 ## The look that the class is born with, and the ones of nobody's loot.
 func is_free() -> bool:
 	return id in FREE or rarity == Rarity.COMMON
+
+
+func is_shadow() -> bool:
+	return id in SHADOWS
 
 
 func gear() -> GearData:

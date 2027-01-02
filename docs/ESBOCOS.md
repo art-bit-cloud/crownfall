@@ -55,6 +55,10 @@ São aparências a mais no inventário (as atuais continuam), menos a Ninja: por
 
 **Ainda dá para melhorar:** o véu da Sineira sobe alto no golpe; o rosto dela saiu mais escuro que no esboço; a perna fica alguns centímetros curta em poucos quadros da corrida e da queda; "Rei Enterrado" também é o nome da suprema do Necromante no jogo, então um dos dois deve mudar.
 
+## Vulto (Algoz)
+
+Aprovado pelo dono em 01/01/2027, porque o Juiz Negro ficou "nada a ver" com o Algoz; o Juiz Negro continua no jogo. Aparência `algoz_wraith`, no corpo atual da classe (`algoz.glb`), sem modelo novo: a sombra é feita por `scenes/components/living_shadow.gd` e três shaders. Fotos em `docs/estudos/esbocos/algoz_2_vulto_no_jogo.jpg`. Filme: `tools/film.sh --write-movie build/vulto.avi -- shade_film algoz_wraith`. Peso: `shade_cost`; no mundo aberto: `shade_world`. O outro esboço, o Carrasco (`algoz_2_carrasco.png`), não virou modelo.
+
 ## Falta para separar em elmo, peitoral e manoplas
 
 Não foi feito: precisa ser combinado com a branch `itens`.

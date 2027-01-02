@@ -85,6 +85,9 @@ func _step(way: Vector2i) -> void:
 	# the volume reads the sides by itself
 	if _open.is_empty() or focus == null or (focus is VolumeOption and way.x != 0):
 		return
+	if focus is BladeWord and way.y != 0:
+		(focus as BladeWord).turn(-way.y)
+		return
 	var next: Control = focus.find_valid_focus_neighbor(SIDES[way])
 	if next != null:
 		next.grab_focus()

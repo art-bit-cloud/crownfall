@@ -1,6 +1,6 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: ten packs, fires that keep the hero and where he spends the points of his levels, a chest in the ruin,
+## One way out into the open world: eleven packs, fires that keep the hero and where he spends the points of his levels, a chest in the ruin,
 ## the small map and the missions of the board. A beaten pack comes back after some minutes, when the hero is far.
 ## In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
@@ -9,24 +9,28 @@ extends Node3D
 signal fell
 ## He stood up again without leaving the valley.
 signal rose
+## The guard of the procession fell: the bells ring before the way opens.
+signal bells_rang
 
 const CAMP: Vector2 = WorldFires.FIRES[0]
 const CHEST: Vector2 = Vector2(41.5, 868.5)
 const FORD: Vector2 = Vector2(14.0, 714.0)
 const RUIN: Vector2 = Vector2(40.0, 864.0)
 ## Where its middle is, how near the hero wakes it, and who is in it. The places come from tools/pack_places.gd: flat, dry, without trunks and
-## away from the clearings of the battles. The weak ones are near the gate, and the last one is deep in the wood, away from the road.
+## away from the clearings of the battles. Each part of the valley has its own people (docs/INIMIGOS.md): the fallen soldiers near the gate, the
+## Cepos in the thick wood, the Penitentes in the lands of the wax, and who shoots from the slopes.
 const PACKS: Array[Array] = [
-	[Vector2(-20.0, 790.0), 25.0, [Arena.THIEF, Arena.THIEF, Arena.ZOMBIE, Arena.EMBER]],
-	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.THIEF, Arena.THIEF, Arena.ZOMBIE]],
+	[Vector2(-20.0, 790.0), 25.0, [Arena.PENITENT, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(38.0, 862.0), 21.0, [Arena.MINOTAUR, Arena.PENITENT, Arena.PENITENT, Arena.THIEF]],
 	[Vector2(27.0, 529.0), 23.0, [Arena.THIEF, Arena.THIEF, Arena.THIEF]],
 	[Vector2(92.0, 559.0), 23.0, [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]],
 	[Vector2(0.0, 614.0), 21.0, [Arena.ZOMBIE, Arena.ZOMBIE, Arena.EMBER]],
-	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.THIEF, Arena.THIEF, Arena.EMBER]],
+	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.STUMP, Arena.THIEF, Arena.THIEF]],
 	[Vector2(115.0, 516.0), 21.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
-	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.EMBER]],
-	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.THIEF]],
-	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.ZOMBIE]],
+	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.CROSSBOW]],
+	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.CROSSBOW, Arena.CROSSBOW]],
+	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.PENITENT]],
+	[Vector2(12.0, 742.0), 23.0, [Arena.STUMP, Arena.THIEF, Arena.THIEF]],
 ]
 const LEADERS: Array[PackedScene] = [Arena.OVERSEER, Arena.GUARDIAN, Arena.CHAINER]
 const RUIN_PACK: int = 1
@@ -34,6 +38,8 @@ const DEEP_PACK: int = 9
 ## A beaten pack comes back after this long, but never in front of the hero.
 const RETURN_SECONDS: float = 300.0
 const RETURN_AWAY: float = 90.0
+## Around a fire.
+const FIRE_ROOM: float = 4.0
 ## How often the nearest pack of each mission is looked for again.
 const LOOK_SECONDS: float = 0.5
 const PACK_ROOM: float = 3.0
@@ -49,8 +55,15 @@ const FALL_SECONDS: float = 2.6
 const GATE: Vector2 = Vector2(4.0, 489.5)
 const GATE_REACH: float = Passage.REACH
 ## Which packs give their places to each quest of the bishop.
-const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 2, 3], &"candles": [8], &"wax": [0], &"guard": [9]}
+const QUEST_PACKS: Dictionary[StringName, Array] = {&"bells": [4, 5, 0], &"candles": [8], &"wax": [0], &"guard": [9]}
+## Who comes when the bell rings: the first contract has nobody of the strong ones, wherever it is.
+const BELL_FOES: Array[PackedScene] = [Arena.ZOMBIE, Arena.THIEF, Arena.THIEF]
+## No battle this near to the church while it is invaded.
+const CHURCH_QUIET: float = 60.0
 const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
+## The way down opens where the pilgrim was held, and its pack does not come back while it is open.
+const CATACOMB_PACK: int = 0
+const CATACOMB: Vector2 = Vector2(-20.0, 794.0)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
 ## No battle this near to the fort while it is taken.
@@ -68,12 +81,18 @@ var fire: int = -1
 ## He was at the first fire: from the fort he may go back to it.
 var has_camped: bool = false
 var is_at_passage: bool = false
+var is_at_catacomb: bool = false
+## The way down to the catacombs, while they are what the story asks.
+var descent: Passage
+var church: Church = Church.new()
+## What happens by itself between two contracts, when it has a place or a body in the valley.
+var event: QuestSite
 ## The way to the bishop. Null until his guard falls.
 var passage: Passage
 ## By the pack whose place they took.
 var sites: Dictionary[int, QuestSite] = {}
-## A contract came while the hero was out: he has to read it on the board first.
-var has_come: bool = false
+## The last level of the world that was told.
+var told_level: int = 0
 var beaten: Array[bool] = []
 ## Who fell at least once in this way out. The chest of the ruin stays free after that.
 var cleared: Array[bool] = []
@@ -145,7 +164,14 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
 	Session.missions_changed.connect(_tell_missions)
-	Session.quest_came.connect(_on_quest_came)
+	told_level = WorldLevel.now()
+	Session.leveled_up.connect(_on_leveled_up)
+	add_child(church)
+	church.stand(world)
+	map.add_mark(Church.AT, &"MAP_CHURCH", MiniMap.Kind.PLACE)
+	# a match of before the events may have a contract that waits for its prize
+	if Session.quest.calls_event():
+		Session.claim_quest()
 	_place_quest()
 	arena.most = MOST_ACTIVE
 	arena.enemy_fell.connect(_on_enemy_fell)
@@ -173,7 +199,7 @@ func _exit_tree() -> void:
 		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate or is_at_passage or fire >= 0 or fort.near != &"":
+	if is_at_gate or is_at_passage or is_at_catacomb or fire >= 0 or fort.near != &"":
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -215,6 +241,9 @@ func _physics_process(delta: float) -> void:
 	if passage != null and is_at_passage != (at.distance_to(PASSAGE) < GATE_REACH):
 		is_at_passage = not is_at_passage
 		_hud.show_near(&"BISHOP_GATE" if is_at_passage else &"", true)
+	if descent != null and is_at_catacomb != (at.distance_to(CATACOMB) < GATE_REACH):
+		is_at_catacomb = not is_at_catacomb
+		_hud.show_near(&"CATACOMB_GATE" if is_at_catacomb else &"", true)
 	_watch_packs(at, delta)
 	_watch_fort(at)
 	_look_in -= delta
@@ -232,9 +261,35 @@ func _reach_fire() -> void:
 	has_rested = true
 	has_shelter = true
 	has_camped = has_camped or fire == 0
-	_safe = safe
+	_make_safe(safe)
 	_arena.effects.play(&"ui_confirm")
 	_hud.say_place(&"MAP_FIRE")
+
+
+## There he stands up again, and there a saved match goes on.
+func _make_safe(at: Vector2) -> void:
+	if at == _safe and Session.campaign.rest_at == at:
+		return
+	_safe = at
+	if _has_home:
+		Session.campaign.rest_at = at
+		Session.save_now()
+
+
+## Whether a saved match may go on from this place: beside a fire, or in the fort that he freed.
+static func is_safe(at: Vector2) -> bool:
+	if not at.is_finite():
+		return false
+	return WorldFires.near(at, FIRE_ROOM) >= 0 or (Session.forts.has(Fort.ID) and at.distance_to(FortPlan.spot(Fort.RISE_AT)) < 1.0)
+
+
+## The match goes on from where he rested.
+func wake_at(at: Vector2) -> void:
+	has_rested = true
+	has_shelter = true
+	has_camped = at.distance_to(WorldFires.FIRES[0]) < FIRE_ROOM
+	_safe = at
+	arrive(at)
 
 
 ## Health and flasks come back, and the match is kept.
@@ -246,13 +301,16 @@ func rest() -> void:
 
 
 func _watch_fort(at: Vector2) -> void:
+	# the hero who saves the church hears of the fort later
+	if event is ChurchSite and event.is_awake and at.distance_to(FortPlan.AT) > Fort.WAKES + 4.0:
+		return
 	var before: StringName = fort.near
 	fort.watch(at.distance_to(FortPlan.AT))
 	if fort.near != before:
 		_hud.show_near(fort.near, true)
 	if fort.is_resting:
 		has_shelter = true
-		_safe = FortPlan.spot(Fort.RISE_AT)
+		_make_safe(FortPlan.spot(Fort.RISE_AT))
 
 
 ## The hero came here behind the curtain.
@@ -279,6 +337,8 @@ func missions() -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
 	if not Session.quest.is_over():
 		all.append(_told_quest())
+	elif StoryGoal.beyond() != "":
+		all.append({"text": StoryGoal.beyond(), "at": GATE if _has_home and Session.campaign.hears_circus() else Vector2.INF, "is_done": false, "is_quest": true})
 	for id: StringName in Session.missions.open:
 		var need: int = Missions.ALL[id]["need"]
 		var text: String = tr(Missions.ALL[id]["title"])
@@ -296,17 +356,15 @@ func missions() -> Array[Dictionary]:
 	return all
 
 
-func _on_quest_came() -> void:
-	has_come = true
-	_tell_missions()
+## The hero went up, and the world with him. Who was already standing stays as he was: for a moment the hero is above them.
+func _on_leveled_up(_level: int) -> void:
+	if WorldLevel.now() > told_level:
+		told_level = WorldLevel.now()
+		_hud.say_text(tr(&"WORLD_ROSE") % told_level, 3.4)
 
 
 func _told_quest() -> Dictionary:
 	var quest: QuestLine = Session.quest
-	if quest.is_resting():
-		return {"text": tr(&"QUEST_REST") % quest.clock(), "at": Vector2.INF, "is_done": false, "is_quest": true}
-	if has_come:
-		return {"text": tr(&"QUEST_CAME"), "at": GATE if _has_home else Vector2.INF, "is_done": false, "is_quest": true}
 	var step: Dictionary = quest.now()
 	var text: String = tr(step["title"])
 	var at: Vector2 = Vector2.INF
@@ -314,6 +372,15 @@ func _told_quest() -> Dictionary:
 		text += "  %d/%d" % [quest.done, step["need"]]
 	if passage != null and not quest.is_done():
 		at = PASSAGE
+	if descent != null:
+		at = CATACOMB
+	if event != null:
+		text += "  " + event.words() if event.words() != "" else ""
+		if event is ChurchSite:
+			at = Church.AT
+		elif event is HunterSite and not HunterSite.is_deep(_before):
+			# he waits farther on
+			at = FORD
 	for index: int in sites:
 		var words: String = sites[index].words()
 		if words != "":
@@ -329,7 +396,7 @@ func _place_of(id: StringName) -> Vector2:
 		&"packs", &"slay":
 			return _nearest(range(PACKS.size()))
 		&"leader":
-			return _nearest(range(PACKS.size()).filter(is_led))
+			return _nearest(range(PACKS.size()).filter(func(i: int) -> bool: return is_led(i) and not sites.get(i) is QuestBellSite))
 		&"ruin":
 			return _nearest([RUIN_PACK])
 		&"battle":
@@ -344,7 +411,7 @@ func _place_of(id: StringName) -> Vector2:
 func _nearest(among: Array) -> Vector2:
 	var best: Vector2 = Vector2.INF
 	for i: int in among:
-		if not beaten[i] and (best == Vector2.INF or _before.distance_squared_to(PACKS[i][0]) < _before.distance_squared_to(best)):
+		if not beaten[i] and not (i == CATACOMB_PACK and descent != null) and (best == Vector2.INF or _before.distance_squared_to(PACKS[i][0]) < _before.distance_squared_to(best)):
 			best = PACKS[i][0]
 	return best
 
@@ -355,7 +422,7 @@ static func is_led(index: int) -> bool:
 
 func _tell_missions() -> void:
 	_told = missions()
-	list.show_all(_told)
+	list.show_all(_told, StoryGoal.chapter())
 	map.goals.clear()
 	for mission: Dictionary in _told:
 		if mission["at"] != Vector2.INF and not mission["at"] in map.goals:
@@ -377,7 +444,7 @@ func _place_quest() -> void:
 		match id:
 			&"bells":
 				site = QuestBellSite.new()
-				(site as QuestBellSite).pack = PACKS[index][2]
+				(site as QuestBellSite).pack = BELL_FOES if is_led(index) else PACKS[index][2]
 			&"candles":
 				site = CandleSite.new()
 			&"wax":
@@ -390,20 +457,83 @@ func _place_quest() -> void:
 		site.begin(_player, _arena, _hud)
 		site.finished.connect(_on_quest_done.bind(index, id))
 	_open_passage()
+	_place_event()
+
+
+## What came after the last contract.
+func _place_event() -> void:
+	if event != null:
+		event.queue_free()
+		event = null
+	if descent != null:
+		descent.queue_free()
+		descent = null
+	church.show_state(Church.state_now())
+	battles.story = Vector3(Church.AT.x, Church.AT.y, CHURCH_QUIET) if Session.quest.id() == &"church" and not Session.quest.is_done() else Vector3.ZERO
+	if Session.quest.is_done():
+		return
+	match Session.quest.id():
+		&"church":
+			event = ChurchSite.new()
+			(event as ChurchSite).church = church
+		&"inquisitor":
+			event = HunterSite.new()
+			(event as HunterSite).world = world
+		&"catacomb":
+			descent = Passage.new(QuestSite.AMBER)
+			add_child(descent)
+			descent.global_position = world.ground_point(CATACOMB.x, CATACOMB.y)
+			descent.rotation.y = PI
+			return
+		_:
+			return
+	add_child(event)
+	event.global_position = church.yard()
+	event.begin(_player, _arena, _hud)
+	event.finished.connect(_on_event_done)
+
+
+func _on_event_done() -> void:
+	Session.note_quest(Session.quest.id())
+	Session.save_now()
+	event.queue_free()
+	event = null
+	battles.story = Vector3.ZERO
+	church.show_state(Church.state_now())
+	_arena.effects.play(&"wave_clear")
+	_hud.say_text(tr(&"EVENT_DONE"), 4.5)
+	_tell_missions()
 
 
 func _on_quest_done(index: int, id: StringName) -> void:
 	sites.erase(index)
-	_beat(index)
+	_beat(index, id != &"bells")
 	Session.note_quest(id)
 	if Session.quest.is_done():
 		# what was still waiting for him goes back to be a common pack
 		for other: int in sites:
 			sites[other].queue_free()
 		sites.clear()
-		_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % Session.quest.enemy_level()))
+		told_level = WorldLevel.now()
+		if Session.quest.calls_event():
+			_call_event()
+		else:
+			_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % told_level))
 	_open_passage()
+	if id == &"guard" and Session.quest.is_done():
+		bells_rang.emit()
 	_tell_missions()
+
+
+## The contract is paid here, and the valley answers at once.
+func _call_event() -> void:
+	var prize: Dictionary = Session.claim_quest()
+	_place_event()
+	_arena.effects.play(&"coin_pile")
+	_hud.say_text(tr(&"%s_CALL" % Session.quest.now()["title"]), 6.0)
+	_hud.say_notice(tr(&"CONTRACT_PAID") % [prize["gold"], prize["xp"]])
+	if descent != null:
+		_arena.effects.quake(descent.global_position, 2.6, &"gate_open", QuestSite.AMBER)
 
 
 ## The guard fell: behind him is the way to the bishop.
@@ -424,7 +554,7 @@ func _watch_packs(at: Vector2, delta: float) -> void:
 		if not beaten[i]:
 			herds.taken.append(PACKS[i][0])
 	for i: int in PACKS.size():
-		if sites.has(i):
+		if sites.has(i) or i == CATACOMB_PACK and descent != null:
 			continue
 		var home: Vector2 = PACKS[i][0]
 		if beaten[i]:
@@ -449,13 +579,14 @@ func _on_enemy_fell(enemy: Enemy, share: float) -> void:
 		Session.note_mission(&"slay")
 
 
-func _beat(index: int) -> void:
+## has_leader: nobody strong comes to the bells.
+func _beat(index: int, has_leader: bool = true) -> void:
 	beaten[index] = true
 	_back_in[index] = RETURN_SECONDS
 	_arena.effects.play(&"wave_clear")
 	cleared[index] = true
 	Session.note_mission(&"packs")
-	if is_led(index):
+	if has_leader and is_led(index):
 		Session.note_mission(&"leader")
 	if index == RUIN_PACK:
 		Session.note_mission(&"ruin")
@@ -472,7 +603,7 @@ func _raise(index: int) -> void:
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
 		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
-		levels.append(WorldAreas.roll_level(place, _rng, Session.quest.raised()))
+		levels.append(WorldAreas.roll_level(place, _rng, Session.quest.raised(), Session.level))
 		ranks.append(MobRank.roll(_rng))
 	_arena.raise_wild_pack(packs[index], scenes, places, levels, ranks)
 
@@ -495,6 +626,8 @@ func _stand_up() -> void:
 	_arena.clear_enemies()
 	for index: int in sites:
 		sites[index].rest()
+	if event != null:
+		event.rest()
 	for i: int in packs.size():
 		packs[i] = []
 	world.prepare(_safe)
@@ -511,7 +644,7 @@ func _open_chest() -> void:
 	var where: Vector3 = _chest.global_position + Vector3.UP * 0.1
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
-		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where, WorldLevel.gold(CHEST_GOLD))
 	for item: ItemInstance in Session.roll_drops(CHEST_DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 

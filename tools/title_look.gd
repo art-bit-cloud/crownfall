@@ -22,7 +22,7 @@ func _ready() -> void:
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(main)
 	await get_tree().create_timer(2.5).timeout
-	main.main_menu._new.grab_focus()
+	main.main_menu.word(&"NEW_GAME").grab_focus()
 	await get_tree().create_timer(1.0).timeout
 	if words.has("bench"):
 		var times: PackedFloat32Array = []

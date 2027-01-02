@@ -36,6 +36,20 @@ static func make(kind: GearData.Mist) -> CPUParticles3D:
 	return mist
 
 
+## What leaves the wings when they awake. They stay behind in the run.
+static func sparks(tint: Color) -> CPUParticles3D:
+	var mist: CPUParticles3D = _spread(_glint(), 34, 1.1)
+	mist.color = Color(tint.r * 2.2, tint.g * 2.2, tint.b * 2.2, 0.9)
+	mist.gravity = Vector3.UP * 0.9
+	mist.scale_amount_min = 0.2
+	mist.scale_amount_max = 0.5
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(0.95, 0.8, 0.15)
+	mist.emitting = false
+	mist.name = "Sparks"
+	return mist
+
+
 static func _spread(mesh: Mesh, amount: int, seconds: float) -> CPUParticles3D:
 	var mist: CPUParticles3D = CPUParticles3D.new()
 	mist.mesh = mesh

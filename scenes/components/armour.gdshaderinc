@@ -39,12 +39,14 @@ uniform vec3 metal_dye : source_color = vec3(1.0);
 uniform float keeps_gold : hint_range(0.0, 1.0) = 0.0;
 // 1 takes the dull grey parts as cloth, for who has coat and plates of the same grey.
 uniform float dull_cloth : hint_range(0.0, 1.0) = 0.0;
+// 1 takes the place of the stains from the second map, for a paint cut in so many pieces that the stains would end at each cut.
+uniform float wear_apart : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D glow_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float glow = 0.0;
 
 const vec3 WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 
-void armour(vec2 uv, out vec3 albedo, out float metal, out float rough, out vec3 bend, out float open, out float down, out vec3 shine) {
+void armour(vec2 uv, vec2 body_uv, out vec3 albedo, out float metal, out float rough, out vec3 bend, out float open, out float down, out vec3 shine) {
 	vec3 paint = texture(albedo_map, uv).rgb;
 	vec2 orm = texture(orm_map, uv).gb;
 	float light = dot(paint, WEIGHTS);
@@ -73,7 +75,7 @@ void armour(vec2 uv, out vec3 albedo, out float metal, out float rough, out vec3
 
 	// White hair and pale skin burn out under the moon: the clear tones come down, the dark ones stay.
 	vec3 calm = paint / (1.0 + own_cloth * light * 1.6);
-	vec2 worn = wear(uv);
+	vec2 worn = wear(mix(uv, body_uv, wear_apart));
 	// Leather: greasy where it is rubbed, dry and dusty in the rest.
 	vec3 color = calm * shade * mix(0.62, 1.12, worn.x * 0.6 + worn.y * 0.4);
 	metal = orm.y * 0.4;
