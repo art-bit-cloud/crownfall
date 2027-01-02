@@ -58,10 +58,10 @@ const HAUNT_SHADES: Array[int] = [2, 6, 9, 12]
 const HURT_SAFE_TICKS: int = 20
 const KNOCKDOWN_TICKS: int = 36
 ## How much the body gives way to a blow that does not stop it, and the height of who is struck.
-const LIGHT_FLINCH: float = 0.7
+const LIGHT_FLINCH: float = 1.0
 const HEIGHT: float = 1.9
 ## And how much the whole body bends away from it, in radians. The legs and the command stay with the player.
-const LIGHT_BEND: float = 0.16
+const LIGHT_BEND: float = 0.09
 ## Share of the brakes that is left while falling back.
 const KNOCKDOWN_GRIP: float = 0.4
 const POTION_COOLDOWN: int = 1200

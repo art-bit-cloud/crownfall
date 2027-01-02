@@ -32,6 +32,9 @@ func _ready() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	box.offset_left = 102
 	box.offset_right = 714
+	# the last one stays above the line of the buttons
+	box.offset_bottom = -44
+	box.add_theme_constant_override(&"separation", 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(box)
 	_where.uppercase = true
