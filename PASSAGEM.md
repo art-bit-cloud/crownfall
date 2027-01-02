@@ -7,7 +7,7 @@ Atualizado em 31/12/2026, 07h20.
 ## Agora
 
 - **Campanha em sete capítulos, etapa 1 (mundo que sobe com o herói, ouro, objetivo na tela, Continuar na fogueira): escrita, na branch `campanha`, pasta `rpg-acao-campanha`.** Detalhes na linha do pedido. Mexe em `session.gd`, `main.gd`, `expedition.gd`, `arena.gd` e `formulas.gd`: quem está na `balanceamento` ou na `online` confere ao juntar.
-- **Menu de cinema (tela inicial nova, no lugar do menu na lâmina): aprovado pelo dono em 02/01/2027, com ordem de juntar ao `main` se a bateria completa passar (rodando); branch `feature/cinematic-main-menu`, pasta `rpg-acao-menu-cinema`.** Ver com `tools/jogar_menu.ps1` nessa branch; guia em `docs/estudos/menu_cinema/LEIA.md`. O menu não carrega mais o campo: ele só entra ao começar a partida. Passaram os testes do menu, chegada, lobby, aparência e programa; **a bateria completa ainda não rodou** e é obrigatória antes de juntar. O menu anterior está na tag `menu-na-lamina`. Nenhum crédito gasto.
+- **Menu: fica o da lâmina (a espada), por decisão do dono em 02/01/2027.** Ele aprovou o menu de cinema, mas voltou atrás ao rever o da espada: "tava melhor". O menu de cinema não entrou no `main`. **Não juntar a branch `feature/cinematic-main-menu`** nem propor de novo sem ele pedir; ela fica guardada (guia em `docs/estudos/menu_cinema/LEIA.md`, lá). A bateria completa foi interrompida, sem resultado.
 - **Vulto (aparência nova do Algoz, toda de sombra): JUNTADO AO `main`, por ordem do dono.** 503 testes, 0 falhas. Volta: tag `antes-de-vulto`. O Juiz Negro continua. Falta gerar o `.exe`, que o dono deixou para depois.
 - **Cavaleiro de Prata (aparência nova do Guerreiro): JUNTADO AO `main` em 01/01/2027, aprovado pelo dono ("Aprovo, pode juntar").** 502 testes, 0 falhas. Volta: tag `antes-de-cavaleiro-prata`. Junto foi a mão esquerda presa ao cabo da espada, em todas as armaduras dele. Falta gerar o `.exe`. Detalhes na linha do pedido.
 - **Menu na lâmina (tela inicial nova): JUNTADO AO `main` em 01/01/2027 (6fc3a61b), aprovado pelo dono ("Aprovo, pode juntar"). Volta: tag `antes-de-menu-novo`.** Bateria completa antes de juntar: 500 testes, 499 passaram. O que falhou foi `test_dragon`, "and on the ground" (o dragão morto no ar não chegou ao chão a tempo): repetido, passou 3 vezes com o menu e 3 sem ele, e não usa o menu; parece falha de vez em quando, de causa não achada. Quem tem branch aberta traz o `main` e importa de novo. Ver com `tools/jogar_menu.ps1`; guia: `docs/estudos/menu/LEIA.md`. **Falta:** `.exe` novo; controle de verdade; PC mais fraco; a capa da referência, que o Guerreiro ainda não tem.
@@ -184,7 +184,6 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 
 ## Esperando a opinião do dono
 
-- **Menu de cinema:** aprovar, ou dizer o que mudar. O estado dos 7 Reis é provisório, porque o final da história está aberto.
 `campo-aberto` (cutscene da chegada), `capataz-correntes`, `teste-dupla` jogando, e a dificuldade dos inimigos novos. A tabela do `CLAUDE.md` diz o que falta em cada um.
 
 ## Histórico
