@@ -27,7 +27,7 @@ void fragment() {
 		vec2 bend = vec2(texture(noise, at * 0.7 + TIME * pace * 0.4).r - 0.5) * 0.12;
 		float one = texture(noise, at + bend + TIME * pace).r;
 		float two = texture(noise, at * vec2(2.3, 2.0) - bend + TIME * pace * 1.9 + 0.37).r;
-		alpha = smoothstep(0.34, 0.78, one * 0.68 + two * 0.32);
+		alpha = smoothstep(0.40, 0.68, one * 0.68 + two * 0.32);
 		// no edge is seen
 		alpha *= smoothstep(0.0, 0.42, UV.y) * smoothstep(1.0, 0.55, UV.y) * smoothstep(0.0, side, UV.x) * smoothstep(1.0, 1.0 - side, UV.x);
 	}

@@ -118,3 +118,5 @@ art/meshy/world/*.glb; assets/textures/map/prop_*.png,"Tronco caído, toco, tron
 assets/audio/sfx/footstep_water_*.wav,Gerado para este projeto com tools/make_splash_sounds.js,Projeto,Própria,2026-12-31
 art/meshy/silver_knight_v1.glb; assets/models/set_silver_male*; assets/icons/skins/warrior_silver.png,"Cavaleiro de Prata, aparência do Guerreiro: modelo gerado no Meshy a partir do desenho próprio de docs/estudos/cavaleiro_prata, montado por art/silver_knight.py",Meshy + Blender,"Do usuário pelo plano pago do Meshy; confirmar o plano antes de vender",2027-01-01
 assets/ui/title/ruins.png,"Fundo da tela inicial, fotografado dos modelos do próprio jogo por tools/title_ruins.gd",Crownfall,Do projeto,2027-01-01
+assets/title/*.png e far.json,"Reino distante do menu, em camadas, feito no Blender com modelos do próprio projeto (art/title/far.py e haze.py)",Crownfall,Do projeto,2027-01-02
+assets/title/ruin.glb,"Ruína do menu, modelada por código no Blender (art/title/ruin.py)",Crownfall,Do projeto,2027-01-02

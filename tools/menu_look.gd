@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the title (the ruin over the valley), with a saved match of its own. The saves of the player are never touched.
-## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes [silver] [worn]] [pages] [screens] [new] [fade] [bench]      Pictures in build/captures/menu_<tag>_*.png
+## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes [silver] [worn]] [pages] [screens] [new] [play] [fade] [bench] [enter]      Pictures in build/captures/menu_<tag>_*.png
 
 const FOLDER: String = "user://menu_saves"
 
@@ -26,6 +26,11 @@ func _ready() -> void:
 	print("MENU_READY after %.1f s" % ((Time.get_ticks_msec() - begun) * 0.001))
 	await get_tree().create_timer(1.5).timeout
 	await _shoot("main")
+	if not words.has("new"):
+		_main.main_menu.word(&"NEW_GAME").grab_focus()
+		await get_tree().create_timer(0.5).timeout
+		await _shoot("new_game")
+		_main.main_menu.word(&"CONTINUE").grab_focus()
 	if words.has("pages"):
 		for page: StringName in [&"hero", &"options", &"quit"]:
 			_main.main_menu._turn_to(page)
@@ -64,6 +69,8 @@ func _ready() -> void:
 			_main.main_menu.first_focus().grab_focus()
 			await get_tree().create_timer(1.5).timeout
 			await _shoot(String(hero.id))
+	if words.has("play"):
+		await _play()
 	if words.has("bench"):
 		await _bench()
 	if words.has("fade"):
@@ -74,6 +81,13 @@ func _ready() -> void:
 		for i: int in 4:
 			await get_tree().create_timer(0.07).timeout
 			await _shoot("fade_%d" % i)
+	if words.has("enter"):
+		_main._continue()
+		while not _main.is_playing or _main._waiting.visible or _main._curtain.visible:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.0).timeout
+		await _shoot("match")
+		print("MENU_MATCH max_fps %d, world drawn %s" % [Engine.max_fps, not get_tree().root.disable_3d])
 	_clean()
 	get_tree().quit()
 
@@ -89,6 +103,25 @@ func _save(hero: String) -> void:
 	Session.save_now()
 	Session.finish_saving()
 	Session.is_saving = false
+
+
+## What a player does in it, for a film: looks, goes down the words, sees the hero and the options, and comes back.
+func _play() -> void:
+	var menu: MainMenu = _main.main_menu
+	await get_tree().create_timer(4.0).timeout
+	for word: StringName in [&"NEW_GAME", &"TITLE_HERO"]:
+		menu.word(word).grab_focus()
+		await get_tree().create_timer(0.9).timeout
+	menu._turn_to(&"hero")
+	await get_tree().create_timer(3.4).timeout
+	menu._turn_to(&"main")
+	await get_tree().create_timer(2.2).timeout
+	menu._turn_to(&"options")
+	await get_tree().create_timer(1.8).timeout
+	menu._turn_to(&"main")
+	await get_tree().create_timer(3.0).timeout
+	_main._continue()
+	await get_tree().create_timer(1.1).timeout
 
 
 ## Milliseconds of each picture by quality, with no limit, and what the card does for the scene alone.

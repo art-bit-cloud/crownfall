@@ -85,9 +85,20 @@ func close_view() -> void:
 	view.queue_free()
 	view = null
 	_sounds = null
+	modulate.a = 1.0
 	_set_rate(false)
 	if is_inside_tree():
 		get_tree().root.disable_3d = false
+
+
+## The words go out and the lens begins to go to the hero, while the curtain of the match comes.
+func leave() -> void:
+	if view == null or Settings.reduced_motion or not is_visible_in_tree():
+		return
+	view.world.come_near(true, 2.4)
+	var out: Tween = create_tween()
+	out.tween_property(self, ^"modulate:a", 0.0, 0.45)
+	await out.finished
 
 
 ## The scene shows this class or this face while it is being chosen, near and from the front.
@@ -414,10 +425,3 @@ func _build_stage() -> void:
 	_keys.offset_bottom = -42.0
 	_keys.modulate.a = 0.85
 	add_child(_keys)
-	resized.connect(_widen)
-	_widen()
-
-
-## On a wide screen the dark wall goes on to the left, and the words go half of the way with it.
-func _widen() -> void:
-	_left.position.x = -maxf(size.x - STAGE.x, 0.0) * 0.25

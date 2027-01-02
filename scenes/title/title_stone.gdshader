@@ -52,6 +52,6 @@ void fragment() {
 	color *= mix(dark_left, 1.0, smoothstep(dark.x, dark.y, place.x));
 	ALBEDO = color;
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * bent * relief * (1.0 - pool * 0.96));
-	ROUGHNESS = mix(mix(0.92, 0.42 + 0.25 * (1.0 - grey), damp), 0.15, pool);
+	ROUGHNESS = mix(mix(0.92, 0.42 + 0.25 * (1.0 - grey), damp), 0.27, pool);
 	SPECULAR = mix(mix(0.25, 0.5, damp), 1.0, pool);
 }

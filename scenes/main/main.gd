@@ -507,6 +507,7 @@ func _continue() -> void:
 func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	# What is on the screen goes dark as it is, and nothing is pressed meanwhile.
 	get_viewport().gui_disable_input = true
+	await main_menu.leave()
 	await _fade(1.0)
 	get_viewport().gui_disable_input = false
 	screens.has_root = false

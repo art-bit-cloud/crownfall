@@ -1,4 +1,4 @@
-﻿# Abre o jogo no menu novo (a lâmina), em janela pequena, com um progresso só de teste: o seu não é tocado.
+﻿# Abre o jogo no menu de cinema (a ruína sobre o vale), em janela pequena, com um progresso só de teste: o seu não é tocado.
 # Uso: tools/jogar_menu.ps1     Como quem nunca jogou: -Novo
 param([switch]$Novo)
 $root = Split-Path $PSScriptRoot

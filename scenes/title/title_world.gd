@@ -33,7 +33,7 @@ const SHARDS: Array[int] = [0, 0, 0, 0, 0, 7, 12, 16]
 const STORM: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0]
 
 ## Each picture of the valley a little darker than it was made, the near ones more.
-const GAIN: Dictionary[StringName, Vector3] = {&"range": Vector3(0.62, 0.68, 0.78), &"fort": Vector3(0.74, 0.78, 0.86), &"bridge": Vector3(0.68, 0.72, 0.80), &"near": Vector3(0.60, 0.65, 0.74)}
+const GAIN: Dictionary[StringName, Vector3] = {&"range": Vector3(0.52, 0.59, 0.70), &"fort": Vector3(0.74, 0.78, 0.86), &"bridge": Vector3(0.52, 0.58, 0.68), &"near": Vector3(0.50, 0.56, 0.66)}
 
 ## When the crows leave, and when the storm shows itself: for the sounds.
 signal crows_flew
@@ -379,7 +379,7 @@ func _make_far() -> void:
 		[0.76, 0.44, Vector2(1.1, 0.14), 700.0, 0.40, -14, Vector2(1.1, 0.25), 0.0060],
 		[0.50, 0.62, Vector2(3.0, 0.34), 300.0, 0.85, -11, Vector2(2.2, 0.42), 0.0065],
 		[0.55, 0.74, Vector2(2.8, 0.44), 120.0, 0.90, -8, Vector2(1.7, 0.45), 0.0085],
-		[0.72, 0.86, Vector2(1.9, 0.46), 45.0, 0.70, -7, Vector2(1.1, 0.42), 0.0110],
+		[0.72, 0.86, Vector2(1.9, 0.46), 45.0, 0.52, -7, Vector2(1.1, 0.42), 0.0110],
 	]:
 		var reach: float = sheet[3]
 		var mist: ShaderMaterial = _paper("title_mist", {&"power": sheet[4], &"size": sheet[6], &"pace": Vector2(sheet[7], 0.0), &"seed": reach * 0.0137, &"tint": Vector3(0.115, 0.185, 0.285)})
@@ -546,7 +546,7 @@ func _make_fire() -> void:
 	_fire.light_color = FIRE
 	_fire.omni_range = 8.0
 	_fire.omni_attenuation = 1.5
-	_fire.light_specular = 0.16
+	_fire.light_specular = 0.07
 	_fire.light_size = 0.12
 	_fire.shadow_blur = 1.6
 	add_child(_fire)
@@ -607,6 +607,10 @@ func _dust(count: int, life: float, where: Vector3, half: Vector3, way: Vector3,
 	paint.albedo_texture = round_one
 	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	paint.billboard_keep_scale = true
+	# one that passes by the lens would be a ball of fire
+	paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	paint.distance_fade_min_distance = 2.2
+	paint.distance_fade_max_distance = 4.5
 	var sheet: QuadMesh = QuadMesh.new()
 	sheet.size = Vector2.ONE * size * 2.0
 	sheet.material = paint
