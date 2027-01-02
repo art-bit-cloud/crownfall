@@ -678,7 +678,7 @@ func _attack_tick(delta: float) -> void:
 	if _state_ticks == attack.startup_ticks + 1 - Sounds.lead_ticks(data.sound_swing):
 		effects.play_at(data.sound_swing, global_position)
 	if attack.spews and _state_ticks == attack.startup_ticks - SPEW_LEAD:
-		effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD)
+		_spew(attack)
 	if _state_ticks == attack.startup_ticks + 1:
 		if attack.shape == AttackData.Shape.SHOT:
 			_throw(attack)
@@ -697,6 +697,10 @@ func _attack_tick(delta: float) -> void:
 			_retreat_ticks = data.temper.retreat_ticks
 			_wits.calm()
 		_change_state(State.CHASE)
+
+
+func _spew(attack: AttackData) -> void:
+	effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD)
 
 
 func _move_in_attack(attack: AttackData, delta: float) -> void:

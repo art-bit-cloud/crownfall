@@ -267,10 +267,11 @@ def edges(ankle, turn, high):
     return [ankle + turn @ Vector((0, y, -high)) for y in (motion.HEEL, motion.BALL)]
 
 
-def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sink=0.0, led=None, steady=0.0):
+def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sink=0.0, led=None, steady=0.0, lowers=False):
     """Walk or run in place, at `speed` metres in a second in `frames`. lands: share of the clip where the left foot touches the ground.
     led: function of the share of the stride, 0 when the right foot touches the ground, to the arms that hold a weapon.
-    steady: how much of the turning of the trunk goes away."""
+    steady: how much of the turning of the trunk goes away.
+    lowers: the soles go down to the floor first, for longer legs than the ones of the movement."""
     period = period_of(take, *cycle, start)
     travel = (take.places["hips"][start + period] - take.places["hips"][start]).y / period
     middle = sum(take.places["hips"][f].x for f in range(start, start + period)) / period
@@ -300,6 +301,9 @@ def stride(mover, names, take, start, cycle, frames, speed, lands, wide=0.0, sin
         for p in raw:
             at, turn = p.feet[s]
             track.append((Vector((rest.x + at.x + wide * out, rest.y + (at.y - centre) * longer, rest.z + at.z)), turn.to_matrix()))
+        if lowers:
+            floor = min(e.z for at, turn in track for e in edges(at, turn, mover.high))
+            track = [(at - Vector((0, 0, floor)), turn) for at, turn in track]
         # on the ground: the lowest edge is near it and goes back about as fast as the floor
         down, slip = [], []
         for i in range(frames):

@@ -4,6 +4,8 @@ extends Node
 ## Usage: tools/small.sh -s res://tools/play.gd -- foe_look zombie [model of before, as zombie.glb]
 
 const AT: Vector2 = Vector2(4.0, 520.0)
+## When the blow lands, in seconds, for the ones that are not near 0.75.
+const MOMENTS: Dictionary[String, float] = {"attack_slam_0": 0.72, "attack_bite_0": 0.9, "attack_vomit_0": 1.1, "attack_spit_0": 1.1, "attack_root_0": 0.95, "attack_hand_0": 0.62, "attack_rake_0": 0.68, "attack_fall_0": 0.85, "attack_bash_0": 0.5}
 
 var _main: Main
 var _eye: Camera3D = Camera3D.new()
@@ -45,14 +47,19 @@ func _ready() -> void:
 		before.queue_free()
 	_play(foe, "idle_1")
 	for side: Array in [["front", 0.15], ["side", PI * 0.5], ["back", PI], ["other", -PI * 0.5]]:
-		_look(Vector3(0.0, 1.15, 3.6).rotated(Vector3.UP, side[1]), Vector3(0.0, 1.02, 0.0))
+		_look(Vector3(0.0, 1.15, 3.6).rotated(Vector3.UP, side[1]) * (foe.data.height / 1.95), Vector3(0.0, 1.02, 0.0) * (foe.data.height / 1.95))
 		await _wait(0.3)
 		await _shot(side[0])
-	_look(Vector3(0.35, 1.75, 1.5), Vector3(0.0, 1.62, 0.0))
+	_look(Vector3(0.35, foe.data.height * 0.9, 1.7), Vector3(0.0, foe.data.height * 0.83, 0.0))
 	await _wait(0.2)
 	await _shot("face")
-	_look(Vector3(2.4, 1.3, 3.2), Vector3(0.0, 0.95, 0.3))
-	for step: Array in [["walk_0", 0.2], ["walk_1", 0.5], ["attack_claw_0", 0.75], ["attack_slam_0", 0.72], ["attack_bite_0", 0.9], ["attack_vomit_0", 1.1], ["hurt_0_0", 0.15], ["fall_front", 0.9]]:
+	_look(Vector3(2.4, 1.3, 3.2) * (foe.data.height / 1.85), Vector3(0.0, 0.95, 0.3) * (foe.data.height / 1.95))
+	var steps: Array[Array] = [["walk_0", 0.2], ["walk_1", 0.5]]
+	for clip: String in foe.visual._animation.get_animation_list():
+		if clip.begins_with("attack_") and clip.ends_with("_0"):
+			steps.append([clip, MOMENTS.get(clip, 0.75)])
+	steps.append_array([["hurt_0_0", 0.15], ["fall_front", 0.9]])
+	for step: Array in steps:
 		if _play(foe, step[0]):
 			await _wait(step[1])
 			await _shot(step[0])

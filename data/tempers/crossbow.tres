@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Temper" format=3]
+
+[ext_resource type="Script" path="res://scripts/temper.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reaction_ticks = 12
+hurry = 1.15
+guard_ticks = 0
+roll_chance = 0.4
+roll_cooldown = 260
+punish_chance = 0.5
+prowl = 0.5
+roll_path = PackedFloat32Array(0, 0.007, 0.013, 0.023, 0.039, 0.063, 0.1, 0.153, 0.228, 0.329, 0.458, 0.614, 0.791, 0.984, 1.183, 1.38, 1.564, 1.731, 1.876, 1.999, 2.103, 2.194, 2.279, 2.362, 2.446, 2.532, 2.616, 2.695, 2.767, 2.829, 2.881, 2.924, 2.959, 2.959, 2.959, 2.959, 2.959, 2.959, 2.959, 2.959, 2.959)

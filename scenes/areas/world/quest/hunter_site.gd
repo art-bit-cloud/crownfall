@@ -4,7 +4,6 @@ extends QuestSite
 ## and comes back later, with something new. Only the third time he stays until the end.
 ## First he comes with two others; then with candles that heal him; then the bell answers him, and nobody helps.
 
-const DATA: EnemyData = preload("res://data/enemies/overseer.tres")
 const CRUST: Shader = preload("res://scenes/areas/world/quest/drip.gdshader")
 const MEETINGS: int = 3
 const HEALTH: float = 2.1
@@ -22,21 +21,11 @@ const DEEP: float = 170.0
 const SHARE: float = 0.022
 const TOLLS: int = 210
 
-static var _mask: EnemyData
-
 var world: OpenWorld
 var hunter: Enemy
 
 var _left: int = FIRST
 var _is_here: bool = false
-
-
-## Who he is, with a voice of his own.
-static func data_of() -> EnemyData:
-	if _mask == null:
-		_mask = DATA.duplicate()
-		_mask.voice = "INQUISITOR"
-	return _mask
 
 
 static func wax(body: Node3D, tall: float = 2.45) -> void:
@@ -125,12 +114,10 @@ func _wake() -> void:
 	var turn: int = meeting()
 	chime(&"bell", global_position + Vector3.UP * 2.0, 0.72, 4.0)
 	effects.arrival(global_position, 2.4, AMBER)
-	hunter = Arena.OVERSEER.instantiate()
-	hunter.data = data_of()
+	hunter = Arena.INQUISITOR.instantiate()
 	var wave: int = _arena.wave
 	hunter.setup(_player, _arena.director, effects, HEALTH * Arena.wave_health(wave) * WorldLevel.health(), POWER * Arena.wave_damage(wave) * WorldLevel.harm())
 	_arena.take_in(hunter, global_position + Vector3.UP * 0.05)
-	wax(hunter.visual)
 	foes.append(hunter)
 	# what he lost the last time does not come back
 	var most: int = hunter.health.max_health

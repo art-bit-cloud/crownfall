@@ -447,7 +447,7 @@ func hit_burst(where: Vector3, direction: Vector3, critical: bool, armored: bool
 
 
 ## Rotten liquid thrown from the mouth to the ground ahead, for as long as the blow counts, and the stain that it leaves.
-func spew(enemy: Enemy, reach: float, ticks: int) -> void:
+func spew(enemy: Enemy, reach: float, ticks: int, color: Color = Color(0.36, 0.34, 0.09), light: Color = Color(0.12, 0.13, 0.02), wet_color: Color = Color(0.10, 0.12, 0.03, 0.8)) -> void:
 	const FALL: float = 9.0
 	const FLIGHT: float = 0.42
 	var jet: CPUParticles3D = CPUParticles3D.new()
@@ -457,10 +457,10 @@ func spew(enemy: Enemy, reach: float, ticks: int) -> void:
 	drop.radial_segments = 6
 	drop.rings = 2
 	var skin: StandardMaterial3D = StandardMaterial3D.new()
-	skin.albedo_color = Color(0.36, 0.34, 0.09)
+	skin.albedo_color = color
 	skin.roughness = 0.25
 	skin.emission_enabled = true
-	skin.emission = Color(0.12, 0.13, 0.02)
+	skin.emission = light
 	drop.material = skin
 	jet.mesh = drop
 	jet.amount = Settings.amount(700)
@@ -483,7 +483,7 @@ func spew(enemy: Enemy, reach: float, ticks: int) -> void:
 	disc.height = 0.012
 	var wet: StandardMaterial3D = skin.duplicate()
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wet.albedo_color = Color(0.10, 0.12, 0.03, 0.8)
+	wet.albedo_color = wet_color
 	wet.roughness = 0.7
 	wet.metallic_specular = 0.15
 	wet.emission_enabled = false

@@ -15,6 +15,7 @@ from mathutils.kdtree import KDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import heroes
 import monsters
+import valley
 import motion
 import pack
 
@@ -985,6 +986,9 @@ BUILDS["fists"] = lambda: heroes.glove(sys.modules[__name__])
 BUILDS["gauntlet"] = lambda: heroes.gauntlet(sys.modules[__name__])
 for item in heroes.ALL:
     BUILDS[item] = lambda item=item: champion(item)
+for item in valley.ALL:
+    BUILDS[item] = lambda item=item: valley.build(sys.modules[__name__], item)
+BUILDS["root_spike"] = lambda: valley.root(sys.modules[__name__])
 for item in monsters.ALL:
     BUILDS[item] = lambda item=item: monster(item)
 for item in SETS:

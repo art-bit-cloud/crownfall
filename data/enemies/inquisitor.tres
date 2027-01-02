@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/loot/elite.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/inquisitor_hand.tres" id="40"]
+[ext_resource type="Resource" path="res://data/attacks/inquisitor_rake.tres" id="41"]
+[ext_resource type="Resource" path="res://data/attacks/inquisitor_fall.tres" id="42"]
+[ext_resource type="Resource" path="res://data/impact/overseer.tres" id="77"]
+
+[resource]
+script = ExtResource("1")
+max_health = 2200
+speed = 4
+clip_walk_speed = 2.6
+clip_side_speed = 1.8
+preferred_range = 3.8
+xp = 30
+varies = true
+stagger = 1
+is_elite = true
+height = 2.6
+mass = 2.6
+voice = "INQUISITOR"
+sound_windup = &"brute_windup"
+sound_hurt = &"brute_hurt"
+sound_death = &"brute_death"
+sound_swing = &"brute_swing"
+sound_step = &"brute_step"
+attacks = Array[ExtResource("2")]([ExtResource("40"), ExtResource("41"), ExtResource("42")])
+drops = ExtResource("3")
+impact = ExtResource("77")
