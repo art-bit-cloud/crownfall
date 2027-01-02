@@ -65,7 +65,9 @@ const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
 const CATACOMB_PACK: int = 0
 const CATACOMB: Vector2 = Vector2(-20.0, 794.0)
 ## The fog at the back of the valley: behind it, the haunted wood. It came when the Bispo de Cera fell, and opens for who has this level.
-const HAUNT: Vector2 = Vector2(-45.0, 997.0)
+## It stands beside the last fire, and HAUNT_WAY goes from it to the open ground.
+const HAUNT: Vector2 = Vector2(36.0, 989.0)
+const HAUNT_WAY: Vector2 = Vector2(-0.7071, -0.7071)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
 ## No battle this near to the fort while it is taken.
@@ -201,7 +203,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_arena):
+	# the next place may have said its own number already
+	if is_instance_valid(_arena) and _arena.most == MOST_ACTIVE:
 		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
@@ -559,6 +562,7 @@ func _place_fog() -> void:
 		haunt = FogGate.new()
 		add_child(haunt)
 		haunt.global_position = world.ground_point(HAUNT.x, HAUNT.y)
+		haunt.rotation.y = atan2(HAUNT_WAY.x, HAUNT_WAY.y)
 		map.add_mark(HAUNT, &"MAP_HAUNT", MiniMap.Kind.PLACE)
 	if haunt != null and haunt.is_open != (Session.level >= HauntWalk.LEVEL):
 		haunt.open(Session.level >= HauntWalk.LEVEL)

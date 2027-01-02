@@ -1041,10 +1041,10 @@ func _leave_haunt() -> void:
 	Session.save_now()
 	await _fade(1.0)
 	_leave_field()
-	var at: Vector2 = Expedition.HAUNT - Vector2(0.0, 7.0)
+	var at: Vector2 = Expedition.HAUNT + Expedition.HAUNT_WAY * 6.0
 	_enter_world(_haunt_has_home, at)
 	expedition.arrive(at)
-	_put_hero(field.ground_point(at.x, at.y) + Vector3.UP * 0.05, Vector3.FORWARD, false)
+	_put_hero(field.ground_point(at.x, at.y) + Vector3.UP * 0.05, Vector3(Expedition.HAUNT_WAY.x, 0.0, Expedition.HAUNT_WAY.y), false)
 	await _rehearse()
 	await _open_curtain()
 	_is_moving = false

@@ -3,6 +3,7 @@ extends Node
 ## Only for tools/jogar_bispo.ps1, which gives it a folder of its own. It refuses to write over a match.
 ## Usage: godot --headless --path . -s res://tools/play.gd -- quest_seed   (with another APPDATA)
 ## With "circus" after it, the match is after the bishop: level 14, with his part of the crown lit and the circus on the portal (tools/jogar_circo_no_jogo.ps1).
+## With "haunt" after it, level 16, beside the last fire of the valley, where the fog of the haunted wood is open (tools/jogar_mata.ps1).
 ## With quest=church, inquisitor, catacomb or guard after it, the match waits at that part of the chapter of the bishop (tools/jogar_capitulo2.ps1).
 ## With "check" after it, opens that match, takes two pictures (build/captures/seed_menu.jpg, seed_lobby.jpg) and quits.
 
@@ -21,16 +22,19 @@ func _ready() -> void:
 	Session.campaign = Campaign.from_before()
 	for gift: ItemInstance in [ItemInstance.make(Session.CATALOG.find(&"sword_light"), Rarity.UNCOMMON, 4), ItemInstance.make(Session.CATALOG.find(&"chest_steel"), Rarity.RARE, 6)]:
 		Session.inventory.equipped[gift.data.slot] = gift
-	if OS.get_cmdline_user_args().has("circus"):
-		Session.level = 14
+	var is_haunt: bool = OS.get_cmdline_user_args().has("haunt")
+	if is_haunt or OS.get_cmdline_user_args().has("circus"):
+		Session.level = HauntWalk.LEVEL if is_haunt else 14
 		Session.gold = 1500
 		Session.spare_potions = 2
 		Session.campaign.fell(Campaign.BISHOP)
 		Session.campaign.light(Campaign.BISHOP)
 		Session.quest.step = QuestLine.STEPS.size()
 		for id: StringName in [&"sword_light", &"chest_steel"]:
-			var item: ItemInstance = ItemInstance.make(Session.CATALOG.find(id), Rarity.RARE, 14)
+			var item: ItemInstance = ItemInstance.make(Session.CATALOG.find(id), Rarity.RARE, Session.level)
 			Session.inventory.equipped[item.data.slot] = item
+	if is_haunt:
+		Session.campaign.rest_at = Vector2(28.0, 982.0) + Vector2(2.6, 1.6)
 	for word: String in OS.get_cmdline_user_args():
 		if word.begins_with("quest="):
 			Session.quest.step = QuestLine.index_of(StringName(word.get_slice("=", 1)))

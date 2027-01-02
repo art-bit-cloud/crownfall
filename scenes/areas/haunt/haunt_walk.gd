@@ -77,7 +77,8 @@ func begin(wood: HauntedWood, player: Player, arena: Arena, hud: Hud, rig: Camer
 func _exit_tree() -> void:
 	if _player == null:
 		return
-	if is_instance_valid(_arena):
+	# the next place may have said its own number already
+	if is_instance_valid(_arena) and _arena.most == MOST:
 		_arena.most = Arena.MAX_ACTIVE
 	if _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)

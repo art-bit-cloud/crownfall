@@ -59,7 +59,7 @@ func _init() -> void:
 
 func open(now: bool) -> void:
 	is_open = now
-	_light.light_energy = 3.2 if now else 0.0
+	_light.light_energy = 0.9 if now else 0.0
 	for paint: ShaderMaterial in _veils:
 		paint.set_shader_parameter(&"opening", 1.0 if now else 0.0)
 		paint.set_shader_parameter(&"glow", GLOW if now else Color.BLACK)

@@ -115,6 +115,10 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		bolt.remove_from_group(&"shots")
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
+	if place == &"world" and Session.campaign.has_fallen(Campaign.BISHOP):
+		var fog: FogGate = FogGate.new()
+		props.add_child(fog)
+		fog.open(true)
 	if place == &"circus_tent":
 		_show_tricks(props)
 	_show_effects(arena, where)

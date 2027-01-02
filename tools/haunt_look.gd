@@ -45,19 +45,19 @@ func _run() -> void:
 
 
 func _gate() -> void:
-	var at: Vector2 = Expedition.HAUNT - Vector2(0.0, 10.0)
+	var at: Vector2 = Expedition.HAUNT + Expedition.HAUNT_WAY * 9.0
 	_main._enter_world(true, at)
 	_main.expedition.arrive(at)
-	_look(Vector3.BACK)
+	_look(-Vector3(Expedition.HAUNT_WAY.x, 0.0, Expedition.HAUNT_WAY.y))
 	await _wait(60)
 	await _shot("gate_closed")
-	_main.player.respawn(_main.field.ground_point(Expedition.HAUNT.x, Expedition.HAUNT.y - 3.0))
+	_main.player.respawn(_main.field.ground_point(Expedition.HAUNT.x - 2.2, Expedition.HAUNT.y - 2.2))
 	await _wait(30)
 	await _shot("gate_words")
 	Session.level = 16
 	_main.expedition._on_leveled_up(16)
-	_main.player.respawn(_main.field.ground_point(at.x + 1.0, at.y + 1.0))
-	_look(Vector3.BACK)
+	_main.player.respawn(_main.field.ground_point(at.x + 0.5, at.y + 0.5))
+	_look(-Vector3(Expedition.HAUNT_WAY.x, 0.0, Expedition.HAUNT_WAY.y))
 	await _wait(40)
 	await _shot("gate_open")
 
