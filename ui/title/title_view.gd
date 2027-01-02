@@ -1,6 +1,6 @@
 class_name TitleView
-extends SubViewportContainer
-## The window to the scene of the title. It has a world of its own, so the open field behind the menu is not drawn with it.
+extends TextureRect
+## The window to the scene of the title, drawn with as many points as the screen has. It has a world of its own, so the open field behind the menu is not drawn with it.
 
 var world: TitleWorld = TitleWorld.new()
 
@@ -8,7 +8,8 @@ var _room: SubViewport = SubViewport.new()
 
 
 func _init() -> void:
-	stretch = true
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_room.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room.own_world_3d = true
 	_room.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -16,11 +17,21 @@ func _init() -> void:
 	_room.positional_shadow_atlas_size = 2048
 	_room.add_child(world)
 	add_child(_room)
+	texture = _room.get_texture()
 
 
 func _ready() -> void:
 	Settings.graphics_changed.connect(tune)
+	resized.connect(_fit)
+	get_tree().root.size_changed.connect(_fit)
+	_fit()
 	tune()
+
+
+## The screens of the game are measured in 1920x1080. The card draws the real size.
+func _fit() -> void:
+	var points: Vector2 = size * get_viewport().get_screen_transform().get_scale()
+	_room.size = Vector2i(points.round()).clamp(Vector2i(64, 64), Vector2i(7680, 4320))
 
 
 func tune() -> void:

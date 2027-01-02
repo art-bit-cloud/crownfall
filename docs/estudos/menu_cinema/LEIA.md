@@ -33,6 +33,8 @@ Tabelas no começo de `title_world.gd`, de 0 a 7: castelo inteiro, com torres ca
 | Alta | 3,1 ms | 2,7 ms |
 | Ultra | 4,6 ms | 4,2 ms |
 
+Em 3840x2160: Baixa 1,7 ms, Média 5,5, Alta 8,2, Ultra 12,2 ms por quadro. A cena é desenhada no tamanho real da tela (`title_view.gd`, `_fit`).
+
 O menu abre em 4,7 s (com o campo carregado junto eram 6,3 s). O limite de quadros do menu é separado do jogo: 30, 60, 120 ou livre, em Opções.
 
 ## Faltam
