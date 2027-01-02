@@ -90,9 +90,11 @@ Cor do jogo, "Ferro e Musgo" (`docs/VISUAL_MUNDO.md`, seção 10; ver com `tools
 
 Minimapa em relevo que gira com a câmera, com a rota dourada até a missão, e mapa grande. Clima do mundo aberto: limpo, névoa, chuva e tempestade, só visual e som (ver com `-- --mundo --tempo=chuva`).
 
+Campanha continuada (`docs/CAMPANHA.md`; ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film`): o nível do mundo sobe com o do herói até o 30 (`scripts/world_level.gd`), o ouro tem uso até o fim (forja, ferreiro que atualiza peça antiga, Relíquia lacrada no mercador), capítulo e objetivo ficam na tela, e Continuar volta à última fogueira.
+
 A Fratura da Coroa (`docs/FRATURA.md`; ver com `tools/jogar_fratura.ps1 -Estagio 5`, F8 abre o painel): o céu do mundo aberto racha em ouro a cada Rei derrotado, em oito estágios, com um evento de 11 segundos por Rei. Faltam os quatro sons próprios; hoje tocam substitutos.
 
-Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; dez bandos que voltam depois de 5 minutos; quatro contratos que levam à luta contra o Bispo de Cera. A cada contrato os inimigos sobem 2 níveis.
+Ouro e missões (ver com `tools/jogar_bispo.ps1`): forja, mercador e quadro no Sky Lobby; dez bandos que voltam depois de 5 minutos; quatro contratos, sem espera entre eles, que levam à luta contra o Bispo de Cera.
 
 Missão dos magos da fumaça no mundo aberto (`docs/MISSAO_DOS_MAGOS.md`; ver com `-- --mundo --magos`), com chapéu e arma como prêmio de aparência, e a preparação das imagens atrás da cortina, que tirou as travadas em PC novo.
 
