@@ -303,6 +303,9 @@ func test_the_relief_leaves_the_places_alone() -> void:
 	# before the relief there were 345
 	var shut: int = relief.traps(heights, 512).size()
 	check(shut < 60, "the hero walks out of wherever he falls: %d places" % shut)
+	# there were 497 pyramids, left by the rain that carves the land
+	var sharp: int = load("res://tools/relief_spikes.gd").report("test", heights)
+	check(sharp < 10, "the tops are round: %d needles" % sharp)
 
 
 ## No tree, stump or fallen trunk on the road, nor in the middle of a place where somebody fights or rests.
