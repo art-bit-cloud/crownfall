@@ -10,6 +10,7 @@ const ARMORS: Dictionary[StringName, Array] = {
 	&"warrior_eagle": [&"warrior", Rarity.COMMON],
 	&"warrior_steel": [&"warrior", Rarity.RARE],
 	&"warrior_dragon": [&"warrior", Rarity.EPIC],
+	&"warrior_silver": [&"warrior", BodyLook.SILVER],
 	&"fighter_road": [&"fighter", Rarity.COMMON],
 	&"fighter_wolf": [&"fighter", Rarity.RARE],
 	&"fighter_lion": [&"fighter", Rarity.EPIC],
@@ -66,7 +67,7 @@ const WEAPONS: Dictionary[StringName, Array] = {
 	&"crow_mage_joint": [&"crow_mage", &"joint_staff", &""],
 }
 ## Everybody has them from the start.
-const FREE: Array[StringName] = [&"ruin", &"fighter_bare"]
+const FREE: Array[StringName] = [&"ruin", &"fighter_bare", &"warrior_silver"]
 ## Cloth and leather, then metal, then what else changes in the paint (armour.gdshaderinc), if anything. Who is not here wears the colors of the model.
 const DYES: Dictionary[StringName, Array] = {
 	&"fighter_wolf": [Color(0.50, 0.58, 0.70), Color(0.62, 0.72, 0.86)],

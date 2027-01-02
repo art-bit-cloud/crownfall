@@ -1,10 +1,13 @@
 extends Node
 ## The skins that are another body (GearSkin.BODIES), worn by who plays, in the small arena: on guard, from behind, running, in a blow and in
-## each ability. Usage: tools/film.sh -- new_bodies <class or skin>     Pictures: build/captures/body_<class>.png, and one by one with _<n>
+## each ability. Usage: tools/film.sh -- new_bodies <class | skin>     Pictures: build/captures/body_<class>.png, and one by one with _<n>
+## Or a film, with the camera around him: tools/film.sh --write-movie build/x.avi -- new_bodies <skin> --film
 
 var _main: Main
 var _camera: Camera3D
 var _taken: Array[Image] = []
+var _follows: bool = false
+var _around: float = 0.0
 
 
 func _ready() -> void:
@@ -29,9 +32,15 @@ func _ready() -> void:
 	for layer: Node in _main.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).hide()
 	var home: Vector3 = _main.player.global_position
-	for name: StringName in GearSkin.BODIES:
+	var wanted: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var one: GearSkin = GearSkin.find(StringName(wanted))
+	var names: Array = [one.id] if one != null else GearSkin.BODIES.keys()
+	for name: StringName in names:
 		var skin: GearSkin = GearSkin.find(name)
-		if OS.get_cmdline_user_args().size() > 1 and not OS.get_cmdline_user_args()[1] in [String(skin.hero), String(name)]:
+		if one == null and wanted != "" and String(skin.hero) != wanted:
+			continue
+		if "--film" in OS.get_cmdline_user_args():
+			await _film(skin, home)
 			continue
 		await _play_as(skin, home)
 		_sheet(skin)
@@ -85,6 +94,56 @@ func _play_as(skin: GearSkin, home: Vector3) -> void:
 		await _shot(skin, shot, 0.6)
 		shot += 1
 		await _wait(150 if i > 0 else 10)
+
+
+## Standing, walking, running, rolling and every blow. The camera goes around him twice.
+func _film(skin: GearSkin, home: Vector3) -> void:
+	var player: Player = _main.player
+	var hero: HeroClass = Session.find_class(String(skin.hero))
+	Session.choose(hero)
+	Session.wear_skin(ItemData.Slot.ARMOR, skin)
+	player.global_position = home
+	player.become(hero)
+	_look(PI)
+	player.set_armed(false)
+	_camera.make_current()
+	_follows = true
+	await _wait(150)
+	await _step(150)
+	_look(0.0)
+	player.set_armed(true)
+	await _wait(60)
+	await _step(130)
+	for i: int in 2:
+		Input.action_press(&"move_forward")
+		await _tap(&"dodge")
+		await _wait(40)
+		Input.action_release(&"move_forward")
+		await _wait(20)
+	_look(PI)
+	await _step(20)
+	for i: int in 4:
+		await _tap(&"attack")
+		await _wait(26)
+	await _wait(70)
+	for skill: StringName in Player.SKILLS:
+		await _tap(skill)
+		await _wait(130)
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await _wait(3)
+	Input.action_release(action)
+
+
+func _process(delta: float) -> void:
+	if not _follows:
+		return
+	_around += delta * 0.55
+	var feet: Vector3 = _main.player.get_global_transform_interpolated().origin
+	_camera.global_position = feet + Vector3(sin(_around), 0.0, cos(_around)) * 3.5 + Vector3.UP * 1.45
+	_camera.look_at(feet + Vector3.UP * 1.0)
 
 
 func _look(yaw: float) -> void:

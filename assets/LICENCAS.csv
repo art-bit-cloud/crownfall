@@ -116,4 +116,5 @@ assets/audio/circus/*,"Sons do circo, feitos por tools/make_circus_sounds.js e t
 assets/textures/map/flora.png,Feita para este projeto com tools/make_flora_texture.js,Projeto,Própria,2026-12-31
 art/meshy/world/*.glb; assets/textures/map/prop_*.png,"Tronco caído, toco, tronco morto e pedra do mundo aberto: gerados no Meshy pela conta do dono do jogo (imagem e modelo meshy-t3 com textura meshy-n1) e preparados com tools/world_props.gd",Projeto (Meshy AI),Uso comercial do plano pago do Meshy A CONFIRMAR antes de publicar,2026-12-31
 assets/audio/sfx/footstep_water_*.wav,Gerado para este projeto com tools/make_splash_sounds.js,Projeto,Própria,2026-12-31
+art/meshy/silver_knight_v1.glb; assets/models/set_silver_male*; assets/icons/skins/warrior_silver.png,"Cavaleiro de Prata, aparência do Guerreiro: modelo gerado no Meshy a partir do desenho próprio de docs/estudos/cavaleiro_prata, montado por art/silver_knight.py",Meshy + Blender,"Do usuário pelo plano pago do Meshy; confirmar o plano antes de vender",2027-01-01
 assets/ui/title/ruins.png,"Fundo da tela inicial, fotografado dos modelos do próprio jogo por tools/title_ruins.gd",Crownfall,Do projeto,2027-01-01

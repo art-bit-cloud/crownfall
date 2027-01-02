@@ -10,6 +10,8 @@ extends Resource
 @export var rooms: Dictionary[String, Vector2] = {}
 ## The same with the weapon on the back, between it and the body.
 @export var rest_room: Vector2 = Vector2.ZERO
+## The same for the sets that need a place of their own there, as the ones with a thin back.
+@export var rest_rooms: Dictionary[String, Vector2] = {}
 
 
 func to_transform() -> Transform3D:

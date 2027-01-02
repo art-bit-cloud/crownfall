@@ -14,6 +14,7 @@ const THREADS: Texture2D = preload("res://assets/models/hero_cloth_normal.png")
 const WORN: Dictionary[String, Dictionary] = {
 	"hero_Color": {},
 	"set_eagle": {},
+	"set_silver": {&"own_cloth": 1.0, &"gold_share": 0.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.45, &"wear_apart": 1.0, &"steel": Color(0.66, 0.68, 0.72), &"shade": Vector3(1.0, 0.86, 0.74)},
 	"ruin_": {},
 	# The bodies of the skins (GearSkin.BODIES) come before the ones of their class, whose names begin in the same way.
 	"fighter_v2_": {&"own_cloth": 1.0, &"gold_share": 1.0, &"gilded": 0.0, &"asks_metal": 1.0, &"blackened": 0.80, &"dull_cloth": 1.0, &"shade": Vector3(0.62, 0.55, 0.50)},

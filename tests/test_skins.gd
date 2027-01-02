@@ -18,8 +18,8 @@ func _sword(id: StringName, power: int = 300) -> ItemInstance:
 func test_every_skin_has_its_name_its_picture_and_its_model() -> void:
 	for hero: HeroClass in Session.CLASSES:
 		var armors: Array[GearSkin] = GearSkin.of(hero, ItemData.Slot.ARMOR)
-		check(armors.filter(func(skin: GearSkin) -> bool: return skin.body_path == "").size() == 3, "%s has three armors" % hero.id)
-		check(armors.size() == (3 if hero.has_body_choice or hero.id == &"crow_mage" else 5 if hero.id == &"algoz" else 4), "%s has another body, the warrior has sets and the mage of the crows has only one body" % hero.id)
+		check(armors.filter(func(skin: GearSkin) -> bool: return skin.body_path == "" and skin.rarity != BodyLook.SILVER).size() == 3, "%s has three armors" % hero.id)
+		check(armors.size() == (3 if hero.id == &"crow_mage" else 5 if hero.id == &"algoz" else 4), "%s has another body, the warrior has the silver knight and the mage of the crows has only one body" % hero.id)
 		for skin: GearSkin in GearSkin.of(hero, ItemData.Slot.ARMOR) + GearSkin.of(hero, ItemData.Slot.WEAPON):
 			check(tr(skin.name_key()) != String(skin.name_key()) and tr(skin.about_key()) != String(skin.about_key()), "%s has no text" % skin.id)
 			check(skin.icon() != null, "%s has no picture" % skin.id)
@@ -134,9 +134,11 @@ func test_the_body_wears_the_skin_over_the_piece() -> void:
 			check(_paints(visual) != plain, "%s changes the body" % skin.id)
 			var dressed: Array[Material] = _paints(visual)
 			Session.wear_skin(ItemData.Slot.ARMOR, null)
-			_wear_set(skin.rarity)
-			player.show_sheet(Session.sheet())
-			check(_paints(visual) == dressed, "%s: the three pieces have the same look" % skin.id)
+			# No loot has the look of the silver knight.
+			if skin.rarity != BodyLook.SILVER:
+				_wear_set(skin.rarity)
+				player.show_sheet(Session.sheet())
+				check(_paints(visual) == dressed, "%s: the three pieces have the same look" % skin.id)
 			_wear_set(Rarity.COMMON)
 			player.show_sheet(Session.sheet())
 			await wait_ticks(1)
@@ -286,3 +288,26 @@ func _paints(visual: CharacterVisual) -> Array[Material]:
 			if mesh.visible and mesh.mesh.surface_get_material(surface).resource_name != "glow":
 				paints.append(mesh.get_active_material(surface))
 	return paints
+
+
+func test_the_silver_knight_is_a_look_of_the_warrior_for_everybody() -> void:
+	var skin: GearSkin = GearSkin.find(&"warrior_silver")
+	check(skin != null and skin.hero == &"warrior" and skin.is_free(), "the silver knight is not there for everybody")
+	var woman: BodyLook = BodyLook.make(BodyLook.FEMALE, &"braid", true)
+	check(woman.set_path(BodyLook.SILVER) == BodyLook.new().set_path(BodyLook.SILVER), "his armor is one file for both")
+	check(ResourceLoader.exists(woman.set_path(BodyLook.SILVER)), "the file of the silver knight is missing")
+	var hero: HeroClass = Session.find_class("warrior")
+	var visual: CharacterVisual = CharacterVisual.new()
+	var body: Node = hero.model.instantiate()
+	body.name = "Model"
+	visual.add_child(body)
+	tree.root.add_child(visual)
+	var bones: int = visual.skeleton().get_bone_count()
+	visual.wear(Rarity.COMMON, BodyLook.SILVER)
+	check(visual._plume != null and visual._plume.active and visual._coat.active, "the plume and the coat do not move")
+	check(visual.skeleton().get_bone_count() == bones + 6, "the bones of the plume did not come")
+	visual.wear(Rarity.COMMON)
+	check(not visual._plume.active and not visual._coat.active, "they go on moving without him")
+	visual.wear(Rarity.COMMON, BodyLook.SILVER)
+	check(visual.skeleton().get_bone_count() == bones + 6, "the bones come only once")
+	visual.queue_free()
