@@ -170,7 +170,7 @@ O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos 
 - Os bonecos da rua davam erro ao serem jogados no chão; corrigido.
 - Fotos: `docs/estudos/circo/golpes_novos.jpg`. Ver a luta quadro a quadro: `tools/film.sh -- jester_reel <nome> 25 40 --film` (com `second`, a segunda parte). Cada golpe: `tools/film.sh -- jester_look <nome> <throw|rush|juggle|cannon> --film`.
 
-## A jornada até o circo (ideia do dono, 02/01/2027; plano à espera do ok dele, nada no código)
+## A jornada até o circo (ideia do dono, 02/01/2027; etapa 1 aprovada, na branch `circo-jornada`)
 
 "Decidido" é o que o dono pediu. "Sugestão" só vale com o sim dele.
 
@@ -187,6 +187,6 @@ O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos 
 - Hoje o portal do Sky Lobby abre o circo assim que o Bispo cai (`Campaign.hears_circus`). Passa a abrir só depois da filha. Quem já venceu o Bobo Coroado não refaz nada.
 - A branch `sala-dos-tronos` está mexendo na campanha: esta jornada sai em branch própria, depois de trazer o `main`.
 
-**A decidir:** quem é a filha. Sugestão: uma boneca de porcelana, adulta, feita pelo Rei, a única que não congela quando o herói olha.
+**A filha (aprovado em 02/01):** uma boneca de porcelana, adulta, feita pelo Rei, a única que não congela quando o herói olha.
 
 **Ordem sugerida:** (1) área e bandos de bonecos; (2) missão, resgate e caminhada, com corpo provisório; (3) a cena no picadeiro; (4) corpo próprio da filha no Meshy, só com lista e ok do dono.
