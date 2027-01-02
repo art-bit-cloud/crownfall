@@ -81,7 +81,7 @@ Fotos em `docs/estudos/tronos/`: `sala.jpg` (agora e com os sete caídos), `situ
 - **Tronos:** I ouro e caveiras; II igreja coberta de cera; III circo; IV leque de espelhos; V raízes e lama; VI espadas e escudos; VII o maior, de frente para quem entra.
 - **Limites do esboço:** o VII usa o modelo do I, maior, e precisa de forma própria quando o último Rei for definido; o VI depende do Rei VI.
 
-### A sala no jogo (branch `sala-dos-tronos`, à espera do ok do dono)
+### A sala no jogo (no `main` desde 02/01)
 
 Jogar: `tools/jogar_tronos.ps1 -Novo`. Fotografar e medir: `tools/small.sh -s res://tools/play.gd -- thrones_look` (com `room`, `king_1`, `king_2` ou `king_3`, só aquela parte). Testes: `tests/test_thrones.gd`.
 
@@ -101,7 +101,7 @@ Jogar: `tools/jogar_tronos.ps1 -Novo`. Fotografar e medir: `tools/small.sh -s re
 | Missões em andamento | Contratos do Bispo, quadro e missão dos magos já ficam salvos | Guardar o acontecimento aberto |
 | Mudanças do mundo | Fortaleza livre fica salva | Igreja, região, discípulos, invasões |
 | Histórico dos Reis | Quem caiu e quais partes acenderam | Tentativas e melhor tempo (sugestão) |
-| Revanche | Luta pela memória do Rei, na Sala dos Sete Tronos (seção 5): paga ouro e XP, nunca o prêmio único, nem conta na campanha | Ok do dono |
+| Revanche | Luta pela memória do Rei, na Sala dos Sete Tronos (seção 5): paga ouro e XP, nunca o prêmio único, nem conta na campanha | Pronto |
 
 Save antigo continua abrindo. Quem já passou de um trecho não é mandado de volta.
 
