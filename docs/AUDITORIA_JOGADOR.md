@@ -26,8 +26,9 @@ A base é boa: cair não custa nada, a partida é salva com cópia e Continuar v
 | 7 | Muito vaivém no capítulo II: o prêmio de cada acontecimento só sai no quadro do Sky Lobby. A igreja fica a 336 m da entrada, perto de 1 minuto correndo em linha reta, por viagem. As oito fogueiras não levam a lugar nenhum; só a Fortaleza libertada leva | `Expedition.ways()`; posições em `scenes/areas/world/` | Deixar qualquer fogueira acesa levar ao Sky Lobby e de volta | Médio |
 | 8 | Avisos se apagam: se o pagamento do contrato faz subir de nível, a mensagem do contrato cobre a do nível e a de que o mundo subiu | `_call_event()` em `main.gd`; o HUD guarda uma mensagem por vez | Fila: cada aviso espera o anterior | Pequeno |
 | 9 | Letra pequena demais. Nas fotos em 960x540, o XP que falta é ilegível. Ele usa letra 14 e a lista de missões, 16; o GDD pede 28 em 1080p. Falta conferir em tela cheia | `ui/hud/hud.gd`, `ui/map/mission_list.gd` | Subir para perto de 20 e oferecer tamanho de texto nas opções | Pequeno |
-| 10 | O nome do capítulo encosta na borda de baixo do minimapa e fica meio escondido | Fotos do mundo aberto de 02/01 (pasta da campanha) | Descer a lista alguns pontos | Pequeno |
+| 10 | O nome do capítulo, embaixo do minimapa, some contra o céu ou a grama clara (corrigido: antes dizia que encostava no mapa; a foto em 1920x1080 mostrou que não) | Foto de 02/01 em 1920x1080 | Letra um pouco maior, com contorno escuro | Pequeno |
 | 11 | Depois do Bobo Coroado, o objetivo diz só que o próximo Rei ainda se esconde. Parece missão perdida, não fim do conteúdo | `GOAL_WAIT` em `ui/text.csv` | Dizer que a história continua na próxima versão e o que ainda dá para fazer | Pequeno |
+| 17 | Achado depois, com o jogo rodando: ao chegar ao vale pelo portal, a câmera fica dentro do redemoinho, e riscos brancos cobrem a tela até o herói andar | Foto de 02/01; o herói nasce de costas para o portal, em `Expedition.GATE` | Nascer alguns metros à frente, ou apagar o redemoinho quando a câmera está dentro | Pequeno |
 
 ## Prioridade 3: polimento e decisões
 
