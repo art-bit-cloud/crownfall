@@ -10,7 +10,7 @@ var _guardian: Enemy
 func _wake() -> void:
 	call_foes([Arena.GUARDIAN])
 	_guardian = foes[0] if not foes.is_empty() else null
-	call_foes([Arena.THIEF, Arena.THIEF])
+	call_foes([Arena.PENITENT, Arena.THIEF])
 	_light_candles(3, 7.5)
 	chime(&"bell", global_position + Vector3.UP * 2.0, 0.85)
 	_hud.say_place(&"QUEST_CANDLES_SAY")

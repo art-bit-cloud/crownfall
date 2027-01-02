@@ -447,7 +447,7 @@ func hit_burst(where: Vector3, direction: Vector3, critical: bool, armored: bool
 
 
 ## Rotten liquid thrown from the mouth to the ground ahead, for as long as the blow counts, and the stain that it leaves.
-func spew(enemy: Enemy, reach: float, ticks: int) -> void:
+func spew(enemy: Enemy, reach: float, ticks: int, color: Color = Color(0.36, 0.34, 0.09), light: Color = Color(0.12, 0.13, 0.02), wet_color: Color = Color(0.10, 0.12, 0.03, 0.8), is_thick: bool = false) -> void:
 	const FALL: float = 9.0
 	const FLIGHT: float = 0.42
 	var jet: CPUParticles3D = CPUParticles3D.new()
@@ -456,14 +456,29 @@ func spew(enemy: Enemy, reach: float, ticks: int) -> void:
 	drop.height = 0.30
 	drop.radial_segments = 6
 	drop.rings = 2
+	if is_thick:
+		# wax comes in lumps, not in threads
+		drop.radius = 0.016
+		drop.height = 0.15
+		drop.radial_segments = 8
+		drop.rings = 3
 	var skin: StandardMaterial3D = StandardMaterial3D.new()
-	skin.albedo_color = Color(0.36, 0.34, 0.09)
+	skin.albedo_color = color
 	skin.roughness = 0.25
 	skin.emission_enabled = true
-	skin.emission = Color(0.12, 0.13, 0.02)
+	skin.emission = light
+	if is_thick:
+		# with no shade on each drop they melt into one stream
+		skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		skin.emission_enabled = false
+		skin.vertex_color_use_as_albedo = true
+		var tones: Gradient = Gradient.new()
+		tones.set_color(0, Color(0.62, 0.50, 0.38))
+		tones.set_color(1, Color(1.25, 1.15, 0.95))
+		jet.color_initial_ramp = tones
 	drop.material = skin
 	jet.mesh = drop
-	jet.amount = Settings.amount(700)
+	jet.amount = Settings.amount(900 if is_thick else 700)
 	jet.lifetime = FLIGHT
 	jet.local_coords = false
 	jet.direction = Vector3(0.0, 0.12, -1.0)
@@ -472,8 +487,11 @@ func spew(enemy: Enemy, reach: float, ticks: int) -> void:
 	jet.initial_velocity_min = reach * 0.66 / FLIGHT
 	jet.initial_velocity_max = reach * 0.84 / FLIGHT
 	jet.gravity = Vector3.DOWN * FALL
-	jet.scale_amount_min = 0.4
+	jet.scale_amount_min = 0.3 if is_thick else 0.4
 	jet.scale_amount_max = 1.3
+	if is_thick:
+		jet.spread = 5.0
+		jet.initial_velocity_min = reach * 0.50 / FLIGHT
 	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(jet)
 	var stain: MeshInstance3D = MeshInstance3D.new()
@@ -482,8 +500,9 @@ func spew(enemy: Enemy, reach: float, ticks: int) -> void:
 	disc.bottom_radius = disc.top_radius
 	disc.height = 0.012
 	var wet: StandardMaterial3D = skin.duplicate()
+	wet.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wet.albedo_color = Color(0.10, 0.12, 0.03, 0.8)
+	wet.albedo_color = wet_color
 	wet.roughness = 0.7
 	wet.metallic_specular = 0.15
 	wet.emission_enabled = false

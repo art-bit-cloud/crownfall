@@ -9,7 +9,12 @@ uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform float seed = 0.0;
 varying vec3 where;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// without a sine: its rounding made steps between the cells, and they shone as dark squares
+float hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
@@ -22,7 +27,8 @@ float height(vec2 p) {
 }
 
 void vertex() {
-	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// from its own middle: far from the middle of the world the noise breaks into squares
+	where = VERTEX + vec3(seed * 3.0, 0.0, seed * 5.0);
 }
 
 void fragment() {

@@ -19,7 +19,7 @@ static func at_home() -> String:
 	if quest.id() == &"bishop" or quest.is_over():
 		return tr_of(&"GOAL_BISHOP")
 	var step: Dictionary = quest.now()
-	var text: String = tr_of(&"GOAL_CONTRACT") % tr_of(step["title"])
+	var text: String = tr_of(&"GOAL_EVENT" if quest.is_event() else &"GOAL_CONTRACT") % tr_of(step["title"])
 	return text if step["need"] == 1 else "%s  %d/%d" % [text, quest.done, step["need"]]
 
 

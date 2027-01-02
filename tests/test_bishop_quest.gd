@@ -2,7 +2,7 @@ extends TestCase
 ## The quests of the Bispo de Cera in the open world, his terrace, and what is kept of them.
 
 
-func _open(step: int) -> Main:
+func _open(quest: StringName) -> Main:
 	seed(3)
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	main.starts_in_menu = false
@@ -10,7 +10,7 @@ func _open(step: int) -> Main:
 	await wait_ticks(2)
 	main.start_world()
 	Session.reset()
-	Session.quest.step = step
+	Session.quest.step = QuestLine.index_of(quest)
 	for index: int in main.expedition.sites:
 		main.expedition.sites[index].free()
 	main.expedition.sites.clear()
@@ -55,13 +55,15 @@ func test_the_line_goes_one_step_at_a_time() -> void:
 	var again: QuestLine = QuestLine.from_data(line.to_data())
 	check(again.step == 0 and again.is_done(), "the save keeps it")
 	check(line.enemy_level() == 6, "the enemies go up as soon as it is done")
-	check(line.claim(1)["gold"] == 120 and line.id() == &"candles" and line.done == 0, "the next one comes at once")
-	check(line.enemy_level() == 6, "the prize does not raise them twice")
+	check(line.calls_event() and line.claim(1)["gold"] == 120 and line.id() == &"church" and line.done == 0, "the church is invaded at once")
+	check(line.is_event() and line.enemy_level() == 6, "the prize does not raise them twice")
+	check(line.note(&"church") and line.is_done() and not line.calls_event() and line.enemy_level() == 6, "what happens by itself does not raise them")
+	line.claim(1)
 	again = QuestLine.from_data(line.to_data())
-	check(again.step == 1 and again.id() == &"candles", "the save keeps it")
+	check(again.id() == &"candles" and not again.is_event(), "the save keeps it")
 	again = QuestLine.from_data({"step": "candles", "done": 0, "rest": 250.0})
 	check(again.id() == &"candles", "a match that was waiting does not wait any more")
-	line.step = 3
+	line.step = QuestLine.index_of(&"guard")
 	line.done = 1
 	line.claim(1)
 	check(line.id() == &"bishop", "the way to the bishop")
@@ -71,7 +73,7 @@ func test_the_line_goes_one_step_at_a_time() -> void:
 
 
 func test_the_bell_calls_the_pack() -> void:
-	var main: Main = await _open(0)
+	var main: Main = await _open(&"bells")
 	check(main.expedition.sites.size() == 3, "three bells in the wood")
 	var site: QuestSite = await _go(main, 4)
 	check(site.is_awake and site.foes.is_empty(), "first the bell")
@@ -86,7 +88,7 @@ func test_the_bell_calls_the_pack() -> void:
 
 
 func test_the_candles_heal_until_they_are_out() -> void:
-	var main: Main = await _open(1)
+	var main: Main = await _open(&"candles")
 	var site: CandleSite = await _go(main, 8)
 	await wait_ticks(5)
 	var guardian: Enemy = site._guardian
@@ -102,12 +104,12 @@ func test_the_candles_heal_until_they_are_out() -> void:
 	await wait_ticks(90)
 	check(guardian.health.health <= low, "and without them nobody does")
 	await _beat_all(site)
-	check(Session.quest.is_done(), "done")
+	check(Session.quest.id() == &"inquisitor" and main.expedition.event is HunterSite, "done, and somebody heard of it")
 	await _close(main)
 
 
 func test_the_pilgrim_is_freed_inside_the_ring() -> void:
-	var main: Main = await _open(2)
+	var main: Main = await _open(&"wax")
 	var site: PilgrimSite = await _go(main, 0)
 	await wait_ticks(30)
 	var before: int = site._gone
@@ -124,17 +126,17 @@ func test_the_pilgrim_is_freed_inside_the_ring() -> void:
 	site._gone = PilgrimSite.LONG
 	site._came = PilgrimSite.WAVES.size()
 	await _beat_all(site)
-	check(Session.quest.is_done() and site.is_done, "free")
+	check(Session.quest.id() == &"catacomb" and main.expedition.descent != null and site.is_done, "free, and the way down opens under him")
 	await wait_ticks(5)
 	await _close(main)
 
 
 func test_the_enemies_grow_with_the_contracts_and_not_with_the_packs() -> void:
-	var main: Main = await _open(0)
+	var main: Main = await _open(&"bells")
 	var wave: int = Session.wave
 	main.expedition._beat(1)
 	check(Session.wave == wave, "a pack that falls does not make the next ones stronger")
-	Session.quest.step = 2
+	Session.quest.step = QuestLine.index_of(&"wax")
 	main.expedition._raise(0)
 	var strong: Array = main.expedition.packs[0]
 	check(not strong.is_empty(), "the pack rises")
@@ -151,7 +153,7 @@ func test_the_enemies_grow_with_the_contracts_and_not_with_the_packs() -> void:
 
 
 func test_far_away_the_quest_waits_whole() -> void:
-	var main: Main = await _open(2)
+	var main: Main = await _open(&"wax")
 	var site: PilgrimSite = await _go(main, 0)
 	await wait_ticks(60)
 	await _go(main, 0, Vector2(0.0, -80.0))
@@ -161,7 +163,7 @@ func test_far_away_the_quest_waits_whole() -> void:
 
 
 func test_the_guard_opens_the_way() -> void:
-	var main: Main = await _open(3)
+	var main: Main = await _open(&"guard")
 	check(main.expedition.passage == null, "closed")
 	var site: GuardSite = await _go(main, 9)
 	await wait_ticks(5)
@@ -176,7 +178,7 @@ func test_the_guard_opens_the_way() -> void:
 
 
 func test_the_bishop_falls_and_the_crown_waits() -> void:
-	var main: Main = await _open(4)
+	var main: Main = await _open(&"bishop")
 	main._leave_field()
 	main.enter_bishop()
 	await wait_ticks(5)

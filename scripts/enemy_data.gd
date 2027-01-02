@@ -23,6 +23,8 @@ enum Stagger { ALWAYS, SKILL, NEVER }
 @export var is_ranged: bool = false
 ## Gold outline and a health bar over the head.
 @export var is_elite: bool = false
+## Without the gold on the edges of a leader: a dark cloth would turn into gold.
+@export var has_gold_rim: bool = true
 ## Too heavy to be thrown: it loses the legs and falls where it stands.
 @export var is_colossal: bool = false
 @export var height: float = 1.9

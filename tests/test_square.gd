@@ -114,7 +114,7 @@ func test_the_whole_way_and_back() -> void:
 	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves: %s, %s" % [main.player.is_on_floor(), tree.get_nodes_in_group(&"enemies").map(func(one: Node) -> String: return String((one as Enemy).data.resource_path.get_file()))])
 	var told: Array[Dictionary] = main.expedition.missions()
 	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == MissionList.MOST + 1, "the chapter, the contract, the missions of the board and the fort are on the small map: %s" % [told])
-	check(main.expedition.map.goals.size() == 3, "and the three nearest places: %s" % [main.expedition.map.goals])
+	check(main.expedition.map.goals.size() == 4 and not Expedition.PACKS[5][0] in main.expedition.map.goals, "and the four nearest places, no leader at a bell: %s" % [main.expedition.map.goals])
 
 	# the way back, by the gate
 	check(not main.expedition.is_at_gate, "the gate is some steps behind")
@@ -132,6 +132,9 @@ func test_the_whole_way_and_back() -> void:
 	check(await _until(_in_hunt.bind(main)), "out again")
 	var world: OpenWorld = main.field
 	var wave: int = Session.wave
+	# one of the bells stands in the place of this pack
+	main.expedition.sites[0].free()
+	main.expedition.sites.erase(0)
 	world.prepare(Expedition.PACKS[0][0])
 	main.player.respawn(world.ground_point(-20.0, 772.0))
 	main.player.health.setup(1000000)

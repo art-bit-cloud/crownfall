@@ -103,8 +103,16 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_smoke(arena, where, props)
 	if Arena.DRAGON in troop:
 		_show_fire(where, props)
-	if place == &"bishop" or place == &"world" and not Session.quest.is_over():
+	if place in [&"bishop", &"catacomb"] or place == &"world" and (Arena.PENITENT in troop or not Session.quest.is_over()):
 		_show_wax(arena, props)
+	if Arena.STUMP in troop:
+		props.add_child(RootLine.SPIKE.instantiate())
+	if Arena.CROSSBOW in troop:
+		var bolt: BoltShot = BoltShot.new()
+		bolt.setup(arena.player, arena.effects, Vector3.FORWARD, preload("res://data/attacks/crossbow_shot.tres"), 0)
+		bolt.process_mode = Node.PROCESS_MODE_DISABLED
+		props.add_child(bolt)
+		bolt.remove_from_group(&"shots")
 	if Arena.FALLEN in troop:
 		_show_secrets(arena, where, props)
 	if place == &"circus_tent":
@@ -179,6 +187,14 @@ static func _show_wax(arena: Arena, props: Node3D) -> void:
 	pool.setup(source, 1.0, 60, 0)
 	pool.process_mode = Node.PROCESS_MODE_DISABLED
 	props.add_child(pool)
+	# the crust of wax over a body, and a fire at the foot of the church
+	var praying: Node3D = PilgrimSite.PILGRIM.instantiate()
+	HunterSite.wax(praying)
+	props.add_child(praying)
+	var blaze: ChurchSite.Blaze = ChurchSite.Blaze.new()
+	props.add_child(blaze)
+	blaze.burn(true)
+	props.add_child(WickFlame.new(0.3))
 	for scene: PackedScene in [QuestSite.STAFF, QuestSite.BELL, WaxHand.HAND]:
 		props.add_child(scene.instantiate())
 

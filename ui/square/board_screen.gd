@@ -83,7 +83,7 @@ func _contract(mission: Dictionary, picture: Texture2D, prize: Dictionary, done:
 	paper.material = paint
 	sheet.add_child(paper)
 	var inside: float = SHEET.x - 96.0
-	_text(sheet, &"QUEST_TASK" if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(sheet, (&"QUEST_EVENT" if mission.get("is_event", false) else &"QUEST_TASK") if is_quest else &"BOARD_TASK", Rect2(48, 48, inside, 26), 22 if is_quest else 19, BLOOD if is_quest else PALE_INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	sheet.add_child(_picture(picture, Rect2(SHEET.x * 0.5 - 70, 80, 140, 140)))
 	# what the bishop asks takes four lines, so everything above it goes up a little
 	var up: float = 26.0 if is_quest else 0.0

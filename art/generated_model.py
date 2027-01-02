@@ -52,6 +52,7 @@ def load(name, turn, height, faces, texture=2048, bright=1.0, weld=False):
         less.ratio = faces / count
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier="Less")
+    name_paints(ob)
     nodes = [n for slot in ob.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
     paint = {n.image.name: read(n.image) for n in nodes}
     empty = next(p for name, p in paint.items() if "olor" in name)[:, :, :3].sum(2) < 0.004
@@ -67,6 +68,20 @@ def load(name, turn, height, faces, texture=2048, bright=1.0, weld=False):
         image.update()
         image.pack()
     return ob
+
+
+def name_paints(ob):
+    """Meshy calls its images Image_0, 1 and 2: each one gets the name of what it says, as the ones of Tripo have."""
+    for slot in ob.material_slots:
+        skin = next(n for n in slot.material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        for entry, name in (("Base Color", "Color"), ("Roughness", "ORM"), ("Normal", "NormalGL")):
+            links = skin.inputs[entry].links
+            node = links[0].from_node if links else None
+            while node and node.type != "TEX_IMAGE":
+                back = [i for i in node.inputs if i.links]
+                node = back[0].links[0].from_node if back else None
+            if node and node.image.name.startswith("Image_"):
+                node.image.name = name
 
 
 def read(image):
@@ -93,14 +108,27 @@ def coords(ob):
 
 
 def scaled(joints, k):
-    return {name: tuple(v * k for v in at) for name, at in joints.items()}
+    def sized(v):
+        if isinstance(v, dict):
+            return {name: sized(at) for name, at in v.items()}
+        return tuple(sized(at) for at in v) if isinstance(v, (tuple, list)) else v * k
+    return sized(joints)
+
+
+def of_side(joints, s):
+    """The joints of one side. joints may have "left": {joint: place, as if it were on the right}, for who does not stand the same on both sides."""
+    plain = {k: v for k, v in joints.items() if k != "left"}
+    return {**plain, **joints.get("left", {})} if s == "l" else plain
 
 
 def weigh(p, joints, tabard=None):
     """{bone: weight per vertex} in the generated pose. joints: right side, mirrored for the left one."""
+    if "left" in joints:
+        r, l = (weigh(p, of_side(joints, s), tabard) for s in "rl")
+        return {name: np.where(p[:, 0] > 0, r[name], l[name]) for name in r}
     x, y, z = p.T
     side = np.abs(x)
-    j = {k: np.array(v, float) for k, v in joints.items() if k != "gap"}
+    j = {k: np.array(v, float) for k, v in joints.items() if k not in ("gap", "arm_back", "stiff")}
     n = len(p)
     w = {}
     # arms
@@ -111,6 +139,10 @@ def weigh(p, joints, tabard=None):
         high, middle, half = np.array(joints["gap"], float).T
         edge, half = np.interp(z, high, middle), np.interp(z, high, half)
         arm = smooth(edge - half, edge + half, side) * (z > j["reach"][2])
+    if "arm_back" in joints:
+        # what is behind the arm and is not the arm: (height, how far back the arm goes)
+        high, back = np.array(joints["arm_back"], float).T
+        arm = arm * smooth(-0.02, 0.02, y - np.interp(z, high, back))
     mirrored = np.stack([side, y, z], 1)
 
     def along(a, b):
@@ -155,7 +187,21 @@ def weigh(p, joints, tabard=None):
     right = smooth(-0.04, 0.04, x)
     bend = j.get("knee_band", (-0.05, 0.05))
     shin = 1 - smooth(j["knee"][2] + bend[0], j["knee"][2] + bend[1], z)
+    if "skirt" in j:
+        # (how far from the middle of the leg the cloth begins, width of the middle that goes with both legs, lowest point)
+        down = np.clip((j["hip"][2] - z) / (j["hip"][2] - j["knee"][2]), 0, 1.4)[:, None]
+        middle = j["hip"] + (j["knee"] - j["hip"]) * down
+        below = np.clip((j["knee"][2] - z) / (j["knee"][2] - j["ankle"][2]), 0, 1)[:, None]
+        middle = np.where(below > 0, j["knee"] + (j["ankle"] - j["knee"]) * below, middle)
+        off = np.linalg.norm((mirrored - middle)[:, :2], axis=1)
+        loose = smooth(j["skirt"][0], j["skirt"][0] + 0.03, off) * (z > j["skirt"][2])
+        # the boot under the cloth is not cloth
+        loose = loose * (1 - ((np.abs(side - j["ankle"][0]) < 0.085) & (y > j["ankle"][1] - 0.075) & (z < j["ankle"][2] + 0.05)))
+        right = right * (1 - loose) + smooth(-j["skirt"][1], j["skirt"][1], x) * loose
+        shin = shin * (1 - 0.65 * loose)
     foot = 1 - smooth(j["ankle"][2] - 0.03, j["ankle"][2] + 0.03, z)
+    if "skirt" in j:
+        foot = foot * (1 - loose)
     for name, part, arm_part in (("r", right, x > 0), ("l", 1 - right, x <= 0)):
         w["leg_" + name] = legs * part * (1 - shin)
         w["shin_" + name] = legs * part * shin * (1 - foot)
@@ -164,15 +210,74 @@ def weigh(p, joints, tabard=None):
         w["arm_" + name] = a * (1 - fore)
         w["fore_" + name] = a * (fore - hand)
         w["hand_" + name] = a * hand
+    for b in np.atleast_2d(joints.get("stiff", np.empty((0, 6)))):
+        # a box of what is stuck in the chest and never bends: x, y and z, from and to
+        stuck = (x > b[0]) & (x < b[1]) & (y > b[2]) & (y < b[3]) & (z > b[4]) & (z < b[5])
+        w = {name: np.where(stuck, 0.0, value) for name, value in w.items()}
+        w["spine"] = np.where(stuck, 1.0, w["spine"])
     return w
 
 
-def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8, hinge=False, thumb=None):
+def part(ob, joints, height):
+    """Cuts what goes from an arm to the body under a height, closes the holes and throws away the bits that are left in the air."""
+    p = coords(ob)
+    w = weigh(p, joints)
+    arm = sum(np.asarray(v) for n, v in w.items() if n[:-2] in ("arm", "fore", "hand"))
+    mesh = bmesh.new()
+    mesh.from_mesh(ob.data)
+    mesh.verts.ensure_lookup_table()
+    glued = []
+    for face in mesh.faces:
+        of = [arm[v.index] for v in face.verts]
+        if min(v.co.z for v in face.verts) < height and (max(of) - min(of) > 0.35 or 0.12 < sum(of) / len(of) < 0.88):
+            glued.append(face)
+    rim = {e for f in glued for e in f.edges}
+    bmesh.ops.delete(mesh, geom=glued, context="FACES")
+    made = bmesh.ops.holes_fill(mesh, edges=[e for e in rim if e.is_valid and e.is_boundary], sides=40)["faces"]
+    fresh = set(made)
+    for layer in mesh.loops.layers.uv.values():
+        for face in made:
+            at = next((o[layer].uv.copy() for l in face.loops for o in l.vert.link_loops if o.face not in fresh), None)
+            for loop in face.loops:
+                own = next((o[layer].uv.copy() for o in loop.vert.link_loops if o.face not in fresh), at)
+                if own is not None:
+                    loop[layer].uv = own
+    seen, lost = set(), []
+    for start in mesh.verts:
+        if start in seen:
+            continue
+        island, queue = [start], [start]
+        seen.add(start)
+        while queue:
+            for edge in queue.pop().link_edges:
+                for v in edge.verts:
+                    if v not in seen:
+                        seen.add(v)
+                        island.append(v)
+                        queue.append(v)
+        if len(island) < 60:
+            lost += island
+    bmesh.ops.delete(mesh, geom=lost, context="VERTS")
+    print("INFO parted: %d faces cut, %d closed, %d loose points" % (len(glued), len(made), len(lost)))
+    mesh.to_mesh(ob.data)
+    mesh.free()
+    ob.data.update()
+
+
+def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), fore_down=(0.07, 0.04, -1), toes=8, hinge=False, thumb=None, lift=0.0, parted=None):
     """Lowers the arms and straightens the legs, writes the vertex groups and returns the new joints.
+    parted: height under which what came glued from the arm to the body is cut.
+    lift: degrees that the trunk of who was made bent goes up, with the head as it was.
     hinge: the forearm follows the turn of the arm and then only straightens, so that the elbow is not twisted."""
+    if parted:
+        part(ob, joints, parted)
     p = coords(ob)
     w = weigh(p, joints, tabard)
-    j = {k: Vector(v) for k, v in joints.items() if k != "gap"}
+    plain = ("gap", "left", "arm_back", "stiff")
+    j = {k: Vector(v) for k, v in joints.items() if k not in plain}
+    mine = {s: {k: Vector(v) for k, v in of_side(joints, s).items() if k not in plain} for s in "rl"}
+    raised = Matrix.Rotation(math.radians(lift), 3, "X").to_quaternion()
+    up = lambda v: j["spine"] + raised @ (v - j["spine"])
     out = np.zeros_like(p)
     placed = {}
 
@@ -181,12 +286,13 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         turn = (end - start).rotation_difference(Vector(target))
         return turn, base + turn @ (end - start)
 
-    moves = {}
+    moves = {"spine": (raised, j["spine"], j["spine"]), "head": (Quaternion(), Vector((0, j["neck"].y, j["neck"].z)), up(Vector((0, j["neck"].y, j["neck"].z))))} if lift else {}
     for s, sign in (("r", 1), ("l", -1)):
-        m = {k: Vector((v.x * sign, v.y, v.z)) for k, v in j.items()}
+        m = {k: Vector((v.x * sign, v.y, v.z)) for k, v in mine[s].items()}
+        high = up(m["shoulder"])
         t = lambda v: (v[0] * sign, v[1], v[2])
-        turn, elbow = chain("arm", m["shoulder"], m["elbow"], t(arm_down), m["shoulder"])
-        moves["arm_" + s] = (turn, m["shoulder"], m["shoulder"])
+        turn, elbow = chain("arm", m["shoulder"], m["elbow"], t(arm_down), high)
+        moves["arm_" + s] = (turn, m["shoulder"], high)
         turn, wrist = chain("fore", m["elbow"], m["wrist"], t(fore_down), elbow)
         if hinge:
             above = moves["arm_" + s][0]
@@ -194,7 +300,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         moves["fore_" + s] = (turn, m["elbow"], elbow)
         moves["hand_" + s] = (turn, m["wrist"], wrist)
         palm = wrist + turn @ (m["hand"] - m["wrist"])
-        placed.update({"arm_" + s: m["shoulder"], "fore_" + s: elbow, "wrist_" + s: wrist, "hand_" + s: palm})
+        placed.update({"arm_" + s: high, "fore_" + s: elbow, "wrist_" + s: wrist, "hand_" + s: palm})
         turn, knee = chain("leg", m["hip"], m["knee"], t((0.02, 0.0, -1)), m["hip"])
         moves["leg_" + s] = (turn, m["hip"], m["hip"])
         turn, ankle = chain("shin", m["knee"], m["ankle"], t((0.01, -0.05, -1)), knee)
@@ -224,8 +330,9 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         for step, degrees in enumerate(fingers):
             center = np.array(placed["hand_" + s]) + np.array((0.0 if step == 0 else -0.05 * sign, 0, -0.035 if step == 0 else -0.05))
             turn, old, new = moves["hand_" + s]
-            reach = (p - np.array(j["hand"]) * (sign, 1, 1)) @ (np.array(j["hand"] - j["wrist"]) * (sign, 1, 1))
-            reach = reach / (j["hand"] - j["wrist"]).length
+            k = mine[s]
+            reach = (p - np.array(k["hand"]) * (sign, 1, 1)) @ (np.array(k["hand"] - k["wrist"]) * (sign, 1, 1))
+            reach = reach / (k["hand"] - k["wrist"]).length
             bend = smooth(0.015 + 0.05 * step, 0.045 + 0.05 * step, reach) * (np.asarray(w["hand_" + s]) > 0.5)
             if s in thumbs:
                 bend = bend * (1 - thumbs[s])
@@ -240,7 +347,7 @@ def stand(ob, joints, tabard=None, fingers=(70, 60), arm_down=(0.16, 0.0, -1), f
         weight = np.asarray(weight)
         for i in np.nonzero(weight > 0.01)[0]:
             group.add([int(i)], float(weight[i]), "REPLACE")
-    placed.update({"hips": j["hip"] * 1.0, "spine": j["spine"], "head": Vector((0, j["neck"].y, j["neck"].z)), "tabard": Vector((0, 0.08, joints["hip"][2]))})
+    placed.update({"hips": j["hip"] * 1.0, "spine": j["spine"], "head": up(Vector((0, j["neck"].y, j["neck"].z))), "tabard": Vector((0, 0.08, joints["hip"][2]))})
     placed["hips"].x = 0
     return {k: Vector((v.x, v.y, v.z - ground)) for k, v in placed.items()}
 

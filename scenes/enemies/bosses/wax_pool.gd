@@ -11,6 +11,8 @@ const HARD_TICKS: int = 110
 const SLOW: float = 0.45
 const STUCK_TICKS: int = 75
 const DOSE_TICKS: int = 40
+## How fine the sheet is when it follows the ground.
+const CELLS: int = 10
 const GROUP: StringName = &"wax_pools"
 
 var radius: float = 2.2
@@ -23,6 +25,7 @@ var part: Part = Part.HOT
 ## A GrandBoss or a WaxSource.
 var _boss: Node3D
 var _ticks: int = 0
+var _mark: MeshInstance3D = MeshInstance3D.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 
 
@@ -44,11 +47,33 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"share", 0.0)
 	_material.render_priority = -1
 	plane.material = _material
-	var mark: MeshInstance3D = MeshInstance3D.new()
-	mark.mesh = plane
-	mark.position.y = 0.03 + randf() * 0.012
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mark)
+	_mark.mesh = plane
+	_mark.position.y = 0.03 + randf() * 0.012
+	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mark)
+
+
+## Out of a floor of stone the ground has bumps that would come through a flat sheet: the wax follows them.
+func drape(effects: Effects) -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row: int in CELLS + 1:
+		for column: int in CELLS + 1:
+			var share: Vector2 = Vector2(column, row) / CELLS
+			var flat: Vector3 = Vector3((share.x - 0.5) * radius * 2.0, 0.0, (share.y - 0.5) * radius * 2.0)
+			# a wall or a stone in the middle of it does not pull the sheet up
+			var high: float = clampf(to_local(effects.ground(to_global(flat), 2.0)).y, -0.35, 0.35)
+			tool.set_uv(share)
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(flat + Vector3.UP * high)
+	for row: int in CELLS:
+		for column: int in CELLS:
+			var first: int = row * (CELLS + 1) + column
+			for index: int in [first, first + 1, first + CELLS + 1, first + 1, first + CELLS + 2, first + CELLS + 1]:
+				tool.add_index(index)
+	tool.set_material(_material)
+	_mark.mesh = tool.commit()
+	_mark.position.y += 0.02
 
 
 func _physics_process(_delta: float) -> void:

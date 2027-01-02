@@ -8,6 +8,9 @@ const SIDE: int = 384
 const WORK: Array[Array] = [
 	["bells", "res://assets/models/bosses/bell.glb", 25.0, 1.0, []],
 	["candles", "res://assets/models/bosses/candle.glb", 0.0, 1.0, [Vector3(0.0, 1.46, 0.0)]],
+	["church", "res://assets/models/bosses/place/cathedral.glb", 0.0, 1.0, []],
+	["inquisitor", "res://assets/models/overseer.glb", 200.0, 0.46, []],
+	["catacomb", "res://assets/models/bosses/place/stairs.glb", 20.0, 1.0, []],
 	["wax", "res://assets/models/bosses/place/pilgrim.glb", 28.0, 1.0, []],
 	["guard", "res://assets/models/chainer.glb", 202.0, 0.42, []],
 	["bishop", "res://assets/models/bosses/bishop.glb", 172.0, 0.44, []],
