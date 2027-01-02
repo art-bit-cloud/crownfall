@@ -360,7 +360,7 @@ func missions() -> Array[Dictionary]:
 func _on_leveled_up(_level: int) -> void:
 	if WorldLevel.now() > told_level:
 		told_level = WorldLevel.now()
-		_hud.say_text(tr(&"WORLD_ROSE") % told_level, 3.4)
+		_hud.say_text(tr(&"WORLD_ROSE") % told_level, 3.4, true)
 
 
 func _told_quest() -> Dictionary:
@@ -530,8 +530,8 @@ func _call_event() -> void:
 	var prize: Dictionary = Session.claim_quest()
 	_place_event()
 	_arena.effects.play(&"coin_pile")
-	_hud.say_text(tr(&"%s_CALL" % Session.quest.now()["title"]), 6.0)
-	_hud.say_notice(tr(&"CONTRACT_PAID") % [prize["gold"], prize["xp"]])
+	_hud.say_text(tr(&"%s_CALL" % Session.quest.now()["title"]), 6.0, true)
+	_hud.say_notice(tr(&"CONTRACT_PAID") % [prize["gold"], prize["xp"]], true)
 	if descent != null:
 		_arena.effects.quake(descent.global_position, 2.6, &"gate_open", QuestSite.AMBER)
 

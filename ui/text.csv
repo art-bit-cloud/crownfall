@@ -1,7 +1,7 @@
 keys,pt_BR
 GAME_NAME,Crownfall
 HINT_KEYS,"{move_forward}{move_left}{move_back}{move_right}: correr ({walk}: andar)  |  Mouse: girar a câmera
-Botão esquerdo (segure): atacar
+Botão esquerdo (segure): atacar  |  {dodge}: esquivar
 {spin}, {skill_2}, {skill_3} e {skill_4}: habilidades  |  {potion}: poção  |  Seta {next_flask}: trocar de frasco
 {interact}: interagir  |  {equip}: equipar o item achado
 Seta {next_weapon}: trocar de arma  |  Seta {next_amulet}: trocar de amuleto
@@ -46,7 +46,8 @@ QUIT_TO_MENU,Sair para o menu
 QUIT_TITLE,Sair do jogo?
 QUIT_BODY_MENU,O seu progresso já está salvo.
 LEAVE_TITLE,Voltar ao menu principal?
-LEAVE_BODY,"O nível, o ouro e os itens ficam salvos. A onda atual recomeça quando você continuar."
+LEAVE_BODY,"O nível, o ouro e os itens ficam salvos. Ao continuar, você volta ao último lugar seguro."
+LEAVE_UNSAVED,"Esta partida não está sendo salva: a que está guardada é de uma versão mais nova do jogo. Se sair, o que você fez agora será perdido."
 NEW_GAME_TITLE,Começar de novo?
 NEW_GAME_BODY,"A partida salva será substituída. O nível, o ouro e os itens dela serão perdidos."
 NEW_GAME_YES,Apagar e começar
@@ -716,9 +717,9 @@ ABOUT_ATTACK,Segure para encadear os golpes
 LESSON_RARITY,Raridade
 LESSON_EQUIP,Equipar a arma nova
 LESSON_OPEN_BAG,Abrir o inventário e trocar
-ABOUT_RARITY,"A cor mostra a raridade: branco comum, azul raro, roxo épico, laranja lendário"
+ABOUT_RARITY,"A cor mostra a raridade: verde comum, azul incomum, dourado raro, vermelho épico"
 LESSON_DODGE,Esquivar
-ABOUT_DODGE,"Durante a esquiva nenhum golpe acerta você. Use quando o chão ficar marcado"
+ABOUT_DODGE,"Durante a esquiva nenhum golpe acerta você. Use quando o inimigo armar o golpe"
 LESSON_AIM,Mira travada
 LESSON_LOCK,Travar a mira
 ABOUT_AIM,A câmera e os golpes acompanham o inimigo marcado. Aperte de novo para soltar
@@ -944,6 +945,10 @@ GEAR_JESTER_DAGGERS,Adagas do Bobo Coroado
 GEAR_JESTER_DAGGERS_ABOUT,O último truque dele agora é seu.
 TITLE_SAVED,%s  •  Nível %d  •  %d de %d Reis derrotados
 TITLE_NEW_ABOUT,Começar a caça aos Reis do início.
+TITLE_NEWER_ABOUT,Há uma partida de uma versão mais nova. Abra o jogo mais recente para continuar.
+NEWER_TITLE,Jogar sem salvar?
+NEWER_BODY,"A partida guardada é de uma versão mais nova do jogo e está segura. Para continuar de onde parou, abra a versão mais recente. Nesta, nada do que você jogar será salvo."
+NEWER_YES,Jogar sem salvar
 TITLE_HERO,Personagem
 TITLE_HERO_ABOUT,Trocar de classe ou mudar a aparência.
 TITLE_OPTIONS,Opções
@@ -987,7 +992,7 @@ GOAL_CONTRACT,Contrato: %s
 GOAL_PRIZE,Receba o prêmio no quadro
 GOAL_BISHOP,Enfrente o Bispo de Cera no fundo da mata
 GOAL_CIRCUS,Entre no circo pelo portal do Sky Lobby
-GOAL_WAIT,"O próximo Rei ainda se esconde. Mundo no nível %d"
+GOAL_WAIT,"A história continua na próxima versão. Até lá, o vale segue aberto: mundo no nível %d"
 GOAL_EVENT,%s
 QUEST_EVENT,No vale
 QUEST_CHURCH,A igreja invadida

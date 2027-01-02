@@ -75,7 +75,8 @@ func _line(text: String, color: Color) -> PanelContainer:
 	row.add_child(gem)
 	var name_label: Label = _label(text, Color(0.93, 0.91, 0.85))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# a long one takes another line, and is never cut
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(name_label)
 	row.add_child(_label("", Color(0.79, 0.75, 0.65)))
 	return line

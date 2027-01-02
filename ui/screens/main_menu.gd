@@ -120,7 +120,7 @@ func _words_of(page_name: StringName) -> Array[BladeWord]:
 		&"main":
 			if has_save:
 				list.append(_word(&"CONTINUE", tr(&"TITLE_SAVED") % [tr(Session.hero.name_key), Session.level, Session.campaign.fallen.size(), Campaign.KINGS], continued.emit))
-			list.append(_word(&"NEW_GAME", tr(&"TITLE_NEW_ABOUT"), new_game.emit))
+			list.append(_word(&"NEW_GAME", tr(&"TITLE_NEWER_ABOUT" if Session.has_newer_save() else &"TITLE_NEW_ABOUT"), new_game.emit))
 			if has_save:
 				list.append(_word(&"TITLE_HERO", tr(&"TITLE_HERO_ABOUT"), _turn_to.bind(&"hero")))
 			list.append(_word(&"TITLE_OPTIONS", tr(&"TITLE_OPTIONS_ABOUT"), _turn_to.bind(&"options")))

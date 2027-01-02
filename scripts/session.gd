@@ -218,6 +218,11 @@ func has_save() -> bool:
 	return not store.read().is_empty()
 
 
+## The match that waits was written by a newer version of the game: this one neither opens it nor writes over it.
+func has_newer_save() -> bool:
+	return not has_save() and store.is_from_the_future
+
+
 ## False when there is nothing good to load. The hero stays new then.
 func load_save() -> bool:
 	finish_saving()

@@ -40,6 +40,33 @@ func test_the_room_of_the_bosses_has_the_same_hud() -> void:
 	await tree.process_frame
 
 
+func test_what_matters_is_read_before_the_next_line() -> void:
+	var seen: Array[String] = []
+	var line: Hud.Line = Hud.Line.new(func(text: String, _color: Color) -> void: seen.append(text))
+	line.say("place", Color.WHITE, 2.0, false)
+	line.say("level", Color.WHITE, 4.0, true)
+	check(seen == (["place", "level"] as Array[String]), "a common line gives its place at once: %s" % [seen])
+	line.say("coins", Color.WHITE, 2.0, false)
+	line.say("contract", Color.WHITE, 3.0, true)
+	line.tick(1.0)
+	check(seen.size() == 2, "the contract waits for the level")
+	line.tick(1.5)
+	check(seen[-1] == "contract" and not seen.has("coins"), "then it comes, and the coins gave their turn: %s" % [seen])
+	line.say("place", Color.WHITE, 2.0, false)
+	line.tick(2.5)
+	check(seen[-1] == "place" and line.tick(0.1) == 1.0 and line.tick(5.0) == 0.0, "the last one comes and goes")
+	await tree.process_frame
+
+
+func test_the_words_of_the_first_lessons_are_true() -> void:
+	for rarity: String in ["verde comum", "azul incomum", "dourado raro", "vermelho épico"]:
+		check(tr(&"ABOUT_RARITY").contains(rarity), "the lesson says %s" % rarity)
+	check(not tr(&"ABOUT_DODGE").contains("chão"), "the ground is not marked")
+	for keys: StringName in [&"HINT_KEYS", &"HINT_PAD"]:
+		check(tr(keys).contains("{dodge}"), "%s tells the dodge" % keys)
+	await tree.process_frame
+
+
 func test_the_portrait_changes_with_the_class() -> void:
 	Session.reset()
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()

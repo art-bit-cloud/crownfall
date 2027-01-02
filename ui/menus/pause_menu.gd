@@ -102,4 +102,4 @@ func first_focus() -> Control:
 
 
 func _ask_to_leave() -> void:
-	stack.open(confirm.ask(&"LEAVE_TITLE", tr(&"LEAVE_BODY"), &"QUIT_TO_MENU", menu_wanted.emit))
+	stack.open(confirm.ask(&"LEAVE_TITLE", tr(&"LEAVE_UNSAVED" if Session.has_newer_save() else &"LEAVE_BODY"), &"QUIT_TO_MENU", menu_wanted.emit))

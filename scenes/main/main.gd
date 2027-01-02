@@ -439,6 +439,13 @@ func _make_view(place: Vector3, facing: Vector3) -> Node3D:
 
 
 func _ask_new_game() -> void:
+	if Session.has_newer_save():
+		screens.open(confirm.ask(&"NEWER_TITLE", tr(&"NEWER_BODY"), &"NEWER_YES", _ask_new_class))
+	else:
+		_ask_new_class()
+
+
+func _ask_new_class() -> void:
 	screens.open(class_screen.ask(Session.hero, _on_new_class))
 
 

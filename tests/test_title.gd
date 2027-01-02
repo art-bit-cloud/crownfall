@@ -36,6 +36,8 @@ func _end() -> void:
 	_main.queue_free()
 	await tree.process_frame
 	_clean()
+	# the store forgets that it saw a newer match
+	Session.has_save()
 	Settings.volume = _kept[0]
 	Settings.graphics_quality = _kept[1]
 	Settings.effects_quality = _kept[2]
@@ -120,6 +122,31 @@ func test_without_a_match_there_is_nothing_to_continue() -> void:
 	await _begin(false)
 	check(_names() == ([&"NEW_GAME", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
 	check(_chosen() == &"NEW_GAME", "the new match burns first")
+	await _end()
+
+
+func test_a_match_from_a_newer_version_is_told_and_kept() -> void:
+	await _begin(false)
+	var path: String = SAVES.path_join("hero.json")
+	var text: String = JSON.stringify({"version": SaveStore.VERSION + 1.0, "level": 20.0})
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	_menu().opened()
+	await wait_ticks(3)
+	check(Session.has_newer_save() and not _names().has(&"CONTINUE"), "it can not go on here")
+	check(_menu().word(&"NEW_GAME").about == tr(&"TITLE_NEWER_ABOUT"), "the menu says why")
+	_main._ask_new_game()
+	await wait_ticks(3)
+	check(_main.screens.top() == _main.confirm, "and asks before a match that is not saved")
+	_main.confirm._on_yes()
+	await wait_ticks(3)
+	check(_main.screens.top() == _main.class_screen, "with a yes, the class is chosen")
+	Session.is_saving = true
+	Session.save_now()
+	Session.finish_saving()
+	Session.is_saving = false
+	check(FileAccess.get_file_as_string(path) == text, "the newer match is as it was")
 	await _end()
 
 

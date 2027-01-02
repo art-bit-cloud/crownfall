@@ -18,8 +18,8 @@ const VOICES: Dictionary[String, StringName] = {"KING": &"BOSS_NAME", "OVERSEER"
 
 var _player: Player
 var _arena: Arena
-var _notice_time: float = 0.0
-var _message_time: float = 0.0
+var _notices: Line = Line.new(_write_notice)
+var _messages: Line = Line.new(_write_message)
 ## Whoever owns the bar on the top.
 var _king: Enemy
 var _speech_time: float = 0.0
@@ -214,14 +214,12 @@ func _process(delta: float) -> void:
 	_objective.text = _arena.objective() if _arena != null else ""
 	_breach_text.modulate.a = move_toward(_breach_text.modulate.a, float(_boss_breach.is_open()), delta / (BREACH_IN if _boss_breach.is_open() else BREACH_OUT))
 	_boss_bar.visible = is_instance_valid(_king) and _king.is_alive()
-	_notice_time -= delta
-	_notice.modulate.a = clampf(_notice_time * 2.0, 0.0, 1.0)
+	_notice.modulate.a = _notices.tick(delta)
 	_xp_time -= delta
 	_xp_gain.modulate.a = clampf(_xp_time * 3.0, 0.0, 1.0) if _xp_time < GAIN_SECONDS else 0.0
 	_speech_time -= delta
 	_speech.modulate.a = clampf(_speech_time * 2.0, 0.0, 1.0)
-	_message_time -= delta
-	_message.modulate.a = clampf(_message_time * 2.0, 0.0, 1.0)
+	_message.modulate.a = _messages.tick(delta)
 
 
 ## In the square there is nothing to fight: the abilities rest and the objective goes away. In the open field only the objective does.
@@ -241,8 +239,8 @@ func say_place(place: StringName) -> void:
 	_say(tr(place), 2.4)
 
 
-func say_text(text: String, seconds: float = 2.4) -> void:
-	_say(text, seconds)
+func say_text(text: String, seconds: float = 2.4, matters: bool = false) -> void:
+	_say(text, seconds, matters)
 
 
 ## What is in front of the hero: with the key when it works, or "soon". Empty takes it off.
@@ -476,24 +474,63 @@ func _on_skin_learned(skin: GearSkin) -> void:
 func _on_leveled_up(level: int) -> void:
 	_xp_bar.rise()
 	_show_notice(tr(&"LEVEL_GAVE") % [level, roundi(Formulas.attack(level, 0, 0) - Formulas.attack(level - 1, 0, 0)),
-			Formulas.max_health(level, 0, 0) - Formulas.max_health(level - 1, 0, 0)], XP_LIGHT)
-	_notice_time = 4.0
+			Formulas.max_health(level, 0, 0) - Formulas.max_health(level - 1, 0, 0)], XP_LIGHT, 4.0, true)
 
 
 ## Under the coins and the items that come.
-func say_notice(text: String) -> void:
-	_show_notice(text, Color(0.95, 0.80, 0.45))
+func say_notice(text: String, matters: bool = false) -> void:
+	_show_notice(text, Color(0.95, 0.80, 0.45), 3.0 if matters else 2.0, matters)
 
 
-func _show_notice(text: String, color: Color) -> void:
+func _show_notice(text: String, color: Color, seconds: float = 2.0, matters: bool = false) -> void:
+	_notices.say(text, color, seconds, matters)
+
+
+func _write_notice(text: String, color: Color) -> void:
 	_notice.text = text
 	_notice.modulate = color
-	_notice_time = 2.0
 
 
-func _say(text: String, seconds: float = 1.8) -> void:
+func _say(text: String, seconds: float = 1.8, matters: bool = false) -> void:
+	_messages.say(text, Color.WHITE, seconds, matters)
+
+
+func _write_message(text: String, _color: Color) -> void:
 	_message.text = text
 	# a long one is written smaller, and never cut
 	var wide: float = _message.get_theme_font(&"font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, MESSAGE_SIZE).x
 	_message.add_theme_font_size_override(&"font_size", floori(MESSAGE_SIZE * minf(1.0, _message.size.x * 0.94 / maxf(wide, 1.0))))
-	_message_time = seconds
+
+
+## One line of the screen. What matters is read before another takes its place: the others wait behind it, and a common one gives its turn to the next.
+class Line:
+	const HOLD: float = 2.4
+
+	var _write: Callable
+	var _left: float = 0.0
+	var _hold: float = 0.0
+	var _waiting: Array[Dictionary] = []
+
+	func _init(write: Callable) -> void:
+		_write = write
+
+	func say(text: String, color: Color, seconds: float, matters: bool) -> void:
+		if not _waiting.is_empty() and not _waiting[-1]["matters"]:
+			_waiting.pop_back()
+		_waiting.append({"text": text, "color": color, "seconds": seconds, "matters": matters})
+		if _hold <= 0.0 and _waiting.size() == 1:
+			_next()
+
+	## How much of the line is seen.
+	func tick(delta: float) -> float:
+		_left -= delta
+		_hold -= delta
+		if _hold <= 0.0 and not _waiting.is_empty():
+			_next()
+		return clampf(_left * 2.0, 0.0, 1.0)
+
+	func _next() -> void:
+		var line: Dictionary = _waiting.pop_front()
+		_left = line["seconds"]
+		_hold = minf(_left, HOLD) if line["matters"] else 0.0
+		_write.call(line["text"], line["color"])
