@@ -1,6 +1,6 @@
 # Campanha em sete capítulos
 
-Pedido do dono em 02/01/2027. **Plano, à espera do ok dele; nada disto está no jogo.** A história continua valendo por `docs/HISTORIA.md`, e os números por `docs/GDD.md`.
+Pedido do dono em 02/01/2027. **Plano aprovado por ele no mesmo dia; etapa 1 em andamento na branch `campanha`.** A história continua valendo por `docs/HISTORIA.md`, e os números por `docs/GDD.md`.
 
 "Decidido" é o que o dono pediu. "Sugestão" é ideia do Claude para fechar um buraco: só vale com o sim dele.
 
@@ -12,7 +12,7 @@ Pedido do dono em 02/01/2027. **Plano, à espera do ok dele; nada disto está no
 | II | A Fé Corrompida | Bispo de Cera | Contratos e investigação | Quatro contratos e a luta | Trocar a espera por acontecimentos |
 | III | O Circo dos Condenados | Bobo Coroado | Ilusões, armadilhas, desafios | Rua, bonecos, tenda e luta | Falta uma jornada até o circo |
 | IV | A Última Honra | Duelista de Espelhos | Duelos e provas de habilidade | Luta e mapa, só na arena de teste | Proposta do dono, já detalhada |
-| V | O Reino Apodrecido | Senhor do Pântano | Exploração e sobrevivência | Arena e luta, na branch `vharog` | Proposta; ver "A decidir" |
+| V | O Reino Apodrecido | Senhor do Pântano | Exploração e sobrevivência | Arena e luta, na branch `vharog` | Vharog é Rei (decidido em 02/01); jornada a detalhar |
 | VI | A Guerra Eterna | A definir | Guerra territorial e invasões | Batalhas do mundo aberto e a Fortaleza servem de base | Proposta |
 | VII | A Queda da Coroa | Rei final | Consequências das escolhas | Nada: o jogo ainda não tem escolhas | Proposta |
 
@@ -103,7 +103,7 @@ Cada etapa sai em branch própria, com testes e imagem, e só entra no `main` co
 
 ## 8. A decidir
 
-1. **Senhor do Pântano:** em 30/12 o dono decidiu que o Vharog não é Rei. O capítulo V o trata como Rei. Vale a nova? Precisa de resposta antes da etapa 7.
+1. **Senhor do Pântano:** decidido em 02/01: o Vharog é Rei, o do capítulo V.
 2. **Escolhas do capítulo VII:** para haver consequência no fim, as escolhas têm de ser plantadas antes. Sugestão: uma por capítulo, a partir do II, salva desde já.
 3. Quem é o Rei do capítulo VI e quem é o Rei final.
 4. Qual evolução de equipamento a Duelista libera.
