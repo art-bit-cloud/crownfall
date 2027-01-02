@@ -6,7 +6,7 @@ Atualizado em 31/12/2026, 07h20.
 
 ## Agora
 
-- **Campanha em sete capítulos: etapa 1 no `main` desde 02/01 (510 testes, 0 falhas; volta em `antes-de-juntar-campanha-1`). Etapa 2, o capítulo II (igreja invadida, inquisidor, catacumbas e sinos), em andamento na branch `campanha-capitulo-2`, pasta `rpg-acao-campanha`.** Mexe em `quest_line.gd`, `expedition.gd` e `main.gd`.
+- **Campanha em sete capítulos: etapa 1 no `main` desde 02/01 (510 testes, 0 falhas; volta em `antes-de-juntar-campanha-1`). Etapa 2, o capítulo II (igreja invadida, inquisidor, catacumbas e sinos), pronta e testada na branch `campanha-capitulo-2`, pasta `rpg-acao-campanha`, à espera de o dono jogar (`tools/jogar_capitulo2.ps1 -Parte igreja`, `inquisidor`, `catacumbas` ou `sinos`; como ficou: `docs/CAMPANHA.md` da branch, seção 9).** Falta: o sim dele e a bateria completa com esta etapa, para juntar. Depois, etapa 3: esboço da Sala dos Sete Tronos, para ele aprovar antes de montar. Mexe em `quest_line.gd`, `expedition.gd` e `main.gd`.
 - **Quem está na `balanceamento` ou na `online`:** a etapa 1 mudou `session.gd`, `main.gd`, `expedition.gd`, `arena.gd` e `formulas.gd`. Confira ao trazer o `main`.
 - **Menu: fica o da lâmina (a espada), por decisão do dono em 02/01/2027.** Ele aprovou o menu de cinema, mas voltou atrás ao rever o da espada: "tava melhor". O menu de cinema não entrou no `main`. **Não juntar a branch `feature/cinematic-main-menu`** nem propor de novo sem ele pedir; ela fica guardada (guia em `docs/estudos/menu_cinema/LEIA.md`, lá). A bateria completa foi interrompida, sem resultado.
 - **Vulto (aparência nova do Algoz, toda de sombra): JUNTADO AO `main`, por ordem do dono.** 503 testes, 0 falhas. Volta: tag `antes-de-vulto`. O Juiz Negro continua. Falta gerar o `.exe`, que o dono deixou para depois.
@@ -192,6 +192,8 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 - **01/01:** launcher com o layout do estandarte, progresso da conta e lista de amigos, na `online`, à espera da opinião do dono. Pausado para trocar de conta; falta consertar o grupo de testes `net`.
 As dez etapas mais recentes, a mais nova em cima.
 
+- 02/01/2027: capítulo II da campanha pronto na `campanha-capitulo-2`: igreja invadida, Inquisidor, catacumbas e sinos, sem gastar crédito (corpos provisórios do Capataz e do Guardião, com cera). Os grupos de testes ligados passaram, 0 falhas; falta a bateria completa.
+- 02/01/2027: etapa 1 da campanha juntada ao `main` por ordem do dono, depois de 510 testes sem falha (tag de volta `antes-de-juntar-campanha-1`).
 - 02/01/2027: Vulto do Algoz juntado ao `main` por ordem do dono (tag de volta `antes-de-vulto`).
 - 01/01/2027: Cavaleiro de Prata aprovado pelo dono e juntado ao `main` (tag de volta `antes-de-cavaleiro-prata`).
 - 01/01/2027: cor de cinema "Ferro e Musgo" aprovada pelo dono e juntada ao `main` (tag de volta `antes-de-juntar-cor`).
