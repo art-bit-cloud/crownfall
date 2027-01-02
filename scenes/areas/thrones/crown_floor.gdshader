@@ -5,10 +5,11 @@ uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lit[7];
 uniform vec3 gold : source_color = vec3(1.0, 0.60, 0.20);
 const float TURN = 6.2831853;
+uniform vec2 heart;
 varying vec2 at;
 
 void vertex() {
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - heart;
 }
 
 float rough_way(vec2 p) {

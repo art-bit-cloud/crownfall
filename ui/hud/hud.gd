@@ -45,6 +45,8 @@ var _near: PanelContainer = PanelContainer.new()
 var _lesson: PanelContainer = PanelContainer.new()
 var _near_name: StringName = &""
 var _near_ready: bool = false
+## Said as it is, without a key to press.
+var _near_words: String = ""
 ## Below the health bar of the boss, and under the one of the hero.
 var _boss_breach: BreachIcon = BreachIcon.new()
 var _buffs: BuffRow = BuffRow.new()
@@ -249,6 +251,14 @@ func say_text(text: String, seconds: float = 2.4) -> void:
 func show_near(place: StringName, is_ready: bool) -> void:
 	_near_name = place
 	_near_ready = is_ready
+	_near_words = ""
+	_write_near()
+
+
+## What is near has something to say, and nothing to do. Empty: it goes away.
+func tell_near(words: String) -> void:
+	_near_name = &"" if words == "" else &"-"
+	_near_words = words
 	_write_near()
 
 
@@ -301,7 +311,9 @@ func _write_near() -> void:
 	_near.visible = _near_name != &""
 	if _near_name == &"":
 		return
-	if _near_ready:
+	if _near_words != "":
+		_near.add_child(GameScreen.make_label(_near_words, &"HudLabel"))
+	elif _near_ready:
 		_near.add_child(KeyHints.make_hint(Settings.prompt(&"interact"), _near_name))
 	else:
 		var label: Label = GameScreen.make_label("%s  ·  %s" % [tr(_near_name), tr(&"SQUARE_SOON")], &"HudLabel")

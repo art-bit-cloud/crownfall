@@ -1,10 +1,25 @@
-class_name ThronesSketch
+class_name ThroneRoom
 extends Node3D
-## SKETCH of the Room of the Seven Thrones, for the owner to approve: nothing of the game leads here yet.
-## The room is the inside of the Crown itself. Each throne has the face of its king, and a crack of gold goes from it to the heart.
+## The Room of the Seven Thrones: the inside of the crown of the Captive Sky. Each throne has the face of its king, and a crack of gold
+## goes from it to the heart once he fell. It only shows the campaign: what each throne does is in Main.
 
-enum State { UNKNOWN, FOUND, OPEN, FALLEN }
+## The hero came near a throne (the id of its king) or near the heart, or left it.
+signal near_changed(spot: StringName)
 
+const S := Campaign.Standing
+const HEART: StringName = &"heart"
+const PLACE: Vector3 = Vector3(0.0, 0.0, 1800.0)
+const PITCH: float = -7.0
+## Nobody walks past it. A throne is used from the foot of its steps.
+const EDGE: float = 15.6
+const EDGE_SIDES: int = 32
+const STEPS: float = 3.05
+const STAND: float = 8.2
+const REACH: float = 2.5
+const HEART_REACH: float = 2.9
+
+## The bodies of the spirits. Who has no body in the game yet stays in the shadow.
+const GHOSTS: Array[String] = ["king", "bosses/bishop", "bosses/jester_king", "bosses/duelist", "", "", ""]
 const MESHES: String = "res://assets/map/meshes/"
 const MODELS: String = "res://assets/models/"
 const HERE: String = "res://scenes/areas/thrones/"
@@ -14,14 +29,22 @@ const SEATS: Array[int] = [4, 5, 6, 3, 2, 1, 0]
 const GOLD: Color = Color(1.0, 0.66, 0.28)
 const COLD: Color = Color(0.45, 0.62, 1.0)
 
-var states: Array[State] = [State.FALLEN, State.FALLEN, State.OPEN, State.FOUND, State.UNKNOWN, State.UNKNOWN, State.UNKNOWN]
+## Of each king, in the order of the chapters.
+var states: Array[Campaign.Standing] = [S.UNKNOWN, S.UNKNOWN, S.UNKNOWN, S.UNKNOWN, S.UNKNOWN, S.UNKNOWN, S.UNKNOWN]
+var near: StringName = &""
+var air: Environment
 var _noise: Texture2D = load("res://assets/map/heaven/clouds.res")
+var _player: Player
+var _effects: Effects
+var _small: Node3D = Node3D.new()
+var _time: float = 0.0
 var _lit: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
+	position = PLACE
 	for king: int in 7:
-		if states[king] == State.FALLEN:
+		if states[king] == S.FALLEN:
 			_lit[SEATS[king]] = 1.0
 	_air()
 	_floor()
@@ -29,6 +52,106 @@ func _ready() -> void:
 	_make_heart()
 	for king: int in 7:
 		_throne(king)
+	_close()
+
+
+func know(campaign: Campaign) -> void:
+	for king: int in 7:
+		states[king] = campaign.standing(StringName("king_%d" % (king + 1)))
+
+
+func wake(player: Player, effects: Effects) -> void:
+	_player = player
+	_effects = effects
+	effects.surface_at = func(_where: Vector3) -> StringName: return &"stone"
+	player.visual.stepped.connect(_on_stepped)
+
+
+func sleep() -> void:
+	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
+		_player.visual.stepped.disconnect(_on_stepped)
+	_player = null
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _exit_tree() -> void:
+	sleep()
+
+
+func _on_stepped(is_running: bool) -> void:
+	_effects.play_at(&"footstep_stone", _player.global_position, 1.0 if is_running else 0.92)
+
+
+## By the door that does not exist, or in front of the throne of this king.
+func born(king: StringName = &"") -> Vector3:
+	return to_global((Vector3(0.0, 0.0, 9.4) if king == &"" else place_of(_number(king), STAND - 1.2)) + Vector3.UP * 0.15)
+
+
+func ahead(king: StringName = &"") -> Vector3:
+	return Vector3.FORWARD if king == &"" else _way(_number(king))
+
+
+func _number(king: StringName) -> int:
+	return int(String(king).trim_prefix("king_")) - 1
+
+
+func _physics_process(_delta: float) -> void:
+	if _player == null:
+		return
+	var at: Vector3 = to_local(_player.global_position)
+	at.y = 0.0
+	var found: StringName = HEART if at.length() < HEART_REACH else &""
+	for king: int in 7:
+		if at.distance_to(place_of(king, STAND)) < REACH:
+			found = StringName("king_%d" % (king + 1))
+	if found != near:
+		near = found
+		near_changed.emit(found)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_small.rotation.y = sin(_time * 0.16) * 0.10
+	_small.position.y = sin(_time * 0.7) * 0.07
+	if _player != null:
+		RenderingServer.global_shader_parameter_set(&"hero_place", _player.get_global_transform_interpolated().origin + Vector3.UP)
+
+
+## The floor, the steps of each throne and the wall, for the hero and for the camera.
+func _close() -> void:
+	var body: StaticBody3D = _solid(1)
+	var ground: BoxShape3D = BoxShape3D.new()
+	ground.size = Vector3(50.0, 1.0, 50.0)
+	_shape(body, ground, Vector3.DOWN * 0.5)
+	for king: int in 7:
+		var foot: CylinderShape3D = CylinderShape3D.new()
+		foot.radius = STEPS * (1.55 if king == 6 else (1.08 if king == 0 else 1.0))
+		foot.height = 5.0
+		_shape(body, foot, place_of(king) + Vector3.UP * 2.5)
+	var wall: StaticBody3D = _solid(1 | CameraRig.CAMERA_LAYER)
+	for i: int in EDGE_SIDES:
+		var turn: float = TAU * i / EDGE_SIDES
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(TAU * EDGE / EDGE_SIDES + 0.5, 12.0, 1.0)
+		_shape(wall, box, Vector3(sin(turn), 0.0, -cos(turn)) * (EDGE + 0.5) + Vector3.UP * 5.0).rotation.y = -turn
+
+
+## The room stands still while its images are made behind the curtain, and the floor has to hold the hero all the same.
+func _solid(layer: int) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	body.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	add_child(body)
+	return body
+
+
+func _shape(body: StaticBody3D, shape: Shape3D, at: Vector3) -> CollisionShape3D:
+	var node: CollisionShape3D = CollisionShape3D.new()
+	node.shape = shape
+	node.position = at
+	body.add_child(node)
+	return node
 
 
 func place_of(king: int, away: float = AWAY) -> Vector3:
@@ -50,15 +173,13 @@ func _shader(file: String, values: Dictionary = {}) -> ShaderMaterial:
 
 
 func _air() -> void:
-	var world: WorldEnvironment = WorldEnvironment.new()
-	var air: Environment = (load("res://assets/map/heaven/air.tres") as Environment).duplicate()
+	air = (load("res://assets/map/heaven/air.tres") as Environment).duplicate()
 	air.ambient_light_color = Color(0.46, 0.50, 0.60)
 	air.ambient_light_energy = 0.38
 	air.fog_light_color = Color(0.030, 0.034, 0.060)
 	air.volumetric_fog_density = 0.014
 	air.volumetric_fog_albedo = Color(0.70, 0.72, 0.84)
-	world.environment = air
-	add_child(world)
+	air.volumetric_fog_enabled = Settings.graphics_quality > 0
 	var finish: NightFinish = NightFinish.new()
 	add_child(finish)
 	var moon: DirectionalLight3D = DirectionalLight3D.new()
@@ -104,14 +225,14 @@ func _floor() -> void:
 	disc.bottom_radius = 24.0
 	disc.height = 1.0
 	disc.radial_segments = 96
-	_mesh(self, disc, Transform3D(Basis.IDENTITY, Vector3.DOWN * 0.5), _shader("crown_floor", {&"lit": _lit}))
+	_mesh(self, disc, Transform3D(Basis.IDENTITY, Vector3.DOWN * 0.5), _shader("crown_floor", {&"heart": Vector2(PLACE.x, PLACE.z), &"lit": _lit}))
 
 
 ## The walls are the great Crown: the part of each living king is torn from the others and dark; the one of a fallen king is back, with gold.
 func _walls() -> void:
 	for king: int in 7:
 		var out: Vector3 = _way(king)
-		var is_back: bool = states[king] == State.FALLEN
+		var is_back: bool = states[king] == S.FALLEN
 		var form: Transform3D = Transform3D(Basis(Vector3.UP, -SEATS[king] / 7.0 * TAU), Vector3.ZERO)
 		if not is_back:
 			form = Transform3D(Basis(out, 0.05 * (king % 3 - 1)) * Basis(out.cross(Vector3.UP), -0.075) * form.basis, out * 1.2 + Vector3.DOWN * (0.3 + 0.5 * (king % 2)))
@@ -140,18 +261,19 @@ func _lamp(at: Vector3, color: Color, power: float, reach: float, parent: Node3D
 
 ## The floating Crown of the middle is the same as the walls, small: it comes together part by part.
 func _make_heart() -> void:
+	add_child(_small)
 	for king: int in 7:
 		var out: Vector3 = _way(king)
-		var is_back: bool = states[king] == State.FALLEN
-		var form: Transform3D = Transform3D(Basis(Vector3.UP, -SEATS[king] / 7.0 * TAU).scaled(Vector3.ONE * 0.15), Vector3.UP * 5.6)
+		var is_back: bool = states[king] == S.FALLEN
+		var form: Transform3D = Transform3D(Basis(Vector3.UP, -SEATS[king] / 7.0 * TAU).scaled(Vector3.ONE * 0.15), Vector3.UP * 6.7)
 		if not is_back:
-			form = Transform3D(Basis(out, 0.28 * (king % 3 - 1)) * Basis(out.cross(Vector3.UP), -0.22) * form.basis, out * 0.75 + Vector3.UP * (5.45 + 0.4 * sin(king * 2.1)))
-		_mesh(self, CrownSmith.part(14.0 if king == 6 else 10.0, is_back, _iron(is_back)), form)
+			form = Transform3D(Basis(out, 0.28 * (king % 3 - 1)) * Basis(out.cross(Vector3.UP), -0.22) * form.basis, out * 0.75 + Vector3.UP * (6.6 + 0.4 * sin(king * 2.1)))
+		_mesh(_small, CrownSmith.part(14.0 if king == 6 else 10.0, is_back, _iron(is_back)), form)
 		if is_back:
-			_lamp(out * 3.2 + Vector3.UP * 5.9, GOLD, 1.8, 3.2)
-	var share: float = states.count(State.FALLEN) / 7.0
-	_lamp(Vector3.UP * 5.9, GOLD, 1.6 + 4.0 * share, 10.0)
-	_motes(self, Vector3.UP * 4.6, roundi(30 + 110 * share), 2.0, 4.0)
+			_lamp(out * 3.2 + Vector3.UP * 7.0, GOLD, 1.8, 3.2)
+	var share: float = states.count(S.FALLEN) / 7.0
+	_lamp(Vector3.UP * 7.0, GOLD, 1.6 + 4.0 * share, 10.0)
+	_motes(self, Vector3.UP * 6.2, roundi(30 + 110 * share), 1.9, 4.0)
 
 
 func _paint(color: Color, metal: float, rough: float) -> StandardMaterial3D:
@@ -196,15 +318,18 @@ func _throne(king: int) -> void:
 			disc.bottom_radius = disc.top_radius + 0.06
 			disc.height = 0.22 * (step + 1)
 			disc.radial_segments = 40
-			_mesh(root, disc, Transform3D(Basis.IDENTITY, Vector3.UP * disc.height * 0.5), _shader("crown_floor", {&"lit": PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}))
+			_mesh(root, disc, Transform3D(Basis.IDENTITY, Vector3.UP * disc.height * 0.5), _shader("crown_floor", {&"heart": Vector2(PLACE.x, PLACE.z), &"lit": PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}))
 	match states[king]:
-		State.UNKNOWN:
+		S.UNKNOWN:
 			_hide(root, body, seat)
-		State.FOUND:
-			_haunt(root, king)
-		State.OPEN:
+		S.HEARD:
+			if GHOSTS[king] == "":
+				_hide(root, body, seat)
+			else:
+				_haunt(root, king)
+		S.OPEN:
 			_open(root)
-		State.FALLEN:
+		S.FALLEN:
 			_lay_crown(root, king, seat)
 
 
@@ -306,7 +431,7 @@ func _hide(root: Node3D, body: Node3D, seat: Vector3) -> void:
 
 
 func _haunt(root: Node3D, king: int) -> void:
-	var ghost: Node3D = _model(root, ["king", "bosses/bishop", "bosses/jester_king", "bosses/duelist", "", "", ""][king] + ".glb", Vector3(0.0, 0.44, 1.05), 1.18, Vector3(0.0, 180.0, 0.0))
+	var ghost: Node3D = _model(root, GHOSTS[king] + ".glb", Vector3(0.0, 0.44, 1.05), 1.18, Vector3(0.0, 180.0, 0.0))
 	var spirit: ShaderMaterial = _shader("res://scenes/areas/shaders/spirit.gdshader", {&"tint": Color(0.45, 0.62, 1.0), &"strength": 0.62})
 	for piece: MeshInstance3D in _meshes(ghost):
 		piece.material_override = spirit
@@ -381,8 +506,13 @@ func _motes(parent: Node3D, at: Vector3, amount: int, reach: float, seconds: flo
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	light.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	light.albedo_color = Color(3.2, 1.7, 0.5)
+	light.albedo_color = Color(2.6, 1.4, 0.45)
+	light.billboard_keep_scale = true
 	light.albedo_texture = dot
+	# a spark beside the lens would be a lamp
+	light.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	light.distance_fade_min_distance = 2.5
+	light.distance_fade_max_distance = 6.0
 	var card: QuadMesh = QuadMesh.new()
 	card.size = Vector2.ONE * 0.05
 	card.material = light

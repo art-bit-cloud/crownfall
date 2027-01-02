@@ -18,6 +18,8 @@ const DUELIST: StringName = &"king_4"
 const SWAMP: StringName = &"king_5"
 ## The kings whose way is already in the game.
 const READY: Array[StringName] = [FIRST_KING, BISHOP, JESTER]
+## The ones who have a name. The last two are still to be told, and stay in the shadow.
+const NAMED: Array[StringName] = [FIRST_KING, BISHOP, JESTER, DUELIST, SWAMP]
 ## What the hero knows of a king: nothing, that he exists, the way to him, that he fell.
 enum Standing { UNKNOWN, HEARD, OPEN, FALLEN }
 
@@ -71,9 +73,12 @@ func king_now() -> StringName:
 func standing(king: StringName) -> Standing:
 	if has_fallen(king):
 		return Standing.FALLEN
-	if king != king_now():
-		return Standing.UNKNOWN
-	return Standing.OPEN if king in READY else Standing.HEARD
+	var now: StringName = king_now()
+	if king == now:
+		return Standing.OPEN if king in READY else Standing.HEARD
+	# once the hunt began, whoever comes after the king of now is already spoken of
+	var is_next: bool = now in READY and now != FIRST_KING and String(king) == "king_%d" % (int(String(now).trim_prefix("king_")) + 1)
+	return Standing.HEARD if is_next and king in NAMED else Standing.UNKNOWN
 
 
 ## Some king fell and his part of the crown was not lit yet: that is seen in the lobby.

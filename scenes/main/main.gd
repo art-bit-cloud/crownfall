@@ -32,6 +32,8 @@ const POINTER_TIP: Vector2 = Vector2(2.0, 2.0)
 const CROWN_VIEW: float = 10.0
 const CATACOMB: String = "res://scenes/areas/lobby_catacomb.tscn"
 const SQUARE: String = "res://scenes/areas/lobby_heaven.tscn"
+## What a king is called where his throne stands.
+const KING_NAMES: Dictionary[StringName, StringName] = {Campaign.FIRST_KING: &"KING_FIRST", Campaign.BISHOP: &"BOSS_BISHOP", Campaign.JESTER: &"BOSS_JESTER", Campaign.DUELIST: &"BOSS_DUELIST", Campaign.SWAMP: &"KING_SWAMP"}
 
 ## Tests and tools turn it off before the scene enters the tree: the match starts at once and nothing is saved.
 @export var starts_in_menu: bool = true
@@ -59,6 +61,9 @@ var circus: CircusTrip
 ## The catacombs of wax and what happens in them. Null in the rest of the game.
 var catacomb: Catacomb
 var catacomb_walk: CatacombWalk
+## The room of the seven thrones, inside the crown, and the king whose memory is fought now.
+var thrones: ThroneRoom
+var rematch: StringName = &""
 var forge_screen: ForgeScreen = ForgeScreen.new()
 var market_screen: MarketScreen = MarketScreen.new()
 var board_screen: BoardScreen = BoardScreen.new()
@@ -196,6 +201,7 @@ func _setup_screens() -> void:
 	pause_menu.arena = arena
 	pause_menu.resumed.connect(screens.close_all)
 	pause_menu.menu_wanted.connect(_leave_to_menu)
+	pause_menu.thrones_wanted.connect(_leave_rematch)
 	get_viewport().gui_focus_changed.connect(func(_control: Control) -> void: arena.effects.play(&"ui_move"))
 
 
@@ -247,6 +253,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_go_to_catacomb()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and catacomb_walk != null and catacomb_walk.is_at_gate and event.is_action_pressed(&"interact"):
+		_go_home()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and thrones != null and event.is_action_pressed(&"interact"):
+		_use_throne()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and rematch != &"" and throne != null and throne.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and bishop_fight != null and bishop_fight.is_at_gate and event.is_action_pressed(&"interact"):
@@ -638,7 +650,7 @@ func _go_inside(inside: LobbyCourt) -> void:
 func _enter_throne() -> void:
 	court = (load(THRONE) as PackedScene).instantiate()
 	_go_inside(court)
-	var is_beaten: bool = Session.campaign.has_fallen(Campaign.FIRST_KING)
+	var is_beaten: bool = Session.campaign.has_fallen(Campaign.FIRST_KING) and rematch == &""
 	_put_hero(court.to_global(ThroneCourt.DUNGEON_BORN) if is_beaten else court.spawn_point(), Vector3.FORWARD, false)
 	camera_rig.look_to_open(Vector3.FORWARD, SQUARE_PITCH)
 	hud.say_place(&"PLACE_DUNGEON" if is_beaten else court.place)
@@ -646,6 +658,7 @@ func _enter_throne() -> void:
 	$World.add_child(throne)
 	throne.king_fell.connect(_on_first_king_fell)
 	throne.passed.connect(_on_passed)
+	throne.is_rematch = rematch != &""
 	throne.begin(court, player, arena, hud, camera_rig, _bars, music, is_beaten)
 	# the castle that the crows leave is read while he walks down
 	if is_beaten:
@@ -653,6 +666,9 @@ func _enter_throne() -> void:
 
 
 func _on_first_king_fell() -> void:
+	if rematch != &"":
+		_on_memory_fell()
+		return
 	Session.campaign.fell(Campaign.FIRST_KING, Session.level)
 	Session.campaign.go_to(&"dungeon")
 	Session.save_now()
@@ -830,7 +846,7 @@ func _go_hunting(arrival: Vector2 = OpenWorld.START) -> void:
 	player.has_controls = false
 	arena.effects.play(square.gate_sound)
 	await _fade(1.0)
-	_leave_square()
+	_leave_lobby()
 	_enter_world(true, arrival)
 	Session.save_now()
 	await _rehearse()
@@ -849,7 +865,9 @@ func _go_home() -> void:
 		arena.effects.play(square.gate_sound if square != null else &"gate_open")
 	arena.collect_all()
 	Session.campaign.rest_at = Vector2.INF
-	Session.end_way_out()
+	# inside the crown he never left the lobby
+	if thrones == null and rematch == &"":
+		Session.end_way_out()
 	Session.save_now()
 	await _fade(1.0)
 	if bishop_fight != null:
@@ -858,12 +876,149 @@ func _go_home() -> void:
 		_leave_circus()
 	elif catacomb != null:
 		_leave_catacomb()
+	elif throne != null:
+		_leave_throne()
+	elif thrones != null:
+		_leave_thrones()
 	else:
 		_leave_field()
-	_enter_square()
-	await _rehearse()
-	await _show_bishop_part()
+	if rematch != &"":
+		_enter_thrones(rematch)
+		await _rehearse()
+		await _open_curtain()
+	else:
+		_enter_square()
+		await _rehearse()
+		await _show_bishop_part()
 	_is_moving = false
+
+
+# --- the seven thrones ---
+
+## The hero touches the crown of the lobby, and is inside it.
+func _go_to_thrones() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"heaven_gate")
+	Session.save_now()
+	await _fade(1.0)
+	_leave_square()
+	_enter_thrones()
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Behind the curtain. After a rematch he comes back in front of the throne of that king.
+func _enter_thrones(from: StringName = &"") -> void:
+	rematch = &""
+	pause_menu.is_rematch = false
+	arena.pays_items = true
+	arena.set_away(true)
+	thrones = ThroneRoom.new()
+	thrones.know(Session.campaign)
+	$World.add_child(thrones)
+	thrones.near_changed.connect(_on_throne_near)
+	thrones.wake(player, arena.effects)
+	var world: WorldEnvironment = arena.get_node_or_null(^"WorldEnvironment")
+	if world != null:
+		world.environment = thrones.air
+	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
+	pause_menu.calm_place = &"PLACE_THRONES"
+	player.input.is_peaceful = true
+	_put_hero(thrones.born(from), thrones.ahead(from), false)
+	camera_rig.look_to_open(thrones.ahead(from), ThroneRoom.PITCH)
+	hud.set_calm(true)
+	hud.say_place(&"PLACE_THRONES")
+	music.play(&"music_camp")
+	music.set_ambience(&"amb_heaven")
+
+
+func _leave_thrones() -> void:
+	hud.show_near(&"", false)
+	thrones.sleep()
+	thrones.queue_free()
+	thrones = null
+	camera_rig.soft_radius = 0.0
+
+
+## The lobby or the room of the thrones, whichever he is in.
+func _leave_lobby() -> void:
+	if thrones != null:
+		_leave_thrones()
+	else:
+		_leave_square()
+
+
+func _on_throne_near(spot: StringName) -> void:
+	if spot == &"" or spot == ThroneRoom.HEART:
+		hud.show_near(&"" if spot == &"" else &"WORLD_GATE", true)
+		return
+	match Session.campaign.standing(spot):
+		Campaign.Standing.FALLEN:
+			hud.show_near(StringName(tr(&"THRONE_FALLEN") % tr(KING_NAMES[spot])), true)
+		Campaign.Standing.OPEN:
+			hud.show_near(StringName(tr(&"THRONE_OPEN") % tr(KING_NAMES[spot])), true)
+		Campaign.Standing.HEARD:
+			hud.tell_near(tr(&"THRONE_HEARD") % tr(KING_NAMES[spot]))
+		_:
+			hud.tell_near(tr(&"THRONE_UNKNOWN"))
+
+
+func _use_throne() -> void:
+	if _is_moving or not player.has_controls:
+		return
+	var spot: StringName = thrones.near
+	if spot == ThroneRoom.HEART:
+		_go_home()
+	elif spot != &"":
+		match Session.campaign.standing(spot):
+			Campaign.Standing.OPEN:
+				if spot == Campaign.JESTER:
+					_go_to_circus()
+				else:
+					_go_hunting()
+			Campaign.Standing.FALLEN:
+				screens.open(confirm.ask(StringName(tr(KING_NAMES[spot])), tr(&"REMATCH_ABOUT"), &"REMATCH_YES", _go_to_rematch.bind(spot)))
+
+
+## The king lives again only in the memory of the crown: nothing of the story moves.
+func _go_to_rematch(king: StringName) -> void:
+	if _is_moving or thrones == null or king not in Campaign.READY or not Session.campaign.has_fallen(king):
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"heaven_gate")
+	Session.save_now()
+	await _fade(1.0)
+	_leave_thrones()
+	rematch = king
+	pause_menu.is_rematch = true
+	arena.pays_items = false
+	match king:
+		Campaign.FIRST_KING:
+			_enter_throne()
+		Campaign.BISHOP:
+			enter_bishop()
+		Campaign.JESTER:
+			enter_circus()
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+func _leave_rematch() -> void:
+	screens.close_all()
+	if rematch != &"":
+		_go_home()
+
+
+func _on_memory_fell() -> void:
+	Session.save_now()
+	await get_tree().create_timer(3.0).timeout
+	hud.say_text(tr(&"REMATCH_WON"), 5.0)
 
 
 ## Through the passage that his guard kept, still in the same way out. The prize of the guard is given here to who did not go back for it.
@@ -889,6 +1044,8 @@ func _go_to_bishop() -> void:
 func enter_bishop() -> void:
 	arena.set_away(true)
 	bishop_fight = BishopFight.new()
+	if rematch != &"":
+		bishop_fight.back = &"THRONES_BACK"
 	$World.add_child(bishop_fight)
 	camera.far = FIELD_SIGHT
 	pause_menu.calm_place = &"PLACE_BISHOP"
@@ -907,6 +1064,9 @@ func enter_bishop() -> void:
 
 
 func _on_bishop_fell() -> void:
+	if rematch != &"":
+		_on_memory_fell()
+		return
 	Session.campaign.fell(Campaign.BISHOP, Session.level)
 	Session.note_quest(&"bishop")
 	Session.save_now()
@@ -990,7 +1150,7 @@ func _go_to_circus() -> void:
 	arena.effects.play(square.gate_sound)
 	Session.save_now()
 	await _fade(1.0)
-	_leave_square()
+	_leave_lobby()
 	enter_circus()
 	await _rehearse()
 	await _open_curtain()
@@ -1006,6 +1166,10 @@ func enter_circus() -> void:
 	_put_hero(CircusTrip.hero_place(), Vector3.FORWARD, true)
 	hud.set_calm(false, false)
 	circus = CircusTrip.new()
+	if rematch != &"":
+		circus.back = &"THRONES_BACK"
+		circus.is_rematch = true
+	circus.gave_up.connect(_go_home)
 	$World.add_child(circus)
 	circus.begin(player, arena, hud, camera_rig, music, arena.get_node_or_null(^"WorldEnvironment"))
 	circus.king_fell.connect(_on_jester_fell)
@@ -1031,6 +1195,9 @@ func _pass_in_circus(change: Callable) -> void:
 
 
 func _on_jester_fell() -> void:
+	if rematch != &"":
+		_on_memory_fell()
+		return
 	Session.campaign.fell(Campaign.JESTER, Session.level)
 	Session.add_xp(roundi(JESTER_XP * (1.0 + Missions.GROWTH * (Session.level - 1))))
 	Session.win_gift(Campaign.MASK)
@@ -1149,6 +1316,8 @@ func _rehearse() -> void:
 		story.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_in_square:
 		await Rehearsal.play(arena, &"square", [] as Array[PackedScene], square)
+	elif thrones != null:
+		await Rehearsal.play(arena, &"thrones", [] as Array[PackedScene], thrones)
 	elif bishop_fight != null:
 		await Rehearsal.play(arena, &"bishop", [BishopFight.BISHOP] as Array[PackedScene], bishop_fight)
 	elif circus != null:
@@ -1215,6 +1384,8 @@ func _use_spot() -> void:
 	if _is_moving or _is_dressing or _is_shopping or not player.has_controls:
 		return
 	match _near:
+		&"crown":
+			_go_to_thrones()
 		&"portal":
 			_ask_hunting()
 		&"mirror":

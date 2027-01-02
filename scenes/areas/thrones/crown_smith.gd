@@ -1,6 +1,6 @@
 class_name CrownSmith
 extends RefCounted
-## SKETCH. Forges the seventh part of the Crown that stands behind one throne: a band of black iron with gold rails, one great open point
+## Forges the seventh part of the Crown that stands behind one throne: a band of black iron with gold rails, one great open point
 ## and two smaller ones. Part 0 looks to the north. Small, the seven together are the crown that floats in the middle.
 
 const AWAY: float = 16.4

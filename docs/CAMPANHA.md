@@ -71,15 +71,27 @@ O número de Reis caídos é calculado do save, nunca guardado à parte, como a 
 - **Antes de construir:** esboço para o dono aprovar.
 - **Reconstruir e derrubar (sugestão):** pela história, é o jogador quem derruba a Coroa. Ela pode ficar inteira no sétimo Rei e cair no capítulo VII.
 
-### Esboço de 02/01/2027 (à espera do ok do dono)
+### Esboço de 02/01/2027 (aprovado pelo dono: "Monta tudo mas não mexe nos reis indefinidos ainda")
 
-Fotos em `docs/estudos/tronos/`: `sala.jpg` (agora e com os sete caídos), `situacoes.jpg` (os quatro estados) e `tronos.jpg` (os sete). Código do esboço em `scenes/areas/thrones/`; fotografar com `BIG=1 tools/small.sh -s res://tools/play.gd -- thrones_look`. Nada no jogo leva até ela ainda.
+Fotos em `docs/estudos/tronos/`: `sala.jpg` (agora e com os sete caídos), `situacoes.jpg` (os quatro estados) e `tronos.jpg` (os sete).
 
 - **Ideia:** a sala é o lado de dentro da Coroa. No Sky Lobby, o herói toca a Coroa do centro e entra nela. O lobby não muda e não precisa de porta nova.
 - **Paredes:** sete pedaços da Coroa, um atrás de cada trono. O do Rei vivo fica frio, torto e solto; o do Rei caído volta ao lugar e acende.
 - **Chão:** uma rachadura de ouro vai de cada trono ao centro e só corre quando o Rei cai. No alto do centro, a Coroa pequena se junta pedaço por pedaço.
 - **Tronos:** I ouro e caveiras; II igreja coberta de cera; III circo; IV leque de espelhos; V raízes e lama; VI espadas e escudos; VII o maior, de frente para quem entra.
-- **Limites do esboço:** o VII usa o modelo do I, maior, e precisa de forma própria quando o último Rei for definido; o VI depende do Rei VI; os textos são de exemplo; desempenho não medido.
+- **Limites do esboço:** o VII usa o modelo do I, maior, e precisa de forma própria quando o último Rei for definido; o VI depende do Rei VI.
+
+### A sala no jogo (branch `sala-dos-tronos`, à espera do ok do dono)
+
+Jogar: `tools/jogar_tronos.ps1 -Novo`. Fotografar e medir: `tools/small.sh -s res://tools/play.gd -- thrones_look` (com `room`, `king_1`, `king_2` ou `king_3`, só aquela parte). Testes: `tests/test_thrones.gd`.
+
+- **Entrar e sair:** tocar a Coroa do centro do Sky Lobby, de qualquer lado (também com o clique da visão de cima). Para voltar, tocar o centro da sala. O lobby não mudou de visual.
+- **Cada trono** lê `Campaign.standing`. Rei aberto: interagir leva à jornada dele. Rei seguinte ao atual: fantasma, com o nome e sem caminho. Sem nome ainda (VI e VII): só sombra, e a regra `Campaign.NAMED` os mantém assim.
+- **Pântano (V):** tem nome, mas o corpo do Vharog só existe na branch `vharog`. Até ela entrar, o trono dele fica na sombra (`ThroneRoom.GHOSTS`).
+- **Revanche:** Primeiro Rei, Bispo e Bobo (este direto na tenda). A força sobe com o nível do mundo; o Primeiro Rei recebe mais vida e dano que na primeira vez, que é de quem está começando. Paga ouro e XP. Não dá item, presente, parte da Coroa nem missão, e não mexe na campanha (`Main.rematch`, `Arena.pays_items`).
+- **Sair da revanche:** pelo portal da luta ou, a qualquer hora, pela pausa. Volta na frente do trono daquele Rei. Quem cai recomeça a luta.
+- **Peso:** placa 2,6 ms por quadro, contra 3,1 ms no Sky Lobby, no mesmo PC e tamanho de janela.
+- **Falta sentir jogando:** dificuldade e pagamento da revanche.
 
 ## 6. Continuidade
 
@@ -89,7 +101,7 @@ Fotos em `docs/estudos/tronos/`: `sala.jpg` (agora e com os sete caídos), `situ
 | Missões em andamento | Contratos do Bispo, quadro e missão dos magos já ficam salvos | Guardar o acontecimento aberto |
 | Mudanças do mundo | Fortaleza livre fica salva | Igreja, região, discípulos, invasões |
 | Histórico dos Reis | Quem caiu e quais partes acenderam | Tentativas e melhor tempo (sugestão) |
-| Revanche | Não existe | Luta pela memória do Rei: paga ouro e XP, nunca o prêmio único, nem conta na campanha |
+| Revanche | Luta pela memória do Rei, na Sala dos Sete Tronos (seção 5): paga ouro e XP, nunca o prêmio único, nem conta na campanha | Ok do dono |
 
 Save antigo continua abrindo. Quem já passou de um trecho não é mandado de volta.
 
