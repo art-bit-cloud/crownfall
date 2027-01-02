@@ -1,6 +1,6 @@
 # Inimigos: modelos melhores e variedade por área
 
-Pedido do dono em 02/01/2027. **Os cinco desenhos foram gerados no Meshy (45 créditos, autorizados pelo dono) e esperam a aprovação dele: `docs/estudos/inimigos/prancha.jpg`. Nenhum modelo ainda.** Os nomes novos são sugestão.
+Pedido do dono em 02/01/2027. **Os cinco desenhos foram gerados no Meshy (45 créditos, autorizados pelo dono) e aprovados por ele em 02/01: `docs/estudos/inimigos/prancha.jpg`. Modelos: começa pelo Zumbi.** Os nomes novos são sugestão.
 
 ## 1. Como está hoje
 
