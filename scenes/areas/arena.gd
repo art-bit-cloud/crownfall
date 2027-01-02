@@ -430,7 +430,7 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 	var piles: int = 10 if is_boss else 1
 	for i: int in piles:
 		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), _gold_of(table.gold) / piles)
-	var items: Array[ItemInstance] = Session.roll_drops(table)
+	var items: Array[ItemInstance] = Session.roll_drops(table) if pays_items else ([] as Array[ItemInstance])
 	for i: int in items.size():
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
 	var xp: int = _xp_of(enemy.data.xp)
@@ -485,6 +485,10 @@ func _on_player_died() -> void:
 		return
 	_end_ticks = 0
 	_respawn_ticks = RESPAWN_TICKS
+
+
+## The memory of a king pays gold and experience, never what he left the first time.
+var pays_items: bool = true
 
 
 ## Dying costs time only: what is on the ground is collected and the same wave starts again.

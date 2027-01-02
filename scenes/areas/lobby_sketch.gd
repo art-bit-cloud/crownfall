@@ -111,9 +111,16 @@ func _physics_process(_delta: float) -> void:
 		if far < minf(best, data["reach"]):
 			best = far
 			found = data["id"]
+	if found == &"":
+		found = _beside(to_local(_player.global_position))
 	if found != _near:
 		_near = found
 		spot_changed.emit(found)
+
+
+## What is near when none of the spots is.
+func _beside(_at: Vector3) -> StringName:
+	return &""
 
 
 ## Every piece here is whole near the lens: what is big pushes the camera.

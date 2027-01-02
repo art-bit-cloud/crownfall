@@ -17,6 +17,10 @@ const MINIONS: int = 3
 ## The line of the court, south of the throne, where the king notices who comes.
 const NOTICE: float = 11.0
 const FALL_SECONDS: float = 2.6
+## In a rematch he is as strong as the kings who came after him, and the way back stands at the side of the court.
+const REMATCH_HEALTH: float = 0.5
+const REMATCH_HARM: float = 0.8
+const GATE: Vector3 = Vector3(12.5, 0.0, 10.5)
 const DOOR_WAIT: float = 3.4
 const DOOR_HIGH: float = 4.6
 const DOOR_SECONDS: float = 3.2
@@ -29,6 +33,9 @@ const YARD: AABB = AABB(Vector3(-20.0, -1.0, -5.0), Vector3(36.0, 4.0, 18.0))
 const VIOLET: Color = Color(0.50, 0.36, 1.0)
 
 var part: Part = Part.WAIT
+var is_rematch: bool = false
+var is_at_gate: bool = false
+var gate: Passage
 var king: FirstKing
 var scene: KingScene
 
@@ -64,6 +71,8 @@ func begin(court: ThroneCourt, player: Player, arena: Arena, hud: Hud, rig: Came
 		_lift_door(0.0)
 	else:
 		_make_curtain()
+		if is_rematch:
+			_make_gate()
 		_call_king()
 
 
@@ -93,8 +102,26 @@ func _make_door() -> void:
 	add_child(_leak)
 
 
+func _make_gate() -> void:
+	gate = Passage.new()
+	gate.position = GATE
+	gate.rotation.y = atan2(3.0 - GATE.x, 3.0 - GATE.z)
+	add_child(gate)
+
+
+func _watch_gate(at: Vector3) -> void:
+	gate.visible = part == Part.WAIT or part == Part.FALLEN
+	gate.process_mode = Node.PROCESS_MODE_INHERIT if gate.visible else Node.PROCESS_MODE_DISABLED
+	var is_near: bool = gate.visible and Vector2(at.x - GATE.x, at.z - GATE.z).length() < Passage.REACH
+	if is_near != is_at_gate:
+		is_at_gate = is_near
+		_hud.show_near(&"THRONES_BACK" if is_at_gate else &"", true)
+
+
 func _exit_tree() -> void:
 	Grade.lean(&"dungeon", 0.0)
+	if is_at_gate:
+		_hud.show_near(&"", false)
 
 
 func _make_curtain() -> void:
@@ -120,7 +147,15 @@ func _make_curtain() -> void:
 
 
 func _call_king() -> void:
-	king = _arena.spawn_enemy(_arena.to_local(_court.to_global(SEAT)), KING, HEALTH, HARM) as FirstKing
+	var health: float = HEALTH
+	var harm: float = HARM
+	if is_rematch:
+		# as the Bispo de Cera: only the Danger and the world make him stronger, not the stretch of the hunt
+		var wave: int = _arena.wave
+		var danger: int = Arena.wave_danger(wave)
+		health = WorldLevel.health() * REMATCH_HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave)
+		harm = WorldLevel.harm() * REMATCH_HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave)
+	king = _arena.spawn_enemy(_arena.to_local(_court.to_global(SEAT)), KING, health, harm) as FirstKing
 	var way: PackedVector3Array = []
 	for point: Vector3 in WAY:
 		way.append(_court.to_global(point))
@@ -137,6 +172,8 @@ func _physics_process(delta: float) -> void:
 			_stand_up()
 		return
 	var at: Vector3 = _court.to_local(_player.global_position)
+	if gate != null:
+		_watch_gate(at)
 	match part:
 		Part.WAIT:
 			if at.z < NOTICE and at.y < 2.0:
@@ -149,7 +186,7 @@ func _physics_process(delta: float) -> void:
 				_win()
 		Part.FALLEN:
 			_wait -= delta
-			if _wait <= 0.0:
+			if _wait <= 0.0 and not is_rematch:
 				_open()
 		Part.OPEN:
 			Grade.lean(&"dungeon", 1.0 if at.z < ThroneCourt.DOOR.z else 0.0)
@@ -165,7 +202,7 @@ func _physics_process(delta: float) -> void:
 ## The first time it is a scene. After a fall he only gets up.
 func _notice() -> void:
 	part = Part.SCENE
-	if Session.campaign.has_seen(&"throne"):
+	if is_rematch or Session.campaign.has_seen(&"throne"):
 		king.rise()
 		return
 	scene = KingScene.new()

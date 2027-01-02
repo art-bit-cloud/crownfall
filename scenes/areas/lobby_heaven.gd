@@ -66,6 +66,23 @@ func _ready() -> void:
 	_hum = gate.get_child(-1)
 
 
+func spots() -> Array[Dictionary]:
+	return SPOTS + ([CROWN] as Array[Dictionary])
+
+
+func spot_point(id: StringName) -> Vector3:
+	return to_global(_at(CROWN["around"], CROWN["away"]) + Vector3.UP * 0.15) if id == &"crown" else super(id)
+
+
+func spot_view(id: StringName) -> Vector3:
+	return _at(CROWN["around"], 1.0) if id == &"crown" else super(id)
+
+
+## The crown can be touched from any side.
+func _beside(at: Vector3) -> StringName:
+	return &"crown" if Vector2(at.x, at.z).length() < CROWN["reach"] else &""
+
+
 func keeper(id: StringName) -> Node3D:
 	return {&"forge": _smith, &"merchant": _trader}.get(id)
 
