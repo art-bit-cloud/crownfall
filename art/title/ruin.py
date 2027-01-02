@@ -177,12 +177,12 @@ def main_arch():
     # the opening over the arch: a ring and its points, two thin lancets
     bm = bmesh.new()
     thin = [(math.cos(math.tau * k / 8) * .065, math.sin(math.tau * k / 8) * .10) for k in range(8)]
-    for cx, cz, rr in ((x + .18, 7.0, .50), (x - .30, 5.95, .30), (x + .95, 8.15, .42)):
+    for cx, cz, rr in ((x - .50, 7.25, .50), (x - .62, 6.15, .34), (x + .22, 8.3, .44)):
         sweep(bm, curve((cx, cz), rr, 0, math.tau, far + .1, 40), thin, across, 9)
         for k in range(4):
             a = math.tau * k / 4 + .78
             sweep(bm, curve((cx + math.cos(a) * rr * .52, cz + math.sin(a) * rr * .52), rr * .44, a - 2.0, a + 2.0, far + .1, 16), [(u * .7, v * .8) for u, v in thin], across, 9)
-    for dx, z0, z1 in ((-.62, 4.3, 6.6), (-.28, 4.3, 5.7), (-.02, 5.3, 6.55), (.55, 7.3, 8.8)):
+    for dx, z0, z1 in ((-1.08, 4.3, 9.0), (-.62, 4.3, 5.8), (-.28, 4.3, 5.9), (-.02, 6.2, 8.0), (-1.3, 4.3, 9.0)):
         sweep(bm, [Vector((x + dx, far + .1, z0 + (z1 - z0) * k / 12)) for k in range(13)], thin, across, .6)
     worn(bm, .02, .008, 8)
     finish(bm, 'tracery')
@@ -200,17 +200,22 @@ def dark_side(x, far):
     bm = bmesh.new()
 
     def window(q, z):
-        for cx, half, low, high in ((x - 1.15, .27, 2.1, 4.1), (-6.6, .75, 1.6, 4.6)):
+        if z > 5.3 and q > x - 1.55:
+            return True
+        for cx, half, low, high in ((x - 1.02, .17, 2.2, 3.7),):
             d = abs(q - cx)
             if z > low and z < high and d < half or z >= high and math.hypot(d + half, z - high) < half * 2:
                 return True
         return False
     masonry(bm, -15, x - .55, far + 1.2, -.2, 10.0, .8, 9, hole=window, high=.5)
+    # no light comes through the joints
+    for a, b, low, high in ((-15, x - 1.24, -.3, 10.0), (x - 1.24, x - .6, -.3, 2.2), (x - 1.24, x - .6, 4.15, 5.3), (x - .82, x - .6, 2.1, 4.2)):
+        block(bm, Vector(((a + b) / 2, far + 1.25, (low + high) / 2)), ((b - a) / 2, .25, (high - low) / 2), 0, 2)
     worn(bm, .05, .012, 4)
     finish(bm, 'wall', 35)
     bm = bmesh.new()
     across = Vector((0, 1, 0))
-    for cx, half, low, high in ((x - 1.15, .30, 2.1, 4.1), (-6.6, .80, 1.6, 4.6)):
+    for cx, half, low, high in ((x - 1.02, .20, 2.2, 3.7),):
         sweep(bm, [Vector((cx - half, far + .75, low + (high - low) * k / 10)) for k in range(10)] + curve((cx + half, high), half * 2, math.pi, math.pi * 2 / 3, far + .75, 16), moulding(.28, .5), across, 9)
         sweep(bm, [Vector((cx + half, far + .75, low + (high - low) * k / 10)) for k in range(10)] + curve((cx - half, high), half * 2, 0, math.pi / 3, far + .75, 16), moulding(-.28, .5), across, 9)
     for px in (-9.2, -4.35):
@@ -230,9 +235,6 @@ def left_column():
     bm = bmesh.new()
     pier(bm, x, far, 1.55, 9.0, .40)
     worn(bm, .03, .009, 12)
-    block(bm, Vector((x - .2, far, .75)), (.95, .75, .80), .1, 6)
-    block(bm, Vector((x + .15, far - .15, -.35)), (1.25, .95, .50), -.08, 6)
-    worn(bm, .03, .01, 14)
     finish(bm, 'column')
     return x, far
 
@@ -268,10 +270,10 @@ def inside(x, y):
 def floor():
     """Slabs of many shapes: a grid that was pushed about, some joined, each one settled its own way."""
     pick = random.Random(6)
-    step = .92
-    nx, ny = 24, 18
+    step = .80
+    nx, ny = 27, 14
     x0, y0 = -15.5, 1.5
-    spot = {(i, j): Vector((x0 + i * step + pick.uniform(-.27, .27) + (j % 2) * .3, y0 + j * step * .88 + pick.uniform(-.24, .24))) for i in range(nx + 1) for j in range(ny + 1)}
+    spot = {(i, j): Vector((x0 + i * step + pick.uniform(-.27, .27) + (j % 2) * .3, y0 + j * step * 1.38 + pick.uniform(-.24, .24))) for i in range(nx + 1) for j in range(ny + 1)}
     cells, used = [], set()
     for j in range(ny):
         for i in range(nx):

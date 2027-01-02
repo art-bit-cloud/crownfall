@@ -9,7 +9,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.join(ROOT, 'assets', 'title')
 # how far the air closes, how high the mist of the valley stands and how thick it is there, and the light of the layer
-AIR = {'range': (3800, -40, 160, 1.15), 'fort': (2100, -70, 70, 1.45), 'bridge': (1150, -36, 30, 1.25), 'near': (900, -50, 24, 1.1)}
+AIR = {'range': (5200, -40, 160, 1.15), 'fort': (3000, -75, 60, 1.55), 'bridge': (1500, -36, 30, 1.25), 'near': (900, -50, 24, 1.1)}
 LOW, HIGH = np.array([0.205, 0.285, 0.390]), np.array([0.165, 0.230, 0.325])
 
 
