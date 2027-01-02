@@ -132,6 +132,9 @@ func test_the_whole_way_and_back() -> void:
 	check(await _until(_in_hunt.bind(main)), "out again")
 	var world: OpenWorld = main.field
 	var wave: int = Session.wave
+	# one of the bells stands in the place of this pack
+	main.expedition.sites[0].free()
+	main.expedition.sites.erase(0)
 	world.prepare(Expedition.PACKS[0][0])
 	main.player.respawn(world.ground_point(-20.0, 772.0))
 	main.player.health.setup(1000000)
