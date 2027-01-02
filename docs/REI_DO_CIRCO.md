@@ -202,3 +202,5 @@ O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos 
 - **Código:** `scenes/areas/haunt/`. O terreno sai de `tools/build_haunt.gd`: mudou o caminho ou uma clareira em `haunt_plan.gd`, rode de novo, **com janela** (`tools/small.sh -s res://tools/build_haunt.gd`); com `--headless` as árvores somem. Testes: `tests/test_haunt.gd`. Fotos: `tools/small.sh -s res://tools/play.gd -- haunt_look <gate|trip|walk|dolls|above> --film`.
 - **Falta:** o dono jogar e dizer da dificuldade; medir em PC fraco; a bateria completa, com o ok dele.
 - Fotos: `docs/estudos/circo/mata_cavalos.jpg` e `mata_nevoa.jpg`.
+
+**Para a etapa 2, quando o circo passar a depender da filha:** são duas portas, não uma. Além do portal do Sky Lobby, o trono III da Sala dos Sete Tronos (`Main._use_throne`) leva direto ao circo e tem de seguir a mesma regra. A revanche do Bobo (`Main.rematch`, `CircusTrip.is_rematch`) entra direto na tenda e não exige a missão. Testes: `tests/test_thrones.gd`. A Sala está no `main`, mas ainda não nesta branch: traga o `main` antes.
