@@ -1,6 +1,6 @@
 # Inimigos: modelos melhores e variedade por área
 
-Pedido do dono em 02/01/2027. **Proposta: nada gerado, nenhum crédito gasto.** Os nomes novos são sugestão.
+Pedido do dono em 02/01/2027. **Os cinco desenhos foram gerados no Meshy (45 créditos, autorizados pelo dono) e esperam a aprovação dele: `docs/estudos/inimigos/prancha.jpg`. Nenhum modelo ainda.** Os nomes novos são sugestão.
 
 ## 1. Como está hoje
 
@@ -46,3 +46,13 @@ Custo no Meshy, pela tabela de 02/01: esboço 9, modelo com textura 20, conferê
 4. Cada inimigo entra no ensaio (`rehearsal.gd`), para não travar, e o peso é medido com o bando cheio.
 
 Cuidado: nada de peça atravessando outra. Material e luz dos inimigos atuais já foram aprovados: não mudar.
+
+## 6. Desenhos no Meshy (servem de entrada para o modelo)
+
+| Inimigo | Tarefa |
+|---|---|
+| Zumbi | 01a2d6e2-4c25-7776-9688-8a18970c4042 |
+| Inquisidor | 01a2d6e2-53f0-7070-a13c-dca1ff09515d |
+| Cepo | 01a2d6e2-5b63-73e4-aa0a-8a094cfd0250 |
+| Penitente | 01a2d6e2-64a6-7133-a6db-4f7483915142 |
+| Besteira | 01a2d6e2-6d67-760e-a4a7-7f46f0c7ff48 |
