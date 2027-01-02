@@ -858,10 +858,6 @@ QUEST_WAX_HELD,(afaste os inimigos)
 QUEST_WAX_THANKS,"Eu ainda ouço o sino. Agora, só de longe. Obrigado."
 QUEST_GUARD_NAME,Guarda da Procissão
 QUEST_DONE_LEVEL,"Contrato cumprido. Inimigos no nível %d"
-QUEST_REST,Próximo contrato do Bispo em %s
-QUEST_CAME,Novo contrato do Bispo no quadro
-QUEST_NEXT,O próximo contrato
-QUEST_NEXT_ABOUT,"O Bispo soube do que você fez e reforçou os bandos. O próximo contrato está a caminho."
 BOARD_LEVEL,Inimigos no nível %d
 PILGRIM_NAME,Peregrino
 MAP_BISHOP,Passagem do Bispo
@@ -971,3 +967,24 @@ TITLE_STAY,Ficar
 TITLE_QUIT,Sair do jogo
 TITLE_KEY_CHANGE,Mudar
 TITLE_KEY_CHOOSE,Navegar
+WORLD_ROSE,O mundo subiu com você: nível %d
+LEVEL_GAVE,Nível %d  ·  +%d de Ataque  ·  +%d de Vida
+FORGE_REVIVE,Trazer ao seu nível: Poder %d
+WARE_RELIC,Relíquia lacrada
+WARE_RELIC_SHORT,"Arma, amuleto ou peça de armadura"
+WARE_RELIC_ABOUT,"O mercador não abre antes de receber. Pode ser qualquer coisa, até uma peça épica."
+WARE_RELIC_LEVEL,Sempre do seu nível: %d
+WARE_RELIC_KEPT,Guardada na bolsa
+WARE_RELIC_MELTED,Você já tem melhor: virou ouro
+CHAPTER_1,I  ·  O Trono Abandonado
+CHAPTER_2,II  ·  A Fé Corrompida
+CHAPTER_3,III  ·  O Circo dos Condenados
+CHAPTER_4,IV  ·  A Última Honra
+CHAPTER_5,V  ·  O Reino Apodrecido
+CHAPTER_6,VI  ·  A Guerra Eterna
+CHAPTER_7,VII  ·  A Queda da Coroa
+GOAL_CONTRACT,Contrato: %s
+GOAL_PRIZE,Receba o prêmio no quadro
+GOAL_BISHOP,Enfrente o Bispo de Cera no fundo da mata
+GOAL_CIRCUS,Entre no circo pelo portal do Sky Lobby
+GOAL_WAIT,"O próximo Rei ainda se esconde. Mundo no nível %d"

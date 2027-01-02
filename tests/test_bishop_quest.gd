@@ -55,16 +55,16 @@ func test_the_line_goes_one_step_at_a_time() -> void:
 	var again: QuestLine = QuestLine.from_data(line.to_data())
 	check(again.step == 0 and again.is_done(), "the save keeps it")
 	check(line.enemy_level() == 6, "the enemies go up as soon as it is done")
-	check(line.claim(1)["gold"] == 120 and line.is_resting() and line.id() == &"" and not line.note(&"candles"), "the next one takes its time")
-	check(line.enemy_level() == 6 and line.enemy_health() > 1.1 and line.enemy_harm() > 1.1, "the prize does not raise them twice")
-	check(not line.pass_time(100.0), "not yet")
+	check(line.claim(1)["gold"] == 120 and line.id() == &"candles" and line.done == 0, "the next one comes at once")
+	check(line.enemy_level() == 6, "the prize does not raise them twice")
 	again = QuestLine.from_data(line.to_data())
-	check(is_equal_approx(again.rest, QuestLine.REST - 100.0) and again.step == 1, "the save keeps the wait")
-	check(line.pass_time(QuestLine.REST) and line.id() == &"candles" and line.done == 0 and not line.pass_time(1.0), "and then it comes, once")
+	check(again.step == 1 and again.id() == &"candles", "the save keeps it")
+	again = QuestLine.from_data({"step": "candles", "done": 0, "rest": 250.0})
+	check(again.id() == &"candles", "a match that was waiting does not wait any more")
 	line.step = 3
 	line.done = 1
 	line.claim(1)
-	check(line.id() == &"bishop" and not line.is_resting(), "the way to the bishop does not wait")
+	check(line.id() == &"bishop", "the way to the bishop")
 	line.step = QuestLine.STEPS.size()
 	check(line.is_over() and QuestLine.from_data(line.to_data()).is_over() and line.now().is_empty(), "and it ends")
 	check(QuestLine.from_data("x").step == 0 and QuestLine.from_data({"step": "no", "done": 9}).done == 0, "nonsense begins again")
@@ -140,11 +140,13 @@ func test_the_enemies_grow_with_the_contracts_and_not_with_the_packs() -> void:
 	check(not strong.is_empty(), "the pack rises")
 	var lowest: int = int(WorldAreas.at(Expedition.PACKS[0][0])["level"]) + Session.quest.raised()
 	check(Session.quest.raised() == 4 and strong.all(func(one: Enemy) -> bool: return one.level >= lowest and one.level <= lowest + WorldAreas.SPREAD), "two contracts later all of them have four levels more")
-	Session.quest.rest = 60.0
-	check(main.expedition.missions()[0]["text"].contains("1:00"), "the list counts the time")
-	Session.quest.rest = 0.0
-	main.expedition._on_quest_came()
-	check(main.expedition.missions()[0]["text"] == tr(&"QUEST_CAME"), "and calls him to the board")
+	# and with the hero: who already stands stays as he was
+	main.expedition._send_away(0)
+	Session.level = 15
+	main.expedition._raise(0)
+	strong = main.expedition.packs[0]
+	check(not strong.is_empty() and strong.all(func(one: Enemy) -> bool: return one.level >= 14 and one.level <= 16), "with a hero of level 15 they go from 14 to 16")
+	check(WorldLevel.now() == 15 and absf(WorldLevel.health() - 1.84) < 0.01 and WorldLevel.gold(100) == 185 and WorldLevel.xp(100) == 214, "and the world pays more")
 	await _close(main)
 
 

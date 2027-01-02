@@ -21,7 +21,7 @@ func test_tables_match_the_gdd() -> void:
 	check(Formulas.item_power(10, Rarity.EPIC, 1.0) == 190 and Formulas.item_power(20, Rarity.COMMON, 1.0) == 176, "an epic lasts some ten levels")
 	check(Formulas.item_power(30, Rarity.EPIC, 1.0) == 302, "epic at level 30")
 	check_near(Formulas.danger_health(5), 3.99, 0.01, "danger 5 health")
-	check(Formulas.forge_cost(3) == 219, "fourth forge")
+	check(Formulas.forge_cost(3) == 250, "fourth forge")
 	var whole: int = 0
 	for slot: ItemData.Slot in ItemData.PIECES:
 		whole += ItemInstance.make(CATALOG.piece(ItemData.ArmorSet.EAGLE, slot), Rarity.COMMON, 1).power
@@ -125,18 +125,19 @@ func test_who_drops_what() -> void:
 	roller.rng.seed = 5
 	var inventory: Inventory = Inventory.new()
 	var fallen: Dictionary[DropTable, int] = {COMMON: 0, ELITE: 0, BOSS: 0, CHEST: 0}
-	var pieces: int = 0
+	var pieces: Dictionary[DropTable, int] = {COMMON: 0, ELITE: 0, BOSS: 0, CHEST: 0}
 	for table: DropTable in fallen:
 		for i: int in 2000:
 			for item: ItemInstance in roller.roll(table, 5, inventory):
 				if item.data.armor_set >= 0:
-					pieces += 1
+					pieces[table] += 1
 				else:
 					fallen[table] += 1
 	check(fallen[COMMON] == 0, "common enemies never drop items")
 	check_near(fallen[ELITE] / 2000.0, 0.25, 0.04, "a leader")
 	check_near(fallen[BOSS] / 2000.0, 0.35, 0.04, "the other item of a boss")
-	check(fallen[CHEST] == 2000 and pieces == 2000, "a chest always has one, and a boss always one piece")
+	check_near(pieces[ELITE] / 2000.0, 0.15, 0.03, "and a piece of a leader")
+	check(pieces[COMMON] == 0 and fallen[CHEST] == 2000 and pieces[CHEST] == 0 and pieces[BOSS] == 2000, "a chest always has one, and a boss always one piece")
 
 
 ## The rule for tables with a chance, which no enemy uses today.

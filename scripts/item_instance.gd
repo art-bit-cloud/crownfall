@@ -18,6 +18,11 @@ static func make(p_data: ItemData, p_rarity: int, level: int, quality: float = 1
 	return ItemInstance.new(p_data, p_rarity, Formulas.item_power(level, clampi(p_rarity, p_data.lowest, p_data.highest), quality, ItemData.SHARE[p_data.slot]))
 
 
+## The Power that the smith gives back to it, at the level of the hero. Never less than what it has.
+func revived_power(level: int) -> int:
+	return maxi(Formulas.item_power(level, rarity, 1.0, ItemData.SHARE[data.slot]), power)
+
+
 func to_data() -> Dictionary:
 	return {"id": String(data.id), "rarity": rarity, "power": power}
 

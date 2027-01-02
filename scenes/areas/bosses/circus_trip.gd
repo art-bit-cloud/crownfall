@@ -145,7 +145,7 @@ func _put_hero(where: Vector3, ahead: Vector3) -> void:
 # --- the street ---------------------------------------------------------------
 
 func _raise_doll(where: Vector3, turn: float) -> void:
-	var doll: CircusDoll = _arena.spawn_wild(_arena.to_local(where), DOLL, Session.quest.enemy_level(), MobRank.COMMON) as CircusDoll
+	var doll: CircusDoll = _arena.spawn_wild(_arena.to_local(where), DOLL, WorldLevel.now(), MobRank.COMMON) as CircusDoll
 	if doll == null:
 		return
 	_dolls.append([doll, where, turn])
@@ -214,8 +214,8 @@ func _call_king() -> void:
 	var danger: int = Arena.wave_danger(wave)
 	king = KING.instantiate()
 	king.greets = true
-	king.setup(_player, _arena.director, _arena.effects, Session.quest.enemy_health() * HEALTH * Formulas.danger_health(danger),
-			Session.quest.enemy_harm() * HARM * Formulas.danger_damage(danger))
+	king.setup(_player, _arena.director, _arena.effects, WorldLevel.health() * HEALTH * Formulas.danger_health(danger),
+			WorldLevel.harm() * HARM * Formulas.danger_damage(danger))
 	_arena.take_in(king, tent.to_global(spot))
 	king.visual.rotation.y = ViewMath.facing_yaw(king._toward())
 	JesterPuff.at(_arena.effects, king.global_position + Vector3.UP * 1.2, 60, 5.0)
@@ -228,7 +228,7 @@ func _win() -> void:
 	part = Part.FALLEN
 	var where: Vector3 = tent.to_global(Vector3(0.0, 0.05, 2.0))
 	for i: int in COINS:
-		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), WorldLevel.gold(GOLD))
 	for item: ItemInstance in Session.roll_drops(DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 	# at the side of the ring where he is not

@@ -113,7 +113,7 @@ func test_the_whole_way_and_back() -> void:
 	await wait_ticks(20)
 	check(main.player.is_on_floor() and main.arena.alive_enemies() == 0 and not main.arena.spawns_waves, "on the ground, and nobody comes by waves: %s, %s" % [main.player.is_on_floor(), tree.get_nodes_in_group(&"enemies").map(func(one: Node) -> String: return String((one as Enemy).data.resource_path.get_file()))])
 	var told: Array[Dictionary] = main.expedition.missions()
-	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == MissionList.MOST, "the contract, the missions of the board and the fort are on the small map: %s" % [told])
+	check(told.size() == Missions.OPEN + 2 and told[0].get("is_quest", false) and main.expedition.list.get_child_count() == MissionList.MOST + 1, "the chapter, the contract, the missions of the board and the fort are on the small map: %s" % [told])
 	check(main.expedition.map.goals.size() == 3, "and the three nearest places: %s" % [main.expedition.map.goals])
 
 	# the way back, by the gate

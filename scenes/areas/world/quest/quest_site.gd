@@ -33,7 +33,7 @@ func begin(player: Player, arena: Arena, hud: Hud) -> void:
 	_arena = arena
 	_hud = hud
 	effects = arena.effects
-	harm = Arena.wave_damage(arena.wave) * Session.quest.enemy_harm()
+	harm = Arena.wave_damage(arena.wave) * WorldLevel.harm()
 	_dress()
 
 
@@ -111,7 +111,7 @@ func call_foes(scenes: Array, health: float = 1.0, power: float = 1.0) -> void:
 		var turn: float = TAU * i / scenes.size() + 0.4 + foes.size()
 		var where: Vector3 = _floor(Vector3(FOE_ROOM, 0.0, 0.0).rotated(Vector3.UP, turn))
 		var foe: Enemy = _arena.spawn_enemy(_arena.to_local(where) + Vector3.UP * 0.05, scenes[i],
-				health * Session.quest.enemy_health(), power * Session.quest.enemy_harm())
+				health * WorldLevel.health(), power * WorldLevel.harm())
 		if foe != null:
 			foe.seat = turn
 			foes.append(foe)
@@ -178,7 +178,7 @@ func _bury_staff() -> void:
 func _light_candles(count: int, away: float) -> void:
 	for i: int in count:
 		var candle: WaxCandle = CANDLE.instantiate()
-		candle.setup(_player, _arena.director, effects, CANDLE_HEALTH * Arena.wave_health(_arena.wave) * Session.quest.enemy_health(), harm)
+		candle.setup(_player, _arena.director, effects, CANDLE_HEALTH * Arena.wave_health(_arena.wave) * WorldLevel.health(), harm)
 		candle.is_minion = true
 		candle.position = to_local(_floor(Vector3(away, 0.0, 0.0).rotated(Vector3.UP, TAU * i / count + 0.9)))
 		add_child(candle)
