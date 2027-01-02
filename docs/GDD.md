@@ -907,6 +907,9 @@ Pedido da pessoa: "Gótico sombrio só que quero a grama um verde musgo e o céu
 - **Força por classe:** grupo Force de cada ataque (lançar, erguer, lado, torção, tombo, postura, altura, radial).
 - **Peso por inimigo:** `data/impact/*.tres`. **Sensação geral:** `data/game_feel.tres` (pausas de 33 ms e de 50 a 83 ms, tremor, poeira, câmera lenta, limites).
 - **Limites:** 10 corpos com física ao mesmo tempo, os mais próximos da câmera primeiro; os outros usam uma queda animada. No máximo 30 cadáveres, 7 s no chão e 1,3 s para se desfazer.
+- **Golpe leve no herói (02/01/2027, à espera do ok do dono):** o tronco cede para o lado do golpe, em todas as classes, sem tirar o comando (`LIGHT_BEND` e `LIGHT_FLINCH` em `player.gd`).
+- **Parede (idem):** inimigo empurrado por um golpe do herói contra a pedra, a 3 m/s ou mais, bate, levanta poeira e fica aberto por 48 ticks (30 nos de elite), sem aparar nem rolar. Sem dano a mais; a parede só vale de novo depois de 4 s. Reis, chefes grandes e animais ficam de fora.
+- **Vibração do controle (idem):** `scripts/rumble.gd`, com força própria para golpe dado, recebido, queda, morte, parede e golpe aparado. Opção de 0, 50 ou 100% na pausa e na tela inicial. Ver com `tools/jogar_resposta.ps1`.
 - **Sala de testes:** `Crownfall.exe -- --impact`. **Medição:** `Crownfall.exe --disable-vsync --max-fps 0 -- --bench --horde=50`.
 - O projeto usa `AnimationPlayer` com modificadores de esqueleto; não há `AnimationTree`.
 
