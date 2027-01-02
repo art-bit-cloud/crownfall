@@ -81,6 +81,7 @@ var _near: StringName = &""
 var _is_moving: bool = false
 var _is_dressing: bool = false
 var _is_shopping: bool = false
+var _has_tried_screens: bool = false
 var _sight: float
 
 @onready var arena: Arena = $World/Arena
@@ -102,17 +103,24 @@ var map_screen: MapScreen = MapScreen.new()
 @onready var _curtain: ColorRect = $GUI/Curtain
 var _bars: StoryBars = StoryBars.new()
 ## On the curtain, while a place gets ready.
-var _waiting: Label = GameScreen.make_label(&"PREPARING", &"HudLabel")
+var _waiting: VBoxContainer = VBoxContainer.new()
+var _ready_line: LoadingLine = LoadingLine.new()
 
 
 func _ready() -> void:
 	$GUI.add_child(_bars)
 	$GUI.move_child(_bars, hud.get_index() + 1)
 	_waiting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_waiting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_waiting.alignment = BoxContainer.ALIGNMENT_CENTER
+	_waiting.add_theme_constant_override(&"separation", 22)
+	var words: Label = GameScreen.make_label(&"PREPARING", &"HudLabel")
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.add_child(words)
+	_ready_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_waiting.add_child(_ready_line)
 	_waiting.hide()
 	_curtain.add_child(_waiting)
+	Rehearsal.told = _ready_line.reach
 	if ImpactLab.is_called():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/lab/impact_lab.tscn")
 		return
@@ -1304,6 +1312,7 @@ func _on_hunt_ended(_won: bool) -> void:
 func _rehearse() -> void:
 	var had_controls: bool = player.has_controls
 	player.has_controls = false
+	_ready_line.start()
 	_waiting.show()
 	# no lesson counts and nobody wakes up with what the hero shows here
 	var stories: Array = [expedition, journey, hall_walk, throne, catacomb_walk].filter(func(story: Node) -> bool: return story != null)
@@ -1334,8 +1343,28 @@ func _rehearse() -> void:
 		await Rehearsal.play(arena, &"throne", [ThroneFight.KING, Arena.THIEF] as Array[PackedScene], court)
 	for story: Node in stories:
 		story.process_mode = Node.PROCESS_MODE_INHERIT
+	await _try_screens()
 	_waiting.hide()
 	player.has_controls = had_controls
+
+
+## Each screen of the match is drawn once under the curtain, so that none of them stops the picture when it is opened.
+func _try_screens() -> void:
+	if _has_tried_screens or DisplayServer.get_name() == "headless":
+		return
+	_has_tried_screens = true
+	var all: Array[GameScreen] = [inventory_screen, pause_menu, build_screen, forge_screen, market_screen, board_screen]
+	var sounds: int = AudioServer.get_bus_index(&"SFX")
+	var was_mute: bool = AudioServer.is_bus_mute(sounds)
+	AudioServer.set_bus_mute(sounds, true)
+	for screen: GameScreen in all:
+		screen.stack = screens
+		screen.opened()
+		screen.show()
+		for i: int in 2:
+			await get_tree().process_frame
+		screen.hide()
+	AudioServer.set_bus_mute(sounds, was_mute)
 
 
 ## The title is the first thing that a new computer has to prepare.
@@ -1344,10 +1373,12 @@ func _unveil_title() -> void:
 		return
 	_curtain.modulate.a = 1.0
 	_curtain.show()
+	_ready_line.start()
 	_waiting.show()
 	# nobody presses what he does not see
 	get_viewport().gui_disable_input = true
-	await Rehearsal.unveil(field, get_tree())
+	await Rehearsal.unveil(field, get_tree(), 0.3)
+	await PaintAlbum.open(arena, func(share: float) -> void: _ready_line.reach(0.3 + 0.7 * share))
 	get_viewport().gui_disable_input = false
 	_waiting.hide()
 	await _open_curtain()

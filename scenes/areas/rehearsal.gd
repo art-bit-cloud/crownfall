@@ -20,6 +20,8 @@ const FILE: String = "user://prepared.cfg"
 
 ## Each place has its own light, and the open field its own smoothing, so what was prepared for one is not ready for the other.
 static var _done: Dictionary[StringName, bool] = {}
+## Told how much of the place is ready, from 0 to 1, for the line on the curtain.
+static var told: Callable
 
 
 ## In place of the person: asks for one thing, once.
@@ -52,10 +54,13 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		return
 	_done[key] = true
 	var tree: SceneTree = arena.get_tree()
-	await unveil(land, tree)
+	await unveil(land, tree, 0.35)
 	# the camera takes its new place first
 	await _draw(tree)
 	await _show_shadow(arena.player, tree)
+	# a tool or a test room may come here without the title
+	await PaintAlbum.open(arena, func(share: float) -> void: _tell(0.35 + 0.1 * share))
+	_tell(0.45)
 	# where nobody fights, the place is enough
 	if troop.is_empty():
 		return
@@ -74,7 +79,9 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	var props: Node3D = Node3D.new()
 	arena.effects.add_child(props)
 	props.global_position = where
-	for scene: PackedScene in troop:
+	for number: int in troop.size():
+		var scene: PackedScene = troop[number]
+		_tell(lerpf(0.45, 0.8, float(number) / troop.size()))
 		var enemy: Enemy = scene.instantiate()
 		enemy.setup(arena.player, arena.director, arena.effects, 1.0, 0.0)
 		enemy.position = arena.to_local(where)
@@ -117,6 +124,7 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		_show_secrets(arena, where, props)
 	if place == &"circus_tent":
 		_show_tricks(props)
+	_tell(0.8)
 	_show_effects(arena, where)
 	_show_loot(arena, props)
 	_show_wings(props)
@@ -125,12 +133,19 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	for i: int in 12:
 		await _draw(tree)
 	props.queue_free()
+	_tell(0.85)
 	if not _is_known(key):
 		await _show_moves(arena, tree)
 		_know(key)
 	arena.effects.scars.clear()
 	AudioServer.set_bus_mute(sounds, was_mute)
 	arena.spawns_waves = spawns
+	_tell(1.0)
+
+
+static func _tell(share: float) -> void:
+	if told.is_valid():
+		told.call(share)
 
 
 ## The body made of shadow of this class, even when it is not worn: it can be put on in any place, from the inventory.
@@ -234,7 +249,8 @@ static func _show_secrets(arena: Arena, where: Vector3, props: Node3D) -> void:
 	arena.effects.quake(where, 2.0, &"", FallenHero.LIGHT)
 
 
-static func unveil(land: Node3D, tree: SceneTree) -> void:
+## whole: how much of the line on the curtain belongs to the land.
+static func unveil(land: Node3D, tree: SceneTree, whole: float = 1.0) -> void:
 	if land == null or DisplayServer.get_name() == "headless":
 		return
 	var parts: Array[Node] = land.find_children("*", "GeometryInstance3D", true, false).filter(func(part: Node) -> bool: return (part as Node3D).visible)
@@ -245,6 +261,7 @@ static func unveil(land: Node3D, tree: SceneTree) -> void:
 		if is_instance_valid(parts[i]):
 			(parts[i] as Node3D).show()
 		if i % PARTS == PARTS - 1:
+			_tell(whole * i / parts.size())
 			await tree.process_frame
 
 
@@ -258,8 +275,9 @@ static func _show_moves(arena: Arena, tree: SceneTree) -> void:
 	player.input = script
 	player.has_controls = true
 	Engine.time_scale = HASTE
-	for move: StringName in MOVES:
-		script.next = move
+	for number: int in MOVES.size():
+		_tell(lerpf(0.85, 1.0, float(number) / MOVES.size()))
+		script.next = MOVES[number]
 		var from: int = Engine.get_physics_frames()
 		var began: bool = false
 		while Engine.get_physics_frames() - from < MOVE_LIMIT and not tree.paused:
