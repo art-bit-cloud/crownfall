@@ -9,6 +9,7 @@ const MENU_TURN: float = -0.22
 ## From the start of the road the mountains are far.
 const FIELD_SIGHT: float = 6000.0
 const CIRCUS_SIGHT: float = 700.0
+const HAUNT_SIGHT: float = 400.0
 ## At level 1, and more with each level as the contracts (Missions.GROWTH).
 const JESTER_XP: int = 500
 ## Whose part of the crown takes fire when the hero comes back, and what is said then.
@@ -56,6 +57,9 @@ var expedition: Expedition
 ## The terrace of the Bispo de Cera. Null in the rest of the game.
 var bishop_fight: BishopFight
 var circus: CircusTrip
+## The haunted wood, while the hero is in it. Its land is then the field.
+var haunt_walk: HauntWalk
+var _haunt_has_home: bool = true
 ## The catacombs of wax and what happens in them. Null in the rest of the game.
 var catacomb: Catacomb
 var catacomb_walk: CatacombWalk
@@ -245,6 +249,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and expedition != null and expedition.is_at_catacomb and event.is_action_pressed(&"interact"):
 		_go_to_catacomb()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and expedition != null and expedition.is_at_haunt and expedition.haunt.is_open and event.is_action_pressed(&"interact"):
+		_go_to_haunt()
+		get_viewport().set_input_as_handled()
+	elif screens.top() == null and haunt_walk != null and haunt_walk.is_at_gate and event.is_action_pressed(&"interact"):
+		_leave_haunt()
 		get_viewport().set_input_as_handled()
 	elif screens.top() == null and catacomb_walk != null and catacomb_walk.is_at_gate and event.is_action_pressed(&"interact"):
 		_go_home()
@@ -714,7 +724,7 @@ func _leave_field() -> void:
 	# the broken ground holds on to pieces of this place
 	arena.effects.scars.clear()
 	# they are freed only at the end of the frame, and until then their borders would pull the hero back
-	for place: Node in [journey, expedition]:
+	for place: Node in [journey, expedition, haunt_walk]:
 		if place != null:
 			place.process_mode = Node.PROCESS_MODE_DISABLED
 	if journey != null:
@@ -723,6 +733,9 @@ func _leave_field() -> void:
 	if expedition != null:
 		expedition.queue_free()
 		expedition = null
+	if haunt_walk != null:
+		haunt_walk.queue_free()
+		haunt_walk = null
 	field.sleep()
 	field.queue_free()
 	field = null
@@ -981,6 +994,62 @@ func _leave_catacomb() -> void:
 	catacomb = null
 
 
+## Through the fog at the back of the valley, still in the same way out.
+func _go_to_haunt() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_haunt_has_home = expedition._has_home
+	_leave_field()
+	enter_haunt()
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
+## Behind the curtain.
+func enter_haunt() -> void:
+	arena.spawns_waves = false
+	_enter_field(HauntedWood.FILE)
+	camera.far = HAUNT_SIGHT
+	pause_menu.calm_place = &"PLACE_HAUNT"
+	_put_hero(field.ground_point(HauntPlan.START.x, HauntPlan.START.y) + Vector3.UP * 0.05, HauntWalk.ahead_of(HauntPlan.START), true)
+	player.input.is_peaceful = false
+	hud.set_calm(false, false)
+	hud.say_place(&"PLACE_HAUNT")
+	haunt_walk = HauntWalk.new()
+	$World.add_child(haunt_walk)
+	haunt_walk.begin(field as HauntedWood, player, arena, hud, camera_rig)
+	haunt_walk.look(HauntWalk.ahead_of(HauntPlan.START))
+	# the wood has its own sounds
+	music.hush()
+
+
+## Back to the valley, in front of the fog.
+func _leave_haunt() -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	player.has_controls = false
+	arena.effects.play(&"gate_open")
+	arena.collect_all()
+	Session.save_now()
+	await _fade(1.0)
+	_leave_field()
+	var at: Vector2 = Expedition.HAUNT - Vector2(0.0, 7.0)
+	_enter_world(_haunt_has_home, at)
+	expedition.arrive(at)
+	_put_hero(field.ground_point(at.x, at.y) + Vector3.UP * 0.05, Vector3.FORWARD, false)
+	await _rehearse()
+	await _open_curtain()
+	_is_moving = false
+
+
 ## Through the portal to the kingdom of the third king.
 func _go_to_circus() -> void:
 	if _is_moving:
@@ -1139,7 +1208,7 @@ func _rehearse() -> void:
 	player.has_controls = false
 	_waiting.show()
 	# no lesson counts and nobody wakes up with what the hero shows here
-	var stories: Array = [expedition, journey, hall_walk, throne, catacomb_walk].filter(func(story: Node) -> bool: return story != null)
+	var stories: Array = [expedition, journey, hall_walk, throne, catacomb_walk, haunt_walk].filter(func(story: Node) -> bool: return story != null)
 	# his floor is part of his story, so only he stands still
 	if bishop_fight != null:
 		stories.append(bishop_fight.bishop)
@@ -1155,6 +1224,8 @@ func _rehearse() -> void:
 		await Rehearsal.play(arena, &"circus_tent" if circus.is_inside() else &"circus", [CircusTrip.KING if circus.is_inside() else CircusTrip.DOLL] as Array[PackedScene], circus.here())
 	elif catacomb != null:
 		await Rehearsal.play(arena, &"catacomb", [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER, Arena.GUARDIAN] as Array[PackedScene], catacomb)
+	elif haunt_walk != null:
+		await Rehearsal.play(arena, &"haunt", [HauntWalk.DOLL] as Array[PackedScene], field)
 	elif expedition != null:
 		await Rehearsal.play(arena, &"world", _troop(Expedition.PACKS + [[Vector2.ZERO, 0.0, Battles.HARM.keys()], [Vector2.ZERO, 0.0, [Herds.WOLF, Herds.STAG, Herds.BOAR]], [Vector2.ZERO, 0.0, [Arena.SCAVENGER, Arena.FALLEN, Arena.DEVOURER, Arena.OVERSEER, Arena.INQUISITOR]], [Vector2.ZERO, 0.0, Fort.WATCHES[0].map(func(one: Array) -> PackedScene: return one[0])]], 2), field)
 	elif journey != null:

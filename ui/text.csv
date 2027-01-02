@@ -1027,3 +1027,11 @@ CATACOMB_DONE,As catacumbas se calaram. Há um baú e um caminho de volta.
 KEEPER_NAME,Guardião das Catacumbas
 BELLS_TITLE,O Bispo de Cera
 BELLS_LINE,Os sinos dizem o seu nome
+HAUNT_GATE,Entrar na névoa
+HAUNT_CLOSED,A névoa só deixa passar quem é do nível %d
+HAUNT_OPENED,"No fundo do vale, a névoa se abriu."
+HAUNT_BACK,Voltar ao vale
+PLACE_HAUNT,Mata dos Bonecos
+MAP_HAUNT,A névoa
+HAUNT_QUIET,Os bonecos daqui não se levantam mais  ·  %d de %d
+HAUNT_ALL_QUIET,"A mata ficou em silêncio. Nenhum boneco se levanta mais."

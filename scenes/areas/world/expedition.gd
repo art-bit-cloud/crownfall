@@ -64,6 +64,8 @@ const PASSAGE: Vector2 = Vector2(-100.0, 846.0)
 ## The way down opens where the pilgrim was held, and its pack does not come back while it is open.
 const CATACOMB_PACK: int = 0
 const CATACOMB: Vector2 = Vector2(-20.0, 794.0)
+## The fog at the back of the valley: behind it, the haunted wood. It came when the Bispo de Cera fell, and opens for who has this level.
+const HAUNT: Vector2 = Vector2(-45.0, 997.0)
 ## A pack, a battle and the herds may stand at the same time.
 const MOST_ACTIVE: int = 19
 ## No battle this near to the fort while it is taken.
@@ -82,6 +84,9 @@ var fire: int = -1
 var has_camped: bool = false
 var is_at_passage: bool = false
 var is_at_catacomb: bool = false
+var is_at_haunt: bool = false
+## Null while the Bispo de Cera stands.
+var haunt: FogGate
 ## The way down to the catacombs, while they are what the story asks.
 var descent: Passage
 var church: Church = Church.new()
@@ -173,6 +178,7 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 	if Session.quest.calls_event():
 		Session.claim_quest()
 	_place_quest()
+	_place_fog()
 	arena.most = MOST_ACTIVE
 	arena.enemy_fell.connect(_on_enemy_fell)
 	add_child(battles)
@@ -199,7 +205,7 @@ func _exit_tree() -> void:
 		_arena.most = Arena.MAX_ACTIVE
 	map.queue_free()
 	list.queue_free()
-	if is_at_gate or is_at_passage or is_at_catacomb or fire >= 0 or fort.near != &"":
+	if is_at_gate or is_at_passage or is_at_catacomb or is_at_haunt or fire >= 0 or fort.near != &"":
 		_hud.show_near(&"", false)
 	if _player != null and _player.visual.stepped.is_connected(_on_stepped):
 		_player.visual.stepped.disconnect(_on_stepped)
@@ -244,6 +250,11 @@ func _physics_process(delta: float) -> void:
 	if descent != null and is_at_catacomb != (at.distance_to(CATACOMB) < GATE_REACH):
 		is_at_catacomb = not is_at_catacomb
 		_hud.show_near(&"CATACOMB_GATE" if is_at_catacomb else &"", true)
+	if haunt != null and is_at_haunt != (at.distance_to(HAUNT) < FogGate.REACH):
+		is_at_haunt = not is_at_haunt
+		_hud.show_near(&"HAUNT_GATE" if is_at_haunt and haunt.is_open else &"", true)
+		if is_at_haunt and not haunt.is_open:
+			_hud.say_text(tr(&"HAUNT_CLOSED") % HauntWalk.LEVEL, 4.0)
 	_watch_packs(at, delta)
 	_watch_fort(at)
 	_look_in -= delta
@@ -358,6 +369,12 @@ func missions() -> Array[Dictionary]:
 
 ## The hero went up, and the world with him. Who was already standing stays as he was: for a moment the hero is above them.
 func _on_leveled_up(_level: int) -> void:
+	var was_closed: bool = haunt != null and not haunt.is_open
+	_place_fog()
+	if was_closed and haunt.is_open:
+		told_level = WorldLevel.now()
+		_hud.say_text(tr(&"HAUNT_OPENED"), 5.0)
+		return
 	if WorldLevel.now() > told_level:
 		told_level = WorldLevel.now()
 		_hud.say_text(tr(&"WORLD_ROSE") % told_level, 3.4)
@@ -534,6 +551,17 @@ func _call_event() -> void:
 	_hud.say_notice(tr(&"CONTRACT_PAID") % [prize["gold"], prize["xp"]])
 	if descent != null:
 		_arena.effects.quake(descent.global_position, 2.6, &"gate_open", QuestSite.AMBER)
+
+
+## The way to the haunted wood. Who has not the level yet may see it, and hears which one it asks.
+func _place_fog() -> void:
+	if haunt == null and Session.campaign.has_fallen(Campaign.BISHOP):
+		haunt = FogGate.new()
+		add_child(haunt)
+		haunt.global_position = world.ground_point(HAUNT.x, HAUNT.y)
+		map.add_mark(HAUNT, &"MAP_HAUNT", MiniMap.Kind.PLACE)
+	if haunt != null and haunt.is_open != (Session.level >= HauntWalk.LEVEL):
+		haunt.open(Session.level >= HauntWalk.LEVEL)
 
 
 ## The guard fell: behind him is the way to the bishop.

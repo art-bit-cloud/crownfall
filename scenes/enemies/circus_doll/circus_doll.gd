@@ -30,6 +30,8 @@ const BACK: float = 9.0
 static var _paint: ShaderMaterial
 
 var is_asleep: bool = true
+## Farther once another one of its pack got up (HauntWalk).
+var wakes_at: float = WAKES_AT
 var is_seen: bool = false
 var _is_waking: bool = false
 var _unseen_ticks: int = 0
@@ -98,7 +100,7 @@ func _sleep() -> void:
 		return
 	if _unseen_ticks % 6 == 0:
 		_watch()
-	if _unseen_ticks > _nerve and global_position.distance_to(player.global_position) < WAKES_AT:
+	if _unseen_ticks > _nerve and global_position.distance_to(player.global_position) < wakes_at:
 		is_asleep = false
 		_is_waking = true
 		_state_ticks = 0
@@ -222,7 +224,8 @@ func _be_elsewhere() -> void:
 	var back: Vector3 = Vector3(eye.global_basis.z.x, 0.0, eye.global_basis.z.z).normalized()
 	var place: Vector3 = player.global_position + back * BACK
 	if HitQuery.is_clear(get_world_3d().direct_space_state, player.global_position, place):
-		global_position = Vector3(place.x, global_position.y, place.z)
+		# not every place is as flat as the street of the circus
+		global_position = effects.ground(place) + Vector3.UP * 0.02
 		reset_physics_interpolation()
 
 
