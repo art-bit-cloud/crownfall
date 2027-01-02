@@ -27,6 +27,8 @@ func roll(table: DropTable, level: int, inventory: Inventory) -> Array[ItemInsta
 	var items: Array[ItemInstance] = []
 	for i: int in table.set_pieces:
 		items.append(_roll_piece(table, level, inventory, items))
+	if table.piece_chance > 0.0 and rng.randf() < table.piece_chance:
+		items.append(_roll_piece(table, level, inventory, items, false))
 	if table.item_chance > 0.0 and rng.randf() < table.item_chance:
 		items.append(_roll_other(table, level, inventory))
 	return items
@@ -40,8 +42,8 @@ func _quality() -> float:
 	return rng.randf_range(0.95, 1.05)
 
 
-## First the pieces that he does not have, and then the one with the lowest rarity.
-func _roll_piece(table: DropTable, level: int, inventory: Inventory, given: Array[ItemInstance]) -> ItemInstance:
+## First the pieces that he does not have, and then the one with the lowest rarity. Only the ones of a boss count for the owed epic.
+func _roll_piece(table: DropTable, level: int, inventory: Inventory, given: Array[ItemInstance], is_of_boss: bool = true) -> ItemInstance:
 	var armor_set: int = table.armor_set if table.armor_set >= 0 else _nearest_set(inventory)
 	var best: Array[ItemData] = []
 	var lowest: int = 99
@@ -56,8 +58,9 @@ func _roll_piece(table: DropTable, level: int, inventory: Inventory, given: Arra
 			best.clear()
 		if rank == lowest:
 			best.append(data)
-	var rarity: int = Rarity.EPIC if dry_pieces >= MAX_DRY_PIECES else _roll_rarity(table)
-	dry_pieces = 0 if rarity == Rarity.EPIC else dry_pieces + 1
+	var rarity: int = Rarity.EPIC if is_of_boss and dry_pieces >= MAX_DRY_PIECES else _roll_rarity(table)
+	if is_of_boss:
+		dry_pieces = 0 if rarity == Rarity.EPIC else dry_pieces + 1
 	return ItemInstance.make(best[rng.randi() % best.size()], rarity, level, _quality())
 
 

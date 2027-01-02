@@ -34,6 +34,8 @@ const DEEP_PACK: int = 9
 ## A beaten pack comes back after this long, but never in front of the hero.
 const RETURN_SECONDS: float = 300.0
 const RETURN_AWAY: float = 90.0
+## Around a fire.
+const FIRE_ROOM: float = 4.0
 ## How often the nearest pack of each mission is looked for again.
 const LOOK_SECONDS: float = 0.5
 const PACK_ROOM: float = 3.0
@@ -72,8 +74,8 @@ var is_at_passage: bool = false
 var passage: Passage
 ## By the pack whose place they took.
 var sites: Dictionary[int, QuestSite] = {}
-## A contract came while the hero was out: he has to read it on the board first.
-var has_come: bool = false
+## The last level of the world that was told.
+var told_level: int = 0
 var beaten: Array[bool] = []
 ## Who fell at least once in this way out. The chest of the ruin stays free after that.
 var cleared: Array[bool] = []
@@ -145,7 +147,8 @@ func begin(p_world: OpenWorld, player: Player, arena: Arena, hud: Hud, has_home:
 		_make_gate()
 		map.add_mark(GATE, &"MAP_GATE", MiniMap.Kind.PLACE)
 	Session.missions_changed.connect(_tell_missions)
-	Session.quest_came.connect(_on_quest_came)
+	told_level = WorldLevel.now()
+	Session.leveled_up.connect(_on_leveled_up)
 	_place_quest()
 	arena.most = MOST_ACTIVE
 	arena.enemy_fell.connect(_on_enemy_fell)
@@ -232,9 +235,35 @@ func _reach_fire() -> void:
 	has_rested = true
 	has_shelter = true
 	has_camped = has_camped or fire == 0
-	_safe = safe
+	_make_safe(safe)
 	_arena.effects.play(&"ui_confirm")
 	_hud.say_place(&"MAP_FIRE")
+
+
+## There he stands up again, and there a saved match goes on.
+func _make_safe(at: Vector2) -> void:
+	if at == _safe and Session.campaign.rest_at == at:
+		return
+	_safe = at
+	if _has_home:
+		Session.campaign.rest_at = at
+		Session.save_now()
+
+
+## Whether a saved match may go on from this place: beside a fire, or in the fort that he freed.
+static func is_safe(at: Vector2) -> bool:
+	if not at.is_finite():
+		return false
+	return WorldFires.near(at, FIRE_ROOM) >= 0 or (Session.forts.has(Fort.ID) and at.distance_to(FortPlan.spot(Fort.RISE_AT)) < 1.0)
+
+
+## The match goes on from where he rested.
+func wake_at(at: Vector2) -> void:
+	has_rested = true
+	has_shelter = true
+	has_camped = at.distance_to(WorldFires.FIRES[0]) < FIRE_ROOM
+	_safe = at
+	arrive(at)
 
 
 ## Health and flasks come back, and the match is kept.
@@ -252,7 +281,7 @@ func _watch_fort(at: Vector2) -> void:
 		_hud.show_near(fort.near, true)
 	if fort.is_resting:
 		has_shelter = true
-		_safe = FortPlan.spot(Fort.RISE_AT)
+		_make_safe(FortPlan.spot(Fort.RISE_AT))
 
 
 ## The hero came here behind the curtain.
@@ -279,6 +308,8 @@ func missions() -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
 	if not Session.quest.is_over():
 		all.append(_told_quest())
+	elif StoryGoal.beyond() != "":
+		all.append({"text": StoryGoal.beyond(), "at": GATE if _has_home and Session.campaign.hears_circus() else Vector2.INF, "is_done": false, "is_quest": true})
 	for id: StringName in Session.missions.open:
 		var need: int = Missions.ALL[id]["need"]
 		var text: String = tr(Missions.ALL[id]["title"])
@@ -296,17 +327,15 @@ func missions() -> Array[Dictionary]:
 	return all
 
 
-func _on_quest_came() -> void:
-	has_come = true
-	_tell_missions()
+## The hero went up, and the world with him. Who was already standing stays as he was: for a moment the hero is above them.
+func _on_leveled_up(_level: int) -> void:
+	if WorldLevel.now() > told_level:
+		told_level = WorldLevel.now()
+		_hud.say_text(tr(&"WORLD_ROSE") % told_level, 3.4)
 
 
 func _told_quest() -> Dictionary:
 	var quest: QuestLine = Session.quest
-	if quest.is_resting():
-		return {"text": tr(&"QUEST_REST") % quest.clock(), "at": Vector2.INF, "is_done": false, "is_quest": true}
-	if has_come:
-		return {"text": tr(&"QUEST_CAME"), "at": GATE if _has_home else Vector2.INF, "is_done": false, "is_quest": true}
 	var step: Dictionary = quest.now()
 	var text: String = tr(step["title"])
 	var at: Vector2 = Vector2.INF
@@ -355,7 +384,7 @@ static func is_led(index: int) -> bool:
 
 func _tell_missions() -> void:
 	_told = missions()
-	list.show_all(_told)
+	list.show_all(_told, StoryGoal.chapter())
 	map.goals.clear()
 	for mission: Dictionary in _told:
 		if mission["at"] != Vector2.INF and not mission["at"] in map.goals:
@@ -401,7 +430,8 @@ func _on_quest_done(index: int, id: StringName) -> void:
 		for other: int in sites:
 			sites[other].queue_free()
 		sites.clear()
-		_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % Session.quest.enemy_level()))
+		told_level = WorldLevel.now()
+		_hud.say_place(StringName(tr(&"QUEST_DONE_LEVEL") % told_level))
 	_open_passage()
 	_tell_missions()
 
@@ -472,7 +502,7 @@ func _raise(index: int) -> void:
 	for i: int in scenes.size():
 		var place: Vector2 = PACKS[index][0] + Vector2(PACK_ROOM, 0.0).rotated(TAU * i / scenes.size() + 0.4)
 		places.append(_arena.to_local(world.ground_point(place.x, place.y)) + Vector3.UP * 0.05)
-		levels.append(WorldAreas.roll_level(place, _rng, Session.quest.raised()))
+		levels.append(WorldAreas.roll_level(place, _rng, Session.quest.raised(), Session.level))
 		ranks.append(MobRank.roll(_rng))
 	_arena.raise_wild_pack(packs[index], scenes, places, levels, ranks)
 
@@ -511,7 +541,7 @@ func _open_chest() -> void:
 	var where: Vector3 = _chest.global_position + Vector3.UP * 0.1
 	_arena.effects.play_at(&"inventory_open", where)
 	for i: int in CHEST_COINS:
-		_arena.drop(Pickup.Kind.GOLD, where, CHEST_GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where, WorldLevel.gold(CHEST_GOLD))
 	for item: ItemInstance in Session.roll_drops(CHEST_DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 

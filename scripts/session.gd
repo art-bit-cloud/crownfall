@@ -9,8 +9,6 @@ signal leveled_up(level: int)
 signal item_found(item: ItemInstance, gain: int)
 signal item_recycled(gold: int)
 signal missions_changed
-## The next contract of the bishop is on the board.
-signal quest_came
 signal skin_learned(skin: GearSkin)
 
 ## A change waits a little, so that a pack of coins is one write. Farming never writes more often than the second number.
@@ -19,6 +17,8 @@ const SAVE_GAP: float = 10.0
 const CATALOG: ItemCatalog = preload("res://data/item_catalog.tres")
 ## For each full bar of experience after the last level.
 const BONUS_GOLD: int = 400
+## The prices of the forge that a save knows. An older one gets back what the new ones would not have asked.
+const FORGE_PRICE: int = 2
 const CLASSES: Array[HeroClass] = [
 	preload("res://data/classes/warrior.tres"),
 	preload("res://data/classes/fighter.tres"),
@@ -38,6 +38,8 @@ var gold: int
 var forge: int
 ## Potions of the merchant, and the tonics of this way out.
 var spare_potions: int
+## The last one that the merchant sold closed, for his page to show.
+var relic: ItemInstance
 ## Bought from the merchant, for the photos.
 var has_camera: bool = false
 var tonics: Array[StringName] = []
@@ -98,6 +100,7 @@ func reset() -> void:
 	gold = 0
 	forge = 0
 	spare_potions = 0
+	relic = null
 	tonics = []
 	has_camera = false
 	missions = Missions.new()
@@ -169,9 +172,6 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_write_next()
-	if is_saving and quest.pass_time(delta):
-		_note_change()
-		quest_came.emit()
 	_since_save += delta
 	if _unsaved >= 0.0:
 		_unsaved += delta
@@ -232,7 +232,7 @@ func load_save() -> bool:
 func to_data() -> Dictionary:
 	return {
 		"class": String(hero.id),
-		"level": level, "xp": xp, "gold": gold, "forge": forge, "spare_potions": spare_potions, "camera": has_camera,
+		"level": level, "xp": xp, "gold": gold, "forge": forge, "forge_price": FORGE_PRICE, "spare_potions": spare_potions, "camera": has_camera,
 		"tonics": tonics.map(func(id: StringName) -> String: return String(id)), "missions": missions.to_data(), "quest": quest.to_data(), "danger": danger, "boss_wins": boss_wins,
 		"wave": wave, "chest_lap": chest_lap, "build": build.to_data(),
 		"equipped": inventory.equipped.map(func(item: ItemInstance) -> Variant: return item.to_data() if item != null else null),
@@ -256,13 +256,15 @@ func from_data(data: Dictionary) -> void:
 	xp = clampi(int(data.get("xp", 0)), 0, Formulas.xp_to_next(level) - 1)
 	gold = maxi(int(data.get("gold", 0)), 0)
 	forge = clampi(int(data.get("forge", 0)), 0, Formulas.forge_limit(level))
+	if int(data.get("forge_price", 1)) < FORGE_PRICE:
+		gold += Formulas.forge_change(forge)
 	spare_potions = clampi(int(data.get("spare_potions", 0)), 0, Market.MOST_POTIONS)
 	has_camera = data.get("camera", false) == true
 	tonics.clear()
 	if data.get("tonics") is Array:
 		for word: Variant in data["tonics"]:
 			var id: StringName = StringName(str(word))
-			if Market.WARES.has(id) and not id in [Market.POTION, Market.CAMERA] and not id in tonics:
+			if Market.WARES.has(id) and not id in [Market.POTION, Market.CAMERA, Market.RELIC] and not id in tonics:
 				tonics.append(id)
 	missions = Missions.from_data(data.get("missions"))
 	quest = QuestLine.from_data(data.get("quest"))
@@ -563,20 +565,39 @@ func reinforce() -> bool:
 	return true
 
 
+## Something that he wears is behind his level. An item of almost the same Power is not worth the hammer.
+func can_revive(item: ItemInstance) -> bool:
+	return item != null and item.data.slot != ItemData.Slot.AMULET and item.revived_power(level) >= item.power * 1.05
+
+
+## The smith brings an old item to the level of the hero.
+func revive(item: ItemInstance) -> bool:
+	if not can_revive(item) or not _pay(Formulas.revive_cost(level)):
+		return false
+	item.power = item.revived_power(level)
+	stats_changed.emit()
+	return true
+
+
 ## He already has all that he can carry of it.
 func is_stocked(ware: StringName) -> bool:
 	if ware == Market.CAMERA:
 		return has_camera
+	if ware == Market.RELIC:
+		return false
 	return spare_potions >= Market.MOST_POTIONS if ware == Market.POTION else ware in tonics
 
 
 func buy(ware: StringName) -> bool:
-	if is_stocked(ware) or not _pay(Market.WARES[ware]["price"]):
+	if is_stocked(ware) or not _pay(Market.price(ware, level)):
 		return false
 	if ware == Market.POTION:
 		spare_potions += 1
 	elif ware == Market.CAMERA:
 		has_camera = true
+	elif ware == Market.RELIC:
+		relic = roller.roll(Market.relic_odds(roller.rng), level, inventory)[0]
+		collect(relic)
 	else:
 		tonics.append(ware)
 	stats_changed.emit()
@@ -625,9 +646,9 @@ func claim_mission(id: StringName) -> Dictionary:
 	return prize
 
 
-## Everything that one enemy or one chest gives.
-func roll_drops(table: DropTable) -> Array[ItemInstance]:
-	return roller.roll(table, Formulas.item_level(level, danger), inventory)
+## Everything that one enemy or one chest gives. An enemy with a level gives items of its own.
+func roll_drops(table: DropTable, enemy_level: int = 0) -> Array[ItemInstance]:
+	return roller.roll(table, Formulas.spoil_level(level, enemy_level) if enemy_level > 0 else Formulas.item_level(level, danger), inventory)
 
 
 func count_boss_win() -> void:

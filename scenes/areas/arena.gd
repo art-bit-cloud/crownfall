@@ -408,10 +408,12 @@ func _share_of_hero(enemy: Enemy) -> float:
 
 func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0) -> void:
 	if enemy.side != 0:
-		if roundi(table.gold * share) > 0:
-			drop(Pickup.Kind.GOLD, where, roundi(table.gold * share))
-		if roundi(enemy.data.xp * share) > 0:
-			Session.add_xp(roundi(enemy.data.xp * share))
+		var paid: int = roundi(_gold_of(table.gold) * share)
+		if paid > 0:
+			drop(Pickup.Kind.GOLD, where, paid)
+		var learned: int = roundi(_xp_of(enemy.data.xp) * share)
+		if learned > 0:
+			Session.add_xp(learned)
 		return
 	if enemy.level > 0:
 		_reward_wild(enemy, where, table)
@@ -423,20 +425,33 @@ func _reward(enemy: Enemy, where: Vector3, table: DropTable, share: float = 1.0)
 			(minion as Enemy).perish()
 	var piles: int = 10 if is_boss else 1
 	for i: int in piles:
-		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), table.gold / piles)
+		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.6), _gold_of(table.gold) / piles)
 	var items: Array[ItemInstance] = Session.roll_drops(table)
 	for i: int in items.size():
 		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 2.4), 0, items[i])
-	Session.add_xp(enemy.data.xp)
-	effects.xp_wisps(where, player, enemy.data.xp)
+	var xp: int = _xp_of(enemy.data.xp)
+	Session.add_xp(xp)
+	effects.xp_wisps(where, player, xp)
 
 
-## Only experience and coins: no item falls in the common fights of the open world.
+## Out of the hunt in the ring, who has no level of his own pays by the level of the world.
+func _gold_of(base: int) -> int:
+	return WorldLevel.gold(base) if _is_away else base
+
+
+func _xp_of(base: int) -> int:
+	return WorldLevel.xp(base) if _is_away else base
+
+
+## Experience and coins, and now and then an item of a leader. The common enemies have a table without items.
 func _reward_wild(enemy: Enemy, where: Vector3, table: DropTable) -> void:
 	var gold: int = Formulas.wild_gold(table.gold, enemy.rank, enemy.level)
 	var piles: int = mini([1, 2, 4, 8][enemy.rank], gold)
 	for i: int in piles:
 		drop(Pickup.Kind.GOLD, where + _around(i, piles, 1.0), gold / piles + (1 if i < gold % piles else 0))
+	var items: Array[ItemInstance] = Session.roll_drops(table, enemy.level)
+	for i: int in items.size():
+		drop(Pickup.Kind.ITEM, where + _around(i, items.size(), 1.6), 0, items[i])
 	var xp: int = Formulas.wild_xp(enemy.data.xp, enemy.rank, enemy.level, Session.level)
 	Session.add_xp(xp)
 	effects.xp_wisps(where, player, xp)

@@ -61,6 +61,8 @@ var board_screen: BoardScreen = BoardScreen.new()
 ## Tools and tests that want the square at once turn it off.
 var begins_in_field: bool = true
 
+## What the story asks, in the Sky Lobby. In the open world the list of the missions tells it.
+var goals: MissionList = MissionList.new()
 var overhead: OverheadView = OverheadView.new()
 var photo: PhotoCamera = PhotoCamera.new()
 
@@ -126,8 +128,11 @@ func _ready() -> void:
 	arena.effects.shook.connect(camera_rig.shake)
 	arena.wave_cleared.connect(_on_wave_cleared)
 	arena.hunt_ended.connect(_on_hunt_ended)
-	Session.quest_came.connect(func() -> void: hud.say_place(&"QUEST_CAME"))
 	hud.setup(player, arena)
+	hud.add_child(goals)
+	goals.follow(player, null)
+	goals.hide()
+	Session.missions_changed.connect(_tell_goal)
 	overhead.name = "Overhead"
 	add_child(overhead)
 	overhead.changed.connect(_update_mouse)
@@ -495,11 +500,14 @@ func _continue() -> void:
 		&"hall", &"throne", &"dungeon":
 			_begin(false, true)
 		_:
-			_begin()
+			# what the crown still owes is seen in the lobby
+			var at: Vector2 = Session.campaign.rest_at
+			_begin(false, false, at if Expedition.is_safe(at) and not Session.campaign.owes_light() else Vector2.INF)
 
 
 ## From the menu to the square, or to the field where a new match begins, behind a short dark curtain.
-func _begin(in_field: bool = false, at_throne: bool = false) -> void:
+## rest_at: the fire of the open world where the saved match goes on.
+func _begin(in_field: bool = false, at_throne: bool = false, rest_at: Vector2 = Vector2.INF) -> void:
 	# What is on the screen goes dark as it is, and nothing is pressed meanwhile.
 	get_viewport().gui_disable_input = true
 	await _fade(1.0)
@@ -517,6 +525,10 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 			_enter_hall()
 		else:
 			_enter_throne()
+	elif rest_at.is_finite():
+		_leave_field()
+		_enter_world(true, rest_at)
+		expedition.wake_at(rest_at)
 	else:
 		_leave_field()
 		_enter_square()
@@ -630,7 +642,7 @@ func _enter_throne() -> void:
 
 
 func _on_first_king_fell() -> void:
-	Session.campaign.fell(Campaign.FIRST_KING)
+	Session.campaign.fell(Campaign.FIRST_KING, Session.level)
 	Session.campaign.go_to(&"dungeon")
 	Session.save_now()
 	ResourceLoader.load_threaded_request(FIELD)
@@ -731,6 +743,9 @@ func _enter_square() -> void:
 	is_in_square = true
 	Session.campaign.go_to(&"hunt")
 	Session.campaign.open(&"world")
+	Session.campaign.rest_at = Vector2.INF
+	goals.show()
+	_tell_goal()
 	if square is LobbyHeaven:
 		(square as LobbyHeaven).parts.show_parts(Session.campaign.crown)
 	camera_rig.soft_radius = SQUARE_SOFT_RADIUS
@@ -817,8 +832,10 @@ func _go_home() -> void:
 	_is_moving = true
 	player.has_controls = false
 	if not player.is_dead():
-		arena.effects.play(square.gate_sound)
+		# a saved match that went on beside a fire has not seen the lobby yet
+		arena.effects.play(square.gate_sound if square != null else &"gate_open")
 	arena.collect_all()
+	Session.campaign.rest_at = Vector2.INF
 	Session.end_way_out()
 	Session.save_now()
 	await _fade(1.0)
@@ -875,7 +892,7 @@ func enter_bishop() -> void:
 
 
 func _on_bishop_fell() -> void:
-	Session.campaign.fell(Campaign.BISHOP)
+	Session.campaign.fell(Campaign.BISHOP, Session.level)
 	Session.note_quest(&"bishop")
 	Session.save_now()
 
@@ -937,7 +954,7 @@ func _pass_in_circus(change: Callable) -> void:
 
 
 func _on_jester_fell() -> void:
-	Session.campaign.fell(Campaign.JESTER)
+	Session.campaign.fell(Campaign.JESTER, Session.level)
 	Session.add_xp(roundi(JESTER_XP * (1.0 + Missions.GROWTH * (Session.level - 1))))
 	Session.win_gift(Campaign.MASK)
 	Session.win_gift(Campaign.DAGGERS)
@@ -986,7 +1003,17 @@ func _show_bishop_part() -> void:
 	player.has_controls = true
 
 
+## What the story asks now, on the side of the screen of the lobby.
+func _tell_goal() -> void:
+	var text: String = StoryGoal.at_home()
+	var all: Array[Dictionary] = []
+	if text != "":
+		all.append({"text": text, "at": Vector2.INF, "is_done": false, "is_quest": true})
+	goals.show_all(all, StoryGoal.chapter())
+
+
 func _leave_square() -> void:
+	goals.hide()
 	_look_from_behind(true)
 	camera_rig.can_rise = false
 	square.sleep()

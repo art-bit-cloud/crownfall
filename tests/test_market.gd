@@ -7,12 +7,54 @@ func test_the_forge_takes_gold_and_stops_at_the_level() -> void:
 	check(not Session.reinforce() and Session.forge == 0, "nothing without gold")
 	Session.add_gold(150)
 	var attack: float = Session.get_attack()
-	check(Session.reinforce() and Session.gold == 50 and Session.forge == 1, "the first one costs 100")
+	check(Session.reinforce() and Session.gold == 60 and Session.forge == 1, "the first one costs 90")
 	check(absf(Session.get_attack() / attack - 1.03) < 0.001, "3% stronger at level 1")
 	Session.add_gold(1000)
-	check(not Session.reinforce() and Session.gold == 1050, "one for each level, and no gold is lost")
+	check(not Session.reinforce() and Session.gold == 1060, "one for each level, and no gold is lost")
 	Session.level = 2
-	check(Session.reinforce() and Session.gold == 920, "the second one costs 130")
+	check(Session.reinforce() and Session.gold == 930, "the second one costs 130")
+	Session.reset()
+
+
+func test_gold_is_worth_something_up_to_the_last_level() -> void:
+	for level: int in range(1, Formulas.MAX_LEVEL):
+		check(Formulas.forge_cost(level) > Formulas.forge_cost(level - 1), "each reinforcement costs more")
+		check(Market.price(&"might", level + 1) >= Market.price(&"might", level), "and so do the tonics")
+	check(Formulas.forge_change(0) == 0 and Formulas.forge_change(20) > 30000, "who paid the old price gets the difference")
+	Session.reset()
+	Session.from_data({"level": 20, "forge": 20, "gold": 10})
+	check(Session.gold == 10 + Formulas.forge_change(20), "when the match is opened")
+	var again: Dictionary = JSON.parse_string(JSON.stringify(Session.to_data()))
+	var had: int = Session.gold
+	Session.from_data(again)
+	check(Session.gold == had, "and only once")
+	Session.reset()
+
+
+func test_the_smith_brings_an_old_item_to_the_level() -> void:
+	Session.reset()
+	Session.level = 10
+	Session.add_gold(1000)
+	var sword: ItemInstance = Session.inventory.equipped[ItemData.Slot.WEAPON]
+	var attack: float = Session.get_attack()
+	check(Session.can_revive(sword) and Session.revive(sword), "behind the level")
+	check(Session.gold == 600 and sword.power == 136 and Session.get_attack() > attack, "paid, and stronger")
+	check(not Session.revive(sword) and Session.gold == 600, "nothing more to do, and nothing is paid")
+	Session.reset()
+
+
+func test_the_closed_relic_is_of_the_level() -> void:
+	Session.reset()
+	check(not Session.buy(Market.RELIC) and Session.relic == null, "nothing without gold")
+	Session.level = 12
+	Session.add_gold(100000)
+	for i: int in 60:
+		var before: int = Session.gold
+		check(Session.buy(Market.RELIC) and Session.relic != null, "it can always be bought")
+		check(before - Session.gold >= Market.price(Market.RELIC, 12) - 200, "paid")
+		if Session.relic.data.slot != ItemData.Slot.AMULET:
+			var whole: float = Formulas.item_power(12, Session.relic.rarity, 1.0, ItemData.SHARE[Session.relic.data.slot])
+			check(absf(Session.relic.power / whole - 1.0) < 0.07, "of the level of the hero")
 	Session.reset()
 
 
@@ -117,7 +159,7 @@ func test_the_screens_do_what_they_say() -> void:
 		screen.rows[2 if screen is BoardScreen else mini(1, screen.rows.size() - 1)].pressed.emit()
 		stack.back()
 	check(Session.forge == 1 and Session.tonics == ([&"might"] as Array[StringName]), "forge and merchant")
-	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 100 - 60 + 80, "board")
+	check(not &"leader" in Session.missions.open and Session.gold == 1000 - 90 - 60 + 80, "board")
 	stack.queue_free()
 	arena.queue_free()
 	await wait_ticks(3)

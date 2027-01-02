@@ -17,6 +17,6 @@ static func at(place: Vector2) -> Dictionary:
 	return AREAS[0]
 
 
-## raised: what the contracts of the bishop already gave to all of them.
-static func roll_level(place: Vector2, rng: RandomNumberGenerator, raised: int = 0) -> int:
-	return mini(int(at(place)["level"]) + raised + rng.randi_range(0, SPREAD), Formulas.MAX_LEVEL)
+## raised: what the contracts of the bishop already gave to all of them. They also go up with the hero, and never stay behind him.
+static func roll_level(place: Vector2, rng: RandomNumberGenerator, raised: int = 0, hero_level: int = 0) -> int:
+	return mini(maxi(int(at(place)["level"]) + raised, hero_level - WorldLevel.BEHIND) + rng.randi_range(0, SPREAD), Formulas.MAX_LEVEL)

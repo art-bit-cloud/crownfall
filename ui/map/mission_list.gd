@@ -4,6 +4,7 @@ extends VBoxContainer
 
 const HIGH: float = 38.0
 const MOST: int = 3
+const CHAPTER: Color = Color(0.90, 0.74, 0.45)
 ## The contract of the bishop is told in amber.
 const QUEST: Color = Color(1.0, 0.72, 0.40)
 
@@ -26,19 +27,27 @@ func follow(player: Player, world: OpenWorld) -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	offset_right = -MiniMap.MARGIN.x
 	offset_left = offset_right - MiniMap.SIZE.x
-	offset_top = MiniMap.MARGIN.y + MiniMap.SIZE.y + 10.0
+	# without a world there is no small map over it
+	offset_top = MiniMap.MARGIN.y + (MiniMap.SIZE.y + 20.0 if world != null else 0.0)
 
 
-func show_all(missions: Array[Dictionary]) -> void:
+## chapter: its name goes over the first line.
+func show_all(missions: Array[Dictionary], chapter: StringName = &"") -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 	_open.clear()
+	if chapter != &"":
+		var title: Label = _label(tr(chapter), CHAPTER)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		add_child(title)
+	var lines: int = 0
 	for mission: Dictionary in missions:
 		if mission["is_done"]:
 			continue
-		if get_child_count() >= MOST:
+		if lines >= MOST:
 			break
+		lines += 1
 		var line: PanelContainer = _line(mission["text"], QUEST if mission.get("is_quest", false) else MapIcons.GOAL_COLOR)
 		add_child(line)
 		if mission["at"] != Vector2.INF:

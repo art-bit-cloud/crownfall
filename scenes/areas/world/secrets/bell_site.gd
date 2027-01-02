@@ -119,7 +119,7 @@ func _win() -> void:
 	if won == 1:
 		_place_chest(true)
 		arena.effects.unearth(_chest.global_position, 0.9)
-	hud.say_text(tr(&"BELL_PRIZE") % GOLD[won - 1])
+	hud.say_text(tr(&"BELL_PRIZE") % WorldLevel.gold(GOLD[won - 1]))
 
 
 func _take() -> void:

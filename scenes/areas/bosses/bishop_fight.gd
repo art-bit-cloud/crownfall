@@ -94,8 +94,8 @@ func _call_bishop() -> void:
 	var wave: int = _arena.wave
 	var danger: int = Arena.wave_danger(wave)
 	bishop = _arena.spawn_enemy(_arena.to_local(to_global(SEAT)), BISHOP,
-			Session.quest.enemy_health() * HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave),
-			Session.quest.enemy_harm() * HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave)) as WaxBishop
+			WorldLevel.health() * HEALTH * Formulas.danger_health(danger) / Arena.wave_health(wave),
+			WorldLevel.harm() * HARM * Formulas.danger_damage(danger) / Arena.wave_damage(wave)) as WaxBishop
 	bishop.visual.rotation.y = PI
 
 
@@ -131,7 +131,7 @@ func _win() -> void:
 	_music.win()
 	var where: Vector3 = to_global(Vector3(0.0, 0.05, 2.0))
 	for i: int in COINS:
-		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), GOLD)
+		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), WorldLevel.gold(GOLD))
 	# as every boss: a piece of a set, and now and then a weapon or an amulet
 	for item: ItemInstance in Session.roll_drops(DROPS):
 		_arena.drop(Pickup.Kind.ITEM, where, 0, item)

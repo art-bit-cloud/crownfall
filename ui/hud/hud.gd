@@ -139,7 +139,7 @@ func setup(player: Player, arena: Arena = null) -> void:
 	_xp_left.add_theme_color_override(&"font_color", Color(0.78, 0.73, 0.62, 0.9))
 	add_child(_xp_left)
 	_xp_left.position = Vector2(40.0, 168.0)
-	Session.leveled_up.connect(func(_level: int) -> void: _xp_bar.rise())
+	Session.leveled_up.connect(_on_leveled_up)
 	Settings.device_changed.connect(_write_near)
 	Settings.device_changed.connect(_lay_cross)
 	player.health.changed.connect(_show_health)
@@ -469,6 +469,14 @@ func _on_item_recycled(gold: int) -> void:
 
 func _on_skin_learned(skin: GearSkin) -> void:
 	_show_notice(tr(&"SKIN_LEARNED") % tr(skin.name_key()), Color(0.86, 0.8, 1.0))
+
+
+## What the level gave, in numbers.
+func _on_leveled_up(level: int) -> void:
+	_xp_bar.rise()
+	_show_notice(tr(&"LEVEL_GAVE") % [level, roundi(Formulas.attack(level, 0, 0) - Formulas.attack(level - 1, 0, 0)),
+			Formulas.max_health(level, 0, 0) - Formulas.max_health(level - 1, 0, 0)], XP_LIGHT)
+	_notice_time = 4.0
 
 
 func _show_notice(text: String, color: Color) -> void:

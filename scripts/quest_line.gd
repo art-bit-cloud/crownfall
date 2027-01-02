@@ -11,15 +11,13 @@ const STEPS: Array[Dictionary] = [
 	{"id": &"bishop", "title": &"QUEST_BISHOP", "about": &"QUEST_BISHOP_ABOUT", "need": 1, "gold": 600, "xp": 400},
 ]
 
-## Between the prize of one contract and the next one on the board, in seconds of game. The bishop does not wait: the way to him is open.
-const REST: float = 300.0
-## The enemies of the open world begin at the level of who comes out of the castle, and go up with each contract that is done.
+## The least that the enemies of the open world have: the level of who comes out of the castle, and more with each contract that is done.
+## They also go up with the hero: WorldLevel.
 const FIRST_LEVEL: int = 4
 const LEVELS_EACH: int = 2
 
 var step: int = 0
 var done: int = 0
-var rest: float = 0.0
 
 
 func is_over() -> bool:
@@ -31,26 +29,8 @@ func now() -> Dictionary:
 	return {} if is_over() else STEPS[step]
 
 
-## Empty too while the next one has not come.
 func id() -> StringName:
-	return &"" if is_over() or is_resting() else STEPS[step]["id"]
-
-
-func is_resting() -> bool:
-	return rest > 0.0
-
-
-## True when the next contract has just come.
-func pass_time(seconds: float) -> bool:
-	if not is_resting():
-		return false
-	rest = maxf(rest - seconds, 0.0)
-	return not is_resting()
-
-
-func clock() -> String:
-	var left: int = ceili(rest)
-	return "%d:%02d" % [left / 60, left % 60]
+	return &"" if is_over() else STEPS[step]["id"]
 
 
 func enemy_level() -> int:
@@ -60,14 +40,6 @@ func enemy_level() -> int:
 ## How many levels the contracts already gave to the enemies.
 func raised() -> int:
 	return LEVELS_EACH * (step + int(is_done()))
-
-
-func enemy_health() -> float:
-	return Formulas.wild_health(enemy_level()) / Formulas.wild_health(FIRST_LEVEL)
-
-
-func enemy_harm() -> float:
-	return Formulas.wild_harm(enemy_level()) / Formulas.wild_harm(FIRST_LEVEL)
 
 
 func is_done() -> bool:
@@ -88,7 +60,6 @@ func claim(level: int) -> Dictionary:
 	var won: Dictionary = prize(level)
 	step += 1
 	done = 0
-	rest = 0.0 if is_over() or STEPS[step]["id"] == &"bishop" else REST
 	return won
 
 
@@ -99,7 +70,7 @@ func prize(level: int) -> Dictionary:
 
 ## The step is kept by its name, so that another one may come between them.
 func to_data() -> Dictionary:
-	return {"step": String(STEPS[step]["id"]) if not is_over() else "over", "done": done, "rest": rest}
+	return {"step": String(STEPS[step]["id"]) if not is_over() else "over", "done": done}
 
 
 static func from_data(data: Variant) -> QuestLine:
@@ -113,7 +84,4 @@ static func from_data(data: Variant) -> QuestLine:
 		if String(STEPS[i]["id"]) == asked:
 			made.step = i
 			made.done = clampi(int(data.get("done", 0)), 0, int(STEPS[i]["need"]))
-			if made.done == 0 and made.id() != &"bishop":
-				var kept: Variant = data.get("rest", 0.0)
-				made.rest = clampf(kept, 0.0, REST) if kept is float or kept is int else 0.0
 	return made
