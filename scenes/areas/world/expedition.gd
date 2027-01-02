@@ -1,6 +1,6 @@
 class_name Expedition
 extends Node3D
-## One way out into the open world: ten packs, fires that keep the hero and where he spends the points of his levels, a chest in the ruin,
+## One way out into the open world: eleven packs, fires that keep the hero and where he spends the points of his levels, a chest in the ruin,
 ## the small map and the missions of the board. A beaten pack comes back after some minutes, when the hero is far.
 ## In the game a gate leads back to the square, and so does a fall. In the trial (-- --mundo)
 ## there is no gate: a fall only sends the hero back to the last fire, and the pack that was left standing is whole again.
@@ -28,12 +28,9 @@ const PACKS: Array[Array] = [
 	[Vector2(-110.0, 684.0), 23.0, [Arena.OVERSEER, Arena.STUMP, Arena.THIEF, Arena.THIEF]],
 	[Vector2(115.0, 516.0), 21.0, [Arena.ZOMBIE, Arena.THIEF, Arena.EMBER]],
 	[Vector2(127.0, 879.0), 23.0, [Arena.MINOTAUR, Arena.DEVOURER, Arena.CROSSBOW]],
-	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.THIEF, Arena.CROSSBOW]],
+	[Vector2(-25.0, 901.0), 23.0, [Arena.GUARDIAN, Arena.THIEF, Arena.CROSSBOW, Arena.CROSSBOW]],
 	[Vector2(-100.0, 838.0), 23.0, [Arena.CHAINER, Arena.THIEF, Arena.EMBER, Arena.PENITENT]],
 	[Vector2(12.0, 742.0), 23.0, [Arena.STUMP, Arena.THIEF, Arena.THIEF]],
-	[Vector2(-178.0, 682.0), 23.0, [Arena.STUMP, Arena.STUMP, Arena.ZOMBIE]],
-	[Vector2(220.0, 795.0), 25.0, [Arena.CROSSBOW, Arena.CROSSBOW, Arena.THIEF, Arena.THIEF]],
-	[Vector2(205.0, 855.0), 23.0, [Arena.MINOTAUR, Arena.CROSSBOW]],
 ]
 const LEADERS: Array[PackedScene] = [Arena.OVERSEER, Arena.GUARDIAN, Arena.CHAINER]
 const RUIN_PACK: int = 1

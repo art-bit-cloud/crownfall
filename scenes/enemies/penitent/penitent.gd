@@ -6,9 +6,10 @@ extends Enemy
 ## The points of the flames from the bone of the spine, as art/valley.py found them: right, ahead and up in metres.
 const WICKS: PackedVector3Array = [Vector3(0.311, -0.013, 0.506), Vector3(0.294, -0.037, 0.616), Vector3(0.191, -0.353, 0.414), Vector3(0.204, -0.464, 0.333), Vector3(0.155, -0.343, 0.451), Vector3(0.223, 0.036, 0.633), Vector3(0.068, -0.53, 0.345), Vector3(0.058, -0.248, 0.721), Vector3(0.073, -0.405, 0.504), Vector3(0.0, -0.539, 0.347), Vector3(-0.061, -0.11, 0.622), Vector3(-0.095, -0.421, 0.25), Vector3(-0.146, -0.326, 0.186), Vector3(-0.258, -0.158, 0.184), Vector3(-0.288, -0.262, 0.019)]
 const SPIT: StringName = &"attack_spit"
-const WAX: Color = Color(0.80, 0.62, 0.36)
-const WAX_LIGHT: Color = Color(0.42, 0.20, 0.04)
-const WAX_WET: Color = Color(0.62, 0.45, 0.24, 0.85)
+const WAX: Color = Color(0.86, 0.60, 0.30)
+const WAX_LIGHT: Color = Color(0.12, 0.06, 0.015)
+## The pool takes the place of the stain.
+const WAX_WET: Color = Color(0.0, 0.0, 0.0, 0.0)
 const FALL_POOL: float = 1.7
 const FALL_HOT: int = 210
 const SPIT_POOL: float = 1.05
@@ -67,7 +68,7 @@ func _is_ready(attack: AttackData) -> bool:
 func _spew(attack: AttackData) -> void:
 	# the candles may have gone out during the warning
 	if is_lit:
-		effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD, WAX, WAX_LIGHT, WAX_WET)
+		effects.spew(self, attack.radius, attack.active_ticks + SPEW_LEAD, WAX, WAX_LIGHT, WAX_WET, true)
 
 
 func _strike(attack: AttackData) -> void:

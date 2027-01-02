@@ -54,7 +54,8 @@ func _call(kind: StringName, offset: Vector3) -> Enemy:
 	var scene: PackedScene = {&"INQUISITOR": Arena.INQUISITOR, &"PENITENT": Arena.PENITENT, &"CROSSBOW": Arena.CROSSBOW, &"STUMP": Arena.STUMP, &"ZOMBIE": Arena.ZOMBIE}[kind]
 	var foe: Enemy = scene.instantiate()
 	foe.setup(_main.player, _main.arena.director, _main.arena.effects, 1.0, 1.0)
-	var at: Vector3 = _main.player.global_position + offset
+	# the field gives a place of the map, and the map does not stand in the middle of the world
+	var at: Vector3 = _main.field.to_local(_main.player.global_position) + offset
 	_main.arena.take_in(foe, _main.field.ground_point(at.x, at.z) + Vector3.UP * 0.05)
 	_foes.append(foe)
 	return foe

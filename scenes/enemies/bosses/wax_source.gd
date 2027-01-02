@@ -68,6 +68,7 @@ func _lay(thing: Node3D, where: Vector3) -> void:
 	# the pool lies on the slope of the wood
 	if thing is WaxPool:
 		thing.quaternion = effects.slope(thing.global_position)
+		(thing as WaxPool).drape(effects)
 
 
 func clean() -> void:

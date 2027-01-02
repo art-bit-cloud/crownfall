@@ -78,6 +78,6 @@ Cuidado: nada de peça atravessando outra. Material e luz dos inimigos atuais j�
 - Custaram 20 créditos cada, 80 no total. Esqueleto e movimentos são nossos: `art/valley.py` (medidas, poses e golpes), e `art/paths.py` grava o deslocamento nos golpes. Sem Python no PC, rode `blender -b --python art/paths.py`.
 - `art/generated_model.py` ganhou: medidas separadas para o lado esquerdo (`left`), corpo curvado que se ergue (`lift`) e corte do que veio colado entre o braço e o corpo (`parted`).
 - Códigos: `scenes/enemies/penitent`, `stump`, `crossbow`. O Inquisidor usa o `enemy.gd` comum.
-- Onde vivem: quatro bandos novos (dois na Mata Fechada, dois nas Encostas do leste), 14 no total. Nenhum perto da entrada. Os Penitentes também estão na igreja, nas velas e com o Inquisidor.
+- Onde vivem: um bando novo na Mata Fechada, 11 no total, e os quatro dentro dos bandos que já existiam. Nenhum perto da entrada. As Encostas do leste ficaram sem bando: são platôs aonde não se chega a pé, ou têm árvores no meio (o teste `test_world` confere). Os Penitentes também estão na igreja, nas velas e com o Inquisidor.
 - Jogar contra eles: `tools/jogar_inimigos.ps1`. Fotos e peso: `tools/small.sh -s res://tools/play.gd -- foe_fight --film`. Testes: `valley_foes`.
 - Falta do plano: Porta-Estandarte, variações de tamanho e peça da Ossada e do Zumbi, marcas de cada área no cenário.
