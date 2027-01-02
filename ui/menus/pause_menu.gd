@@ -4,12 +4,16 @@ extends GameScreen
 
 signal resumed
 signal menu_wanted
+## Out of a rematch, in the middle of it too.
+signal thrones_wanted
 
 var confirm: ConfirmScreen
 var inventory: GameScreen
 var arena: Arena
 ## Name of the place without packs where the hero is. Empty in the hunt.
 var calm_place: StringName = &""
+
+var is_rematch: bool = false
 
 var _where: Label = make_label("", &"CapLabel")
 var _keys: Label = make_label("", &"HudLabel")
@@ -18,6 +22,7 @@ var _quality: MenuOption
 var _graphics: MenuOption
 var _mist: MenuOption
 var _shake: MenuOption
+var _thrones: MenuOption
 
 
 func _ready() -> void:
@@ -47,14 +52,18 @@ func _ready() -> void:
 	_mist = make_option(&"OPTION_MIST", _change_mist)
 	_shake = make_option(&"OPTION_SHAKE", _change_shake)
 	_continue = make_option(&"CONTINUE", resumed.emit)
+	_thrones = make_option(&"THRONES_BACK", thrones_wanted.emit)
 	for node: Control in [_where, make_label(&"PAUSED", &"TitleLabel"), HSeparator.new(), _continue,
 			make_option(&"INVENTORY", func() -> void: stack.open(inventory)),
-			_graphics, _quality, _mist, _shake, VolumeOption.new(),
+			_graphics, _quality, _mist, _shake, VolumeOption.new(), _thrones,
 			make_option(&"QUIT_TO_MENU", _ask_to_leave)] as Array[Control]:
 		box.add_child(node)
 
 
 func opened() -> void:
+	_thrones.visible = is_rematch
+	# one line more would fall over the keys at the foot of the screen
+	_mist.visible = not is_rematch
 	_where.text = tr(&"PAUSE_WHERE") % [arena.wave, Session.level] if calm_place == &"" else tr(&"PAUSE_CALM") % [tr(calm_place), Session.level]
 	_write_options()
 	_write_keys()

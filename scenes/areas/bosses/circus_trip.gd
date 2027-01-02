@@ -8,6 +8,9 @@ signal king_fell
 ## Another place, behind the curtain: the change is called when everything is black.
 signal darkens(change: Callable)
 
+## He left the tent of a rematch, which has no street.
+signal gave_up
+
 enum Part { TOWN, TENT, FIGHT, FALLEN }
 
 const KING: PackedScene = preload("res://scenes/enemies/bosses/jester_king.tscn")
@@ -31,6 +34,10 @@ const GOLD: int = 30
 const MOST: int = 24
 
 var part: Part = Part.TOWN
+## What is written at the gate.
+var back: StringName = &"WORLD_GATE"
+## Only the king, without the street.
+var is_rematch: bool = false
 var land: CircusKingdom
 var tent: CircusTent
 var king: JesterKing
@@ -80,6 +87,8 @@ func begin(player: Player, arena: Arena, hud: Hud, rig: CameraRig, music: Music,
 	player.visual.stepped.connect(_on_stepped)
 	player.was_hit.connect(_on_hero_hit)
 	_show_place(land)
+	if is_rematch:
+		_go_in()
 
 
 func _exit_tree() -> void:
@@ -229,8 +238,9 @@ func _win() -> void:
 	var where: Vector3 = tent.to_global(Vector3(0.0, 0.05, 2.0))
 	for i: int in COINS:
 		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), WorldLevel.gold(GOLD))
-	for item: ItemInstance in Session.roll_drops(DROPS):
-		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
+	if _arena.pays_items:
+		for item: ItemInstance in Session.roll_drops(DROPS):
+			_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 	# at the side of the ring where he is not
 	var side: float = -1.0 if tent.to_local(_player.global_position).z > 0.0 else 1.0
 	_put_gate(TENT_AWAY + RING_GATE * side)
@@ -257,7 +267,7 @@ func _physics_process(delta: float) -> void:
 	var is_near: bool = gate.visible and Vector2(away.x, away.z).length() < Passage.REACH
 	if is_near != is_at_gate:
 		is_at_gate = is_near
-		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
+		_hud.show_near(back if is_at_gate else &"", true)
 	if _is_passing:
 		return
 	if part == Part.TOWN and land.to_local(_player.global_position).distance_to(CircusKingdom.DOOR) < DOOR_REACH:
@@ -265,7 +275,10 @@ func _physics_process(delta: float) -> void:
 		darkens.emit(_go_in)
 	elif part == Part.TENT and tent.to_local(_player.global_position).z > CircusTent.DOOR:
 		_is_passing = true
-		darkens.emit(_go_out)
+		if is_rematch:
+			gave_up.emit()
+		else:
+			darkens.emit(_go_out)
 
 
 func _stand_up() -> void:

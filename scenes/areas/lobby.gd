@@ -21,6 +21,8 @@ const SPOTS: Array[Dictionary] = [
 	{"id": &"forge", "name": &"SQUARE_FORGE", "around": 240.0, "away": 15.9, "reach": 3.0, "ready": true},
 	{"id": &"board", "name": &"SQUARE_BOARD", "around": 150.0, "away": 16.2, "reach": 2.8, "ready": true},
 ]
+## Only in the Captive Sky: the crown of the middle leads inside itself, to the seven thrones.
+const CROWN: Dictionary = {"id": &"crown", "name": &"SQUARE_CROWN", "around": 160.0, "away": 5.6, "reach": 6.4, "ready": true}
 ## Nobody walks past it, and the camera stays inside too.
 const EDGE: float = 22.2
 const EDGE_SIDES: int = 40
@@ -133,6 +135,8 @@ func spawn_point(number: int = 0) -> Vector3:
 
 
 static func spot(id: StringName) -> Dictionary:
+	if id == CROWN["id"]:
+		return CROWN
 	for data: Dictionary in SPOTS:
 		if data["id"] == id:
 			return data
@@ -142,6 +146,11 @@ static func spot(id: StringName) -> Dictionary:
 func spot_point(id: StringName) -> Vector3:
 	var data: Dictionary = spot(id)
 	return to_global(_at(data["around"], data["away"]) + Vector3.UP * 0.15)
+
+
+## All that can be done in this square.
+func spots() -> Array[Dictionary]:
+	return SPOTS
 
 
 ## Who takes care of this spot, when somebody lives there.

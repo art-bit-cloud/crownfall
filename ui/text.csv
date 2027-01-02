@@ -1027,3 +1027,15 @@ CATACOMB_DONE,As catacumbas se calaram. Há um baú e um caminho de volta.
 KEEPER_NAME,Guardião das Catacumbas
 BELLS_TITLE,O Bispo de Cera
 BELLS_LINE,Os sinos dizem o seu nome
+SQUARE_CROWN,Entrar na Coroa
+PLACE_THRONES,Sala dos Sete Tronos
+KING_FIRST,Primeiro Rei
+KING_SWAMP,Senhor do Pântano
+THRONE_FALLEN,Revanche: %s
+THRONE_OPEN,Partir atrás do Rei: %s
+THRONE_HEARD,%s. O caminho até este Rei ainda está fechado.
+THRONE_UNKNOWN,Ninguém em Midland diz este nome
+THRONES_BACK,Voltar à Sala dos Sete Tronos
+REMATCH_ABOUT,A Coroa guarda a memória deste Rei. Lutar de novo rende ouro e experiência. O prêmio único não volta e a campanha não muda.
+REMATCH_YES,Lutar de novo
+REMATCH_WON,A memória do Rei se desfez

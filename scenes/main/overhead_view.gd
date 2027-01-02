@@ -139,7 +139,7 @@ func setup(p_square: Lobby, p_player: Player, p_rig: CameraRig) -> void:
 	var source: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(_mesh, source, square)
 	NavigationServer3D.bake_from_source_geometry_data_async(_mesh, source, _on_drawn)
-	for data: Dictionary in Lobby.SPOTS:
+	for data: Dictionary in square.spots():
 		_learn(data["id"])
 
 

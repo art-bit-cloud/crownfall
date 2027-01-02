@@ -25,6 +25,8 @@ const COINS: int = 12
 const GOLD: int = 25
 
 var part: Part = Part.WAIT
+## What is written at the gate.
+var back: StringName = &"WORLD_GATE"
 var bishop: WaxBishop
 var valley: WaxValley = WaxValley.new()
 var is_at_gate: bool = false
@@ -123,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	var is_near: bool = part != Part.FIGHT and Vector2(at.x - GATE.x, at.z - GATE.z).length() < Passage.REACH
 	if is_near != is_at_gate:
 		is_at_gate = is_near
-		_hud.show_near(&"WORLD_GATE" if is_at_gate else &"", true)
+		_hud.show_near(back if is_at_gate else &"", true)
 
 
 func _win() -> void:
@@ -133,8 +135,9 @@ func _win() -> void:
 	for i: int in COINS:
 		_arena.drop(Pickup.Kind.GOLD, where + Vector3(1.8, 0.0, 0.0).rotated(Vector3.UP, TAU * i / COINS), WorldLevel.gold(GOLD))
 	# as every boss: a piece of a set, and now and then a weapon or an amulet
-	for item: ItemInstance in Session.roll_drops(DROPS):
-		_arena.drop(Pickup.Kind.ITEM, where, 0, item)
+	if _arena.pays_items:
+		for item: ItemInstance in Session.roll_drops(DROPS):
+			_arena.drop(Pickup.Kind.ITEM, where, 0, item)
 	bishop_fell.emit()
 
 
