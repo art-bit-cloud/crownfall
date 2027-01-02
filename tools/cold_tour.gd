@@ -1,7 +1,7 @@
 extends Node
 ## Plays through the game as on a computer that never opened it, and says in which step the picture stopped. Each slow picture is told by
-## HitchLog (--medir). Usage, always by tools/cold.sh: tools/cold.sh <world|story|kings> [class=3]
-## world: the open world. story: title, field, halls, throne, lobby. kings: thrones, bishop, catacomb, circus.
+## HitchLog (--medir). Usage, always by tools/cold.sh: tools/cold.sh <world|still|story|kings|photo> [class=3]
+## world: the open world. still: 80 seconds in it without a step. story: title, field, halls, throne, lobby. kings: thrones, bishop, catacomb, circus.
 
 const SLOW_MS: float = 33.0
 const MOVES: Array[StringName] = [&"attack", &"attack", &"attack", &"spin", &"skill_2", &"skill_3", &"skill_4", &"potion", &"dodge"]
@@ -31,7 +31,7 @@ func _ready() -> void:
 			hero = Session.CLASSES[int(word.get_slice("=", 1))]
 	_say("open")
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
-	_main.starts_in_menu = words[1] != "world"
+	_main.starts_in_menu = words[1] not in ["world", "still"]
 	get_tree().root.add_child(_main)
 	await _wait(0.3)
 	Session.reset()
@@ -43,6 +43,22 @@ func _ready() -> void:
 			_main.player.become(hero)
 			await _opened()
 			await _world()
+		"still":
+			# nobody does anything: what the place itself shows with the time
+			_main.start_world()
+			await _opened()
+			_say("still")
+			await _wait(80.0)
+		"photo":
+			# the curtain with its line, the title after it, and the lobby
+			while _main._ready_line._share < 0.55:
+				await get_tree().process_frame
+			await _shot("curtain")
+			await _opened()
+			await _shot("title")
+			_main._begin(false)
+			await _opened()
+			await _shot("lobby")
 		"story":
 			await _opened()
 			await _story(hero)
@@ -71,11 +87,22 @@ func _process(_delta: float) -> void:
 func _look_around(tells: bool) -> void:
 	var now: Dictionary[int, bool] = {}
 	for node: Node in _main.find_children("*", "GeometryInstance3D", true, false):
-		if (node as Node3D).is_visible_in_tree():
+		if (node as Node3D).is_visible_in_tree() and _is_in_view(node as GeometryInstance3D):
 			now[node.get_instance_id()] = true
 			if tells and not _seen.has(node.get_instance_id()):
 				print("APPEARED ", _main.get_path_to(node), " ", HitchLog._paints_of(node).map(func(paint: Material) -> String: return "-" if paint == null else paint.get_class() if paint is not ShaderMaterial else (paint as ShaderMaterial).shader.resource_path.get_file()))
 	_seen = now
+
+
+func _is_in_view(shape: GeometryInstance3D) -> bool:
+	var eye: Camera3D = _main.get_viewport().get_camera_3d()
+	if eye == null:
+		return false
+	var box: AABB = shape.global_transform * shape.get_aabb()
+	for plane: Plane in eye.get_frustum():
+		if plane.distance_to(box.get_support(-plane.normal)) > 0.0:
+			return false
+	return true
 
 
 func _say(next: String) -> void:
@@ -195,6 +222,11 @@ func _world() -> void:
 		world.prepare(spot)
 		_main._put_hero(world.ground_point(spot.x, spot.y) + Vector3.UP * 0.05, Vector3.BACK, true)
 		await _wait(3.0)
+
+
+func _shot(title: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://build/cold/%s.jpg" % title, 0.92)
 
 
 func _story(hero: HeroClass) -> void:

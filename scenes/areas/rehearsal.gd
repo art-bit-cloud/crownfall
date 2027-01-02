@@ -106,7 +106,9 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 			_show_warnings(arena.effects, enemy, props)
 		enemy.visual.flash(Color.WHITE)
 		await _draw(tree)
-		DeathDissolve.new(enemy.visual).at(0.4)
+		var end: DeathDissolve = DeathDissolve.new(enemy.visual)
+		end.at(0.4)
+		end.thin(0.4)
 		await _draw(tree)
 		enemy.queue_free()
 	if Arena.MAGE in troop:

@@ -9,6 +9,8 @@ const CHANNELS: Array[Vector4] = [Vector4(1, 0, 0, 0), Vector4(0, 1, 0, 0), Vect
 static var _paints: Dictionary[Material, ShaderMaterial] = {}
 
 var _meshes: Array[MeshInstance3D] = []
+## What keeps its own paint, as the chains, and goes away by getting thin.
+var _others: Array[GeometryInstance3D] = []
 
 
 func _init(root: Node) -> void:
@@ -27,15 +29,23 @@ func _init(root: Node) -> void:
 		if is_ours:
 			_meshes.append(mesh)
 		else:
+			_others.append(mesh)
 			mesh.create_tween().tween_property(mesh, "transparency", 1.0, GameFeel.now().dissolve_seconds * 0.5)
 
 	for chain: Node in root.get_parent().find_children("*", "MultiMeshInstance3D", true, false):
+		_others.append(chain)
 		chain.create_tween().tween_property(chain, "transparency", 1.0, GameFeel.now().dissolve_seconds)
 
 
 func at(share: float) -> void:
 	for mesh: MeshInstance3D in _meshes:
 		mesh.set_instance_shader_parameter(&"dissolve", clampf(share, 0.0, 1.0))
+
+
+## For the rehearsal, where no time passes: a thin shape is another work for the card.
+func thin(share: float) -> void:
+	for shape: GeometryInstance3D in _others:
+		shape.transparency = share
 
 
 static func _paint(source: Material) -> ShaderMaterial:
