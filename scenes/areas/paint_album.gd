@@ -1,12 +1,12 @@
 class_name PaintAlbum
 extends RefCounted
-## Every way of painting that the game has (the .gdshader files), shown once behind the curtain of the title, and the bodies of all classes.
+## Every way of painting of who fights, of what they wear and of their blows (the .gdshader files), shown once behind the curtain of the title, and the bodies of all classes.
 ## The card makes its program for each one here. Before it, whatever no place had shown in its rehearsal was made in the middle of the match.
 ## They stay in the memory until the game closes: one that leaves would have to be made again.
 
 const FOLDERS: Array[String] = ["res://scenes/", "res://assets/"]
-## Only the test rooms use them.
-const LEFT_OUT: String = "res://scenes/lab/"
+## The test rooms, and the scenery: each place shows its own when it is unveiled (Rehearsal).
+const LEFT_OUT: Array[String] = ["res://scenes/lab/", "res://scenes/areas/"]
 ## Shapes in each picture.
 const STEP: int = 8
 const AWAY: float = 3.0
@@ -80,7 +80,7 @@ static func _bodies(arena: Arena, page: Node3D, told: Callable) -> void:
 
 
 static func _find(folder: String, files: PackedStringArray) -> void:
-	if folder == LEFT_OUT:
+	if folder in LEFT_OUT:
 		return
 	for entry: String in ResourceLoader.list_directory(folder):
 		if entry.ends_with("/"):

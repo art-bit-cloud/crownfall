@@ -14,6 +14,7 @@ var _began: int = 0
 var _count: int = 0
 var _sum: float = 0.0
 var _worst: float = 0.0
+var _seen: Dictionary[int, bool] = {}
 var _table: Array[String] = []
 
 
@@ -54,6 +55,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
 	var time: float = (now - _last) / 1000.0
+	if _main != null and not _main._curtain.visible and (time > 500.0 or Engine.get_process_frames() % 10 == 0):
+		_look_around(time > 500.0)
+		now = Time.get_ticks_usec()
 	if _last > 0 and time > SLOW_MS:
 		_count += 1
 		_sum += time
@@ -61,6 +65,17 @@ func _process(_delta: float) -> void:
 	_last = now
 	if _main != null and _main.is_playing:
 		_main.player.health.setup(10000000)
+
+
+## Which shapes are seen now and were not a moment ago: one that was hidden enters no tree when it appears.
+func _look_around(tells: bool) -> void:
+	var now: Dictionary[int, bool] = {}
+	for node: Node in _main.find_children("*", "GeometryInstance3D", true, false):
+		if (node as Node3D).is_visible_in_tree():
+			now[node.get_instance_id()] = true
+			if tells and not _seen.has(node.get_instance_id()):
+				print("APPEARED ", _main.get_path_to(node), " ", HitchLog._paints_of(node).map(func(paint: Material) -> String: return "-" if paint == null else paint.get_class() if paint is not ShaderMaterial else (paint as ShaderMaterial).shader.resource_path.get_file()))
+	_seen = now
 
 
 func _say(next: String) -> void:

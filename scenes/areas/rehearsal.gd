@@ -94,6 +94,9 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 		if scene == Arena.ZOMBIE:
 			enemy.state = Enemy.State.ATTACK
 			arena.effects.spew(enemy, 2.0, 20)
+		if scene == Arena.PENITENT:
+			enemy.state = Enemy.State.ATTACK
+			arena.effects.spew(enemy, 2.0, 20, Penitent.WAX, Penitent.WAX_LIGHT, Penitent.WAX_WET, true)
 		await _draw(tree)
 		enemy.visual.outline(Enemy.GUARD_LIGHT)
 		enemy.breach.opened.emit(true)

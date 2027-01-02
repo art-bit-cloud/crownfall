@@ -16,6 +16,8 @@ const CROWN_WORDS: Dictionary[StringName, StringName] = {Campaign.BISHOP: &"CROW
 const FIELD: String = "res://scenes/areas/field.tscn"
 const WORLD: String = "res://scenes/areas/world/world.tscn"
 const FADE_SECONDS: float = 0.35
+## The curtain never waits longer than this for what is behind the portal.
+const WORLD_WAIT_MS: int = 15000
 ## Lower than in the hunt, to see the crown, the castle and the moon.
 const SQUARE_PITCH: float = -13.0
 ## Enough sky to see the castle.
@@ -81,7 +83,8 @@ var _near: StringName = &""
 var _is_moving: bool = false
 var _is_dressing: bool = false
 var _is_shopping: bool = false
-var _has_tried_screens: bool = false
+## The screens that were already drawn once (_try_screens).
+var _tried: Array[GameScreen] = []
 var _sight: float
 
 @onready var arena: Arena = $World/Arena
@@ -1344,16 +1347,20 @@ func _rehearse() -> void:
 	for story: Node in stories:
 		story.process_mode = Node.PROCESS_MODE_INHERIT
 	await _try_screens()
+	await _wait_for_world()
 	_waiting.hide()
 	player.has_controls = had_controls
 
 
 ## Each screen of the match is drawn once under the curtain, so that none of them stops the picture when it is opened.
 func _try_screens() -> void:
-	if _has_tried_screens or DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless":
 		return
-	_has_tried_screens = true
 	var all: Array[GameScreen] = [inventory_screen, pause_menu, build_screen, forge_screen, market_screen, board_screen]
+	if expedition != null:
+		all.append(map_screen.show_map(expedition.map))
+	all = all.filter(func(screen: GameScreen) -> bool: return screen not in _tried)
+	_tried.append_array(all)
 	var sounds: int = AudioServer.get_bus_index(&"SFX")
 	var was_mute: bool = AudioServer.is_bus_mute(sounds)
 	AudioServer.set_bus_mute(sounds, true)
@@ -1365,6 +1372,15 @@ func _try_screens() -> void:
 			await get_tree().process_frame
 		screen.hide()
 	AudioServer.set_bus_mute(sounds, was_mute)
+
+
+## In the lobby: what is behind the portal is still being read, and the end of it would stop the picture while he walks.
+func _wait_for_world() -> void:
+	if not is_in_square or not begins_in_field or DisplayServer.get_name() == "headless":
+		return
+	var until: int = Time.get_ticks_msec() + WORLD_WAIT_MS
+	while Time.get_ticks_msec() < until and OpenWorld.first_files().any(func(file: String) -> bool: return ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+		await get_tree().process_frame
 
 
 ## The title is the first thing that a new computer has to prepare.
