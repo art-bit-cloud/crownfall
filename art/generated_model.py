@@ -52,6 +52,7 @@ def load(name, turn, height, faces, texture=2048, bright=1.0, weld=False):
         less.ratio = faces / count
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier="Less")
+    name_paints(ob)
     nodes = [n for slot in ob.material_slots for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
     paint = {n.image.name: read(n.image) for n in nodes}
     empty = next(p for name, p in paint.items() if "olor" in name)[:, :, :3].sum(2) < 0.004
@@ -67,6 +68,20 @@ def load(name, turn, height, faces, texture=2048, bright=1.0, weld=False):
         image.update()
         image.pack()
     return ob
+
+
+def name_paints(ob):
+    """Meshy calls its images Image_0, 1 and 2: each one gets the name of what it says, as the ones of Tripo have."""
+    for slot in ob.material_slots:
+        skin = next(n for n in slot.material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        for entry, name in (("Base Color", "Color"), ("Roughness", "ORM"), ("Normal", "NormalGL")):
+            links = skin.inputs[entry].links
+            node = links[0].from_node if links else None
+            while node and node.type != "TEX_IMAGE":
+                back = [i for i in node.inputs if i.links]
+                node = back[0].links[0].from_node if back else None
+            if node and node.image.name.startswith("Image_"):
+                node.image.name = name
 
 
 def read(image):
@@ -155,6 +170,14 @@ def weigh(p, joints, tabard=None):
     right = smooth(-0.04, 0.04, x)
     bend = j.get("knee_band", (-0.05, 0.05))
     shin = 1 - smooth(j["knee"][2] + bend[0], j["knee"][2] + bend[1], z)
+    if "skirt" in j:
+        # (how far from the middle of the leg the cloth begins, width of the middle that goes with both legs, lowest point)
+        down = np.clip((j["hip"][2] - z) / (j["hip"][2] - j["knee"][2]), 0, 1.4)[:, None]
+        middle = j["hip"] + (j["knee"] - j["hip"]) * down
+        off = np.linalg.norm((mirrored - middle)[:, :2], axis=1)
+        loose = smooth(j["skirt"][0], j["skirt"][0] + 0.03, off) * (z > j["skirt"][2])
+        right = right * (1 - loose) + smooth(-j["skirt"][1], j["skirt"][1], x) * loose
+        shin = shin * (1 - 0.65 * loose)
     foot = 1 - smooth(j["ankle"][2] - 0.03, j["ankle"][2] + 0.03, z)
     for name, part, arm_part in (("r", right, x > 0), ("l", 1 - right, x <= 0)):
         w["leg_" + name] = legs * part * (1 - shin)
@@ -164,6 +187,12 @@ def weigh(p, joints, tabard=None):
         w["arm_" + name] = a * (1 - fore)
         w["fore_" + name] = a * (fore - hand)
         w["hand_" + name] = a * hand
+    if "stiff" in j:
+        # a box of what is stuck in the chest and never bends: x, y and z, from and to
+        b = j["stiff"]
+        stuck = (x > b[0]) & (x < b[1]) & (y > b[2]) & (y < b[3]) & (z > b[4]) & (z < b[5])
+        w = {name: np.where(stuck, 0.0, value) for name, value in w.items()}
+        w["spine"] = np.where(stuck, 1.0, w["spine"])
     return w
 
 

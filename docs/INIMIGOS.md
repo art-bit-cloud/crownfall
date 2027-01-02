@@ -56,3 +56,12 @@ Cuidado: nada de peça atravessando outra. Material e luz dos inimigos atuais j�
 | Cepo | 01a2d6e2-5b63-73e4-aa0a-8a094cfd0250 |
 | Penitente | 01a2d6e2-64a6-7133-a6db-4f7483915142 |
 | Besteira | 01a2d6e2-6d67-760e-a4a7-7f46f0c7ff48 |
+
+## 7. Zumbi soldado: como ficou (02/01, branch `inimigos`, à espera do dono)
+
+- Modelo do Meshy (20 créditos; tarefa 01a2d6ea-09e5-70b4-98c2-cc59f275d643), em `art/meshy/zombie_v2.glb`. **Não precisou de esqueleto nem conferência pagos:** `art/make_models.py -- zombie_v2` põe o corpo no nosso esqueleto, com os movimentos que o Zumbi já tinha. Os outros quatro devem custar os mesmos 20.
+- Vida, dano, golpes e alcance não mudaram. Ao refazer, devolva `art/tripo/zombie_paths.json` com o Git: os números do jogo saíram do corpo antigo, e a diferença é de até 2,5 cm.
+- `"skirt"` e `"stiff"`, nas medidas do corpo, prendem a saia de malha e as flechas; servem aos próximos.
+- Material: `zombie_v2_` em `character_paint.gd`, o das armaduras.
+- O corpo antigo (`zombie.glb`) ficou guardado, sem uso no jogo.
+- Fotos de qualquer inimigo, com o corpo antigo ao lado: `tools/small.sh -s res://tools/play.gd -- foe_look zombie zombie.glb`.
