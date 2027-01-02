@@ -10,7 +10,7 @@ Pedido do dono em 02/01/2027. **Plano aprovado por ele no mesmo dia; etapa 1 em 
 |---|---|---|---|---|---|
 | I | O Trono Abandonado | Primeiro Rei | Tutorial, invasão, descoberta | Tudo | Pronto |
 | II | A Fé Corrompida | Bispo de Cera | Contratos e investigação | Quatro contratos e a luta | Trocar a espera por acontecimentos |
-| III | O Circo dos Condenados | Bobo Coroado | Ilusões, armadilhas, desafios | Rua, bonecos, tenda e luta | Falta uma jornada até o circo |
+| III | O Circo dos Condenados | Bobo Coroado | Ilusões, armadilhas, desafios | Rua, bonecos, tenda e luta | Jornada em andamento na branch `circo-jornada` |
 | IV | A Última Honra | Duelista de Espelhos | Duelos e provas de habilidade | Luta e mapa, só na arena de teste | Proposta do dono, já detalhada |
 | V | O Reino Apodrecido | Senhor do Pântano | Exploração e sobrevivência | Arena e luta, na branch `vharog` | Vharog é Rei (decidido em 02/01); jornada a detalhar |
 | VI | A Guerra Eterna | A definir | Guerra territorial e invasões | Batalhas do mundo aberto e a Fortaleza servem de base | Proposta |
@@ -116,7 +116,7 @@ Cada etapa sai em branch própria, com testes e imagem, e só entra no `main` co
 | 3 | **Sala dos Sete Tronos e revanche** | Esboço aprovado; os quatro estados vistos; revanche não repete prêmio |
 | 4 | **Capítulo IV:** a jornada da Duelista | Da espada quebrada à quarta parte da Coroa |
 | 5 | **Reação do mundo:** Caçada Sombria, caçadores e invasões | Cada degrau muda algo que se vê jogando |
-| 6 | **Capítulo III:** jornada até o circo | O circo deixa de surgir só no portal |
+| 6 | **Capítulo III:** jornada até o circo. Começou antes da 4 e da 5, por pedido do dono: plano no fim de `docs/REI_DO_CIRCO.md`, branch `circo-jornada` | O circo deixa de surgir só no portal. Quando ele depender da filha, o trono III da Sala dos Sete Tronos tem de seguir a mesma regra: hoje `Main._use_throne` leva direto ao circo |
 | 7 | **Capítulos V, VI e VII** | Depois das decisões abaixo |
 
 **Cuidado com outras branches:** `balanceamento` (que sai da `fogueira`) muda `quest_line.gd`, `session.gd`, `main.gd` e `expedition.gd`, os mesmos arquivos da etapa 1, e está bem atrás do `main`. A `online` também mexe em `main.gd`, `session.gd` e `save_store.gd`. A etapa 1 mexe o mínimo neles e deixa o resto em arquivo novo. A Caçada Sombria só entra quando a `balanceamento` for aprovada.
