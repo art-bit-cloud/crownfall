@@ -80,6 +80,8 @@ func _draw(hero: HeroClass, skin: GearSkin) -> void:
 		square.blit_rect(image, used, (Vector2i.ONE * side - used.size) / 2)
 		image = square
 	image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	if skin.is_shadow():
+		image = _in_mist(image)
 	image.save_png("%s%s.png" % [FOLDER, skin.id])
 	view.queue_free()
 
@@ -157,3 +159,16 @@ func _light(view: SubViewport) -> void:
 		sun.light_color = light[1]
 		sun.light_energy = light[2]
 		view.add_child(sun)
+
+
+## Who is all black would vanish in the dark tile: pale mist behind him.
+func _in_mist(image: Image) -> Image:
+	image.convert(Image.FORMAT_RGBA8)
+	var grain: FastNoiseLite = FastNoiseLite.new()
+	grain.frequency = 0.012
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var far: float = Vector2(x - 128.0, (y - 112.0) * 0.9).length() / 128.0
+			var mist: float = (1.0 - smoothstep(0.35, 1.0, far + grain.get_noise_2d(x, y) * 0.35)) * 0.9
+			image.set_pixel(x, y, Color(0.50, 0.55, 0.68, mist).blend(image.get_pixel(x, y)))
+	return image

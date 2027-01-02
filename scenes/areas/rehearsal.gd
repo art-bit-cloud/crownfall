@@ -55,6 +55,7 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	await unveil(land, tree)
 	# the camera takes its new place first
 	await _draw(tree)
+	await _show_shadow(arena.player, tree)
 	# where nobody fights, the place is enough
 	if troop.is_empty():
 		return
@@ -122,6 +123,19 @@ static func play(arena: Arena, place: StringName, troop: Array[PackedScene], lan
 	arena.effects.scars.clear()
 	AudioServer.set_bus_mute(sounds, was_mute)
 	arena.spawns_waves = spawns
+
+
+## The body made of shadow of this class, even when it is not worn: it can be put on in any place, from the inventory.
+static func _show_shadow(player: Player, tree: SceneTree) -> void:
+	for skin: GearSkin in GearSkin.of(player.hero, ItemData.Slot.ARMOR):
+		if not skin.is_shadow():
+			continue
+		var sheet: HeroSheet = Session.sheet()
+		sheet.put_on(ItemData.Slot.ARMOR, skin)
+		player.visual.show_sheet(sheet, player.hero)
+		for i: int in 3:
+			await _draw(tree)
+		player.show_sheet(Session.sheet())
 
 
 ## The stone that he tears from the ground. It goes away with him.
