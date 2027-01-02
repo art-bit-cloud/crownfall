@@ -394,7 +394,7 @@ func _place_of(id: StringName) -> Vector2:
 		&"packs", &"slay":
 			return _nearest(range(PACKS.size()))
 		&"leader":
-			return _nearest(range(PACKS.size()).filter(is_led))
+			return _nearest(range(PACKS.size()).filter(func(i: int) -> bool: return is_led(i) and not sites.get(i) is QuestBellSite))
 		&"ruin":
 			return _nearest([RUIN_PACK])
 		&"battle":
@@ -505,7 +505,7 @@ func _on_event_done() -> void:
 
 func _on_quest_done(index: int, id: StringName) -> void:
 	sites.erase(index)
-	_beat(index)
+	_beat(index, id != &"bells")
 	Session.note_quest(id)
 	if Session.quest.is_done():
 		# what was still waiting for him goes back to be a common pack
@@ -577,13 +577,14 @@ func _on_enemy_fell(enemy: Enemy, share: float) -> void:
 		Session.note_mission(&"slay")
 
 
-func _beat(index: int) -> void:
+## has_leader: nobody strong comes to the bells.
+func _beat(index: int, has_leader: bool = true) -> void:
 	beaten[index] = true
 	_back_in[index] = RETURN_SECONDS
 	_arena.effects.play(&"wave_clear")
 	cleared[index] = true
 	Session.note_mission(&"packs")
-	if is_led(index):
+	if has_leader and is_led(index):
 		Session.note_mission(&"leader")
 	if index == RUIN_PACK:
 		Session.note_mission(&"ruin")
