@@ -162,7 +162,7 @@ func set_kings(count: int) -> void:
 	_ash.amount_ratio = maxf(ASH[count], 0.01)
 	for card: MeshInstance3D in _smoke:
 		card.visible = SMOKE[count] > 0.0
-		(card.material_override as ShaderMaterial).set_shader_parameter(&"power", SMOKE[count] * 1.1)
+		(card.material_override as ShaderMaterial).set_shader_parameter(&"power", SMOKE[count] * 1.3)
 	for i: int in _shards.get_child_count():
 		(_shards.get_child(i) as Node3D).visible = i < SHARDS[count]
 
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 		beat = 1.0 + 0.09 * sin(_age * 8.3) + 0.07 * sin(_age * 13.7 + 1.3) + 0.08 * sin(_age * 2.9) + 0.05 * sin(_age * 0.71)
 	_fire.light_energy = 2.7 * beat * lerpf(0.55, 1.0, calm)
 	_fire.position = FIRE_AT + Vector3(0.05 * sin(_age * 6.1), 0.85 + 0.05 * sin(_age * 7.7), 0.25)
-	_edge.light_energy = lerpf(0.45, 1.5, _near)
+	_edge.light_energy = lerpf(0.30, 1.3, _near)
 	_air.adjustment_brightness = lerpf(0.62, 1.0, calm)
 	_shards.rotation.y = sin(_age * 0.021) * 0.02
 	for i: int in _shards.get_child_count():
@@ -270,7 +270,7 @@ func _make_air() -> void:
 	var sky: Sky = Sky.new()
 	var paper: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
 	paper.sky_top_color = Color(0.10, 0.145, 0.22)
-	paper.sky_horizon_color = Color(0.34, 0.44, 0.58)
+	paper.sky_horizon_color = Color(0.62, 0.80, 1.05)
 	paper.ground_bottom_color = Color(0.015, 0.018, 0.024)
 	paper.ground_horizon_color = Color(0.16, 0.21, 0.28)
 	paper.sun_angle_max = 0.0
@@ -278,7 +278,7 @@ func _make_air() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	_air.sky = sky
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_air.ambient_light_energy = 1.25
+	_air.ambient_light_energy = 0.85
 	_air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_air.tonemap_white = 3.0
@@ -296,8 +296,9 @@ func _make_air() -> void:
 	add_child(world)
 	# the cold light comes from the valley, over his head, and draws the edges
 	_moon.light_color = SKY
-	_moon.light_energy = 1.15
-	_moon.light_specular = 0.25
+	_moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_moon.light_energy = 0.9
+	_moon.light_specular = 0.06
 	_moon.light_angular_distance = 3.0
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_moon.directional_shadow_max_distance = 26.0
@@ -306,12 +307,14 @@ func _make_air() -> void:
 	# what the open sky behind the lens gives to the faces that look at it
 	var fill: DirectionalLight3D = DirectionalLight3D.new()
 	fill.light_color = SKY
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	fill.light_energy = 0.42
 	fill.light_specular = 0.2
 	add_child(fill)
 	fill.look_at_from_position(Vector3(7.0, 5.0, 6.0), Vector3.ZERO)
 	# and a little from the side, only on him, so that the steel has a form
 	_edge.light_color = SKY
+	_edge.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_edge.light_energy = 0.45
 	_edge.light_cull_mask = 2
 	add_child(_edge)
@@ -381,8 +384,8 @@ func _make_far() -> void:
 		var reach: float = sheet[3]
 		var mist: ShaderMaterial = _paper("title_mist", {&"power": sheet[4], &"size": sheet[6], &"pace": Vector2(sheet[7], 0.0), &"seed": reach * 0.0137, &"tint": Vector3(0.115, 0.185, 0.285)})
 		_card((sheet[2] as Vector2) * 2.0 * HALF * reach, at(sheet[0], sheet[1], reach), mist, sheet[5])
-	for column: Array in [[0.755, 0.17, 0.16], [0.835, 0.21, 0.13], [0.715, 0.27, 0.10]]:
-		var dark: ShaderMaterial = _paper("title_mist", {&"power": 0.5, &"size": Vector2(0.55, 0.30), &"pace": Vector2(0.006, 0.014), &"seed": column[0] * 9.0, &"tint": Vector3(0.050, 0.058, 0.072)})
+	for column: Array in [[0.790, 0.18, 0.34], [0.875, 0.24, 0.26], [0.715, 0.32, 0.20]]:
+		var dark: ShaderMaterial = _paper("title_mist", {&"power": 0.5, &"side": 0.5, &"size": Vector2(0.50, 0.62), &"pace": Vector2(-0.004, 0.016), &"seed": column[0] * 9.0, &"tint": Vector3(0.050, 0.058, 0.072)})
 		_smoke.append(_card(Vector2(column[2], 0.42) * 2.0 * HALF * 790.0, at(column[0], column[1] - 0.05, 790.0), dark, -14))
 	_make_flags()
 	_make_shards()
@@ -435,7 +438,7 @@ func _make_ruin() -> void:
 	add_child(model)
 	var worked: ShaderMaterial = _stone("cliff", {&"scale": 0.42, &"tint": Vector3(0.62, 0.64, 0.68), &"moss": 0.55, &"wet": 0.35, &"relief": 0.8})
 	var walls: ShaderMaterial = _stone("cliff", {&"scale": 0.36, &"tint": Vector3(0.40, 0.42, 0.46), &"moss": 0.5, &"wet": 0.35, &"dark_left": 0.16})
-	var slabs: ShaderMaterial = _stone("cliff", {&"scale": 0.30, &"tint": Vector3(0.56, 0.58, 0.62), &"moss": 0.55, &"wet": 0.80, &"pools": 0.95, &"relief": 0.7, &"dark_left": 0.5})
+	var slabs: ShaderMaterial = _stone("cliff", {&"scale": 0.30, &"tint": Vector3(0.95, 0.97, 1.02), &"moss": 0.55, &"wet": 0.80, &"pools": 0.95, &"relief": 0.7, &"dark_left": 0.5})
 	var earth: ShaderMaterial = _stone("mud_forest", {&"scale": 0.5, &"tint": Vector3(0.30, 0.30, 0.28), &"moss": 1.0, &"wet": 0.7, &"pools": 0.62, &"dark_left": 0.5})
 	var looks: Dictionary[StringName, ShaderMaterial] = {&"wall": walls, &"blind": walls, &"slabs": slabs, &"earth": earth, &"ivy": _leaf("res://assets/map/field/leaf_one.png", {&"is_ivy": true, &"wind": 0.05})}
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -461,6 +464,7 @@ func _make_things() -> void:
 		["rock_face_02", Vector3(4.55, -1.55, -12.3), -0.9, 0.55], ["rock_face_02", Vector3(3.55, -1.6, -11.0), -1.4, 0.6], ["rock_face_01", Vector3(2.75, -2.1, -9.0), -1.3, 0.55],
 		["namaqualand_cliff_01", Vector3(-1.3, -2.5, -15.6), 0.2, 0.60],
 		["rock_moss_set_02_a", Vector3(4.25, -0.12, -12.9), 0.4, 0.34], ["rock_moss_set_02_c", Vector3(3.55, -0.10, -11.2), 1.4, 0.30],
+		["rock_moss_set_02_b", Vector3(3.15, -0.42, -9.5), 0.5, 0.80], ["rock_moss_set_02_d", Vector3(2.75, -0.40, -8.5), 1.9, 0.85],
 		# rubble on the floor
 		["rock_moss_set_02_b", Vector3(0.0, -0.05, -12.95), 2.0, 0.34], ["rock_moss_set_02_d", Vector3(-.55, -0.06, -13.1), 0.5, 0.42], ["rock_moss_set_02_e", Vector3(2.5, -0.05, -9.9), 0.9, 0.40],
 		["rock_moss_set_02_f", Vector3(-1.1, -0.08, -13.4), 0.2, 0.55], ["rock_moss_set_02_g", Vector3(-4.3, -0.05, -12.6), 2.2, 0.5], ["rock_moss_set_02_c", Vector3(-4.9, -0.05, -11.9), 1.2, 0.55],
@@ -472,7 +476,7 @@ func _make_things() -> void:
 	# the niche behind the fire and the small arch over the valley
 	_piece("arch", null, Transform3D(Basis(Vector3.UP, 0.42).scaled(Vector3(0.44, 0.50, 0.50)), Vector3(-3.75, -0.1, -13.55)))
 	_piece("arch", null, Transform3D(Basis(Vector3.UP, -0.25).scaled(Vector3(0.24, 0.27, 0.30)), Vector3(-0.72, -0.12, -14.35)))
-	_piece("rubble", null, Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.55), Vector3(-1.7, -0.05, -13.35)))
+	_piece("rubble", rocks, Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.55), Vector3(-1.7, -0.05, -13.35)))
 	_plant()
 
 
@@ -542,7 +546,7 @@ func _make_fire() -> void:
 	_fire.light_color = FIRE
 	_fire.omni_range = 8.0
 	_fire.omni_attenuation = 1.5
-	_fire.light_specular = 0.25
+	_fire.light_specular = 0.16
 	_fire.light_size = 0.12
 	_fire.shadow_blur = 1.6
 	add_child(_fire)

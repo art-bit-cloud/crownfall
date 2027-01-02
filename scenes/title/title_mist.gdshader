@@ -8,6 +8,8 @@ uniform float power = 0.6;
 uniform vec2 size = vec2(3.0, 1.0);
 uniform vec2 pace = vec2(0.004, 0.0);
 uniform float seed = 0.0;
+// How much of each side fades away.
+uniform float side = 0.08;
 // 1: only shafts of light that fall from the clouds.
 uniform float is_light = 0.0;
 // Where the shafts come from, in the picture.
@@ -27,8 +29,8 @@ void fragment() {
 		float two = texture(noise, at * vec2(2.3, 2.0) - bend + TIME * pace * 1.9 + 0.37).r;
 		alpha = smoothstep(0.34, 0.78, one * 0.68 + two * 0.32);
 		// no edge is seen
-		alpha *= smoothstep(0.0, 0.42, UV.y) * smoothstep(1.0, 0.55, UV.y) * smoothstep(0.0, 0.08, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		alpha *= smoothstep(0.0, 0.42, UV.y) * smoothstep(1.0, 0.55, UV.y) * smoothstep(0.0, side, UV.x) * smoothstep(1.0, 1.0 - side, UV.x);
 	}
 	ALBEDO = tint;
-	ALPHA = alpha * power;
+	ALPHA = clamp(alpha * power, 0.0, 0.92);
 }

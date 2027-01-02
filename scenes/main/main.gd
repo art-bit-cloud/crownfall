@@ -1,6 +1,6 @@
 class_name Main
 extends Node3D
-## Joins the world, the camera and the screens. The main menu is the open field before the castle. A match starts in the square, and the portal
+## Joins the world, the camera and the screens. The main menu has a scene of its own (TitleView). A match starts in the square, and the portal
 ## there leads to the open world; after a fall, or by the gate that waits for him there, the hero is back in the square.
 
 ## The hero of the title stands with his back to the castle.
@@ -328,13 +328,11 @@ func _enter_menu() -> void:
 	arena.spawns_waves = false
 	hud.hide()
 	player.has_controls = false
-	_enter_field()
-	player.respawn(field.ground_point(0.0, 0.0))
-	player.set_armed(false)
-	player.visual.rotation.y = ViewMath.facing_yaw(MENU_FACING) + MENU_TURN
-	_menu_view = _make_title_view()
-	add_child(_menu_view)
-	(_menu_view.get_child(0) as Camera3D).make_current()
+	# the title has a scene of its own: no land of the game is loaded for it, and the hero of the match waits out of sight
+	arena.set_away(true)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.hide()
+	music.set_ambience(&"amb_court")
 	main_menu.open_view()
 	music.play(&"music_menu", 4.0)
 	screens.has_root = true
@@ -394,18 +392,6 @@ func _enter_world(has_home: bool, arrival: Vector2 = OpenWorld.START) -> void:
 
 
 ## The picture of the title: the hero on the right, from head to feet, and the castle over his shoulder.
-func _make_title_view() -> Node3D:
-	var view: Node3D = Node3D.new()
-	var eye: Camera3D = Camera3D.new()
-	eye.fov = 38.0
-	eye.far = FIELD_SIGHT
-	var foot: Vector3 = field.ground_point(0.0, 0.0)
-	eye.position = foot + Vector3(-0.93, 1.80, 4.50)
-	eye.basis = Basis.looking_at(Vector3(0.0, -0.45, -4.45))
-	view.add_child(eye)
-	return view
-
-
 ## The hero stands on the right of the picture, with a lamp on him.
 func _make_view(place: Vector3, facing: Vector3) -> Node3D:
 	var view: Node3D = Node3D.new()
@@ -432,6 +418,7 @@ func _on_new_class(hero: HeroClass) -> void:
 	if hero.has_body_choice:
 		# the helm starts off, so that the choice is seen
 		screens.open(body_screen.ask(BodyLook.make(BodyLook.MALE, BodyLook.HAIRS[0], false), -1, &"BODY_START", _on_new_body.bind(hero)))
+		_turn_hero(0)
 	else:
 		_on_new_body(BodyLook.new(), hero)
 
@@ -454,6 +441,7 @@ func _begin_new(hero: HeroClass, look: BodyLook = null) -> void:
 ## The same saved match, with another face.
 func _ask_other_body() -> void:
 	screens.open(body_screen.ask(Session.body_look, Session.sheet().armor_look(), &"BODY_SAVE", _change_body))
+	_turn_hero(0)
 
 
 func _change_body(look: BodyLook) -> void:
@@ -525,19 +513,21 @@ func _begin(in_field: bool = false, at_throne: bool = false) -> void:
 	screens.close_all()
 	main_menu.close_view()
 	music.play(&"music_camp")
-	_menu_view.queue_free()
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.show()
 	camera.current = true
+	_waiting.show()
+	await get_tree().process_frame
 	arena.ends_in_square = true
 	if in_field:
+		_enter_field()
 		_start_journey()
 	elif at_throne:
-		_leave_field()
 		if Session.campaign.chapter == &"hall":
 			_enter_hall()
 		else:
 			_enter_throne()
 	else:
-		_leave_field()
 		_enter_square()
 	hud.show()
 	is_playing = true
@@ -1091,7 +1081,9 @@ func _unveil_title() -> void:
 	_waiting.show()
 	# nobody presses what he does not see
 	get_viewport().gui_disable_input = true
-	await Rehearsal.unveil(field, get_tree())
+	# its pictures are drawn once behind the curtain
+	for i: int in 4:
+		await get_tree().process_frame
 	get_viewport().gui_disable_input = false
 	_waiting.hide()
 	await _open_curtain()

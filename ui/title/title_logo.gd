@@ -80,8 +80,7 @@ func _draw() -> void:
 	var beat: float = 0.85 + 0.15 * sin(_age * 0.9) * sin(_age * 2.3)
 	draw_texture_rect(_glow, Rect2(-130.0, -140.0, 260.0, 260.0), false, Color(1.0, 1.0, 1.0, beat))
 	for side: float in [-1.0, 1.0]:
-		draw_polygon([Vector2(side * LINE_FROM, 9.0), Vector2(side * LINE_TO, 9.6), Vector2(side * LINE_TO, 10.2), Vector2(side * LINE_FROM, 11.0)],
-				[Color(GOLD, 0.8), Color(GOLD, 0.0), Color(GOLD, 0.0), Color(GOLD, 0.8)])
+		draw_polyline_colors([Vector2(side * LINE_FROM, 10.0), Vector2(side * LINE_TO, 10.0)], [Color(GOLD, 0.85), Color(GOLD, 0.0)], 1.6, true)
 	for side: float in [-1.0, 1.0]:
 		draw_set_transform(Vector2(side * 6.0, 0.0), side * LEAN, Vector2(-side, 1.0) * CROWN)
 		_draw_half()

@@ -1,6 +1,6 @@
 extends Node
-## Pictures of the menu on the blade, with a saved match of its own. The saves of the player are never touched.
-## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes] [pages] [new] [fade] [worn] [bench]      Pictures in build/captures/menu_<tag>_*.png
+## Pictures of the title (the ruin over the valley), with a saved match of its own. The saves of the player are never touched.
+## Usage: BIG=1 tools/small.sh -s res://tools/play.gd -- menu_look <tag> [classes [silver] [worn]] [pages] [screens] [new] [fade] [bench]      Pictures in build/captures/menu_<tag>_*.png
 
 const FOLDER: String = "user://menu_saves"
 
@@ -17,11 +17,13 @@ func _ready() -> void:
 	_clean()
 	if not words.has("new"):
 		_save("warrior")
+	var begun: int = Time.get_ticks_msec()
 	_main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(_main)
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(0.3).timeout
 	while get_viewport().gui_disable_input:
 		await get_tree().process_frame
+	print("MENU_READY after %.1f s" % ((Time.get_ticks_msec() - begun) * 0.001))
 	await get_tree().create_timer(1.5).timeout
 	await _shoot("main")
 	if words.has("pages"):
@@ -33,9 +35,26 @@ func _ready() -> void:
 					await _shoot("turn_%d" % i)
 			await get_tree().create_timer(1.0).timeout
 			await _shoot(page)
+	if words.has("screens"):
+		for i: int in 2:
+			_main.main_menu._turn_to(&"hero")
+			await get_tree().create_timer(0.6).timeout
+			if i == 0:
+				_main._ask_other_class()
+			else:
+				_main._ask_other_body()
+			await get_tree().create_timer(1.8).timeout
+			await _shoot(["class", "body"][i])
+			_main.screens.top().go_back()
+			await get_tree().create_timer(0.5).timeout
+		_main.main_menu.opened()
+		await get_tree().create_timer(1.8).timeout
+		await _shoot("again")
 	if words.has("classes"):
 		for hero: HeroClass in Session.CLASSES:
 			_save(String(hero.id))
+			if words.has("silver") and hero.id == &"warrior":
+				Session.wear_skin(ItemData.Slot.ARMOR, GearSkin.find(&"warrior_silver"))
 			if words.has("worn"):
 				# hats and masks on all of them, and each pair of wings in turn
 				var i: int = Session.CLASSES.find(hero)
@@ -72,11 +91,30 @@ func _save(hero: String) -> void:
 	Session.is_saving = false
 
 
+## Milliseconds of each picture by quality, with no limit, and what the card does for the scene alone.
 func _bench() -> void:
-	var start: int = Time.get_ticks_usec()
-	for i: int in 600:
-		await get_tree().process_frame
-	print("MENU_BENCH mean %.2f ms" % ((Time.get_ticks_usec() - start) / 600000.0))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var before: int = Settings.graphics_quality
+	for level: int in 4:
+		Settings.graphics_quality = level
+		Settings.effects_quality = level
+		Settings.graphics_changed.emit()
+		Engine.max_fps = 0
+		await get_tree().create_timer(1.5).timeout
+		var room: RID = _main.main_menu.view.get_child(0).get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(room, true)
+		var start: int = Time.get_ticks_usec()
+		var worst: float = 0.0
+		var card: float = 0.0
+		var last: int = start
+		for i: int in 400:
+			await get_tree().process_frame
+			var now: int = Time.get_ticks_usec()
+			worst = maxf(worst, (now - last) * 0.001)
+			last = now
+			card += RenderingServer.viewport_get_measured_render_time_gpu(room)
+		print("MENU_BENCH quality %d: mean %.2f ms, worst %.2f ms, card %.2f ms, video memory %d MB" % [level, (last - start) / 400000.0, worst, card / 400.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	Settings.graphics_quality = before
 
 
 func _shoot(what: String) -> void:

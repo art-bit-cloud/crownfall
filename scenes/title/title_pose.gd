@@ -6,7 +6,7 @@ extends RefCounted
 const RESTS: Dictionary[StringName, Array] = {
 	&"warrior": [TitleStance.Way.BLADE, Vector3(0.46, 1.0, -0.14), 0.90, 1.08, Vector3(0.85, 0.0, -0.5)],
 	&"reaper": [TitleStance.Way.STAFF, Vector3(0.50, 1.0, -0.26), 0.95, 1.30, Vector3(0.3, 0.0, 0.1)],
-	&"necromancer": [TitleStance.Way.STAFF, Vector3(0.50, 1.0, -0.28), 0.95, 1.30, Vector3(0.3, 0.0, 0.1)],
+	&"necromancer": [TitleStance.Way.STAFF, Vector3(0.42, 1.0, -0.25), 0.95, 1.30, Vector3(0.3, 0.0, 0.1)],
 	&"bellringer": [TitleStance.Way.STAFF, Vector3(0.46, 1.0, -0.28), 0.95, 1.30, Vector3(0.3, 0.0, 0.1)],
 	&"crow_mage": [TitleStance.Way.STAFF, Vector3(0.52, 1.0, -0.28), 0.95, 1.30, Vector3(0.3, 0.0, 0.1)],
 }

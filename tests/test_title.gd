@@ -1,5 +1,5 @@
 extends TestCase
-## The menu cut in the blade: its pages, and the keys, the controller and the mouse on it. Options go to a file of their own.
+## The title: its scene, its pages, and the keys, the controller and the mouse on it. Options go to a file of their own.
 
 const FILE: String = "user://test_title_options.cfg"
 const SAVES: String = "user://test_title_saves"
@@ -13,7 +13,7 @@ var _main: Main
 func _begin(has_save: bool) -> void:
 	_file = Settings.file
 	_folder = Session.store.folder
-	_kept = [Settings.volume, Settings.graphics_quality, Settings.effects_quality, Settings.mist, Settings.shake]
+	_kept = [Settings.volume, Settings.graphics_quality, Settings.effects_quality, Settings.mist, Settings.shake, Settings.menu_fps, Engine.max_fps]
 	Settings.file = FILE
 	Settings.volume = 40
 	Settings.shake = 1.0
@@ -41,6 +41,8 @@ func _end() -> void:
 	Settings.effects_quality = _kept[2]
 	Settings.mist = _kept[3]
 	Settings.shake = _kept[4]
+	Settings.menu_fps = _kept[5]
+	Engine.max_fps = _kept[6]
 	Settings.file = _file
 	Session.store.folder = _folder
 	Session.reset()
@@ -59,21 +61,21 @@ func _menu() -> MainMenu:
 
 func _names() -> Array[StringName]:
 	var list: Array[StringName] = []
-	for one: BladeWord in _menu()._blade.words():
+	for one: TitleWord in _menu()._list.words():
 		list.append(one.text)
 	return list
 
 
 func _chosen() -> StringName:
-	var focus: BladeWord = tree.root.gui_get_focus_owner() as BladeWord
+	var focus: TitleWord = tree.root.gui_get_focus_owner() as TitleWord
 	return focus.text if focus != null else &""
 
 
-## Until the sword stops.
+## Until the new page is there.
 func _rest() -> void:
 	for i: int in 240:
 		await tree.process_frame
-		if not _menu()._blade.is_turning():
+		if not _menu()._list.is_turning():
 			return
 
 
@@ -118,24 +120,32 @@ func _stick(axis: JoyAxis, value: float) -> void:
 
 func test_without_a_match_there_is_nothing_to_continue() -> void:
 	await _begin(false)
-	check(_names() == ([&"NEW_GAME", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
-	check(_chosen() == &"NEW_GAME", "the new match burns first")
+	check(_names() == ([&"CONTINUE", &"NEW_GAME", &"TITLE_HERO", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
+	check(_menu().word(&"CONTINUE").disabled and _menu().word(&"TITLE_HERO").disabled, "nothing to go on with, and no hero to change")
+	check(_chosen() == &"NEW_GAME", "the new match is chosen first")
+	check(_menu()._say.text == "" and _menu().view.world.kings == 0, "and nothing is told of a match that is not there")
+	await _key(KEY_DOWN)
+	check(_chosen() == &"TITLE_OPTIONS", "who cannot be chosen is jumped: %s" % _chosen())
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	check(_chosen() == &"NEW_GAME", "and so at the turn: %s" % _chosen())
 	await _end()
 
 
-func test_the_sword_turns_to_the_pages_and_back() -> void:
+func test_the_pages_and_the_way_back() -> void:
 	await _begin(true)
 	check(_names() == ([&"CONTINUE", &"NEW_GAME", &"TITLE_HERO", &"TITLE_OPTIONS", &"QUIT_SHORT"] as Array[StringName]), "words: %s" % [_names()])
 	check(_chosen() == &"CONTINUE" and "6" in _menu()._say.text, "the match that waits is told: %s" % _menu()._say.text)
-	await _key(KEY_LEFT)
-	check(_chosen() == &"QUIT_SHORT", "before the first comes the last")
-	await _key(KEY_RIGHT)
-	check(_chosen() == &"CONTINUE", "and after the last the first")
+	check(_menu().view.world.kings == 1 and _menu().view.world.visual != null, "the scene shows it: %d kings" % _menu().view.world.kings)
 	await _key(KEY_UP)
-	check(_chosen() == &"CONTINUE", "up goes nowhere")
-	await _stick(JOY_AXIS_LEFT_X, 1.0)
+	check(_chosen() == &"QUIT_SHORT", "before the first comes the last")
+	await _key(KEY_DOWN)
+	check(_chosen() == &"CONTINUE", "and after the last the first")
+	await _key(KEY_RIGHT)
+	check(_chosen() == &"CONTINUE", "the sides go nowhere")
+	await _stick(JOY_AXIS_LEFT_Y, 1.0)
 	check(_chosen() == &"NEW_GAME", "one push of the stick is one word")
-	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
 	check(_chosen() == &"TITLE_HERO", "and one tap of the arrow too")
 	await _pad(JOY_BUTTON_A)
 	await _rest()
@@ -158,30 +168,36 @@ func test_keys_controller_and_mouse_change_the_options() -> void:
 	_menu()._turn_to(&"options")
 	await _rest()
 	check(_chosen() == &"OPTION_SOUND", "the sound comes first")
-	await _key(KEY_UP)
-	check(Settings.volume == 45, "up gives %d" % Settings.volume)
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	check(Settings.volume == 40, "the arrow down gives %d" % Settings.volume)
-	await _stick(JOY_AXIS_LEFT_Y, -1.0)
+	await _key(KEY_RIGHT)
+	check(Settings.volume == 45, "right gives %d" % Settings.volume)
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	check(Settings.volume == 40, "the left arrow gives %d" % Settings.volume)
+	await _stick(JOY_AXIS_LEFT_X, 1.0)
 	check(Settings.volume == 45 and _chosen() == &"OPTION_SOUND", "the stick gives %d and the word stays" % Settings.volume)
-	check(_menu().word(&"OPTION_SOUND").value == "45", "the blade shows it")
+	check(_menu().word(&"OPTION_SOUND").value == "45", "the word shows it")
 	var wheel: InputEventMouseButton = InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
 	_menu().word(&"OPTION_SOUND")._gui_input(wheel)
 	check(Settings.volume == 40, "the wheel gives %d" % Settings.volume)
 	Settings.volume = 100
-	await _key(KEY_UP)
-	check(Settings.volume == 100, "up stops at the end")
+	await _key(KEY_RIGHT)
+	check(Settings.volume == 100, "it stops at the end")
 	await _key(KEY_ENTER)
 	check(Settings.volume == 0, "pressed, it starts again: %d" % Settings.volume)
 	_menu().word(&"TITLE_SHAKE").grab_focus()
-	await _key(KEY_UP)
+	await _key(KEY_RIGHT)
 	check(Settings.shake == 0.0 and _menu().word(&"TITLE_SHAKE").value == "0%", "the shake after all is none")
-	await _key(KEY_DOWN)
+	await _key(KEY_LEFT)
 	check(Settings.shake == 1.0, "and back")
+	Settings.menu_fps = 60
+	_menu().word(&"TITLE_RATE").grab_focus()
+	await _key(KEY_LEFT)
+	check(Settings.menu_fps == 30 and Engine.max_fps == 30, "the title draws %d by second" % Engine.max_fps)
 	await _key(KEY_ESCAPE)
 	await _rest()
+	_menu().close_view()
+	check(Engine.max_fps == _kept[6], "the match has the limit it had: %d" % Engine.max_fps)
 	_menu().hide()
 	var saved: ConfigFile = ConfigFile.new()
 	check(saved.load(FILE) == OK and int(saved.get_value("audio", "volume", -1)) == 0, "the choice is on the disk")
@@ -196,7 +212,8 @@ func test_other_screens_give_the_menu_back() -> void:
 	await _key(KEY_ENTER)
 	await wait_ticks(3)
 	check(_main.screens.top() == _main.class_screen and not _main.main_menu.visible, "the classes open")
-	check(not tree.root.disable_3d, "and their hero is seen")
+	check(_menu().view != null and _menu().view.is_visible_in_tree(), "over the scene of the title")
+	check(_menu().view.world._goes_near, "and it comes near")
 	_main._change_class(Session.find_class("ninja"))
 	await wait_ticks(3)
 	check(_main.screens.top() == _menu() and _menu().page() == &"hero" and _chosen() == &"TITLE_CLASS", "back to the same word")
@@ -210,4 +227,32 @@ func test_other_screens_give_the_menu_back() -> void:
 	_main.class_screen.go_back()
 	await wait_ticks(3)
 	check(_chosen() == &"NEW_GAME", "giving up comes back to it")
+	await _end()
+
+
+func test_the_weapon_rests_in_the_hand_of_each_class() -> void:
+	await _begin(true)
+	for hero: HeroClass in Session.CLASSES:
+		Session.choose(hero)
+		_menu().opened()
+		await wait_ticks(3)
+		var visual: CharacterVisual = _menu().view.world.visual
+		if TitlePose.RESTS.has(hero.id):
+			var rest: Array = TitlePose.RESTS[hero.id]
+			# where the weapon is after the arm was moved, in the space of the model
+			var grip: Vector3 = visual.skeleton_place().affine_inverse() * visual._held[0].holder.global_position
+			check(absf(grip.x - float(rest[1].x)) < 0.06 and grip.y > float(rest[2]) - 0.05 and grip.y < float(rest[3]) + 0.05, "%s holds at %s" % [hero.id, grip])
+	await _end()
+
+
+func test_a_new_match_begins_from_the_title() -> void:
+	await _begin(false)
+	check(_main.field == null, "no land is loaded for the title")
+	_main._begin_new(Session.find_class("warrior"))
+	for i: int in 1200:
+		await tree.process_frame
+		if _main.is_playing and _main.field != null and not _main._waiting.visible:
+			break
+	check(_main.field != null and _main.is_playing and _menu().view == null, "the field and the match are there, and the scene of the title is gone")
+	check(_main.player.visible and _main.player.process_mode == Node.PROCESS_MODE_INHERIT, "and the hero is in it")
 	await _end()

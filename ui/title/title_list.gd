@@ -143,7 +143,7 @@ func _draw() -> void:
 	if _mark_y < 0.0:
 		return
 	var beat: float = 1.0 if Settings.reduced_motion else 0.9 + 0.1 * sin(_age * 1.7)
-	draw_texture_rect(_glow, Rect2(-90.0, _mark_y - 62.0, _mark_x + 190.0, 124.0), false, Color(1.0, 1.0, 1.0, 0.75 * beat))
+	draw_texture_rect(_glow, Rect2(-90.0, _mark_y - 58.0, minf(_mark_x, 290.0) + 190.0, 116.0), false, Color(1.0, 1.0, 1.0, 0.55 * beat))
 	draw_texture_rect(_glow, Rect2(-82.0, _mark_y - 42.0, 84.0, 84.0), false, Color(1.0, 1.0, 1.0, beat))
 	var at: Vector2 = Vector2(-40.0, _mark_y)
 	for layer: Array in [[15.0, 0.20, GOLD], [9.5, 0.30, HOT]]:
