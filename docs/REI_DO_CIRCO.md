@@ -169,3 +169,24 @@ O dono gostou, mas viu o Rei "toda hora em T pose" e achou que ele tinha poucos 
 - Código: `jester_knife.gd`, `jester_bomb.gd` e `jester_cannon.gd`, em `scenes/enemies/bosses/`; números em `data/attacks/jester_*.tres`; sons no fim de `tools/make_jester_sounds.js`.
 - Os bonecos da rua davam erro ao serem jogados no chão; corrigido.
 - Fotos: `docs/estudos/circo/golpes_novos.jpg`. Ver a luta quadro a quadro: `tools/film.sh -- jester_reel <nome> 25 40 --film` (com `second`, a segunda parte). Cada golpe: `tools/film.sh -- jester_look <nome> <throw|rush|juggle|cannon> --film`.
+
+## A jornada até o circo (ideia do dono, 02/01/2027; etapa 1 aprovada, na branch `circo-jornada`)
+
+"Decidido" é o que o dono pediu. "Sugestão" só vale com o sim dele.
+
+| # | Decidido | Sugestão | O que já existe |
+|---|---|---|---|
+| 1 | Morto o segundo Rei, abre uma área do mundo para nível maior | A névoa fecha a passagem e diz o nível: 16. Lugar: um pedaço novo de terreno, depois do fundo do vale | `tools/build_world.gd`, `scripts/world_areas.gd` |
+| 2 | Área assombrada, não de farm, com vários bandos dos bonecos que congelam quando o herói olha | Quatro bandos, que não voltam depois de vencidos. Cada um cerca por lados diferentes, para não dar para olhar todos | `scenes/enemies/circus_doll/` |
+| 3 | Vencer os bonecos libera a missão: achar a filha do Rei, sequestrada por um bando em algum lugar do mapa | Cada bando solta um pedaço de caixinha de música; montada, ela toca mais alto perto da filha. Três acampamentos possíveis, sorteados e salvos | Bandos, lista de missões, caixinha de música |
+| 4 | Resgatar a filha e levá-la até o circo | Ela não morre no caminho. Perto dela os bonecos ficam quietos. A Boca do circo surge na área assombrada quando ela chega | Rua, carrossel e tenda |
+| 5 | Matá-la para invocar o Rei | No centro do picadeiro, pela mão do jogador, num botão. Os bonecos da plateia se levantam, a luz apaga e o Rei surge atrás do herói | O número da tenda e a luta |
+
+**Cuidados**
+- O nível do mundo já acompanha o herói (`scripts/world_level.gd`). A área precisa de piso próprio, senão o "nível maior" não se sente.
+- Hoje o portal do Sky Lobby abre o circo assim que o Bispo cai (`Campaign.hears_circus`). Passa a abrir só depois da filha. Quem já venceu o Bobo Coroado não refaz nada.
+- A branch `sala-dos-tronos` está mexendo na campanha: esta jornada sai em branch própria, depois de trazer o `main`.
+
+**A filha (aprovado em 02/01):** uma boneca de porcelana, adulta, feita pelo Rei, a única que não congela quando o herói olha.
+
+**Ordem sugerida:** (1) área e bandos de bonecos; (2) missão, resgate e caminhada, com corpo provisório; (3) a cena no picadeiro; (4) corpo próprio da filha no Meshy, só com lista e ok do dono.
