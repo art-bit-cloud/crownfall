@@ -92,6 +92,7 @@ func test_a_match_goes_on_from_the_fire_and_comes_home() -> void:
 	await wait_ticks(2)
 	Session.reset()
 	var fire: Vector2 = WorldFires.FIRES[2] + Vector2(2.6, 1.6)
+	Session.campaign.rest_at = fire
 	main._enter_world(true, fire)
 	main.expedition.wake_at(fire)
 	await wait_ticks(5)

@@ -265,7 +265,7 @@ static func xp_to_next(level: int) -> int:
 	return roundi((40.0 + 30.0 * step + 40.0 * step * step + 1.3 * step * step * step) / 10.0) * 10
 
 static func forge_cost(forge: int) -> int:
-	return floori(100.0 * pow(1.3, forge))
+	return roundi((60.0 + 20.0 * (forge + 1) + 7.0 * (forge + 1) * (forge + 1)) / 10.0) * 10  # preço de 02/01/2027; as tabelas abaixo são do preço antigo
 ```
 
 Este código foi executado no Godot 4.8 e gerou as tabelas abaixo.
@@ -304,7 +304,7 @@ Vale sobre o que esta seção diz de XP. Regras em `Formulas`, `MobRank` e `Worl
 - **Diferença de nível:** cada nível a mais dá 7% a mais de dano em quem está abaixo. Inimigo mais de 2 níveis abaixo do herói perde 20% da XP por nível, até sobrar 5%; acima do herói, dá 5% a mais por nível, até 25%.
 - **Os bandos voltam** 5 minutos depois de cair, e só com o herói longe. A força não sobe a cada bando vencido: só os contratos do Bispo somam níveis ao nível da área.
 - **Cair:** o herói levanta na última fogueira em que chegou, qualquer uma delas. Sem ter chegado a nenhuma, volta ao Sky Lobby.
-- **A rever:** o preço da forja (100, mais 30% por vez, até o nível do herói) foi pensado para 10 níveis; com 30, os últimos reforços custam ouro demais. A regra aprovada não foi mudada: falta o dono decidir.
+- **Preço da forja:** revisto em 02/01/2027; ver "Ouro: forja e mercador".
 - **Tempo de farm [Conta, com suposições escritas na simulação]:** até o nível 10, cerca de 45 min; ao 20, 5,6 h; ao 30, 18 h. Supõe uma área nova a cada 4 níveis, que ainda não existem, e só a arma inicial.
 - **Barra de XP (esboço, à espera do dono):** dez elos de ferro que se enchem de ouro velho, com a ponta em brasa; no fim, o selo do próximo nível; embaixo, quanto falta. O XP ganho entra mais claro, e subir de nível corre como luz pelos elos. `ui/hud/xp_bar.gd`; fotos: `tools/xp_look.gd`.
 
@@ -406,8 +406,8 @@ Inimigo comum solta ouro, experiência e orbe, nunca item.
 
 ### Ouro: forja e mercador (aprovado pelo dono em 30/12/2026)
 
-- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. Custa 100 e sobe 30% por vez: 100, 130, 169, 219, 285... **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o nível 10 são 4.262 de ouro no total.
-- **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50).
+- **Forja, no Sky Lobby:** "Reforçar equipamento" dá +3% no Poder dos três espaços e continua valendo ao trocar de item. **Preço de 02/01/2027:** `60 + 20n + 7n²`: 90, 130, 180, 250, 340... (antes, 30% a mais por vez). **Limite: um reforço por nível do herói** (`Formulas.forge_limit`). Até o 10 são cerca de 4.400 de ouro; até o 30, 77 mil. O ferreiro também traz uma peça antiga ao nível do herói por 40 de ouro por nível.
+- **Mercador** (`scripts/market.gd`): poção de reserva por 30, no máximo três, usada com a mesma tecla enquanto a poção própria recarrega (1,5 s entre uma e outra), e fica até ser usada. Tônicos que valem uma saída, até voltar ao lobby: força (+12% de ataque, 60), vigor (+15% de vida, 60) e sabedoria (+20% de XP, 50). **Desde 02/01/2027** os preços crescem com o nível e há a Relíquia lacrada (120 no nível 1): item do nível do herói, sem dizer qual.
 
 ### Missões do quadro (aprovado pelo dono em 30/12/2026)
 
@@ -676,8 +676,8 @@ Sete Reis mantinham a ordem em Midland. O poder da Coroa está dividido entre el
 
 - O portal do Sky Lobby leva ao mundo aberto (Vale da Vigília). A caçada em anel e o Rei Migalha saíram do caminho do jogo, mas nada foi apagado: `-- --anel` faz o portal levar a ela.
 - **Volta:** um portal atrás de onde o herói chega. Cair também leva ao lobby. Nível, ouro e itens ficam salvos, e o que estava no chão vem junto. A cada saída os bandos voltam.
-- **Força dos inimigos no mundo aberto (pedido do dono em 31/12/2026):** começam no nível 4 e sobem 2 níveis a cada quest do Bispo cumprida (6, 8, 10 e 12; depois do Bispo, 14). Vale para os bandos, as quests, o Bispo, a Fortaleza e os segredos. Vida e dano seguem `Formulas.wild_health` e `wild_harm`, as mesmas contas da branch `niveis`, contadas a partir do nível 4 (nível 12: 58% a mais). Vencer bandos não fortalece mais os próximos. Números em `scripts/quest_line.gd`.
-- **Tempo entre as quests do Bispo (pedido do dono em 31/12/2026):** 5 minutos de jogo depois de receber o prêmio (`QuestLine.REST`), com a contagem no quadro e na lista de missões, guardada no save. Contrato que chega com o herói no mundo aberto precisa ser lido no quadro. Do guarda para o Bispo não há espera, porque a passagem já está aberta.
+- **Força dos inimigos no mundo aberto (pedido do dono em 31/12/2026):** **sobem sozinhos com o nível do herói (02/01/2027, `scripts/world_level.gd`; ver `docs/CAMPANHA.md`, seção 8)**. O mínimo é 4, mais 2 níveis a cada quest do Bispo cumprida (6, 8, 10 e 12; depois do Bispo, 14). Vale para os bandos, as quests, o Bispo, a Fortaleza e os segredos. Vida e dano seguem `Formulas.wild_health` e `wild_harm`, as mesmas contas da branch `niveis`, contadas a partir do nível 4 (nível 12: 58% a mais). Vencer bandos não fortalece mais os próximos. Números em `scripts/quest_line.gd`.
+- **Tempo entre as quests do Bispo:** nenhum. A espera de 5 minutos, de 31/12/2026, saiu por ordem do dono em 02/01/2027.
 - **Missões:** losango dourado com "!" no minimapa, que espera na borda quando está longe. Embaixo dele, até três missões abertas, com o andamento e a distância; a do Bispo vem primeiro, em âmbar (`ui/map/mission_list.gd`). **Provisórias**, só com o que o vale já tem: bando da estrada, bando da Casa da Vigília, baú, voltar. O dono ainda vai definir as de verdade (`missions` em `scenes/areas/world/expedition.gd`).
 - `-- --mundo` continua abrindo o vale direto, sem salvar e sem portal de volta.
 

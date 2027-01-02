@@ -101,7 +101,33 @@ Cada etapa sai em branch própria, com testes e imagem, e só entra no `main` co
 
 **Créditos:** as etapas 1 e 2 não gastam nada, com corpos provisórios. Gasto só com lista e ok do dono.
 
-## 8. A decidir
+## 8. Etapa 1: como ficou (branch `campanha`, à espera do dono)
+
+Ver com `tools/small.sh -s res://tools/play.gd -- campaign_look --film` (fotos em `build/captures`). Farm nível a nível: `tests/sim_levels.gd`.
+
+**O mundo sobe com o herói** (`scripts/world_level.gd`)
+- Nível do mundo = o maior entre o nível do herói e o piso da história (4, mais 2 por contrato do Bispo). Vai até 30.
+- Bandos nascem de 1 abaixo a 1 acima do herói. Quem já estava de pé não muda: logo depois de subir, o herói fica mais forte que eles.
+- Contratos, segredos, batalhas, Bispo, Bobo Coroado e baús também seguem esse nível, em força, ouro e XP.
+- Ao subir, a tela diz o que o nível deu e o novo nível do mundo.
+
+**O ouro pesa**
+- Forja: `60 + 20n + 7n²`, no lugar de 30% a mais por vez, que ficava impossível. Um reforço por nível. Quem pagou o preço antigo recebe a diferença, uma vez.
+- Ferreiro traz uma peça antiga ao nível do herói por 40 de ouro por nível (ideia aprovada no plano da `balanceamento`).
+- Mercador: Relíquia lacrada, uma arma, amuleto ou peça do nível do herói, sem dizer qual. Preços do mercador crescem com o nível, menos o da câmera.
+- Líder de bando solta arma ou amuleto (25%) e peça de armadura (15%), como já aprovado no plano da `balanceamento`.
+
+**Contas, não medidas de jogo:** do nível 4 ao 30, cerca de 14 horas só matando bandos. Quem gasta o ouro sobe uns 30% mais rápido no fim do que quem não gasta.
+
+**Campanha**
+- Saiu a espera de 5 minutos entre os contratos.
+- `Campaign.standing` diz a situação de cada Rei: desconhecido, conhecido, disponível ou derrotado. O save guarda o nível do herói em cada vitória.
+- Capítulo e objetivo ficam na tela, no Sky Lobby e no mundo aberto (`scripts/story_goal.gd`).
+- Continuar volta à última fogueira, ou à Fortaleza livre. Quem está no lobby, ou ainda não viu a parte da Coroa acender, volta ao lobby.
+
+**Ao juntar com a `balanceamento`:** as funções `spoil_level`, `revive`, `roll_drops` e `piece_chance` são as mesmas dela. O preço da forja é o daqui. A Caçada Sombria soma ao piso da história em `QuestLine.enemy_level`.
+
+## 9. A decidir
 
 1. **Senhor do Pântano:** decidido em 02/01: o Vharog é Rei, o do capítulo V.
 2. **Escolhas do capítulo VII:** para haver consequência no fim, as escolhas têm de ser plantadas antes. Sugestão: uma por capítulo, a partir do II, salva desde já.
