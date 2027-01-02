@@ -194,7 +194,7 @@ Os pedidos anteriores estão em "Gosto e decisões do dono", no `CLAUDE.md`, e n
 - **01/01:** launcher com o layout do estandarte, progresso da conta e lista de amigos, na `online`, à espera da opinião do dono. Pausado para trocar de conta; falta consertar o grupo de testes `net`.
 As dez etapas mais recentes, a mais nova em cima.
 
-- 02/01/2027: lugares do capítulo II levados para longe da entrada do vale, a pedido do dono; testes ligados sendo repetidos depois de um ajuste, bateria completa ainda falta.
+- 02/01/2027: lugares do capítulo II levados para longe da entrada do vale, a pedido do dono; testes ligados com 0 falhas, bateria completa ainda falta.
 - 02/01/2027: capítulo II da campanha pronto na `campanha-capitulo-2`: igreja invadida, Inquisidor, catacumbas e sinos, sem gastar crédito (corpos provisórios do Capataz e do Guardião, com cera). Os grupos de testes ligados passaram, 0 falhas; falta a bateria completa.
 - 02/01/2027: etapa 1 da campanha juntada ao `main` por ordem do dono, depois de 510 testes sem falha (tag de volta `antes-de-juntar-campanha-1`).
 - 02/01/2027: Vulto do Algoz juntado ao `main` por ordem do dono (tag de volta `antes-de-vulto`).
